@@ -20,14 +20,16 @@ const GROUPS = [
 ]
 
 function Phone({ s }) {
+  /* Tinggi ditentukan isinya (bukan dipaksa), supaya kartu tidak pernah keluar
+     dari bingkai: 10 padding + 16 bilah + 3 kartu (31 + 57 + 31) + 3 celah 5 = 160 px. */
   return (
-    <span aria-hidden="true" className="block h-[158px] w-[82px] rounded-[10px] p-1.5" style={{ background: s.bg }}>
-      <span className="relative block h-[18px] rounded-full" style={{ background: s.bar }}>
-        <span className="absolute right-[3px] top-[3px] h-3 w-3 rounded-full" style={{ background: s.avatar }} />
+    <span aria-hidden="true" className="flex w-[82px] flex-col gap-[5px] rounded-[10px] p-[5px]" style={{ background: s.bg }}>
+      <span className="relative block h-4 rounded-full" style={{ background: s.bar }}>
+        <span className="absolute right-[3px] top-[3px] h-2.5 w-2.5 rounded-full" style={{ background: s.avatar }} />
       </span>
       {GROUPS.map((dots, i) => (
-        <span key={i} className="mt-1.5 flex flex-col gap-[7px] rounded-[7px] px-[7px] py-[7px]" style={{ background: s.card }}>
-          {dots.map((c, j) => <span key={j} className="block h-2 w-2 rounded-full" style={{ background: c }} />)}
+        <span key={i} className="flex flex-col gap-[5px] rounded-md px-[7px] py-[5px]" style={{ background: s.card }}>
+          {dots.map((c, j) => <span key={j} className="block h-2 w-2 shrink-0 rounded-full" style={{ background: c }} />)}
         </span>
       ))}
     </span>
