@@ -125,7 +125,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onKelola, hintReady =
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
       {menu.mounted && (
         <button type="button" aria-label="Tutup menu catat" tabIndex={-1} onClick={() => setOpen(false)}
-                className={'fixed inset-0 z-10 cursor-default bg-black/35 '
+                className={'scrim fixed inset-0 z-10 cursor-default bg-black/35 '
                   + (menu.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
       )}
       <div className="relative z-20 mb-3 mr-4 flex flex-col items-end gap-2">

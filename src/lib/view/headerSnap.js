@@ -18,6 +18,9 @@ export const SNAP_MS = 450
 export const SNAP_LOCK_MS = 490
 /** Kurva animasi snap (cubic-bezier x1, y1, x2, y2): mulai landai lalu mengendap panjang, tanpa sentakan di awal. */
 export const SNAP_EASE = [0.3, 0, 0.1, 1]
+/** Kurva khusus MEMBESAR (kecil → besar): langsung bergerak cepat lalu mengendap (M3 emphasized decelerate),
+ *  supaya menyambung dengan laju gulir yang baru berhenti, bukan diam dulu baru merambat. */
+export const SNAP_EASE_OUT = [0.05, 0.7, 0.1, 1]
 /** Sisa jarak gulir minimal saat header sudah kecil, supaya posisi isi tidak terjepit di 0. */
 export const MIN_ROOM = 40
 /** Jeda (ms) tanpa kejadian gulir setelah jari dilepas sebelum header snap (menunggu luncuran/momentum selesai). */

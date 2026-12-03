@@ -424,6 +424,9 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 
 button:not(:disabled) { transition: transform .12s ease, filter .15s ease, background-color .15s ease; }
 button:not(:disabled):active { transform: scale(.97); }
+/* Latar gelap layar penuh (scrim) berupa <button>: jangan ikut mengecil saat ditekan, kalau tidak
+   tepinya terlihat menyusut lebih dulu sebelum memudar. Spesifisitas sengaja lebih tinggi dari aturan di atas. */
+button.scrim:not(:disabled), button.scrim:not(:disabled):active { transform: none; transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .anim-fade, .anim-sheet, .anim-toast, .anim-fade-out, .anim-sheet-out,
   .anim-swipe, .anim-swipe-out, .anim-sheet-body, .anim-sheet-body-back,

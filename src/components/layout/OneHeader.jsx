@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
-import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_LOCK_MS, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
+import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_LOCK_MS, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
@@ -171,6 +171,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     let fadeR = 83 /* jarak gulir (px) tempat judul besar memudar dan judul kecil masuk */
     let lockUntil = 0
     const ease = bezier(...SNAP_EASE)
+    const easeOut = bezier(...SNAP_EASE_OUT)
     const setVar = (k, v) => { if (root.style.getPropertyValue(k) !== v) root.style.setProperty(k, v) }
     const setH = (h) => { curH = h; setVar('--hh', h + 'px') }
     const stopAnim = () => { cancelAnimationFrame(anim); anim = 0 }
@@ -193,7 +194,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       setVar('--bb', c ? '1' : '0')
       /* Kurva Material 3: decelerate (.05,.7,.1,1) untuk yang masuk, accelerate (.3,0,.8,.15) untuk
          yang keluar. Yang keluar cepat, yang masuk menunggu gerak tinggi hampir selesai (fade-through). */
-      setVar('--bt-t', a ? (c ? 'opacity 140ms cubic-bezier(.3,0,.8,.15)' : 'opacity 280ms cubic-bezier(.05,.7,.1,1) 170ms') : 'none')
+      setVar('--bt-t', a ? (c ? 'opacity 140ms cubic-bezier(.3,0,.8,.15)' : 'opacity 240ms cubic-bezier(.05,.7,.1,1) 60ms') : 'none')
       setVar('--tp-t', a ? (c ? 'opacity 260ms cubic-bezier(.05,.7,.1,1) 170ms' : 'opacity 110ms cubic-bezier(.3,0,.8,.15)') : 'none')
       setVar('--bb-t', a ? (c ? 'opacity 280ms cubic-bezier(.2,0,0,1) 40ms' : 'opacity 200ms cubic-bezier(.2,0,0,1)') : 'none')
       if (barRef.current) barRef.current.style.pointerEvents = c ? 'auto' : 'none'
@@ -213,7 +214,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
 
     /* Gerakkan tinggi area judul ke `hTo` dengan JS: tinggi dan posisi gulir ditulis pada frame yang sama.
        `keep` (menutup): gulir ikut berkurang sebesar penyusutan supaya isi tetap diam di layar. */
-    const runAnim = (hTo, keep) => {
+    const runAnim = (hTo, keep, fn = ease) => {
       stopAnim()
       const hFrom = curH
       const y0 = sc.scrollTop
@@ -230,7 +231,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       const step = (now) => {
         const u = Math.min(1, Math.max(0, (now - t0) / SNAP_MS))
         if (u >= 1) { finish(); return }
-        const h = hFrom + (hTo - hFrom) * ease(u)
+        const h = hFrom + (hTo - hFrom) * fn(u)
         setH(h)
         if (keep) sc.scrollTop = keptScroll(y0, hFrom - h)
         anim = requestAnimationFrame(step)
@@ -246,7 +247,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       if (!c) pinned = false
       paint(c, animate)
       const hTo = c ? collH : full
-      if (animate && !reduce) runAnim(hTo, keep && c)
+      if (animate && !reduce) runAnim(hTo, keep && c, c ? ease : easeOut)
       else {
         stopAnim()
         const y0 = sc.scrollTop
@@ -267,7 +268,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       if (win) winView.mini = c
       if (c !== collapsed) toggle(c, true, true)
       /* Gerak sempat dihentikan sentuhan di tengah jalan: lanjutkan ke tinggi tujuan. */
-      else if (Math.abs(curH - (collapsed ? collH : full)) > 1) runAnim(collapsed ? collH : full, collapsed)
+      else if (Math.abs(curH - (collapsed ? collH : full)) > 1) runAnim(collapsed ? collH : full, collapsed, collapsed ? ease : easeOut)
     }
 
     const update = () => {
@@ -275,6 +276,14 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       if (pinned && sc.scrollTop > EXPAND_AT) pinned = false
       if (mode !== 'snap' || performance.now() < lockUntil) return
       if (!collapsed) follow()
+      /* Header kecil dan gulir (luncuran) baru sampai paling atas: langsung membesar, tanpa jeda
+         `SETTLE_MS`. Jeda itulah yang terasa seperti berhenti dulu baru membuka. */
+      if (collapsed && !touching && !anim && sc.scrollTop <= EXPAND_AT && !(pinned && !pulled)) {
+        clearTimeout(settleTimer)
+        if (win) winView.mini = false
+        toggle(false, true)
+        return
+      }
       if (!touching) schedule()
     }
 
@@ -366,7 +375,8 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       const y = e.touches?.[0]?.clientY
       if (touchY != null && y != null && y - touchY >= 14 && sc.scrollTop <= EXPAND_AT) pulled = true
     }
-    const onTouchEnd = () => { touching = false; schedule() }
+    /* Jari lepas di paling atas dengan header kecil: langsung membesar, tanpa jeda. */
+    const onTouchEnd = () => { touching = false; schedule(collapsed && sc.scrollTop <= EXPAND_AT ? 0 : SETTLE_MS) }
     /* Roda tetikus tidak punya "jari": tarik ke atas di paling atas langsung membesarkan. */
     const onWheel = (e) => {
       if (e.deltaY < 0 && collapsed && mode === 'snap' && sc.scrollTop <= EXPAND_AT
