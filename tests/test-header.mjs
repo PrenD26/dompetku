@@ -1,7 +1,7 @@
 /* Aturan dua keadaan judul OneHeader (besar <-> kecil). Jalankan: `node tests/test-header.mjs` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { COLLAPSE_AT, EXPAND_AT, MIN_ROOM, SETTLE_MS, SNAP_EASE, nextCollapsed, planMode, spacerFor, collapsedHeight, keptScroll, fadeRange, fadeLevels, bezier } from '../src/lib/view/headerSnap.js'
+import { COLLAPSE_AT, EXPAND_AT, MIN_ROOM, SETTLE_MS, SNAP_EASE, nextCollapsed, planMode, spacerFor, collapsedHeight, keptScroll, fadeRange, fadeLevels, bezier, arrivalScroll } from '../src/lib/view/headerSnap.js'
 
 let n = 0
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
@@ -86,6 +86,20 @@ ok(fadeLevels(60, 80).small > fadeLevels(50, 80).small, 'makin digulir, judul ke
 }
 ok(SETTLE_MS >= 60 && SETTLE_MS <= 300, 'jeda tunggu setelah jari lepas wajar')
 
+/* header kecil yang sengaja di paling atas (tiba dari menu lain) tidak membesar sendiri */
+eq(nextCollapsed(true, 0, true, true), true, 'ditahan: tetap kecil di paling atas')
+eq(nextCollapsed(true, -8, true, true), true, 'ditahan: tarik berlebih pun tetap kecil sampai dilepas lewat tarikan')
+eq(nextCollapsed(true, 0, true, false), false, 'tidak ditahan (hasil menggulir naik): membesar')
+eq(nextCollapsed(true, 3, true, true), true); eq(nextCollapsed(false, 0, true, true), false, 'besar tetap besar')
+
+/* pindah menu: isi menu tujuan tetap di tempat yang sama terhadap layar */
+eq(arrivalScroll(0, 196, 28), 0, 'menu belum digulir, header sekarang kecil: gulir 0')
+eq(arrivalScroll(300, 196, 28), 132, 'ditinggal saat header besar, sekarang kecil: gulir berkurang selisih tinggi')
+eq(arrivalScroll(400, 28, 28), 400, 'ditinggal kecil, sekarang kecil: sama')
+eq(arrivalScroll(400, 28, 196), 568, 'ditinggal kecil, sekarang besar: gulir bertambah selisih tinggi')
+eq(arrivalScroll(5, 196, 196), 5); eq(arrivalScroll(0, 28, 196), 168)
+ok(arrivalScroll(10, 196, 28) >= 0, 'tidak pernah negatif')
+
 /* OneHeader benar-benar memakai aturan ini dan tidak lagi menghitung memudar per piksel gulir */
 const src = readFileSync(new URL('../src/components/layout/OneHeader.jsx', import.meta.url), 'utf8')
 ok(/from '\.\.\/\.\.\/lib\/view\/headerSnap'/.test(src), 'OneHeader mengimpor headerSnap')
@@ -94,11 +108,15 @@ ok(!/ease\(clamp\(p \/ 0\.95\)\)/.test(src), 'rumus memudar mengikuti gulir suda
 
 /* snap menunggu jari lepas: tidak ada lagi pergantian di tengah gulir saat jari menempel */
 ok(/addEventListener\('touchend'/.test(src) && /addEventListener\('touchcancel'/.test(src), 'jari lepas/batal didengar')
-ok(!/onTouchMove/.test(src), 'tarik ke bawah tidak lagi membesarkan header saat jari masih menempel')
+ok(!/const onTouchMove = [^]*?\r?\n    \}/.exec(src)?.[0].includes('toggle('), 'tarik ke bawah hanya menandai; tidak membesarkan header selama jari masih menempel')
 ok(/if \(!touching\) schedule\(\)/.test(src), 'gulir saat jari menempel tidak menjadwalkan snap')
 ok(/keptScroll\(/.test(src), 'snap menjaga isi tetap diam')
 ok(/fadeLevels\(/.test(src) && /follow\(\)/.test(src), 'pudar mengikuti gulir dipakai')
 ok(/bezier\(\.\.\.SNAP_EASE\)/.test(src), 'tinggi digerakkan JS dengan kurva SNAP_EASE')
+ok(/viewKey/.test(src) && /arriveRef/.test(src) && /winView/.test(src), 'pindah menu: header mengikuti keadaan terakhir')
+const dash = readFileSync(new URL('../src/pages/Dashboard.jsx', import.meta.url), 'utf8')
+ok(/viewKey=\{tab\}/.test(dash), 'Dashboard memberi tahu OneHeader menu yang aktif')
+ok(/if \(!desktopNow\.current\) return/.test(dash), 'HP: pemulihan gulir per menu dipegang OneHeader, bukan Dashboard')
 ok(!/region\.style\.transition/.test(src), 'tidak ada lagi transisi tinggi CSS yang bisa tidak sinkron dengan gulir')
 
 console.log(`OK — ${n} pemeriksaan`)

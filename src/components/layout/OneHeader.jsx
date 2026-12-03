@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
-import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_LOCK_MS, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
+import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_LOCK_MS, SNAP_MS, bezier, arrivalScroll, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
@@ -37,6 +37,14 @@ import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_LOCK_MS, SNAP_MS, bezier, collaps
    sama, bukan transisi CSS (`SNAP_EASE`): tinggi dan isi selalu sinkron (`keptScroll` menjaga isi tetap
    diam di layar), dan animasi bisa dihentikan bila jari menyentuh lagi di tengah gerak, lalu dilanjutkan
    begitu jari lepas.
+
+   Pindah menu (Dashboard, `viewKey`): header MENGIKUTI KEADAAN TERAKHIR, bukan keadaan tersimpan menu
+   tujuan. Bila menu asal headernya kecil, menu tujuan ikut kecil (menu yang belum pernah digulir
+   mendarat di gulir 0 dengan header kecil, `pinned`, dan baru membesar bila pengguna menarik ke bawah);
+   bila besar, ikut besar. Posisi isi menu tujuan disesuaikan dengan tinggi header yang sekarang
+   (`arrivalScroll`) supaya isinya tetap di tempat yang sama terhadap layar. Keadaan terakhir dan posisi
+   tiap menu disimpan di `winView` (tingkat modul: efek utama dipasang ulang tiap `right` berganti).
+   Menu yang isinya pendek (tak bisa digulir) tetap berheader besar tanpa menghapus keadaan terakhir.
    Area judul kecil setinggi jarak tempel baris aksi (`collapsedHeight`), jadi baris aksi
    sudah tepat menempel di atas pada gulir 0 dan judul kecil sejajar dengannya.
    Selama animasi, gulir susulan diabaikan sebentar (`SNAP_LOCK_MS`) agar tidak bolak-balik,
@@ -101,13 +109,24 @@ const scrollParentOf = (el) => {
   }
   return null
 }
-export default function OneHeader({ title, subtitle = null, onBack, backLabel = 'Kembali', left = null, right = null, bleed = true, windowScroll = false }) {
+/* Keadaan yang dibagi antar menu utama (hanya OneHeader mode jendela; dipasang satu di Dashboard):
+   `mini` = keadaan terakhir header, `memo` = posisi gulir + tinggi area judul per menu saat ditinggalkan,
+   `y`/`h` = posisi dan tinggi terakhir menu yang sedang aktif. */
+const winView = { mini: false, memo: {}, y: 0, h: 0 }
+
+export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', left = null, right = null, bleed = true, windowScroll = false }) {
   const rootRef = useRef(null)
   const barRef = useRef(null)
   const regionRef = useRef(null)
   const h1Ref = useRef(null)
   const arrowRef = useRef(null)
   const rightRef = useRef(null)
+  const arriveRef = useRef(null)
+  const keyRef = useRef(viewKey)
+
+  /* Menu aktif terbaru, dibaca efek utama tanpa menjadikannya dependensi (efek itu tidak boleh dipasang ulang tiap pindah menu). */
+  const latestKey = useRef(viewKey)
+  useLayoutEffect(() => { latestKey.current = viewKey })
 
   useLayoutEffect(() => {
     const root = rootRef.current
@@ -144,6 +163,9 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
     let mode = 'flat'
     let collapsed = false
     let touching = false
+    let pinned = false /* header kecil sengaja di paling atas: jangan membesar sendiri */
+    let pulled = false /* pengguna menarik ke bawah di paling atas selama sentuhan ini */
+    let touchY = null
     let settleTimer = 0
     let anim = 0
     let full = 196
@@ -224,6 +246,7 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
     const toggle = (c, animate, keep = false) => {
       if (c === collapsed) return
       collapsed = c
+      if (!c) pinned = false
       paint(c, animate)
       const hTo = c ? collH : full
       if (animate && !reduce) runAnim(hTo, keep && c)
@@ -243,7 +266,8 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       if (mode !== 'snap' || touching || anim) return
       const wait = lockUntil - performance.now()
       if (wait > 0) { schedule(wait + 20); return }
-      const c = nextCollapsed(collapsed, sc.scrollTop, true)
+      const c = nextCollapsed(collapsed, sc.scrollTop, true, pinned && !pulled)
+      if (win) winView.mini = c
       if (c !== collapsed) toggle(c, true, true)
       /* Gerak sempat dihentikan sentuhan di tengah jalan: lanjutkan ke tinggi tujuan. */
       else if (Math.abs(curH - (collapsed ? collH : full)) > 1) runAnim(collapsed ? collH : full, collapsed)
@@ -251,6 +275,8 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
 
     const update = () => {
       if (win && isScrollLocked()) return
+      if (win) { winView.y = sc.scrollTop; winView.h = curH }
+      if (pinned && sc.scrollTop > EXPAND_AT) pinned = false
       if (mode !== 'snap' || performance.now() < lockUntil) return
       if (!collapsed) follow()
       if (!touching) schedule()
@@ -291,30 +317,68 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       fit()
       /* Pertama kali dipasang / kunci gulir dilepas: ikuti posisi gulir yang dipulihkan, tanpa animasi. */
       if (restore && mode === 'snap') {
-        toggle(nextCollapsed(collapsed, sc.scrollTop, true), false)
+        const y = sc.scrollTop
+        const keepMini = win && winView.mini && y <= EXPAND_AT
+        toggle(keepMini || nextCollapsed(collapsed, y, true), false)
+        pinned = collapsed && y <= EXPAND_AT
         if (!collapsed) follow()
       }
+    }
+
+    /* Pindah menu: header mengikuti keadaan terakhir, isi menu tujuan menyesuaikan. Dipanggil
+       Dashboard (lewat `viewKey`) pada commit yang sama dengan pergantian isi, sebelum paint. */
+    const arrive = (prev, key) => {
+      if (!win || isScrollLocked()) return
+      stopAnim()
+      clearTimeout(settleTimer)
+      lockUntil = 0
+      winView.memo[prev] = { y: winView.y, h: winView.h }
+      const m = winView.memo[key] ?? { y: 0, h: full }
+      fit()
+      const mini = mode === 'snap' && winView.mini
+      if (mini !== collapsed) toggle(mini, false)
+      const H = collapsed ? collH : full
+      sc.scrollTop = arrivalScroll(m.y, m.h, H)
+      pinned = collapsed && sc.scrollTop <= EXPAND_AT
+      winView.y = sc.scrollTop
+      winView.h = curH
+      if (mode === 'snap' && !collapsed) follow()
+      schedule()
     }
 
     /* Jari menempel = gulir biasa, tanpa snap. Begitu jari lepas (atau sentuhan dibatalkan),
        header memeriksa posisinya dan snap setelah gulir berhenti. Di paling atas dan sudah kecil,
        gulir tak bergerak lagi (tak ada kejadian gulir): tarik ke bawah lalu lepas membesarkan header. */
-    const onTouchStart = () => {
+    const onTouchStart = (e) => {
       touching = true
+      touchY = e.touches?.[0]?.clientY ?? null
+      pulled = false
       clearTimeout(settleTimer)
       if (anim) { stopAnim(); lockUntil = 0 }
+    }
+    /* Header kecil yang sengaja di paling atas hanya membesar bila ditarik ke bawah (lalu jari dilepas). */
+    const onTouchMove = (e) => {
+      const y = e.touches?.[0]?.clientY
+      if (touchY != null && y != null && y - touchY >= 14 && sc.scrollTop <= EXPAND_AT) pulled = true
     }
     const onTouchEnd = () => { touching = false; schedule() }
     /* Roda tetikus tidak punya "jari": tarik ke atas di paling atas langsung membesarkan. */
     const onWheel = (e) => {
       if (e.deltaY < 0 && collapsed && mode === 'snap' && sc.scrollTop <= EXPAND_AT
-        && !(win && isScrollLocked()) && performance.now() >= lockUntil) toggle(false, true)
+        && !(win && isScrollLocked()) && performance.now() >= lockUntil) {
+        if (win) winView.mini = false
+        toggle(false, true)
+      }
     }
     const pullTarget = win ? document : sc
 
     run(true)
+    /* Bukan saat dipasang ulang bersama pindah menu: posisi menu asal masih dibutuhkan `arrive`. */
+    if (win && keyRef.current === latestKey.current) { winView.y = sc.scrollTop; winView.h = curH }
+    arriveRef.current = arrive
     evTarget.addEventListener('scroll', update, { passive: true })
     pullTarget.addEventListener('touchstart', onTouchStart, { passive: true })
+    pullTarget.addEventListener('touchmove', onTouchMove, { passive: true })
     pullTarget.addEventListener('touchend', onTouchEnd, { passive: true })
     pullTarget.addEventListener('touchcancel', onTouchEnd, { passive: true })
     pullTarget.addEventListener('wheel', onWheel, { passive: true })
@@ -335,9 +399,11 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
     return () => {
       cancelAnimationFrame(raf)
       stopAnim()
+      arriveRef.current = null
       clearTimeout(settleTimer)
       evTarget.removeEventListener('scroll', update)
       pullTarget.removeEventListener('touchstart', onTouchStart)
+      pullTarget.removeEventListener('touchmove', onTouchMove)
       pullTarget.removeEventListener('touchend', onTouchEnd)
       pullTarget.removeEventListener('touchcancel', onTouchEnd)
       pullTarget.removeEventListener('wheel', onWheel)
@@ -350,6 +416,15 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       host.style.paddingBottom = ''
     }
   }, [windowScroll, !!right])
+
+  /* Pindah menu: dipasang SETELAH efek utama, jadi pada commit yang sama efek utama (bila dipasang ulang)
+     sudah siap lebih dulu. */
+  useLayoutEffect(() => {
+    if (keyRef.current === viewKey) return
+    const prev = keyRef.current
+    keyRef.current = viewKey
+    arriveRef.current?.(prev, viewKey)
+  }, [viewKey])
 
   const flat = String(title ?? '').replace('\n', ' ')
   return (

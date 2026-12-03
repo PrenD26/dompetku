@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.2.0] — 2026-12-03
+
+### Peningkatan
+- Saat pindah antar menu (Ringkasan, Riwayat, Investasi, dan lainnya), judul di bagian atas kini mengikuti keadaan terakhir. Bila judul sedang kecil, menu berikutnya juga langsung tampil dengan judul kecil, tidak lagi membesar tiba-tiba.
+- Menu yang belum pernah digulir kini bisa langsung tampil dengan judul kecil. Judul membesar lagi saat halaman ditarik ke bawah di paling atas lalu dilepas.
+
 ## [1.1.9] — 2026-12-03
 
 ### Peningkatan

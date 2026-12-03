@@ -189,6 +189,11 @@ export default function Dashboard({ session, onReady }) {
   /* Posisi scroll per tab — pindah tab tidak boleh mendarat di tengah halaman. */
   const scrollByTab = useRef({})
   const scrollFirst = useRef(true)
+  /* HP: posisi gulir tiap menu dipulihkan oleh OneHeader (`viewKey`), yang sekaligus membuat header
+     mengikuti keadaan terakhir (kecil/besar) sehingga tidak melompat. Di sini hanya laptop. */
+  const isDesktop = useIsDesktop()
+  const desktopNow = useRef(isDesktop)
+  useEffect(() => { desktopNow.current = isDesktop }, [isDesktop])
   const changeTab = useCallback((k) => {
     if (k === tab) return
     /* Arah geser pindah menu = urutan di `nav/items.js` (sumber tunggal daftar
@@ -200,6 +205,7 @@ export default function Dashboard({ session, onReady }) {
   }, [tab])
   useLayoutEffect(() => {
     if (scrollFirst.current) { scrollFirst.current = false; return }
+    if (!desktopNow.current) return
     const y = scrollByTab.current[tab] ?? 0
     if (window.scrollY !== y) window.scrollTo(0, y)
   }, [tab])
@@ -968,8 +974,6 @@ export default function Dashboard({ session, onReady }) {
   // jeli pada panel Profil. Pengukuran gagal → origin null → modal fallback
   // ke fade lama, jadi panel tetap selalu muncul.
   const avatarRef = useRef(null)
-  /* HP memakai OneHeader (viewing area + baris aksi); laptop tetap memakai kepala lama. */
-  const isDesktop = useIsDesktop()
 
   /* Kolom Cari di bawah header HP ikut tergulir. Begitu ia masuk ke balik baris
      aksi yang menempel (header sudah mode mini), pencarian dipindah ke ikon di
@@ -1249,6 +1253,7 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
         <>
           <OneHeader
             windowScroll
+            viewKey={tab}
             title={bersamaDetail && tab === 'bersama' ? bersamaDetail.name : (TITLES[tab] ?? '')}
             subtitle={tab === 'ringkasan' ? `${greet()}, ${name}` : null}
             onBack={bersamaDetail && tab === 'bersama' ? bersamaDetail.back : undefined}
