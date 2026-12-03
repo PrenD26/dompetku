@@ -11,6 +11,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.0.9] — 2026-12-03
+
+### Fitur baru
+- Saat ada pembaruan aplikasi, kini muncul jendela yang menampilkan nomor build terbaru beserta daftar perubahannya. Pilih **Perbarui sekarang** untuk langsung memasang, atau **Ingatkan nanti** dan jendela ini muncul lagi beberapa jam kemudian.
+
+### Peningkatan
+- Pilihan cepat tombol + kini turun kembali ke tombolnya sambil memudar saat ditutup, tidak lagi menghilang begitu saja.
+
 ## [1.0.8] — 2026-12-03
 
 ### Peningkatan

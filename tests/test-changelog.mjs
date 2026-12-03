@@ -1,7 +1,7 @@
 /* Pembaca CHANGELOG.md (modal "Catatan perubahan"). Jalankan: `node tests/test-changelog.mjs` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { parseChangelog, formatDate, inlineParts } from '../src/lib/util/changelog.js'
+import { parseChangelog, formatDate, inlineParts, compareVersions, releasesAfter } from '../src/lib/util/changelog.js'
 
 let n = 0
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
@@ -43,6 +43,16 @@ eq(inlineParts('a `b` **c** d'), [
   { type: 'text', value: 'a ' }, { type: 'code', value: 'b' }, { type: 'text', value: ' ' },
   { type: 'bold', value: 'c' }, { type: 'text', value: ' d' }])
 eq(inlineParts('polos'), [{ type: 'text', value: 'polos' }])
+
+/* perbandingan versi + rilis yang dilewatkan (modal pembaruan) */
+eq(compareVersions('1.0.9', '1.1.0'), -1); eq(compareVersions('1.1.0', '1.0.9'), 1); eq(compareVersions('1.0.10', '1.0.9'), 1, 'angka, bukan teks')
+eq(compareVersions('2.0.0', '2.0.0'), 0); eq(compareVersions('x', '1.0.0'), 0, 'tidak valid → 0'); eq(compareVersions(null, undefined), 0)
+const rels = ['1.0.4', '1.0.3', '1.0.2', '1.0.1', '1.0.0'].map((version) => ({ version, date: '2026-12-03', groups: [] }))
+eq(releasesAfter(rels, '1.0.1').map((x) => x.version), ['1.0.4', '1.0.3', '1.0.2'], 'hanya yang lebih baru, terbaru dulu')
+eq(releasesAfter(rels, '1.0.3').map((x) => x.version), ['1.0.4'])
+eq(releasesAfter(rels, '1.0.0', 2).map((x) => x.version), ['1.0.4', '1.0.3'], 'dibatasi limit')
+eq(releasesAfter(rels, '1.0.4').map((x) => x.version), ['1.0.4'], 'tidak ada yang lebih baru → rilis teratas tetap tampil')
+eq(releasesAfter(undefined, '1.0.0'), []); eq(releasesAfter([], '1.0.0'), [])
 
 /* CHANGELOG.md sungguhan: tiap versi punya tanggal dan minimal satu butir */
 const real = parseChangelog(readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8'))

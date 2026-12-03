@@ -6,7 +6,8 @@ import changelogRaw from '../../../CHANGELOG.md?raw'
 /* Lembar "Catatan perubahan": satu kartu per build, terbaru di atas, dengan tanggalnya.
    Sumbernya CHANGELOG.md di akar proyek (dibundel lewat `?raw`), jadi catatan yang
    ditulis tiap commit otomatis muncul di sini tanpa menyentuh kode ini. Build yang
-   sedang berjalan diberi lencana "Terpasang". Lihat lib/util/changelog.js untuk formatnya. */
+   sedang berjalan diberi lencana "Terpasang". Lihat lib/util/changelog.js untuk formatnya.
+   `Release` juga dipakai modal pembaruan (layout/UpdatePrompt.jsx). */
 const RELEASES = parseChangelog(changelogRaw)
 
 function Inline({ text }) {
@@ -19,7 +20,7 @@ function Inline({ text }) {
   })
 }
 
-function Release({ release, current }) {
+export function Release({ release, current }) {
   return (
     <section className="mt-3 rounded-card border border-line bg-white p-4">
       <header className="flex items-center justify-between gap-2">

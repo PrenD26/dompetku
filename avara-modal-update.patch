@@ -1,0 +1,586 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 752349b..3a87136 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,12 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++### Fitur baru
++- Saat ada pembaruan aplikasi, kini muncul jendela yang menampilkan nomor build terbaru beserta daftar perubahannya. Pilih **Perbarui sekarang** untuk langsung memasang, atau **Ingatkan nanti** dan jendela ini muncul lagi beberapa jam kemudian.
++
++### Peningkatan
++- Pilihan cepat tombol + kini turun kembali ke tombolnya sambil memudar saat ditutup, tidak lagi menghilang begitu saja.
++
+ ## [1.0.8] — 2026-12-03
+ 
+ ### Peningkatan
+diff --git a/README.md b/README.md
+index 92457e6..5abc70c 100644
+--- a/README.md
++++ b/README.md
+@@ -20,6 +20,7 @@ npm run test:cashflow   # prediksi saldo: jadwal, anggaran, kebiasaan belanja
+ npm run test:ikon       # pemilih ikon kategori: grup, pencarian, saran ikon dari nama
+ npm run test:version    # skema versi x.y.z + pemindahan changelog
+ npm run test:changelog  # pembaca CHANGELOG.md untuk modal Catatan perubahan
++npm run test:update     # modal pembaruan: penundaan, version.json, animasi tutup menu +
+ ```
+ 
+ ## Versi dan changelog
+@@ -451,13 +452,23 @@ penggabungan posisi.
+ 
+ PWA memakai `registerType: 'prompt'` (bukan `autoUpdate`): service worker baru **menunggu** sampai
+ halaman dimuat ulang, karena JS yang sedang berjalan tidak bisa diganti. Pembaruan dijalankan
+-**manual**: baris "Perbarui aplikasi" di Profil → Aplikasi (`src/lib/view/pwa.js`), dua langkah — ketuk
+-pertama memeriksa versi, kalau ada versi baru barisnya berubah jadi "Muat ulang aplikasi · Siap" dan
+-ketukan kedua memasang lalu memuat ulang. Tidak ada pill yang muncul sendiri.
+-
+-- Service worker **tetap** didaftarkan (`useRegisterSW` di `src/components/layout/UpdatePrompt.jsx`, yang
+-  sekarang tidak merender apa pun) karena offline butuh SW. Yang dihapus hanya pemeriksaan berkala
+-  (15 menit + `visibilitychange`) dan pill "Versi baru tersedia".
++**atas persetujuan pengguna**: begitu service worker baru ditemukan menunggu (peramban memeriksanya tiap
++aplikasi dibuka, atau lewat baris "Perbarui aplikasi" di Profil → Aplikasi), muncul **modal pembaruan**
++(`src/components/layout/UpdatePrompt.jsx`) berisi nomor build baru, catatan perubahannya, dan dua tombol:
++**Perbarui sekarang** (memasang lalu memuat ulang) dan **Ingatkan nanti**. Tidak ada pill dan tidak ada
++pemeriksaan berkala.
++
++- Info build baru datang dari `version.json`, ditulis saat build oleh plugin kecil di `vite.config.js`
++  (versi `package.json` + 5 rilis teratas `CHANGELOG.md`). Aplikasi yang berjalan tidak tahu isi build
++  baru, jadi berkas ini diambil dari jaringan (`no-store`) saat pembaruan ditemukan; tidak ikut precache.
++  Kalau gagal diambil, modal tetap muncul dengan teks umum. Karena sumbernya `CHANGELOG.md`, catatan di
++  modal otomatis sama dengan Profil → Catatan perubahan.
++- **Ingatkan nanti** (juga ketuk bagian gelap / Esc) menyimpan penundaan 6 jam di `localStorage`
++  (`avara:update-snooze`, `SNOOZE_MS` di `pwa.js`). Build yang lebih baru lagi muncul segera; modal muncul
++  lagi bila aplikasi kembali ke depan setelah jeda habis; pemeriksaan manual dari Profil menghapus penundaan.
++- Uji tampilan di mode dev (tanpa SW): panggil `avaraUjiUpdate()` di konsol peramban.
++- Service worker **tetap** didaftarkan (`useRegisterSW` di `UpdatePrompt.jsx`) karena offline butuh SW.
++  Yang dihapus hanya pemeriksaan berkala (15 menit + `visibilitychange`) dan pill "Versi baru tersedia".
+ - `injectRegister: null` wajib: pendaftaran SW hanya lewat `useRegisterSW`. Kalau dikembalikan ke
+   `autoUpdate`, halaman yang sedang terbuka tetap menjalankan JS lama sampai aplikasi ditutup.
+ - Deploy pertama setelah perubahan mode ini belum menandai ada versi baru pada pengguna lama; SW lama
+diff --git a/package.json b/package.json
+index 6d172be..e610bdd 100644
+--- a/package.json
++++ b/package.json
+@@ -11,6 +11,7 @@
+     "versi": "node scripts/bump-version.mjs",
+     "test:version": "node tests/test-version.mjs",
+     "test:changelog": "node tests/test-changelog.mjs",
++    "test:update": "node tests/test-update.mjs",
+     "test:impor": "node tests/test-impor.mjs",
+     "test:gold": "node tests/test-gold.mjs",
+     "test:chart": "node tests/test-chart.mjs",
+diff --git a/src/components/layout/Dock.jsx b/src/components/layout/Dock.jsx
+index 183a882..49f4868 100644
+--- a/src/components/layout/Dock.jsx
++++ b/src/components/layout/Dock.jsx
+@@ -1,6 +1,7 @@
+ import { useEffect, useRef, useState } from 'react'
+ import Icon from '../ui/Icon'
+ import { useViewLayer } from '../../lib/view/history'
++import { useHeldPanel } from '../../lib/view/panel'
+ import { NAV_ITEMS } from './items'
+ 
+ /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
+@@ -13,6 +14,10 @@ import { NAV_ITEMS } from './items'
+    Pemasukan, Pengeluaran). Menu yang terbuka ditutup dengan ketuk bagian gelap,
+    tombol silang, Esc, atau back sistem: menu mendorong satu entri riwayat
+    (`useViewLayer`, kunci `fab`), jadi back menutup menu dulu, bukan halaman.
++   Menutup juga beranimasi: `useHeldPanel` menahan menu ter-mount ±240 ms, selama itu
++   keempat pilihan turun kembali ke tombol (yang terjauh lebih dulu, kebalikan urutan
++   muncul) dan latar gelap memudar. `open` tetap sumber kebenaran untuk logika
++   (riwayat, Esc, aria); hanya penggambarannya yang menunggu.
+    Warna dari `--dock-pill` dan token tema lain; kelasnya `.nav-bar` / `.nav-pill` /
+    `.fab-item` ada di index.css (blok "Bilah navigasi HP"). Kelas `.dock*` lama hanya
+    dipakai Rail (laptop) dan SegTabs.
+@@ -31,6 +36,8 @@ const QUICK = [
+   ['pengeluaran', 'Pengeluaran', 'arrow-up'],
+ ]
+ const HOLD_MS = 400
++const EXIT_MS = 240 // 3 jeda × 22 ms + 160 ms animasi keluar (.fab-item.is-out) + sedikit ekor
++const reduced = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+ const HINT_KEY = 'avara:hint-tahan'
+ const hintSeen = () => {
+   try { return localStorage.getItem(HINT_KEY) === '1' } catch { return true }
+@@ -53,6 +60,7 @@ function NavButton({ icon, label, active = false, onClick, itemKey }) {
+ export default function Dock({ tab, onTab, onAdd, onQuick, onKelola, hintReady = false }) {
+   const [open, setOpen] = useState(false)
+   const [hint, setHint] = useState(false)
++  const menu = useHeldPanel(open || null, () => (reduced() ? 0 : EXIT_MS))
+   const timer = useRef(0)
+   const held = useRef(false)
+   const stop = () => { clearTimeout(timer.current); timer.current = 0 }
+@@ -115,17 +123,19 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onKelola, hintReady =
+ 
+   return (
+     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
+-      {open && (
++      {menu.mounted && (
+         <button type="button" aria-label="Tutup menu catat" tabIndex={-1} onClick={() => setOpen(false)}
+-                className="pointer-events-auto fixed inset-0 z-10 cursor-default bg-black/35" />
++                className={'fixed inset-0 z-10 cursor-default bg-black/35 '
++                  + (menu.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
+       )}
+       <div className="relative z-20 mb-3 mr-4 flex flex-col items-end gap-2">
+-        {open && (
+-          <div role="menu" aria-label="Catat cepat" className="flex flex-col items-end gap-2">
++        {menu.mounted && (
++          <div role="menu" aria-label="Catat cepat" aria-hidden={menu.closing || undefined} className="flex flex-col items-end gap-2">
+             {QUICK.map(([key, label, icon], i) => (
+-              <button key={key} type="button" role="menuitem" onClick={() => pick(key)}
+-                      className="fab-item pointer-events-auto flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-white py-0 pl-2 pr-4 text-[14px] font-semibold text-ink pop-shadow"
+-                      style={{ animationDelay: `${(QUICK.length - 1 - i) * 28}ms` }}>
++              <button key={key} type="button" role="menuitem" onClick={() => pick(key)} tabIndex={menu.closing ? -1 : undefined}
++                      className={'fab-item flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-white py-0 pl-2 pr-4 text-[14px] font-semibold text-ink pop-shadow '
++                        + (menu.closing ? 'is-out pointer-events-none' : 'pointer-events-auto')}
++                      style={{ animationDelay: `${menu.closing ? i * 22 : (QUICK.length - 1 - i) * 28}ms` }}>
+                 <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-100 text-brand-600"><Icon name={icon} size={16} /></span>
+                 {label}
+               </button>
+diff --git a/src/components/layout/UpdatePrompt.jsx b/src/components/layout/UpdatePrompt.jsx
+index 80c773b..00a9cad 100644
+--- a/src/components/layout/UpdatePrompt.jsx
++++ b/src/components/layout/UpdatePrompt.jsx
+@@ -1,11 +1,29 @@
+-import { useEffect } from 'react'
++import { useEffect, useRef, useState } from 'react'
+ import { useRegisterSW } from 'virtual:pwa-register/react'
+-import { setRegistration, setUpdateApplier, markAvailable } from '../../lib/view/pwa'
++import {
++  setRegistration, setUpdateApplier, markAvailable, useUpdateStatus, installUpdate,
++  fetchUpdateInfo, isSnoozed, snoozeUpdate,
++} from '../../lib/view/pwa'
++import { useHeldPanel } from '../../lib/view/panel'
++import { compareVersions, releasesAfter } from '../../lib/util/changelog'
++import { pillBtn, pillBtn2 } from '../../lib/view/ui'
++import { BottomSheet } from '../wallet/WalletSheets'
++import { Release } from '../settings/ChangelogSheet'
++import Icon from '../ui/Icon'
+ 
+-/* Satu-satunya tugas komponen ini: MENDAFTARKAN service worker (offline butuh)
+-   lalu menyerahkan registration + updateServiceWorker ke `lib/pwa.js`.
+-   Tidak ada pill dan tidak ada pengecekan berkala — pembaruan hanya lewat
+-   tombol "Perbarui aplikasi" di Profil → Aplikasi. */
++/* Dua tugas:
++   1. MENDAFTARKAN service worker (offline butuh) lalu menyerahkan registration +
++      updateServiceWorker ke `lib/view/pwa.js`.
++   2. Menampilkan MODAL PEMBARUAN begitu ada build baru yang menunggu: nomor build
++      (dari `version.json`), catatan perubahannya, dan dua tombol — "Perbarui sekarang"
++      dan "Ingatkan nanti". Mengetuk bagian gelap atau menekan Esc sama dengan
++      "Ingatkan nanti". Tidak ada pengecekan berkala; modal hanya muncul untuk
++      pembaruan yang sudah ditemukan (saat aplikasi dibuka, atau lewat tombol di
++      Profil → Aplikasi).
++
++   Menunda = diam selama 6 jam (lihat `SNOOZE_MS`). Modal muncul lagi bila aplikasi
++   kembali ke depan setelah jeda itu habis, atau bila ada build yang lebih baru lagi.
++   Modal ditahan ter-mount oleh `useHeldPanel` supaya animasi turunnya sempat tampil. */
+ export default function PwaUpdate() {
+   const { needRefresh, updateServiceWorker } = useRegisterSW({
+     onRegisteredSW(_url, reg) { setRegistration(reg) },
+@@ -14,5 +32,83 @@ export default function PwaUpdate() {
+   useEffect(() => { setUpdateApplier(updateServiceWorker) }, [updateServiceWorker])
+   /* Workbox menemukan SW menunggu (bisa juga setelah pemeriksaan manual). */
+   useEffect(() => { if (ready) markAvailable() }, [ready])
+-  return null
++
++  const status = useUpdateStatus()
++  const [info, setInfo] = useState(null)
++  const [want, setWant] = useState(false)
++  const held = useHeldPanel(want || null)
++  const asked = useRef(false)
++
++  /* Pembaruan ditemukan: ambil info build dulu (maks 3 detik) supaya isi modal tidak
++     melompat setelah tampil, lalu tampilkan kecuali sedang ditunda. */
++  useEffect(() => {
++    if (status !== 'available') return undefined
++    let live = true
++    fetchUpdateInfo().then((i) => {
++      if (!live) return
++      asked.current = true
++      setInfo(i)
++      if (!isSnoozed(i?.version)) setWant(true)
++    })
++    return () => { live = false }
++  }, [status])
++
++  /* Jeda habis saat aplikasi sedang di latar belakang → ingatkan lagi begitu dibuka. */
++  useEffect(() => {
++    const on = () => {
++      if (document.visibilityState !== 'visible') return
++      if (status === 'available' && asked.current && !want && !isSnoozed(info?.version)) setWant(true)
++    }
++    document.addEventListener('visibilitychange', on)
++    return () => document.removeEventListener('visibilitychange', on)
++  }, [status, want, info])
++
++  /* Hanya mode pengembangan (tanpa service worker): `avaraUjiUpdate()` di konsol
++     peramban membuka modal dengan data contoh, untuk menguji tampilan dan animasinya. */
++  useEffect(() => {
++    if (!import.meta.env.DEV) return undefined
++    window.avaraUjiUpdate = () => {
++      setInfo({
++        version: '9.9.9',
++        releases: [{ version: '9.9.9', date: '2026-12-03', groups: [{ title: 'Fitur baru', items: ['Contoh catatan perubahan.', 'Contoh **butir tebal**.'] }] }],
++      })
++      setWant(true)
++    }
++    return () => { delete window.avaraUjiUpdate }
++  }, [])
++
++  const busy = status === 'installing'
++  const later = () => { snoozeUpdate(info?.version); setWant(false) }
++
++  if (!held.mounted) return null
++
++  const notes = releasesAfter(info?.releases, __APP_VERSION__)
++  const next = info?.version
++  const newer = !!next && compareVersions(next, __APP_VERSION__) > 0
++
++  return (
++    <BottomSheet label="Pembaruan tersedia" closing={held.closing} onClose={busy ? undefined : later}>
++      <div className="flex flex-col items-center text-center">
++        <span className="grid h-14 w-14 place-items-center rounded-[18px] bg-[var(--chip)] text-brand-600">
++          <Icon name="rotate" size={28} />
++        </span>
++        <h2 className="m-0 mt-3 text-[18px] font-semibold">Pembaruan tersedia</h2>
++        <p className="m-0 mt-1 text-[12.5px] text-muted">
++          {newer ? `Build v${__APP_VERSION__} → v${next}` : 'Build terbaru siap dipasang'}
++        </p>
++      </div>
++      {notes.length > 0 && (
++        <div className="hide-scroll mt-2 max-h-[38vh] overflow-y-auto overscroll-contain">
++          {notes.map((r) => <Release key={r.version} release={r} current={false} />)}
++        </div>
++      )}
++      <div className="mt-5 flex gap-2">
++        <button type="button" className={pillBtn2 + ' flex-1'} onClick={later} disabled={busy}>Ingatkan nanti</button>
++        <button type="button" className={pillBtn + ' flex-1'} onClick={installUpdate} disabled={busy} aria-busy={busy}>
++          {busy ? 'Memasang…' : 'Perbarui sekarang'}
++        </button>
++      </div>
++      <p className="m-0 mt-3 text-center text-[11.5px] text-muted">Aplikasi dimuat ulang sebentar. Data Anda tidak berubah.</p>
++    </BottomSheet>
++  )
+ }
+diff --git a/src/components/settings/ChangelogSheet.jsx b/src/components/settings/ChangelogSheet.jsx
+index 4fc31aa..18fb52a 100644
+--- a/src/components/settings/ChangelogSheet.jsx
++++ b/src/components/settings/ChangelogSheet.jsx
+@@ -6,7 +6,8 @@ import changelogRaw from '../../../CHANGELOG.md?raw'
+ /* Lembar "Catatan perubahan": satu kartu per build, terbaru di atas, dengan tanggalnya.
+    Sumbernya CHANGELOG.md di akar proyek (dibundel lewat `?raw`), jadi catatan yang
+    ditulis tiap commit otomatis muncul di sini tanpa menyentuh kode ini. Build yang
+-   sedang berjalan diberi lencana "Terpasang". Lihat lib/util/changelog.js untuk formatnya. */
++   sedang berjalan diberi lencana "Terpasang". Lihat lib/util/changelog.js untuk formatnya.
++   `Release` juga dipakai modal pembaruan (layout/UpdatePrompt.jsx). */
+ const RELEASES = parseChangelog(changelogRaw)
+ 
+ function Inline({ text }) {
+@@ -19,7 +20,7 @@ function Inline({ text }) {
+   })
+ }
+ 
+-function Release({ release, current }) {
++export function Release({ release, current }) {
+   return (
+     <section className="mt-3 rounded-card border border-line bg-white p-4">
+       <header className="flex items-center justify-between gap-2">
+diff --git a/src/lib/util/changelog.js b/src/lib/util/changelog.js
+index b64671f..4f55cd3 100644
+--- a/src/lib/util/changelog.js
++++ b/src/lib/util/changelog.js
+@@ -59,3 +59,24 @@ export function inlineParts(text) {
+   if (last < text.length) parts.push({ type: 'text', value: text.slice(last) })
+   return parts
+ }
++
++/** '1.0.9' vs '1.1.0' → -1 | 0 | 1 (angka per ruas, bukan teks: 1.0.10 > 1.0.9). Tidak valid → 0. */
++export function compareVersions(a, b) {
++  const pa = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(a ?? '').trim())
++  const pb = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(b ?? '').trim())
++  if (!pa || !pb) return 0
++  for (let i = 1; i <= 3; i += 1) {
++    const d = Number(pa[i]) - Number(pb[i])
++    if (d) return d < 0 ? -1 : 1
++  }
++  return 0
++}
++
++/** Rilis yang lebih baru daripada `current`, terbaru dulu, maksimal `limit`. Dipakai modal pembaruan:
++    pengguna yang melewatkan beberapa build melihat semua catatan yang ia lewatkan. Kalau tidak ada yang
++    lebih baru (mis. versi tidak naik), rilis teratas tetap ditampilkan supaya modal tidak kosong. */
++export function releasesAfter(releases, current, limit = 3) {
++  const list = Array.isArray(releases) ? releases : []
++  const newer = list.filter((r) => compareVersions(r.version, current) > 0)
++  return (newer.length ? newer : list.slice(0, 1)).slice(0, limit)
++}
+diff --git a/src/lib/view/pwa.js b/src/lib/view/pwa.js
+index f9dcfd7..95ba2de 100644
+--- a/src/lib/view/pwa.js
++++ b/src/lib/view/pwa.js
+@@ -2,11 +2,13 @@ import { useSyncExternalStore } from 'react'
+ 
+ /* Status pembaruan aplikasi.
+    Service worker TETAP didaftarkan (offline butuh), tetapi aplikasi tidak
+-   pernah memeriksa versi baru sendiri: dulu ada `setInterval` 15 menit +
++   memeriksa versi baru sendiri secara berkala: dulu ada `setInterval` 15 menit +
+    listener `visibilitychange`, dan pill "Versi baru tersedia" muncul tanpa
+-   diminta. Sekarang satu-satunya pintu adalah tombol di Profil → Aplikasi,
+-   jadi status di sini hanya berubah karena ketukan pengguna (plus `available`
+-   kalau workbox sendiri menemukan SW menunggu setelah pemeriksaan itu).
++   diminta. Status di sini berubah karena ketukan pada tombol di Profil →
++   Aplikasi, atau karena workbox sendiri menemukan SW menunggu (peramban
++   memeriksa service worker setiap aplikasi dibuka). Begitu `available`,
++   `UpdatePrompt` menampilkan modal pembaruan; bagian "Modal pembaruan" di
++   bawah menyimpan info build baru dan penundaan "Ingatkan nanti".
+    Pola penyimpanan meniru `lib/format.js` (useSyncExternalStore), jadi tidak
+    ada provider/context baru. */
+ 
+@@ -44,6 +46,8 @@ const waitWaiting = (r) => new Promise((resolve) => {
+ 
+ export async function checkForUpdate() {
+   if (status === 'checking' || status === 'installing') return
++  /* Pemeriksaan manual dari Profil = pengguna memang mau tahu sekarang. */
++  clearSnooze()
+   if (typeof navigator === 'undefined' || !navigator.onLine) return set('offline')
+   /* Tidak ada registration = mode pengembangan atau peramban tanpa SW. */
+   if (!reg) return set('unsupported')
+@@ -67,3 +71,40 @@ export function installUpdate() {
+   try { applier(true) } catch { return set('available') }
+   setTimeout(() => window.location.reload(), 1500)
+ }
++
++/* ===== Modal pembaruan ===== */
++
++/* "Ingatkan nanti": modal tidak muncul lagi selama jeda ini. Build yang LEBIH BARU
++   daripada yang ditunda tetap muncul segera (lihat `isSnoozed`). */
++const SNOOZE_KEY = 'avara:update-snooze'
++export const SNOOZE_MS = 6 * 60 * 60 * 1000
++
++/** Apakah modal untuk `version` sedang ditunda? `version` kosong (info build gagal dimuat) = ikut penundaan apa pun. */
++export function isSnoozed(version, at = Date.now()) {
++  try {
++    const s = JSON.parse(localStorage.getItem(SNOOZE_KEY) ?? 'null')
++    if (!s || !(s.until > at)) return false
++    return !version || !s.version || s.version === version
++  } catch { return false }
++}
++export function snoozeUpdate(version, at = Date.now()) {
++  try { localStorage.setItem(SNOOZE_KEY, JSON.stringify({ version: version ?? null, until: at + SNOOZE_MS })) } catch { /* penyimpanan penuh atau diblokir */ }
++}
++export function clearSnooze() {
++  try { localStorage.removeItem(SNOOZE_KEY) } catch { /* diblokir */ }
++}
++
++/* Versi + catatan build baru dari `version.json` (ditulis saat build, lihat vite.config.js).
++   Diambil langsung dari jaringan tanpa cache. Gagal/kosong/berkas lama → null, dan modal tetap
++   tampil dengan teks umum. */
++export async function fetchUpdateInfo(timeoutMs = 3000) {
++  const ctl = new AbortController()
++  const t = setTimeout(() => ctl.abort(), timeoutMs)
++  try {
++    const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store', signal: ctl.signal })
++    if (!res.ok) return null
++    const j = await res.json()
++    if (!j || typeof j.version !== 'string') return null
++    return { version: j.version, releases: Array.isArray(j.releases) ? j.releases : [] }
++  } catch { return null } finally { clearTimeout(t) }
++}
+diff --git a/src/styles/index.css b/src/styles/index.css
+index db74dab..b5f41c0 100644
+--- a/src/styles/index.css
++++ b/src/styles/index.css
+@@ -721,15 +721,24 @@ html.input-locked #root { pointer-events: none; }
+ }
+ .nav-pill.is-on::before { opacity: 1; transform: none; }
+ .nav-pill > * { position: relative; }
+-/* Pilihan menu tahan-+: masuk naik sedikit, berurutan dari yang terdekat ke tombol. */
++/* Pilihan menu tahan-+: masuk naik sedikit, berurutan dari yang terdekat ke tombol.
++   Keluar (`.is-out`, dipasang Dock saat menu menutup): turun kembali ke tombol sambil
++   memudar, berurutan dari yang terjauh (kebalikan urutan masuk). `forwards` menahan
++   pilihan tetap tersembunyi sampai Dock melepasnya (±240 ms); selama jeda per-pilihan
++   ia tampil biasa, bukan melompat hilang. */
+ @keyframes fab-item-in {
+   from { opacity: 0; transform: translateY(10px) scale(.96); }
+   to { opacity: 1; transform: none; }
+ }
++@keyframes fab-item-out {
++  from { opacity: 1; transform: none; }
++  to { opacity: 0; transform: translateY(14px) scale(.92); }
++}
+ .fab-item { animation: fab-item-in .18s cubic-bezier(.2, 0, 0, 1) both; }
++.fab-item.is-out { animation: fab-item-out .16s cubic-bezier(.4, 0, 1, 1) forwards; }
+ @media (prefers-reduced-motion: reduce) {
+   .nav-pill::before { transition: none; }
+-  .fab-item { animation: none; }
++  .fab-item, .fab-item.is-out { animation: none; }
+ }
+ 
+ /* Segmen kontrol di dalam halaman (navigator bulan, tab, filter), gaya One UI 9:
+diff --git a/tests/test-changelog.mjs b/tests/test-changelog.mjs
+index 1bb83bb..6585635 100644
+--- a/tests/test-changelog.mjs
++++ b/tests/test-changelog.mjs
+@@ -1,7 +1,7 @@
+ /* Pembaca CHANGELOG.md (modal "Catatan perubahan"). Jalankan: `node tests/test-changelog.mjs` */
+ import assert from 'node:assert/strict'
+ import { readFileSync } from 'node:fs'
+-import { parseChangelog, formatDate, inlineParts } from '../src/lib/util/changelog.js'
++import { parseChangelog, formatDate, inlineParts, compareVersions, releasesAfter } from '../src/lib/util/changelog.js'
+ 
+ let n = 0
+ const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
+@@ -44,6 +44,16 @@ eq(inlineParts('a `b` **c** d'), [
+   { type: 'bold', value: 'c' }, { type: 'text', value: ' d' }])
+ eq(inlineParts('polos'), [{ type: 'text', value: 'polos' }])
+ 
++/* perbandingan versi + rilis yang dilewatkan (modal pembaruan) */
++eq(compareVersions('1.0.9', '1.1.0'), -1); eq(compareVersions('1.1.0', '1.0.9'), 1); eq(compareVersions('1.0.10', '1.0.9'), 1, 'angka, bukan teks')
++eq(compareVersions('2.0.0', '2.0.0'), 0); eq(compareVersions('x', '1.0.0'), 0, 'tidak valid → 0'); eq(compareVersions(null, undefined), 0)
++const rels = ['1.0.4', '1.0.3', '1.0.2', '1.0.1', '1.0.0'].map((version) => ({ version, date: '2026-12-03', groups: [] }))
++eq(releasesAfter(rels, '1.0.1').map((x) => x.version), ['1.0.4', '1.0.3', '1.0.2'], 'hanya yang lebih baru, terbaru dulu')
++eq(releasesAfter(rels, '1.0.3').map((x) => x.version), ['1.0.4'])
++eq(releasesAfter(rels, '1.0.0', 2).map((x) => x.version), ['1.0.4', '1.0.3'], 'dibatasi limit')
++eq(releasesAfter(rels, '1.0.4').map((x) => x.version), ['1.0.4'], 'tidak ada yang lebih baru → rilis teratas tetap tampil')
++eq(releasesAfter(undefined, '1.0.0'), []); eq(releasesAfter([], '1.0.0'), [])
++
+ /* CHANGELOG.md sungguhan: tiap versi punya tanggal dan minimal satu butir */
+ const real = parseChangelog(readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8'))
+ assert.ok(real.length >= 1, 'ada minimal satu rilis'); n += 1
+diff --git a/b/tests/test-update.mjs b/tests/test-update.mjs
+new file mode 100644
+index 0000000..c6372bb
+--- /dev/null
++++ b/tests/test-update.mjs
+@@ -0,0 +1,65 @@
++/* Modal pembaruan: penundaan "Ingatkan nanti", pengambilan version.json, dan animasi tutup menu +.
++   Jalankan: `node tests/test-update.mjs` */
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++
++let n = 0
++const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
++const ok = (v, msg) => { assert.ok(v, msg); n += 1 }
++
++/* localStorage tiruan (Node tidak punya) */
++const store = new Map()
++globalThis.localStorage = {
++  getItem: (k) => (store.has(k) ? store.get(k) : null),
++  setItem: (k, v) => { store.set(k, String(v)) },
++  removeItem: (k) => { store.delete(k) },
++}
++const { isSnoozed, snoozeUpdate, clearSnooze, fetchUpdateInfo, SNOOZE_MS } = await import('../src/lib/view/pwa.js')
++
++/* ── penundaan ── */
++const T = 1_000_000
++eq(isSnoozed('1.0.9', T), false, 'belum pernah ditunda')
++snoozeUpdate('1.0.9', T)
++eq(isSnoozed('1.0.9', T + 1000), true, 'build yang sama tertunda')
++eq(isSnoozed('1.0.9', T + SNOOZE_MS - 1), true, 'tertunda sampai jeda habis')
++eq(isSnoozed('1.0.9', T + SNOOZE_MS + 1), false, 'jeda habis → muncul lagi')
++eq(isSnoozed('1.1.0', T + 1000), false, 'build LEBIH BARU muncul segera walau masih dalam jeda')
++eq(isSnoozed(undefined, T + 1000), true, 'info build gagal dimuat → ikut penundaan')
++clearSnooze()
++eq(isSnoozed('1.0.9', T + 1000), false, 'pemeriksaan manual menghapus penundaan')
++store.set('avara:update-snooze', '{rusak')
++eq(isSnoozed('1.0.9', T), false, 'data rusak tidak membuat error')
++eq(SNOOZE_MS, 6 * 60 * 60 * 1000, 'jeda 6 jam')
++
++/* ── version.json ── */
++const realFetch = globalThis.fetch
++const reply = (body, status = 200) => async () => ({ ok: status === 200, status, json: async () => body })
++globalThis.fetch = reply({ version: '1.0.9', releases: [{ version: '1.0.9', groups: [] }] })
++eq(await fetchUpdateInfo(), { version: '1.0.9', releases: [{ version: '1.0.9', groups: [] }] })
++globalThis.fetch = reply({ version: '1.0.9' })
++eq(await fetchUpdateInfo(), { version: '1.0.9', releases: [] }, 'tanpa daftar rilis')
++globalThis.fetch = reply({ nama: 'x' })
++eq(await fetchUpdateInfo(), null, 'bentuk tidak dikenal')
++globalThis.fetch = reply({}, 404)
++eq(await fetchUpdateInfo(), null, 'HTTP gagal')
++globalThis.fetch = async () => { throw new TypeError('offline') }
++eq(await fetchUpdateInfo(), null, 'offline')
++globalThis.fetch = async () => ({ ok: true, json: async () => { throw new SyntaxError('bukan JSON (index.html)') } })
++eq(await fetchUpdateInfo(), null, 'berkas lama: rewrite ke index.html')
++let sawUrl = ''
++globalThis.fetch = async (u, o) => { sawUrl = `${u}|${o.cache}`; return { ok: true, json: async () => ({ version: '1.0.9' }) } }
++await fetchUpdateInfo()
++ok(/^\/version\.json\?t=\d+\|no-store$/.test(sawUrl), 'selalu ke jaringan, tanpa cache')
++globalThis.fetch = realFetch
++
++/* ── animasi tutup menu tombol + (pemeriksaan sumber, sama gaya test-oneui) ── */
++const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
++const dock = read('src/components/layout/Dock.jsx')
++const css = read('src/styles/index.css')
++ok(dock.includes('useHeldPanel(open'), 'Dock menahan menu selama animasi tutup')
++ok(dock.includes('is-out'), 'pilihan diberi kelas keluar saat menutup')
++ok(/\.fab-item\.is-out\s*\{[^}]*fab-item-out/.test(css), 'CSS animasi keluar ada')
++ok(/@keyframes fab-item-out/.test(css), 'keyframes keluar ada')
++ok(/prefers-reduced-motion: reduce\)\s*\{[^}]*\.fab-item\.is-out\s*\{\s*animation: none/.test(css.replace(/\r\n/g, '\n')) || /\.fab-item, \.fab-item\.is-out \{ animation: none/.test(css), 'gerak minim mematikan animasi keluar')
++
++console.log(`OK — ${n} pemeriksaan`)
+diff --git a/vercel.json b/vercel.json
+index b3d0057..57c2401 100644
+--- a/vercel.json
++++ b/vercel.json
+@@ -45,6 +45,15 @@
+           "value": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600"
+         }
+       ]
++    },
++    {
++      "source": "/version.json",
++      "headers": [
++        {
++          "key": "Cache-Control",
++          "value": "no-cache, no-store, must-revalidate"
++        }
++      ]
+     }
+   ]
+ }
+diff --git a/vite.config.js b/vite.config.js
+index 0607368..b5ae5d2 100644
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -3,11 +3,33 @@ import react from '@vitejs/plugin-react'
+ import tailwindcss from '@tailwindcss/vite'
+ import { VitePWA } from 'vite-plugin-pwa'
+ import { readFileSync } from 'node:fs'
++import { parseChangelog } from './src/lib/util/changelog.js'
+ 
+ /* Versi aplikasi = `version` di package.json (dinaikkan otomatis tiap commit oleh
+    scripts/bump-version.mjs). Tampil di Profil sebagai "Build v…". */
+ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+ 
++/* `version.json`: versi + catatan perubahan terbaru, ditulis ke hasil build. Aplikasi yang sedang
++   berjalan tidak tahu isi build baru; saat service worker menemukan pembaruan, modal pembaruan
++   (components/layout/UpdatePrompt.jsx) mengambil berkas ini untuk menampilkan nomor build dan
++   daftar perubahannya. Sumbernya CHANGELOG.md yang sama dengan Profil → Catatan perubahan, jadi
++   keduanya selalu sepaham. Hanya 5 rilis teratas, cukup untuk pengguna yang melewatkan beberapa build. */
++const versionInfo = () => JSON.stringify({
++  version,
++  releases: parseChangelog(readFileSync(new URL('./CHANGELOG.md', import.meta.url), 'utf8')).slice(0, 5),
++})
++const versionJson = {
++  name: 'avara-version-json',
++  generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: versionInfo() }) },
++  configureServer(server) {
++    server.middlewares.use('/version.json', (_req, res) => {
++      res.setHeader('Content-Type', 'application/json')
++      res.setHeader('Cache-Control', 'no-store')
++      res.end(versionInfo())
++    })
++  },
++}
++
+ /* Grafik emas diambil dari GoldPedia, yang tidak mengirim header CORS. Browser
+    jadi tidak bisa memanggilnya langsung; `/api/gold/<berkas>` diteruskan ke
+    `/charts/<berkas>`. Aturan yang sama dipasang di `vercel.json` untuk produksi,
+@@ -53,6 +75,7 @@ export default defineConfig({
+   plugins: [
+     react(),
+     tailwindcss(),
++    versionJson,
+     VitePWA({
+       registerType: 'prompt',
+       /* Pendaftaran SW hanya lewat modul virtual (useRegisterSW di UpdatePrompt),

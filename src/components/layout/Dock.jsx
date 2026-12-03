@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { useViewLayer } from '../../lib/view/history'
+import { useHeldPanel } from '../../lib/view/panel'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
@@ -13,6 +14,10 @@ import { NAV_ITEMS } from './items'
    Pemasukan, Pengeluaran). Menu yang terbuka ditutup dengan ketuk bagian gelap,
    tombol silang, Esc, atau back sistem: menu mendorong satu entri riwayat
    (`useViewLayer`, kunci `fab`), jadi back menutup menu dulu, bukan halaman.
+   Menutup juga beranimasi: `useHeldPanel` menahan menu ter-mount ±240 ms, selama itu
+   keempat pilihan turun kembali ke tombol (yang terjauh lebih dulu, kebalikan urutan
+   muncul) dan latar gelap memudar. `open` tetap sumber kebenaran untuk logika
+   (riwayat, Esc, aria); hanya penggambarannya yang menunggu.
    Warna dari `--dock-pill` dan token tema lain; kelasnya `.nav-bar` / `.nav-pill` /
    `.fab-item` ada di index.css (blok "Bilah navigasi HP"). Kelas `.dock*` lama hanya
    dipakai Rail (laptop) dan SegTabs.
@@ -31,6 +36,8 @@ const QUICK = [
   ['pengeluaran', 'Pengeluaran', 'arrow-up'],
 ]
 const HOLD_MS = 400
+const EXIT_MS = 240 // 3 jeda × 22 ms + 160 ms animasi keluar (.fab-item.is-out) + sedikit ekor
+const reduced = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 const HINT_KEY = 'avara:hint-tahan'
 const hintSeen = () => {
   try { return localStorage.getItem(HINT_KEY) === '1' } catch { return true }
@@ -53,6 +60,7 @@ function NavButton({ icon, label, active = false, onClick, itemKey }) {
 export default function Dock({ tab, onTab, onAdd, onQuick, onKelola, hintReady = false }) {
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
+  const menu = useHeldPanel(open || null, () => (reduced() ? 0 : EXIT_MS))
   const timer = useRef(0)
   const held = useRef(false)
   const stop = () => { clearTimeout(timer.current); timer.current = 0 }
@@ -115,17 +123,19 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onKelola, hintReady =
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
-      {open && (
+      {menu.mounted && (
         <button type="button" aria-label="Tutup menu catat" tabIndex={-1} onClick={() => setOpen(false)}
-                className="pointer-events-auto fixed inset-0 z-10 cursor-default bg-black/35" />
+                className={'fixed inset-0 z-10 cursor-default bg-black/35 '
+                  + (menu.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
       )}
       <div className="relative z-20 mb-3 mr-4 flex flex-col items-end gap-2">
-        {open && (
-          <div role="menu" aria-label="Catat cepat" className="flex flex-col items-end gap-2">
+        {menu.mounted && (
+          <div role="menu" aria-label="Catat cepat" aria-hidden={menu.closing || undefined} className="flex flex-col items-end gap-2">
             {QUICK.map(([key, label, icon], i) => (
-              <button key={key} type="button" role="menuitem" onClick={() => pick(key)}
-                      className="fab-item pointer-events-auto flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-white py-0 pl-2 pr-4 text-[14px] font-semibold text-ink pop-shadow"
-                      style={{ animationDelay: `${(QUICK.length - 1 - i) * 28}ms` }}>
+              <button key={key} type="button" role="menuitem" onClick={() => pick(key)} tabIndex={menu.closing ? -1 : undefined}
+                      className={'fab-item flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-white py-0 pl-2 pr-4 text-[14px] font-semibold text-ink pop-shadow '
+                        + (menu.closing ? 'is-out pointer-events-none' : 'pointer-events-auto')}
+                      style={{ animationDelay: `${menu.closing ? i * 22 : (QUICK.length - 1 - i) * 28}ms` }}>
                 <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-100 text-brand-600"><Icon name={icon} size={16} /></span>
                 {label}
               </button>

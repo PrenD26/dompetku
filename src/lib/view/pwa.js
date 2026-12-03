@@ -2,11 +2,13 @@ import { useSyncExternalStore } from 'react'
 
 /* Status pembaruan aplikasi.
    Service worker TETAP didaftarkan (offline butuh), tetapi aplikasi tidak
-   pernah memeriksa versi baru sendiri: dulu ada `setInterval` 15 menit +
+   memeriksa versi baru sendiri secara berkala: dulu ada `setInterval` 15 menit +
    listener `visibilitychange`, dan pill "Versi baru tersedia" muncul tanpa
-   diminta. Sekarang satu-satunya pintu adalah tombol di Profil → Aplikasi,
-   jadi status di sini hanya berubah karena ketukan pengguna (plus `available`
-   kalau workbox sendiri menemukan SW menunggu setelah pemeriksaan itu).
+   diminta. Status di sini berubah karena ketukan pada tombol di Profil →
+   Aplikasi, atau karena workbox sendiri menemukan SW menunggu (peramban
+   memeriksa service worker setiap aplikasi dibuka). Begitu `available`,
+   `UpdatePrompt` menampilkan modal pembaruan; bagian "Modal pembaruan" di
+   bawah menyimpan info build baru dan penundaan "Ingatkan nanti".
    Pola penyimpanan meniru `lib/format.js` (useSyncExternalStore), jadi tidak
    ada provider/context baru. */
 
@@ -44,6 +46,8 @@ const waitWaiting = (r) => new Promise((resolve) => {
 
 export async function checkForUpdate() {
   if (status === 'checking' || status === 'installing') return
+  /* Pemeriksaan manual dari Profil = pengguna memang mau tahu sekarang. */
+  clearSnooze()
   if (typeof navigator === 'undefined' || !navigator.onLine) return set('offline')
   /* Tidak ada registration = mode pengembangan atau peramban tanpa SW. */
   if (!reg) return set('unsupported')
@@ -66,4 +70,41 @@ export function installUpdate() {
      tidak pernah sempat berbunyi. */
   try { applier(true) } catch { return set('available') }
   setTimeout(() => window.location.reload(), 1500)
+}
+
+/* ===== Modal pembaruan ===== */
+
+/* "Ingatkan nanti": modal tidak muncul lagi selama jeda ini. Build yang LEBIH BARU
+   daripada yang ditunda tetap muncul segera (lihat `isSnoozed`). */
+const SNOOZE_KEY = 'avara:update-snooze'
+export const SNOOZE_MS = 6 * 60 * 60 * 1000
+
+/** Apakah modal untuk `version` sedang ditunda? `version` kosong (info build gagal dimuat) = ikut penundaan apa pun. */
+export function isSnoozed(version, at = Date.now()) {
+  try {
+    const s = JSON.parse(localStorage.getItem(SNOOZE_KEY) ?? 'null')
+    if (!s || !(s.until > at)) return false
+    return !version || !s.version || s.version === version
+  } catch { return false }
+}
+export function snoozeUpdate(version, at = Date.now()) {
+  try { localStorage.setItem(SNOOZE_KEY, JSON.stringify({ version: version ?? null, until: at + SNOOZE_MS })) } catch { /* penyimpanan penuh atau diblokir */ }
+}
+export function clearSnooze() {
+  try { localStorage.removeItem(SNOOZE_KEY) } catch { /* diblokir */ }
+}
+
+/* Versi + catatan build baru dari `version.json` (ditulis saat build, lihat vite.config.js).
+   Diambil langsung dari jaringan tanpa cache. Gagal/kosong/berkas lama → null, dan modal tetap
+   tampil dengan teks umum. */
+export async function fetchUpdateInfo(timeoutMs = 3000) {
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), timeoutMs)
+  try {
+    const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store', signal: ctl.signal })
+    if (!res.ok) return null
+    const j = await res.json()
+    if (!j || typeof j.version !== 'string') return null
+    return { version: j.version, releases: Array.isArray(j.releases) ? j.releases : [] }
+  } catch { return null } finally { clearTimeout(t) }
 }

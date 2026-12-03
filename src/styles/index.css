@@ -721,15 +721,24 @@ html.input-locked #root { pointer-events: none; }
 }
 .nav-pill.is-on::before { opacity: 1; transform: none; }
 .nav-pill > * { position: relative; }
-/* Pilihan menu tahan-+: masuk naik sedikit, berurutan dari yang terdekat ke tombol. */
+/* Pilihan menu tahan-+: masuk naik sedikit, berurutan dari yang terdekat ke tombol.
+   Keluar (`.is-out`, dipasang Dock saat menu menutup): turun kembali ke tombol sambil
+   memudar, berurutan dari yang terjauh (kebalikan urutan masuk). `forwards` menahan
+   pilihan tetap tersembunyi sampai Dock melepasnya (±240 ms); selama jeda per-pilihan
+   ia tampil biasa, bukan melompat hilang. */
 @keyframes fab-item-in {
   from { opacity: 0; transform: translateY(10px) scale(.96); }
   to { opacity: 1; transform: none; }
 }
+@keyframes fab-item-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(14px) scale(.92); }
+}
 .fab-item { animation: fab-item-in .18s cubic-bezier(.2, 0, 0, 1) both; }
+.fab-item.is-out { animation: fab-item-out .16s cubic-bezier(.4, 0, 1, 1) forwards; }
 @media (prefers-reduced-motion: reduce) {
   .nav-pill::before { transition: none; }
-  .fab-item { animation: none; }
+  .fab-item, .fab-item.is-out { animation: none; }
 }
 
 /* Segmen kontrol di dalam halaman (navigator bulan, tab, filter), gaya One UI 9:

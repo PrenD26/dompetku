@@ -59,3 +59,24 @@ export function inlineParts(text) {
   if (last < text.length) parts.push({ type: 'text', value: text.slice(last) })
   return parts
 }
+
+/** '1.0.9' vs '1.1.0' → -1 | 0 | 1 (angka per ruas, bukan teks: 1.0.10 > 1.0.9). Tidak valid → 0. */
+export function compareVersions(a, b) {
+  const pa = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(a ?? '').trim())
+  const pb = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(b ?? '').trim())
+  if (!pa || !pb) return 0
+  for (let i = 1; i <= 3; i += 1) {
+    const d = Number(pa[i]) - Number(pb[i])
+    if (d) return d < 0 ? -1 : 1
+  }
+  return 0
+}
+
+/** Rilis yang lebih baru daripada `current`, terbaru dulu, maksimal `limit`. Dipakai modal pembaruan:
+    pengguna yang melewatkan beberapa build melihat semua catatan yang ia lewatkan. Kalau tidak ada yang
+    lebih baru (mis. versi tidak naik), rilis teratas tetap ditampilkan supaya modal tidak kosong. */
+export function releasesAfter(releases, current, limit = 3) {
+  const list = Array.isArray(releases) ? releases : []
+  const newer = list.filter((r) => compareVersions(r.version, current) > 0)
+  return (newer.length ? newer : list.slice(0, 1)).slice(0, limit)
+}

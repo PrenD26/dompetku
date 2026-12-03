@@ -3,10 +3,32 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'node:fs'
+import { parseChangelog } from './src/lib/util/changelog.js'
 
 /* Versi aplikasi = `version` di package.json (dinaikkan otomatis tiap commit oleh
    scripts/bump-version.mjs). Tampil di Profil sebagai "Build v…". */
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+
+/* `version.json`: versi + catatan perubahan terbaru, ditulis ke hasil build. Aplikasi yang sedang
+   berjalan tidak tahu isi build baru; saat service worker menemukan pembaruan, modal pembaruan
+   (components/layout/UpdatePrompt.jsx) mengambil berkas ini untuk menampilkan nomor build dan
+   daftar perubahannya. Sumbernya CHANGELOG.md yang sama dengan Profil → Catatan perubahan, jadi
+   keduanya selalu sepaham. Hanya 5 rilis teratas, cukup untuk pengguna yang melewatkan beberapa build. */
+const versionInfo = () => JSON.stringify({
+  version,
+  releases: parseChangelog(readFileSync(new URL('./CHANGELOG.md', import.meta.url), 'utf8')).slice(0, 5),
+})
+const versionJson = {
+  name: 'avara-version-json',
+  generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: versionInfo() }) },
+  configureServer(server) {
+    server.middlewares.use('/version.json', (_req, res) => {
+      res.setHeader('Content-Type', 'application/json')
+      res.setHeader('Cache-Control', 'no-store')
+      res.end(versionInfo())
+    })
+  },
+}
 
 /* Grafik emas diambil dari GoldPedia, yang tidak mengirim header CORS. Browser
    jadi tidak bisa memanggilnya langsung; `/api/gold/<berkas>` diteruskan ke
@@ -53,6 +75,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    versionJson,
     VitePWA({
       registerType: 'prompt',
       /* Pendaftaran SW hanya lewat modul virtual (useRegisterSW di UpdatePrompt),

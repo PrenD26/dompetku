@@ -20,6 +20,7 @@ npm run test:cashflow   # prediksi saldo: jadwal, anggaran, kebiasaan belanja
 npm run test:ikon       # pemilih ikon kategori: grup, pencarian, saran ikon dari nama
 npm run test:version    # skema versi x.y.z + pemindahan changelog
 npm run test:changelog  # pembaca CHANGELOG.md untuk modal Catatan perubahan
+npm run test:update     # modal pembaruan: penundaan, version.json, animasi tutup menu +
 ```
 
 ## Versi dan changelog
@@ -451,13 +452,23 @@ penggabungan posisi.
 
 PWA memakai `registerType: 'prompt'` (bukan `autoUpdate`): service worker baru **menunggu** sampai
 halaman dimuat ulang, karena JS yang sedang berjalan tidak bisa diganti. Pembaruan dijalankan
-**manual**: baris "Perbarui aplikasi" di Profil → Aplikasi (`src/lib/view/pwa.js`), dua langkah — ketuk
-pertama memeriksa versi, kalau ada versi baru barisnya berubah jadi "Muat ulang aplikasi · Siap" dan
-ketukan kedua memasang lalu memuat ulang. Tidak ada pill yang muncul sendiri.
+**atas persetujuan pengguna**: begitu service worker baru ditemukan menunggu (peramban memeriksanya tiap
+aplikasi dibuka, atau lewat baris "Perbarui aplikasi" di Profil → Aplikasi), muncul **modal pembaruan**
+(`src/components/layout/UpdatePrompt.jsx`) berisi nomor build baru, catatan perubahannya, dan dua tombol:
+**Perbarui sekarang** (memasang lalu memuat ulang) dan **Ingatkan nanti**. Tidak ada pill dan tidak ada
+pemeriksaan berkala.
 
-- Service worker **tetap** didaftarkan (`useRegisterSW` di `src/components/layout/UpdatePrompt.jsx`, yang
-  sekarang tidak merender apa pun) karena offline butuh SW. Yang dihapus hanya pemeriksaan berkala
-  (15 menit + `visibilitychange`) dan pill "Versi baru tersedia".
+- Info build baru datang dari `version.json`, ditulis saat build oleh plugin kecil di `vite.config.js`
+  (versi `package.json` + 5 rilis teratas `CHANGELOG.md`). Aplikasi yang berjalan tidak tahu isi build
+  baru, jadi berkas ini diambil dari jaringan (`no-store`) saat pembaruan ditemukan; tidak ikut precache.
+  Kalau gagal diambil, modal tetap muncul dengan teks umum. Karena sumbernya `CHANGELOG.md`, catatan di
+  modal otomatis sama dengan Profil → Catatan perubahan.
+- **Ingatkan nanti** (juga ketuk bagian gelap / Esc) menyimpan penundaan 6 jam di `localStorage`
+  (`avara:update-snooze`, `SNOOZE_MS` di `pwa.js`). Build yang lebih baru lagi muncul segera; modal muncul
+  lagi bila aplikasi kembali ke depan setelah jeda habis; pemeriksaan manual dari Profil menghapus penundaan.
+- Uji tampilan di mode dev (tanpa SW): panggil `avaraUjiUpdate()` di konsol peramban.
+- Service worker **tetap** didaftarkan (`useRegisterSW` di `UpdatePrompt.jsx`) karena offline butuh SW.
+  Yang dihapus hanya pemeriksaan berkala (15 menit + `visibilitychange`) dan pill "Versi baru tersedia".
 - `injectRegister: null` wajib: pendaftaran SW hanya lewat `useRegisterSW`. Kalau dikembalikan ke
   `autoUpdate`, halaman yang sedang terbuka tetap menjalankan JS lama sampai aplikasi ditutup.
 - Deploy pertama setelah perubahan mode ini belum menandai ada versi baru pada pengguna lama; SW lama
