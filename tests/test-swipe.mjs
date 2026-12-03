@@ -42,9 +42,9 @@ eq(swipeLock({ dx: 4, dy: 30 }), -1, 'gulir vertikal tidak direbut')
 eq(swipeLock({ dx: 12, dy: 12 }), -1, 'seri dimenangkan gulir (aman)')
 eq(swipeLock(), 0, 'tanpa argumen = belum jelas')
 
-const KEYS = ['ringkasan', 'riwayat', 'bersama', 'investasi']
+const KEYS = ['ringkasan', 'riwayat', 'investasi']
 eq(neighbor(KEYS, 'ringkasan', 1), 'riwayat', 'maju satu menu')
-eq(neighbor(KEYS, 'investasi', -1), 'bersama', 'mundur satu menu')
+eq(neighbor(KEYS, 'investasi', -1), 'riwayat', 'mundur satu menu')
 eq(neighbor(KEYS, 'ringkasan', -1), null, 'ujung kiri tidak melingkar')
 eq(neighbor(KEYS, 'investasi', 1), null, 'ujung kanan tidak melingkar')
 eq(neighbor(KEYS, 'entah', 1), null, 'tab tak dikenal = null')

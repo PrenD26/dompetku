@@ -6,7 +6,8 @@ import {
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
-const all = new Set(DEFAULT_ORDER)
+/* Kondisi dasar = pengguna belum punya tabungan bersama: kartunya baru ada bila datanya ada. */
+const all = new Set(DEFAULT_ORDER.filter((id) => id !== 'bersama'))
 const ids = (p) => p.shown.map((i) => (i.kind === 'stack' ? 'stack:' + i.ids.join('+') : i.id))
 const memStore = () => {
   const m = new Map()
@@ -18,6 +19,18 @@ check('bawaan = urutan Ringkasan lama, tanpa tumpukan', () => {
   assert.deepEqual(ids(p), ['siklus', 'kekayaan', 'hutang', 'saldo', 'investasi', 'tujuan', 'terbaru'])
   assert.deepEqual(p.hidden, [])
   assert.ok(isDefault(defaultLayout()))
+})
+
+check('kartu Tabungan bersama: di antara Tujuan dan Transaksi terbaru, hanya bila ada datanya', () => {
+  assert.deepEqual(DEFAULT_ORDER.slice(-3), ['tujuan', 'bersama', 'terbaru'])
+  assert.ok(!WIDGETS.bersama.stackable && !WIDGETS.bersama.sizes)
+  assert.ok(!ids(plan(defaultLayout(), all)).includes('bersama'))
+  const withGroup = new Set(DEFAULT_ORDER)
+  assert.deepEqual(ids(plan(defaultLayout(), withGroup)).slice(-3), ['tujuan', 'bersama', 'terbaru'])
+  const hid = plan(toggleHidden(defaultLayout(), 'bersama'), withGroup)
+  assert.ok(!ids(hid).includes('bersama'))
+  assert.deepEqual(hid.hidden, ['bersama'])
+  assert.deepEqual(sanitize({ order: ['terbaru', 'saldo'] }).order.at(-1), 'bersama')
 })
 
 check('widget tanpa data tidak digambar dan tidak masuk baki', () => {
@@ -38,7 +51,7 @@ check('sembunyikan lalu tampilkan lagi', () => {
 
 check('geser naik/turun menukar dua posisi saja', () => {
   const l = moveWidget(defaultLayout(), 'saldo', -1, all)
-  assert.deepEqual(l.order, ['siklus', 'kekayaan', 'saldo', 'hutang', 'investasi', 'tujuan', 'terbaru'])
+  assert.deepEqual(l.order, ['siklus', 'kekayaan', 'saldo', 'hutang', 'investasi', 'tujuan', 'bersama', 'terbaru'])
 })
 
 check('geser melewati widget yang tidak ada datanya', () => {

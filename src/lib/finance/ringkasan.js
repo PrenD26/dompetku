@@ -20,11 +20,12 @@ export const WIDGETS = {
   saldo: { label: 'Total saldo', desc: 'Saldo semua dompet', def: 'half', sizes: [['half', 'Setengah'], ['full', 'Penuh']] },
   investasi: { label: 'Total investasi', desc: 'Nilai portofolio', def: 'half', sizes: [['half', 'Setengah'], ['full', 'Penuh']] },
   tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', stackable: true },
+  bersama: { label: 'Tabungan bersama', desc: 'Bagianmu di tabungan bersama' },
   terbaru: { label: 'Transaksi terbaru', desc: 'Catatan terakhir', def: '5', sizes: [['3', '3 baris'], ['5', '5 baris'], ['10', '10 baris']] },
 }
 
 /* Urutan bawaan = urutan Ringkasan sebelum fitur ini ada. */
-export const DEFAULT_ORDER = ['siklus', 'kekayaan', 'hutang', 'saldo', 'investasi', 'tujuan', 'terbaru']
+export const DEFAULT_ORDER = ['siklus', 'kekayaan', 'hutang', 'saldo', 'investasi', 'tujuan', 'bersama', 'terbaru']
 export const STACKABLE = DEFAULT_ORDER.filter((id) => WIDGETS[id].stackable)
 
 export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stack: false })

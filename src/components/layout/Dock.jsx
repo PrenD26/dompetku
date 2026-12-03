@@ -5,7 +5,7 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
-   (±68 px), lima tujuan (empat tab dari `items.js` + Kelola), label selalu tampil,
+   (±68 px), empat tujuan (tiga tab dari `items.js` + Kelola), label selalu tampil,
    penanda aktif berupa pil 64 x 32 di belakang ikon. Kelola bukan tab: ia membuka
    panel, jadi tidak pernah berstatus aktif di sini.
 

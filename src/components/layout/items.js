@@ -9,6 +9,5 @@
 export const NAV_ITEMS = [
   ['ringkasan', 'Ringkasan', 'home'],
   ['riwayat', 'Riwayat', 'chart'],
-  ['bersama', 'Bersama', 'users'],
   ['investasi', 'Investasi', 'invest'],
 ]

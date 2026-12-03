@@ -31,7 +31,8 @@ function popLayer() {
   history.back()
 }
 
-/* Jumlah entri `view` yang masih tertinggal di puncak riwayat (0 atau 1).
+/* Jumlah entri `view` (dan `grup`, detail tabungan di panel Tabungan bersama) yang masih
+   tertinggal di puncak riwayat (0, 1, atau 2).
 
    Dipakai pemanggil yang menutup SELURUH panel dengan `history.go(-n)`: kalau
    lembar/formulir di dalam panel masih terbuka saat panel ditutup (Escape,
@@ -43,7 +44,8 @@ export function strayViews() {
   if (typeof history === 'undefined') return 0
   if (backing > 0 && Date.now() - backingAt < 500) return 0
   const st = history.state
-  return st && typeof st === 'object' && st.view ? 1 : 0
+  if (!st || typeof st !== 'object') return 0
+  return (st.view ? 1 : 0) + (st.grup ? 1 : 0)
 }
 
 /* Semua kunci lapisan yang kita dorong sendiri.

@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.2.1] — 2026-12-03
+
+### Peningkatan
+- Menu utama di bawah kini lebih ringkas: Ringkasan, Riwayat, Investasi, dan Kelola. Tabungan bersama tidak lagi jadi satu menu sendiri, tetapi tetap bisa dibuka lewat Kelola, di bagian Rencana tepat di bawah Tujuan tabungan.
+- Di Ringkasan kini ada kartu Tabungan bersama yang menampilkan total bagianmu. Ketuk kartunya untuk langsung masuk ke tabungan bersama. Kartu ini muncul bila kamu sudah punya tabungan bersama, dan bisa diatur urutannya atau disembunyikan seperti kartu lain.
+
 ## [1.2.0] — 2026-12-03
 
 ### Peningkatan

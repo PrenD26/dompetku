@@ -29,6 +29,7 @@ import DataStatus from '../components/layout/DataStatus'
 import Icon from '../components/ui/Icon'
 import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
 import KelolaFrame, { KelolaTitle } from '../components/layout/KelolaFrame'
+import KelolaHead from '../components/layout/KelolaHead'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
 import { NAV_ITEMS } from '../components/layout/items'
@@ -83,7 +84,7 @@ const NAV_KEYS = NAV_ITEMS.map(([key]) => key)
    menggulir sendiri — selektornya tinggal di `lib/swipe.js` (`attachSwipe`),
    satu tempat dengan logika gesturnya. */
 const KIND_LABEL = { tunai: 'Tunai', bank: 'Bank', ewallet: 'E-wallet' }
-const TITLES = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', bersama: 'Bersama', investasi: 'Investasi' }
+const TITLES = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', investasi: 'Investasi' }
 /* Judul pita di Ringkasan. Kecil dan redup supaya tidak bersaing dengan angka,
    tapi cukup tegas untuk memecah halaman jadi tiga bagian yang terbaca. */
 const ZONE = 'm-0 px-1 text-[13px] font-semibold text-muted'
@@ -115,6 +116,7 @@ const MENU_GROUPS = [
     ['saran', 'lightbulb', 'orange', 'Saran'],
     ['anggaran', 'chart', 'blue', 'Anggaran'],
     ['tujuan', 'piggy-bank', 'green', 'Tujuan tabungan'],
+    ['bersama', 'users', 'purple', 'Tabungan bersama'],
   ]],
   ['Akun', [
     ['kelola', 'sliders', 'slate', 'Wallet dan kategori'],
@@ -130,7 +132,7 @@ const MENU_GROUPS = [
    penuh seperti Profil (bukan lembar dari bawah), lewat `KelolaFrame`. `cari` dan
    `scan` ikut: halaman penuh berlatar `--base` dengan kartu putih besar (gaya
    One UI / iOS), bukan lembar putih. */
-const KELOLA_FULL = new Set(['menu', 'saran', 'anggaran', 'tujuan', 'kelola', 'hutang-piutang', 'berulang', 'impor', 'kekayaan', 'wallets', 'arus-kas', 'cari', 'scan'])
+const KELOLA_FULL = new Set(['menu', 'saran', 'anggaran', 'tujuan', 'bersama', 'kelola', 'hutang-piutang', 'berulang', 'impor', 'kekayaan', 'wallets', 'arus-kas', 'cari', 'scan'])
 
 /* Nama dialog untuk pembaca layar. Satu peta di sini supaya `aria-label` panel
    tidak perlu ditulis ulang di setiap cabang render, dan panel baru otomatis
@@ -154,6 +156,7 @@ const PANEL_LABEL = {
   saran: 'Saran',
   'arus-kas': 'Arus kas',
   tujuan: 'Tujuan tabungan',
+  bersama: 'Tabungan bersama',
   berulang: 'Transaksi berulang',
   profil: 'Profil',
   konfirmasi: 'Konfirmasi tagihan',
@@ -175,11 +178,12 @@ export default function Dashboard({ session, onReady }) {
      filter hilang ketika pengguna kembali dari layar ubah transaksi. */
   const [searchFilter, setSearchFilter] = useState('semua')
   const [tab, setTab] = useState('ringkasan')
-  /* Bersama sedang menampilkan detail tabungan: judul halaman diganti nama tabungan. */
+  /* Panel Tabungan bersama sedang menampilkan detail satu tabungan: judul panel diganti nama tabungan. */
   const [bersamaDetail, setBersamaDetail] = useState(false)
   /* Tab yang sudah pernah dibuka tetap ter-mount (disembunyikan saat tidak aktif)
      supaya daftar panjang tidak dimuat ulang dan filter tidak hilang tiap pindah.
-     Bersama sengaja tidak ikut: langganan realtime-nya tidak boleh jalan di latar. */
+     Tabungan bersama bukan tab lagi, melainkan panel Kelola: ia hanya terpasang saat dibuka, jadi
+     langganan realtime-nya tidak pernah jalan di latar. */
   const [mounted, setMounted] = useState(['ringkasan'])
   /* Arah animasi pindah menu: 1 = masuk dari kanan, -1 = dari kiri, 0 = belum
      pernah pindah (paint pertama tidak dianimasikan supaya tidak menunda
@@ -1004,7 +1008,7 @@ export default function Dashboard({ session, onReady }) {
       window.removeEventListener('resize', queue)
       window.removeEventListener(SCROLL_UNLOCKED, queue)
     }
-  }, [isDesktop, tab, bersamaDetail])
+  }, [isDesktop, tab])
   const goProfile = (el) => {
     const r = el?.getBoundingClientRect?.()
     const ok = r && r.width > 0
@@ -1045,6 +1049,7 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
     ...(hasCycle ? ['siklus'] : []),
     ...(hasDebtCard ? ['hutang'] : []),
     ...(base.goals.length > 0 ? ['tujuan'] : []),
+    ...(groupParts.length > 0 ? ['bersama'] : []),
   ])
   const lay = plan(layout, avail, editing)
   const stackReady = STACKABLE.filter((id) => avail.has(id) && !layout.hidden.includes(id)).length >= 2
@@ -1168,6 +1173,18 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
           <GoalCard goals={base.goals} balances={balances} wallets={accounts}
                     onOpen={() => setPanel('tujuan')} onTransfer={openGoalTransfer} />
         )
+      case 'bersama':
+        return (
+          <button type="button" onClick={() => setPanel('bersama')} aria-label="Buka tabungan bersama"
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-card border border-line bg-white p-4 text-left">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">Tabungan Bersama</span>
+              <span className="mt-1 block text-lg font-extrabold lg:text-2xl">{maskedRupiah(groupNow)}</span>
+              <span className="mt-0.5 block text-[12px] text-muted">Bagianmu di {groupParts.length} tabungan</span>
+            </span>
+            <Icon name="chevron-right" size={18} />
+          </button>
+        )
       case 'terbaru':
         return (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
@@ -1254,17 +1271,15 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
           <OneHeader
             windowScroll
             viewKey={tab}
-            title={bersamaDetail && tab === 'bersama' ? bersamaDetail.name : (TITLES[tab] ?? '')}
+            title={TITLES[tab] ?? ''}
             subtitle={tab === 'ringkasan' ? `${greet()}, ${name}` : null}
-            onBack={bersamaDetail && tab === 'bersama' ? bersamaDetail.back : undefined}
-            backLabel="Semua tabungan"
-            left={bersamaDetail && tab === 'bersama' ? undefined : (
+            left={(
               <button type="button" onClick={() => goProfile(avatarRef.current)} aria-label="Buka profil"
                       className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full">
                 <Avatar innerRef={avatarRef} />
               </button>
             )}
-            right={bersamaDetail && tab === 'bersama' ? undefined : (
+            right={(
               <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
                       tabIndex={pillGone ? 0 : -1} aria-hidden={!pillGone}
                       className={ICON_BTN + ' hdr-pop'} data-on={pillGone ? 'true' : 'false'}>
@@ -1272,23 +1287,21 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
               </button>
             )}
           />
-          {!(bersamaDetail && tab === 'bersama') && (
-            <div ref={pillRef} className="mb-3 flex h-14 items-center rounded-full bg-white pl-1 pr-1.5">
-              <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
-                      className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
-                <Icon name="search" size={20} />
-                <span className="truncate">Cari transaksi</span>
+          <div ref={pillRef} className="mb-3 flex h-14 items-center rounded-full bg-white pl-1 pr-1.5">
+            <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
+                    className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
+              <Icon name="search" size={20} />
+              <span className="truncate">Cari transaksi</span>
+            </button>
+            {voice.supported && (
+              <button type="button" disabled={!loaded} onClick={voice.toggle}
+                      aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari dengan suara'} aria-pressed={voice.on}
+                      className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
+                        + (voice.on ? 'animate-pulse bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
+                <Icon name="mic" size={20} />
               </button>
-              {voice.supported && (
-                <button type="button" disabled={!loaded} onClick={voice.toggle}
-                        aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari dengan suara'} aria-pressed={voice.on}
-                        className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
-                          + (voice.on ? 'animate-pulse bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
-                  <Icon name="mic" size={20} />
-                </button>
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </>
         ) : (
         <header className="sticky top-0 z-30 -mx-3 flex items-center justify-between gap-3 bg-[var(--base)] px-3 pb-2 pt-[max(1.5rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0">
@@ -1351,10 +1364,6 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
             boleh memunculkan scrollbar horizontal — di desktop scrollbar klasik
             itu memicu reflow. `clip` tidak membuat scroll container, jadi
             `position: sticky` di dalam tab tetap bekerja. */}
-        {tab === 'bersama' && (
-          <div className={tabAnim}>{online ? <Bersama userId={userId} wallets={accounts} onDetail={setBersamaDetail} /> : <OfflineNote />}</div>
-        )}
-
         {mounted.includes('riwayat') && (
           <div hidden={tab !== 'riwayat'} className={tab === 'riwayat' ? tabAnim : undefined}>
             <Riwayat gtx={base.gtx} liveGroup={groupNow} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
@@ -1560,6 +1569,13 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
           {panel === 'tujuan' && (
             <SavingsGoals userId={userId} goals={base.goals} wallets={accounts} balances={balances}
                           onChanged={load} onClose={goBack} onTransfer={openGoalTransfer} />
+          )}
+          {panel === 'bersama' && (
+            <div>
+              <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan bersama'}
+                          onBack={bersamaDetail ? bersamaDetail.back : goBack} />
+              {online ? <Bersama userId={userId} wallets={accounts} onDetail={setBersamaDetail} /> : <OfflineNote />}
+            </div>
           )}
           {panel === 'berulang' && (
             <RecurringList items={base.recurring} accounts={accounts} allWallets={everyWallet}
