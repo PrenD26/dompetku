@@ -16,6 +16,7 @@ import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ColorPicker from '../ui/ColorPicker'
 import FontPage from './FontPage'
+import ThemeCards from './ThemeCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
 import { fontOf } from '../../lib/view/font'
 import { lockInfo } from '../../lib/auth/lock'
@@ -394,11 +395,8 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
       {page === 'prefs' && (
         <>
           <Section label="Tampilan">
-            <Row title="Mode" stack>
-              <SegTabs label="Mode tampilan" value={mode}
-                       items={[{ key: 'light', label: 'Terang' }, { key: 'auto', label: 'Sistem' }, { key: 'dark', label: 'Gelap' }]}
-                       onChange={(k) => withThemeTransition(() => flushSync(() => { setModeState(k); setTheme(k) }))} />
-            </Row>
+            <ThemeCards mode={mode}
+                        onChange={(k) => withThemeTransition(() => flushSync(() => { setModeState(k); setTheme(k) }))} />
             {mode !== 'light' && (
               <Row icon="moon" tint="slate" title="Hitam AMOLED" 
                    trailing={<Switch checked={amoled} label="Hitam AMOLED"

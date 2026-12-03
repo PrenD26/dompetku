@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.1.3] — 2026-12-03
+
+### Peningkatan
+- Pilihan tema di Pengaturan → Tampilan kini berupa dua pratinjau layar, Terang dan Gelap, berdampingan dengan tombol pilih di bawahnya, jadi tema yang dipilih langsung terlihat gambarannya.
+- Pilihan **Sistem** pindah menjadi saklar **Ikuti pengaturan sistem** di bawah pratinjau. Saat menyala, tema otomatis mengikuti perangkat; mengetuk salah satu pratinjau mematikan saklar.
+
 ## [1.1.2] — 2026-12-03
 
 ### Peningkatan
