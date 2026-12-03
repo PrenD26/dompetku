@@ -17,11 +17,17 @@ const FALLBACK = 'system-ui, sans-serif'
 
 /* `family`: nama di Google Fonts (null = tidak ada yang diunduh). */
 export const FONTS = [
-  { key: 'jakarta', label: 'Plus Jakarta Sans', desc: 'Bawaan Avara', family: 'Plus Jakarta Sans', stack: `"Plus Jakarta Sans", ${FALLBACK}` },
-  { key: 'inter', label: 'Inter', desc: 'Netral dan tajam, nyaman untuk angka', family: 'Inter', stack: `"Inter", ${FALLBACK}` },
-  { key: 'figtree', label: 'Figtree', desc: 'Bulat dan ramah', family: 'Figtree', stack: `"Figtree", ${FALLBACK}` },
-  { key: 'lexend', label: 'Lexend', desc: 'Lebar, dirancang agar mudah dibaca', family: 'Lexend', stack: `"Lexend", ${FALLBACK}` },
-  { key: 'sistem', label: 'Sistem', desc: 'Mengikuti font bawaan HP', family: null, stack: FALLBACK },
+  { key: 'jakarta', label: 'Plus Jakarta Sans', family: 'Plus Jakarta Sans', stack: `"Plus Jakarta Sans", ${FALLBACK}` },
+  { key: 'inter', label: 'Inter', family: 'Inter', stack: `"Inter", ${FALLBACK}` },
+  { key: 'figtree', label: 'Figtree', family: 'Figtree', stack: `"Figtree", ${FALLBACK}` },
+  { key: 'lexend', label: 'Lexend', family: 'Lexend', stack: `"Lexend", ${FALLBACK}` },
+  { key: 'dmsans', label: 'DM Sans', family: 'DM Sans', stack: `"DM Sans", ${FALLBACK}` },
+  { key: 'manrope', label: 'Manrope', family: 'Manrope', stack: `"Manrope", ${FALLBACK}` },
+  { key: 'nunito', label: 'Nunito', family: 'Nunito', stack: `"Nunito", ${FALLBACK}` },
+  { key: 'poppins', label: 'Poppins', family: 'Poppins', stack: `"Poppins", ${FALLBACK}` },
+  { key: 'outfit', label: 'Outfit', family: 'Outfit', stack: `"Outfit", ${FALLBACK}` },
+  { key: 'sora', label: 'Sora', family: 'Sora', stack: `"Sora", ${FALLBACK}` },
+  { key: 'sistem', label: 'Sistem', family: null, stack: FALLBACK },
 ]
 
 /* Nilai tersimpan yang tak dikenal (mis. font yang kelak dihapus dari daftar)

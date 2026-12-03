@@ -35,10 +35,7 @@ export default function FontPage({ value, onPick }) {
               <button key={f.key} type="button" role="radio" aria-checked={on} onClick={() => onPick(f.key)}
                       style={{ fontFamily: f.stack }}
                       className={'relative flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[17px] font-bold leading-tight">{f.label}</span>
-                  <span className="mt-px block text-[13px] leading-snug text-muted">{f.desc}</span>
-                </span>
+                <span className="min-w-0 flex-1 truncate text-[17px] font-bold leading-tight">{f.label}</span>
                 <span aria-hidden="true" className="shrink-0 text-[22px] font-extrabold leading-none">Aa</span>
                 <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center text-brand-600">
                   {on && <Icon name="check" size={16} />}
@@ -48,11 +45,6 @@ export default function FontPage({ value, onPick }) {
           })}
         </div>
       </Section>
-
-      <p className="mb-0 mt-3 px-2 text-[12px] leading-snug text-muted">
-        Font diunduh saat halaman ini dibuka lalu tersimpan untuk dipakai offline.
-        “Sistem” tidak mengunduh apa pun dan mengikuti font bawaan HP.
-      </p>
     </>
   )
 }

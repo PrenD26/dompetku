@@ -1,0 +1,88 @@
+diff -ruN a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md	2026-12-03 04:21:09.625752639 +0000
++++ b/CHANGELOG.md	2026-12-03 04:21:09.630480692 +0000
+@@ -14,6 +14,9 @@
+ ### Fitur baru
+ - **Catatan perubahan** di Profil: lihat apa saja yang baru di setiap versi aplikasi, lengkap dengan tanggalnya.
+ 
++### Peningkatan
++- Pilihan font di Pengaturan bertambah: DM Sans, Manrope, Nunito, Poppins, Outfit, dan Sora. Keterangan di bawah nama font dan catatan unduhan font juga dihapus supaya daftarnya lebih ringkas.
++
+ ### Perbaikan
+ - Bilah atas (foto profil, judul, cari, kamera, kelola) tidak lagi menghilang sesaat ketika Catat atau menu lain dibuka; bilah tetap di tempatnya sampai tertutup penuh oleh menu yang muncul.
+ - Setelah Profil atau menu lain ditutup, halaman kembali persis ke posisi gulir semula, tidak lagi setengah tergeser.
+diff -ruN a/src/components/settings/FontPage.jsx b/src/components/settings/FontPage.jsx
+--- a/src/components/settings/FontPage.jsx	2026-12-03 04:21:09.627150024 +0000
++++ b/src/components/settings/FontPage.jsx	2026-12-03 04:21:09.631911436 +0000
+@@ -35,10 +35,7 @@
+               <button key={f.key} type="button" role="radio" aria-checked={on} onClick={() => onPick(f.key)}
+                       style={{ fontFamily: f.stack }}
+                       className={'relative flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
+-                <span className="min-w-0 flex-1">
+-                  <span className="block truncate text-[17px] font-bold leading-tight">{f.label}</span>
+-                  <span className="mt-px block text-[13px] leading-snug text-muted">{f.desc}</span>
+-                </span>
++                <span className="min-w-0 flex-1 truncate text-[17px] font-bold leading-tight">{f.label}</span>
+                 <span aria-hidden="true" className="shrink-0 text-[22px] font-extrabold leading-none">Aa</span>
+                 <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center text-brand-600">
+                   {on && <Icon name="check" size={16} />}
+@@ -48,11 +45,6 @@
+           })}
+         </div>
+       </Section>
+-
+-      <p className="mb-0 mt-3 px-2 text-[12px] leading-snug text-muted">
+-        Font diunduh saat halaman ini dibuka lalu tersimpan untuk dipakai offline.
+-        “Sistem” tidak mengunduh apa pun dan mengikuti font bawaan HP.
+-      </p>
+     </>
+   )
+ }
+diff -ruN a/src/lib/view/font.js b/src/lib/view/font.js
+--- a/src/lib/view/font.js	2026-12-03 04:21:09.628784407 +0000
++++ b/src/lib/view/font.js	2026-12-03 04:21:09.633492632 +0000
+@@ -17,11 +17,17 @@
+ 
+ /* `family`: nama di Google Fonts (null = tidak ada yang diunduh). */
+ export const FONTS = [
+-  { key: 'jakarta', label: 'Plus Jakarta Sans', desc: 'Bawaan Avara', family: 'Plus Jakarta Sans', stack: `"Plus Jakarta Sans", ${FALLBACK}` },
+-  { key: 'inter', label: 'Inter', desc: 'Netral dan tajam, nyaman untuk angka', family: 'Inter', stack: `"Inter", ${FALLBACK}` },
+-  { key: 'figtree', label: 'Figtree', desc: 'Bulat dan ramah', family: 'Figtree', stack: `"Figtree", ${FALLBACK}` },
+-  { key: 'lexend', label: 'Lexend', desc: 'Lebar, dirancang agar mudah dibaca', family: 'Lexend', stack: `"Lexend", ${FALLBACK}` },
+-  { key: 'sistem', label: 'Sistem', desc: 'Mengikuti font bawaan HP', family: null, stack: FALLBACK },
++  { key: 'jakarta', label: 'Plus Jakarta Sans', family: 'Plus Jakarta Sans', stack: `"Plus Jakarta Sans", ${FALLBACK}` },
++  { key: 'inter', label: 'Inter', family: 'Inter', stack: `"Inter", ${FALLBACK}` },
++  { key: 'figtree', label: 'Figtree', family: 'Figtree', stack: `"Figtree", ${FALLBACK}` },
++  { key: 'lexend', label: 'Lexend', family: 'Lexend', stack: `"Lexend", ${FALLBACK}` },
++  { key: 'dmsans', label: 'DM Sans', family: 'DM Sans', stack: `"DM Sans", ${FALLBACK}` },
++  { key: 'manrope', label: 'Manrope', family: 'Manrope', stack: `"Manrope", ${FALLBACK}` },
++  { key: 'nunito', label: 'Nunito', family: 'Nunito', stack: `"Nunito", ${FALLBACK}` },
++  { key: 'poppins', label: 'Poppins', family: 'Poppins', stack: `"Poppins", ${FALLBACK}` },
++  { key: 'outfit', label: 'Outfit', family: 'Outfit', stack: `"Outfit", ${FALLBACK}` },
++  { key: 'sora', label: 'Sora', family: 'Sora', stack: `"Sora", ${FALLBACK}` },
++  { key: 'sistem', label: 'Sistem', family: null, stack: FALLBACK },
+ ]
+ 
+ /* Nilai tersimpan yang tak dikenal (mis. font yang kelak dihapus dari daftar)
+diff -ruN a/src/styles/index.css b/src/styles/index.css
+--- a/src/styles/index.css	2026-12-03 04:21:09.629170111 +0000
++++ b/src/styles/index.css	2026-12-03 04:21:09.633869311 +0000
+@@ -1,4 +1,4 @@
+-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Figtree:wght@400;500;600;700;800&family=Lexend:wght@400;500;600;700;800&display=swap');
++@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Figtree:wght@400;500;600;700;800&family=Lexend:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Nunito:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&display=swap');
+ @import "tailwindcss";
+ 
+ @theme { --font-sans: "Plus Jakarta Sans", system-ui, sans-serif; }
+@@ -14,6 +14,12 @@
+ html[data-font='inter'] { --font-sans: "Inter", system-ui, sans-serif; }
+ html[data-font='figtree'] { --font-sans: "Figtree", system-ui, sans-serif; }
+ html[data-font='lexend'] { --font-sans: "Lexend", system-ui, sans-serif; }
++html[data-font='dmsans'] { --font-sans: "DM Sans", system-ui, sans-serif; }
++html[data-font='manrope'] { --font-sans: "Manrope", system-ui, sans-serif; }
++html[data-font='nunito'] { --font-sans: "Nunito", system-ui, sans-serif; }
++html[data-font='poppins'] { --font-sans: "Poppins", system-ui, sans-serif; }
++html[data-font='outfit'] { --font-sans: "Outfit", system-ui, sans-serif; }
++html[data-font='sora'] { --font-sans: "Sora", system-ui, sans-serif; }
+ html[data-font='sistem'] { --font-sans: system-ui, sans-serif; }
+ @theme inline {
+   --color-brand-100: var(--a100);
