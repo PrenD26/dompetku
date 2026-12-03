@@ -1,0 +1,143 @@
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,12 @@
+ 
+ ## [Belum dirilis]
+ 
++## [1.1.3] — 2026-12-03
++
++### Peningkatan
++- Pilihan tema di Pengaturan → Tampilan kini berupa dua pratinjau layar, Terang dan Gelap, berdampingan dengan tombol pilih di bawahnya, jadi tema yang dipilih langsung terlihat gambarannya.
++- Pilihan **Sistem** pindah menjadi saklar **Ikuti pengaturan sistem** di bawah pratinjau. Saat menyala, tema otomatis mengikuti perangkat; mengetuk salah satu pratinjau mematikan saklar.
++
+ ## [1.1.2] — 2026-12-03
+ 
+ ### Peningkatan
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.1.2",
++  "version": "1.1.3",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.1.2",
++      "version": "1.1.3",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.1.2",
++  "version": "1.1.3",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+--- a/src/components/settings/Profile.jsx
++++ b/src/components/settings/Profile.jsx
+@@ -16,6 +16,7 @@
+ import IconTile from '../ui/IconTile'
+ import ColorPicker from '../ui/ColorPicker'
+ import FontPage from './FontPage'
++import ThemeCards from './ThemeCards'
+ import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
+ import { fontOf } from '../../lib/view/font'
+ import { lockInfo } from '../../lib/auth/lock'
+@@ -394,11 +395,8 @@
+       {page === 'prefs' && (
+         <>
+           <Section label="Tampilan">
+-            <Row title="Mode" stack>
+-              <SegTabs label="Mode tampilan" value={mode}
+-                       items={[{ key: 'light', label: 'Terang' }, { key: 'auto', label: 'Sistem' }, { key: 'dark', label: 'Gelap' }]}
+-                       onChange={(k) => withThemeTransition(() => flushSync(() => { setModeState(k); setTheme(k) }))} />
+-            </Row>
++            <ThemeCards mode={mode}
++                        onChange={(k) => withThemeTransition(() => flushSync(() => { setModeState(k); setTheme(k) }))} />
+             {mode !== 'light' && (
+               <Row icon="moon" tint="slate" title="Hitam AMOLED" 
+                    trailing={<Switch checked={amoled} label="Hitam AMOLED"
+--- /dev/null
++++ b/src/components/settings/ThemeCards.jsx
+@@ -0,0 +1,73 @@
++import { useEffect, useState } from 'react'
++import { Row, Switch } from '../ui/Controls'
++
++/* Pemilih tema gaya One UI: dua pratinjau layar (Terang dan Gelap) bersisian,
++   masing-masing dengan label dan tombol radio di bawahnya. Pratinjaunya digambar
++   dengan warna TETAP (bukan variabel tema), supaya "Terang" selalu tampak terang
++   walau aplikasi sedang gelap, dan sebaliknya.
++
++   Pilihan "Sistem" (mode `auto`) dipindah ke saklar "Ikuti pengaturan sistem" di
++   bawah pratinjau. Saat saklar nyala, pratinjau yang ditandai mengikuti tema
++   sistem saat ini; mengetuk pratinjau mematikan saklar dan mengunci pilihannya. */
++const SCHEMES = {
++  light: { label: 'Terang', bg: '#E9EAEE', bar: '#FFFFFF', card: '#FFFFFF', avatar: '#B8BCC4', avatarInk: '#FFFFFF' },
++  dark: { label: 'Gelap', bg: '#2B2E34', bar: '#55575D', card: '#55575D', avatar: '#B8BCC4', avatarInk: '#2B2E34' },
++}
++const GROUPS = [
++  ['#3478F6', '#3478F6'],
++  ['linear-gradient(135deg,#2FB5D8,#6C4EF2)', '#7A55F0', '#7A55F0', '#E8591A'],
++  ['#A5D61E', '#7CCB4C'],
++]
++
++function Phone({ s }) {
++  return (
++    <span aria-hidden="true" className="block h-[158px] w-[82px] rounded-[10px] p-1.5" style={{ background: s.bg }}>
++      <span className="relative block h-[18px] rounded-full" style={{ background: s.bar }}>
++        <span className="absolute right-[3px] top-[3px] h-3 w-3 rounded-full" style={{ background: s.avatar }} />
++      </span>
++      {GROUPS.map((dots, i) => (
++        <span key={i} className="mt-1.5 flex flex-col gap-[7px] rounded-[7px] px-[7px] py-[7px]" style={{ background: s.card }}>
++          {dots.map((c, j) => <span key={j} className="block h-2 w-2 rounded-full" style={{ background: c }} />)}
++        </span>
++      ))}
++    </span>
++  )
++}
++
++const systemDark = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
++
++/* `mode`: 'light' | 'dark' | 'auto'. `onChange(mode)` dipanggil dengan salah satunya. */
++export default function ThemeCards({ mode, onChange }) {
++  const [sysDark, setSysDark] = useState(systemDark)
++  useEffect(() => {
++    const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
++    if (!mq) return undefined
++    const sync = () => setSysDark(mq.matches)
++    mq.addEventListener?.('change', sync)
++    return () => mq.removeEventListener?.('change', sync)
++  }, [])
++  const auto = mode === 'auto'
++  const active = auto ? (sysDark ? 'dark' : 'light') : mode
++  return (
++    <>
++      <div role="radiogroup" aria-label="Mode tampilan" className="grid grid-cols-2 px-4 pb-4 pt-5">
++        {Object.entries(SCHEMES).map(([key, s]) => {
++          const on = active === key
++          return (
++            <button key={key} type="button" role="radio" aria-checked={on} onClick={() => onChange(key)}
++                    className="flex cursor-pointer flex-col items-center gap-2.5 rounded-xl py-1">
++              <Phone s={s} />
++              <span className={'text-[15px] ' + (on ? 'font-semibold text-brand-600' : 'text-muted')}>{s.label}</span>
++              <span aria-hidden="true"
++                    className={'grid h-6 w-6 place-items-center rounded-full border-2 transition-colors ' + (on ? 'border-brand-500' : 'border-muted/60')}>
++                <span className={'h-3 w-3 rounded-full bg-brand-500 transition-transform duration-200 ' + (on ? 'scale-100' : 'scale-0')} />
++              </span>
++            </button>
++          )
++        })}
++      </div>
++      <Row title="Ikuti pengaturan sistem" desc="Terang atau gelap otomatis mengikuti perangkat"
++           trailing={<Switch checked={auto} label="Ikuti pengaturan sistem" onChange={(v) => onChange(v ? 'auto' : active)} />} />
++    </>
++  )
++}
