@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.1.8] — 2026-12-03
+
+### Perbaikan
+- Judul di bagian atas halaman tidak lagi langsung melompat saat layar disentuh dan digeser sedikit. Selama jari masih menempel, judul dan isi halaman bergulir biasa mengikuti jari; begitu jari dilepas, judul baru menutup (atau membuka) dengan halus.
+- Saat judul menutup setelah halaman digulir cukup jauh, isi halaman kini tetap diam di tempatnya, tidak ikut tersentak naik.
+
 ## [1.1.7] — 2026-12-03
 
 ### Peningkatan

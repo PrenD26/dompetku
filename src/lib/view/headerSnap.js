@@ -4,7 +4,9 @@
    - BESAR → KECIL: begitu isi digulir turun sedikit saja (lebih dari `COLLAPSE_AT`),
      header langsung menutup sendiri, tidak perlu digulir sampai habis.
    - KECIL → BESAR: hanya setelah isi sampai paling atas lagi (`EXPAND_AT`).
-   Fungsi di sini murni (tanpa DOM) supaya bisa dites: tests/test-header.mjs. */
+   Pergantian itu TIDAK terjadi selama jari masih menempel: judul dan isi digulir biasa
+   mengikuti jari, dan baru setelah jari dilepas dan gulir berhenti (`SETTLE_MS`) header
+   menutup/membuka. Fungsi di sini murni (tanpa DOM) supaya bisa dites: tests/test-header.mjs. */
 
 /** Gulir (px) yang membuat header besar langsung menutup. */
 export const COLLAPSE_AT = 8
@@ -15,6 +17,8 @@ export const SNAP_MS = 500
 export const SNAP_LOCK_MS = 540
 /** Sisa jarak gulir minimal saat header sudah kecil, supaya posisi isi tidak terjepit di 0. */
 export const MIN_ROOM = 40
+/** Jeda (ms) tanpa kejadian gulir setelah jari dilepas sebelum header snap (menunggu luncuran/momentum selesai). */
+export const SETTLE_MS = 120
 
 /** Keadaan berikutnya (true = kecil) menurut posisi gulir `y`. `snap` = mode dua keadaan aktif. */
 export function nextCollapsed(collapsed, y, snap) {
@@ -46,4 +50,23 @@ export function spacerFor(natural, full, collH) {
 export function collapsedHeight({ hasRow, dock, safeTop, barH = 56, regionTop = 0 }) {
   const target = hasRow ? dock : safeTop + barH
   return Math.max(0, Math.round(target - regionTop))
+}
+
+/**
+ * Posisi gulir (px) yang menjaga isi tetap diam di layar saat area judul menyusut `shrunk` px:
+ * isi bergeser naik sebesar penyusutan, jadi gulir ikut dikurangi sebesar itu. Tidak turun di bawah
+ * `EXPAND_AT + 1` (bila ya, header kecil langsung dianggap \"di paling atas\" dan membesar lagi);
+ * untuk gulir yang kecil, isi meluncur naik ke posisi akhirnya.
+ */
+export function keptScroll(y0, shrunk) {
+  return Math.max(EXPAND_AT + 1, y0 - Math.max(0, shrunk))
+}
+
+/**
+ * Apakah judul besar sudah seluruhnya tergulir ke balik bilah atas, sehingga judul kecil dan latar bilah
+ * boleh tampil lebih awal (sebelum header benar-benar snap, mis. saat jari masih menempel).
+ * `shown` = judul kecil sedang tampil; selisih ambang (histeresis) mencegah kedip di sekitar batas.
+ */
+export function titleUnderBar(h1Bottom, barBottom, shown) {
+  return h1Bottom <= barBottom - (shown ? 4 : 20)
 }

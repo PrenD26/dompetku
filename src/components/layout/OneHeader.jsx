@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
-import { EXPAND_AT, SNAP_LOCK_MS, SNAP_MS, collapsedHeight, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
+import { EXPAND_AT, SETTLE_MS, SNAP_LOCK_MS, SNAP_MS, collapsedHeight, keptScroll, nextCollapsed, planMode, spacerFor, titleUnderBar } from '../../lib/view/headerSnap'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
@@ -22,12 +22,18 @@ import { EXPAND_AT, SNAP_LOCK_MS, SNAP_MS, collapsedHeight, nextCollapsed, planM
    Dua keadaan, bukan gulir bebas (seperti One UI): header hanya punya posisi BESAR dan
    KECIL, tidak ada posisi di antaranya, jadi judul besar dan kecil tidak pernah tampil
    bersamaan. Aturannya ada di lib/view/headerSnap.js (dites di tests/test-header.mjs):
-   - BESAR → KECIL: begitu isi digulir turun sedikit saja (> 8 px), area judul langsung
-     menutup sendiri (tinggi dianimasikan 500 ms, kurva emphasized Material 3) tanpa perlu digulir sampai habis. Judul
+   - BESAR → KECIL: bila isi sudah digulir turun sedikit saja (> 8 px), area judul menutup
+     sendiri (tinggi dianimasikan 500 ms, kurva emphasized Material 3) tanpa perlu digulir sampai habis. Judul
      besar memudar dulu, lalu judul kecil memudar masuk di samping tombol kembali/avatar.
    - KECIL → BESAR: hanya setelah isi sampai paling atas lagi (gulir <= 1 px); tarik ke
-     bawah di paling atas (sentuh/roda) juga membesarkannya. Gulir naik di tengah halaman
+     bawah di paling atas juga membesarkannya. Gulir naik di tengah halaman
      tidak membesarkan header.
+   Pergantian itu hanya terjadi SETELAH JARI DILEPAS dan gulir berhenti (`SETTLE_MS`, menunggu
+   luncuran/momentum). Selama jari menempel, judul dan isi digulir biasa mengikuti jari (tinggi
+   area judul tidak berubah, jadi tidak ada lompatan). Hanya bilah atas yang boleh tampil lebih awal
+   (judul kecil + latar) begitu judul besar sudah seluruhnya di balik bilah, supaya isi yang lewat di
+   bawah tombol tidak telanjang. Saat snap menutup, posisi gulir dikurangi selangkah dengan
+   menyusutnya area judul (`keptScroll`), jadi isi yang sudah di bawah judul tetap diam di layar.
    Area judul kecil setinggi jarak tempel baris aksi (`collapsedHeight`), jadi baris aksi
    sudah tepat menempel di atas pada gulir 0 dan judul kecil sejajar dengannya.
    Selama animasi, gulir susulan diabaikan sebentar (`SNAP_LOCK_MS`) agar tidak bolak-balik,
@@ -134,6 +140,10 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
 
     let mode = 'flat'
     let collapsed = false
+    let shown = false /* judul kecil + latar bilah sedang tampil (bisa lebih awal dari `collapsed`) */
+    let touching = false
+    let settleTimer = 0
+    let compRaf = 0
     let full = 196
     let collH = 0
     let lockUntil = 0
@@ -154,6 +164,7 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
     /* Judul besar memudar dulu, baru judul kecil masuk (dan sebaliknya): tak pernah menumpuk. */
     const paint = (c, animate) => {
       const a = animate && !reduce
+      shown = c
       setVar('--bt', c ? '0' : '1')
       setVar('--tp', c ? '1' : '0')
       setVar('--bb', c ? '1' : '0')
@@ -166,26 +177,67 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       if (barRef.current) barRef.current.style.pointerEvents = c ? 'auto' : 'none'
     }
 
-    /* Satu-satunya tempat keadaan besar/kecil berganti. */
-    const toggle = (c, animate) => {
+    /* Selama area judul menyusut, kurangi gulir selangkah dengan penyusutannya supaya isi tidak
+       ikut terlempar naik (rAF membaca tinggi yang sedang dianimasikan CSS). */
+    const stopComp = () => { cancelAnimationFrame(compRaf); compRaf = 0 }
+    const keepView = (y0, hFrom) => {
+      stopComp()
+      const t0 = performance.now()
+      const step = () => {
+        const target = keptScroll(y0, hFrom - region.getBoundingClientRect().height)
+        if (Math.abs(sc.scrollTop - target) > 0.5) sc.scrollTop = target
+        compRaf = performance.now() - t0 < SNAP_MS + 60 ? requestAnimationFrame(step) : 0
+      }
+      compRaf = requestAnimationFrame(step)
+    }
+
+    /* Satu-satunya tempat keadaan besar/kecil berganti. `keep`: jaga isi tetap diam di layar
+       (dipakai snap setelah jari dilepas; tidak dipakai saat memulihkan posisi gulir). */
+    const toggle = (c, animate, keep = false) => {
       if (c === collapsed) return
+      const y0 = sc.scrollTop
+      const hFrom = region.getBoundingClientRect().height
       collapsed = c
       const a = animate && !reduce
       region.style.transition = a ? `height ${SNAP_MS}ms cubic-bezier(.2,0,0,1)` : 'none'
       setVar('--hh', (c ? collH : full) + 'px')
       paint(c, animate)
+      if (keep && c) {
+        if (a) keepView(y0, hFrom)
+        else sc.scrollTop = keptScroll(y0, hFrom - collH)
+      }
       if (a) {
         lockUntil = performance.now() + SNAP_LOCK_MS
         clearTimeout(lockTimer)
-        lockTimer = setTimeout(() => { region.style.transition = 'none'; update() }, SNAP_LOCK_MS)
+        lockTimer = setTimeout(() => { region.style.transition = 'none'; stopComp(); settle() }, SNAP_LOCK_MS)
       }
+    }
+
+    /* Header baru snap setelah jari lepas dan gulir berhenti. */
+    const schedule = (ms = SETTLE_MS) => { clearTimeout(settleTimer); settleTimer = setTimeout(settle, ms) }
+    const settle = () => {
+      if (win && isScrollLocked()) return
+      if (mode !== 'snap' || touching) return
+      const wait = lockUntil - performance.now()
+      if (wait > 0) { schedule(wait + 20); return }
+      const c = nextCollapsed(collapsed, sc.scrollTop, true)
+      if (c !== collapsed) toggle(c, true, true)
+    }
+
+    /* Selama jari menempel / luncuran, hanya bilah atas yang boleh muncul lebih awal. */
+    const earlyBar = () => {
+      const h1 = h1Ref.current
+      const bar = barRef.current
+      if (collapsed || !h1 || !bar) return
+      const want = titleUnderBar(h1.getBoundingClientRect().bottom, bar.getBoundingClientRect().bottom, shown)
+      if (want !== shown) paint(want, true)
     }
 
     const update = () => {
       if (win && isScrollLocked()) return
       if (mode !== 'snap' || performance.now() < lockUntil) return
-      const c = nextCollapsed(collapsed, sc.scrollTop, true)
-      if (c !== collapsed) toggle(c, true)
+      earlyBar()
+      if (!touching) schedule()
     }
 
     const fit = () => {
@@ -203,6 +255,7 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       mode = planMode(natural, full, min)
       collH = measureCollH()
       if (mode !== 'snap' && collapsed) toggle(false, false)
+      if (mode !== 'snap' && shown) paint(false, false)
       let h = full
       let pad = 0
       if (mode === 'short') h = full - natural
@@ -220,25 +273,23 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       if (restore && mode === 'snap') toggle(nextCollapsed(collapsed, sc.scrollTop, true), false)
     }
 
-    /* Di paling atas dan sudah kecil, gulir tak bergerak lagi (tak ada kejadian gulir):
-       tarik ke bawah (sentuh/roda) membesarkan header. */
-    const canPull = () => collapsed && mode === 'snap' && sc.scrollTop <= EXPAND_AT
-      && !(win && isScrollLocked()) && performance.now() >= lockUntil
-    let touchY = null
-    const onTouchStart = (e) => { touchY = e.touches?.[0]?.clientY ?? null }
-    const onTouchMove = (e) => {
-      const y = e.touches?.[0]?.clientY
-      if (touchY == null || y == null || y - touchY < 14 || !canPull()) return
-      touchY = null
-      toggle(false, true)
+    /* Jari menempel = gulir biasa, tanpa snap. Begitu jari lepas (atau sentuhan dibatalkan),
+       header memeriksa posisinya dan snap setelah gulir berhenti. Di paling atas dan sudah kecil,
+       gulir tak bergerak lagi (tak ada kejadian gulir): tarik ke bawah lalu lepas membesarkan header. */
+    const onTouchStart = () => { touching = true; clearTimeout(settleTimer); stopComp() }
+    const onTouchEnd = () => { touching = false; schedule() }
+    /* Roda tetikus tidak punya "jari": tarik ke atas di paling atas langsung membesarkan. */
+    const onWheel = (e) => {
+      if (e.deltaY < 0 && collapsed && mode === 'snap' && sc.scrollTop <= EXPAND_AT
+        && !(win && isScrollLocked()) && performance.now() >= lockUntil) toggle(false, true)
     }
-    const onWheel = (e) => { if (e.deltaY < 0 && canPull()) toggle(false, true) }
     const pullTarget = win ? document : sc
 
     run(true)
     evTarget.addEventListener('scroll', update, { passive: true })
     pullTarget.addEventListener('touchstart', onTouchStart, { passive: true })
-    pullTarget.addEventListener('touchmove', onTouchMove, { passive: true })
+    pullTarget.addEventListener('touchend', onTouchEnd, { passive: true })
+    pullTarget.addEventListener('touchcancel', onTouchEnd, { passive: true })
     pullTarget.addEventListener('wheel', onWheel, { passive: true })
     const onResize = () => run()
     const onUnlock = () => run(true)
@@ -256,10 +307,13 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
     for (let el = root.parentElement; el && el !== sc; el = el.parentElement) ro.observe(el)
     return () => {
       cancelAnimationFrame(raf)
+      stopComp()
       clearTimeout(lockTimer)
+      clearTimeout(settleTimer)
       evTarget.removeEventListener('scroll', update)
       pullTarget.removeEventListener('touchstart', onTouchStart)
-      pullTarget.removeEventListener('touchmove', onTouchMove)
+      pullTarget.removeEventListener('touchend', onTouchEnd)
+      pullTarget.removeEventListener('touchcancel', onTouchEnd)
       pullTarget.removeEventListener('wheel', onWheel)
       if (win) {
         window.removeEventListener('resize', onResize)
