@@ -11,6 +11,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.2.4] — 2026-12-04
+
+### Peningkatan
+- Saat judul mengecil, kolom Cari di Ringkasan kini ikut menghilang dan digantikan ikon cari di kanan atas, sejajar foto profil. Saat judul membesar lagi, kolom Cari muncul kembali.
+- Judul kecil di samping foto profil kini diberi jarak yang lebih lega, tidak lagi terlalu mepet.
+
+### Perbaikan
+- Saat halaman digulir naik cepat sampai ke paling atas, judul kecil di kiri atas dan judul besar di tengah tidak lagi tampil bersamaan sehingga terlihat seperti satu judul yang berpindah. Judul kecil kini hilang dulu, baru judul besar muncul.
+
 ## [1.2.3] — 2026-12-03
 
 ### Perbaikan

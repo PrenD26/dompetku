@@ -74,6 +74,14 @@ import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bez
    Pembungkusnya `display: contents` agar `sticky` menempel terhadap seluruh
    halaman, bukan hanya pembungkus ini.
 
+   `fold`: bagian halaman tepat di bawah baris aksi yang ikut LIPAT saat header kecil (kolom Cari di
+   Ringkasan). Tingginya (`--ph`) dianimasikan bersama tinggi area judul pada rAF yang sama, jadi saat
+   header menutup kolomnya memudar bersama judul besar dan isi di bawahnya naik menutup ruangnya; saat
+   membesar ia melebar lagi. Tingginya ikut dihitung di `natural` dan `spacerFor` (diukur seolah masih
+   penuh), jadi melipat tidak mengubah mode (flat/short/snap). Selama kecil ia `inert`. Akar diberi
+   `data-mini="true|false"` supaya CSS (mis. ikon cari `.hdr-pop` di slot `right`) bisa muncul tepat saat
+   header kecil, tanpa state React.
+
    `bleed`: bilah menembus margin samping 12 px milik bingkai (KelolaFrame,
    Profil). Matikan bila induknya tidak punya margin itu (Tambah investasi).
 
@@ -114,13 +122,15 @@ const scrollParentOf = (el) => {
    terakhir header, dipakai `run(true)` untuk memulihkan header kecil di gulir 0 setelah panel ditutup. */
 const winView = { mini: false }
 
-export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', left = null, right = null, bleed = true, windowScroll = false }) {
+export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', left = null, right = null, fold = null, bleed = true, windowScroll = false }) {
   const rootRef = useRef(null)
   const barRef = useRef(null)
   const regionRef = useRef(null)
   const h1Ref = useRef(null)
   const arrowRef = useRef(null)
   const rightRef = useRef(null)
+  const foldRef = useRef(null)
+  const foldInnerRef = useRef(null)
   const arriveRef = useRef(null)
   const keyRef = useRef(viewKey)
 
@@ -168,12 +178,17 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     let full = 196
     let collH = 0
     let curH = 196 /* tinggi area judul saat ini (digerakkan JS) */
+    let foldFull = 0 /* tinggi penuh `fold` (diukur ulang tiap `fit`) */
+    let curP = foldRef.current ? foldRef.current.offsetHeight : 0 /* tinggi `fold` saat ini (digerakkan JS) */
     let fadeR = 83 /* jarak gulir (px) tempat judul besar memudar dan judul kecil masuk */
     let lockUntil = 0
     const ease = bezier(...SNAP_EASE)
     const easeOut = bezier(...SNAP_EASE_OUT)
     const setVar = (k, v) => { if (root.style.getPropertyValue(k) !== v) root.style.setProperty(k, v) }
     const setH = (h) => { curH = h; setVar('--hh', h + 'px') }
+    const setP = (p) => { curP = p; if (foldRef.current) setVar('--ph', p + 'px') }
+    /* Tinggi tujuan `fold`: terlipat hanya saat header kecil (mode snap). */
+    const foldOf = () => (mode === 'snap' && collapsed ? 0 : foldFull)
     const stopAnim = () => { cancelAnimationFrame(anim); anim = 0 }
 
     const dockOf = () => {
@@ -192,10 +207,15 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       setVar('--bt', c ? '0' : '1')
       setVar('--tp', c ? '1' : '0')
       setVar('--bb', c ? '1' : '0')
-      /* Kurva Material 3: decelerate (.05,.7,.1,1) untuk yang masuk, accelerate (.3,0,.8,.15) untuk
-         yang keluar. Yang keluar cepat, yang masuk menunggu gerak tinggi hampir selesai (fade-through). */
-      setVar('--bt-t', a ? (c ? 'opacity 140ms cubic-bezier(.3,0,.8,.15)' : 'opacity 200ms cubic-bezier(.05,.7,.1,1)') : 'none')
-      setVar('--tp-t', a ? (c ? 'opacity 260ms cubic-bezier(.05,.7,.1,1) 170ms' : 'opacity 110ms cubic-bezier(.3,0,.8,.15)') : 'none')
+      root.dataset.mini = c ? 'true' : 'false'
+      if (foldRef.current) foldRef.current.inert = c
+      /* Fade-through Material 3 di KEDUA arah: yang keluar cepat (accelerate), yang masuk baru mulai
+         setelah yang keluar habis (decelerate), jadi judul besar dan kecil tak pernah tampil bersamaan.
+         Membesar (c = false): kecil keluar 90 ms, besar masuk 210 ms setelah jeda 90 ms. Dulu besar masuk
+         tanpa jeda sementara kecil masih pudar, sehingga terlihat seperti satu judul yang pindah dari
+         kiri atas ke tengah. Kolom `fold` memakai `--bt`, jadi ikut jeda yang sama. */
+      setVar('--bt-t', a ? (c ? 'opacity 140ms cubic-bezier(.3,0,.8,.15)' : 'opacity 210ms cubic-bezier(.05,.7,.1,1) 90ms') : 'none')
+      setVar('--tp-t', a ? (c ? 'opacity 260ms cubic-bezier(.05,.7,.1,1) 170ms' : 'opacity 90ms cubic-bezier(.3,0,1,1)') : 'none')
       setVar('--bb-t', a ? (c ? 'opacity 280ms cubic-bezier(.2,0,0,1) 40ms' : 'opacity 200ms cubic-bezier(.2,0,0,1)') : 'none')
       if (barRef.current) barRef.current.style.pointerEvents = c ? 'auto' : 'none'
     }
@@ -218,23 +238,29 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       stopAnim()
       const dur = hTo > curH ? EXPAND_MS : SNAP_MS /* membesar lebih singkat: lebih sedikit frame layout */
       const hFrom = curH
+      const pFrom = curP
+      const pTo = foldOf()
       const y0 = sc.scrollTop
       const t0 = performance.now()
       const finish = () => {
         anim = 0
         setH(hTo)
-        if (keep) sc.scrollTop = keptScroll(y0, hFrom - hTo)
+        setP(pTo)
+        if (keep) sc.scrollTop = keptScroll(y0, (hFrom - hTo) + (pFrom - pTo))
         schedule(Math.max(0, lockUntil - performance.now()) + 20)
         run()
       }
-      if (reduce || Math.abs(hTo - hFrom) < 0.5) { finish(); return }
+      if (reduce || (Math.abs(hTo - hFrom) < 0.5 && Math.abs(pTo - pFrom) < 0.5)) { finish(); return }
       lockUntil = t0 + dur + 40
       const step = (now) => {
         const u = Math.min(1, Math.max(0, (now - t0) / dur))
         if (u >= 1) { finish(); return }
-        const h = hFrom + (hTo - hFrom) * fn(u)
+        const k = fn(u)
+        const h = hFrom + (hTo - hFrom) * k
+        const p = pFrom + (pTo - pFrom) * k
         setH(h)
-        if (keep) sc.scrollTop = keptScroll(y0, hFrom - h)
+        setP(p)
+        if (keep) sc.scrollTop = keptScroll(y0, (hFrom - h) + (pFrom - p))
         anim = requestAnimationFrame(step)
       }
       anim = requestAnimationFrame(step)
@@ -253,8 +279,10 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
         stopAnim()
         const y0 = sc.scrollTop
         const hFrom = curH
+        const pFrom = curP
         setH(hTo)
-        if (keep && c) sc.scrollTop = keptScroll(y0, hFrom - hTo)
+        setP(foldOf())
+        if (keep && c) sc.scrollTop = keptScroll(y0, (hFrom - hTo) + (pFrom - curP))
       }
     }
 
@@ -292,10 +320,13 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       full = window.innerHeight <= 700 ? 120 : 196
       setVar('--hf', full + 'px')
       const cur = region.offsetHeight
-      /* Kelebihan tinggi isi bila area judul penuh dan tanpa ruang tambahan
-         (nilainya tidak berubah oleh pemendekan/penutupan/ruang tambahan, jadi tidak
+      /* `fold` diukur dari isinya (bukan pembungkus yang tingginya sedang digerakkan). */
+      foldFull = foldInnerRef.current ? foldInnerRef.current.offsetHeight : 0
+      const curFold = foldRef.current ? foldRef.current.offsetHeight : 0
+      /* Kelebihan tinggi isi bila area judul dan `fold` penuh dan tanpa ruang tambahan
+         (nilainya tidak berubah oleh pemendekan/penutupan/pelipatan/ruang tambahan, jadi tidak
          ada putaran ukur-ulang tanpa henti). */
-      const natural = sc.scrollHeight - sc.clientHeight - spacer + (full - cur)
+      const natural = sc.scrollHeight - sc.clientHeight - spacer + (full - cur) + (foldFull - curFold)
       /* Judul berpusat di tengah area penuh; area boleh memendek sampai sedikit
          di bawah dasar judul, tidak lebih, supaya judul tidak ikut bergeser. */
       const pt = padTop()
@@ -308,10 +339,11 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
         if (!arriving) paint(false, false)
       }
       let h = full
+      let p = foldFull
       let pad = 0
       if (mode === 'short') h = full - natural
-      else if (mode === 'snap') { h = collapsed ? collH : full; pad = spacerFor(natural, full, collH) }
-      if (!anim) setH(h)
+      else if (mode === 'snap') { h = collapsed ? collH : full; p = collapsed ? 0 : foldFull; pad = spacerFor(natural, full, collH, foldFull) }
+      if (!anim) { setH(h); setP(p) }
       setSpacer(pad)
     }
 
@@ -341,6 +373,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       clearTimeout(settleTimer)
       lockUntil = 0
       const from = curH
+      const fromP = curP
       winView.mini = false
       collapsed = false
       pinned = false
@@ -350,8 +383,9 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       arriving = false
       sc.scrollTop = 0
       const to = curH
-      if (!reduce && Math.abs(from - to) > 0.5) {
+      if (!reduce && (Math.abs(from - to) > 0.5 || Math.abs(fromP - curP) > 0.5)) {
         setH(from)
+        setP(fromP)
         paint(false, true)
         runAnim(to, false)
       } else {
@@ -410,6 +444,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => run()) })
     ro.observe(sc)
     for (let el = root.parentElement; el && el !== sc; el = el.parentElement) ro.observe(el)
+    if (foldInnerRef.current) ro.observe(foldInnerRef.current)
     return () => {
       cancelAnimationFrame(raf)
       stopAnim()
@@ -441,7 +476,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
 
   const flat = String(title ?? '').replace('\n', ' ')
   return (
-    <div ref={rootRef} style={{ display: 'contents' }}>
+    <div ref={rootRef} data-mini="false" style={{ display: 'contents' }}>
       <header className={'sticky top-0 z-20 h-0 shrink-0 ' + (bleed ? '-mx-3' : '')}>
         <div ref={barRef} className="pointer-events-none absolute inset-x-0 top-0 h-[calc(3.5rem+env(safe-area-inset-top))]">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 -bottom-8"
@@ -452,7 +487,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
                     + 'color-mix(in srgb, var(--base) 55%, transparent) calc(100% - 22px), transparent 100%)',
                 }} />
           <div className="relative mt-[env(safe-area-inset-top)] flex h-14 items-center gap-1 px-2">
-            <span aria-hidden="true" className="min-w-0 flex-1 truncate pl-[60px] pr-[var(--rw,0px)] text-left text-[19px] font-bold"
+            <span aria-hidden="true" className={'min-w-0 flex-1 truncate pr-[var(--rw,0px)] text-left text-[19px] font-bold ' + (left ? 'pl-[72px]' : 'pl-[60px]')}
                   style={{ opacity: 'var(--tp, 0)', transition: 'var(--tp-t, none)' }}>
               {flat}
             </span>
@@ -489,6 +524,15 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
           {right ? <span ref={rightRef} className="relative flex shrink-0 items-center">{right}</span> : null}
         </div>
       )}
+
+      {/* Kolom yang melipat saat header kecil: tinggi `--ph` digerakkan JS; `flow-root` supaya margin
+          bawah anaknya ikut terukur. Memudar bersama judul besar (`--bt`). */}
+      {fold ? (
+        <div ref={foldRef} className="shrink-0 overflow-hidden"
+             style={{ height: 'var(--ph, auto)', opacity: 'var(--bt, 1)', transition: 'var(--bt-t, none)' }}>
+          <div ref={foldInnerRef} className="flow-root">{fold}</div>
+        </div>
+      ) : null}
     </div>
   )
 }

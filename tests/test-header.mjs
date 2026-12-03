@@ -42,6 +42,14 @@ for (const natural of [50, 100, 168, 200, 208, 5000]) {
   ok(pad >= 0)
 }
 eq(spacerFor(5000, 196, 28), 0, 'isi panjang tidak diberi ruang tambahan')
+/* `fold` (kolom Cari) ikut melipat saat kecil: sisa gulir saat kecil tetap >= MIN_ROOM */
+for (const natural of [50, 100, 168, 236, 300, 5000]) {
+  const pad = spacerFor(natural, 196, 28, 68)
+  ok(natural + pad - (196 - 28) - 68 >= MIN_ROOM, `natural=${natural}, fold=68: sisa gulir saat kecil >= ${MIN_ROOM}`)
+}
+eq(spacerFor(100, 196, 28, 0), spacerFor(100, 196, 28), 'tanpa fold = perilaku lama')
+eq(spacerFor(100, 196, 28, 68) - spacerFor(100, 196, 28), 68, 'fold menambah ruang sebesar tingginya')
+eq(spacerFor(100, 196, 28, -9), spacerFor(100, 196, 28), 'fold negatif diabaikan')
 
 /* tinggi area judul saat kecil */
 eq(collapsedHeight({ hasRow: true, dock: 30, safeTop: 24 }), 30, 'baris aksi menempel di gulir 0')
@@ -108,7 +116,26 @@ ok(/bezier\(\.\.\.SNAP_EASE\)/.test(src), 'tinggi digerakkan JS dengan kurva SNA
 ok(/viewKey/.test(src) && /arriveRef/.test(src) && /winView/.test(src), 'pindah menu ditangani arrive()')
 ok(/sc\.scrollTop = 0/.test(src) && /runAnim\(to, false\)/.test(src) && /paint\(false, true\)/.test(src), 'pindah menu: mendarat di gulir 0, header membesar dengan animasi dan judul memudar silang')
 ok(!/arrivalScroll/.test(src) && !/winView\.memo/.test(src), 'pindah menu tidak lagi memulihkan gulir/keadaan per menu')
+/* kolom Cari melipat bersama header kecil, dan judul besar/kecil tak pernah tampil bersamaan di KEDUA arah */
+ok(/fold = null/.test(src) && /ref=\{foldRef\}/.test(src) && /ref=\{foldInnerRef\}/.test(src), 'OneHeader punya slot fold')
+ok(/--ph/.test(src) && /setP\(/.test(src) && /foldOf\(\)/.test(src), 'tinggi fold digerakkan JS bersama tinggi judul')
+ok(/\(foldFull - curFold\)/.test(src) && /spacerFor\(natural, full, collH, foldFull\)/.test(src), 'fold diukur penuh di natural dan spacer: melipat tidak mengubah mode')
+ok(/keptScroll\(y0, \(hFrom - h\) \+ \(pFrom - p\)\)/.test(src), 'isi tetap diam juga saat fold melipat')
+ok(/root\.dataset\.mini/.test(src) && /foldRef\.current\.inert = c/.test(src), 'akar diberi data-mini; fold inert saat kecil')
+ok(/opacity 210ms cubic-bezier\(\.05,\.7,\.1,1\) 90ms/.test(src) && /opacity 90ms cubic-bezier\(\.3,0,1,1\)/.test(src), 'membesar: kecil keluar 90 ms, besar masuk setelah jeda 90 ms')
+ok(/left \? 'pl-\[72px\]' : 'pl-\[60px\]'/.test(src), 'judul kecil di sebelah avatar diberi jarak lebih lebar dari di sebelah panah')
+/* waktu pudar membesar: kecil sudah habis sebelum besar mulai terlihat (hitung langsung dari kurvanya) */
+{
+  const dec = bezier(.05, .7, .1, 1); const out = bezier(.3, 0, 1, 1)
+  const big = (t) => dec(Math.min(1, Math.max(0, t - 90) / 210))
+  const small = (t) => 1 - out(Math.min(1, t / 90))
+  for (let t = 0; t <= 300; t += 5) ok(Math.min(big(t), small(t)) < 0.02, `t=${t} ms: judul kecil dan besar tidak sama-sama terlihat`)
+}
 const dash = readFileSync(new URL('../src/pages/Dashboard.jsx', import.meta.url), 'utf8')
+ok(/fold=\{\(/.test(dash) && !/pillGone|pillRef/.test(dash), 'Dashboard: kolom Cari dilipat OneHeader, bukan dihitung dari posisi gulir')
+ok(!/data-on=/.test(dash) && /hdr-pop/.test(dash), 'Dashboard: ikon cari muncul lewat data-mini, bukan state React')
+const css = readFileSync(new URL('../src/styles/index.css', import.meta.url), 'utf8')
+ok(/\[data-mini="true"\] button\.hdr-pop/.test(css) && !/hdr-pop\[data-on/.test(css), 'CSS: ikon cari mengikuti data-mini')
 ok(/viewKey=\{tab\}/.test(dash), 'Dashboard memberi tahu OneHeader menu yang aktif')
 ok(/if \(!desktopNow\.current\) return/.test(dash), 'HP: pemulihan gulir per menu dipegang OneHeader, bukan Dashboard')
 ok(!/region\.style\.transition/.test(src), 'tidak ada lagi transisi tinggi CSS yang bisa tidak sinkron dengan gulir')

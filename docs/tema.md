@@ -309,7 +309,7 @@ atas bilah; **tahan 400 ms** membuka menu cepat (Scan struk, Transfer, Pemasukan
 tampil sekali (`avara:hint-tahan`). Kelas `.dock-glass`,
 `.dock-indicator`, dan `.dock-scrim` tidak dipakai Dock HP lagi (Rail dan SegTabs tetap memakai `.dock` / `.dock-seg`).
 Kamera dan Kelola dikeluarkan dari header HP; pencarian + kamera pindah ke kolom Cari di bawah foto profil. Header laptop
-dan Rail tidak berubah. Saat header HP sudah mode mini dan kolom Cari tergulir ke balik baris aksi, kolom itu diganti ikon cari di kanan baris aksi (sejajar foto profil). Padding bawah halaman 8,5 rem supaya FAB tidak menutupi isi terakhir.
+dan Rail tidak berubah. Saat header HP jadi mini, kolom Cari ikut terlipat (slot `fold` di `OneHeader`: tingginya dianimasikan bersama tinggi judul, memudar bersama judul besar) dan diganti ikon cari di kanan baris aksi (sejajar foto profil; muncul lewat `data-mini="true"` di akar `OneHeader`, bukan lagi dihitung dari posisi gulir). Saat membesar, judul kecil keluar **90 ms** (accelerate) dulu, baru judul besar (dan kolom Cari) masuk **210 ms** setelah jeda **90 ms**, jadi tak ada saat keduanya terlihat bersamaan. Judul kecil di sebelah foto profil dimulai **80 px** dari tepi kiri (jarak 16 px dari foto, sama dengan jarak dari panah kembali). Padding bawah halaman 8,5 rem supaya FAB tidak menutupi isi terakhir.
 
 ## Kalau mengubah token
 

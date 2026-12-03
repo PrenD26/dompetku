@@ -49,9 +49,13 @@ export function planMode(natural, full, min) {
   return natural <= full - min ? 'short' : 'snap'
 }
 
-/** Ruang kosong di ujung bawah (px) supaya header kecil masih menyisakan jarak gulir `MIN_ROOM`. */
-export function spacerFor(natural, full, collH) {
-  return Math.max(0, (full - collH) + MIN_ROOM - natural)
+/**
+ * Ruang kosong di ujung bawah (px) supaya header kecil masih menyisakan jarak gulir `MIN_ROOM`.
+ * `fold` = tinggi bagian yang ikut melipat saat header kecil (mis. kolom Cari di Ringkasan): isi ikut
+ * menyusut sebesar itu, jadi sisa gulir saat kecil berkurang sebanyak itu pula.
+ */
+export function spacerFor(natural, full, collH, fold = 0) {
+  return Math.max(0, (full - collH) + Math.max(0, fold) + MIN_ROOM - natural)
 }
 
 /**

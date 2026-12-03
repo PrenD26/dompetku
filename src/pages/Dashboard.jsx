@@ -50,7 +50,6 @@ import { cycleFor, safeToSpend } from '../lib/finance/budget'
 import { netWorth } from '../lib/finance/networth'
 import { learnRules } from '../lib/finance/rules'
 import { pushLayer, strayViews, useLayerBack } from '../lib/view/history'
-import { SCROLL_UNLOCKED, isScrollLocked } from '../lib/view/scrolllock'
 import { useHeldPanel } from '../lib/view/panel'
 import { useVoice } from '../lib/view/voice'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
@@ -979,36 +978,6 @@ export default function Dashboard({ session, onReady }) {
   // ke fade lama, jadi panel tetap selalu muncul.
   const avatarRef = useRef(null)
 
-  /* Kolom Cari di bawah header HP ikut tergulir. Begitu ia masuk ke balik baris
-     aksi yang menempel (header sudah mode mini), pencarian dipindah ke ikon di
-     kanan baris itu, sejajar dengan foto profil. Baris aksi adalah saudara tepat
-     sebelum kolom ini (OneHeader memakai `display: contents`). Selama gulir
-     dikunci (panel terbuka) hitungan dilewati, seperti di OneHeader. */
-  const pillRef = useRef(null)
-  const [pillGone, setPillGone] = useState(false)
-  useEffect(() => {
-    if (isDesktop) return undefined
-    let raf = 0
-    const check = () => {
-      raf = 0
-      if (isScrollLocked()) return
-      const pill = pillRef.current
-      const row = pill?.previousElementSibling
-      if (!pill || !row) { setPillGone(false); return }
-      setPillGone(pill.getBoundingClientRect().top < row.getBoundingClientRect().bottom - 4)
-    }
-    const queue = () => { if (!raf) raf = requestAnimationFrame(check) }
-    check()
-    window.addEventListener('scroll', queue, { passive: true })
-    window.addEventListener('resize', queue)
-    window.addEventListener(SCROLL_UNLOCKED, queue)
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('scroll', queue)
-      window.removeEventListener('resize', queue)
-      window.removeEventListener(SCROLL_UNLOCKED, queue)
-    }
-  }, [isDesktop, tab])
   const goProfile = (el) => {
     const r = el?.getBoundingClientRect?.()
     const ok = r && r.width > 0
@@ -1265,7 +1234,9 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
 
       <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
         {/* HP: header menempel di atas saat gulir (pola sama dengan header Profil: latar --base opak,
-            z-30 di bawah dock z-40 dan Modal z-50). Laptop tetap statis. */}
+            z-30 di bawah dock z-40 dan Modal z-50). Laptop tetap statis. Kolom Cari (`fold`) ikut
+            terlipat saat header kecil dan digantikan ikon cari di kanan baris aksi (slot `right`,
+            muncul lewat `data-mini` dari OneHeader), sejajar foto profil. */}
         {!isDesktop ? (
         <>
           <OneHeader
@@ -1281,27 +1252,28 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
             )}
             right={(
               <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
-                      tabIndex={pillGone ? 0 : -1} aria-hidden={!pillGone}
-                      className={ICON_BTN + ' hdr-pop'} data-on={pillGone ? 'true' : 'false'}>
+                      className={ICON_BTN + ' hdr-pop'}>
                 <Icon name="search" size={20} />
               </button>
             )}
-          />
-          <div ref={pillRef} className="mb-3 flex h-14 items-center rounded-full bg-white pl-1 pr-1.5">
-            <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
-                    className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
-              <Icon name="search" size={20} />
-              <span className="truncate">Cari transaksi</span>
-            </button>
-            {voice.supported && (
-              <button type="button" disabled={!loaded} onClick={voice.toggle}
-                      aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari dengan suara'} aria-pressed={voice.on}
-                      className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
-                        + (voice.on ? 'animate-pulse bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
-                <Icon name="mic" size={20} />
-              </button>
+            fold={(
+              <div className="mb-3 flex h-14 items-center rounded-full bg-white pl-1 pr-1.5">
+                <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
+                        className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
+                  <Icon name="search" size={20} />
+                  <span className="truncate">Cari transaksi</span>
+                </button>
+                {voice.supported && (
+                  <button type="button" disabled={!loaded} onClick={voice.toggle}
+                          aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari dengan suara'} aria-pressed={voice.on}
+                          className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
+                            + (voice.on ? 'animate-pulse bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
+                    <Icon name="mic" size={20} />
+                  </button>
+                )}
+              </div>
             )}
-          </div>
+          />
         </>
         ) : (
         <header className="sticky top-0 z-30 -mx-3 flex items-center justify-between gap-3 bg-[var(--base)] px-3 pb-2 pt-[max(1.5rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0">

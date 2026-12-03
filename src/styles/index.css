@@ -434,14 +434,18 @@ button.scrim:not(:disabled), button.scrim:not(:disabled):active { transform: non
   button:not(:disabled):active { transform: none; }
 }
 
-/* Ikon cari di baris aksi header (Dashboard): saat kolom Cari tergulir ke balik baris, ikon ini
-   muncul membesar dari kecil sambil meluncur dari kanan dengan kurva Material 3 (decelerate, tanpa
-   pantulan), bukan tiba-tiba. Saat kolom Cari terlihat lagi, ikon keluar lebih cepat (accelerate). Selektornya sengaja
-   `button.hdr-pop` agar mengalahkan `button:not(:disabled)` di atas (urutan menentukan). */
-button.hdr-pop { transition: opacity .25s cubic-bezier(.05, .7, .1, 1), transform .4s cubic-bezier(.05, .7, .1, 1), filter .15s ease, background-color .15s ease; }
-button.hdr-pop[data-on="false"] { opacity: 0; transform: translateX(12px) scale(.7); pointer-events: none; transition: opacity .15s cubic-bezier(.3, 0, .8, .15), transform .2s cubic-bezier(.3, 0, .8, .15); }
+/* Ikon cari di baris aksi header (Dashboard): muncul tepat saat header jadi kecil (OneHeader memberi akar
+   `data-mini="true"`, saat itu kolom Cari ikut terlipat), membesar dari kecil sambil meluncur dari kanan
+   dengan kurva Material 3 (decelerate, tanpa pantulan). Saat header membesar lagi ikon keluar lebih cepat
+   (accelerate). Tersembunyi = `visibility: hidden` (tertunda sampai pudar selesai), jadi tak bisa difokus
+   atau diketuk. Selektornya sengaja `button.hdr-pop` agar mengalahkan `button:not(:disabled)` di atas
+   (urutan menentukan). */
+button.hdr-pop { visibility: hidden; opacity: 0; transform: translateX(12px) scale(.7); pointer-events: none; transition: opacity .15s cubic-bezier(.3, 0, .8, .15), transform .2s cubic-bezier(.3, 0, .8, .15), visibility 0s linear .2s; }
+[data-mini="true"] button.hdr-pop { visibility: visible; opacity: 1; transform: none; pointer-events: auto; transition: opacity .25s cubic-bezier(.05, .7, .1, 1), transform .4s cubic-bezier(.05, .7, .1, 1), filter .15s ease, background-color .15s ease; }
+[data-mini="true"] button.hdr-pop:disabled { opacity: .6; }
+[data-mini="true"] button.hdr-pop:not(:disabled):active { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) {
-  button.hdr-pop, button.hdr-pop[data-on="false"] { transition: opacity .12s linear; transform: none; }
+  button.hdr-pop, [data-mini="true"] button.hdr-pop { transition: opacity .12s linear; transform: none; }
 }
 
 /* ===== Animasi masuk halaman login ===== */
