@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
-import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_LOCK_MS, SNAP_MS, bezier, arrivalScroll, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
+import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_LOCK_MS, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
@@ -38,13 +38,14 @@ import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_LOCK_MS, SNAP_MS, bezier, arrival
    diam di layar), dan animasi bisa dihentikan bila jari menyentuh lagi di tengah gerak, lalu dilanjutkan
    begitu jari lepas.
 
-   Pindah menu (Dashboard, `viewKey`): header MENGIKUTI KEADAAN TERAKHIR, bukan keadaan tersimpan menu
-   tujuan. Bila menu asal headernya kecil, menu tujuan ikut kecil (menu yang belum pernah digulir
-   mendarat di gulir 0 dengan header kecil, `pinned`, dan baru membesar bila pengguna menarik ke bawah);
-   bila besar, ikut besar. Posisi isi menu tujuan disesuaikan dengan tinggi header yang sekarang
-   (`arrivalScroll`) supaya isinya tetap di tempat yang sama terhadap layar. Keadaan terakhir dan posisi
-   tiap menu disimpan di `winView` (tingkat modul: efek utama dipasang ulang tiap `right` berganti).
-   Menu yang isinya pendek (tak bisa digulir) tetap berheader besar tanpa menghapus keadaan terakhir.
+   Pindah menu (Dashboard, `viewKey`): menu tujuan SELALU mendarat di gulir 0 dengan header besar,
+   apa pun keadaan menu asal; posisi gulir per menu tidak diingat. Bila header tadi kecil (atau sedang
+   bergerak), `arrive()` menganimasikan tingginya ke tinggi besar dengan mekanisme yang sama dengan snap
+   (`runAnim`, kurva `SNAP_EASE`, mulai dari tinggi saat itu), dan judulnya memudar silang (judul kecil
+   keluar cepat, judul besar masuk menunggu gerak hampir selesai), jadi isi menu baru turun halus
+   mengikuti header yang membesar, tidak melompat. Pindah menu lagi di tengah gerak melanjutkan dari
+   tinggi saat itu. `winView.mini` (tingkat modul: efek utama dipasang ulang tiap `right` berganti) hanya
+   dipakai `run(true)` untuk menahan header kecil di gulir 0 setelah panel ditutup.
    Area judul kecil setinggi jarak tempel baris aksi (`collapsedHeight`), jadi baris aksi
    sudah tepat menempel di atas pada gulir 0 dan judul kecil sejajar dengannya.
    Selama animasi, gulir susulan diabaikan sebentar (`SNAP_LOCK_MS`) agar tidak bolak-balik,
@@ -109,10 +110,9 @@ const scrollParentOf = (el) => {
   }
   return null
 }
-/* Keadaan yang dibagi antar menu utama (hanya OneHeader mode jendela; dipasang satu di Dashboard):
-   `mini` = keadaan terakhir header, `memo` = posisi gulir + tinggi area judul per menu saat ditinggalkan,
-   `y`/`h` = posisi dan tinggi terakhir menu yang sedang aktif. */
-const winView = { mini: false, memo: {}, y: 0, h: 0 }
+/* Keadaan yang dibagi antar pemasangan OneHeader mode jendela (satu di Dashboard): `mini` = keadaan
+   terakhir header, dipakai `run(true)` untuk memulihkan header kecil di gulir 0 setelah panel ditutup. */
+const winView = { mini: false }
 
 export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', left = null, right = null, bleed = true, windowScroll = false }) {
   const rootRef = useRef(null)
@@ -123,10 +123,6 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
   const rightRef = useRef(null)
   const arriveRef = useRef(null)
   const keyRef = useRef(viewKey)
-
-  /* Menu aktif terbaru, dibaca efek utama tanpa menjadikannya dependensi (efek itu tidak boleh dipasang ulang tiap pindah menu). */
-  const latestKey = useRef(viewKey)
-  useLayoutEffect(() => { latestKey.current = viewKey })
 
   useLayoutEffect(() => {
     const root = rootRef.current
@@ -165,6 +161,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     let touching = false
     let pinned = false /* header kecil sengaja di paling atas: jangan membesar sendiri */
     let pulled = false /* pengguna menarik ke bawah di paling atas selama sentuhan ini */
+    let arriving = false /* `fit` dipanggil dari `arrive`: pudar judul diatur `arrive`, bukan `fit` */
     let touchY = null
     let settleTimer = 0
     let anim = 0
@@ -275,7 +272,6 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
 
     const update = () => {
       if (win && isScrollLocked()) return
-      if (win) { winView.y = sc.scrollTop; winView.h = curH }
       if (pinned && sc.scrollTop > EXPAND_AT) pinned = false
       if (mode !== 'snap' || performance.now() < lockUntil) return
       if (!collapsed) follow()
@@ -299,7 +295,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       fadeR = fadeRange({ regionTop: regionTopOf(), safeTop: pt, full, h1H: h1Ref.current?.offsetHeight ?? 42 })
       if (mode !== 'snap') {
         if (collapsed) toggle(false, false)
-        paint(false, false)
+        if (!arriving) paint(false, false)
       }
       let h = full
       let pad = 0
@@ -325,25 +321,34 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       }
     }
 
-    /* Pindah menu: header mengikuti keadaan terakhir, isi menu tujuan menyesuaikan. Dipanggil
-       Dashboard (lewat `viewKey`) pada commit yang sama dengan pergantian isi, sebelum paint. */
-    const arrive = (prev, key) => {
+    /* Pindah menu: selalu mendarat di gulir 0 dengan header besar. Bila header tadi kecil (atau sedang
+       bergerak), tingginya dianimasikan dari tinggi saat itu ke tinggi tujuan dan judulnya memudar silang
+       (judul kecil keluar, judul besar masuk). Dipanggil Dashboard (lewat `viewKey`) pada commit yang sama
+       dengan pergantian isi, sebelum paint. */
+    const arrive = () => {
       if (!win || isScrollLocked()) return
       stopAnim()
       clearTimeout(settleTimer)
       lockUntil = 0
-      winView.memo[prev] = { y: winView.y, h: winView.h }
-      const m = winView.memo[key] ?? { y: 0, h: full }
+      const from = curH
+      winView.mini = false
+      collapsed = false
+      pinned = false
+      pulled = false
+      arriving = true
       fit()
-      const mini = mode === 'snap' && winView.mini
-      if (mini !== collapsed) toggle(mini, false)
-      const H = collapsed ? collH : full
-      sc.scrollTop = arrivalScroll(m.y, m.h, H)
-      pinned = collapsed && sc.scrollTop <= EXPAND_AT
-      winView.y = sc.scrollTop
-      winView.h = curH
-      if (mode === 'snap' && !collapsed) follow()
-      schedule()
+      arriving = false
+      sc.scrollTop = 0
+      const to = curH
+      if (!reduce && Math.abs(from - to) > 0.5) {
+        setH(from)
+        paint(false, true)
+        runAnim(to, false)
+      } else {
+        paint(false, false)
+        if (mode === 'snap') follow()
+        schedule()
+      }
     }
 
     /* Jari menempel = gulir biasa, tanpa snap. Begitu jari lepas (atau sentuhan dibatalkan),
@@ -373,8 +378,6 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     const pullTarget = win ? document : sc
 
     run(true)
-    /* Bukan saat dipasang ulang bersama pindah menu: posisi menu asal masih dibutuhkan `arrive`. */
-    if (win && keyRef.current === latestKey.current) { winView.y = sc.scrollTop; winView.h = curH }
     arriveRef.current = arrive
     evTarget.addEventListener('scroll', update, { passive: true })
     pullTarget.addEventListener('touchstart', onTouchStart, { passive: true })
@@ -421,9 +424,8 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
      sudah siap lebih dulu. */
   useLayoutEffect(() => {
     if (keyRef.current === viewKey) return
-    const prev = keyRef.current
     keyRef.current = viewKey
-    arriveRef.current?.(prev, viewKey)
+    arriveRef.current?.()
   }, [viewKey])
 
   const flat = String(title ?? '').replace('\n', ' ')

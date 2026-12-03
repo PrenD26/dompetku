@@ -27,7 +27,7 @@ export const SETTLE_MS = 120
 export function nextCollapsed(collapsed, y, snap, hold = false) {
   if (!snap) return false
   if (!collapsed) return y > COLLAPSE_AT
-  /* `hold`: header kecil sengaja ditaruh di paling atas (mis. tiba dari menu lain yang headernya kecil);
+  /* `hold`: header kecil sengaja ditaruh di paling atas (mis. dipulihkan kecil di paling atas setelah panel ditutup);
      tetap kecil sampai pengguna menarik ke bawah, bukan membesar sendiri. */
   if (hold && y <= EXPAND_AT) return true
   return !(y <= EXPAND_AT)
@@ -117,13 +117,4 @@ export function bezier(x1, y1, x2, y2) {
     }
     return sy(t)
   }
-}
-
-/**
- * Posisi gulir (px) untuk menampilkan isi yang dulu ditinggalkan pada gulir `y` saat tinggi area judul `h`,
- * di header yang sekarang setinggi `H`: isi tetap di tempat yang sama terhadap layar (y + H - h), tidak
- * pernah negatif. Dipakai saat pindah menu: header mengikuti keadaan terakhir, isi menu tujuan menyesuaikan.
- */
-export function arrivalScroll(y, h, H) {
-  return Math.max(0, Math.round(y + H - h))
 }

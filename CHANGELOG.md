@@ -11,6 +11,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.2.2] — 2026-12-03
+
+### Peningkatan
+- Setiap pindah menu (Ringkasan, Riwayat, Investasi), halaman kini selalu dimulai dari paling atas dengan judul besar, tidak lagi mengikuti ukuran judul di menu sebelumnya.
+- Bila judul sedang kecil lalu kamu pindah menu, judul membesar dengan halus: tingginya melebar pelan, judul kecil memudar lalu judul besar muncul, dan isi menu baru turun mengikutinya. Pindah menu lagi di tengah gerakan tetap berlanjut mulus.
+- Posisi gulir tiap menu tidak lagi diingat saat pindah menu; setiap menu dibuka dari awal.
+
 ## [1.2.1] — 2026-12-03
 
 ### Peningkatan

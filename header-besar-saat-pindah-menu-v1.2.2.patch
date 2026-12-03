@@ -1,0 +1,296 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e4ae23c..2896c5d 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,13 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [1.2.2] — 2026-12-03
++
++### Peningkatan
++- Setiap pindah menu (Ringkasan, Riwayat, Investasi), halaman kini selalu dimulai dari paling atas dengan judul besar, tidak lagi mengikuti ukuran judul di menu sebelumnya.
++- Bila judul sedang kecil lalu kamu pindah menu, judul membesar dengan halus: tingginya melebar pelan, judul kecil memudar lalu judul besar muncul, dan isi menu baru turun mengikutinya. Pindah menu lagi di tengah gerakan tetap berlanjut mulus.
++- Posisi gulir tiap menu tidak lagi diingat saat pindah menu; setiap menu dibuka dari awal.
++
+ ## [1.2.1] — 2026-12-03
+ 
+ ### Peningkatan
+diff --git a/docs/tema.md b/docs/tema.md
+index 78b4556..00e8ad6 100644
+--- a/docs/tema.md
++++ b/docs/tema.md
+@@ -292,6 +292,7 @@ jangan dipakai untuk pindah halaman di dalamnya.
+ | (One UI, header: snap setelah jari lepas) | permintaan pemilik: header dua keadaan terasa melompat, karena begitu gulir lewat **8 px** (jari masih menempel) tinggi area judul langsung dianimasikan menutup. Sekarang `OneHeader` tidak mengganti keadaan selama jari menempel: `touchstart` menandai `touching`, judul besar dan isi bergulir biasa (tinggi area tetap), dan `scroll` hanya memanggil `earlyBar` (judul kecil + latar bilah boleh muncul lebih awal begitu judul besar seluruhnya di balik bilah, `titleUnderBar` dengan histeresis 16 px, tanpa mengubah tinggi). Snap dijadwalkan `touchend`/`touchcancel` + **`SETTLE_MS` 120 ms** tanpa kejadian gulir (menunggu luncuran), lalu `settle` memakai aturan lama (`nextCollapsed`: > 8 px menutup, <= 1 px membuka); kalau masih dalam kunci animasi, ditunda. Penutupan memakai `keptScroll`: selama tinggi area judul menyusut (`getBoundingClientRect` tiap rAF, mengikuti transisi CSS 500 ms), `scrollTop` dikurangi sebesar penyusutan (minimal 2 px) sehingga isi yang sudah di bawah judul tetap diam di layar; gulir kecil membuat isi meluncur naik ke posisi akhir. Handler `touchmove` (tarik 14 px membesarkan seketika) dihapus: tarik ke bawah di paling atas lalu lepas membesarkan lewat `settle`; roda tetikus tetap membesarkan seketika. Sentuhan baru menghentikan kompensasi gulir. Tidak ada token/warna baru. Rasa di perangkat sentuh tetap dinilai pemilik |
+ | (One UI, header: pudar ikut gulir + snap lebih halus) | permintaan pemilik: selama jari menempel judul besar harus memudar dan judul kecil masuk mengikuti gulir (berbalik saat digulir naik), dan animasi snap lebih halus. Selama jari menempel `follow()` menulis `--bt/--tp/--bb` langsung dari `scrollTop` lewat `fadeLevels(y, fadeR)` (tanpa transisi): judul besar habis pada **separuh** jarak, baru judul kecil masuk (tak pernah bersamaan), latar bilah mulai di **40%**. `fadeR` = `fadeRange`: jarak gulir sampai dasar judul besar seluruhnya di balik bilah (dasar judul = `regionTop + safeTop + (full - safeTop)/2 + h1/2`, bilah = `safeTop + 56`, dikurangi 20 px), minimal 32 px (83 px di layar tinggi tanpa poni). Hanya berlaku saat keadaan masih BESAR; keadaan KECIL tidak membesarkan judul di tengah halaman (judul besar di sana menimpa isi). Saat snap, `paint()` mengganti nilai dan transisi opacity bersamaan, jadi pudar menyambung dari nilai terakhir (besar keluar **140 ms**, kecil masuk **260 ms** setelah jeda **170 ms**; sebaliknya kecil keluar 110 ms, besar masuk 280 ms setelah 170 ms). Tinggi area judul tidak lagi transisi CSS, tapi digerakkan rAF (`runAnim`): `--hh` dan `scrollTop` ditulis pada frame yang sama, kurva `SNAP_EASE` **cubic-bezier(.3, 0, .1, 1)** (awal landai, endapan panjang), **450 ms** (kunci 490 ms); tinggi yang dibaca ulang tiap frame dari rect dihapus. Sentuhan di tengah gerak menghentikan animasi (`stopAnim`), `settle()` melanjutkan ke tinggi tujuan setelah jari lepas; `run()` ditunda selama animasi. Tidak ada token/warna baru. Rasa di perangkat sentuh tetap dinilai pemilik |
+ | (One UI, header: keadaan terakhir antar menu) | permintaan pemilik: pindah menu (Ringkasan, Riwayat, Investasi, dst.) membuat header melompat bila keadaan terakhir menu asal (mini) berbeda dengan keadaan tersimpan menu tujuan (besar, gulir 0): `OneHeader` bersama itu memulihkan gulir tiap menu lewat Dashboard, lalu `settle` menyamakan header dengan posisi gulir, jadi membesar/mengecil dengan animasi. Sekarang header **mengikuti keadaan terakhir**: Dashboard memberi `viewKey={tab}`; pada commit pindah menu `arrive()` (efek layout kedua, setelah efek utama) menyimpan `{ y, h }` menu asal ke `winView.memo`, mengukur ulang (`fit`), memasang header sesuai `winView.mini` (hanya bila menu tujuan bisa digulir: mode `snap`; menu pendek tetap besar tanpa menghapus keadaan terakhir), lalu menaruh gulir menu tujuan di `arrivalScroll(y, h, H) = max(0, y + H - h)` supaya isinya tetap di tempat yang sama terhadap layar. Menu yang belum pernah digulir mendarat di gulir 0 dengan header kecil (`pinned`): `nextCollapsed(..., hold)` menahannya kecil sampai pengguna menarik ke bawah lalu melepas jari (`touchmove` >= 14 px di paling atas menandai `pulled`; roda tetikus ke atas membesarkan seketika); `pinned` hilang begitu gulir > 1 px. Menu yang ditinggalkan dalam keadaan kecil dan dalam bisa tetap tampil kecil walau menu asalnya besar (header besar tidak mungkin pada gulir dalam). `winView` ada di tingkat modul karena efek utama dipasang ulang saat `right` berganti (detail Bersama), dan `run(true)` menahan header kecil di gulir 0 bila `winView.mini`. Pemulihan gulir per menu di Dashboard hanya berlaku di laptop (`desktopNow`). Tidak ada token/warna baru. Rasa di perangkat sentuh tetap dinilai pemilik |
++| (One UI, header: selalu besar saat pindah menu) | permintaan pemilik: menggantikan baris di atas. Pindah menu kini SELALU mendarat di gulir 0 dengan header besar, tidak lagi mengikuti keadaan terakhir menu asal, dan gulir per menu tidak diingat di HP (di laptop tetap lewat `scrollByTab`). Agar peralihan dari header kecil tidak melompat, `arrive()` (efek layout kedua, `viewKey`) menghentikan animasi berjalan, mencatat tinggi area judul saat itu (`from`), memasang keadaan besar lewat `fit()` (dengan `arriving` supaya `fit` tidak memaksa pudar instan di mode non-snap), menaruh gulir di 0, lalu bila `from` berbeda dari tinggi tujuan memasang `from` kembali dan menjalankan `runAnim(to, false)` (kurva `SNAP_EASE`, 450 ms) bersama `paint(false, true)` (judul kecil keluar cepat, judul besar masuk menunggu gerak hampir selesai), sehingga isi menu baru turun halus mengikuti header yang membesar. Pindah menu lagi di tengah gerak melanjutkan dari tinggi saat itu. Gulir saat animasi diabaikan lewat `lockUntil`, dan sentuhan di tengah gerak menghentikannya lalu `settle` melanjutkan ke tinggi besar. `arrivalScroll`, `winView.memo`, dan `winView.y/h` dihapus; `winView.mini` tinggal untuk memulihkan header kecil setelah panel ditutup (`run(true)`). `prefers-reduced-motion`: pindah tanpa animasi. Tidak ada token/warna baru |
+ 
+ Tampilan default yang berlaku sekarang adalah hasil perombakan `2c43062`…`68e3ddb` dengan satu gaya
+ permukaan. Jangan mengembalikan Kaca, `data-style`, atau kartu gelap berwarna aksen tanpa permintaan
+diff --git a/package-lock.json b/package-lock.json
+index f11df61..6fceaa1 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.2.1",
++  "version": "1.2.2",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.2.1",
++      "version": "1.2.2",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index aaf0f23..5ee049c 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.2.1",
++  "version": "1.2.2",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff --git a/src/components/layout/OneHeader.jsx b/src/components/layout/OneHeader.jsx
+index f822d2c..e69403e 100644
+--- a/src/components/layout/OneHeader.jsx
++++ b/src/components/layout/OneHeader.jsx
+@@ -1,7 +1,7 @@
+ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+ import Icon from '../ui/Icon'
+ import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
+-import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_LOCK_MS, SNAP_MS, bezier, arrivalScroll, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
++import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_LOCK_MS, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
+ 
+ /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
+    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
+@@ -38,13 +38,14 @@ import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_LOCK_MS, SNAP_MS, bezier, arrival
+    diam di layar), dan animasi bisa dihentikan bila jari menyentuh lagi di tengah gerak, lalu dilanjutkan
+    begitu jari lepas.
+ 
+-   Pindah menu (Dashboard, `viewKey`): header MENGIKUTI KEADAAN TERAKHIR, bukan keadaan tersimpan menu
+-   tujuan. Bila menu asal headernya kecil, menu tujuan ikut kecil (menu yang belum pernah digulir
+-   mendarat di gulir 0 dengan header kecil, `pinned`, dan baru membesar bila pengguna menarik ke bawah);
+-   bila besar, ikut besar. Posisi isi menu tujuan disesuaikan dengan tinggi header yang sekarang
+-   (`arrivalScroll`) supaya isinya tetap di tempat yang sama terhadap layar. Keadaan terakhir dan posisi
+-   tiap menu disimpan di `winView` (tingkat modul: efek utama dipasang ulang tiap `right` berganti).
+-   Menu yang isinya pendek (tak bisa digulir) tetap berheader besar tanpa menghapus keadaan terakhir.
++   Pindah menu (Dashboard, `viewKey`): menu tujuan SELALU mendarat di gulir 0 dengan header besar,
++   apa pun keadaan menu asal; posisi gulir per menu tidak diingat. Bila header tadi kecil (atau sedang
++   bergerak), `arrive()` menganimasikan tingginya ke tinggi besar dengan mekanisme yang sama dengan snap
++   (`runAnim`, kurva `SNAP_EASE`, mulai dari tinggi saat itu), dan judulnya memudar silang (judul kecil
++   keluar cepat, judul besar masuk menunggu gerak hampir selesai), jadi isi menu baru turun halus
++   mengikuti header yang membesar, tidak melompat. Pindah menu lagi di tengah gerak melanjutkan dari
++   tinggi saat itu. `winView.mini` (tingkat modul: efek utama dipasang ulang tiap `right` berganti) hanya
++   dipakai `run(true)` untuk menahan header kecil di gulir 0 setelah panel ditutup.
+    Area judul kecil setinggi jarak tempel baris aksi (`collapsedHeight`), jadi baris aksi
+    sudah tepat menempel di atas pada gulir 0 dan judul kecil sejajar dengannya.
+    Selama animasi, gulir susulan diabaikan sebentar (`SNAP_LOCK_MS`) agar tidak bolak-balik,
+@@ -109,10 +110,9 @@ const scrollParentOf = (el) => {
+   }
+   return null
+ }
+-/* Keadaan yang dibagi antar menu utama (hanya OneHeader mode jendela; dipasang satu di Dashboard):
+-   `mini` = keadaan terakhir header, `memo` = posisi gulir + tinggi area judul per menu saat ditinggalkan,
+-   `y`/`h` = posisi dan tinggi terakhir menu yang sedang aktif. */
+-const winView = { mini: false, memo: {}, y: 0, h: 0 }
++/* Keadaan yang dibagi antar pemasangan OneHeader mode jendela (satu di Dashboard): `mini` = keadaan
++   terakhir header, dipakai `run(true)` untuk memulihkan header kecil di gulir 0 setelah panel ditutup. */
++const winView = { mini: false }
+ 
+ export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', left = null, right = null, bleed = true, windowScroll = false }) {
+   const rootRef = useRef(null)
+@@ -124,10 +124,6 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
+   const arriveRef = useRef(null)
+   const keyRef = useRef(viewKey)
+ 
+-  /* Menu aktif terbaru, dibaca efek utama tanpa menjadikannya dependensi (efek itu tidak boleh dipasang ulang tiap pindah menu). */
+-  const latestKey = useRef(viewKey)
+-  useLayoutEffect(() => { latestKey.current = viewKey })
+-
+   useLayoutEffect(() => {
+     const root = rootRef.current
+     const win = windowScroll
+@@ -165,6 +161,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
+     let touching = false
+     let pinned = false /* header kecil sengaja di paling atas: jangan membesar sendiri */
+     let pulled = false /* pengguna menarik ke bawah di paling atas selama sentuhan ini */
++    let arriving = false /* `fit` dipanggil dari `arrive`: pudar judul diatur `arrive`, bukan `fit` */
+     let touchY = null
+     let settleTimer = 0
+     let anim = 0
+@@ -275,7 +272,6 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
+ 
+     const update = () => {
+       if (win && isScrollLocked()) return
+-      if (win) { winView.y = sc.scrollTop; winView.h = curH }
+       if (pinned && sc.scrollTop > EXPAND_AT) pinned = false
+       if (mode !== 'snap' || performance.now() < lockUntil) return
+       if (!collapsed) follow()
+@@ -299,7 +295,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
+       fadeR = fadeRange({ regionTop: regionTopOf(), safeTop: pt, full, h1H: h1Ref.current?.offsetHeight ?? 42 })
+       if (mode !== 'snap') {
+         if (collapsed) toggle(false, false)
+-        paint(false, false)
++        if (!arriving) paint(false, false)
+       }
+       let h = full
+       let pad = 0
+@@ -325,25 +321,34 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
+       }
+     }
+ 
+-    /* Pindah menu: header mengikuti keadaan terakhir, isi menu tujuan menyesuaikan. Dipanggil
+-       Dashboard (lewat `viewKey`) pada commit yang sama dengan pergantian isi, sebelum paint. */
+-    const arrive = (prev, key) => {
++    /* Pindah menu: selalu mendarat di gulir 0 dengan header besar. Bila header tadi kecil (atau sedang
++       bergerak), tingginya dianimasikan dari tinggi saat itu ke tinggi tujuan dan judulnya memudar silang
++       (judul kecil keluar, judul besar masuk). Dipanggil Dashboard (lewat `viewKey`) pada commit yang sama
++       dengan pergantian isi, sebelum paint. */
++    const arrive = () => {
+       if (!win || isScrollLocked()) return
+       stopAnim()
+       clearTimeout(settleTimer)
+       lockUntil = 0
+-      winView.memo[prev] = { y: winView.y, h: winView.h }
+-      const m = winView.memo[key] ?? { y: 0, h: full }
++      const from = curH
++      winView.mini = false
++      collapsed = false
++      pinned = false
++      pulled = false
++      arriving = true
+       fit()
+-      const mini = mode === 'snap' && winView.mini
+-      if (mini !== collapsed) toggle(mini, false)
+-      const H = collapsed ? collH : full
+-      sc.scrollTop = arrivalScroll(m.y, m.h, H)
+-      pinned = collapsed && sc.scrollTop <= EXPAND_AT
+-      winView.y = sc.scrollTop
+-      winView.h = curH
+-      if (mode === 'snap' && !collapsed) follow()
+-      schedule()
++      arriving = false
++      sc.scrollTop = 0
++      const to = curH
++      if (!reduce && Math.abs(from - to) > 0.5) {
++        setH(from)
++        paint(false, true)
++        runAnim(to, false)
++      } else {
++        paint(false, false)
++        if (mode === 'snap') follow()
++        schedule()
++      }
+     }
+ 
+     /* Jari menempel = gulir biasa, tanpa snap. Begitu jari lepas (atau sentuhan dibatalkan),
+@@ -373,8 +378,6 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
+     const pullTarget = win ? document : sc
+ 
+     run(true)
+-    /* Bukan saat dipasang ulang bersama pindah menu: posisi menu asal masih dibutuhkan `arrive`. */
+-    if (win && keyRef.current === latestKey.current) { winView.y = sc.scrollTop; winView.h = curH }
+     arriveRef.current = arrive
+     evTarget.addEventListener('scroll', update, { passive: true })
+     pullTarget.addEventListener('touchstart', onTouchStart, { passive: true })
+@@ -421,9 +424,8 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
+      sudah siap lebih dulu. */
+   useLayoutEffect(() => {
+     if (keyRef.current === viewKey) return
+-    const prev = keyRef.current
+     keyRef.current = viewKey
+-    arriveRef.current?.(prev, viewKey)
++    arriveRef.current?.()
+   }, [viewKey])
+ 
+   const flat = String(title ?? '').replace('\n', ' ')
+diff --git a/src/lib/view/headerSnap.js b/src/lib/view/headerSnap.js
+index e13587e..837f926 100644
+--- a/src/lib/view/headerSnap.js
++++ b/src/lib/view/headerSnap.js
+@@ -27,7 +27,7 @@ export const SETTLE_MS = 120
+ export function nextCollapsed(collapsed, y, snap, hold = false) {
+   if (!snap) return false
+   if (!collapsed) return y > COLLAPSE_AT
+-  /* `hold`: header kecil sengaja ditaruh di paling atas (mis. tiba dari menu lain yang headernya kecil);
++  /* `hold`: header kecil sengaja ditaruh di paling atas (mis. dipulihkan kecil di paling atas setelah panel ditutup);
+      tetap kecil sampai pengguna menarik ke bawah, bukan membesar sendiri. */
+   if (hold && y <= EXPAND_AT) return true
+   return !(y <= EXPAND_AT)
+@@ -118,12 +118,3 @@ export function bezier(x1, y1, x2, y2) {
+     return sy(t)
+   }
+ }
+-
+-/**
+- * Posisi gulir (px) untuk menampilkan isi yang dulu ditinggalkan pada gulir `y` saat tinggi area judul `h`,
+- * di header yang sekarang setinggi `H`: isi tetap di tempat yang sama terhadap layar (y + H - h), tidak
+- * pernah negatif. Dipakai saat pindah menu: header mengikuti keadaan terakhir, isi menu tujuan menyesuaikan.
+- */
+-export function arrivalScroll(y, h, H) {
+-  return Math.max(0, Math.round(y + H - h))
+-}
+diff --git a/src/pages/Dashboard.jsx b/src/pages/Dashboard.jsx
+index f7b0b06..40bc47a 100644
+--- a/src/pages/Dashboard.jsx
++++ b/src/pages/Dashboard.jsx
+@@ -193,8 +193,8 @@ export default function Dashboard({ session, onReady }) {
+   /* Posisi scroll per tab — pindah tab tidak boleh mendarat di tengah halaman. */
+   const scrollByTab = useRef({})
+   const scrollFirst = useRef(true)
+-  /* HP: posisi gulir tiap menu dipulihkan oleh OneHeader (`viewKey`), yang sekaligus membuat header
+-     mengikuti keadaan terakhir (kecil/besar) sehingga tidak melompat. Di sini hanya laptop. */
++  /* HP: tiap pindah menu OneHeader (`viewKey`) membawa halaman ke paling atas dengan header besar,
++     dianimasikan bila header tadi kecil; posisi gulir per menu tidak diingat. Di sini hanya laptop. */
+   const isDesktop = useIsDesktop()
+   const desktopNow = useRef(isDesktop)
+   useEffect(() => { desktopNow.current = isDesktop }, [isDesktop])
+diff --git a/tests/test-header.mjs b/tests/test-header.mjs
+index 9091d7f..0ee1236 100644
+--- a/tests/test-header.mjs
++++ b/tests/test-header.mjs
+@@ -1,7 +1,7 @@
+ /* Aturan dua keadaan judul OneHeader (besar <-> kecil). Jalankan: `node tests/test-header.mjs` */
+ import assert from 'node:assert/strict'
+ import { readFileSync } from 'node:fs'
+-import { COLLAPSE_AT, EXPAND_AT, MIN_ROOM, SETTLE_MS, SNAP_EASE, nextCollapsed, planMode, spacerFor, collapsedHeight, keptScroll, fadeRange, fadeLevels, bezier, arrivalScroll } from '../src/lib/view/headerSnap.js'
++import { COLLAPSE_AT, EXPAND_AT, MIN_ROOM, SETTLE_MS, SNAP_EASE, nextCollapsed, planMode, spacerFor, collapsedHeight, keptScroll, fadeRange, fadeLevels, bezier } from '../src/lib/view/headerSnap.js'
+ 
+ let n = 0
+ const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
+@@ -92,14 +92,6 @@ eq(nextCollapsed(true, -8, true, true), true, 'ditahan: tarik berlebih pun tetap
+ eq(nextCollapsed(true, 0, true, false), false, 'tidak ditahan (hasil menggulir naik): membesar')
+ eq(nextCollapsed(true, 3, true, true), true); eq(nextCollapsed(false, 0, true, true), false, 'besar tetap besar')
+ 
+-/* pindah menu: isi menu tujuan tetap di tempat yang sama terhadap layar */
+-eq(arrivalScroll(0, 196, 28), 0, 'menu belum digulir, header sekarang kecil: gulir 0')
+-eq(arrivalScroll(300, 196, 28), 132, 'ditinggal saat header besar, sekarang kecil: gulir berkurang selisih tinggi')
+-eq(arrivalScroll(400, 28, 28), 400, 'ditinggal kecil, sekarang kecil: sama')
+-eq(arrivalScroll(400, 28, 196), 568, 'ditinggal kecil, sekarang besar: gulir bertambah selisih tinggi')
+-eq(arrivalScroll(5, 196, 196), 5); eq(arrivalScroll(0, 28, 196), 168)
+-ok(arrivalScroll(10, 196, 28) >= 0, 'tidak pernah negatif')
+-
+ /* OneHeader benar-benar memakai aturan ini dan tidak lagi menghitung memudar per piksel gulir */
+ const src = readFileSync(new URL('../src/components/layout/OneHeader.jsx', import.meta.url), 'utf8')
+ ok(/from '\.\.\/\.\.\/lib\/view\/headerSnap'/.test(src), 'OneHeader mengimpor headerSnap')
+@@ -113,7 +105,9 @@ ok(/if \(!touching\) schedule\(\)/.test(src), 'gulir saat jari menempel tidak me
+ ok(/keptScroll\(/.test(src), 'snap menjaga isi tetap diam')
+ ok(/fadeLevels\(/.test(src) && /follow\(\)/.test(src), 'pudar mengikuti gulir dipakai')
+ ok(/bezier\(\.\.\.SNAP_EASE\)/.test(src), 'tinggi digerakkan JS dengan kurva SNAP_EASE')
+-ok(/viewKey/.test(src) && /arriveRef/.test(src) && /winView/.test(src), 'pindah menu: header mengikuti keadaan terakhir')
++ok(/viewKey/.test(src) && /arriveRef/.test(src) && /winView/.test(src), 'pindah menu ditangani arrive()')
++ok(/sc\.scrollTop = 0/.test(src) && /runAnim\(to, false\)/.test(src) && /paint\(false, true\)/.test(src), 'pindah menu: mendarat di gulir 0, header membesar dengan animasi dan judul memudar silang')
++ok(!/arrivalScroll/.test(src) && !/winView\.memo/.test(src), 'pindah menu tidak lagi memulihkan gulir/keadaan per menu')
+ const dash = readFileSync(new URL('../src/pages/Dashboard.jsx', import.meta.url), 'utf8')
+ ok(/viewKey=\{tab\}/.test(dash), 'Dashboard memberi tahu OneHeader menu yang aktif')
+ ok(/if \(!desktopNow\.current\) return/.test(dash), 'HP: pemulihan gulir per menu dipegang OneHeader, bukan Dashboard')
