@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
-import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_LOCK_MS, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
+import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
@@ -194,7 +194,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       setVar('--bb', c ? '1' : '0')
       /* Kurva Material 3: decelerate (.05,.7,.1,1) untuk yang masuk, accelerate (.3,0,.8,.15) untuk
          yang keluar. Yang keluar cepat, yang masuk menunggu gerak tinggi hampir selesai (fade-through). */
-      setVar('--bt-t', a ? (c ? 'opacity 140ms cubic-bezier(.3,0,.8,.15)' : 'opacity 240ms cubic-bezier(.05,.7,.1,1) 60ms') : 'none')
+      setVar('--bt-t', a ? (c ? 'opacity 140ms cubic-bezier(.3,0,.8,.15)' : 'opacity 200ms cubic-bezier(.05,.7,.1,1)') : 'none')
       setVar('--tp-t', a ? (c ? 'opacity 260ms cubic-bezier(.05,.7,.1,1) 170ms' : 'opacity 110ms cubic-bezier(.3,0,.8,.15)') : 'none')
       setVar('--bb-t', a ? (c ? 'opacity 280ms cubic-bezier(.2,0,0,1) 40ms' : 'opacity 200ms cubic-bezier(.2,0,0,1)') : 'none')
       if (barRef.current) barRef.current.style.pointerEvents = c ? 'auto' : 'none'
@@ -216,6 +216,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
        `keep` (menutup): gulir ikut berkurang sebesar penyusutan supaya isi tetap diam di layar. */
     const runAnim = (hTo, keep, fn = ease) => {
       stopAnim()
+      const dur = hTo > curH ? EXPAND_MS : SNAP_MS /* membesar lebih singkat: lebih sedikit frame layout */
       const hFrom = curH
       const y0 = sc.scrollTop
       const t0 = performance.now()
@@ -227,9 +228,9 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
         run()
       }
       if (reduce || Math.abs(hTo - hFrom) < 0.5) { finish(); return }
-      lockUntil = t0 + SNAP_LOCK_MS
+      lockUntil = t0 + dur + 40
       const step = (now) => {
-        const u = Math.min(1, Math.max(0, (now - t0) / SNAP_MS))
+        const u = Math.min(1, Math.max(0, (now - t0) / dur))
         if (u >= 1) { finish(); return }
         const h = hFrom + (hTo - hFrom) * fn(u)
         setH(h)

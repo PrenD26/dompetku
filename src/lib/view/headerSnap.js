@@ -16,6 +16,8 @@ export const EXPAND_AT = 1
 /** Lama animasi tinggi area judul (ms) dan jeda kunci setelahnya agar gulir susulan diabaikan. */
 export const SNAP_MS = 450
 export const SNAP_LOCK_MS = 490
+/** Lama animasi MEMBESAR (kecil → besar), lebih singkat dari menutup. */
+export const EXPAND_MS = 300
 /** Kurva animasi snap (cubic-bezier x1, y1, x2, y2): mulai landai lalu mengendap panjang, tanpa sentakan di awal. */
 export const SNAP_EASE = [0.3, 0, 0.1, 1]
 /** Kurva khusus MEMBESAR (kecil → besar): langsung bergerak cepat lalu mengendap (M3 emphasized decelerate),

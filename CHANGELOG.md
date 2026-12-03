@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.2.3] — 2026-12-03
+
+### Perbaikan
+- Judul yang membesar dari kecil ke besar kini lebih mulus dan tidak lagi tersendat di semua menu.
+
 ## [1.2.2] — 2026-12-03
 
 ### Peningkatan
