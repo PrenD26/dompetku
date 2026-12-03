@@ -890,7 +890,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
               </div>
             ))}
             {selecting && (
-              <div className="sticky bottom-[calc(7.25rem+env(safe-area-inset-bottom))] z-10 mt-4 lg:bottom-4" data-bulkbar>
+              <div className="sticky bottom-[calc(7.75rem+env(safe-area-inset-bottom))] z-10 mt-4 lg:bottom-4" data-bulkbar>
                 <div className="grid grid-cols-3 gap-1 rounded-full border border-line bg-white p-1.5 pop-shadow">
                   <button type="button" disabled={bulkBusy || pickedRows.length !== 1} onClick={duplicate}
                           className={fabBtn + ' text-brand-600'}>

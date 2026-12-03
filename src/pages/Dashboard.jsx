@@ -51,6 +51,7 @@ import { learnRules } from '../lib/finance/rules'
 import { pushLayer, strayViews, useLayerBack } from '../lib/view/history'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../lib/view/scrolllock'
 import { useHeldPanel } from '../lib/view/panel'
+import { useVoice } from '../lib/view/voice'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
 import NavDebug from '../components/layout/NavDebug'
 import WealthSources from '../components/wallet/WealthSources'
@@ -166,6 +167,9 @@ export default function Dashboard({ session, onReady }) {
   const [hiddenInsights, setHiddenInsights] = useState(() => readHiddenInsights(userId))
   /* Kata kunci awal saat panel Cari dibuka dari sebuah saran. */
   const [searchQuery, setSearchQuery] = useState('')
+  /* Mikrofon di kolom cari (HP): ucapan jadi kata kunci, lalu panel Cari terbuka
+     langsung dengan hasilnya. Scan struk tetap ada di menu tahan tombol +. */
+  const voice = useVoice((t) => { setSearchQuery(t); setPanel('cari') })
   /* Filter jenis panel Cari. Disimpan di sini (bersama `searchQuery`) karena
      panel Cari di-unmount saat sebuah hasil dibuka; tanpa ini kata kunci dan
      filter hilang ketika pengguna kembali dari layar ubah transaksi. */
@@ -1238,7 +1242,7 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
     <div>
       <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onProfile={goProfile} />
 
-      <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(8.5rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
+      <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
         {/* HP: header menempel di atas saat gulir (pola sama dengan header Profil: latar --base opak,
             z-30 di bawah dock z-40 dan Modal z-50). Laptop tetap statis. */}
         {!isDesktop ? (
@@ -1271,10 +1275,14 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
                 <Icon name="search" size={20} />
                 <span className="truncate">Cari transaksi</span>
               </button>
-              <button type="button" disabled={!loaded} onClick={() => { setScanPrefill(null); setPanel('scan') }} aria-label="Scan struk"
-                      className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-100 text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
-                <Icon name="camera" size={20} />
-              </button>
+              {voice.supported && (
+                <button type="button" disabled={!loaded} onClick={voice.toggle}
+                        aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari dengan suara'} aria-pressed={voice.on}
+                        className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
+                          + (voice.on ? 'animate-pulse bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
+                  <Icon name="mic" size={20} />
+                </button>
+              )}
             </div>
           )}
         </>

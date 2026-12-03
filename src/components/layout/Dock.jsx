@@ -5,8 +5,8 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
-   (±62 px), lima tujuan (empat tab dari `items.js` + Kelola), label selalu tampil,
-   penanda aktif berupa pil 60 x 30 di belakang ikon. Kelola bukan tab: ia membuka
+   (±68 px), lima tujuan (empat tab dari `items.js` + Kelola), label selalu tampil,
+   penanda aktif berupa pil 64 x 32 di belakang ikon. Kelola bukan tab: ia membuka
    panel, jadi tidak pernah berstatus aktif di sini.
 
    Tombol Catat (FAB persegi membulat 52 px) melayang di kanan atas bilah. Ketuk =
@@ -50,8 +50,8 @@ function NavButton({ icon, label, active = false, onClick, itemKey }) {
   return (
     <button type="button" onClick={onClick} data-nav-item={itemKey}
             aria-current={active ? 'page' : undefined}
-            className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 text-[11px] leading-none">
-      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={22} /></span>
+            className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 text-[12px] leading-none">
+      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} /></span>
       <span className={'max-w-full truncate ' + (active ? 'font-bold text-ink' : 'font-medium text-muted')}>{label}</span>
     </button>
   )
@@ -159,7 +159,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onKelola, hintReady =
         </button>
       </div>
       <nav aria-label="Menu utama"
-           className="nav-bar pointer-events-auto relative z-0 flex w-full px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
+           className="nav-bar pointer-events-auto relative z-0 flex w-full px-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5">
         {NAV_ITEMS.map(([key, label, icon]) => (
           <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
         ))}

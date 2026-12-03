@@ -11,6 +11,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.1.0] — 2026-12-03
+
+### Peningkatan
+- Menu bawah dibuat sedikit lebih besar: ikon, nama menu, dan pil penanda menu aktif kini lebih mudah dilihat dan diketuk.
+- Ikon menu Investasi diganti menjadi ikon grafik lilin yang solid, jadi tampil sama tebalnya dengan ikon menu lain.
+- Ikon kamera di kolom Cari diganti mikrofon: ketuk, ucapkan kata kunci, dan hasil pencarian langsung terbuka. Tombol mikrofon hanya muncul bila browser mendukung suara.
+
+### Dihapus
+- Tombol scan struk di kolom Cari. Scan struk tetap bisa dibuka dengan menahan tombol + lalu memilih **Scan struk**.
+
 ## [1.0.9] — 2026-12-03
 
 ### Fitur baru

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import TxRow from './TxRow'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { KCARD } from '../layout/KelolaHead'
 import { dayLabel, groupByDay } from '../../lib/util/dates'
+import { useVoice } from '../../lib/view/voice'
 import { TYPE_LABEL } from '../../lib/finance/investasi'
 import {
   RECENT_SHOWN, addRecent, buildVocab, complete, loadRecent, norm, removeRecent, saveRecent,
@@ -26,38 +27,6 @@ const FILTERS = [
 /* Saran cadangan, dipakai hanya bila pengguna belum punya cukup data untuk
    dibuatkan saran sendiri (lihat `saran` di bawah). */
 const SUGGESTIONS = ['mie ayam', 'gaji', 'BBCA', '50000', 'oktober']
-
-const getSpeech = () => (typeof window === 'undefined' ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null)
-
-/* Pencarian suara lewat Web Speech API (Chrome Android). Tombolnya hanya
-   dipasang bila browser mendukung. Hasil ucapan masuk ke kolom cari lewat
-   `onText`; angka yang diucapkan ("lima puluh ribu") belum diubah ke 50000. */
-function useVoice(onText) {
-  const [on, setOn] = useState(false)
-  const rec = useRef(null)
-  const cb = useRef(onText)
-  cb.current = onText
-  useEffect(() => () => { try { rec.current?.abort() } catch { /* sudah berhenti */ } }, [])
-  const toggle = () => {
-    if (rec.current) { try { rec.current.stop() } catch { /* sudah berhenti */ } return }
-    const R = getSpeech()
-    if (!R) return
-    const r = new R()
-    r.lang = 'id-ID'
-    r.interimResults = false
-    r.maxAlternatives = 1
-    r.onresult = (e) => {
-      const t = String(e.results?.[0]?.[0]?.transcript ?? '').trim().replace(/[.,!?]+$/, '')
-      if (t) cb.current(t)
-    }
-    const done = () => { rec.current = null; setOn(false) }
-    r.onend = done
-    r.onerror = done
-    rec.current = r
-    try { r.start(); setOn(true) } catch { done() }
-  }
-  return { supported: !!getSpeech(), on, toggle }
-}
 
 const CHIP = 'min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold'
 

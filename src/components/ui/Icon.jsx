@@ -33,6 +33,7 @@ import m_bolt from '@material-symbols/svg-500/rounded/bolt-fill.svg?raw'
 import m_build from '@material-symbols/svg-500/rounded/build-fill.svg?raw'
 import m_cake from '@material-symbols/svg-500/rounded/cake-fill.svg?raw'
 import m_calendar_month from '@material-symbols/svg-500/rounded/calendar_month-fill.svg?raw'
+import m_candlestick_chart from '@material-symbols/svg-500/rounded/candlestick_chart-fill.svg?raw'
 import m_check from '@material-symbols/svg-500/rounded/check-fill.svg?raw'
 import m_checkroom from '@material-symbols/svg-500/rounded/checkroom-fill.svg?raw'
 import m_chevron_left from '@material-symbols/svg-500/rounded/chevron_left-fill.svg?raw'
@@ -156,6 +157,7 @@ const ICONS = {
   chart: G(m_bar_chart),
   users: G(m_group),
   trend: G(m_trending_up),
+  invest: G(m_candlestick_chart),
   plus: G(m_add),
   cloud: G(m_cloud),
   'arrow-down': G(m_arrow_downward),

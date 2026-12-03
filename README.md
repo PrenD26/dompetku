@@ -165,7 +165,7 @@ Probe CDP-nya sudah dihapus bersama folder `mockups/`.
 
 ## Scan struk
 
-Tombol **Scan** di Dashboard membuka kamera dokumen di dalam app: bingkai panduan, garis
+Menu **Scan struk** (tahan tombol **+** di HP, atau tombol **Scan** di laptop) membuka kamera dokumen di dalam app: bingkai panduan, garis
 deteksi kertas, senter, zoom, dan ketuk-layar-untuk-fokus. Semua proses berjalan di
 perangkat — foto tidak pernah diunggah atau disimpan, hanya teksnya yang dibaca lalu
 fotonya dibuang.
