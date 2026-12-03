@@ -11,6 +11,8 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.0.1] — 2026-12-03
+
 ### Fitur baru
 - **Catatan perubahan** di Profil: lihat apa saja yang baru di setiap versi aplikasi, lengkap dengan tanggalnya.
 
