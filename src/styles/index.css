@@ -632,8 +632,8 @@ html.input-locked #root { pointer-events: none; }
 /* ===== Dark mode AMOLED (opsional) =====
    Hitam pekat ala One UI: kanvas #000, kartu abu gelap netral (tanpa tint biru).
    Hanya menimpa token; komponen tetap membaca --base/--surface/--field. Aksen
-   (--atd, --pos, --neg) tidak diubah. Bar status/navigasi PWA tetap mengikuti
-   theme_color manifes (#1B2A4A), lihat catatan CHROME_HEX di lib/theme.js. */
+   (--atd, --pos, --neg) tidak diubah. Status bar HP ikut `--base` (hitam) lewat
+   `paintChrome` di lib/view/theme.js; bar navigasi bawah PWA tetap dari manifes. */
 .dark.amoled {
   --ink: #F5F5F5;
   --muted: #A3A3A3;

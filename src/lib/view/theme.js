@@ -9,13 +9,13 @@ const mq = window.matchMedia('(prefers-color-scheme: dark)')
 /* 'oranye' tidak lagi ditawarkan di pemilih aksen; entri ini dipertahankan hanya
    agar preferensi yang sudah tersimpan tetap tampil benar. */
 export const ACCENT_HEX = { biru: '#3A6BC8', hijau: '#1F8A5F', kuning: '#EDBB14', oranye: '#C2571A', merah: '#C23B3B', lilac: '#7B61C9' }
-/* Warna chrome sistem: status bar HP, dan bar navigasi bawah PWA terpasang.
-   Satu nilai untuk terang maupun gelap — manifes PWA statis, jadi warna aksen
-   tidak mungkin ikut berganti. #1B2A4A (--ink terang) cukup gelap untuk ikon
-   putih dan cukup dekat ke kanvas gelap. WAJIB sama dengan theme_color di
-   vite.config.js: bar bawah dibaca dari manifes saat PWA dipasang, bukan dari
-   meta ini, jadi mengubahnya butuh build + deploy + pasang ulang PWA. */
-const CHROME_HEX = '#1B2A4A'
+/* Warna status bar HP (atas) = warna kanvas halaman (`--base`) yang sedang aktif,
+   jadi ikut berganti terang / gelap / AMOLED. Ditulis ke <meta name="theme-color">
+   oleh `paintChrome` di tiap `applyTheme`; Chrome memilih ikon status bar terang
+   atau gelap sendiri dari kecerahan warnanya. Bar navigasi bawah PWA terpasang
+   BERBEDA: ia dibaca dari `theme_color` manifes (statis, vite.config.js) saat PWA
+   dipasang, jadi tidak ikut tema; mengubahnya butuh build + deploy + pasang ulang. */
+const BASE_FALLBACK = { light: '#F2F2F2', dark: '#0f1528', amoled: '#000000' }
 export const getTheme = () => localStorage.getItem(KEY) || 'light'
 export const getAccent = () => localStorage.getItem(AK) || 'biru'
 /* Latar hitam pekat (AMOLED). Hanya berlaku saat mode gelap aktif; CSS-nya `.dark.amoled`. */
@@ -103,7 +103,7 @@ function accentPalette(hex) {
   return out
 }
 
-function paintAccent(root, accent, meta = true) {
+function paintAccent(root, accent) {
   if (isHexAccent(accent)) {
     const p = accentPalette(accent)
     root.dataset.accent = 'custom'
@@ -114,13 +114,31 @@ function paintAccent(root, accent, meta = true) {
     for (const k of CUSTOM_VARS) root.style.removeProperty('--' + k)
     root.style.removeProperty('--on-accent')
   }
-  if (!meta) return
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', CHROME_HEX)
 }
 
-/* Pratinjau warna tanpa menyimpan ke localStorage dan tanpa menyentuh theme-color */
+/* Samakan warna status bar dengan kanvas aktif. Dibaca dari `--base` hasil hitung
+   (bukan ditulis ulang di sini) supaya tak pernah menyimpang dari index.css; nilai
+   cadangan hanya jika variabel tak terbaca. Semua meta theme-color diubah (bila
+   index.html punya versi ber-`media`, semuanya tetap sama), dan dibuat bila belum ada. */
+function paintChrome(root) {
+  let hex = getComputedStyle(root).getPropertyValue('--base').trim()
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) {
+    hex = BASE_FALLBACK[root.classList.contains('dark') ? (root.classList.contains('amoled') ? 'amoled' : 'dark') : 'light']
+  }
+  let metas = document.querySelectorAll('meta[name="theme-color"]')
+  if (!metas.length) {
+    const m = document.createElement('meta')
+    m.name = 'theme-color'
+    document.head.appendChild(m)
+    metas = [m]
+  }
+  for (const m of metas) m.setAttribute('content', hex)
+}
+
+/* Pratinjau warna tanpa menyimpan ke localStorage; status bar tidak berubah karena
+   warna kanvas tidak bergantung pada aksen. */
 export function previewAccent(hex) {
-  paintAccent(document.documentElement, hex, false)
+  paintAccent(document.documentElement, hex)
 }
 
 export function applyTheme(t = getTheme()) {
@@ -133,6 +151,8 @@ export function applyTheme(t = getTheme()) {
   const font = getFont()
   if (font === DEFAULT_FONT) delete root.dataset.font
   else root.dataset.font = font
+  /* Paling akhir: kelas `dark`/`amoled` sudah terpasang, jadi `--base` yang dibaca benar. */
+  paintChrome(root)
 }
 
 export function setTheme(t) { localStorage.setItem(KEY, t); applyTheme(t) }

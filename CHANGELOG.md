@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.0.4] — 2026-12-03
+
+### Peningkatan
+- Warna bilah status di atas layar kini mengikuti tema (terang, gelap, atau hitam pekat), tidak lagi selalu biru tua.
+
 ## [1.0.3] — 2026-12-03
 
 ### Peningkatan
