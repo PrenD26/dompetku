@@ -1,69 +1,81 @@
 import { OPS } from '../../lib/util/kalkulator'
-import { pillBtn, pillBtn2 } from '../../lib/view/ui'
+import Icon from './Icon'
 
-/* Papan angka panel Catat (gaya One UI) — SATU layar, tanpa scroll.
+/* Papan angka panel Catat (One UI + Material 3) — SATU layar, tanpa scroll.
 
-   Tata letak 4 kolom × 4 baris, lalu satu baris tombol simpan:
-     baris 1:  1   2   3  │ +
-     baris 2:  4   5   6  │ −
-     baris 3:  7   8   9  │ ×
-     baris 4:  000 0   =  │ ÷
-     baris 5: [Simpan cepat]  [Simpan]
-   Tombol tanggal, catatan, hapus satu angka, dan AC TIDAK lagi di sini: tanggal
-   dan catatan jadi chip di bawah nominal, hapus satu angka (tahan = hapus
-   semua) jadi tombol bulat di samping nominal — semuanya di AddTransaction.
+   Tata letak 3 kolom × 4 baris, lalu satu baris tombol simpan:
+     1   2   3
+     4   5   6
+     7   8   9
+     000 0   ⌫
+     [Simpan cepat]  [Simpan]
+   Operator kalkulator TIDAK selalu tampil: ia hidup di satu baris tipis
+   (`+ − × ÷ =`) di atas papan angka yang dibuka lewat tombol kalkulator di
+   samping nominal (`showOps`, dikelola AddTransaction; terbuka sendiri selama
+   ada operasi yang menunggu). Dengan begitu tombol angka lebar dan lega.
    `=` hanya aktif saat ada ekspresi yang menggantung ("5.000 +").
+   ⌫: ketuk = hapus satu angka, TAHAN 0,5 detik = hapus semua (penanganan
+   tahan ada di AddTransaction, lewat `onBackspace` dan `onHoldStart/End`).
 
-   Tinggi tombol 44 px (`h-11`) = batas sentuh minimum; di layar ≥ 780 px
-   tingginya 50 px. Jangan menaikkannya tanpa menghitung ulang budget tinggi di
-   AddTransaction: yang menyusut adalah area kategori. */
-const ROWS = [
-  ['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['000', '0', '='],
-]
+   Tinggi tombol angka 48 px; di layar ≥ 780 px 56 px, di layar ≤ 700 px 44 px
+   (tombol simpan 56 → 48 px). Nilai ini ikut
+   menghitung budget tinggi di AddTransaction: yang menyusut adalah area
+   kategori (rak satu baris, berpusat vertikal). */
+const ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
 
-const keyCls = 'grid h-11 cursor-pointer place-items-center rounded-[18px] [@media(min-height:780px)]:h-[50px] disabled:cursor-not-allowed '
-const digitCls = keyCls + 'bg-white text-[22px] font-semibold tabular-nums'
-const opCls = keyCls + 'bg-brand-100 text-[26px] font-bold text-brand-600'
+const keyCls = 'grid h-12 cursor-pointer place-items-center rounded-[20px] text-[24px] font-medium tabular-nums transition-transform duration-100 active:scale-[0.96] [@media(max-height:700px)]:h-11 [@media(min-height:780px)]:h-14 disabled:cursor-not-allowed '
+const digitCls = keyCls + 'bg-white'
+const opCls = 'grid h-10 cursor-pointer place-items-center rounded-full bg-brand-100 text-[22px] font-medium text-brand-600 transition-transform duration-100 active:scale-[0.96] '
 
 export default function AmountPad({
-  onKey, onQuick, onSave, canEqual, busy,
+  onKey, onQuick, onSave, canEqual, busy, showOps = false,
+  onBackspace, onHoldStart, onHoldEnd,
   /* Panel ubah memakai tombol kiri untuk Hapus Data, bukan Simpan cepat. */
   quickLabel = 'Simpan cepat', quickDanger = false,
 }) {
   return (
     <div>
-      {/* `contents` membuat tiap baris tetap satu grup di DOM, tetapi keempat
-          selnya mengalir ke grid induk — jadi tidak ada komponen per baris. */}
-      <div className="grid grid-cols-4 gap-2">
-        {ROWS.map((row, r) => (
-          <div key={r} className="contents">
-            {row.map((k) => (
-              k === '=' ? (
-                <button key={k} type="button" onClick={() => onKey('=')} disabled={!canEqual} aria-label="Hitung"
-                        className={keyCls + 'text-[26px] font-bold '
-                          + (canEqual ? 'bg-brand-500 text-white' : 'bg-white text-muted opacity-40')}>
-                  =
-                </button>
-              ) : (
-                <button key={k} type="button" className={digitCls} onClick={() => onKey(k)} aria-label={k}>
-                  {k}
-                </button>
-              )
+      {/* Baris operator: membuka dengan menggeser tinggi 0 → 1fr (tanpa mengukur).
+          `inert` saat tertutup supaya tombolnya tidak bisa difokus. */}
+      <div className={'grid transition-[grid-template-rows] duration-200 ' + (showOps ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+        <div inert={!showOps} className="min-h-0 overflow-hidden">
+          <div className="grid grid-cols-5 gap-2 pb-2">
+            {OPS.map((op) => (
+              <button key={op} type="button" onClick={() => onKey(op)} aria-label={`Operator ${op}`} className={opCls}>
+                {op}
+              </button>
             ))}
-            <button type="button" onClick={() => onKey(OPS[r])} aria-label={`Operator ${OPS[r]}`} className={opCls}>
-              {OPS[r]}
+            <button type="button" onClick={() => onKey('=')} disabled={!canEqual} aria-label="Hitung"
+                    className={opCls + 'disabled:cursor-not-allowed ' + (canEqual ? '!bg-brand-500 !text-white' : 'opacity-40')}>
+              =
             </button>
           </div>
-        ))}
+        </div>
       </div>
 
-      <div className="mt-3 flex gap-2">
+      <div className="grid grid-cols-3 gap-2">
+        {ROWS.flat().map((k) => (
+          <button key={k} type="button" className={digitCls} onClick={() => onKey(k)} aria-label={k}>{k}</button>
+        ))}
+        <button type="button" className={digitCls} onClick={() => onKey('000')} aria-label="000">000</button>
+        <button type="button" className={digitCls} onClick={() => onKey('0')} aria-label="0">0</button>
+        <button type="button" onClick={onBackspace}
+                onPointerDown={onHoldStart} onPointerUp={onHoldEnd} onPointerLeave={onHoldEnd} onPointerCancel={onHoldEnd}
+                onContextMenu={(e) => e.preventDefault()}
+                aria-label="Hapus satu angka (tahan untuk hapus semua)" title="Tahan untuk hapus semua"
+                className={keyCls + 'bg-brand-100 text-brand-600'}>
+          <Icon name="backspace" size={22} />
+        </button>
+      </div>
+
+      <div className="mt-3 flex gap-3">
         <button type="button" onClick={onQuick} disabled={busy}
-                className={pillBtn2 + (quickDanger ? ' !text-neg' : '') + ' min-w-0 flex-1 !px-2 !text-[15px]'}>
+                className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
+                  + (quickDanger ? 'text-neg' : 'text-brand-600')}>
           {quickLabel}
         </button>
         <button type="button" onClick={onSave} disabled={busy}
-                className={pillBtn + ' min-w-0 flex-[1.4] !px-2 !text-[15px]'}>
+                className="inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-[1.4] cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand-500 px-4 text-[16px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
           Simpan
         </button>
       </div>

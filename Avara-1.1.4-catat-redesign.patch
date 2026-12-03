@@ -1,0 +1,520 @@
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,15 @@
+ 
+ ## [Belum dirilis]
+ 
++## [1.1.4] — 2026-12-03
++
++### Peningkatan
++- Layar **Catat** dirancang ulang agar lebih lega dan rapi, dengan gaya One UI dan Material 3. Pilihan Pengeluaran, Pemasukan, dan Transfer kini berupa tombol berpilihan dengan tanda centang, serta wallet, tanggal, dan catatan tampil sebagai pil yang lebih ringan.
++- Kategori kini satu baris yang digeser ke samping, jadi nama kategori yang panjang tidak lagi terpotong.
++- Papan angka lebih besar dan lebih mudah diketuk. Tombol operator hitung (+ − × ÷) disimpan di balik tombol di samping nominal dan terbuka sendiri saat dibutuhkan. Hapus angka kini ada di papan angka (ketuk untuk hapus satu angka, tahan untuk hapus semua).
++- Tulisan di layar Catat tidak lagi tebal semua, hanya nominal, judul, dan pilihan aktif yang ditebalkan.
++- Lembar Semua kategori, Pilih wallet, Tanggal, dan Catatan ikut bergaya One UI: judul di tengah, isi dalam kartu, dan daftar wallet dengan pemisah halus.
++
+ ## [1.1.3] — 2026-12-03
+ 
+ ### Perbaikan
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.1.3",
++  "version": "1.1.4",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.1.3",
++      "version": "1.1.4",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.1.3",
++  "version": "1.1.4",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+--- a/src/components/transaction/AddTransaction.jsx
++++ b/src/components/transaction/AddTransaction.jsx
+@@ -1,12 +1,10 @@
+ import { useLayoutEffect, useRef, useState } from 'react'
+ import { initialsOf, rupiah } from '../../lib/util/format'
+-import { btn, btn2, input } from '../../lib/view/ui'
+ import { toast, useToastFrom } from '../../lib/view/toast'
+ import AddWallet from '../wallet/AddWallet'
+ import AddCategory from '../category/AddCategory'
+ import AmountPad from '../ui/AmountPad'
+ import CalendarView from '../ui/CalendarView'
+-import SegTabs from '../ui/SegTabs'
+ import Icon, { hasIcon } from '../ui/Icon'
+ import IconTile, { glyphSize } from '../ui/IconTile'
+ import { Monogram, Sheet } from '../ui/PanelParts'
+@@ -21,7 +19,7 @@
+   return new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+ }
+ /* Sub-judul kecil di dalam kartu (Jumlah, Kategori, Dari, Ke). */
+-const LABEL = 'text-xs font-bold text-muted'
++const LABEL = 'text-[13px] font-medium text-muted'
+ const KINDS = [
+   { key: 'pengeluaran', label: 'Pengeluaran' },
+   { key: 'pemasukan', label: 'Pemasukan' },
+@@ -53,6 +51,9 @@
+   const [error, setError] = useState('')
+   useToastFrom(error, setError)
+   const [busy, setBusy] = useState(false)
++  /* Baris operator kalkulator: dibuka lewat tombol di samping nominal; terbuka
++     sendiri selama ada operasi yang menunggu angka (lihat `showOps`). */
++  const [ops, setOps] = useState(false)
+   const pagesRef = useRef(null)
+   /* Tombol hapus di samping nominal: ketuk = hapus satu angka, TAHAN 0,5 detik =
+      hapus semua (menggantikan tombol AC di papan angka). `holdFired` mencegah
+@@ -76,6 +77,7 @@
+   useViewLayer(view !== 'form', () => setView('form'))
+ 
+   const nominal = valueOf(pad)
++  const showOps = ops || Boolean(pad.pending)
+   const balanceOf = (id) => Number(accounts.find((a) => a.id === id)?.balance ?? 0)
+   /* Saat MENGUBAH transaksi, saldo wallet masih memuat transaksi lama. Tanpa
+      dikembalikan dulu, mengganti nominal ke angka yang sama dengan yang sudah
+@@ -206,7 +208,7 @@
+               className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink">
+         <Icon name={view === 'form' ? 'x' : 'chevron-left'} size={20} />
+       </button>
+-      <h1 className="m-0 flex-1 truncate text-center text-[17px] font-bold">
++      <h1 className="m-0 flex-1 truncate text-center text-[18px] font-semibold">
+         {view === 'form' || view === 'note' || view === 'date' || view === 'categories'
+           ? (edit ? 'Edit Transaksi' : 'Transaksi Baru')
+           : view === 'wallet' ? 'Pilih wallet' : view === 'walletNew' ? 'Tambah wallet' : 'Tambah kategori'}
+@@ -241,7 +243,7 @@
+           )}
+         </span>
+         <span className={'line-clamp-2 min-h-[30px] w-full text-balance break-words text-center text-xs leading-[15px] '
+-          + (on ? 'font-extrabold text-brand-600' : 'font-semibold text-ink')}>
++          + (on ? 'font-bold text-brand-600' : 'font-medium text-ink')}>
+           {label}
+         </span>
+       </button>
+@@ -249,7 +251,7 @@
+   }
+ 
+   /* Isi satu halaman kategori (di dalam kartu putih milik pager): judul + nama
+-     terpilih + tombol "Semua", lalu RAK 2 baris yang digeser ke samping —
++     terpilih + tombol "Semua", lalu RAK 1 baris yang digeser ke samping —
+      "Tanpa", lalu kategori terpopuler (maks. 11 ubin; kategori terpilih yang
+      tidak masuk daftar disisipkan di urutan kedua supaya tetap terlihat).
+      Daftar lengkap + pencarian ada di lembar "Semua" (`categoriesSheet`).
+@@ -264,20 +266,23 @@
+     const rail = picked && !top.includes(picked) ? [picked, ...top.slice(0, 10)] : top
+     return (
+       <>
+-        <div className="flex h-11 shrink-0 items-center justify-between gap-2 pl-5 pr-2 pt-1.5">
++        <div className="flex h-12 shrink-0 items-center justify-between gap-2 pl-5 pr-3 pt-1.5">
+           <div className="flex min-w-0 items-baseline gap-2">
+             <span className={LABEL}>Kategori</span>
+-            <span className="min-w-0 truncate text-xs font-extrabold text-brand-600">
++            <span className="min-w-0 truncate text-[13px] font-semibold text-brand-600">
+               {k === kind ? (categoryName || 'Tanpa kategori') : ''}
+             </span>
+           </div>
+           <button type="button" onClick={openAll} aria-label="Lihat semua kategori"
+-                  className="flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--chip)] pl-3.5 pr-2.5 text-[13px] font-bold text-brand-600">
+-            Semua<Icon name="chevron-right" size={11} />
++                  className="flex h-8 shrink-0 cursor-pointer items-center gap-0.5 rounded-full bg-[var(--chip)] pl-3.5 pr-2 text-[13px] font-medium text-brand-600">
++            Semua<Icon name="chevron-right" size={14} />
+           </button>
+         </div>
+-        <div className="relative min-h-0 flex-1">
+-          <div data-cat-scroll className="hide-scroll grid h-full snap-x auto-cols-[78px] grid-flow-col grid-rows-2 content-start gap-x-0.5 overflow-x-auto overflow-y-hidden overscroll-x-contain px-2.5">
++        {/* Satu baris geser, berpusat vertikal di sisa tinggi kartu: nama
++            kategori dua baris tidak lagi terpotong, dan layar tinggi tidak
++            menyisakan lubang kosong di bawah rak. */}
++        <div className="relative flex min-h-0 flex-1 items-center">
++          <div data-cat-scroll className="hide-scroll grid w-full snap-x auto-cols-[78px] grid-flow-col grid-rows-1 gap-x-0.5 overflow-x-auto overflow-y-hidden overscroll-x-contain px-2.5 pb-2">
+             {catTile({ key: 'none', label: 'Tanpa', icon: 'question', on: !categoryId, onClick: () => setCategoryId('') })}
+             {rail.map((c) => catTile({ key: c.id, label: c.name, icon: c.icon, name: c.name,
+               on: categoryId === c.id, onClick: () => setCategoryId(c.id) }))}
+@@ -304,23 +309,22 @@
+     const tile = (c) => catTile({ key: c.id, label: c.name, icon: c.icon, name: c.name, big: true,
+       on: categoryId === c.id, onClick: () => pick(c.id) })
+     return (
+-      <Sheet title="Pilih kategori" onClose={() => setView('form')}>
+-        <label className="flex h-12 items-center gap-2.5 rounded-full border border-[var(--tile-line)] bg-[var(--tile)] px-4">
+-          <Icon name="search" size={15} className="shrink-0 text-muted" />
++      <Sheet centered title="Pilih kategori" onClose={() => setView('form')}>
++        <label className="flex h-12 items-center gap-2.5 rounded-full bg-white px-4">
++          <Icon name="search" size={16} className="shrink-0 text-muted" />
+           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari kategori" aria-label="Cari kategori"
+                  className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted sm:text-sm" />
+         </label>
+         {!needle && often.length > 0 && (
+           <>
+-            <p className={'mx-1 mb-0 mt-4 ' + LABEL}>Sering dipakai</p>
+-            <div className="grid grid-cols-4 gap-x-1">{often.map(tile)}</div>
+-            <div aria-hidden="true" className="mx-1 mt-1 h-px bg-line" />
++            <p className={'mb-2 mt-5 px-2 ' + LABEL}>Sering dipakai</p>
++            <div className="grid grid-cols-4 gap-x-1 rounded-card bg-white p-2">{often.map(tile)}</div>
+           </>
+         )}
+-        <p className={'mx-1 mb-0 mt-3 ' + LABEL}>
++        <p className={'mb-2 mt-5 px-2 ' + LABEL}>
+           {needle ? `Hasil · ${shown.length}` : `Semua kategori · ${list.length}`}
+         </p>
+-        <div className="grid grid-cols-4 gap-x-1">
++        <div className="grid grid-cols-4 gap-x-1 rounded-card bg-white p-2">
+           {!needle && catTile({ key: 'none', label: 'Tanpa', icon: 'question', big: true, on: !categoryId, onClick: () => pick('') })}
+           {shown.map(tile)}
+           {catTile({ key: 'new', label: 'Kategori baru', icon: 'plus', dashed: true, big: true, onClick: () => setView('category') })}
+@@ -377,37 +381,46 @@
+      di-unmount, jadi posisi geser halaman kategori, nominal, dan pilihan
+      kategori tetap apa adanya saat kembali. Ini juga yang membuat back
+      perangkat cukup menutup lembar (useViewLayer), bukan panel. */
++  const sheetBtn = 'inline-flex h-12 min-w-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-[15px] disabled:opacity-60 '
+   const noteSheet = (
+-    <Sheet title="Catatan" onClose={() => setView('form')}>
+-      <input autoFocus className={input} value={note} aria-label="Catatan"
+-             onChange={(e) => setNote(e.target.value)} placeholder="misal: makan mie ayam 2 porsi" />
+-      <div className="mt-3 flex gap-2">
+-        <button type="button" className={btn + ' min-w-0 flex-1 !text-[13px]'} onClick={() => setView('form')}>Selesai</button>
+-        <button type="button" className={btn2 + ' min-w-0 !text-[13px]'} onClick={() => setNote('')}>Kosongkan</button>
++    <Sheet centered title="Catatan" onClose={() => setView('form')}>
++      <div className="rounded-card bg-white px-5 py-3">
++        <input autoFocus value={note} aria-label="Catatan" maxLength={120}
++               onChange={(e) => setNote(e.target.value)} placeholder="misal: makan mie ayam 2 porsi"
++               className="min-h-12 w-full bg-transparent text-[17px] text-ink outline-none placeholder:text-muted" />
++      </div>
++      <div className="mt-4 flex gap-3">
++        <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => setNote('')}>Kosongkan</button>
++        <button type="button" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'} onClick={() => setView('form')}>Selesai</button>
+       </div>
+     </Sheet>
+   )
+ 
+   const dateSheet = (
+-    <Sheet title="Tanggal" onClose={() => setView('form')}>
+-      <CalendarView cur={cur} setCur={setCur} selected={date}
+-                    onPick={(d) => { setDate(d); setView('form') }} />
+-      <div className="mt-2 flex gap-2">
+-        <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
++    <Sheet centered title="Tanggal" onClose={() => setView('form')}>
++      <div className="mb-3 flex gap-2">
++        <button type="button" className={sheetBtn + 'h-10 flex-1 bg-[var(--chip)] !text-[14px] font-medium text-brand-600'}
+                 onClick={() => { setDate(today()); setView('form') }}>
+           Hari ini
+         </button>
+-        <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
++        <button type="button" className={sheetBtn + 'h-10 flex-1 bg-[var(--chip)] !text-[14px] font-medium text-brand-600'}
+                 onClick={() => { setDate(new Date(Date.now() - 86400000).toLocaleDateString('en-CA')); setView('form') }}>
+           Kemarin
+         </button>
+       </div>
++      <div className="rounded-card bg-white p-3">
++        <CalendarView cur={cur} setCur={setCur} selected={date}
++                      onPick={(d) => { setDate(d); setView('form') }} />
++      </div>
+     </Sheet>
+   )
+ 
++  /* Daftar wallet gaya One UI: satu kartu, pemisah hairline mulai setelah
++     monogram, baris terpilih bertanda centang beraksen. */
++  const walletRow = 'relative flex min-h-16 w-full cursor-pointer items-center gap-3.5 px-4 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-[70px] [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line '
+   const walletSheet = (
+-    <Sheet title="Pilih wallet" onClose={() => setView('form')}>
+-      <div className="flex flex-col gap-0.5">
++    <Sheet centered title="Pilih wallet" onClose={() => setView('form')}>
++      <div className="overflow-hidden rounded-card bg-white">
+         {/* Wallet sumber tidak ditawarkan sebagai tujuan — dulu muncul lalu
+             ditolak validasi "Pilih wallet tujuan yang berbeda". */}
+         {accounts.filter((a) => target === 'from' || a.id !== accountId).map((a) => {
+@@ -419,21 +432,23 @@
+                       else setToId(a.id)
+                       setView('form')
+                     }}
+-                    className={'flex min-h-16 w-full cursor-pointer items-center gap-3.5 rounded-box px-3.5 text-left ' + (on ? 'bg-brand-100' : '')}>
++                    className={walletRow}>
+               {mono(a.name, on, 'h-10 w-10')}
+               <span className="min-w-0 flex-1">
+-                <span className={'block truncate text-[15px] font-bold ' + (on ? 'text-brand-600' : 'text-ink')}>{a.name}</span>
++                <span className={'block truncate text-[16px] ' + (on ? 'font-semibold text-brand-600' : 'font-medium text-ink')}>{a.name}</span>
+                 <span className="block text-[13px] tabular-nums text-muted">{rupiah(a.balance)}</span>
+               </span>
+-              {on && <Icon name="check" size={16} className="shrink-0 text-brand-600" />}
++              {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+             </button>
+           )
+         })}
++        <button type="button" onClick={() => setView('walletNew')} className={walletRow + 'text-brand-600'}>
++          <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--chip)]">
++            <Icon name="plus" size={16} />
++          </span>
++          <span className="text-[16px] font-medium">Tambah wallet</span>
++        </button>
+       </div>
+-      <button type="button" onClick={() => setView('walletNew')}
+-              className="mt-3 flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--tile-line)] bg-[var(--tile)] text-[15px] font-bold text-brand-600">
+-        <Icon name="plus" size={14} />Tambah wallet
+-      </button>
+     </Sheet>
+   )
+ 
+@@ -486,69 +501,79 @@
+ 
+         {/* Jenis hanya bisa dipilih saat mencatat BARU. Saat mengubah transaksi,
+             jenisnya sudah tetap (pindah jenis = transaksi lain), jadi baris
+-            tombol dan geser halaman tidak dirender. */}
++            tombol dan geser halaman tidak dirender. Segmented button Material 3:
++            kapsul bergaris, segmen terpilih berlatar aksen tipis + centang. */}
+         {!edit && (
+-          <div className="mt-1 shrink-0">
+-            <SegTabs items={KINDS} value={kind} onChange={goKind} label="Jenis transaksi"
+-                     itemClass="text-[12.5px] min-[360px]:text-[13px] py-2" />
++          <div role="group" aria-label="Jenis transaksi"
++               className="mt-1 flex h-10 shrink-0 overflow-hidden rounded-full border border-[var(--tile-line)]">
++            {KINDS.map((k, i) => {
++              const on = kind === k.key
++              return (
++                <button key={k.key} type="button" aria-pressed={on} onClick={() => goKind(k.key)}
++                        className={'flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 px-2 text-[14px] transition-colors duration-200 '
++                          + (i ? 'border-l border-[var(--tile-line)] ' : '')
++                          + (on ? 'bg-brand-100 font-semibold text-brand-600' : 'font-medium text-ink')}>
++                  {on && <Icon name="check" size={16} className="shrink-0" />}
++                  <span className="truncate">{k.label}</span>
++                </button>
++              )
++            })}
+           </div>
+         )}
+ 
+         {/* Kartu nominal. Baris atas: "Jumlah" / ekspresi berjalan + saldo (merah
+             saat tidak mencukupi; pesannya cukup lewat toast saat Simpan). Ekspresi
+             = angka pertama yang SUDAH terkunci setelah operator ditekan. */}
+-        <div className="mt-3 shrink-0 rounded-card bg-white px-5 pb-3.5 pt-3.5">
++        <div className="mt-3 shrink-0 rounded-card bg-white px-5 pb-4 pt-4">
+           {/* Satu baris, tinggi tetap (kartu tidak melompat saat operator ditekan):
+               kiri = label "Jumlah", berganti ekspresi berjalan saat ada operasi
+               menunggu; kanan = saldo, tidak pernah dipotong. */}
+           <div className="flex h-[18px] items-baseline justify-between gap-2.5 leading-[18px]">
+             <span aria-hidden={pad.pending ? 'true' : undefined}
+-                  className={'min-w-0 truncate ' + (pad.pending ? 'text-[13px] font-bold tabular-nums text-muted' : LABEL)}>
++                  className={'min-w-0 truncate ' + (pad.pending ? 'text-[13px] font-semibold tabular-nums text-muted' : LABEL)}>
+               {pad.pending
+                 ? <>{rupiah(pad.pending.value)} <span className="text-brand-600">{pad.pending.op}</span></>
+                 : 'Jumlah'}
+             </span>
+-            <span className={'shrink-0 whitespace-nowrap text-xs ' + (short ? 'font-bold text-neg' : 'font-semibold text-muted')}>
++            <span className={'shrink-0 whitespace-nowrap text-[13px] ' + (short ? 'font-semibold text-neg' : 'font-medium text-muted')}>
+               Saldo {rupiah(balanceOf(accountId))}
+             </span>
+           </div>
+-          <div className="mt-0.5 flex min-h-12 items-center justify-between gap-2">
++          <div className="mt-1 flex min-h-14 items-center justify-between gap-2">
+             <div ref={amountBox} aria-live="polite"
+                  className={'flex min-w-0 flex-1 items-baseline gap-1.5 overflow-hidden whitespace-nowrap tabular-nums '
+                    + (pad.pending && !pad.entry ? 'text-muted/70' : '')}>
+-              <span className="text-[18px] font-bold text-muted">Rp</span>
++              <span className="text-[20px] font-medium text-muted">Rp</span>
+               <span ref={amountEl} style={{ fontSize: amountSize }}
+-                    className="font-extrabold leading-[1.1] tracking-tight">
++                    className="font-bold leading-[1.1] tracking-tight">
+                 {amountText}
+               </span>
+             </div>
+-            <button type="button" onClick={backspace}
+-                    onPointerDown={startHold} onPointerUp={endHold} onPointerLeave={endHold} onPointerCancel={endHold}
+-                    onContextMenu={(e) => e.preventDefault()}
+-                    aria-label="Hapus satu angka (tahan untuk hapus semua)" title="Tahan untuk hapus semua"
+-                    className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--tile-line)] bg-[var(--tile)] text-ink">
+-              <Icon name="backspace" size={18} />
++            <button type="button" onClick={() => setOps((o) => !o)} aria-pressed={showOps} disabled={Boolean(pad.pending)}
++                    aria-label="Kalkulator" title="Kalkulator"
++                    className={'grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-[13px] font-semibold tracking-tighter transition-colors '
++                      + (showOps ? 'bg-brand-500 text-white' : 'bg-[var(--tile)] text-brand-600')}>
++              +−
+             </button>
+           </div>
+           <div className="mt-3 flex gap-2">
+             {kind !== 'transfer' && (
+               <button type="button" onClick={() => { setTarget('from'); setView('wallet') }}
+                       aria-label={`Wallet: ${wallet?.name ?? 'pilih'}`} title={wallet?.name}
+-                      className="flex h-10 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 pl-3.5 pr-3 text-[13px] font-bold text-brand-600">
+-                <Icon name="wallet" size={14} className="shrink-0" />
++                      className="flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 pl-3 pr-2.5 text-[14px] font-medium text-brand-600">
++                <Icon name="wallet" size={16} className="shrink-0" />
+                 <span className="truncate">{wallet?.name}</span>
+-                <Icon name="chevron-down" size={11} className="shrink-0" />
++                <Icon name="chevron-down" size={12} className="shrink-0" />
+               </button>
+             )}
+             <button type="button" onClick={() => setView('date')} aria-label={`Tanggal: ${dateChip(date)}`}
+-                    className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--tile-line)] bg-[var(--tile)] px-3.5 text-[13px] font-semibold text-ink">
+-              <Icon name="calendar" size={14} className="text-muted" />{dateChip(date)}
++                    className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--tile)] px-3 text-[14px] font-medium text-ink">
++              <Icon name="calendar" size={16} className="text-muted" />{dateChip(date)}
+             </button>
+             <button type="button" onClick={() => setView('note')} aria-label={note.trim() ? `Catatan: ${note.trim()}` : 'Tambah catatan'}
+-                    className={'flex h-10 min-w-0 flex-1 cursor-pointer items-center justify-start gap-1.5 rounded-full border px-3.5 text-[13px] '
+-                      + (note.trim() ? 'border-transparent bg-brand-100 font-bold text-brand-600'
+-                        : 'border-[var(--tile-line)] bg-[var(--tile)] font-semibold text-ink')}>
+-              <Icon name="pencil" size={14} className={'shrink-0 ' + (note.trim() ? '' : 'text-muted')} />
++                    className={'flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-start gap-1.5 rounded-full px-3 text-[14px] font-medium '
++                      + (note.trim() ? 'bg-brand-100 text-brand-600' : 'bg-[var(--tile)] text-ink')}>
++              <Icon name="pencil" size={16} className={'shrink-0 ' + (note.trim() ? '' : 'text-muted')} />
+               <span className="truncate">{note.trim() || 'Catatan'}</span>
+             </button>
+           </div>
+@@ -568,7 +593,7 @@
+             menahan gestur geser sehingga baris horizontal di atasnya tidak
+             pernah menerimanya — swipe kiri-kanan jadi mati. `overflow-x-clip`
+             pada kolom menegaskan sumbu X-nya tidak punya mekanisme gulir. */}
+-        <div className="-mx-1.5 mt-3 min-h-[132px] flex-1">
++        <div className="-mx-1.5 mt-3 min-h-[148px] flex-1">
+           <div ref={pagesRef} onScroll={onPagesScroll}
+                className="hide-scroll flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
+             {pages.map((k) => (
+@@ -593,7 +618,8 @@
+         )}
+ 
+         <div className="mt-3 shrink-0">
+-          <AmountPad canEqual={Boolean(pad.pending)} busy={busy}
++          <AmountPad canEqual={Boolean(pad.pending)} busy={busy} showOps={showOps}
++                     onBackspace={backspace} onHoldStart={startHold} onHoldEnd={endHold}
+                      quickLabel={edit ? 'Hapus Data' : 'Simpan cepat'} quickDanger={edit}
+                      onQuick={edit ? onDelete : () => save(true)} onSave={() => save(false)}
+                      onKey={(k) => { setPad((p) => press(p, k)); setError('') }} />
+--- a/src/components/ui/AmountPad.jsx
++++ b/src/components/ui/AmountPad.jsx
+@@ -1,69 +1,81 @@
+ import { OPS } from '../../lib/util/kalkulator'
+-import { pillBtn, pillBtn2 } from '../../lib/view/ui'
++import Icon from './Icon'
+ 
+-/* Papan angka panel Catat (gaya One UI) — SATU layar, tanpa scroll.
++/* Papan angka panel Catat (One UI + Material 3) — SATU layar, tanpa scroll.
+ 
+-   Tata letak 4 kolom × 4 baris, lalu satu baris tombol simpan:
+-     baris 1:  1   2   3  │ +
+-     baris 2:  4   5   6  │ −
+-     baris 3:  7   8   9  │ ×
+-     baris 4:  000 0   =  │ ÷
+-     baris 5: [Simpan cepat]  [Simpan]
+-   Tombol tanggal, catatan, hapus satu angka, dan AC TIDAK lagi di sini: tanggal
+-   dan catatan jadi chip di bawah nominal, hapus satu angka (tahan = hapus
+-   semua) jadi tombol bulat di samping nominal — semuanya di AddTransaction.
++   Tata letak 3 kolom × 4 baris, lalu satu baris tombol simpan:
++     1   2   3
++     4   5   6
++     7   8   9
++     000 0   ⌫
++     [Simpan cepat]  [Simpan]
++   Operator kalkulator TIDAK selalu tampil: ia hidup di satu baris tipis
++   (`+ − × ÷ =`) di atas papan angka yang dibuka lewat tombol kalkulator di
++   samping nominal (`showOps`, dikelola AddTransaction; terbuka sendiri selama
++   ada operasi yang menunggu). Dengan begitu tombol angka lebar dan lega.
+    `=` hanya aktif saat ada ekspresi yang menggantung ("5.000 +").
++   ⌫: ketuk = hapus satu angka, TAHAN 0,5 detik = hapus semua (penanganan
++   tahan ada di AddTransaction, lewat `onBackspace` dan `onHoldStart/End`).
+ 
+-   Tinggi tombol 44 px (`h-11`) = batas sentuh minimum; di layar ≥ 780 px
+-   tingginya 50 px. Jangan menaikkannya tanpa menghitung ulang budget tinggi di
+-   AddTransaction: yang menyusut adalah area kategori. */
+-const ROWS = [
+-  ['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['000', '0', '='],
+-]
+-
+-const keyCls = 'grid h-11 cursor-pointer place-items-center rounded-[18px] [@media(min-height:780px)]:h-[50px] disabled:cursor-not-allowed '
+-const digitCls = keyCls + 'bg-white text-[22px] font-semibold tabular-nums'
+-const opCls = keyCls + 'bg-brand-100 text-[26px] font-bold text-brand-600'
++   Tinggi tombol angka 48 px; di layar ≥ 780 px 56 px, di layar ≤ 700 px 44 px
++   (tombol simpan 56 → 48 px). Nilai ini ikut
++   menghitung budget tinggi di AddTransaction: yang menyusut adalah area
++   kategori (rak satu baris, berpusat vertikal). */
++const ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
++
++const keyCls = 'grid h-12 cursor-pointer place-items-center rounded-[20px] text-[24px] font-medium tabular-nums transition-transform duration-100 active:scale-[0.96] [@media(max-height:700px)]:h-11 [@media(min-height:780px)]:h-14 disabled:cursor-not-allowed '
++const digitCls = keyCls + 'bg-white'
++const opCls = 'grid h-10 cursor-pointer place-items-center rounded-full bg-brand-100 text-[22px] font-medium text-brand-600 transition-transform duration-100 active:scale-[0.96] '
+ 
+ export default function AmountPad({
+-  onKey, onQuick, onSave, canEqual, busy,
++  onKey, onQuick, onSave, canEqual, busy, showOps = false,
++  onBackspace, onHoldStart, onHoldEnd,
+   /* Panel ubah memakai tombol kiri untuk Hapus Data, bukan Simpan cepat. */
+   quickLabel = 'Simpan cepat', quickDanger = false,
+ }) {
+   return (
+     <div>
+-      {/* `contents` membuat tiap baris tetap satu grup di DOM, tetapi keempat
+-          selnya mengalir ke grid induk — jadi tidak ada komponen per baris. */}
+-      <div className="grid grid-cols-4 gap-2">
+-        {ROWS.map((row, r) => (
+-          <div key={r} className="contents">
+-            {row.map((k) => (
+-              k === '=' ? (
+-                <button key={k} type="button" onClick={() => onKey('=')} disabled={!canEqual} aria-label="Hitung"
+-                        className={keyCls + 'text-[26px] font-bold '
+-                          + (canEqual ? 'bg-brand-500 text-white' : 'bg-white text-muted opacity-40')}>
+-                  =
+-                </button>
+-              ) : (
+-                <button key={k} type="button" className={digitCls} onClick={() => onKey(k)} aria-label={k}>
+-                  {k}
+-                </button>
+-              )
++      {/* Baris operator: membuka dengan menggeser tinggi 0 → 1fr (tanpa mengukur).
++          `inert` saat tertutup supaya tombolnya tidak bisa difokus. */}
++      <div className={'grid transition-[grid-template-rows] duration-200 ' + (showOps ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
++        <div inert={!showOps} className="min-h-0 overflow-hidden">
++          <div className="grid grid-cols-5 gap-2 pb-2">
++            {OPS.map((op) => (
++              <button key={op} type="button" onClick={() => onKey(op)} aria-label={`Operator ${op}`} className={opCls}>
++                {op}
++              </button>
+             ))}
+-            <button type="button" onClick={() => onKey(OPS[r])} aria-label={`Operator ${OPS[r]}`} className={opCls}>
+-              {OPS[r]}
++            <button type="button" onClick={() => onKey('=')} disabled={!canEqual} aria-label="Hitung"
++                    className={opCls + 'disabled:cursor-not-allowed ' + (canEqual ? '!bg-brand-500 !text-white' : 'opacity-40')}>
++              =
+             </button>
+           </div>
++        </div>
++      </div>
++
++      <div className="grid grid-cols-3 gap-2">
++        {ROWS.flat().map((k) => (
++          <button key={k} type="button" className={digitCls} onClick={() => onKey(k)} aria-label={k}>{k}</button>
+         ))}
++        <button type="button" className={digitCls} onClick={() => onKey('000')} aria-label="000">000</button>
++        <button type="button" className={digitCls} onClick={() => onKey('0')} aria-label="0">0</button>
++        <button type="button" onClick={onBackspace}
++                onPointerDown={onHoldStart} onPointerUp={onHoldEnd} onPointerLeave={onHoldEnd} onPointerCancel={onHoldEnd}
++                onContextMenu={(e) => e.preventDefault()}
++                aria-label="Hapus satu angka (tahan untuk hapus semua)" title="Tahan untuk hapus semua"
++                className={keyCls + 'bg-brand-100 text-brand-600'}>
++          <Icon name="backspace" size={22} />
++        </button>
+       </div>
+ 
+-      <div className="mt-3 flex gap-2">
++      <div className="mt-3 flex gap-3">
+         <button type="button" onClick={onQuick} disabled={busy}
+-                className={pillBtn2 + (quickDanger ? ' !text-neg' : '') + ' min-w-0 flex-1 !px-2 !text-[15px]'}>
++                className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
++                  + (quickDanger ? 'text-neg' : 'text-brand-600')}>
+           {quickLabel}
+         </button>
+         <button type="button" onClick={onSave} disabled={busy}
+-                className={pillBtn + ' min-w-0 flex-[1.4] !px-2 !text-[15px]'}>
++                className="inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-[1.4] cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand-500 px-4 text-[16px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+           Simpan
+         </button>
+       </div>

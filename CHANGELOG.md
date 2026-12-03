@@ -11,6 +11,20 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.1.5] — 2026-12-03
+
+### Peningkatan
+- Penyempurnaan dan perbaikan kecil.
+
+## [1.1.4] — 2026-12-03
+
+### Peningkatan
+- Layar **Catat** dirancang ulang agar lebih lega dan rapi, dengan gaya One UI dan Material 3. Pilihan Pengeluaran, Pemasukan, dan Transfer kini berupa tombol berpilihan dengan tanda centang, serta wallet, tanggal, dan catatan tampil sebagai pil yang lebih ringan.
+- Kategori kini satu baris yang digeser ke samping, jadi nama kategori yang panjang tidak lagi terpotong.
+- Papan angka lebih besar dan lebih mudah diketuk. Tombol operator hitung (+ − × ÷) disimpan di balik tombol di samping nominal dan terbuka sendiri saat dibutuhkan. Hapus angka kini ada di papan angka (ketuk untuk hapus satu angka, tahan untuk hapus semua).
+- Tulisan di layar Catat tidak lagi tebal semua, hanya nominal, judul, dan pilihan aktif yang ditebalkan.
+- Lembar Semua kategori, Pilih wallet, Tanggal, dan Catatan ikut bergaya One UI: judul di tengah, isi dalam kartu, dan daftar wallet dengan pemisah halus.
+
 ## [1.1.3] — 2026-12-03
 
 ### Perbaikan
