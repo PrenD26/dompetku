@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Figtree:wght@400;500;600;700;800&family=Lexend:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
-@theme { --font-sans: "Plus Jakarta Sans", system-ui, sans-serif; --radius-3xl: 1.75rem; }
+@theme { --font-sans: "Plus Jakarta Sans", system-ui, sans-serif; }
 
 /* Skala radius One UI (satu sumber). Pakai `rounded-card`, `rounded-box`, `rounded-tile`;
    jangan menulis nilai px sendiri. Dialog/lembar besar tetap 32 px. */
@@ -17,7 +17,6 @@ html[data-font='lexend'] { --font-sans: "Lexend", system-ui, sans-serif; }
 html[data-font='sistem'] { --font-sans: system-ui, sans-serif; }
 @theme inline {
   --color-brand-100: var(--a100);
-  --color-brand-200: var(--a200);
   --color-brand-300: var(--a300);
   --color-brand-400: var(--a400);
   --color-brand-500: var(--a500);
@@ -50,9 +49,6 @@ html[data-font='sistem'] { --font-sans: system-ui, sans-serif; }
   /* Canvas bersih, nggak kebawa warna aksen */
   --base: #F2F2F2;
   /* Gradasi disederhanakan jadi super tipis, tetep ngikutin aksen */
-  --b1: color-mix(in srgb, var(--a500) 5%, transparent);
-  --b2: color-mix(in srgb, var(--a500) 3%, transparent);
-  --b3: color-mix(in srgb, var(--a500) 2%, transparent);
   --line: rgba(15, 23, 42, 0.06);
   /* Tulang kerangka muat (skeleton). Token, bukan warna langsung, supaya ikut mode gelap. */
   --skel: rgba(15, 23, 42, .08);
@@ -88,9 +84,6 @@ html[data-font='sistem'] { --font-sans: system-ui, sans-serif; }
   /* Kanvas dan permukaan gelap. Angka ini dulu milik override "Klasik";
      sekarang jadi satu-satunya nilai supaya tampilan tidak berubah. */
   --base: #0f1528;
-  --b1: color-mix(in srgb, var(--a500) 10%, transparent);
-  --b2: color-mix(in srgb, var(--a500) 7%, transparent);
-  --b3: color-mix(in srgb, var(--a500) 5%, transparent);
   --line: rgba(255, 255, 255, .09);
   --skel: rgba(255, 255, 255, .10);
   --surface: #1d243a;
@@ -367,7 +360,6 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 /* ===== Animasi ===== */
 @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(28px) scale(.98) } to { opacity: 1; transform: none } }
-@keyframes page-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-10px) scale(.97) } to { opacity: 1; transform: none } }
 .anim-fade { animation: fade-in .14s ease-out; }
 .anim-sheet { animation: sheet-in .2s cubic-bezier(.2, .8, .2, 1); }
@@ -391,7 +383,6 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 @keyframes swipe-out { from { transform: none } to { transform: translate3d(0, 100%, 0) } }
 .anim-swipe { animation: swipe-in .3s cubic-bezier(.32, .72, .24, 1) backwards; }
 .anim-swipe-out { animation: swipe-out .24s cubic-bezier(.4, 0, .2, 1) forwards; }
-.anim-page { animation: page-in .16s ease-out; }
 @keyframes fade-out { from { opacity: 1 } to { opacity: 0 } }
 /* Isi lembar Kelola berganti (Opsi → Sesuaikan saldo / Ganti nama): maju masuk
    dari bawah, mundur masuk dari atas. Tinggi lembarnya dianimasikan terpisah
@@ -427,7 +418,7 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 button:not(:disabled) { transition: transform .12s ease, filter .15s ease, background-color .15s ease; }
 button:not(:disabled):active { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) {
-  .anim-fade, .anim-sheet, .anim-page, .anim-toast, .anim-fade-out, .anim-sheet-out,
+  .anim-fade, .anim-sheet, .anim-toast, .anim-fade-out, .anim-sheet-out,
   .anim-swipe, .anim-swipe-out, .anim-sheet-body, .anim-sheet-body-back,
   .anim-boot-pop, .anim-boot-rise, .anim-boot-line, .anim-boot-halo, .anim-boot-leave { animation: none; }
   button:not(:disabled):active { transform: none; }
@@ -490,7 +481,6 @@ input, select, textarea { font-size: max(16px, 1em); }
 .pfill-orange { background: linear-gradient(90deg, #D9701F, #F0A064); }
 .pfill-red { background: linear-gradient(90deg, #C23B3B, #E0746C); }
 .pfill-teal { background: linear-gradient(90deg, #1E8C8C, #5CBDBD); }
-.pfill-white { background: linear-gradient(90deg, #fff, rgba(255, 255, 255, .7)); }
 
 /* Kilau berulang: kesan sedang berjalan, lebar tetap sesuai data */
 @keyframes pbar-sheen { from { transform: translateX(-130%); } to { transform: translateX(330%); } }
@@ -503,19 +493,6 @@ input, select, textarea { font-size: max(16px, 1em); }
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
   animation: pbar-sheen 1.9s linear infinite;
 }
-.pfill-white::after { background: linear-gradient(90deg, transparent, rgba(58, 107, 200, .3), transparent); }
-
-/* Bar kategori di Riwayat: warnanya dari utility (bg-brand-500 / bg-neg), kilaunya sendiri */
-.sheen {
-  position: absolute;
-  top: 0; bottom: 0; left: 0;
-  width: max(45%, 14px);
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
-  animation: pbar-sheen 1.9s linear infinite;
-}
-@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.anim-grow { transform-origin: left; animation: grow-x .6s cubic-bezier(.2, .8, .2, 1) both; }
 
 /* ===== Toast =====
    Tampilan netral: kartu = permukaan + garis + bayangan tipis. Warna hanya

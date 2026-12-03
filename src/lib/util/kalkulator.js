@@ -50,6 +50,3 @@ export function press(s, key) {
 
 /* Angka yang dipakai menyimpan transaksi. */
 export const valueOf = (s) => (s.entry ? Number(s.entry) : s.pending ? s.pending.value : 0)
-
-/* true bila masih ada operator yang menunggu angka — dipakai tes, bukan UI. */
-export const isPending = (s) => Boolean(s.pending)

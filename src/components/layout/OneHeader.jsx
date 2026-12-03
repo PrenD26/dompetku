@@ -41,8 +41,6 @@ import Icon from '../ui/Icon'
    oleh panel yang punya scroller sendiri. Tanpa ini efek dimatikan bila tak
    ada scroller (perilaku lama untuk panel). Pasang hanya SATU OneHeader mode
    ini dalam satu waktu: ruang kosong tambahan dipasang di `<body>`. */
-export const ONEUI = { side: 'px-3', bleed: '-mx-3', card: 'rounded-card' }
-
 /* `lg` Tailwind v4 = 64rem. Dipakai untuk memilih kepala HP (OneHeader) atau kepala
    laptop; bila keduanya dipasang, hitungan gulirnya saling mengganggu. */
 const LG = '(min-width: 64rem)'

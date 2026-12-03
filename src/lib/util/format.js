@@ -16,7 +16,6 @@ const subs = new Set()
 let masked = false
 
 const subscribe = (f) => { subs.add(f); return () => subs.delete(f) }
-export const isMasked = () => masked
 
 export function setMasked(v) {
   const next = !!v

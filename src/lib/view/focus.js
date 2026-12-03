@@ -19,7 +19,7 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',')
 
-export function focusables(root) {
+function focusables(root) {
   if (!root) return []
   return [...root.querySelectorAll(FOCUSABLE)]
     .filter((el) => el.getClientRects().length > 0 && el.getAttribute('aria-hidden') !== 'true')

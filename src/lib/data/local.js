@@ -81,7 +81,7 @@ export function groupShares(gtx, upTo) {
   return by
 }
 
-export function groupShare(gtx, upTo) {
+function groupShare(gtx, upTo) {
   return Object.values(groupShares(gtx, upTo)).reduce((s, v) => s + Math.max(0, v), 0)
 }
 

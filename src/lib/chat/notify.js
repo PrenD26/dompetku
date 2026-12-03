@@ -25,17 +25,17 @@
    di IndexedDB karena service worker perlu membacanya. */
 
 export const NOTIFY_TAG = 'avara-catat'
-export const QUEUE_SYNC_TAG = 'avara-notify'
-export const DB_NAME = 'avara-notify'
-export const DB_VERSION = 1
-export const STATE_STORE = 'state'
-export const QUEUE_STORE = 'queue'
+const QUEUE_SYNC_TAG = 'avara-notify'
+const DB_NAME = 'avara-notify'
+const DB_VERSION = 1
+const STATE_STORE = 'state'
+const QUEUE_STORE = 'queue'
 export const DEVICE_KEY = 'device'
-export const SHOWN_KEY = 'lastShownAt'
+const SHOWN_KEY = 'lastShownAt'
 /* Menampilkan ulang terlalu sering membuat notifikasi berbunyi terus. */
-export const REFRESH_MIN_MS = 3 * 60 * 60 * 1000
+const REFRESH_MIN_MS = 3 * 60 * 60 * 1000
 export const QUEUE_LIMIT = 50
-export const MAX_REPLY = 500
+const MAX_REPLY = 500
 /* Naikkan saat isi/URL notifikasi berubah: notifikasi lama yang masih ada di
    panel notifikasi diganti sekali saat aplikasi dibuka, jadi ketukan tidak
    mengarah ke alamat lama. */
@@ -118,7 +118,7 @@ export function notifySupported() {
 export const permissionState = () =>
   (typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported')
 
-export async function requestPermission() {
+async function requestPermission() {
   if (!notifySupported()) return 'unsupported'
   if (Notification.permission !== 'default') return Notification.permission
   try {
@@ -171,13 +171,13 @@ async function withStore(name, mode, fn) {
   }
 }
 
-export const readDevice = () => withStore(STATE_STORE, 'readonly', (s) => s.get(DEVICE_KEY))
-export const writeDevice = (device) => withStore(STATE_STORE, 'readwrite', (s) => s.put(device, DEVICE_KEY))
-export const clearDevice = () => withStore(STATE_STORE, 'readwrite', (s) => s.delete(DEVICE_KEY))
+const readDevice = () => withStore(STATE_STORE, 'readonly', (s) => s.get(DEVICE_KEY))
+const writeDevice = (device) => withStore(STATE_STORE, 'readwrite', (s) => s.put(device, DEVICE_KEY))
+const clearDevice = () => withStore(STATE_STORE, 'readwrite', (s) => s.delete(DEVICE_KEY))
 const shownAt = () => withStore(STATE_STORE, 'readonly', (s) => s.get(SHOWN_KEY))
 const markShown = (at) => withStore(STATE_STORE, 'readwrite', (s) => s.put(at, SHOWN_KEY))
 
-export const readQueue = () => withStore(QUEUE_STORE, 'readonly', (s) => s.getAll())
+const readQueue = () => withStore(QUEUE_STORE, 'readonly', (s) => s.getAll())
 export const queueCount = async () => (await readQueue()).length
 const addToQueue = (item) => withStore(QUEUE_STORE, 'readwrite', (s) => s.add(item))
 const removeFromQueue = (id) => withStore(QUEUE_STORE, 'readwrite', (s) => s.delete(id))
@@ -219,7 +219,7 @@ async function registration() {
 }
 
 /* `silent` disengaja: ini "pintu masuk" yang menetap, bukan pengingat. */
-export async function showCaptureNotification({ force = false } = {}) {
+async function showCaptureNotification({ force = false } = {}) {
   if (!CAPTURE_ENABLED) return false
   if (!notifySupported() || permissionState() !== 'granted') return false
   const device = await readDevice()
@@ -249,7 +249,7 @@ export async function showCaptureNotification({ force = false } = {}) {
   }
 }
 
-export async function closeCaptureNotification() {
+async function closeCaptureNotification() {
   const reg = await registration()
   if (!reg?.getNotifications) return
   try {
@@ -258,7 +258,7 @@ export async function closeCaptureNotification() {
   } catch { /* peramban tanpa getNotifications */ }
 }
 
-export async function registerPeriodicSync() {
+async function registerPeriodicSync() {
   if (!('serviceWorker' in navigator)) return false
   try {
     const reg = await navigator.serviceWorker.ready

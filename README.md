@@ -18,7 +18,18 @@ npm run test:rules      # aturan kategori otomatis dari riwayat merchant
 npm run test:insights   # ambang 9 saran Ringkasan + sembunyikan per siklus
 npm run test:cashflow   # prediksi saldo: jadwal, anggaran, kebiasaan belanja
 npm run test:ikon       # pemilih ikon kategori: grup, pencarian, saran ikon dari nama
+npm run test:version    # skema versi x.y.z + pemindahan changelog
 ```
+
+## Versi dan changelog
+
+Versi ada di `package.json` (tampil di Profil sebagai "Build v…") dan naik satu langkah tiap commit:
+`1.0.0 → 1.0.1 … 1.0.9 → 1.1.0 … 1.9.9 → 2.0.0`. Hook `.githooks/pre-commit` yang melakukannya;
+`npm install` memasangnya otomatis (`git config core.hooksPath .githooks`).
+
+Tulis catatan perubahan di `CHANGELOG.md` di bawah `## [Belum dirilis]` sebelum commit — hook memindahkannya
+ke judul versi baru. Kalau kosong, hook membuat catatan otomatis dari daftar berkas. Lewati sekali dengan
+`SKIP_BUMP=1 git commit …`; naikkan manual tanpa commit dengan `npm run versi`.
 
 ## Struktur folder
 

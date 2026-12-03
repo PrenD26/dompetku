@@ -32,7 +32,7 @@ export const KLABEL = 'mb-2 mt-5 px-2 text-[13px] font-semibold text-muted'
 
 /* Baris dalam kartu One UI: pemisah hairline 16 px dari kiri dan kanan, sama
    dengan `Row` di Controls.jsx. Baris pertama tanpa pemisah. */
-export const KSEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
+const KSEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
 export const KROW = 'relative flex min-h-[60px] w-full items-center gap-3.5 px-[18px] py-2.5 text-left ' + KSEP
 
 /* Ubin ikon squircle 42 px berwarna tetap (kunci `TINTS`), simbol putih.
@@ -46,8 +46,8 @@ export function KTile({ icon, tint = 'slate', size = 42, soft = false }) {
    banyak daftar. Warna dipilih dari nama kategori, jadi kategori yang sama
    selalu berwarna sama di semua halaman. Tanpa ikon, tampil inisial. Hijau
    dicadangkan untuk pemasukan. */
-export const CAT_TINTS = ['orange', 'blue', 'purple', 'teal', 'pink', 'slate']
-export const catTint = (key = '') => {
+const CAT_TINTS = ['orange', 'blue', 'purple', 'teal', 'pink', 'slate']
+const catTint = (key = '') => {
   let h = 0
   for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   return CAT_TINTS[h % CAT_TINTS.length]

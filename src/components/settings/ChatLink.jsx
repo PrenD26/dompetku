@@ -235,7 +235,7 @@ function NotifySection({
 
 /* Murni tampilan: semua keadaan bisa dirender dengan prop palsu. Tidak ada
    Supabase, clipboard, atau window. */
-export function ChatLinkView({
+function ChatLinkView({
   bot = '', links = [], token = null, busy = '', offline = false, error = '',
   onConnect, onUnlink, onCopy, onCloseError,
   notifyEnabled = false,

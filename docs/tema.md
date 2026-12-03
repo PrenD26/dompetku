@@ -14,7 +14,6 @@ Mengganti Mode memakai peralihan halus berbasis View Transitions (lihat "Peralih
 | Token | Terang | Gelap | Dipakai untuk |
 |---|---|---|---|
 | `--base` (di `html`) | `#F2F3F7` | `#0f1528` | warna dasar halaman; `body` tetap transparan |
-| `--b1..--b3` | aksen 5% / 3% / 2% | aksen 10% / 7% / 5% | **tidak dipakai lagi** — sisa token lama; jangan dijadikan acuan gradasi |
 | `.bg-white` | `#FFFFFF` rata (tanpa radial) | `#1d243a`, **tanpa** gradient | semua kartu, sheet, modal. **Kecuali tombol di panel layar penuh di mode terang** (`html:not(.dark) [data-panel-full] button.bg-white`): radial dimatikan supaya tidak ada lapisan yang telat tergambar saat subtree diraster ulang di akhir animasi buka — lihat catatan "kedip putih" di `AGENTS.md` |
 | `--surface` | `#FFFFFF` | `#1d243a` | permukaan penuh yang butuh opak (sheet, header, tombol kecil) |
 | `--field` | `#FFFFFF` | `#232a44` | input, select, textarea |

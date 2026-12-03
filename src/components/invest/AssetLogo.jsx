@@ -20,8 +20,6 @@ for (const [path, url] of Object.entries(FILES)) {
   if (m) LOGOS.set(`${m[1].toLowerCase()}/${m[2].toUpperCase()}`, url)
 }
 
-export const hasLogo = (kind, id) => LOGOS.has(`${kind}/${String(id).toUpperCase()}`)
-
 const TONE = {
   emas: 'bg-[var(--warn-bg)] text-[var(--amber)]',
   default: 'bg-brand-100 text-brand-600',

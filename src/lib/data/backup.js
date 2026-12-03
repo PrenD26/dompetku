@@ -21,7 +21,7 @@ const must = (r) => {
   return r.data ?? []
 }
 
-export async function buildBackup(user) {
+async function buildBackup(user) {
   const transactions = await fetchAllTransactions()
   const [accounts, categories, investments, trades, budgets, recurring, goals, profile] = await Promise.all([
     supabase.from('accounts').select('id, name, kind, opening_balance, archived_at'),

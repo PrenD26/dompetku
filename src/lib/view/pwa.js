@@ -24,7 +24,7 @@ export const setUpdateApplier = (fn) => { if (fn) applier = fn }
 /* Workbox memberi tahu saat SW baru benar-benar menunggu. */
 export const markAvailable = () => { if (status !== 'installing') set('available') }
 
-export const updateStatus = () => status
+const updateStatus = () => status
 export const useUpdateStatus = () => useSyncExternalStore(
   (f) => { subs.add(f); return () => subs.delete(f) },
   updateStatus,

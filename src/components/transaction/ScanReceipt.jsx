@@ -46,7 +46,7 @@ const HEAD = {
 }
 const EYEBROW = 'text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-muted'
 
-export function ScanHead({ step = 'pick', onClose }) {
+function ScanHead({ step = 'pick', onClose }) {
   return <KelolaTitle title={HEAD[step] ?? HEAD.pick} onClose={onClose} closeIcon={<Icon name="x" size={18} />} />
 }
 
@@ -89,7 +89,7 @@ function ScanArt() {
 /* Layar pilihan: ilustrasi, dua tombol pil besar di dasar halaman (`mt-auto`),
    info privasi sebagai dua chip. Tingginya diisi sampai dasar layar supaya
    tombol utama selalu dekat jempol. */
-export function ScanIntro({ error = '', tipsOpen = false, onTips, onCamera, onGallery }) {
+function ScanIntro({ error = '', tipsOpen = false, onTips, onCamera, onGallery }) {
   return (
     <div className="flex min-h-[calc(100dvh-8rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col">
       <div className="mt-5 grid h-[220px] place-items-center rounded-[32px] bg-brand-100">
@@ -132,7 +132,7 @@ export function ScanIntro({ error = '', tipsOpen = false, onTips, onCamera, onGa
   )
 }
 
-export function ScanReading({ preview = '', status = '', pct = 0, onCancel }) {
+function ScanReading({ preview = '', status = '', pct = 0, onCancel }) {
   return (
     <>
       <div className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
@@ -162,7 +162,7 @@ export function ScanReading({ preview = '', status = '', pct = 0, onCancel }) {
   )
 }
 
-export function ScanWeak({ preview = '', onRetry, onContinue }) {
+function ScanWeak({ preview = '', onRetry, onContinue }) {
   return (
     <>
       {preview && (
@@ -196,7 +196,7 @@ function Row({ label, children }) {
   )
 }
 
-export function ScanResult({
+function ScanResult({
   result, amount = null, picked = null, preview = '', autoCrop = null,
   onPick, onDone, onReset,
 }) {

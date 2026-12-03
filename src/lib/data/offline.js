@@ -19,13 +19,13 @@ export const isNetworkError = (e) =>
 const isAuthError = (e) => e?.code === 'PGRST301' || /jwt/i.test(e?.message ?? '')
 
 // ---- Antrean (jenis: tx = transaksi, trade = beli/jual investasi, price = perbarui harga) ----
-export const getQueue = (uid) => read(qKey(uid), []).map((x) => ({ ...x, type: x.type ?? 'tx' }))
+const getQueue = (uid) => read(qKey(uid), []).map((x) => ({ ...x, type: x.type ?? 'tx' }))
 const setQueue = (uid, q) => { write(qKey(uid), q); notify() }
 export const clearQueue = (uid) => { localStorage.removeItem(qKey(uid)); notify() }
 export const removeItem = (uid, id) => setQueue(uid, getQueue(uid).filter((x) => x.id !== id))
 export const retryItem = (uid, id) =>
   setQueue(uid, getQueue(uid).map((x) => (x.id === id ? { ...x, status: 'pending', error: null } : x)))
-export const editItem = (uid, id, payload) =>
+const editItem = (uid, id, payload) =>
   setQueue(uid, getQueue(uid).map((x) => (x.id === id ? { ...x, payload: { ...x.payload, ...payload }, status: 'pending', error: null } : x)))
 
 

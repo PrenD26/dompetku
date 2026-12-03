@@ -350,6 +350,7 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
                    ? <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2 py-[3px] text-[10px] font-bold text-pos">Siap</span>
                    : null}
                  onClick={() => (upReady ? installUpdate() : checkForUpdate())} />
+            <Row icon="info" tint="slate" title="Versi" value={`Build v${__APP_VERSION__}`} />
           </Section>
 
           <Section>

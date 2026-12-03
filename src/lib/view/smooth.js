@@ -4,8 +4,8 @@ import { createContext } from 'react'
    Tujuannya satu: perubahan tinggi apa pun (ganti tab, data masuk, teks
    membungkus) tidak terasa seperti loncatan. */
 
-export const SMOOTH_MS = 260
-export const SMOOTH_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+const SMOOTH_MS = 260
+const SMOOTH_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 export const reduced = () => {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }

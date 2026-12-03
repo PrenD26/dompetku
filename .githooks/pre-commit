@@ -1,0 +1,4 @@
+#!/bin/sh
+# Naikkan versi + changelog tiap commit. Lewati dengan: SKIP_BUMP=1 git commit ...
+command -v node >/dev/null 2>&1 || exit 0
+exec node scripts/bump-version.mjs --hook

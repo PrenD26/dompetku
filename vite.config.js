@@ -2,6 +2,11 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync } from 'node:fs'
+
+/* Versi aplikasi = `version` di package.json (dinaikkan otomatis tiap commit oleh
+   scripts/bump-version.mjs). Tampil di Profil sebagai "Build v…". */
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
 /* Grafik emas diambil dari GoldPedia, yang tidak mengirim header CORS. Browser
    jadi tidak bisa memanggilnya langsung; `/api/gold/<berkas>` diteruskan ke
@@ -42,6 +47,7 @@ const indeksProxy = {
 const proxy = { ...goldProxy, ...sahamProxy, ...indeksProxy }
 
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version) },
   server: { proxy },
   preview: { proxy },
   plugins: [

@@ -35,7 +35,7 @@ const root = () => document.documentElement
 /* Navigasi menunggu panel/sheet selesai membuka: mengganti isi di tengah
    animasi buka membuat snapshot lama berisi panel setengah jadi. Gerak minim
    juga melewati transisi. */
-export function navBlocked() {
+function navBlocked() {
   return reducedMotion() || busy || root().classList.contains('panel-opening')
 }
 

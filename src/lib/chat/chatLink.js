@@ -8,11 +8,9 @@
    baris "Catat lewat chat" disembunyikan — jangan menampilkan tombol yang
    menuju bot yang belum ada. */
 
-import {
-  TOKEN_ALPHABET, TOKEN_LENGTH, TOKEN_RE, isToken, newToken,
-} from '../../../supabase/functions/_shared/chat/token.js'
+import { isToken, newToken } from '../../../supabase/functions/_shared/chat/token.js'
 
-export { TOKEN_ALPHABET, TOKEN_LENGTH, TOKEN_RE, isToken, newToken }
+export { newToken }
 
 export const TOKEN_TTL_MS = 10 * 60 * 1000
 

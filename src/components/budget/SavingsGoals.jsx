@@ -14,7 +14,7 @@ import IconTile from '../ui/IconTile'
 import MoneyInput from '../ui/MoneyInput'
 import ProgressBar from '../ui/ProgressBar'
 import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
-import { TINTS } from '../ui/Controls'
+import { TINTS } from '../../lib/view/tints'
 
 /* Isi panel Kelola → Tujuan tabungan. Panel dibungkus Modal oleh pemanggil.
    Satu tujuan memakai satu wallet, jadi pilihan wallet saat membuat/mengubah

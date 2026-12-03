@@ -1,16 +1,6 @@
 import Icon from './Icon'
 import IconTile from './IconTile'
 
-export function Group({ title, desc, children }) {
-  return (
-    <section className="mt-3 rounded-card border border-line bg-white p-4">
-      {title && <h3 className="m-0 text-sm font-bold">{title}</h3>}
-      {desc && <p className="mb-0 mt-0.5 text-xs text-muted">{desc}</p>}
-      {children}
-    </section>
-  )
-}
-
 /* Grup gaya daftar: satu permukaan membulat besar, label kecil di atas.
    `inset` dipakai di dalam sheet (Kelola); halaman penuh (Profil) tanpa `inset`.
    Pemisah antar baris digambar oleh `Row` (lihat `sep`), bukan `divide-y`. */
@@ -31,9 +21,7 @@ export function Section({ label, children, className = '', inset = false }) {
    supaya daftar tetap berwarna-warni seperti Pengaturan One UI.
    Ikon menu/pengaturan sebaiknya SELALU memakai warna tetap (isi `tint`
    secara eksplisit) agar warnanya tidak ikut berubah saat aksen diganti.
-   Definisi warnanya ada di lib/tints.js (diekspor ulang di sini agar impor lama tetap jalan). */
-export { TINTS } from '../../lib/view/tints'
-
+   Definisi warnanya ada di lib/view/tints.js. */
 /* Satu baris pengaturan. `stack` menaruh kontrol di bawah label (untuk kontrol lebar).
    `center` memusatkan judul tanpa ikon/panah (untuk aksi tunggal seperti "Keluar").
    `tint` memilih warna kotak ikon (kunci `TINTS`); `danger` selalu merah. */
@@ -68,18 +56,6 @@ export function Row({ icon, tint = 'slate', title, desc, value, badge, onClick, 
   )
 }
 
-export function SettingRow({ title, desc, stack = false, children }) {
-  return (
-    <div className={'py-3 ' + (stack ? '' : 'flex items-center justify-between gap-3')}>
-      <div className="min-w-0">
-        <div className="text-sm font-bold">{title}</div>
-        {desc && <div className="text-xs text-muted">{desc}</div>}
-      </div>
-      <div className={stack ? 'mt-2' : 'shrink-0'}>{children}</div>
-    </div>
-  )
-}
-
 // Satu ukuran untuk semua kontrol geser: ubah H di sini untuk memperbesar/memperkecil keduanya
 const H = 30
 const P = 3
@@ -96,22 +72,5 @@ export function Switch({ checked, onChange, label }) {
       <span className="absolute rounded-full bg-white shadow-md transition-transform duration-300"
             style={{ left: P, top: P, width: TH, height: TH, transform: `translateX(${checked ? SW - 2 * (P + B) - TH : 0}px)` }} />
     </button>
-  )
-}
-
-export function Segmented({ value, onChange, options }) {
-  return (
-    <div role="radiogroup" className="grid gap-1 rounded-2xl border border-line bg-brand-100 p-1"
-         style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
-      {options.map((o) => (
-        <button key={o.k} type="button" role="radio" aria-checked={value === o.k} disabled={o.disabled}
-                onClick={() => onChange?.(o.k)}
-                className={'rounded-xl px-2 py-2 text-[13px] font-bold '
-                  + (value === o.k ? 'bg-brand-500 text-white shadow-sm' : 'text-brand-600')
-                  + (o.disabled ? ' cursor-not-allowed opacity-45' : ' cursor-pointer')}>
-          {o.label}{o.disabled && <span className="ml-1 text-[10px] font-semibold">segera</span>}
-        </button>
-      ))}
-    </div>
   )
 }

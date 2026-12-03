@@ -15,8 +15,8 @@ import { pickIndex } from '../../lib/pasar/chart'
    geser tab/panel ikut menangkap seretannya. Titik penanda digambar sebagai
    elemen HTML, bukan `<circle>`, supaya tetap bulat meski SVG-nya direntangkan. */
 
-export const W = 320
-export const H = 104
+const W = 320
+const H = 104
 
 /* Rentang bulan yang tersedia di kedua kartu. `12` berarti "1 tahun" = semua
    baris yang dikirim sumber. */

@@ -15,7 +15,7 @@ export const ACCENT_HEX = { biru: '#3A6BC8', hijau: '#1F8A5F', kuning: '#EDBB14'
    putih dan cukup dekat ke kanvas gelap. WAJIB sama dengan theme_color di
    vite.config.js: bar bawah dibaca dari manifes saat PWA dipasang, bukan dari
    meta ini, jadi mengubahnya butuh build + deploy + pasang ulang PWA. */
-export const CHROME_HEX = '#1B2A4A'
+const CHROME_HEX = '#1B2A4A'
 export const getTheme = () => localStorage.getItem(KEY) || 'light'
 export const getAccent = () => localStorage.getItem(AK) || 'biru'
 /* Latar hitam pekat (AMOLED). Hanya berlaku saat mode gelap aktif; CSS-nya `.dark.amoled`. */
@@ -92,7 +92,7 @@ const MIX = {
 }
 const CUSTOM_VARS = ['a100', 'a200', 'a300', 'a400', 'a500', 'a600', 'atd', 'lbase', 'lb1', 'lb2', 'lb3', 'db1', 'db2', 'db3']
 
-export function accentPalette(hex) {
+function accentPalette(hex) {
   const out = { a500: hex }
   const base = rgbOf(hex)
   for (const k in MIX) {

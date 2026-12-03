@@ -9,7 +9,7 @@ import { useEscape } from '../../lib/util/escape'
 
 /* Potongan panel layar-penuh yang dipakai lebih dari satu tempat:
    `PanelHead` (bilah judul + tombol kembali), `Sheet` (lembar di atas form),
-   dan ubin pemilih 44 px (`SheetTile` + `Tint` + `Monogram`).
+   dan penanda pilihan (`Tint` + `Monogram`).
 
    Semuanya murni tampilan tanpa state, jadi memindahkannya ke sini tidak
    mengubah perilaku panel Catat — `AddTransaction.jsx` memakai komponen yang
@@ -18,10 +18,6 @@ import { useEscape } from '../../lib/util/escape'
 
 /* Sub-judul kecil di atas kelompok pilihan (KATEGORI, PRODUK, TOTAL BELI). */
 export const EYEBROW = 'text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-muted'
-
-/* Ubin pemilih: baris horizontal (monogram/ikon kiri + nama kanan, dipangkas).
-   Tinggi 44 px = batas sentuh nyaman; lebar mengikuti grid 3 kolom pemakainya. */
-export const TILE = 'relative flex min-h-[44px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-xl border px-2 py-1.5 text-left'
 
 /* Tint pilihan dipasang sebagai LAPISAN yang selalu ada dan hanya berubah
    `opacity`, bukan `bg-*` pada tombolnya: `button:not(:disabled)` global punya
@@ -42,25 +38,6 @@ export const Monogram = ({ name, on, icon, iconSize, size = 'h-[22px] w-[22px]' 
       + (showIcon ? '' : ' text-[9.5px]')}>
       {showIcon ? <Icon name={icon} size={iconSize ?? 13} /> : initialsOf(name)}
     </span>
-  )
-}
-
-/* Satu ubin pemilih. `mono` = inisial monogram, `icon` = ikon Material Symbols,
-   `dashed` = baris "tambah …" (tanpa tint), `muted` = warna saat tidak dipilih
-   (baris "Tanpa …" di panel Catat). */
-export function SheetTile({ onClick, on = false, label, mono, monoIcon, icon, iconSize = 14, dashed = false, muted = false }) {
-  const tone = dashed
-    ? 'border-dashed border-line bg-white text-brand-600'
-    : on
-      ? 'border-brand-500 bg-white text-brand-600'
-      : 'border-line bg-white ' + (muted ? 'text-muted' : 'text-ink')
-  return (
-    <button type="button" onClick={onClick} aria-pressed={dashed ? undefined : on}
-            className={TILE + ' ' + tone}>
-      {!dashed && <Tint on={on} />}
-      {mono != null ? <Monogram name={mono} on={on} icon={monoIcon} /> : <Icon name={icon} size={iconSize} className="relative" />}
-      <span className="relative min-w-0 flex-1 truncate text-[11px] font-bold">{label}</span>
-    </button>
   )
 }
 

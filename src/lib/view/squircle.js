@@ -67,8 +67,8 @@ export function squirclePath(size = 1, inset = 0, digits = 3, n = SQUIRCLE_N, st
 /* Nilai yang dipasang di CSS. Jangan diubah sebelah-sebelah: ubah di sini,
    jalankan `node tests/test-oneui.mjs` untuk melihat nilai CSS yang baru. */
 export const SQUIRCLE_CLIP = squirclePath(1, 0, 3)
-export const SQUIRCLE_RING = { size: 100, inset: 1.3, digits: 2 }
-export const squircleRing = () => squirclePath(SQUIRCLE_RING.size, SQUIRCLE_RING.inset, SQUIRCLE_RING.digits)
+const SQUIRCLE_RING = { size: 100, inset: 1.3, digits: 2 }
+const squircleRing = () => squirclePath(SQUIRCLE_RING.size, SQUIRCLE_RING.inset, SQUIRCLE_RING.digits)
 
 /* Data-URI SVG untuk garis tepi tipis (outline) dan garis putus-putus. */
 const enc = (svg) => svg.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/#/g, '%23')

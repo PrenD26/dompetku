@@ -81,7 +81,7 @@ export function Item({ icon, title, desc, onClick, danger = false, disabled = fa
    diarsipkan (riwayat aman, bisa dipulihkan); kosong sama sekali → dihapus
    permanen. Satu fungsi dipakai lembar opsi (label tombol) DAN dialognya,
    supaya keduanya tidak pernah berbeda pendapat. */
-export function walletFate(balance, count) {
+function walletFate(balance, count) {
   return Number(balance) > 0 || count > 0 ? 'archive' : 'delete'
 }
 

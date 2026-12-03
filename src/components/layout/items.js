@@ -12,7 +12,3 @@ export const NAV_ITEMS = [
   ['bersama', 'Bersama', 'users'],
   ['investasi', 'Investasi', 'trend'],
 ]
-
-/* Tombol Catat di tengah dock memisahkan dua kelompok ini. */
-export const NAV_LEFT = NAV_ITEMS.slice(0, 2)
-export const NAV_RIGHT = NAV_ITEMS.slice(2)

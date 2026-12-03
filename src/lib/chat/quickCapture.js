@@ -15,7 +15,7 @@
 import { parseChat } from '../../../supabase/functions/_shared/chat/parse.js'
 
 export const QUICK_EXAMPLE = '-5000 tunai makanan'
-export const QUICK_MAX = 500
+const QUICK_MAX = 500
 
 export const quickPayload = (parsed, occurredOn) => ({
   kind: parsed.kind,

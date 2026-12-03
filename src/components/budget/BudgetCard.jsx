@@ -26,7 +26,7 @@ const tone = (pct) =>
 const iconBtn = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-2xl border border-line bg-white text-muted'
 const chevBtn = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--chip)] text-brand-600'
 
-export function BudgetEmpty({ onEdit, embedded = false }) {
+function BudgetEmpty({ onEdit, embedded = false }) {
   return (
     <section className={embedded ? '' : card + ' mt-4'}>
       <div className="flex items-center gap-3">
