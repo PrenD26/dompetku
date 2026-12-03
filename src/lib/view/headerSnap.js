@@ -5,16 +5,19 @@
      header langsung menutup sendiri, tidak perlu digulir sampai habis.
    - KECIL → BESAR: hanya setelah isi sampai paling atas lagi (`EXPAND_AT`).
    Pergantian itu TIDAK terjadi selama jari masih menempel: judul dan isi digulir biasa
-   mengikuti jari, dan baru setelah jari dilepas dan gulir berhenti (`SETTLE_MS`) header
+   mengikuti jari (judul besar memudar lalu judul kecil masuk mengikuti jarak gulir, lihat
+   `fadeLevels`), dan baru setelah jari dilepas dan gulir berhenti (`SETTLE_MS`) header
    menutup/membuka. Fungsi di sini murni (tanpa DOM) supaya bisa dites: tests/test-header.mjs. */
 
 /** Gulir (px) yang membuat header besar langsung menutup. */
 export const COLLAPSE_AT = 8
 /** Gulir (px) paling atas; di sini header kecil boleh membesar lagi. */
 export const EXPAND_AT = 1
-/** Lama animasi tinggi area judul (ms, durasi "emphasized" Material 3) dan jeda kunci setelahnya agar gulir susulan diabaikan. */
-export const SNAP_MS = 500
-export const SNAP_LOCK_MS = 540
+/** Lama animasi tinggi area judul (ms) dan jeda kunci setelahnya agar gulir susulan diabaikan. */
+export const SNAP_MS = 450
+export const SNAP_LOCK_MS = 490
+/** Kurva animasi snap (cubic-bezier x1, y1, x2, y2): mulai landai lalu mengendap panjang, tanpa sentakan di awal. */
+export const SNAP_EASE = [0.3, 0, 0.1, 1]
 /** Sisa jarak gulir minimal saat header sudah kecil, supaya posisi isi tidak terjepit di 0. */
 export const MIN_ROOM = 40
 /** Jeda (ms) tanpa kejadian gulir setelah jari dilepas sebelum header snap (menunggu luncuran/momentum selesai). */
@@ -63,10 +66,52 @@ export function keptScroll(y0, shrunk) {
 }
 
 /**
- * Apakah judul besar sudah seluruhnya tergulir ke balik bilah atas, sehingga judul kecil dan latar bilah
- * boleh tampil lebih awal (sebelum header benar-benar snap, mis. saat jari masih menempel).
- * `shown` = judul kecil sedang tampil; selisih ambang (histeresis) mencegah kedip di sekitar batas.
+ * Jarak gulir (px) tempat judul besar memudar habis lalu judul kecil masuk selama jari masih menempel:
+ * dari judul besar di tempat awalnya sampai dasarnya seluruhnya di balik bilah atas (dikurangi `lead` px).
+ * `regionTop` = jarak atas area judul dari tepi atas isi scroller; `h1H` = tinggi judul besar.
  */
-export function titleUnderBar(h1Bottom, barBottom, shown) {
-  return h1Bottom <= barBottom - (shown ? 4 : 20)
+export function fadeRange({ regionTop = 0, safeTop = 0, full, h1H, barH = 56, lead = 20 }) {
+  const titleBottom = regionTop + safeTop + (full - safeTop) / 2 + h1H / 2
+  return Math.max(32, Math.round(titleBottom - (safeTop + barH - lead)))
+}
+
+/**
+ * Opasitas menurut gulir `y` (px) dan `range` dari `fadeRange`: judul besar memudar habis pada separuh
+ * jalan, baru judul kecil masuk (tak pernah tampil bersamaan); latar bilah mulai muncul menjelang itu.
+ * Berbalik sendiri bila digulir naik lagi.
+ */
+export function fadeLevels(y, range) {
+  const c = (v) => Math.min(1, Math.max(0, v))
+  const p = range > 0 ? c(y / range) : 1
+  return { big: 1 - c(p / 0.5), small: c((p - 0.5) / 0.5), bar: c((p - 0.4) / 0.6) }
+}
+
+/** Kurva cubic-bezier CSS sebagai fungsi `x -> y` (0..1), untuk animasi yang digerakkan JS. */
+export function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1; const bx = 3 * (x2 - x1) - cx; const ax = 1 - cx - bx
+  const cy = 3 * y1; const by = 3 * (y2 - y1) - cy; const ay = 1 - cy - by
+  const sx = (t) => ((ax * t + bx) * t + cx) * t
+  const sy = (t) => ((ay * t + by) * t + cy) * t
+  const dx = (t) => (3 * ax * t + 2 * bx) * t + cx
+  return (x) => {
+    if (x <= 0) return 0
+    if (x >= 1) return 1
+    let t = x
+    for (let i = 0; i < 8; i += 1) {
+      const e = sx(t) - x
+      if (Math.abs(e) < 1e-5) return sy(t)
+      const d = dx(t)
+      if (Math.abs(d) < 1e-6) break
+      t -= e / d
+    }
+    let lo = 0; let hi = 1
+    t = x
+    for (let i = 0; i < 24; i += 1) {
+      const v = sx(t)
+      if (Math.abs(v - x) < 1e-5) break
+      if (v < x) lo = t; else hi = t
+      t = (lo + hi) / 2
+    }
+    return sy(t)
+  }
 }

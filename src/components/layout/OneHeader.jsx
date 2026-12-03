@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
-import { EXPAND_AT, SETTLE_MS, SNAP_LOCK_MS, SNAP_MS, collapsedHeight, keptScroll, nextCollapsed, planMode, spacerFor, titleUnderBar } from '../../lib/view/headerSnap'
+import { EXPAND_AT, SETTLE_MS, SNAP_EASE, SNAP_LOCK_MS, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
@@ -23,17 +23,20 @@ import { EXPAND_AT, SETTLE_MS, SNAP_LOCK_MS, SNAP_MS, collapsedHeight, keptScrol
    KECIL, tidak ada posisi di antaranya, jadi judul besar dan kecil tidak pernah tampil
    bersamaan. Aturannya ada di lib/view/headerSnap.js (dites di tests/test-header.mjs):
    - BESAR → KECIL: bila isi sudah digulir turun sedikit saja (> 8 px), area judul menutup
-     sendiri (tinggi dianimasikan 500 ms, kurva emphasized Material 3) tanpa perlu digulir sampai habis. Judul
+     sendiri (tinggi dianimasikan 450 ms, kurva `SNAP_EASE`) tanpa perlu digulir sampai habis. Judul
      besar memudar dulu, lalu judul kecil memudar masuk di samping tombol kembali/avatar.
    - KECIL → BESAR: hanya setelah isi sampai paling atas lagi (gulir <= 1 px); tarik ke
      bawah di paling atas juga membesarkannya. Gulir naik di tengah halaman
      tidak membesarkan header.
    Pergantian itu hanya terjadi SETELAH JARI DILEPAS dan gulir berhenti (`SETTLE_MS`, menunggu
    luncuran/momentum). Selama jari menempel, judul dan isi digulir biasa mengikuti jari (tinggi
-   area judul tidak berubah, jadi tidak ada lompatan). Hanya bilah atas yang boleh tampil lebih awal
-   (judul kecil + latar) begitu judul besar sudah seluruhnya di balik bilah, supaya isi yang lewat di
-   bawah tombol tidak telanjang. Saat snap menutup, posisi gulir dikurangi selangkah dengan
-   menyusutnya area judul (`keptScroll`), jadi isi yang sudah di bawah judul tetap diam di layar.
+   area judul tidak berubah, jadi tidak ada lompatan), dan pudarnya ikut gulir: judul besar memudar
+   habis dulu, baru judul kecil + latar bilah masuk, lalu berbalik bila digulir naik lagi
+   (`fadeLevels`, sejauh `fadeRange` px). Saat snap, pudar yang tersisa dilanjutkan oleh transisi opacity
+   dari nilai terakhirnya. Tinggi area judul digerakkan JS (rAF) bersama posisi gulir pada frame yang
+   sama, bukan transisi CSS (`SNAP_EASE`): tinggi dan isi selalu sinkron (`keptScroll` menjaga isi tetap
+   diam di layar), dan animasi bisa dihentikan bila jari menyentuh lagi di tengah gerak, lalu dilanjutkan
+   begitu jari lepas.
    Area judul kecil setinggi jarak tempel baris aksi (`collapsedHeight`), jadi baris aksi
    sudah tepat menempel di atas pada gulir 0 dan judul kecil sejajar dengannya.
    Selama animasi, gulir susulan diabaikan sebentar (`SNAP_LOCK_MS`) agar tidak bolak-balik,
@@ -140,76 +143,96 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
 
     let mode = 'flat'
     let collapsed = false
-    let shown = false /* judul kecil + latar bilah sedang tampil (bisa lebih awal dari `collapsed`) */
     let touching = false
     let settleTimer = 0
-    let compRaf = 0
+    let anim = 0
     let full = 196
     let collH = 0
+    let curH = 196 /* tinggi area judul saat ini (digerakkan JS) */
+    let fadeR = 83 /* jarak gulir (px) tempat judul besar memudar dan judul kecil masuk */
     let lockUntil = 0
-    let lockTimer = 0
+    const ease = bezier(...SNAP_EASE)
     const setVar = (k, v) => { if (root.style.getPropertyValue(k) !== v) root.style.setProperty(k, v) }
+    const setH = (h) => { curH = h; setVar('--hh', h + 'px') }
+    const stopAnim = () => { cancelAnimationFrame(anim); anim = 0 }
 
     const dockOf = () => {
       const arrow = arrowRef.current
       const px = arrow ? parseFloat(getComputedStyle(arrow).top) : NaN
       return Number.isFinite(px) ? px : padTop() + 6
     }
+    const regionTopOf = () => region.getBoundingClientRect().top - scTop() + sc.scrollTop
     /* Tinggi area judul saat kecil: baris aksi tepat menempel pada gulir 0. */
-    const measureCollH = () => {
-      const regionTop = region.getBoundingClientRect().top - scTop() + sc.scrollTop
-      return collapsedHeight({ hasRow: !!arrowRef.current, dock: dockOf(), safeTop: padTop(), regionTop })
-    }
+    const measureCollH = () => collapsedHeight({ hasRow: !!arrowRef.current, dock: dockOf(), safeTop: padTop(), regionTop: regionTopOf() })
 
-    /* Judul besar memudar dulu, baru judul kecil masuk (dan sebaliknya): tak pernah menumpuk. */
+    /* Pudar ke keadaan akhir lewat transisi opacity (dari nilai terakhir, jadi menyambung dengan
+       pudar yang mengikuti gulir). Judul besar memudar dulu, baru judul kecil masuk (dan sebaliknya): tak pernah menumpuk. */
     const paint = (c, animate) => {
       const a = animate && !reduce
-      shown = c
       setVar('--bt', c ? '0' : '1')
       setVar('--tp', c ? '1' : '0')
       setVar('--bb', c ? '1' : '0')
-      /* Kurva Material 3: emphasized (.2,0,0,1), decelerate (.05,.7,.1,1) untuk yang masuk,
-         accelerate (.3,0,.8,.15) untuk yang keluar. Yang keluar cepat, yang masuk menunggu gerak
-         tinggi hampir selesai (fade-through), jadi tidak pernah menumpuk. */
-      setVar('--bt-t', a ? (c ? 'opacity 150ms cubic-bezier(.3,0,.8,.15)' : 'opacity 300ms cubic-bezier(.05,.7,.1,1) 200ms') : 'none')
-      setVar('--tp-t', a ? (c ? 'opacity 280ms cubic-bezier(.05,.7,.1,1) 220ms' : 'opacity 120ms cubic-bezier(.3,0,.8,.15)') : 'none')
-      setVar('--bb-t', a ? (c ? 'opacity 300ms cubic-bezier(.2,0,0,1) 60ms' : 'opacity 200ms cubic-bezier(.2,0,0,1)') : 'none')
+      /* Kurva Material 3: decelerate (.05,.7,.1,1) untuk yang masuk, accelerate (.3,0,.8,.15) untuk
+         yang keluar. Yang keluar cepat, yang masuk menunggu gerak tinggi hampir selesai (fade-through). */
+      setVar('--bt-t', a ? (c ? 'opacity 140ms cubic-bezier(.3,0,.8,.15)' : 'opacity 280ms cubic-bezier(.05,.7,.1,1) 170ms') : 'none')
+      setVar('--tp-t', a ? (c ? 'opacity 260ms cubic-bezier(.05,.7,.1,1) 170ms' : 'opacity 110ms cubic-bezier(.3,0,.8,.15)') : 'none')
+      setVar('--bb-t', a ? (c ? 'opacity 280ms cubic-bezier(.2,0,0,1) 40ms' : 'opacity 200ms cubic-bezier(.2,0,0,1)') : 'none')
       if (barRef.current) barRef.current.style.pointerEvents = c ? 'auto' : 'none'
     }
 
-    /* Selama area judul menyusut, kurangi gulir selangkah dengan penyusutannya supaya isi tidak
-       ikut terlempar naik (rAF membaca tinggi yang sedang dianimasikan CSS). */
-    const stopComp = () => { cancelAnimationFrame(compRaf); compRaf = 0 }
-    const keepView = (y0, hFrom) => {
-      stopComp()
+    /* Selama jari menempel / luncuran: pudar mengikuti gulir, tanpa transisi (langsung mengikuti jari). */
+    const follow = () => {
+      const f = fadeLevels(sc.scrollTop, fadeR)
+      setVar('--bt', f.big.toFixed(3))
+      setVar('--tp', f.small.toFixed(3))
+      setVar('--bb', f.bar.toFixed(3))
+      setVar('--bt-t', 'none')
+      setVar('--tp-t', 'none')
+      setVar('--bb-t', 'none')
+      if (barRef.current) barRef.current.style.pointerEvents = f.small > 0 ? 'auto' : 'none'
+    }
+
+    /* Gerakkan tinggi area judul ke `hTo` dengan JS: tinggi dan posisi gulir ditulis pada frame yang sama.
+       `keep` (menutup): gulir ikut berkurang sebesar penyusutan supaya isi tetap diam di layar. */
+    const runAnim = (hTo, keep) => {
+      stopAnim()
+      const hFrom = curH
+      const y0 = sc.scrollTop
       const t0 = performance.now()
-      const step = () => {
-        const target = keptScroll(y0, hFrom - region.getBoundingClientRect().height)
-        if (Math.abs(sc.scrollTop - target) > 0.5) sc.scrollTop = target
-        compRaf = performance.now() - t0 < SNAP_MS + 60 ? requestAnimationFrame(step) : 0
+      const finish = () => {
+        anim = 0
+        setH(hTo)
+        if (keep) sc.scrollTop = keptScroll(y0, hFrom - hTo)
+        schedule(Math.max(0, lockUntil - performance.now()) + 20)
+        run()
       }
-      compRaf = requestAnimationFrame(step)
+      if (reduce || Math.abs(hTo - hFrom) < 0.5) { finish(); return }
+      lockUntil = t0 + SNAP_LOCK_MS
+      const step = (now) => {
+        const u = Math.min(1, Math.max(0, (now - t0) / SNAP_MS))
+        if (u >= 1) { finish(); return }
+        const h = hFrom + (hTo - hFrom) * ease(u)
+        setH(h)
+        if (keep) sc.scrollTop = keptScroll(y0, hFrom - h)
+        anim = requestAnimationFrame(step)
+      }
+      anim = requestAnimationFrame(step)
     }
 
     /* Satu-satunya tempat keadaan besar/kecil berganti. `keep`: jaga isi tetap diam di layar
        (dipakai snap setelah jari dilepas; tidak dipakai saat memulihkan posisi gulir). */
     const toggle = (c, animate, keep = false) => {
       if (c === collapsed) return
-      const y0 = sc.scrollTop
-      const hFrom = region.getBoundingClientRect().height
       collapsed = c
-      const a = animate && !reduce
-      region.style.transition = a ? `height ${SNAP_MS}ms cubic-bezier(.2,0,0,1)` : 'none'
-      setVar('--hh', (c ? collH : full) + 'px')
       paint(c, animate)
-      if (keep && c) {
-        if (a) keepView(y0, hFrom)
-        else sc.scrollTop = keptScroll(y0, hFrom - collH)
-      }
-      if (a) {
-        lockUntil = performance.now() + SNAP_LOCK_MS
-        clearTimeout(lockTimer)
-        lockTimer = setTimeout(() => { region.style.transition = 'none'; stopComp(); settle() }, SNAP_LOCK_MS)
+      const hTo = c ? collH : full
+      if (animate && !reduce) runAnim(hTo, keep && c)
+      else {
+        stopAnim()
+        const y0 = sc.scrollTop
+        const hFrom = curH
+        setH(hTo)
+        if (keep && c) sc.scrollTop = keptScroll(y0, hFrom - hTo)
       }
     }
 
@@ -217,26 +240,19 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
     const schedule = (ms = SETTLE_MS) => { clearTimeout(settleTimer); settleTimer = setTimeout(settle, ms) }
     const settle = () => {
       if (win && isScrollLocked()) return
-      if (mode !== 'snap' || touching) return
+      if (mode !== 'snap' || touching || anim) return
       const wait = lockUntil - performance.now()
       if (wait > 0) { schedule(wait + 20); return }
       const c = nextCollapsed(collapsed, sc.scrollTop, true)
       if (c !== collapsed) toggle(c, true, true)
-    }
-
-    /* Selama jari menempel / luncuran, hanya bilah atas yang boleh muncul lebih awal. */
-    const earlyBar = () => {
-      const h1 = h1Ref.current
-      const bar = barRef.current
-      if (collapsed || !h1 || !bar) return
-      const want = titleUnderBar(h1.getBoundingClientRect().bottom, bar.getBoundingClientRect().bottom, shown)
-      if (want !== shown) paint(want, true)
+      /* Gerak sempat dihentikan sentuhan di tengah jalan: lanjutkan ke tinggi tujuan. */
+      else if (Math.abs(curH - (collapsed ? collH : full)) > 1) runAnim(collapsed ? collH : full, collapsed)
     }
 
     const update = () => {
       if (win && isScrollLocked()) return
       if (mode !== 'snap' || performance.now() < lockUntil) return
-      earlyBar()
+      if (!collapsed) follow()
       if (!touching) schedule()
     }
 
@@ -254,29 +270,40 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       const min = Math.min(full, Math.ceil(pt + (full - pt) / 2 + (h1Ref.current?.offsetHeight ?? 42) / 2 + 16))
       mode = planMode(natural, full, min)
       collH = measureCollH()
-      if (mode !== 'snap' && collapsed) toggle(false, false)
-      if (mode !== 'snap' && shown) paint(false, false)
+      fadeR = fadeRange({ regionTop: regionTopOf(), safeTop: pt, full, h1H: h1Ref.current?.offsetHeight ?? 42 })
+      if (mode !== 'snap') {
+        if (collapsed) toggle(false, false)
+        paint(false, false)
+      }
       let h = full
       let pad = 0
       if (mode === 'short') h = full - natural
       else if (mode === 'snap') { h = collapsed ? collH : full; pad = spacerFor(natural, full, collH) }
-      setVar('--hh', h + 'px')
+      if (!anim) setH(h)
       setSpacer(pad)
     }
 
     /* Judul kecil di bilah tidak boleh menimpa tombol kanan: sisakan lebarnya. */
     const run = (restore = false) => {
       if (win && isScrollLocked()) return
+      if (anim) return
       setVar('--rw', (rightRef.current ? rightRef.current.offsetWidth + 24 : 0) + 'px')
       fit()
       /* Pertama kali dipasang / kunci gulir dilepas: ikuti posisi gulir yang dipulihkan, tanpa animasi. */
-      if (restore && mode === 'snap') toggle(nextCollapsed(collapsed, sc.scrollTop, true), false)
+      if (restore && mode === 'snap') {
+        toggle(nextCollapsed(collapsed, sc.scrollTop, true), false)
+        if (!collapsed) follow()
+      }
     }
 
     /* Jari menempel = gulir biasa, tanpa snap. Begitu jari lepas (atau sentuhan dibatalkan),
        header memeriksa posisinya dan snap setelah gulir berhenti. Di paling atas dan sudah kecil,
        gulir tak bergerak lagi (tak ada kejadian gulir): tarik ke bawah lalu lepas membesarkan header. */
-    const onTouchStart = () => { touching = true; clearTimeout(settleTimer); stopComp() }
+    const onTouchStart = () => {
+      touching = true
+      clearTimeout(settleTimer)
+      if (anim) { stopAnim(); lockUntil = 0 }
+    }
     const onTouchEnd = () => { touching = false; schedule() }
     /* Roda tetikus tidak punya "jari": tarik ke atas di paling atas langsung membesarkan. */
     const onWheel = (e) => {
@@ -307,8 +334,7 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
     for (let el = root.parentElement; el && el !== sc; el = el.parentElement) ro.observe(el)
     return () => {
       cancelAnimationFrame(raf)
-      stopComp()
-      clearTimeout(lockTimer)
+      stopAnim()
       clearTimeout(settleTimer)
       evTarget.removeEventListener('scroll', update)
       pullTarget.removeEventListener('touchstart', onTouchStart)
@@ -321,7 +347,6 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       }
       ro.disconnect()
       anchored.forEach((el, i) => { el.style.overflowAnchor = prevAnchor[i] })
-      region.style.transition = ''
       host.style.paddingBottom = ''
     }
   }, [windowScroll, !!right])

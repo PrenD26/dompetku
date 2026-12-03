@@ -11,6 +11,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.1.9] — 2026-12-03
+
+### Peningkatan
+- Saat halaman digulir dengan jari masih menempel, judul besar kini memudar pelan lalu judul kecil muncul mengikuti gulir, dan berbalik saat digulir naik lagi. Pergantiannya tidak lagi tiba-tiba.
+- Gerakan judul menutup dan membuka setelah jari dilepas kini lebih halus: mulai landai, tanpa sentakan di awal, dan isi halaman bergerak serempak dengan judul.
+- Bila layar disentuh lagi di tengah gerakan judul, gerakan berhenti dan mengikuti jari, lalu dilanjutkan setelah jari lepas.
+
 ## [1.1.8] — 2026-12-03
 
 ### Perbaikan
