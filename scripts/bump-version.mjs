@@ -11,7 +11,10 @@
 
    Catatan changelog ditulis di CHANGELOG.md di bawah `## [Belum dirilis]`. Saat versi
    naik, isi bagian itu dipindah ke judul versi baru. Bila kosong, dibuatkan catatan
-   otomatis dari daftar berkas yang di-commit supaya tiap versi selalu punya entri. */
+   otomatis ("Penyempurnaan dan perbaikan kecil") supaya tiap versi selalu punya entri.
+
+   Catatan dibaca PENGGUNA di Profil → Catatan perubahan: tulis dengan bahasa awam
+   (apa yang berubah bagi mereka), bukan nama berkas, fungsi, atau istilah kode. */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
@@ -86,7 +89,7 @@ function midOperation() {
   } catch { return false }
 }
 
-export function bump({ files = [] } = {}) {
+export function bump() {
   const pkgText = readFileSync('package.json', 'utf8')
   const current = JSON.parse(pkgText).version
   const version = nextVersion(current)
@@ -94,10 +97,8 @@ export function bump({ files = [] } = {}) {
   if (existsSync('package-lock.json')) {
     writeFileSync('package-lock.json', setJsonVersion(readFileSync('package-lock.json', 'utf8'), version, { lock: true }))
   }
-  const shown = files.filter((f) => !MANAGED.includes(f))
-  const fallback = shown.length
-    ? `### Diubah\n- Perubahan kecil tanpa catatan (${shown.length} berkas): ${shown.slice(0, 8).map((f) => `\`${f}\``).join(', ')}${shown.length > 8 ? ', …' : ''}`
-    : '### Diubah\n- Perubahan kecil tanpa catatan.'
+  /* Catatan ini dibaca pengguna di Profil → Catatan perubahan, jadi tanpa nama berkas/kode. */
+  const fallback = '### Peningkatan\n- Penyempurnaan dan perbaikan kecil.'
   writeFileSync('CHANGELOG.md', releaseChangelog(readFileSync('CHANGELOG.md', 'utf8'), version, today(), fallback))
   return { from: current, to: version }
 }
@@ -115,7 +116,7 @@ function main() {
   if (!files.length) return
   if (files.includes(SELF)) return
   if (files.every((f) => MANAGED.includes(f))) return
-  const { from, to } = bump({ files })
+  const { from, to } = bump()
   git('add', ...MANAGED.filter(existsSync))
   console.log(`[versi] ${from} → ${to} (CHANGELOG.md ikut diperbarui)`)
 }

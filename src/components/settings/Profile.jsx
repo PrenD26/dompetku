@@ -82,7 +82,8 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
   const [cropFile, setCropFile] = useState(null)
   const [photoOpen, setPhotoOpen] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
-  const heldLog = useHeldPanel(logOpen)
+  /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
+  const heldLog = useHeldPanel(logOpen || null)
   const photoBtnRef = useRef(null)
   const [sound, setSound] = useState(sfxOn())
   const [auto, setAutoState] = useState(() => autoEnabled(user.id))

@@ -29,7 +29,9 @@ Versi ada di `package.json` (tampil di Profil sebagai "Build v…") dan naik sat
 `npm install` memasangnya otomatis (`git config core.hooksPath .githooks`).
 
 Tulis catatan perubahan di `CHANGELOG.md` di bawah `## [Belum dirilis]` sebelum commit — hook memindahkannya
-ke judul versi baru. Kalau kosong, hook membuat catatan otomatis dari daftar berkas. Lewati sekali dengan
+ke judul versi baru. Kalau kosong, hook membuat catatan "Penyempurnaan dan perbaikan kecil". Catatan ini
+dibaca pengguna di Profil → Catatan perubahan, jadi pakai bahasa awam (fitur baru, peningkatan, perbaikan,
+yang dihapus), tanpa nama berkas atau istilah kode. Lewati sekali dengan
 `SKIP_BUMP=1 git commit …`; naikkan manual tanpa commit dengan `npm run versi`.
 
 ## Struktur folder
