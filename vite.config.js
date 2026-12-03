@@ -1,0 +1,114 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+/* Grafik emas diambil dari GoldPedia, yang tidak mengirim header CORS. Browser
+   jadi tidak bisa memanggilnya langsung; `/api/gold/<berkas>` diteruskan ke
+   `/charts/<berkas>`. Aturan yang sama dipasang di `vercel.json` untuk produksi,
+   supaya dev dan deploy berperilaku identik. */
+const goldProxy = {
+  '/api/gold': {
+    target: 'https://www.goldpedia.org',
+    changeOrigin: true,
+    rewrite: (p) => p.replace(/^\/api\/gold/, '/charts'),
+  },
+}
+
+/* Harga saham juga tanpa header CORS. `/api/quote/<KODE>.JK` diteruskan ke
+   endpoint chart Yahoo, sekaligus menambahkan rentang yang dipakai aplikasi
+   (1 tahun harian) dan User-Agent yang diterima Yahoo. */
+const sahamProxy = {
+  '/api/quote': {
+    target: 'https://query1.finance.yahoo.com',
+    changeOrigin: true,
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    rewrite: (p) => p.replace(/^\/api\/quote/, '/v8/finance/chart') + '?range=1y&interval=1d',
+  },
+}
+
+/* IHSG (tab Pasar di Investasi) = chart Yahoo untuk `^JKSE`. Alamatnya tetap
+   diteruskan lewat satu jalur statis `/api/index/ihsg` supaya karakter `^` tidak
+   perlu melewati rewrite berparameter (di Vercel hasilnya bisa berubah). */
+const indeksProxy = {
+  '/api/index/ihsg': {
+    target: 'https://query1.finance.yahoo.com',
+    changeOrigin: true,
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    rewrite: () => '/v8/finance/chart/%5EJKSE?range=1y&interval=1d',
+  },
+}
+
+const proxy = { ...goldProxy, ...sahamProxy, ...indeksProxy }
+
+export default defineConfig({
+  server: { proxy },
+  preview: { proxy },
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'prompt',
+      /* Pendaftaran SW hanya lewat modul virtual (useRegisterSW di UpdatePrompt),
+         supaya tidak terdaftar dua kali */
+      injectRegister: null,
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
+      manifest: {
+        name: 'Avara',
+        short_name: 'Avara',
+        description: 'Pencatat keuangan pribadi dan tabungan bersama',
+        lang: 'id',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        /* Warna chrome sistem HP (status bar pada PWA terpasang, dan bar navigasi
+           bawah pada Chromium yang mewarnainya dari theme_color). Sengaja TIDAK
+           mengikuti aksen: manifes dibekukan saat build sedangkan aksen diganti
+           pengguna, jadi warna aksen di sini pasti bertabrakan suatu saat.
+           #1B2A4A = --ink terang, netral di terang maupun gelap.
+           Wajib sama dengan CHROME_HEX di src/lib/view/theme.js dan meta di index.html. */
+        theme_color: '#1B2A4A',
+        /* Splash sebelum JS jalan — samakan dengan kanvas terang --base. */
+        background_color: '#F7F8FA',
+        icons: [
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        /* `sw-custom.js` (di public/) menangani ketukan notifikasi (membuka
+           catat cepat) dan periodic sync. Workbox tetap `generateSW`; berkas
+           itu hanya disisipkan lewat importScripts, bukan injectManifest. */
+        importScripts: ['sw-custom.js'],
+        navigateFallback: '/index.html',
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'google-fonts-css' },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-files',
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            /* Aset OCR (worker, core wasm, data bahasa): diunduh sekali, lalu tersedia offline */
+            urlPattern: /^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ocr-assets',
+              expiration: { maxEntries: 16, maxAgeSeconds: 60 * 60 * 24 * 180 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
+    }),
+  ],
+})

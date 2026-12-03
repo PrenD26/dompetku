@@ -1,0 +1,64 @@
+import Icon, { hasIcon } from '../ui/Icon'
+import { initialsOf } from '../../lib/util/format'
+import IconTile, { glyphSize } from '../ui/IconTile'
+import OneHeader from './OneHeader'
+
+/* Kepala halaman Kelola: tombol kembali bulat di kiri, tombol "+" bulat di
+   kanan (opsional), judul besar di bawahnya. Dipakai semua sub-halaman Kelola
+   supaya bentuknya seragam. */
+const circle = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-[var(--surface)] text-ink'
+
+/* `addTone="chip"`: tombol "+" berlatar aksen lembut dengan ikon beraksen (gaya
+   One UI di Wallet & kategori). Bawaannya tetap bulat putih seperti tombol kembali. */
+const ADD_TONE = {
+  plain: circle,
+  chip: 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-transparent bg-[var(--chip)] text-brand-600',
+}
+
+export default function KelolaHead({ title, onBack, onAdd, addLabel = 'Tambah', addTone = 'plain' }) {
+  const add = onAdd
+    ? (
+      <button type="button" className={ADD_TONE[addTone] ?? circle} onClick={onAdd} aria-label={addLabel}>
+        <Icon name="plus" size={16} />
+      </button>
+    )
+    : null
+  return <OneHeader title={title} onBack={onBack} right={add} />
+}
+
+/* Kartu putih membulat besar + label kecil kapital di atasnya. */
+export const KCARD = 'overflow-hidden rounded-card border border-line bg-white'
+export const KLABEL = 'mb-2 mt-5 px-2 text-[13px] font-semibold text-muted'
+
+/* Baris dalam kartu One UI: pemisah hairline 16 px dari kiri dan kanan, sama
+   dengan `Row` di Controls.jsx. Baris pertama tanpa pemisah. */
+export const KSEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
+export const KROW = 'relative flex min-h-[60px] w-full items-center gap-3.5 px-[18px] py-2.5 text-left ' + KSEP
+
+/* Ubin ikon squircle 42 px berwarna tetap (kunci `TINTS`), simbol putih.
+   `soft` = tonal, untuk baris data yang berulang (mis. daftar transaksi berulang). */
+export function KTile({ icon, tint = 'slate', size = 42, soft = false }) {
+  return <IconTile icon={icon} tint={tint} soft={soft} size={size} />
+}
+
+/* Ikon kategori gaya One UI: ubin squircle TONAL (latar tint tipis + simbol
+   berwarna), bukan solid seperti ikon menu, karena kategori muncul berulang di
+   banyak daftar. Warna dipilih dari nama kategori, jadi kategori yang sama
+   selalu berwarna sama di semua halaman. Tanpa ikon, tampil inisial. Hijau
+   dicadangkan untuk pemasukan. */
+export const CAT_TINTS = ['orange', 'blue', 'purple', 'teal', 'pink', 'slate']
+export const catTint = (key = '') => {
+  let h = 0
+  for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return CAT_TINTS[h % CAT_TINTS.length]
+}
+/* `size` = sisi ubin dalam px; `iconSize` (opsional) = ukuran simbol, bawaannya 60% ubin. */
+export function CatTile({ name, icon, tint, size = 42, iconSize }) {
+  const show = icon && hasIcon(icon)
+  return (
+    <IconTile soft tint={tint ?? catTint(name)} size={size}
+              style={show ? undefined : { fontSize: Math.round(size * 0.31), fontWeight: 800 }}>
+      {show ? <Icon name={icon} size={iconSize ?? glyphSize(size)} /> : initialsOf(name)}
+    </IconTile>
+  )
+}

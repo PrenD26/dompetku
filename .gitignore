@@ -1,0 +1,38 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Supabase CLI: berisi project ref hasil `supabase link`, bukan rahasia tapi lokal
+supabase/.temp
+
+# Foto struk / bukti transfer milik pribadi — jangan pernah ikut ter-commit
+sample/
+samples/
+*.traineddata
+
+# Berkas pribadi untuk uji impor (e-statement bank asli) — tidak pernah di-commit
+local/
+
+# Screenshot pratinjau yang dihasilkan ulang (regenerasi lewat Chrome headless)
+mockups/shots/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

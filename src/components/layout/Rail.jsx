@@ -1,0 +1,87 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import Icon from '../ui/Icon'
+import Logo from '../ui/Logo'
+import { NAV_ITEMS } from './items'
+
+/* Rail untuk laptop. Permukaannya memakai kelas/token dock yang sama
+   (--dock-bg / --dock-edge / --dock-pill), jadi rail dan dock selalu tampil
+   seragam tanpa disentuh ulang. Tanpa blur.
+   Kontrak prop sengaja sama dengan Sidebar lama: { tab, onTab, name, avatar, onProfile }. */
+export default function Rail({ tab, onTab, name, avatar, onProfile }) {
+  const listRef = useRef(null)
+  const [pill, setPill] = useState(null)
+
+  /* Sama seperti di Dock: pil diukur dari baris aktif, hanya transform yang
+     dianimasikan. */
+  const measure = useCallback(() => {
+    const list = listRef.current
+    if (!list) return
+    const active = list.querySelector('[data-nav-item][aria-current="page"]')
+    if (!active) { setPill(null); return }
+    const lb = list.getBoundingClientRect()
+    const ab = active.getBoundingClientRect()
+    setPill({ y: ab.top - lb.top, h: ab.height, w: ab.width })
+  }, [])
+
+  useLayoutEffect(() => { measure() }, [measure, tab])
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!list || typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(measure)
+    ro.observe(list)
+    /* Menyeberangi breakpoint lg bisa tidak memicu ResizeObserver tepat waktu. */
+    window.addEventListener('resize', measure)
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
+  }, [measure])
+
+  return (
+    <aside aria-label="Menu utama"
+           className="dock fixed bottom-4 left-4 top-4 z-30 hidden w-[240px] flex-col p-3.5 lg:flex">
+      <div className="flex items-center gap-2.5 px-2 pb-5 pt-1">
+        <Logo size={40} />
+        <span className="text-xl font-extrabold tracking-tight">Avara</span>
+      </div>
+
+      <div ref={listRef} className="relative flex flex-col gap-1">
+        <span aria-hidden="true" className="dock-indicator dock-indicator-rail left-0 top-0"
+              style={pill
+                ? { width: pill.w, height: pill.h, transform: `translate3d(0, ${pill.y}px, 0)`, opacity: 1 }
+                : { width: 0, height: 0, opacity: 0 }} />
+        {NAV_ITEMS.map(([key, label, icon]) => (
+          <button key={key} type="button" data-nav-item onClick={() => onTab(key)}
+                  aria-current={tab === key ? 'page' : undefined}
+                  className={'dock-row relative z-10 flex h-[46px] cursor-pointer items-center gap-3 rounded-[16px] px-3.5 text-left text-sm font-bold '
+                    + (tab === key ? 'text-brand-600' : 'text-muted hover:text-ink')}>
+            <Icon name={icon} size={20} />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Baris profil. Dulu ini kartu `bg-white` di atas rail yang juga hampir putih,
+          jadi kotaknya tak terlihat (rasio 1,01). Sekarang dipisah garis + hover
+          netral — aksen tetap eksklusif milik tab aktif.
+          onProfile menerima ELEMEN lingkaran avatar: Dashboard mengukur elemen itu
+          sebagai asal animasi panel Profil. Jangan diganti jadi tombolnya. */}
+      <div className="mt-auto">
+        <div aria-hidden="true" className="mb-2 border-t border-line" />
+        <button type="button"
+                onClick={(e) => onProfile(e.currentTarget.querySelector('.rounded-full') || e.currentTarget)}
+                className="dock-row flex w-full cursor-pointer items-center gap-2.5 rounded-[16px] px-2 py-2.5 text-left">
+          {avatar ? (
+            <img src={avatar} alt="" referrerPolicy="no-referrer" className="h-10 w-10 rounded-full object-cover" />
+          ) : (
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-100 font-bold text-brand-600">
+              {name?.[0]?.toUpperCase()}
+            </span>
+          )}
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-bold">{name}</span>
+            <span className="block text-xs text-muted">Profil dan pengaturan</span>
+          </span>
+        </button>
+      </div>
+    </aside>
+  )
+}

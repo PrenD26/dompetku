@@ -1,0 +1,94 @@
+import { rupiah, WALLET_KIND } from '../../lib/util/format'
+import { pillBtn2 } from '../../lib/view/ui'
+import Icon from '../ui/Icon'
+import IconTile from '../ui/IconTile'
+import WalletMark from './WalletMark'
+import KelolaHead, { KCARD } from '../layout/KelolaHead'
+
+/* Pemisah baris simetris: 16 px dari tepi kiri dan kanan kartu. Sama persis
+   dengan pola `Row` di Controls.jsx (menu Kelola dan Profil). */
+const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 '
+  + '[&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 '
+  + '[&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
+
+/* Tab Wallet di Kelola: total saldo, satu kartu berisi wallet aktif (ketuk
+   baris = buka sheet opsi), dan baris "Diarsipkan" bila ada. */
+export default function WalletList({ accounts, archived, onOpen, onOpenArchived }) {
+  const total = accounts.reduce((s, a) => s + Number(a.balance || 0), 0)
+  return (
+    <div>
+      <div className="px-2">
+        <div className="text-[15px] font-semibold text-muted">Total saldo</div>
+        <div className="mt-0.5 break-words text-[40px] font-extrabold leading-[1.1] tracking-tight tabular-nums">
+          {rupiah(total)}
+        </div>
+        <div className="mt-1 text-[14px] text-muted">{accounts.length} wallet aktif</div>
+      </div>
+
+      {accounts.length > 0 && (
+        <section className={KCARD + ' mt-5'}>
+          {accounts.map((a) => (
+            <button key={a.id} type="button" onClick={() => onOpen(a)}
+                    aria-label={`Opsi ${a.name}, saldo ${rupiah(a.balance)}`}
+                    className={'relative flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
+              <WalletMark name={a.name} kind={a.kind} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[17px] font-bold leading-tight">{a.name}</span>
+                <span className="block text-[13.5px] text-muted">{WALLET_KIND[a.kind]}</span>
+              </span>
+              <b className="shrink-0 text-[16px] font-extrabold tabular-nums">{rupiah(a.balance)}</b>
+            </button>
+          ))}
+        </section>
+      )}
+
+      {archived.length > 0 && (
+        <button type="button" onClick={onOpenArchived}
+                className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
+          <IconTile icon="archive" tint="slate" size={44} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-bold leading-tight">Diarsipkan</span>
+            <span className="block text-[13.5px] text-muted">{archived.length} wallet · bisa dipulihkan</span>
+          </span>
+          <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/* Layar kedua: daftar wallet arsip. Riwayat transaksinya tetap ada, jadi
+   wallet bisa dipulihkan atau diganti namanya (mis. bentrok dengan nama aktif). */
+export function ArchivedWallets({ archived, onBack, onRename, onRestore }) {
+  return (
+    <div>
+      <KelolaHead title="Diarsipkan" onBack={onBack} />
+      <p className="mb-0 mt-2 px-2 text-[14px] leading-snug text-muted">
+        Disembunyikan dari daftar dan pilihan. Riwayat transaksinya tetap tersimpan.
+      </p>
+      {archived.length === 0 ? (
+        <p className="mt-6 px-2 text-center text-[14px] text-muted">Tidak ada wallet yang diarsipkan.</p>
+      ) : (
+        <section className={KCARD + ' mt-4'}>
+          {archived.map((a) => (
+            <div key={a.id}
+                 className={'relative flex min-h-[72px] items-center gap-3 px-4 py-3 ' + SEP}>
+              <WalletMark name={a.name} kind={a.kind} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[16px] font-bold leading-tight">{a.name}</span>
+                <span className="block text-[13px] text-muted">{WALLET_KIND[a.kind]}</span>
+              </span>
+              <button type="button" onClick={() => onRename(a)} aria-label={`Ganti nama ${a.name}`}
+                      className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-muted">
+                <Icon name="pencil" size={14} />
+              </button>
+              <button type="button" onClick={() => onRestore(a)} className={pillBtn2 + ' !min-h-10 !px-4 !text-[13px]'}>
+                Pulihkan
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+    </div>
+  )
+}

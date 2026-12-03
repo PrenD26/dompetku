@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import Icon from './Icon'
+import CalendarView from './CalendarView'
+import { input } from '../../lib/view/ui'
+import { useEscape } from '../../lib/util/escape'
+import { useFocusTrap } from '../../lib/view/focus'
+import { useViewLayer } from '../../lib/view/history'
+import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+
+const ymd = (d) => d.toLocaleDateString('en-CA')
+const pretty = (v) =>
+  new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+const headline = (v) =>
+  new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const chip = 'min-h-11 cursor-pointer rounded-full bg-[var(--chip)] px-4 text-[13px] font-bold text-brand-600 hover:brightness-95'
+const chipOn = 'min-h-11 cursor-pointer rounded-full bg-brand-500 px-4 text-[13px] font-bold text-white'
+
+const defaultShortcuts = () => [
+  { label: 'Hari ini', date: ymd(new Date()) },
+  { label: 'Kemarin', date: ymd(new Date(Date.now() - 86400000)) },
+]
+
+/* Kalender mengambang di tengah layar (portal ke <body>), bukan membuka di
+   bawah kolom sehingga halaman tidak ikut turun. Tidak ada tombol Simpan/Batal:
+   mengetuk tanggal atau chip langsung memilih dan menutup; ketuk latar,
+   Escape, atau tombol back perangkat = batal.
+   `shortcuts` = [{ label, date }]; bawaannya Hari ini / Kemarin.
+   `bare` + `label` memakai tampilan baris ala One UI (tanpa kotak border). */
+export default function DateField({ value, onChange, onClear, placeholder = 'Pilih tanggal', title = 'Pilih tanggal', shortcuts, bare = false, label }) {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+
+  /* Entri riwayat sendiri: back menutup kalender saja. Hook-nya di sini, bukan
+     di dialog, karena pop riwayat baru dijalankan saat `open` berubah. */
+  useViewLayer(open, close, 'cal')
+
+  const pick = (d) => { onChange(d); setOpen(false) }
+
+  const trigger = (
+    <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
+            className={'flex min-h-11 flex-1 cursor-pointer items-center justify-between gap-2 text-left '
+              + (bare ? 'min-w-0 py-2.5' : 'px-3.5')}>
+      <span className="flex min-w-0 flex-col">
+        {bare && label && <span className="text-xs font-semibold text-muted">{label}</span>}
+        <span className={'truncate ' + (bare ? 'text-[17px] font-semibold ' : '') + (value ? '' : 'text-muted')}>
+          {value ? pretty(value) : placeholder}
+        </span>
+      </span>
+      {/* Kotak grid setinggi baris, sama seperti tombol hapus: ikon sebaris di
+          dalam <span> biasa duduk di garis dasar teks (lihat Icon.jsx) sehingga
+          terangkat beberapa piksel dari ikon X. */}
+      <span className="grid h-11 shrink-0 place-items-center text-brand-600"><Icon name="calendar" size={18} /></span>
+    </button>
+  )
+
+  const clear = onClear && value && (
+    <button type="button" aria-label="Hapus tanggal" onClick={() => { onClear(); setOpen(false) }}
+            className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center text-muted hover:text-neg '
+              + (bare ? 'rounded-full' : 'border-l border-line')}>
+      <Icon name="x" size={18} />
+    </button>
+  )
+
+  return (
+    <div className="relative">
+      {bare
+        ? <div className="flex items-center gap-1">{trigger}{clear}</div>
+        : <div className={input + ' flex items-stretch overflow-hidden !p-0'}>{trigger}{clear}</div>}
+      {open && (
+        <DateDialog title={title} value={value} shortcuts={shortcuts ?? defaultShortcuts()}
+                    onPick={pick} onClose={close} />
+      )}
+    </div>
+  )
+}
+
+function DateDialog({ title, value, shortcuts, onPick, onClose }) {
+  const box = useRef(null)
+  const [cur, setCur] = useState((value || ymd(new Date())).slice(0, 7) + '-01')
+
+  /* Prioritas 15: di atas panel biasa (10), di bawah konfirmasi (30). */
+  useEscape(onClose, { priority: 15 })
+  useFocusTrap(box)
+  useEffect(() => {
+    lockScroll()
+    return unlockScroll
+  }, [])
+
+  return createPortal(
+    <div data-no-swipe="" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+         className="anim-fade fixed inset-0 z-[55] grid place-items-center overscroll-contain scrim-dialog p-4">
+      <div ref={box} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
+           className="surface w-full max-w-sm rounded-[32px] border border-line bg-white p-4 overlay-flat focus:outline-none">
+        <div className="px-2 pt-1">
+          <p className="m-0 text-[13px] font-semibold text-muted">{title}</p>
+          <p className="m-0 mt-1 text-[26px] font-extrabold leading-tight tracking-tight">
+            {value ? headline(value) : 'Belum dipilih'}
+          </p>
+        </div>
+        <div className="mt-3"><CalendarView cur={cur} setCur={setCur} selected={value} onPick={onPick} /></div>
+        {shortcuts.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2 px-1">
+            {shortcuts.map((s) => (
+              <button key={s.label} type="button" className={s.date === value ? chipOn : chip} onClick={() => onPick(s.date)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body,
+  )
+}

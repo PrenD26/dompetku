@@ -1,0 +1,166 @@
+/* Tata letak Ringkasan yang bisa diatur pengguna (urutan, sembunyikan, ukuran,
+   dan tumpukan). Semua murni — tanpa React — supaya bisa diuji di Node
+   (`npm run test:ringkasan`). Dashboard hanya membaca hasil `plan()`/`toRows()`
+   dan memanggil fungsi ubah di bawah ini.
+
+   Bentuk tersimpan (per pengguna, di perangkat ini):
+     { order: [id...], hidden: [id...], sizes: { id: nilai }, stack: boolean }
+
+   Kartu "Hari ini" (tagihan jatuh tempo, antrean offline) SENGAJA tidak ada di
+   sini: itu yang perlu ditindak sekarang, jadi tidak boleh bisa disembunyikan. */
+
+/* `sizes`: [nilai, label] — yang pertama bukan otomatis default, lihat `def`.
+   `stackable`: boleh masuk tumpukan geser. Hanya kartu yang tingginya hampir
+   sama (Siklus, Hutang, Tujuan): kartu setengah lebar seperti Saldo/Investasi
+   jauh lebih pendek, jadi tumpukannya akan terus berubah tinggi saat digeser. */
+export const WIDGETS = {
+  siklus: { label: 'Siklus ini', desc: 'Anggaran dan aman dibelanjakan', stackable: true },
+  kekayaan: { label: 'Total kekayaan', desc: 'Nilai bersih dan grafiknya', def: 'full', sizes: [['full', 'Grafik'], ['compact', 'Ringkas']] },
+  hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', stackable: true },
+  saldo: { label: 'Total saldo', desc: 'Saldo semua dompet', def: 'half', sizes: [['half', 'Setengah'], ['full', 'Penuh']] },
+  investasi: { label: 'Total investasi', desc: 'Nilai portofolio', def: 'half', sizes: [['half', 'Setengah'], ['full', 'Penuh']] },
+  tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', stackable: true },
+  terbaru: { label: 'Transaksi terbaru', desc: 'Catatan terakhir', def: '5', sizes: [['3', '3 baris'], ['5', '5 baris'], ['10', '10 baris']] },
+}
+
+/* Urutan bawaan = urutan Ringkasan sebelum fitur ini ada. */
+export const DEFAULT_ORDER = ['siklus', 'kekayaan', 'hutang', 'saldo', 'investasi', 'tujuan', 'terbaru']
+export const STACKABLE = DEFAULT_ORDER.filter((id) => WIDGETS[id].stackable)
+
+export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stack: false })
+
+const known = (id) => Object.hasOwn(WIDGETS, id)
+const validSize = (id, v) => !!WIDGETS[id]?.sizes?.some(([val]) => val === v)
+
+/* Data dari localStorage tidak dipercaya: id asing dibuang, duplikat dibuang,
+   ukuran yang tak dikenal dibuang. Widget baru (ada di DEFAULT_ORDER tapi belum
+   di data lama) ditambahkan di akhir supaya muncul setelah pembaruan aplikasi. */
+export function sanitize(raw) {
+  const out = defaultLayout()
+  if (!raw || typeof raw !== 'object') return out
+  const order = []
+  for (const id of Array.isArray(raw.order) ? raw.order : []) {
+    if (known(id) && !order.includes(id)) order.push(id)
+  }
+  for (const id of DEFAULT_ORDER) if (!order.includes(id)) order.push(id)
+  out.order = order
+  out.hidden = [...new Set(Array.isArray(raw.hidden) ? raw.hidden.filter(known) : [])]
+  if (raw.sizes && typeof raw.sizes === 'object') {
+    for (const id of Object.keys(raw.sizes)) if (known(id) && validSize(id, raw.sizes[id])) out.sizes[id] = raw.sizes[id]
+  }
+  out.stack = raw.stack === true
+  return out
+}
+
+export const sizeOf = (layout, id) => layout.sizes?.[id] ?? WIDGETS[id]?.def ?? null
+
+export const isDefault = (layout) => {
+  const d = defaultLayout()
+  return layout.stack === d.stack
+    && layout.hidden.length === 0
+    && layout.order.every((id, i) => id === d.order[i])
+    && DEFAULT_ORDER.every((id) => sizeOf(layout, id) === (WIDGETS[id].def ?? null))
+}
+
+/* ---- Perubahan (selalu mengembalikan objek baru) ---- */
+
+/* Geser satu langkah di antara widget yang SEDANG ADA (`avail`). Widget yang
+   tidak punya data (mis. Hutang saat belum ada hutang) dilewati — kalau tidak,
+   tombol naik/turun terasa mati karena tetangganya tidak kelihatan. Yang
+   ditukar hanya dua posisi; widget lain tidak bergeser. */
+export function moveWidget(layout, id, dir, avail) {
+  const ids = layout.order.filter((x) => avail.has(x))
+  const at = ids.indexOf(id)
+  const to = at + (dir < 0 ? -1 : 1)
+  if (at < 0 || to < 0 || to >= ids.length) return layout
+  const order = [...layout.order]
+  const a = order.indexOf(id)
+  const b = order.indexOf(ids[to])
+  ;[order[a], order[b]] = [order[b], order[a]]
+  return { ...layout, order }
+}
+
+/* Pindah langsung ke indeks `to` (hasil seret) di antara widget yang SEDANG ADA.
+   Widget lain yang ada ikut bergeser satu slot; widget yang tidak ada (tidak
+   punya data / disembunyikan) tetap di posisinya, sama seperti `moveWidget`. */
+export function moveTo(layout, id, to, avail) {
+  const ids = layout.order.filter((x) => avail.has(x))
+  const from = ids.indexOf(id)
+  if (from < 0 || !Number.isInteger(to) || to < 0 || to >= ids.length || to === from) return layout
+  const next = [...ids]
+  next.splice(from, 1)
+  next.splice(to, 0, id)
+  const order = [...layout.order]
+  let k = 0
+  order.forEach((x, i) => { if (avail.has(x)) order[i] = next[k++] })
+  return { ...layout, order }
+}
+
+export function toggleHidden(layout, id) {
+  if (!known(id)) return layout
+  const hidden = layout.hidden.includes(id) ? layout.hidden.filter((x) => x !== id) : [...layout.hidden, id]
+  return { ...layout, hidden }
+}
+
+export function setSize(layout, id, value) {
+  if (!validSize(id, value)) return layout
+  return { ...layout, sizes: { ...layout.sizes, [id]: value } }
+}
+
+export const setStack = (layout, on) => ({ ...layout, stack: !!on })
+
+/* ---- Rencana render ---- */
+
+/* `avail`: Set id widget yang punya isi sekarang. Hasil:
+   - `shown`: item yang digambar berurutan — { kind: 'widget', id, size } atau
+     { kind: 'stack', ids }.
+   - `hidden`: id yang disembunyikan pengguna (untuk baki "Disembunyikan").
+   Tumpukan hanya dibentuk di luar mode atur, dan hanya bila >= 2 widget
+   tumpuk yang terlihat; ia menempati posisi anggota pertamanya. Di mode atur
+   semuanya dipecah lagi supaya tiap kartu bisa diurutkan sendiri. */
+export function plan(layout, avail, editing = false) {
+  const visible = layout.order.filter((id) => avail.has(id) && !layout.hidden.includes(id))
+  const hidden = layout.order.filter((id) => avail.has(id) && layout.hidden.includes(id))
+  const item = (id) => ({ kind: 'widget', id, size: sizeOf(layout, id) })
+
+  const stackIds = layout.stack && !editing ? visible.filter((id) => WIDGETS[id].stackable) : []
+  if (stackIds.length < 2) return { shown: visible.map(item), hidden }
+
+  const shown = []
+  let placed = false
+  for (const id of visible) {
+    if (!stackIds.includes(id)) shown.push(item(id))
+    else if (!placed) { shown.push({ kind: 'stack', ids: stackIds }); placed = true }
+  }
+  return { shown, hidden }
+}
+
+/* Dua kartu `half` berurutan berbagi satu baris; `half` yang sendirian (atau
+   bertetangga dengan kartu penuh) tampil selebar baris. */
+export function toRows(items) {
+  const rows = []
+  for (const it of items) {
+    const half = it.kind === 'widget' && it.size === 'half'
+    const last = rows[rows.length - 1]
+    if (half && last && last.half && last.items.length === 1) last.items.push(it)
+    else rows.push({ half, items: [it] })
+  }
+  return rows
+}
+
+/* ---- Penyimpanan (per pengguna, per perangkat) ---- */
+
+const keyFor = (uid) => `avara:ringkasan:${uid}`
+
+export function readLayout(uid, storage = globalThis.localStorage) {
+  try { return sanitize(JSON.parse(storage.getItem(keyFor(uid)) || 'null')) } catch { return defaultLayout() }
+}
+
+export function writeLayout(uid, layout, storage = globalThis.localStorage) {
+  try {
+    /* Tata letak bawaan tidak disimpan: pengguna yang pernah mengatur lalu
+       "Atur ulang" kembali mengikuti bawaan versi aplikasi berikutnya. */
+    if (isDefault(layout)) storage.removeItem(keyFor(uid))
+    else storage.setItem(keyFor(uid), JSON.stringify(layout))
+  } catch { /* penyimpanan penuh atau diblokir */ }
+}

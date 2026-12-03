@@ -1,0 +1,50 @@
+{
+  "buildCommand": "npm run build",
+  "rewrites": [
+    {
+      "source": "/api/gold/:file",
+      "destination": "https://www.goldpedia.org/charts/:file"
+    },
+    {
+      "source": "/api/quote/:file",
+      "destination": "https://query1.finance.yahoo.com/v8/finance/chart/:file?range=1y&interval=1d"
+    },
+    {
+      "source": "/api/index/ihsg",
+      "destination": "https://query1.finance.yahoo.com/v8/finance/chart/%5EJKSE?range=1y&interval=1d"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/api/gold/:file",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/api/index/ihsg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/api/quote/:file",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600"
+        }
+      ]
+    }
+  ]
+}

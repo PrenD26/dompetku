@@ -1,0 +1,174 @@
+/* Logika murni untuk pemilih ikon kategori (tanpa React, bisa diuji di Node).
+
+   Tiga hal di sini:
+   1. `ICON_GROUPS` + `POPULAR_ICONS` — pengelompokan chip di lembar "Pilih ikon".
+      Daftar ikon sendiri (kunci + label) tetap milik `CATEGORY_ICONS` di
+      Icon.jsx; file ini hanya mengatur urutan dan penyaringannya, jadi ikon baru
+      yang ditambahkan di sana otomatis muncul (di grup "Lainnya").
+   2. `pickIcons` — saring daftar menurut grup dan kata kunci pencarian.
+   3. `suggestIcons` — saran ikon dari NAMA kategori yang sedang diketik
+      ("Hobi" → palet, kamera, gamepad, musik, buku). */
+
+/* Urutan "Semua": ikon yang paling sering dipakai dulu, sisanya menyusul
+   sesuai urutan `CATEGORY_ICONS`. */
+export const POPULAR_ICONS = [
+  'utensils', 'mug-hot', 'cart-shopping', 'bag-shopping', 'gas-pump', 'car',
+  'house', 'lightbulb', 'mobile-screen', 'repeat', 'palette', 'camera',
+  'gamepad', 'music', 'headphones', 'book', 'graduation-cap', 'heart-pulse',
+  'gift', 'tag', 'receipt', 'briefcase', 'wallet', 'money-bill-wave',
+]
+
+export const ICON_GROUPS = [
+  { key: 'makan', label: 'Makan', keys: ['utensils', 'bowl-food', 'mug-hot', 'pizza-slice', 'burger', 'cake-candles'] },
+  { key: 'belanja', label: 'Belanja', keys: ['cart-shopping', 'bag-shopping', 'shirt', 'store', 'box', 'tag', 'gem', 'scissors'] },
+  { key: 'transport', label: 'Transport', keys: ['car', 'car-side', 'motorcycle', 'bus', 'train', 'plane', 'ship', 'bicycle', 'gas-pump', 'wrench'] },
+  { key: 'rumah', label: 'Rumah', keys: ['house', 'building', 'lightbulb', 'droplet', 'bolt', 'fire', 'bed', 'key', 'file-invoice-dollar', 'receipt', 'mobile-screen', 'laptop', 'warehouse'] },
+  { key: 'kesehatan', label: 'Kesehatan', keys: ['heart-pulse', 'stethoscope', 'pills', 'hospital', 'dumbbell'] },
+  { key: 'belajar', label: 'Belajar', keys: ['graduation-cap', 'school', 'book'] },
+  { key: 'hiburan', label: 'Hiburan', keys: ['clapperboard', 'gamepad', 'music', 'headphones', 'ticket', 'palette', 'camera', 'repeat', 'umbrella-beach', 'suitcase-rolling'] },
+  { key: 'keluarga', label: 'Keluarga', keys: ['people-group', 'child', 'children', 'baby', 'paw', 'gift', 'handshake', 'circle-dollar-to-slot'] },
+  { key: 'uang', label: 'Uang', keys: ['briefcase', 'sack-dollar', 'hand-holding-dollar', 'money-bill-wave', 'money-bill-transfer', 'coins', 'percent', 'chart-line', 'piggy-bank', 'landmark', 'building-columns', 'wallet', 'shield-halved', 'scale-balanced'] },
+]
+
+export const GROUP_ALL = 'semua'
+export const GROUP_OTHER = 'lainnya'
+
+/* Chip di atas kisi: Semua, grup bernama, lalu Lainnya (sisa yang tidak
+   masuk grup mana pun). */
+export const ICON_CHIPS = [
+  { key: GROUP_ALL, label: 'Semua' },
+  ...ICON_GROUPS.map(({ key, label }) => ({ key, label })),
+  { key: GROUP_OTHER, label: 'Lainnya' },
+]
+
+const grouped = new Set(ICON_GROUPS.flatMap((g) => g.keys))
+
+/* `CATEGORY_ICONS` memuat satu kunci dua kali (mis. `wrench`); React butuh key
+   unik di kisi, jadi daftar dibersihkan dulu. */
+export function uniqueIcons(items) {
+  const seen = new Set()
+  return items.filter((it) => (seen.has(it.key) ? false : seen.add(it.key)))
+}
+
+const norm = (s) => String(s ?? '').trim().toLowerCase()
+
+/* items: [{ key, label }] (= CATEGORY_ICONS). Mengembalikan ikon yang tampil di
+   kisi.
+   - Ada kata kunci: cari di SEMUA ikon (grup diabaikan, supaya mengetik "mobil"
+     tidak buntu hanya karena chip "Makan" sedang aktif). Semua kata harus
+     cocok dengan label, kunci, atau nama grupnya.
+   - Tanpa kata kunci: menurut grup. */
+export function pickIcons(items, { group = GROUP_ALL, query = '' } = {}) {
+  const all = uniqueIcons(items)
+  const q = norm(query)
+
+  if (q) {
+    const words = q.split(/\s+/)
+    const groupsOf = (key) => ICON_GROUPS.filter((g) => g.keys.includes(key)).map((g) => g.label)
+    return all.filter((it) => {
+      const hay = norm([it.label, it.key.replace(/-/g, ' '), ...groupsOf(it.key)].join(' '))
+      return words.every((w) => hay.includes(w))
+    })
+  }
+
+  if (group === GROUP_ALL) {
+    const rank = new Map(POPULAR_ICONS.map((k, i) => [k, i]))
+    const head = all.filter((it) => rank.has(it.key)).sort((a, b) => rank.get(a.key) - rank.get(b.key))
+    return [...head, ...all.filter((it) => !rank.has(it.key))]
+  }
+  if (group === GROUP_OTHER) return all.filter((it) => !grouped.has(it.key))
+
+  const g = ICON_GROUPS.find((x) => x.key === group)
+  if (!g) return all
+  const byKey = new Map(all.map((it) => [it.key, it]))
+  return g.keys.map((k) => byKey.get(k)).filter(Boolean)
+}
+
+/* Kata kunci nama → ikon. Urutan ikon dalam satu aturan = urutan saran.
+   Kata ≤ 3 huruf harus sama persis dengan satu kata di nama ("air" tidak
+   boleh cocok dengan "airline"); kata lebih panjang cukup menjadi awalan
+   ("makan" cocok dengan "makanan"). */
+export const NAME_RULES = [
+  [['hobi', 'hobby', 'koleksi'], ['palette', 'camera', 'gamepad', 'music', 'book']],
+  [['makan', 'resto', 'restoran', 'kuliner', 'jajan', 'warung', 'catering', 'katering'], ['utensils', 'bowl-food', 'burger', 'pizza-slice', 'mug-hot']],
+  [['kopi', 'minum', 'cafe', 'kafe', 'boba', 'teh'], ['mug-hot', 'utensils', 'cake-candles', 'pizza-slice', 'bowl-food']],
+  [['snack', 'camilan', 'kue', 'roti', 'dessert'], ['pizza-slice', 'cake-candles', 'burger', 'mug-hot', 'bowl-food']],
+  [['bensin', 'bbm', 'pertamax', 'pertalite', 'solar'], ['gas-pump', 'car', 'motorcycle', 'car-side', 'wrench']],
+  [['transport', 'transportasi', 'ojek', 'ojol', 'grab', 'gojek', 'angkot', 'tol', 'parkir', 'taksi', 'taxi'], ['car', 'bus', 'motorcycle', 'train', 'gas-pump']],
+  [['kereta', 'krl', 'mrt', 'lrt', 'busway', 'transjakarta'], ['train', 'bus', 'car', 'motorcycle', 'bicycle']],
+  [['servis', 'service', 'bengkel', 'perbaikan', 'renovasi', 'tukang'], ['wrench', 'car-side', 'motorcycle', 'house', 'key']],
+  [['langganan', 'subscription', 'netflix', 'spotify', 'youtube', 'streaming', 'premium'], ['repeat', 'clapperboard', 'music', 'mobile-screen', 'headphones']],
+  [['listrik', 'pln', 'token'], ['lightbulb', 'bolt', 'house', 'file-invoice-dollar', 'receipt']],
+  [['air', 'pdam', 'galon'], ['droplet', 'house', 'file-invoice-dollar', 'receipt', 'lightbulb']],
+  [['gas', 'lpg', 'elpiji'], ['fire', 'house', 'gas-pump', 'file-invoice-dollar', 'receipt']],
+  [['internet', 'wifi', 'indihome', 'pulsa', 'kuota', 'hp', 'telepon'], ['mobile-screen', 'laptop', 'bolt', 'receipt', 'file-invoice-dollar']],
+  [['kos', 'kost', 'kontrakan', 'sewa', 'rumah', 'apartemen', 'kpr', 'ipl'], ['house', 'key', 'building', 'bed', 'file-invoice-dollar']],
+  [['tagihan', 'bayar', 'cicilan', 'angsuran'], ['file-invoice-dollar', 'receipt', 'hand-holding-dollar', 'wallet', 'scale-balanced']],
+  [['pajak', 'denda', 'tilang', 'stnk'], ['receipt', 'scale-balanced', 'file-invoice-dollar', 'landmark', 'car']],
+  [['belanja', 'shopping', 'grocery', 'groceries', 'supermarket', 'pasar', 'dapur'], ['cart-shopping', 'bag-shopping', 'store', 'box', 'tag']],
+  [['baju', 'pakaian', 'fashion', 'sepatu', 'outfit'], ['shirt', 'bag-shopping', 'tag', 'store', 'gem']],
+  [['kesehatan', 'dokter', 'obat', 'apotek', 'klinik', 'rumah sakit', 'rs', 'medis', 'vitamin'], ['heart-pulse', 'stethoscope', 'pills', 'hospital', 'dumbbell']],
+  [['olahraga', 'gym', 'fitness', 'futsal', 'badminton', 'lari', 'renang'], ['dumbbell', 'bicycle', 'heart-pulse', 'gamepad', 'ticket']],
+  [['sekolah', 'kuliah', 'pendidikan', 'kursus', 'les', 'spp', 'ukt', 'belajar', 'buku', 'seminar'], ['graduation-cap', 'school', 'book', 'laptop', 'people-group']],
+  [['hiburan', 'nonton', 'bioskop', 'film', 'game', 'konser', 'wisata'], ['clapperboard', 'gamepad', 'ticket', 'music', 'headphones']],
+  [['musik', 'music', 'lagu', 'band'], ['music', 'headphones', 'clapperboard', 'ticket', 'gamepad']],
+  [['foto', 'kamera', 'fotografi', 'video'], ['camera', 'clapperboard', 'palette', 'laptop', 'headphones']],
+  [['liburan', 'travel', 'jalan', 'trip', 'staycation', 'hotel', 'tiket', 'pantai'], ['umbrella-beach', 'plane', 'suitcase-rolling', 'ship', 'ticket']],
+  [['hadiah', 'kado', 'ulang', 'ultah', 'traktir', 'angpao'], ['gift', 'cake-candles', 'handshake', 'people-group', 'gem']],
+  [['donasi', 'zakat', 'sedekah', 'infaq', 'amal', 'sumbangan', 'persembahan', 'kolekte'], ['handshake', 'circle-dollar-to-slot', 'gift', 'people-group', 'hand-holding-dollar']],
+  [['anak', 'bayi', 'popok', 'susu', 'mainan', 'baby'], ['child', 'baby', 'children', 'gift', 'school']],
+  [['keluarga', 'orangtua', 'ortu', 'ibu', 'bapak', 'kirim'], ['people-group', 'house', 'gift', 'money-bill-transfer', 'child']],
+  [['hewan', 'kucing', 'anjing', 'pet', 'peliharaan'], ['paw', 'heart-pulse', 'bowl-food', 'cart-shopping', 'house']],
+  [['asuransi', 'bpjs', 'proteksi'], ['shield-halved', 'heart-pulse', 'file-invoice-dollar', 'receipt', 'landmark']],
+  [['tabungan', 'nabung', 'dana darurat'], ['piggy-bank', 'wallet', 'coins', 'landmark', 'sack-dollar']],
+  [['investasi', 'saham', 'reksadana', 'reksa', 'crypto', 'kripto', 'emas', 'obligasi'], ['chart-line', 'coins', 'percent', 'piggy-bank', 'landmark']],
+  [['dividen', 'bunga', 'kupon', 'cashback'], ['percent', 'coins', 'chart-line', 'money-bill-wave', 'piggy-bank']],
+  [['gaji', 'salary', 'upah', 'honor', 'payroll', 'kerja'], ['briefcase', 'money-bill-wave', 'wallet', 'sack-dollar', 'building']],
+  [['bonus', 'thr', 'insentif', 'komisi'], ['sack-dollar', 'gift', 'money-bill-wave', 'coins', 'briefcase']],
+  [['freelance', 'usaha', 'bisnis', 'jualan', 'jual', 'penjualan', 'omzet', 'toko', 'dagang', 'proyek'], ['store', 'tag', 'laptop', 'briefcase', 'money-bill-wave']],
+  [['transfer', 'kiriman', 'pinjaman', 'utang', 'hutang', 'piutang', 'kembalian'], ['money-bill-transfer', 'hand-holding-dollar', 'wallet', 'handshake', 'money-bill-wave']],
+  [['salon', 'cukur', 'potong', 'perawatan', 'skincare', 'laundry', 'jasa'], ['scissors', 'gem', 'shirt', 'heart-pulse', 'store']],
+  [['kebun', 'tanaman', 'taman', 'bunga hias', 'pertanian'], ['seedling', 'leaf', 'tree', 'house', 'store']],
+]
+
+/* Saran bila nama kosong atau tak dikenali. */
+const FALLBACK = {
+  pengeluaran: ['tag', 'cart-shopping', 'utensils', 'car', 'house'],
+  pemasukan: ['briefcase', 'money-bill-wave', 'sack-dollar', 'coins', 'chart-line'],
+}
+
+const tokens = (name) => norm(name).split(/[^a-z0-9]+/).filter(Boolean)
+const hit = (token, word) => (word.length <= 3 ? token === word : token.startsWith(word))
+
+/* Kata kunci berisi spasi ("rumah sakit") dicocokkan pada nama utuh. */
+function ruleHits(name, words) {
+  const n = norm(name)
+  const toks = tokens(name)
+  return words.some((w) => (w.includes(' ') ? n.includes(w) : toks.some((t) => hit(t, w))))
+}
+
+/* → { keys, matched }. `keys` selalu berisi `max` ikon unik; `matched` true bila
+   nama cocok dengan sebuah aturan (saat itu `keys[0]` layak dipasang otomatis).
+   Aturan kata tunggal dipakai menurut urutan kata di nama, jadi "Bensin & parkir"
+   lebih dulu menyarankan ikon bensin. */
+export function suggestIcons(name, kind = 'pengeluaran', max = 5) {
+  const out = []
+  const add = (k) => { if (!out.includes(k)) out.push(k) }
+  const used = new Set()
+  let matched = false
+  const take = (i, icons) => { used.add(i); matched = true; icons.forEach(add) }
+
+  /* Kata kunci dua kata ("rumah sakit", "dana darurat") lebih spesifik daripada
+     kata tunggal ("rumah"), jadi diperiksa lebih dulu terhadap nama utuh. */
+  NAME_RULES.forEach(([words, icons], i) => {
+    if (words.some((w) => w.includes(' ')) && ruleHits(name, words)) take(i, icons)
+  })
+  for (const t of tokens(name)) {
+    NAME_RULES.forEach(([words, icons], i) => {
+      if (!used.has(i) && ruleHits(t, words)) take(i, icons)
+    })
+  }
+
+  ;(FALLBACK[kind] ?? FALLBACK.pengeluaran).forEach(add)
+  return { keys: out.slice(0, max), matched }
+}

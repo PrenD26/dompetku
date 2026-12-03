@@ -1,0 +1,59 @@
+import { useState } from 'react'
+import SegTabs from '../ui/SegTabs'
+import AnimatedHeight from '../ui/AnimatedHeight'
+import { card } from '../../lib/view/ui'
+
+/* Satu kartu untuk tiga topik yang sama-sama "siklus ini": anggaran, arus kas,
+   dan saran. Dulu ketiganya kartu terpisah yang ditumpuk, jadi Ringkasan makin
+   panjang setiap kali ada topik baru. Dengan tab, menambah topik berikutnya
+   cukup satu entri — bukan satu kartu lagi.
+
+   `panels` berisi elemen siap-render (pemanggil yang tahu propsnya). Ketiganya
+   dibuat sekaligus, tapi hanya tab aktif yang terlihat; kartu turunannya sudah
+   menerima prop `embedded` supaya tidak jadi kartu di dalam kartu.
+
+   Tinggi tiga panel itu berbeda. `AnimatedHeight` membuat pergantian tab
+   mengalir (tinggi kartu mengembang/menyusut), bukan melompat dan menyentak
+   isi di bawahnya. Di dalam `CardStack` ia otomatis diam: wadah tumpukan yang
+   menganimasikan tingginya. */
+
+const KEY = 'avara:siklus:tab'
+const BASE = [
+  { key: 'anggaran', label: 'Anggaran' },
+  { key: 'arus-kas', label: 'Arus kas' },
+  { key: 'saran', label: 'Saran' },
+]
+
+export default function CycleCard({ panels = {}, insightCount = 0 }) {
+  /* Tab terakhir diingat supaya pengguna yang selalu membuka Arus kas tidak
+     harus memilih ulang tiap kembali ke Ringkasan. Nilai tak dikenal (mis. tab
+     dihapus di versi berikutnya) jatuh ke Anggaran. */
+  const [tab, setTab] = useState(() => {
+    try {
+      const saved = localStorage.getItem(KEY)
+      if (BASE.some((t) => t.key === saved)) return saved
+    } catch { /* penyimpanan diblokir */ }
+    return 'anggaran'
+  })
+
+  const pick = (key) => {
+    setTab(key)
+    try { localStorage.setItem(KEY, key) } catch { /* penyimpanan diblokir */ }
+  }
+
+  const items = BASE.map((t) =>
+    t.key === 'saran' && insightCount > 0
+      ? { ...t, label: `Saran · ${insightCount}` }
+      : t)
+
+  return (
+    <section className={card + ' mt-3'}>
+      <SegTabs items={items} value={tab} onChange={pick} role="tablist"
+               label="Siklus ini" itemClass="text-[12.5px]" />
+      <div role="tabpanel" aria-label={items.find((t) => t.key === tab)?.label}
+           className="mt-3">
+        <AnimatedHeight>{panels[tab]}</AnimatedHeight>
+      </div>
+    </section>
+  )
+}

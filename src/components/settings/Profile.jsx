@@ -1,0 +1,510 @@
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { supabase } from '../../lib/data/supabase'
+import { useToastFrom } from '../../lib/view/toast'
+import { saveProfile } from '../../lib/data/offline'
+import { sfxOn, setSfx, playSfx } from '../../lib/view/sfx'
+import { lastBackupAt, autoEnabled, setAuto as saveAuto } from '../../lib/data/backup'
+import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
+import { isGuest, linkGoogle, guestErrorMessage } from '../../lib/auth/guest'
+import PhotoCrop from '../ui/PhotoCrop'
+import PhotoViewer from '../ui/PhotoViewer'
+import SegTabs from '../ui/SegTabs'
+import { Section, Row, Switch } from '../ui/Controls'
+import { DriveBackup, FileBackup } from './BackupPages'
+import Icon from '../ui/Icon'
+import IconTile from '../ui/IconTile'
+import ColorPicker from '../ui/ColorPicker'
+import FontPage from './FontPage'
+import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
+import { fontOf } from '../../lib/view/font'
+import { lockInfo } from '../../lib/auth/lock'
+import LockSettings from '../auth/LockSettings'
+import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
+import { checkForUpdate, installUpdate, useUpdateStatus } from '../../lib/view/pwa'
+import ChatLink from './ChatLink'
+import { telegramEnabled } from '../../lib/chat/chatLink'
+import { navTransition } from '../../lib/view/vt'
+import OneHeader from '../layout/OneHeader'
+
+const ACCENTS = [['biru', 'Biru'], ['hijau', 'Hijau'], ['kuning', 'Kuning'], ['merah', 'Merah'], ['lilac', 'Lilac']]
+/* 'oranye' sengaja tidak ada di daftar: 5 preset + roda warna = 6 chip × 36px
+   (266px termasuk jarak), muat satu baris di layar ≥338px. */
+const RAINBOW = 'conic-gradient(#FF4D4D, #FFD84D, #5BE07A, #4DD8E6, #4D7BFF, #D45BFF, #FF4D4D)'
+const PAYDAY_CHIP = 'grid min-h-11 min-w-11 shrink-0 cursor-pointer place-items-center rounded-xl px-2 text-[13px] font-bold'
+
+const TITLES = {
+  edit: 'Edit profil',
+  prefs: 'Preferensi',
+  font: 'Font',
+  data: 'Cadangan & data',
+  wipe: 'Hapus data',
+  lock: 'Keamanan',
+  chat: 'Catat lewat chat',
+}
+
+/* Nama sub-halaman sebelum digabung → halaman penggantinya. Entri riwayat peramban
+   yang dipulihkan setelah pembaruan aplikasi bisa masih membawa nama lama. */
+const PAGE_ALIAS = { look: 'prefs', gajian: 'prefs', drive: 'data', file: 'data' }
+
+/* Nilai singkat di kanan baris "Perbarui aplikasi" — pembaruan manual, lihat lib/pwa.js. */
+const UPDATE_VALUE = {
+  idle: 'Periksa',
+  checking: 'Memeriksa…',
+  available: '',
+  installing: 'Memasang…',
+  latest: 'Terbaru',
+  offline: 'Butuh internet',
+  unsupported: 'Tidak tersedia',
+}
+
+/* Ringkasan cadangan terakhir. Dibuat di luar render supaya tidak memanggil Date tiap render. */
+function describeLast(uid) {
+  const at = lastBackupAt(uid)
+  if (!at) return { desc: 'Belum pernah dicadangkan', tone: 'none' }
+  const d = new Date(at)
+  const days = Math.floor((Date.now() - d.getTime()) / 86400000)
+  const time = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  const day = days <= 0 ? 'hari ini' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+  return { desc: `Terakhir ${day}, ${time}`, tone: days <= 7 ? 'ok' : 'warn' }
+}
+
+export default function Profile({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, closing }) {
+  const [page, setPage] = useState('main')
+  const [newName, setNewName] = useState(name)
+  const [newPayday, setNewPayday] = useState(payday ?? 1)
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [msg, setMsg] = useState('')
+  const [wipeText, setWipeText] = useState('')
+  const [cropFile, setCropFile] = useState(null)
+  const [photoOpen, setPhotoOpen] = useState(false)
+  const photoBtnRef = useRef(null)
+  const [sound, setSound] = useState(sfxOn())
+  const [auto, setAutoState] = useState(() => autoEnabled(user.id))
+  /* Pembaruan aplikasi: manual. Tidak ada pengecekan berkala — lihat lib/pwa.js. */
+  const upStatus = useUpdateStatus()
+  const upReady = upStatus === 'available'
+  useToastFrom(error, setError)
+  useToastFrom(msg, setMsg, 'success')
+
+  const [accent, setAccentState] = useState(getAccent())
+  const [mode, setModeState] = useState(getTheme)
+  const [amoled, setAmoledState] = useState(getAmoled)
+  const [font, setFontState] = useState(getFont)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [draft, setDraft] = useState(() => accentHex(getAccent()))
+  const frame = useRef(0)
+  const pending = useRef('')
+  const custom = isHexAccent(accent)
+  /* Aksen tersimpan yang sudah tidak ditawarkan (mis. 'oranye') tetap ditampilkan,
+     di chip roda warna, supaya tidak ada keadaan "tidak ada yang terpilih". */
+  const legacy = !custom && !ACCENTS.some(([k]) => k === accent)
+  const shown = pickerOpen ? draft : accentHex(accent)
+
+  const accentName = custom ? 'Kustom' : (ACCENTS.find(([k]) => k === accent)?.[1] ?? 'Biru')
+  /* Status kunci dibaca langsung dari localStorage tiap render supaya segar
+     setelah kembali dari sub-halaman Keamanan. */
+  const lock = lockInfo(user.id)
+  const prefsValue = `${accentName}${payday && payday > 1 ? ` · Tgl ${payday}` : ''}`
+  const paydayValue = Number(newPayday)
+  const paydayOk = Number.isInteger(paydayValue) && paydayValue >= 1 && paydayValue <= 31
+
+  /* Sub-halaman didorong ke riwayat, jadi gestur/tombol back sistem menutupnya
+     (bukan keluar aplikasi). `go` dipakai saat membuka, `goBack` saat menutup.
+
+     Selama panel sedang ditutup (`closing`, animasi menyusut 300 ms) sub-halaman
+     DIBEKUKAN. Penyebabnya bukan tombol di layar, melainkan popstate yang datang
+     di jendela itu: Chrome memulihkan `history.state` setelah reload, dan entri
+     lama bisa masih membawa `profil: 'lock'`. Tanpa penjagaan ini, isi panel yang
+     sedang menyusut berganti sebentar ke sub-halaman itu (gejalanya: Keamanan
+     berkelebat sepersekian detik sebelum panel dilepas). */
+  /* Tunggu berkasnya siap dulu (lihat preloadFont) baru tukar, dengan transisi
+     yang sama seperti mode/AMOLED. */
+  const pickFont = async (k) => {
+    if (k === font) return
+    await preloadFont(k)
+    withThemeTransition(() => flushSync(() => { setFontState(k); setFont(k) }))
+  }
+  const go = (p) => {
+    if (closing) return
+    navTransition('push', () => { pushLayer(p, 'profil'); setPage(p) })
+  }
+  const goBack = () => {
+    if (closing) return
+    const st = typeof history.state === 'object' ? history.state : null
+    if (st?.profil && st.profil !== 'main') history.back()
+    else if (page !== 'main') navTransition('back', () => setPage('main'))
+  }
+  useLayerBack((st) => {
+    if (closing) return
+    const raw = st?.profil && st.profil !== 'main' ? st.profil : 'main'
+    const next = PAGE_ALIAS[raw] ?? raw
+    /* Popstate untuk lapisan lain (mis. penampil foto) tidak mengubah halaman;
+       jangan memulai geseran penuh yang tidak ada isinya. */
+    if (next === page) return
+    /* Popstate yang menutup PANEL (state baru tidak lagi membawa `panel`)
+       ditangani Dashboard; jangan animasikan snapshot yang sedang menyusut. */
+    if (!st?.panel) { setPage(next); return }
+    navTransition('back', () => setPage(next))
+  })
+  /* Penampil foto: lapisan riwayatnya sendiri, jadi tombol back perangkat
+     menutup foto dulu (bukan panel Profil). Menutup dari tombol kita cukup
+     setPhotoOpen(false); entri riwayat dikonsumsi oleh hook. */
+  useViewLayer(photoOpen, () => setPhotoOpen(false), 'photo')
+
+  /* Nilai cadangan dibaca saat render layar utama; sub-halaman yang mengubah cadangan
+     akan me-remount layar ini, jadi angkanya selalu segar tanpa effect. */
+  const last = describeLast(user.id)
+
+  const stopPreview = () => { if (frame.current) cancelAnimationFrame(frame.current); frame.current = 0 }
+  const openPicker = () => { setDraft(accentHex(accent)); setPickerOpen(true) }
+  const closePicker = () => { stopPreview(); setPickerOpen(false); applyTheme() }
+  const applyDraft = () => { stopPreview(); setAccent(draft); setAccentState(draft); setPickerOpen(false) }
+  /* Pratinjau maksimal satu kali per frame */
+  const changeDraft = (hex) => {
+    setDraft(hex)
+    pending.current = hex
+    if (frame.current) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0
+      previewAccent(pending.current)
+    })
+  }
+
+  const saveName = async () => {
+    const n = newName.trim()
+    if (!n) return setError('Nama tidak boleh kosong')
+    if (n.length > 60) return setError('Nama maksimal 60 karakter')
+    setBusy('name')
+    const { error } = await supabase.from('profiles').update({ full_name: n }).eq('id', user.id)
+    setBusy('')
+    if (error) return setError(error.message)
+    saveProfile(user.id, { full_name: n })
+    setMsg('Nama diperbarui.')
+    onChanged()
+    goBack()
+  }
+
+  /* Tanggal gajian mengatur siklus anggaran. NULL/1 di database berarti
+     bulan kalender, jadi pilihan 1 ditulis sebagai NULL. */
+  const savePayday = async () => {
+    const value = Number(newPayday)
+    if (!Number.isInteger(value) || value < 1 || value > 31) return setError('Tanggal antara 1 sampai 31')
+    setBusy('gajian')
+    const { error } = await supabase.from('profiles')
+      .update({ payday_day: value <= 1 ? null : value }).eq('id', user.id)
+    setBusy('')
+    if (error) return setError(error.message)
+    setMsg('Tanggal gajian disimpan.')
+    onChanged()
+    goBack()
+  }
+
+  const pickPhoto = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) return setError('Pilih berkas gambar.')
+    setCropFile(file)
+  }
+
+  const uploadPhoto = async (blob) => {
+    setCropFile(null)
+    setBusy('photo')
+    try {
+      const path = `${user.id}/avatar.jpg`
+      const up = await supabase.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
+      if (up.error) throw up.error
+      const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl + `?v=${Date.now()}`
+      const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', user.id)
+      if (error) throw error
+      saveProfile(user.id, { avatar_url: url })
+      setMsg('Foto diperbarui.')
+      onChanged()
+    } catch (err) {
+      setError(err.message || 'Gagal mengunggah foto')
+    }
+    setBusy('')
+  }
+
+  const wipe = async () => {
+    setBusy('wipe')
+    const { error } = await supabase.rpc('wipe_my_data')
+    setBusy('')
+    if (error) return setError(error.message)
+    setWipeText('')
+    setMsg('Semua data keuanganmu sudah dihapus.')
+    onDataChanged()
+    goBack()
+  }
+
+  if (cropFile) return <PhotoCrop file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadPhoto} />
+
+  /* `big` = avatar di kartu identitas: jadi tombol yang membuka penampil foto
+     besar (PhotoViewer). Avatar di halaman Edit tetap gambar biasa. */
+  const avatarBox = (size, big = false) => avatar ? (
+    big ? (
+      <button type="button" ref={photoBtnRef} onClick={() => setPhotoOpen(true)} aria-label="Perbesar foto"
+              data-profil-avatar="" className={size + ' cursor-pointer overflow-hidden rounded-full'}>
+        <img src={avatar} alt="" referrerPolicy="no-referrer" decoding="async" draggable={false}
+             className="h-full w-full rounded-full object-cover" />
+      </button>
+    ) : (
+      <img src={avatar} alt="" referrerPolicy="no-referrer" className={size + ' rounded-full object-cover'} />
+    )
+  ) : (
+    <span className={size + ' grid place-items-center rounded-full bg-brand-100 font-extrabold text-brand-600'}>
+      {name?.[0]?.toUpperCase()}
+    </span>
+  )
+
+  const driveValue = last.tone === 'none'
+    ? <span className="font-semibold">Belum pernah</span>
+    : last.tone === 'ok'
+      ? <span className="font-bold text-pos">Aman</span>
+      : <span className="font-bold text-[var(--amber)]">Perlu cadang</span>
+
+  return (
+    <div data-flat="" className="mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+      {/* Judul di kiri, tombol di kanan, satu baris. Judul ikut menempel bersama tombol. */}
+      <OneHeader title={page === 'main' ? 'Profil' : TITLES[page]}
+                 onBack={page === 'main' ? onClose : goBack}
+                 backLabel={page === 'main' ? 'Tutup' : 'Kembali'} />
+
+      {page === 'main' && (
+        <>
+          <div className="mt-5 rounded-card border border-line bg-white">
+            <div className="flex items-center gap-3.5 p-4">
+              {avatarBox('h-[60px] w-[60px] shrink-0 text-[24px]', true)}
+              {/* Seluruh bagian nama membuka Edit profil; avatar tetap tombol sendiri (penampil foto). */}
+              <button type="button" onClick={() => go('edit')} aria-label={`Edit profil, ${name}`}
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[18px] font-extrabold leading-tight tracking-tight">{name}</span>
+                  <span className="block truncate text-[13px] text-muted">{user.email ?? 'Akun tamu'}</span>
+                </span>
+                <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+              </button>
+            </div>
+            {summary && (
+              /* Ringkasan identitas: tiga metrik setara, angka tegas di atas + label kecil di bawah */
+              <div className="flex items-stretch divide-x divide-line border-t border-line py-3.5 text-center">
+                <div className="min-w-0 flex-1 px-2">
+                  <div className="truncate text-[17px] font-extrabold leading-none tracking-tight text-ink">{summary.txs}</div>
+                  <div className="mt-1.5 text-[10px] font-extrabold uppercase leading-none tracking-[0.09em] text-muted">Transaksi</div>
+                </div>
+                <div className="min-w-0 flex-1 px-2">
+                  <div className="truncate text-[17px] font-extrabold leading-none tracking-tight text-ink">{summary.wallets}</div>
+                  <div className="mt-1.5 text-[10px] font-extrabold uppercase leading-none tracking-[0.09em] text-muted">Wallet</div>
+                </div>
+                {summary.since && (
+                  <div className="min-w-0 flex-1 px-2">
+                    <div className="truncate text-[14px] font-extrabold leading-[17px] tracking-tight text-ink">{summary.since}</div>
+                    <div className="mt-1.5 text-[10px] font-extrabold uppercase leading-none tracking-[0.09em] text-muted">Sejak</div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {isGuest(user) && (
+            <section className="mt-4 rounded-card border border-line bg-white p-4">
+              <div className="flex items-start gap-3">
+                <IconTile icon="alert" tint="amber" size={42} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="m-0 text-[15px] font-extrabold">Kamu masuk sebagai tamu</h2>
+                  <p className="mb-0 mt-1 text-[12.5px] leading-relaxed text-muted">
+                    Datamu hanya ada di perangkat ini dan terhapus permanen kalau kamu keluar. Tautkan akun Google supaya aman dan bisa dibuka dari perangkat lain.
+                  </p>
+                </div>
+              </div>
+              <button type="button" className={pillBtn + ' mt-4 w-full'} disabled={!online || !!busy}
+                      onClick={async () => {
+                        setBusy('link')
+                        try { await linkGoogle() } catch (e) { setError(guestErrorMessage(e)); setBusy('') }
+                      }}>
+                {busy === 'link' ? 'Membuka Google...' : 'Tautkan akun Google'}
+              </button>
+              {!online && <p className="mb-0 mt-2 text-[12px] text-muted">Menautkan akun butuh internet.</p>}
+            </section>
+          )}
+
+          <Section>
+            <Row icon="cloud" tint="blue" title="Cadangan & data" value={driveValue} onClick={() => go('data')} />
+          </Section>
+
+          <Section>
+            <Row icon="sliders" tint="pink" title="Preferensi" value={prefsValue} onClick={() => go('prefs')} />
+            <Row icon="lock" tint="green" title="Keamanan" value={lock.enabled ? 'Aktif' : 'Mati'} onClick={() => go('lock')} />
+            {/* Satu-satunya pintu masuk adalah bot Telegram. Jalur notifikasi
+                dimatikan (`CAPTURE_ENABLED` di `lib/notify.js`) karena di Chrome
+                Android ia berakhir di "buka aplikasi + ketik", sama seperti
+                menekan tombol Catat — jadi tidak layak ditawarkan. */}
+            {telegramEnabled() && (
+              <Row icon="chat" tint="purple" title="Catat lewat chat" value="Telegram" onClick={() => go('chat')} />
+            )}
+            <Row icon="rotate" tint="slate" title={upReady ? 'Muat ulang aplikasi' : 'Perbarui aplikasi'}
+                 value={UPDATE_VALUE[upStatus] ?? UPDATE_VALUE.idle}
+                 badge={upReady
+                   ? <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2 py-[3px] text-[10px] font-bold text-pos">Siap</span>
+                   : null}
+                 onClick={() => (upReady ? installUpdate() : checkForUpdate())} />
+          </Section>
+
+          <Section>
+            <Row center danger title="Keluar" onClick={onSignOut} />
+          </Section>
+        </>
+      )}
+
+      {page === 'edit' && (
+        <>
+          <div className="mt-5 flex flex-col items-center">
+            {avatarBox('h-24 w-24 text-[36px]')}
+            <label className={'flex min-h-11 cursor-pointer items-center px-4 text-[14px] font-bold text-brand-600 ' + (!online ? 'opacity-50' : '')}>
+              {busy === 'photo' ? 'Mengunggah...' : 'Ganti foto'}
+              <input type="file" accept="image/*" className="hidden" disabled={!online || !!busy} onChange={pickPhoto} />
+            </label>
+          </div>
+          <div className="mt-2 flex items-center gap-3 rounded-card border border-line bg-white px-4 focus-within:border-brand-500">
+            <label htmlFor="display-name" className="shrink-0 text-[15px] font-semibold">Nama</label>
+            <input id="display-name" className="min-h-14 min-w-0 flex-1 bg-transparent text-right text-[15px] text-muted outline-none focus:text-ink"
+                   value={newName} onChange={(e) => setNewName(e.target.value)} />
+          </div>
+          <button className={btn + ' mt-5 w-full'} disabled={!online || !!busy || newName.trim() === name} onClick={saveName}>
+            {busy === 'name' ? 'Menyimpan...' : 'Simpan nama'}
+          </button>
+          {!online && <p className="mb-0 mt-2 px-2 text-[12px] text-muted">Mengubah nama dan foto butuh internet.</p>}
+        </>
+      )}
+
+      {page === 'font' && <FontPage value={font} onPick={pickFont} />}
+
+      {page === 'prefs' && (
+        <>
+          <Section label="Tampilan">
+            <Row title="Mode" stack>
+              <SegTabs label="Mode tampilan" value={mode}
+                       items={[{ key: 'light', label: 'Terang' }, { key: 'auto', label: 'Sistem' }, { key: 'dark', label: 'Gelap' }]}
+                       onChange={(k) => withThemeTransition(() => flushSync(() => { setModeState(k); setTheme(k) }))} />
+            </Row>
+            {mode !== 'light' && (
+              <Row icon="moon" tint="slate" title="Hitam AMOLED" 
+                   trailing={<Switch checked={amoled} label="Hitam AMOLED"
+                                     onChange={(v) => withThemeTransition(() => flushSync(() => { setAmoledState(v); setAmoled(v) }))} />} />
+            )}
+            <Row title="Warna aksen" desc={accentName} stack>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex gap-2.5" role="radiogroup" aria-label="Warna aksen">
+                  {ACCENTS.map(([k, t]) => (
+                    <button key={k} type="button" role="radio" aria-checked={accent === k} aria-label={t} title={t}
+                            onClick={() => { setAccent(k); setAccentState(k); setPickerOpen(false) }}
+                            style={{ backgroundColor: ACCENT_HEX[k], color: k === 'kuning' ? '#2B2100' : '#fff' }}
+                            className={'grid h-9 w-9 cursor-pointer place-items-center rounded-full transition-transform '
+                              + (accent === k ? 'scale-110 ring-2 ring-white' : '')}>
+                      {accent === k && <Icon name="check" size={16} />}
+                    </button>
+                  ))}
+                </div>
+                <button type="button" onClick={() => (pickerOpen ? closePicker() : openPicker())}
+                        aria-label="Warna aksen kustom" aria-expanded={pickerOpen} title="Warna kustom"
+                        className={'relative grid h-9 w-9 cursor-pointer place-items-center rounded-full transition-transform '
+                          + (pickerOpen || custom || legacy ? 'scale-110' : '')}>
+                  <span aria-hidden="true" style={{ background: pickerOpen ? draft : custom || legacy ? shown : RAINBOW }}
+                        className={'pointer-events-none absolute inset-0 rounded-full ' + (pickerOpen || custom || legacy ? 'ring-2 ring-white' : 'ring-1 ring-line')} />
+                  {(pickerOpen || custom || legacy) && (
+                    <span className="relative" style={{ color: accentInk(shown) }}>
+                      <Icon name="check" size={16} />
+                    </span>
+                  )}
+                </button>
+              </div>
+              {pickerOpen && (
+                <div className="anim-drop mt-3 rounded-2xl border border-line bg-white p-3">
+                  <ColorPicker value={draft} onChange={changeDraft} />
+                  <div className="mt-3 flex gap-2">
+                    <button type="button" className={btn2 + ' flex-1'} onClick={closePicker}>Batal</button>
+                    <button type="button" className={btn + ' flex-1'} onClick={applyDraft}>Pakai</button>
+                  </div>
+                </div>
+              )}
+            </Row>
+            <Row icon="font" tint="slate" title="Font" value={fontOf(font).label} onClick={() => go('font')} />
+          </Section>
+
+          <Section label="Suara">
+            <Row icon="bell" tint="pink" title="Suara notifikasi"
+                 trailing={<Switch checked={sound} label="Suara notifikasi"
+                                   onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />
+          </Section>
+
+          <Section label="Siklus anggaran">
+            <Row icon="calendar" tint="orange" title="Tanggal gajian"
+                 trailing={(
+                   <span className="flex items-center gap-2">
+                     <input id="payday" type="number" min={1} max={31} inputMode="numeric" aria-label="Tanggal gajian"
+                            className="h-9 w-14 rounded-xl bg-brand-100 text-center text-[15px] font-bold text-brand-600 outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                            value={newPayday}
+                            onChange={(e) => { setNewPayday(e.target.value === '' ? '' : Number(e.target.value)); setError('') }} />
+                     <span className="text-[12px] text-muted">tiap bulan</span>
+                   </span>
+                 )} />
+            <div className="flex flex-wrap gap-2 px-4 pb-4 pt-1" role="group" aria-label="Pilihan tanggal">
+              {[1, 5, 10, 15, 20, 25, 30].map((d) => (
+                <button key={d} type="button" aria-pressed={paydayValue === d}
+                        onClick={() => { setNewPayday(d); setError('') }}
+                        className={PAYDAY_CHIP + ' ' + (paydayValue === d
+                          ? 'bg-brand-500 text-white'
+                          : 'bg-brand-100 text-muted')}>
+                  {d}
+                </button>
+              ))}
+            </div>
+          </Section>
+         
+          <button className={btn + ' mt-5 w-full'} disabled={!online || !!busy || !paydayOk} onClick={savePayday}>
+            {busy === 'gajian' ? 'Menyimpan...' : 'Simpan tanggal gajian'}
+          </button>
+          {!online && <p className="mb-0 mt-2 px-2 text-[12px] text-muted">Menyimpan tanggal gajian butuh internet.</p>}
+        </>
+      )}
+
+      {page === 'data' && (
+        <>
+          <DriveBackup user={user} online={online} onRestored={onDataChanged}
+                       auto={auto} onAuto={(v) => { setAutoState(v); saveAuto(user.id, v) }} />
+          <FileBackup user={user} online={online} onRestored={onDataChanged} />
+          <Section>
+            <Row danger icon="trash" title="Hapus semua data" onClick={() => go('wipe')} />
+          </Section>
+        </>
+      )}
+      {page === 'chat' && <ChatLink user={user} online={online} />}
+      {page === 'lock' && <LockSettings user={user} />}
+
+      {page === 'wipe' && (
+        <div className="mt-2 rounded-card border border-line bg-white p-4">
+          <div className="flex items-start gap-3">
+            <IconTile icon="alert" tint="red" size={38} />
+            <p className="m-0 text-[12px] leading-relaxed text-muted">
+              Menghapus semua transaksi, wallet, investasi, anggaran, dan jadwal berulang milikmu. Tabungan bersama
+              dan akun Google-mu tidak ikut terhapus. Cadangan di Drive tetap ada — sebaiknya cadangkan dulu.
+            </p>
+          </div>
+          <label className={label}>Ketik HAPUS untuk melanjutkan</label>
+          <input className={input} value={wipeText} onChange={(e) => setWipeText(e.target.value)} />
+          <button className="mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-neg px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={wipeText !== 'HAPUS' || !!busy || !online} onClick={wipe}>
+            <Icon name="trash" size={18} />{busy === 'wipe' ? 'Menghapus...' : 'Hapus sekarang'}
+          </button>
+          {!online && <p className="mb-0 mt-2 text-[11.5px] text-muted">Menghapus data butuh internet.</p>}
+        </div>
+      )}
+
+      {avatar && (
+        <PhotoViewer open={photoOpen} avatar={avatar} fromRef={photoBtnRef} onClose={() => setPhotoOpen(false)} />
+      )}
+    </div>
+  )
+}

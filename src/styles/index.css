@@ -1,0 +1,881 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Figtree:wght@400;500;600;700;800&family=Lexend:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme { --font-sans: "Plus Jakarta Sans", system-ui, sans-serif; --radius-3xl: 1.75rem; }
+
+/* Skala radius One UI (satu sumber). Pakai `rounded-card`, `rounded-box`, `rounded-tile`;
+   jangan menulis nilai px sendiri. Dialog/lembar besar tetap 32 px. */
+@theme { --radius-card: 28px; --radius-box: 20px; --radius-tile: 14px; }
+
+/* Pilihan font pengguna (Profil → Preferensi → Font). lib/theme.js memasang
+   `data-font` di <html>; bawaan (Plus Jakarta Sans) tanpa atribut. Menimpa
+   `--font-sans` cukup karena `font-sans`, preflight, dan kontrol formulir semuanya
+   membaca variabel itu. Nilainya harus sama dengan `stack` di lib/font.js. */
+html[data-font='inter'] { --font-sans: "Inter", system-ui, sans-serif; }
+html[data-font='figtree'] { --font-sans: "Figtree", system-ui, sans-serif; }
+html[data-font='lexend'] { --font-sans: "Lexend", system-ui, sans-serif; }
+html[data-font='sistem'] { --font-sans: system-ui, sans-serif; }
+@theme inline {
+  --color-brand-100: var(--a100);
+  --color-brand-200: var(--a200);
+  --color-brand-300: var(--a300);
+  --color-brand-400: var(--a400);
+  --color-brand-500: var(--a500);
+  --color-brand-600: var(--a600);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-pos: var(--pos);
+  --color-neg: var(--neg);
+}
+
+/* Warna aksen: a100-a600 = warna utama, lb = latar terang, db = latar gelap, atd = teks aksen di mode gelap */
+:root, :root[data-accent="biru"] { --a100:#E8F0FD; --a200:#C9DBF7; --a300:#A9C6F5; --a400:#6F9BE8; --a500:#3A6BC8; --a600:#2F5DB0; --atd:#9BBFFF; --lbase:#E9F1FD; --lb1:#9DBFF4; --lb2:#C4DAFA; --lb3:#B3DCEF; --db1:#2A4E9C; --db2:#1B3A7C; --db3:#1D6A86; }
+:root[data-accent="hijau"] { --a100:#E2F4EA; --a200:#BFE5D0; --a300:#94D2B2; --a400:#4DAE84; --a500:#1F8A5F; --a600:#176B4A; --atd:#8EE0B8; --lbase:#E8F6EF; --lb1:#9FDCC0; --lb2:#C6EBDA; --lb3:#B5E3E0; --db1:#1E6B4D; --db2:#14503A; --db3:#1B6A72; }
+:root[data-accent="kuning"] { --a100:#FFF6D6; --a200:#FCE9A3; --a300:#F8DA6C; --a400:#F0C534; --a500:#EDBB14; --a600:#8A6A00; --atd:#F5D36A; --lbase:#FFF9E6; --lb1:#FBE394; --lb2:#FDF0C3; --lb3:#FBE7C4; --db1:#6B5410; --db2:#4E3C0A; --db3:#5A4A1A; }
+:root[data-accent="lilac"] { --a100:#F0EBFB; --a200:#DDD2F6; --a300:#C6B5EF; --a400:#A28BE2; --a500:#7B61C9; --a600:#634AAF; --atd:#CDBDFF; --lbase:#F3F0FC; --lb1:#CDBEF3; --lb2:#E4DBF8; --lb3:#D9D3F2; --db1:#4A3A8C; --db2:#35286B; --db3:#3A4F8A; }
+/* 'oranye' hanya dipertahankan untuk preferensi lama; tidak ada di pemilih aksen. */
+:root[data-accent="oranye"] { --a100:#FCE8DC; --a200:#F7CDB3; --a300:#F0AD83; --a400:#DE7F45; --a500:#C2571A; --a600:#9E4413; --atd:#FFB27A; --lbase:#FCF0E8; --lb1:#F5B48F; --lb2:#F9D5BE; --lb3:#F6D0C0; --db1:#8A4220; --db2:#653015; --db3:#7A3A3A; }
+:root[data-accent="merah"] { --a100:#FBE4E2; --a200:#F5C2BE; --a300:#EC9992; --a400:#D86A60; --a500:#C23B3B; --a600:#9E2D2D; --atd:#FF9F96; --lbase:#FCEDEC; --lb1:#F2A9A3; --lb2:#F8CFCB; --lb3:#F5C8D2; --db1:#8A2F36; --db2:#63202A; --db3:#6E2E4A; }
+/* Aksen kustom: token palet dipasang inline oleh applyTheme() (lihat lib/theme.js). */
+/* Teks di atas permukaan aksen: putih, atau ink bila aksennya terang */
+:root[data-accent] .text-white:is(.bg-brand-500, [class*="bg-brand-500/"]) { color: var(--on-accent); }
+:root[data-accent="kuning"] { --on-accent: #2B2100; }
+:root {
+  --ink: #1B2A4A;
+  --muted: #4D5C7C;
+  --pos: #1F7A5A;
+  --neg: #B4443C;
+  --amber: #8A5A00;
+  /* Canvas bersih, nggak kebawa warna aksen */
+  --base: #F2F2F2;
+  /* Gradasi disederhanakan jadi super tipis, tetep ngikutin aksen */
+  --b1: color-mix(in srgb, var(--a500) 5%, transparent);
+  --b2: color-mix(in srgb, var(--a500) 3%, transparent);
+  --b3: color-mix(in srgb, var(--a500) 2%, transparent);
+  --line: rgba(15, 23, 42, 0.06);
+  /* Tulang kerangka muat (skeleton). Token, bukan warna langsung, supaya ikut mode gelap. */
+  --skel: rgba(15, 23, 42, .08);
+  --surface: #FFFFFF;
+  --field: #FFFFFF;
+  --chip: color-mix(in srgb, var(--a600) 10%, transparent);
+  --chip2: color-mix(in srgb, var(--a600) 5%, transparent);
+  --alert-bg: rgba(180, 68, 60, .12);
+  --ok-bg: rgba(31, 122, 90, .14);
+  --warn-bg: rgba(224, 165, 38, .22);
+  /* Shadow lebih soft biar kesan modern */
+  --shadow: 0 1px 1px rgba(15, 23, 42, 0.01), 0 10px 40px -14px rgba(15, 23, 42, 0.12);
+  --edge: transparent;
+  --g1: var(--a500); --g2: var(--a300);
+  --on-accent: #fff;
+  /* Latar baris/tombol yang duduk DI ATAS kartu atau lembar (bukan latar halaman).
+     Sama dengan --base kecuali di AMOLED, supaya tidak jadi lubang hitam pekat. */
+  --inset: var(--base);
+  /* Ubin/chip kecil yang duduk di atas kartu putih (ikon kategori, chip tanggal
+     dan catatan, tombol hapus). Terang = --base; gelap = --field, bukan --base,
+     supaya di AMOLED tidak hitam pekat dan menyatu dengan kartu. */
+  --tile: var(--base);
+  --tile-line: rgba(15, 23, 42, .08);
+  color-scheme: light;
+}
+
+.dark {
+  --ink: #E9EFFA;
+  --muted: #9AA3C2;
+  --pos: #6FD3A8;
+  --neg: #FF9F96;
+  --amber: #F2C766;
+  /* Kanvas dan permukaan gelap. Angka ini dulu milik override "Klasik";
+     sekarang jadi satu-satunya nilai supaya tampilan tidak berubah. */
+  --base: #0f1528;
+  --b1: color-mix(in srgb, var(--a500) 10%, transparent);
+  --b2: color-mix(in srgb, var(--a500) 7%, transparent);
+  --b3: color-mix(in srgb, var(--a500) 5%, transparent);
+  --line: rgba(255, 255, 255, .09);
+  --skel: rgba(255, 255, 255, .10);
+  --surface: #1d243a;
+  --field: #232a44;
+  --chip: color-mix(in srgb, var(--atd) 12%, transparent);
+  --chip2: color-mix(in srgb, var(--atd) 6%, transparent);
+  --alert-bg: rgba(255, 159, 150, .12);
+  --ok-bg: rgba(111, 211, 168, .14);
+  --warn-bg: rgba(242, 199, 102, .14);
+  /* Shadow lebih dalam biar kartu tetep kebaca */
+  --shadow: 0 10px 60px -28px rgba(0, 0, 0, .72);
+  --edge: transparent;
+  --g2: var(--atd);
+  --tile: var(--field);
+  --tile-line: rgba(255, 255, 255, .10);
+  color-scheme: dark;
+}
+
+/* Latar di html ikut diwarnai: kalau tinggi halaman kurang dari layar (mode gesture
+   di PWA), area yang tersisa tetap berwarna aplikasi, bukan putih bawaan browser. */
+html {
+  background-color: var(--base);
+  overscroll-behavior-y: none;
+}
+
+body {
+  margin: 0;
+  /* svh, bukan dvh: tinggi viewport "kecil" tidak berubah saat address bar
+     Chrome mobile buka/tutup. Dengan dvh, pindah tab yang mengubah tinggi
+     dokumen memicu hitung ulang viewport + repaint satu frame (dugaan kuat
+     penyebab kedip yang belum pernah terpecahkan). */
+  min-height: 100vh;
+  min-height: 100svh;
+  color: var(--ink);
+  /* Latar sengaja transparan: warna dasar dipasang di html, sedangkan gradasi
+     lembut dari body::before harus tetap terlihat di atasnya. */
+  background-color: transparent;
+  overscroll-behavior-y: contain;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1300px 1000px at 0% 0%, color-mix(in srgb, var(--a400) 16%, transparent) 0%, transparent 66%),
+    radial-gradient(1000px 800px at 20% 12%, color-mix(in srgb, var(--a400) 10%, transparent) 0%, transparent 68%),
+    linear-gradient(140deg, color-mix(in srgb, var(--a400) 8%, transparent) 0%, transparent 44%),
+    radial-gradient(1400px 900px at 50% -18%, color-mix(in srgb, var(--a400) 4%, transparent) 0%, transparent 74%);
+  transform: translateZ(0);
+}
+/* Mode gelap: kanvas rata, tanpa pendar aksen sama sekali.
+   Alasan: panel Profil berlatar opak `--base` (#0f1528) dan tidak terkena lapisan
+   ini, jadi pendar membuat tepi panel terbaca "kotak yang lebih gelap/terang"
+   dibanding halaman di belakangnya. Pendar juga membuat nada latar tiap halaman
+   berbeda mengikuti aksen ColorPicker. Mode terang TIDAK diubah — di sana pendar
+   masih jadi identitas visual, dan permukaan putihnya tetap kontras terhadapnya. */
+.dark body::before {
+  background-image: none;
+}
+/* Gaya One UI: kanvas terang juga rata (`--base` #F2F2F2), tanpa gradasi aksen.
+   Kartu putih terbaca bersih di atasnya; aksen hanya dipakai elemen interaktif. */
+html:not(.dark) body::before {
+  background-image: none;
+}
+/* Permukaan dasar: selalu solid (#fff / #1d243a). */
+.bg-white {
+  background-color: var(--surface);
+  background-image: none;
+  box-shadow: none;
+}
+/* Panel layar penuh (Catat, Investasi, Profil) di mode terang: pendar radial di
+   TOMBOL dimatikan. Isi panel yang bisa digulir (`[data-cat-scroll]` dengan
+   `overflow-y-auto`) diraster browser di layer compositor sendiri, sementara
+   panelnya sendiri memakai `will-change: clip-path` lalu melepasnya saat
+   lingkaran pembuka selesai (±460 ms). Saat subtree diraster ulang itulah
+   beberapa ubin sempat tergambar `background-color` putihnya saja tanpa
+   gradasi — terbaca kedip putih satu frame (hanya di terang; di gelap gradasi
+   ini memang sudah `none`). Pada tombol 44 px, gradasi 700 px ini cuma
+   menyentuh sudut atas elips (aksen 6%), jadi mematikannya di sini tidak
+   mengubah tampilan tapi menghapus satu-satunya lapisan yang bisa telat
+   tergambar. Kartu (`div.bg-white`) sengaja TIDAK ikut: pendar kartu tetap. */
+html:not(.dark) [data-panel-full] button.bg-white {
+  background-image: none;
+}
+/* Profil (dan semua sub-halamannya) tanpa gradasi: kartu menu dan kolom isian
+   memakai putih rata, tanpa semburat aksen di tepi atas. Ditandai `data-flat`
+   di akar Profile.jsx; kartu di halaman lain tetap memakai pendar dasar. */
+html:not(.dark) [data-flat] .bg-white {
+  background-image: none;
+}
+/* Tombol berlatar aksen di dalam panel penuh (`--chip` = aksen 10% TRANSPARAN)
+   dibuat OPAK dengan campuran putih yang sama. Di layar, hasilnya identik karena
+   semua tombol ini duduk di atas permukaan putih/kartu; bedanya, compositor
+   tidak perlu mencampur alpha saat meraster ulang subtree panel — sumber lain
+   dari "beberapa tombol berkedip putih satu frame". Mode gelap tidak disentuh
+   (di sana latar kartunya `#1d243a`, bukan putih). */
+html:not(.dark) [data-panel-full] .bg-brand-100 {
+  background-color: color-mix(in srgb, var(--a600) 10%, #fff);
+}
+.surface { background-color: var(--surface) !important; }
+
+/* Scrim lembar/dialog di mode gelap. `--ink` di mode gelap itu TERANG, jadi
+   `bg-ink/40` justru memutihkan layar jadi abu-abu (paling terlihat di AMOLED).
+   Di gelap, scrim harus hitam supaya daftar di belakang meredup. */
+.dark .bg-ink\/30 { background-color: rgb(0 0 0 / .5); }
+.dark .bg-ink\/40 { background-color: rgb(0 0 0 / .62); }
+
+/* Dark mode klasik: kartu lebih bersih, nggak kebawa warna aksen */
+html.dark .bg-white:not(input):not(select):not(textarea) {
+  background-color: var(--surface);
+  /* Tanpa kilau aksen sama sekali: kanvas gelap sudah rata `#base`, jadi pendar
+     radial di tiap kartu hanya membuat permukaannya berbeda nada dari halaman
+     dan dari panel penuh (yang opak). Kartu tetap terpisah dari latar lewat
+     `--shadow` + garis `--line`. */
+  background-image: none;
+  box-shadow: var(--shadow);
+}
+/* Kolom isian dikecualikan dari aturan di atas (`:not(input)`), jadi kilau 6%
+   dari `.bg-white` dasar masih menempel di sini. Di gelap itu juga dimatikan. */
+html.dark input.bg-white,
+html.dark select.bg-white,
+html.dark textarea.bg-white {
+  background-image: none;
+}
+
+/* ===== Pendar hero (Ringkasan & Bersama) =====
+   Lapisan sendiri di atas `.bg-white`, bukan warna dasar kartu: kalau digabung ke
+   `.bg-white`, aturan `html.dark .bg-white` (spesifisitasnya
+   lebih tinggi) yang menang. Satu kelas, dua tema, dipakai kedua hero.
+
+   Terang: kartu tetap putih, aksen cuma menambah **warna** — luminansi hampir tidak
+   berubah, jadi terbaca "kertas putih dengan semburat aksen".
+   Gelap: resep terang tidak bisa dipakai apa adanya. `a400` 20% di bawah kartu
+   menaikkan kecerahan (#1d243a → #2D3C5D), akibatnya kartu terlihat berkabut dan
+   sumber cahayanya seperti dari bawah. Karena itu di gelap arahnya dibalik: pendar
+   aksen di tepi atas (pusatnya di luar kartu, habis sebelum tengah kartu) + cahaya
+   netral dari atas, lalu badan kartu menggelap. Aksen jadi sumber cahaya, bukan kabut.
+   Tokennya `--a500` (bukan `--atd`): `atd` sudah dicampur 52% putih, jadi di alfa
+   rendah ia hanya menambah terang dan hue-nya hilang (aksen kuning jadi abu-abu).
+   Semua lewat token supaya ikut aksen kustom dari ColorPicker. */
+.hero-wash {
+  /* Terang: pendar hero dimatikan (gaya One UI, kartu putih rata seperti di gelap). */
+  background-image: none;
+}
+.dark .hero-wash {
+  /* Gelap: pendar hero ikut dimatikan. Kanvas gelap sudah rata, jadi pendar
+     aksen 30% di tepi atas hanya membuat kartu hero beda nada dari kartu lain
+     dan dari panel penuh. Kelima hero jadi `#1d243a` persis seperti kartu biasa;
+     pembedaannya lewat ukuran, tipografi, dan garis, bukan warna. */
+  background-image: none;
+  box-shadow: none;
+}
+
+input.bg-white, select.bg-white, textarea.bg-white {
+  background-color: var(--field);
+  box-shadow: none;
+}
+/* ===== Peralihan tema (Mode Terang/Sistem/Gelap) =====
+   Jalur utama: View Transitions (lihat withThemeTransition di lib/theme.js).
+   Yang beranimasi hanya dua snapshot halaman, jadi tidak ada repaint penuh
+   tiap frame — tidak ada kedip. Durasi HARUS sama dengan
+   FADE_MS (260 ms) di lib/theme.js. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: .26s;
+  animation-timing-function: cubic-bezier(.35, .12, .2, 1);
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { animation-name: theme-vt-out; }
+::view-transition-new(root) { animation-name: theme-vt-in; }
+@keyframes theme-vt-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes theme-vt-in { from { opacity: 0 } to { opacity: 1 } }
+
+/* ===== Navigasi di dalam lapisan (lib/vt.js `navTransition`) =====
+   `fade` sengaja memakai keyframe tema di atas: silang-pudar 260 ms, aman
+   untuk sheet dan halaman di dalam tab karena dock/header identik.
+
+   `push`/`back` menggeser snapshot horizontal dan HANYA dipakai di panel penuh
+   (dock tersembunyi). Snapshot TIDAK dipudarkan — dua gambar yang saling
+   bertumpuk dan sama-sama transparan menghasilkan hantu dobel. Halaman lama
+   bergeser hanya 30% supaya selalu ada tumpang tindih dengan halaman baru
+   yang masuk dari 100%.
+
+   Saat `back`, halaman lama harus dicat DI ATAS halaman baru: bawaan browser
+   menaruh snapshot baru paling atas, dan tanpa `z-index` tujuan sudah menutupi
+   layar di frame pertama. */
+html.nav-push::view-transition-old(root),
+html.nav-push::view-transition-new(root),
+html.nav-back::view-transition-old(root),
+html.nav-back::view-transition-new(root) {
+  animation-duration: .3s;
+  animation-timing-function: cubic-bezier(.35, .12, .2, 1);
+  mix-blend-mode: normal;
+}
+html.nav-push::view-transition-old(root) { animation-name: nav-push-out; z-index: 1; }
+html.nav-push::view-transition-new(root) { animation-name: nav-push-in; z-index: 2; }
+html.nav-back::view-transition-old(root) { animation-name: nav-back-out; z-index: 2; }
+html.nav-back::view-transition-new(root) { animation-name: nav-back-in; z-index: 1; }
+
+@keyframes nav-push-out { from { transform: translateX(0) } to { transform: translateX(-30%) } }
+@keyframes nav-push-in { from { transform: translateX(100%) } to { transform: translateX(0) } }
+@keyframes nav-back-out { from { transform: translateX(0) } to { transform: translateX(100%) } }
+@keyframes nav-back-in { from { transform: translateX(-30%) } to { transform: translateX(0) } }
+
+/* Fallback (tanpa View Transitions): fade warna singkat pada permukaan utama.
+   Durasi 240 ms; jalur View Transition memakai 260 ms (FADE_MS). */
+html.theme-fade,
+html.theme-fade .bg-white,
+html.theme-fade .surface,
+html.theme-fade .dock,
+html.theme-fade .dock-seg,
+html.theme-fade [data-panel-full] {
+  transition: background-color .24s ease, color .24s ease, border-color .24s ease, box-shadow .24s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  html.theme-fade * { transition: none; }
+}
+select option { background: var(--base); color: var(--ink); }
+
+/* Warna lembut yang tadinya tertulis langsung di komponen */
+.bg-brand-100 { background-color: var(--chip); }
+.bg-brand-200 { background-color: var(--chip); }
+.hover\:bg-brand-200:hover { background-color: var(--chip); }
+.bg-\[\#F7F9FC\], .hover\:bg-\[\#F7F9FC\]:hover { background-color: var(--chip2); }
+.bg-\[\#EEF4FD\], .bg-\[\#F4F8FE\], .bg-\[\#EEF2F8\] { background-color: var(--chip); }
+.bg-\[\#FBEAE8\] { background-color: var(--alert-bg); }
+.bg-\[\#E3F4EC\] { background-color: var(--ok-bg); }
+.bg-\[\#FFF4D6\], .bg-\[\#FFFBEF\] { background-color: var(--warn-bg); }
+.text-\[\#6B4A00\], .text-\[\#9A6700\] { color: var(--amber); }
+.border-\[\#B8C8E3\], .border-\[\#F0C9C5\] { border-color: var(--line); }
+.dark .text-brand-600, .dark .text-brand-500 { color: var(--atd); }
+.dark .bg-brand-500.text-white, .dark button.bg-brand-500 { color: #fff; }
+
+.hide-scroll { scrollbar-width: none; }
+.hide-scroll::-webkit-scrollbar { display: none; }
+
+/* Sembunyikan scrollbar bawaan di seluruh aplikasi, tetap bisa di-scroll */
+html,
+body,
+* {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge lama */
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+/* ===== Formulir seragam ===== */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.5rem;
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+  /* Panah select = faChevronDown (Font Awesome 7.3.1 Free Solid, viewBox 448×512).
+     Path disalin apa adanya dari paket; jangan digambar ulang manual. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512' fill='%234D5C7C'%3E%3Cpath d='M201.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 338.7 54.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z'/%3E%3C/svg%3E");
+}
+.dark select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512' fill='%23A9B8D6'%3E%3Cpath d='M201.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 338.7 54.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z'/%3E%3C/svg%3E");
+}
+
+
+button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
+
+/* ===== Animasi ===== */
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(28px) scale(.98) } to { opacity: 1; transform: none } }
+@keyframes page-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-10px) scale(.97) } to { opacity: 1; transform: none } }
+.anim-fade { animation: fade-in .14s ease-out; }
+.anim-sheet { animation: sheet-in .2s cubic-bezier(.2, .8, .2, 1); }
+/* Geser naik/turun untuk yang datang dari bawah: sheet, dan panel penuh tanpa
+   elemen asal (Catat, ubah transaksi). Bedanya dengan `sheet-in` di atas: panel
+   benar-benar berangkat dari luar layar, bukan hanya 28 px.
+
+   Panel Catat memakai ini, BUKAN reveal `clip-path`: tepi `clip-path` hanya
+   menyuruh Chrome meraster daerah yang terlihat, jadi pita raster (256 px) yang
+   baru dimasuki tepi itu sempat tergambar kosong satu frame — keluhan "kategori
+   8 seterusnya berkedip". `translate3d` menggeser panel UTUH, jadi tidak ada
+   tepi yang meminta raster bertahap. Jangan dikembalikan ke `clip-path`.
+
+   `backwards` (bukan `both`) mengunci frame pertama di bawah layar walau
+   `startTime` animasi baru selesai setelah paint pertama; `forwards` pada
+   tutup menahan panel di luar layar sampai Dashboard melepasnya. Keyframe
+   akhirnya `transform: none`, jadi tidak ada transform identitas yang
+   tertinggal — transform apa pun pada leluhur mematikan `position: fixed`
+   keturunan (lembar wallet/kategori di panel Catat). */
+@keyframes swipe-in { from { transform: translate3d(0, 100%, 0) } to { transform: none } }
+@keyframes swipe-out { from { transform: none } to { transform: translate3d(0, 100%, 0) } }
+.anim-swipe { animation: swipe-in .3s cubic-bezier(.32, .72, .24, 1) backwards; }
+.anim-swipe-out { animation: swipe-out .24s cubic-bezier(.4, 0, .2, 1) forwards; }
+.anim-page { animation: page-in .16s ease-out; }
+@keyframes fade-out { from { opacity: 1 } to { opacity: 0 } }
+/* Isi lembar Kelola berganti (Opsi → Sesuaikan saldo / Ganti nama): maju masuk
+   dari bawah, mundur masuk dari atas. Tinggi lembarnya dianimasikan terpisah
+   oleh AnimatedHeight. */
+@keyframes sheet-body-in { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
+@keyframes sheet-body-in-back { from { opacity: 0; transform: translateY(-12px) } to { opacity: 1; transform: none } }
+.anim-sheet-body { animation: sheet-body-in .3s cubic-bezier(.32, .72, 0, 1) both; }
+.anim-sheet-body-back { animation: sheet-body-in-back .26s cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes sheet-out { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(18px) scale(.98) } }
+.anim-fade-out { animation: fade-out .16s ease-in forwards; }
+.anim-sheet-out { animation: sheet-out .16s ease-in forwards; }
+
+/* ===== Layar pembuka (BootScreen) ===== */
+/* Logo "pop" dengan sedikit lenting, wordmark & garis menyusul. `backwards`
+   (bukan `both`): setelah selesai tidak menyisakan transform, sesuai aturan
+   animasi tab di bawah. Garis berjalan = penanda memuat, bukan persentase.
+   `backwards` juga yang menahan garis di luar track selama jeda — tanpa itu ia
+   duduk diam di kiri sebagai potongan 32 px lalu melompat keluar, dan itu
+   terbaca sebagai "reset". Jeda 220 ms = saat track-nya mulai muncul. */
+@keyframes boot-pop { from { opacity: 0; transform: scale(.82) } to { opacity: 1; transform: none } }
+@keyframes boot-rise { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+@keyframes boot-sweep { from { transform: translateX(-110%) } to { transform: translateX(330%) } }
+.anim-boot-pop { animation: boot-pop .62s cubic-bezier(.22, .9, .24, 1.02) backwards; }
+.anim-boot-rise { animation: boot-rise .5s cubic-bezier(.22, .61, .25, 1) 160ms backwards; }
+.anim-boot-line { animation: boot-sweep 2s linear 380ms infinite backwards; }
+/* Halo memuai di belakang logo; dasarnya transparan, jadi tidak menyisakan apa pun. */
+@keyframes boot-halo { 0% { opacity: 0; transform: scale(.8) } 25% { opacity: .45 } 100% { opacity: 0; transform: scale(1.9) } }
+.anim-boot-halo { opacity: 0; animation: boot-halo 1.3s ease-out 80ms backwards; }
+/* Keluar: isi mengecil sedikit selagi layar memudar (.anim-fade-out, 160 ms). */
+@keyframes boot-leave { to { opacity: 0; transform: scale(.94) } }
+.anim-boot-leave { animation: boot-leave .16s ease-in forwards; }
+
+button:not(:disabled) { transition: transform .12s ease, filter .15s ease, background-color .15s ease; }
+button:not(:disabled):active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .anim-fade, .anim-sheet, .anim-page, .anim-toast, .anim-fade-out, .anim-sheet-out,
+  .anim-swipe, .anim-swipe-out, .anim-sheet-body, .anim-sheet-body-back,
+  .anim-boot-pop, .anim-boot-rise, .anim-boot-line, .anim-boot-halo, .anim-boot-leave { animation: none; }
+  button:not(:disabled):active { transform: none; }
+}
+
+/* ===== Animasi masuk halaman login ===== */
+/* Dipakai App.jsx: elemen muncul berurutan (logo → judul → kartu → sheet),
+   garis grafik menggambar dirinya, area di bawahnya menyusul. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+@keyframes rise-sheet { from { opacity: 0; transform: translateY(34px) } to { opacity: 1; transform: none } }
+@keyframes draw-line { to { stroke-dashoffset: 0 } }
+.anim-rise { animation: rise-in .58s cubic-bezier(.22, .61, .36, 1) both; }
+.anim-sheet-up { animation: rise-sheet .55s cubic-bezier(.22, .61, .36, 1) both; }
+.anim-spark { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-line 1.05s ease-out .5s forwards; }
+.anim-spark-area { animation: fade-in .8s ease-out .85s both; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise, .anim-sheet-up, .anim-spark-area { animation: none; opacity: 1; transform: none; }
+  .anim-spark { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ===== Tidak ada geseran ke samping ===== */
+html, body { overflow-x: clip; }
+
+/* ===== Dropdown mengikuti tema (Chrome/Edge terbaru) ===== */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select::picker-icon { display: none; }
+  ::picker(select) {
+    margin-top: 6px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  select option { padding: 10px 12px; border-radius: 12px; background: transparent; color: var(--ink); }
+  select option:hover, select option:focus-visible, select option:checked { background: var(--chip); }
+  select option:checked { font-weight: 700; }
+  select option::checkmark { display: none; }
+}
+
+input, select, textarea { font-size: max(16px, 1em); }
+@media (min-width: 640px) { input, select, textarea { font-size: inherit; } }
+
+/* ===== Progress bar ===== */
+
+.pbar { height: 8px; overflow: hidden; border-radius: 999px; background: var(--chip); }
+.pbar-hero { background: rgba(255, 255, 255, .28); }
+.pfill { position: relative; overflow: hidden; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--g1), var(--g2)); transition: width .7s cubic-bezier(.2, .8, .2, 1); }
+.pfill-warn { background: linear-gradient(90deg, #E0A526, #F2C766); }
+.pfill-bad { background: linear-gradient(90deg, #B4443C, #E0746C); }
+.pfill-good { background: linear-gradient(90deg, #1F8A5F, #3FB586); }
+/* Cincin ringkasan di halaman Anggaran: aksen, kuning mendekati batas, merah melewati. */
+.ring-track { stroke: var(--skel); }
+.ring-ok { stroke: var(--a500); }
+.dark .ring-ok { stroke: var(--atd); }
+.ring-warn { stroke: var(--amber); }
+.ring-bad { stroke: var(--neg); }
+.pfill-purple { background: linear-gradient(90deg, #7B61C9, #A28BE3); }
+.pfill-orange { background: linear-gradient(90deg, #D9701F, #F0A064); }
+.pfill-red { background: linear-gradient(90deg, #C23B3B, #E0746C); }
+.pfill-teal { background: linear-gradient(90deg, #1E8C8C, #5CBDBD); }
+.pfill-white { background: linear-gradient(90deg, #fff, rgba(255, 255, 255, .7)); }
+
+/* Kilau berulang: kesan sedang berjalan, lebar tetap sesuai data */
+@keyframes pbar-sheen { from { transform: translateX(-130%); } to { transform: translateX(330%); } }
+.pfill::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 0;
+  width: max(45%, 14px);
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+  animation: pbar-sheen 1.9s linear infinite;
+}
+.pfill-white::after { background: linear-gradient(90deg, transparent, rgba(58, 107, 200, .3), transparent); }
+
+/* Bar kategori di Riwayat: warnanya dari utility (bg-brand-500 / bg-neg), kilaunya sendiri */
+.sheen {
+  position: absolute;
+  top: 0; bottom: 0; left: 0;
+  width: max(45%, 14px);
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+  animation: pbar-sheen 1.9s linear infinite;
+}
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.anim-grow { transform-origin: left; animation: grow-x .6s cubic-bezier(.2, .8, .2, 1) both; }
+
+/* ===== Toast =====
+   Tampilan netral: kartu = permukaan + garis + bayangan tipis. Warna hanya
+   dipakai pada ikon (chip lembut) dan isi garis progres. Tiap jenis memasang
+   dua variabel dari token tema, jadi mode gelap ikut tanpa hex baru:
+   `--toast-soft` = latar chip, `--toast-tone` = warna ikon dan isi progres. */
+.toast-tone-ok { --toast-tone: var(--pos); --toast-soft: var(--ok-bg); }
+.toast-tone-bad { --toast-tone: var(--neg); --toast-soft: var(--alert-bg); }
+.toast-tone-warn { --toast-tone: var(--amber); --toast-soft: var(--warn-bg); }
+.toast-tone-info { --toast-tone: var(--a600); --toast-soft: var(--chip); }
+/* Aksen tua di atas permukaan gelap tidak terbaca; `--atd` versi terangnya. */
+.dark .toast-tone-info { --toast-tone: var(--atd); }
+
+.toast-chip { background-color: var(--toast-soft); color: var(--toast-tone); }
+.toast-track { background-color: var(--line); }
+.toast-fill { background-color: color-mix(in srgb, var(--toast-tone) 45%, transparent); }
+
+@keyframes toast-out { to { opacity: 0; transform: translateY(-10px) scale(.97); } }
+@keyframes toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* Dulu `.anim-toast` dipakai Toaster tapi tidak pernah didefinisikan: kartu
+   muncul tanpa animasi. Sekarang digeser halus dari atas, sekali saja. */
+.anim-toast { animation: toast-in .22s cubic-bezier(.2, .8, .2, 1); }
+.anim-toast-out { animation: toast-out .2s ease-in forwards; }
+.toast-bar { transform-origin: left; animation-name: toast-bar; animation-timing-function: linear; animation-fill-mode: forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .pfill { transition: none; }
+  .pfill::after { animation: none; opacity: 0; }
+  .anim-toast, .anim-toast-out, .toast-bar { animation: none; }
+}
+
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; }
+
+
+@keyframes drop-in { from { opacity: 0; transform: translateY(-8px) } to { opacity: 1; transform: none } }
+.anim-drop { animation: drop-in .22s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .anim-drop { animation: none; } }
+
+/* ===== Pindah menu (Ringkasan ⇄ Riwayat ⇄ Bersama ⇄ Investasi) =====
+   Hanya sisi yang MASUK yang dianimasikan. Sisi lama sudah dilepas pada frame
+   yang sama (tab lain `hidden`/unmount), jadi tidak pernah ada dua halaman
+   panjang bertumpuk yang harus menggulir bersamaan. Arah geser mengikuti urutan
+   menu di `components/nav/items.js` — bukan hiasan: mata jadi tahu ke mana ia
+   berpindah. Jarak sengaja kecil (16 px) karena kontennya lebar; lebih dari itu
+   terbaca sebagai halaman meluncur, bukan konten masuk.
+   Tanpa `animation-fill-mode` (jangan ditambah `both`): keyframe akhir sama
+   dengan gaya alaminya (`opacity: 1`, `transform: none`), jadi tidak ada
+   lompatan saat animasi selesai — dan yang penting, setelah selesai `transform`
+   benar-benar `none`. `both` akan menahan `matrix(1,0,0,1,0,0)` selamanya, dan
+   `transform` apa pun (walau identitas) membuat wadah ini jadi containing block
+   untuk keturunan `position: fixed` serta memaksa area selebar layar
+   dirasterisasi ulang. Dibuat sebagai `animation`, bukan `transition`: kelas
+   yang dilepas saat tab tidak aktif otomatis mengulang animasinya ketika
+   dipasang lagi, tanpa perlu `key` yang akan mematikan keep-alive
+   Riwayat/Investasi. */
+@keyframes tab-in-right { from { opacity: .55; transform: translateX(16px) } to { opacity: 1; transform: none } }
+@keyframes tab-in-left { from { opacity: .55; transform: translateX(-16px) } to { opacity: 1; transform: none } }
+.anim-tab-right { animation: tab-in-right .22s cubic-bezier(.22, .61, .25, 1); }
+.anim-tab-left { animation: tab-in-left .22s cubic-bezier(.22, .61, .25, 1); }
+@media (prefers-reduced-motion: reduce) { .anim-tab-right, .anim-tab-left { animation: none; } }
+
+/* ===== Tumpukan kartu (CardStack) =====
+   Pudar slide tetangga dijalankan timeline gulir CSS, bukan JS per event:
+   opacity dianimasikan compositor, jadi tidak ada tulis style, raster ulang,
+   atau layout tiap frame saat kartu digeser. Rentang `cover`: 0%/100% = slide
+   tepat di luar layar, 50% = posisi snap (padding kiri/kanan wadah membuatnya
+   pas 50%). Tanpa dukungan, slide tampil normal (tetap tidak terlihat saat di
+   luar layar). */
+@supports (animation-timeline: view()) {
+  .stack-fade {
+    animation: stack-fade linear both;
+    animation-timeline: view(inline);
+  }
+  @keyframes stack-fade {
+    0% { opacity: 0; }
+    25% { opacity: .35; }
+    50% { opacity: 1; }
+    75% { opacity: .35; }
+    100% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .stack-fade { animation: none; } }
+}
+
+/* ===== Wadah tab yang boleh menggeser menu (lib/swipe.js) =====
+   `touch-action: pan-y` mencabut hak browser atas pan HORIZONTAL di wadah ini,
+   jadi gestur sampai ke JS sebagai `touchmove` biasa. Tanpa itu Chrome Android
+   mengambil alih pan lalu mengirim `pointercancel` — itulah sebab fitur swipe
+   versi pointer dulu diam saja di HP. Gulir vertikal dan cubit tetap native.
+   Kelas ini dilepas saat panel terbuka (`Dashboard.jsx`) karena panel Catat
+   punya pager horizontal sendiri di dalamnya. Jangan dipasang di `html`:
+   lembar/panel butuh pan horizontal. */
+.swipe-area { touch-action: pan-y pinch-zoom; }
+
+/* ===== Kunci ketukan selama animasi tutup (lib/inputlock.js) ===== */
+/* Selama sebuah lapisan menghilang, tidak ada satu pun tombol di aplikasi yang
+   boleh menerima ketukan. Tanpa ini, area yang sudah berhenti menangkap ketukan
+   (clip-path panel Profil yang menyusut, `pointer-events-none` pada sheet)
+   meneruskan tap susulan ke halaman di belakangnya — dulu: tutup Profil lalu
+   panel Kelola ikut terbuka karena posisinya sama.
+
+   `#root` dipakai karena semua lapisan (panel, sheet, dialog, layar kunci) ada
+   di dalamnya; aplikasi ini tidak memakai portal. Jangan menambahkan
+   `pointer-events` lain di komponen untuk tujuan yang sama. */
+html.input-locked #root { pointer-events: none; }
+
+/* ===== Navigasi baru: dock (HP) + rail (laptop) ===== */
+/* Satu set token untuk dua tempat. Rail (laptop) tetap translusen tanpa blur.
+   Dock HP dan SegTabs memakai kaca beku lewat `.dock-glass` / `.dock-seg`
+   (lihat blok "Kaca beku" di bawah): blurnya di lapisan ::before, BUKAN di
+   elemen nav, supaya pil indikator yang bergerak tidak ikut terkena. */
+:root {
+  --dock-bg: rgba(255, 255, 255, .88);
+  --dock-edge: rgba(15, 23, 42, .06);
+  --dock-pill: color-mix(in srgb, var(--a500) 26%, transparent);
+  --dock-lit: rgba(255, 255, 255, .92);
+  --dock-shadow: 0 0 0 0 transparent; /* tanpa bayangan luar: di atas kaca terlihat seperti potongan */
+  --dock-glass-bg: rgba(255, 255, 255, .20);
+  --dock-glass-edge: rgba(255, 255, 255, .60);
+}
+.dark {
+  --dock-bg: rgba(29, 36, 58, .92);
+  --dock-edge: rgba(255, 255, 255, .10);
+  --dock-pill: color-mix(in srgb, var(--atd) 28%, transparent);
+  --dock-lit: rgba(255, 255, 255, .10);
+  --dock-shadow: 0 0 0 0 transparent;
+  --dock-glass-bg: rgba(20, 26, 44, .30);
+  --dock-glass-edge: rgba(255, 255, 255, .14);
+}
+/* ===== Dark mode AMOLED (opsional) =====
+   Hitam pekat ala One UI: kanvas #000, kartu abu gelap netral (tanpa tint biru).
+   Hanya menimpa token; komponen tetap membaca --base/--surface/--field. Aksen
+   (--atd, --pos, --neg) tidak diubah. Bar status/navigasi PWA tetap mengikuti
+   theme_color manifes (#1B2A4A), lihat catatan CHROME_HEX di lib/theme.js. */
+.dark.amoled {
+  --ink: #F5F5F5;
+  --muted: #A3A3A3;
+  --base: #000000;
+  --surface: #161618; /* terukur dari Pengaturan Samsung (kartu One UI gelap) */
+  --field: #262628;
+  --inset: var(--field);
+  --line: rgba(255, 255, 255, .08);
+  --dock-bg: rgba(22, 22, 24, .92);
+  --dock-glass-bg: rgba(20, 20, 22, .30);
+}
+
+.dock {
+  border: 1px solid var(--dock-edge);
+  border-radius: 30px;
+  background-color: var(--dock-bg);
+  /* Bayangan lembut + highlight spekular 1px di bibir atas */
+  box-shadow: var(--dock-shadow), inset 0 1px 0 var(--dock-lit);
+}
+
+/* Pil indikator tab aktif: satu elemen absolut, hanya transform/width/opacity
+   yang berubah — tidak memicu layout halaman. Tinggi 44, radius 14 (bukan 22
+   alias kapsul penuh): label tab duduk rendah di dalam pil, dasarnya hanya 5 px
+   di atas tepi bawah, dan pada radius 22 tepi itu melengkung masuk 8 px di baris
+   dasar huruf — ujung bawah "R" dan "n" pada "Ringkasan" jadi keluar dari isi
+   pil (sisipan label cuma 4,5 px di layar 360 px). Radius 14 menyisakan lengkung
+   3,3 px di baris yang sama. Kalau tinggi pil diubah, hitung ulang angka itu. */
+.dock-indicator {
+  position: absolute;
+  /* Kapsul penuh, konsentris dengan dock (tinggi 64, padding 4 → pil 56). Isi
+     (ikon+label ±36 px) terpusat vertikal, jadi dasar label ±10 px dari tepi
+     pil; lengkung kapsul di situ hanya menyita ±7 px, lebar pil sudah memberi
+     ≥14 px per sisi (lihat Dock.jsx), jadi huruf tidak keluar dari pil. */
+  height: 56px;
+  border-radius: 999px;
+  background-color: var(--dock-pill);
+  box-shadow: inset 0 1px 0 var(--dock-lit);
+  transition:
+    transform .32s cubic-bezier(.22, .9, .24, 1.02),
+    width .32s cubic-bezier(.22, .9, .24, 1.02),
+    opacity .18s ease;
+}
+/* Varian rail: pilnya selebar baris menu, sudut mengikuti radius baris */
+.dock-indicator-rail { border-radius: 16px; }
+
+/* Scrim tipis di atas dock supaya label tetap terbaca di halaman padat
+   (gradasi warna dasar, bukan blur). Titik 0% = tepi bawah layar. */
+.dock-scrim {
+  height: calc(112px + env(safe-area-inset-bottom));
+  pointer-events: none;
+  /* Sangat tipis: scrim yang tebal memutihkan konten di belakang kaca dock,
+     jadi blurnya tidak lagi terasa "beneran" (beda dengan dock Telegram). */
+  background-image: linear-gradient(to top,
+    color-mix(in srgb, var(--base) 10%, transparent) 0%,
+    color-mix(in srgb, var(--base) 0%, transparent) 100%);
+}
+
+/* Segmen kontrol di dalam halaman (navigator bulan, tab, filter), gaya One UI 9:
+   jalur kapsul bernada aksen tipis (`--chip`, ikut aksen dan mode) tanpa garis
+   tepi, dengan pil aktif berupa permukaan putih yang terangkat bayangan lembut.
+   Warna aksen hanya dipakai jalur dan teks aktif (`text-brand-600` di
+   SegTabs.jsx); font tidak diubah. Kapsul penuh aman karena padding 4 px dan
+   tinggi pil = tinggi tombol, jadi lengkungnya konsentris. */
+.dock-seg {
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--chip);
+  box-shadow: none;
+}
+/* Segmen aktif: pil `.dock-indicator` di SegTabs.jsx. Varian ini menyesuaikan
+   tinggi (pil dock dipatok 44 px); tinggi sebenarnya diisi SegTabs.jsx dari
+   tombol aktif. Terang: `--surface` + bayangan. Gelap: aksen 24% di atas
+   `--surface`, tanpa bayangan (bayangan gelap di atas kartu gelap tak terbaca). */
+.dock-indicator-seg {
+  left: 0; top: 4px; bottom: 4px; height: auto; border-radius: 999px;
+  background-color: var(--surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .10), 0 2px 8px -2px rgba(15, 23, 42, .16);
+}
+.dark .dock-indicator-seg {
+  background-color: color-mix(in srgb, var(--atd) 24%, var(--surface));
+  box-shadow: none;
+}
+
+/* ===== Kaca beku (frosted glass) untuk dock HP dan SegTabs =====
+   Blur dipasang di pseudo-elemen ::before (z-index -1, di dalam konteks
+   tumpukan `isolation: isolate`), bukan di kontainernya. Pil indikator dan
+   tombol adalah saudara/anak lain yang dilukis DI ATAS lapisan ini, jadi
+   gerakan pil tidak masuk ke area yang di-blur. Isi halaman yang tergulir di
+   belakang dock tetap memaksa blur dihitung ulang — itu sifat kaca, dan
+   alasan kedip lama dicurigai ada di sini: UJI DI HP ASLI (Chrome Android)
+   sebelum dirilis. Kalau kedip muncul, hapus blok ini saja; `--dock-bg` yang
+   solid-translusen di atas tetap dipakai Rail dan tidak berubah.
+   `.dock-glass` dipakai Dock.jsx; `.dock-seg` otomatis ikut (SegTabs, Riwayat). */
+.dock-glass { isolation: isolate; }
+/* Kaca/blur hanya untuk dock bawah. SegTabs memakai permukaan solid (--surface)
+   dengan pil aksen: stabil saat halaman berganti, tanpa kedip blur. */
+.dock-glass {
+  background-color: var(--dock-glass-bg);
+  border-color: var(--dock-glass-edge);
+}
+.dock-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
+}
+/* Tanpa dukungan blur, atau pengguna minta transparansi dikurangi: kembali ke
+   permukaan translusen lama. */
+@media (prefers-reduced-transparency: reduce) {
+  .dock-glass { background-color: var(--dock-bg); border-color: var(--dock-edge); }
+  .dock-glass::before { display: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dock-glass { background-color: var(--dock-bg); border-color: var(--dock-edge); }
+  .dock-glass::before { display: none; }
+}
+
+/* Hover baris menu rail: netral, bukan aksen. Aksen hanya milik pil indikator
+   aktif (dulu hover memakai --chip aksen yang di mode gelap hampir menyamai pil
+   aktif, jadi bedanya tidak terbaca). */
+.dock-row { transition: background-color .15s ease; }
+.dock-row:hover { background-color: color-mix(in srgb, var(--ink) 6%, transparent); }
+@media (prefers-reduced-motion: reduce) { .dock-row { transition: none; } }
+
+/* Fokus keyboard harus kelihatan di atas permukaan translusen. Dipusatkan di
+   sini (bukan utility di tiap tombol) supaya dock dan rail selalu sama. */
+.dock :focus-visible, .dock-seg :focus-visible {
+  outline: 2px solid var(--a500);
+  outline-offset: 2px;
+}
+.dark .dock :focus-visible, .dark .dock-seg :focus-visible { outline-color: var(--atd); }
+
+/* Cincin fokus global untuk kontrol yang dijangkau keyboard. Dulu hanya dock
+   yang punya, jadi Tab di panel tidak terlihat sama sekali. `:where()` membuat
+   spesifisitasnya nol, sehingga input dan dock yang sudah punya gaya sendiri
+   tetap menang; aturan ini hanya jaring untuk tombol dan tautan biasa. */
+:where(button, a[href], [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--a500);
+  outline-offset: 2px;
+}
+.dark :where(button, a[href], [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline-color: var(--atd);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-indicator { transition: none; }
+}
+
+/* Pil terpilih di kartu harga (rentang 1B/3B/6B/1T dan chip kode saham).
+   Latarnya `--ink`, teksnya `--surface` — pasangan yang otomatis berkebalikan
+   di mode gelap. Jangan pakai `bg-ink text-white`: di tema gelap `--ink` terang
+   sehingga teks putih tenggelam di atas latar terang. */
+.pill-on { background-color: var(--ink); color: var(--surface); }
+
+/* ===== Form lembar Bersama (gaya One UI) =====
+   Kolom isian di dalam `.soft-form` memakai bantalan `--chip2` tanpa garis tepi.
+   Dibatasi ke pembungkus ini supaya `input` di halaman lain tidak berubah. */
+.soft-form input.bg-white,
+.soft-form select.bg-white,
+.soft-form textarea.bg-white,
+.soft-form div.min-h-11.bg-white {
+  background-color: var(--chip2);
+  border-color: transparent;
+  border-radius: 18px;
+}
+
+/* ───────────── Ikon One UI ─────────────
+   Bentuk One UI, warna kalem. Dua gaya, dipilih menurut jenis ikonnya:
+   - SOLID (`.oui-tone`)  : ikon menu/fitur (Kelola, Profil, Pengaturan). Latar
+                            warna FLAT yang diredam (bukan gradasi jenuh), simbol
+                            putih. Sedikit baris, tiap baris punya warna sendiri.
+   - TONAL (`.oui-soft`)  : ikon data yang berulang (riwayat transaksi, kategori).
+                            Latar tint tipis dari warna yang sama + simbol
+                            berwarna, jadi daftar panjang tetap tenang.
+   - Bentuk : squircle kontinu. `clip-path` merujuk ke <SquircleDefs/>
+              (IconTile.jsx); garis tepi tipis digambar ::after (hanya solid).
+   - Simbol : Material Symbols Rounded Fill (Icon.jsx).
+   Warna dasar tiap tint ada di `--tc`. Jalur squircle di sini dibuat dari
+   src/lib/view/squircle.js; jangan disunting tangan. tests/test-oneui.mjs
+   memeriksa keduanya masih sama. */
+.oui-tone { background: var(--tc); color: #fff; }
+.oui-accent { --tc: var(--a500); color: var(--on-accent); }
+.oui-orange { --tc: #CF6F2A; }
+.oui-amber  { --tc: #C48A12; }
+.oui-green  { --tc: #1F8A5F; }
+.oui-teal   { --tc: #1E8A9B; }
+.oui-blue   { --tc: #2F73C9; }
+.oui-purple { --tc: #7B61C9; }
+.oui-slate  { --tc: #5B6B8C; }
+.oui-pink   { --tc: #D8455A; }
+.oui-red    { --tc: #C23B3B; }
+
+/* Tonal: latar = warna tint 15% di atas permukaan, simbol = warna tint penuh.
+   Di mode gelap simbol dilembutkan ke arah putih (kontras di atas kartu gelap)
+   dan latarnya sedikit lebih pekat. Tanpa garis tepi putih. */
+.oui-soft { background: color-mix(in srgb, var(--tc) 15%, transparent); color: var(--tc); }
+.dark .oui-soft { background: color-mix(in srgb, var(--tc) 24%, transparent); color: color-mix(in srgb, var(--tc) 52%, #fff); }
+.oui-soft::after { display: none; }
+
+.oui-tile { position: relative; display: grid; flex: none; place-items: center; clip-path: url(#oui-squircle); }
+.oui-tile::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M98.7 50C98.7 52 98.71 54 98.69 56C98.67 58 98.67 60 98.6 62C98.53 63.99 98.45 66 98.27 67.98C98.09 69.97 97.88 71.97 97.51 73.93C97.14 75.89 96.7 77.87 96.05 79.74C95.39 81.62 94.61 83.51 93.6 85.21C92.58 86.91 91.35 88.55 89.95 89.95C88.55 91.35 86.91 92.58 85.21 93.6C83.51 94.61 81.62 95.39 79.74 96.05C77.87 96.7 75.89 97.14 73.93 97.51C71.97 97.88 69.97 98.09 67.98 98.27C66 98.45 63.99 98.53 62 98.6C60 98.67 58 98.67 56 98.69C54 98.71 52 98.7 50 98.7C48 98.7 46 98.71 44 98.69C42 98.67 40 98.67 38 98.6C36.01 98.53 34 98.45 32.02 98.27C30.03 98.09 28.03 97.88 26.07 97.51C24.11 97.14 22.13 96.7 20.26 96.05C18.38 95.39 16.49 94.61 14.79 93.6C13.09 92.58 11.45 91.35 10.05 89.95C8.65 88.55 7.42 86.91 6.4 85.21C5.39 83.51 4.61 81.62 3.95 79.74C3.3 77.87 2.86 75.89 2.49 73.93C2.12 71.97 1.91 69.97 1.73 67.98C1.55 66 1.47 63.99 1.4 62C1.33 60 1.33 58 1.31 56C1.29 54 1.3 52 1.3 50C1.3 48 1.29 46 1.31 44C1.33 42 1.33 40 1.4 38C1.47 36.01 1.55 34 1.73 32.02C1.91 30.03 2.12 28.03 2.49 26.07C2.86 24.11 3.3 22.13 3.95 20.26C4.61 18.38 5.39 16.49 6.4 14.79C7.42 13.09 8.65 11.45 10.05 10.05C11.45 8.65 13.09 7.42 14.79 6.4C16.49 5.39 18.38 4.61 20.26 3.95C22.13 3.3 24.11 2.86 26.07 2.49C28.03 2.12 30.03 1.91 32.02 1.73C34 1.55 36.01 1.47 38 1.4C40 1.33 42 1.33 44 1.31C46 1.29 48 1.3 50 1.3C52 1.3 54 1.29 56 1.31C58 1.33 60 1.33 62 1.4C63.99 1.47 66 1.55 67.98 1.73C69.97 1.91 71.97 2.12 73.93 2.49C75.89 2.86 77.87 3.3 79.74 3.95C81.62 4.61 83.51 5.39 85.21 6.4C86.91 7.42 88.55 8.65 89.95 10.05C91.35 11.45 92.58 13.09 93.6 14.79C94.61 16.49 95.39 18.38 96.05 20.26C96.7 22.13 97.14 24.11 97.51 26.07C97.88 28.03 98.09 30.03 98.27 32.02C98.45 34 98.53 36.01 98.6 38C98.67 40 98.67 42 98.69 44C98.71 46 98.7 48 98.7 50Z' fill='none' stroke='white' stroke-width='2.4' stroke-opacity='.16'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+/* Slot ubin yang bisa dipilih: cincin squircle (aksen) + celah selebar 2,5 px.
+   Dibuat dari dua lapisan karena `box-shadow`/`ring` ikut terpotong clip-path.
+   Ukuran slot = ubin + 10 px, jadi memilih tidak menggeser tata letak. */
+.oui-slot { position: relative; display: grid; flex: none; place-items: center; }
+.oui-slot::before, .oui-slot::after {
+  content: ''; position: absolute; z-index: 0; opacity: 0; transition: opacity .15s;
+  clip-path: url(#oui-squircle);
+}
+.oui-slot::before { inset: 0; background: var(--a500); }
+.oui-slot::after { inset: 2.5px; background: var(--surface); }
+.oui-slot[data-on]::before, .oui-slot[data-on]::after { opacity: 1; }
+.oui-slot > .oui-tile { z-index: 1; }
+
+/* Ubin "tambah": garis tepi squircle putus-putus warna aksen. */
+.oui-dashed::before {
+  content: ''; position: absolute; inset: 0; background: var(--a500);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M98.7 50C98.7 52 98.71 54 98.69 56C98.67 58 98.67 60 98.6 62C98.53 63.99 98.45 66 98.27 67.98C98.09 69.97 97.88 71.97 97.51 73.93C97.14 75.89 96.7 77.87 96.05 79.74C95.39 81.62 94.61 83.51 93.6 85.21C92.58 86.91 91.35 88.55 89.95 89.95C88.55 91.35 86.91 92.58 85.21 93.6C83.51 94.61 81.62 95.39 79.74 96.05C77.87 96.7 75.89 97.14 73.93 97.51C71.97 97.88 69.97 98.09 67.98 98.27C66 98.45 63.99 98.53 62 98.6C60 98.67 58 98.67 56 98.69C54 98.71 52 98.7 50 98.7C48 98.7 46 98.71 44 98.69C42 98.67 40 98.67 38 98.6C36.01 98.53 34 98.45 32.02 98.27C30.03 98.09 28.03 97.88 26.07 97.51C24.11 97.14 22.13 96.7 20.26 96.05C18.38 95.39 16.49 94.61 14.79 93.6C13.09 92.58 11.45 91.35 10.05 89.95C8.65 88.55 7.42 86.91 6.4 85.21C5.39 83.51 4.61 81.62 3.95 79.74C3.3 77.87 2.86 75.89 2.49 73.93C2.12 71.97 1.91 69.97 1.73 67.98C1.55 66 1.47 63.99 1.4 62C1.33 60 1.33 58 1.31 56C1.29 54 1.3 52 1.3 50C1.3 48 1.29 46 1.31 44C1.33 42 1.33 40 1.4 38C1.47 36.01 1.55 34 1.73 32.02C1.91 30.03 2.12 28.03 2.49 26.07C2.86 24.11 3.3 22.13 3.95 20.26C4.61 18.38 5.39 16.49 6.4 14.79C7.42 13.09 8.65 11.45 10.05 10.05C11.45 8.65 13.09 7.42 14.79 6.4C16.49 5.39 18.38 4.61 20.26 3.95C22.13 3.3 24.11 2.86 26.07 2.49C28.03 2.12 30.03 1.91 32.02 1.73C34 1.55 36.01 1.47 38 1.4C40 1.33 42 1.33 44 1.31C46 1.29 48 1.3 50 1.3C52 1.3 54 1.29 56 1.31C58 1.33 60 1.33 62 1.4C63.99 1.47 66 1.55 67.98 1.73C69.97 1.91 71.97 2.12 73.93 2.49C75.89 2.86 77.87 3.3 79.74 3.95C81.62 4.61 83.51 5.39 85.21 6.4C86.91 7.42 88.55 8.65 89.95 10.05C91.35 11.45 92.58 13.09 93.6 14.79C94.61 16.49 95.39 18.38 96.05 20.26C96.7 22.13 97.14 24.11 97.51 26.07C97.88 28.03 98.09 30.03 98.27 32.02C98.45 34 98.53 36.01 98.6 38C98.67 40 98.67 42 98.69 44C98.71 46 98.7 48 98.7 50Z' fill='none' stroke='black' stroke-width='2.4' stroke-dasharray='7 5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M98.7 50C98.7 52 98.71 54 98.69 56C98.67 58 98.67 60 98.6 62C98.53 63.99 98.45 66 98.27 67.98C98.09 69.97 97.88 71.97 97.51 73.93C97.14 75.89 96.7 77.87 96.05 79.74C95.39 81.62 94.61 83.51 93.6 85.21C92.58 86.91 91.35 88.55 89.95 89.95C88.55 91.35 86.91 92.58 85.21 93.6C83.51 94.61 81.62 95.39 79.74 96.05C77.87 96.7 75.89 97.14 73.93 97.51C71.97 97.88 69.97 98.09 67.98 98.27C66 98.45 63.99 98.53 62 98.6C60 98.67 58 98.67 56 98.69C54 98.71 52 98.7 50 98.7C48 98.7 46 98.71 44 98.69C42 98.67 40 98.67 38 98.6C36.01 98.53 34 98.45 32.02 98.27C30.03 98.09 28.03 97.88 26.07 97.51C24.11 97.14 22.13 96.7 20.26 96.05C18.38 95.39 16.49 94.61 14.79 93.6C13.09 92.58 11.45 91.35 10.05 89.95C8.65 88.55 7.42 86.91 6.4 85.21C5.39 83.51 4.61 81.62 3.95 79.74C3.3 77.87 2.86 75.89 2.49 73.93C2.12 71.97 1.91 69.97 1.73 67.98C1.55 66 1.47 63.99 1.4 62C1.33 60 1.33 58 1.31 56C1.29 54 1.3 52 1.3 50C1.3 48 1.29 46 1.31 44C1.33 42 1.33 40 1.4 38C1.47 36.01 1.55 34 1.73 32.02C1.91 30.03 2.12 28.03 2.49 26.07C2.86 24.11 3.3 22.13 3.95 20.26C4.61 18.38 5.39 16.49 6.4 14.79C7.42 13.09 8.65 11.45 10.05 10.05C11.45 8.65 13.09 7.42 14.79 6.4C16.49 5.39 18.38 4.61 20.26 3.95C22.13 3.3 24.11 2.86 26.07 2.49C28.03 2.12 30.03 1.91 32.02 1.73C34 1.55 36.01 1.47 38 1.4C40 1.33 42 1.33 44 1.31C46 1.29 48 1.3 50 1.3C52 1.3 54 1.29 56 1.31C58 1.33 60 1.33 62 1.4C63.99 1.47 66 1.55 67.98 1.73C69.97 1.91 71.97 2.12 73.93 2.49C75.89 2.86 77.87 3.3 79.74 3.95C81.62 4.61 83.51 5.39 85.21 6.4C86.91 7.42 88.55 8.65 89.95 10.05C91.35 11.45 92.58 13.09 93.6 14.79C94.61 16.49 95.39 18.38 96.05 20.26C96.7 22.13 97.14 24.11 97.51 26.07C97.88 28.03 98.09 30.03 98.27 32.02C98.45 34 98.53 36.01 98.6 38C98.67 40 98.67 42 98.69 44C98.71 46 98.7 48 98.7 50Z' fill='none' stroke='black' stroke-width='2.4' stroke-dasharray='7 5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}

@@ -1,0 +1,180 @@
+import { useState } from 'react'
+import { supabase } from '../../lib/data/supabase'
+import { rupiah } from '../../lib/util/format'
+import Icon, { hasIcon } from '../ui/Icon'
+import KelolaHead, { KCARD, KLABEL, KROW, KTile } from '../layout/KelolaHead'
+import { Switch } from '../ui/Controls'
+import RecurringForm from './RecurringForm'
+import { ask } from '../../lib/view/confirm'
+import { pillBtn } from '../../lib/view/ui'
+import { useViewLayer } from '../../lib/view/history'
+import { navTransition } from '../../lib/view/vt'
+
+/* Gaya One UI: kepala dengan tombol bulat, kartu "Berikutnya" berisi blok
+   tanggal + total per bulan, lalu daftar dalam kartu radius 28 dengan kotak
+   ikon 42 px dan sakelar di kanan. Perilaku (ubah, jeda, hapus) tidak berubah. */
+
+const TINT_CYCLE = ['orange', 'purple', 'blue', 'pink']
+const word = (kind) => (kind === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran')
+
+/* "2026-11-05" → ["5", "NOV"]. String ISO dari database dipecah manual —
+   `new Date('2026-11-05')` dibaca UTC dan bisa mundur sehari di Indonesia. */
+const parts = (iso) => {
+  const [y, m, d] = String(iso ?? '').split('-').map(Number)
+  if (!y || !m || !d) return null
+  return { y, m, d, date: new Date(y, m - 1, d) }
+}
+const dueBlock = (iso) => {
+  const p = parts(iso)
+  if (!p) return { day: '', mon: '' }
+  return { day: String(p.d), mon: p.date.toLocaleDateString('id-ID', { month: 'short' }).toUpperCase() }
+}
+const daysLeft = (iso) => {
+  const p = parts(iso)
+  if (!p) return null
+  const t = new Date(); t.setHours(0, 0, 0, 0)
+  return Math.round((p.date - t) / 86400000)
+}
+const whenLabel = (n) => (n == null ? '' : n < 0 ? 'Terlewat' : n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : `${n} hari lagi`)
+
+export default function RecurringList({ items, accounts, allWallets, categories, reload, onClose }) {
+  const [view, setView] = useState(null)
+  const [error, setError] = useState('')
+  const walletName = Object.fromEntries(allWallets.map((w) => [w.id, w.name]))
+  const catName = Object.fromEntries(categories.map((c) => [c.id, c.name]))
+  const catIcon = Object.fromEntries(categories.map((c) => [c.id, c.icon]))
+
+  const swap = (next) => navTransition(next ? 'push' : 'back', () => setView(next))
+  const done = async () => { await reload(); swap(null) }
+
+  /* Form tambah/edit jadwal punya entri riwayat sendiri: back kembali ke daftar. */
+  useViewLayer(!!view, () => swap(null))
+
+  const toggle = async (r) => {
+    const { error } = await supabase.from('recurring').update({ active: !r.active }).eq('id', r.id)
+    if (error) setError(error.message)
+    else { setError(''); reload() }
+  }
+
+  const remove = async (r) => {
+    if (!await ask('Hapus jadwal ini? Transaksi yang sudah tercatat tidak ikut terhapus.')) return false
+    const { error } = await supabase.from('recurring').delete().eq('id', r.id)
+    if (error) { setError(error.message); return false }
+    setError(''); reload()
+    return true
+  }
+
+  if (view)
+    return (
+      <div>
+        <RecurringForm item={view.item} accounts={accounts} categories={categories}
+                       onSaved={done} onBack={() => swap(null)} onClose={onClose} />
+        {view.item && (
+          <button type="button" onClick={async () => { if (await remove(view.item)) swap(null) }}
+                  className="mt-3 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-neg">
+            <Icon name="trash" size={14} />Hapus jadwal
+          </button>
+        )}
+      </div>
+    )
+
+  const money = (r) => (r.kind === 'pemasukan' ? '+' : '-') + rupiah(r.amount)
+  const title = (r) => r.note || catName[r.category_id] || word(r.kind)
+  const active = items.filter((r) => r.active)
+  const paused = items.filter((r) => !r.active)
+  const nextUp = active.filter((r) => r.next_due)
+    .sort((x, y) => String(x.next_due).localeCompare(String(y.next_due)))[0]
+  const total = (kind) => active.filter((r) => r.kind === kind).reduce((s, r) => s + Number(r.amount || 0), 0)
+
+  const renderRow = (r, i) => {
+    const income = r.kind === 'pemasukan'
+    const ci = catIcon[r.category_id]
+    const icon = income ? 'arrow-up' : (ci && hasIcon(ci) ? ci : 'repeat')
+    const tint = !r.active ? 'slate' : income ? 'green' : TINT_CYCLE[i % TINT_CYCLE.length]
+    return (
+      <div key={r.id} className={KROW + ' !min-h-[68px]'}>
+        <button type="button" onClick={() => swap({ item: r })}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 text-left">
+          <KTile icon={icon} tint={tint} soft />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[16px] font-semibold">{title(r)}</span>
+            <b className={'mt-0.5 block break-words text-[15px] leading-snug ' + (income ? 'text-pos' : 'text-neg')}>{money(r)}</b>
+            <span className="block text-[13px] leading-snug text-muted">
+              Tiap tgl {r.day_of_month} · {walletName[r.account_id] ?? 'Wallet'}
+            </span>
+          </span>
+        </button>
+        <Switch checked={!!r.active} onChange={() => toggle(r)}
+                label={(r.active ? 'Jedakan ' : 'Aktifkan ') + title(r)} />
+      </div>
+    )
+  }
+
+  const blk = nextUp ? dueBlock(nextUp.next_due) : null
+
+  return (
+    <div className="mx-auto w-full max-w-md">
+      <KelolaHead title="Transaksi berulang" onBack={onClose} addTone="chip"
+                  onAdd={() => { setError(''); swap({ item: null }) }} addLabel="Tambah jadwal" />
+
+      {error && <p role="alert" className="mt-3 text-sm text-neg">{error}</p>}
+
+      {nextUp && (
+        <div className={KCARD + ' mt-4 p-[18px]'}>
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-[62px] w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[18px] bg-[var(--chip)] text-center text-[12px] font-extrabold leading-none text-brand-600">
+              <span className="text-[24px] tabular-nums">{blk.day}</span>
+              <span>{blk.mon}</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted">
+                Berikutnya · {whenLabel(daysLeft(nextUp.next_due))}
+              </div>
+              <div className="mt-0.5 truncate text-[20px] font-bold leading-tight">{title(nextUp)}</div>
+              <b className={'block break-words text-[15px] leading-snug ' + (nextUp.kind === 'pemasukan' ? 'text-pos' : 'text-neg')}>{money(nextUp)}</b>
+              <div className="text-[13px] text-muted">{nextUp.mode === 'otomatis' ? 'Dicatat otomatis' : 'Ingatkan saya'}</div>
+            </div>
+          </div>
+          <div className="mt-4 flex gap-3 border-t border-line pt-3.5">
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] text-muted">Pemasukan/bulan</div>
+              <b className="block break-words text-[15px] text-pos">+{rupiah(total('pemasukan'))}</b>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] text-muted">Pengeluaran/bulan</div>
+              <b className="block break-words text-[15px] text-neg">-{rupiah(total('pengeluaran'))}</b>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {items.length === 0 && (
+        <div className={KCARD + ' mt-4 px-5 py-9 text-center'}>
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[var(--chip)] text-brand-600">
+            <Icon name="repeat" size={20} />
+          </span>
+          <p className="mt-3 text-base font-bold">Belum ada jadwal berulang</p>
+          <p className="mx-auto mt-1 max-w-[16rem] text-[13px] text-muted">
+            Cocok untuk gaji, tagihan, atau cicilan yang datang tiap bulan.
+          </p>
+          <button type="button" className={pillBtn + ' mt-5'} onClick={() => { setError(''); swap({ item: null }) }}>
+            <Icon name="plus" size={14} />Tambah jadwal
+          </button>
+        </div>
+      )}
+
+      {active.length > 0 && (
+        <section>
+          <h2 className={KLABEL}>Aktif · {active.length}</h2>
+          <div className={KCARD}>{active.map(renderRow)}</div>
+        </section>
+      )}
+      {paused.length > 0 && (
+        <section>
+          <h2 className={KLABEL}>Dijeda · {paused.length}</h2>
+          <div className={KCARD}>{paused.map(renderRow)}</div>
+        </section>
+      )}
+    </div>
+  )
+}

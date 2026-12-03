@@ -1,0 +1,589 @@
+# Avara
+
+Pencatat keuangan pribadi dan tabungan bersama. React + Vite + Tailwind + Supabase, dipasang sebagai PWA.
+
+## Menjalankan
+
+```bash
+npm install
+npm run dev         # server lokal
+npm run build       # bundle produksi ke dist/
+npm run preview     # cek hasil build
+npm run lint        # oxlint
+npm run test:impor  # cek pembaca CSV/XLSX/PDF + rantai saldo + rencana rekonsiliasi
+npm run test:chat       # parser chat + alur tautan/rate limit/batal + WhatsApp
+npm run test:notify     # token/hash perangkat untuk catat dari notifikasi
+npm run test:budget     # siklus gajian + "aman sampai gajian" + kekayaan bersih
+npm run test:rules      # aturan kategori otomatis dari riwayat merchant
+npm run test:insights   # ambang 9 saran Ringkasan + sembunyikan per siklus
+npm run test:cashflow   # prediksi saldo: jadwal, anggaran, kebiasaan belanja
+npm run test:ikon       # pemilih ikon kategori: grup, pencarian, saran ikon dari nama
+```
+
+## Struktur folder
+
+```
+src/
+  main.jsx, App.jsx
+  pages/            halaman utama (Dashboard, Riwayat, Investasi, Bersama)
+  components/
+    ui/             bahan dasar bersama: Icon, Modal, Controls, DateField, Toaster, ...
+    layout/         kerangka aplikasi: BootScreen, OneHeader, Kelola*, nav/ (Dock, Rail)
+    auth/           kunci PIN dan mode tamu
+    wallet/         dompet, saldo, kartu, kekayaan
+    transaction/    catat, scan struk, impor, berulang, pencarian
+    category/       kategori
+    budget/         anggaran, tujuan tabungan, arus kas, saran
+    debt/           hutang dan piutang
+    invest/         pasar, saham, emas, transaksi investasi
+    group/          tabungan bersama
+    settings/       profil, cadangan, font, tautan chat, menu Kelola
+  lib/              logika murni (tanpa React sedapat mungkin), dikelompokkan sama
+    auth/ data/ finance/ impor/ scan/ pasar/ chat/ view/ util/
+  data/             daftar emiten (saham.js)
+  styles/           index.css, depth.css
+  assets/logos/     logo saham/emas (lihat README di dalamnya)
+tests/              uji berbasis node (`npm run test:<nama>`) + _chat-fake-db
+scripts/            alat sekali jalan: build-saham, icons, scan-eval
+supabase/           edge functions, migrasi, config
+public/             ikon PWA dan sw-custom.js
+docs/               catatan desain (tema.md)
+```
+
+Buat `.env.local` berisi:
+
+```
+VITE_SUPABASE_URL=...
+VITE_SUPABASE_KEY=...
+VITE_GOOGLE_CLIENT_ID=...   # opsional, untuk cadangan ke Google Drive
+VITE_TELEGRAM_BOT=...       # opsional, username bot tanpa @
+```
+
+## Impor e-statement (CSV, XLSX, PDF)
+
+Dashboard → **Kelola → Impor transaksi**. Berkas tetap dibaca di perangkat; yang dikirim ke
+Supabase hanya baris transaksi, bukan berkasnya.
+
+Alurnya: pilih berkas → periksa baris → **atur saldo** → simpan (per 200 baris). Tidak ada data yang
+masuk tanpa persetujuan.
+
+Yang dikenali:
+
+- CSV (pemisah `,` `;` tab `|`) dan XLSX/Excel (`.xlsx`, `.xlsm`). Excel lama `.xls` ditolak dengan
+  pesan untuk menyimpan ulang sebagai `.xlsx`.
+- PDF e-statement yang berisi teks. PDF hasil scan tidak dibaca; gunakan fitur Scan struk atau CSV.
+- Nama kolom Indonesia maupun Inggris, termasuk kolom `debit`/`kredit` bank dan satu kolom nominal.
+  Judul kolom boleh ditulis sesuka bank (`TGL.`, `MUTASI`, `KELUAR (IDR)`, `SALDO AKHIR (IDR)`);
+  yang dicari perannya, bukan namanya.
+- PDF dibaca menurut **bentuk tabel**, bukan urutan baris: baris yang memuat tanggal + nominal
+  menjadi jangkar transaksi, dan keterangan yang terpecah beberapa baris — termasuk yang ditulis
+  *di atas* baris nominal — ditempelkan ke jangkar terdekat. Kolom angka dipetakan dari posisi
+  judulnya, jadi judul rata kiri dengan angka rata kanan tetap terbaca.
+- Nominal `Rp 1.234.567`, `1,234,567.89`, `1.234,56`, `(25.000)`, `25.000,00-` (minus di belakang),
+  dan sel angka Excel. Kalau bank menulis satu kolom nominal dengan tanda eksplisit
+  (`+Rp50.000,00` / `-Rp25.920,00`), tandanya yang menentukan arah transaksi.
+- Tanggal `2025-01-31`, `31/01/2025`, `1 Jan 2025`, `Jan 1, 2025`, serial tanggal Excel, serta
+  tanggal tanpa tahun seperti `01 OCT` — tahunnya diambil dari baris periode
+  (`01 OCT 2026 sampai 31 OCT 2026`), termasuk statement yang melewati pergantian tahun.
+- Kolom **Saldo** berjalan: dipakai untuk memeriksa apakah kolom/urutan tanggal terbaca benar
+  (selisih saldo antar baris harus sama dengan nominal barisnya) dan untuk menghitung saldo awal
+  serta saldo akhir statement. Rantai ini juga yang menandai hasil baca yang mencurigakan.
+- Kalau bank **tidak menulis saldo per baris** (Krom), dipakai ringkasan rekening di halaman
+  pertama: saldo sebelumnya, saldo akhir, total pemasukan, dan total pengeluaran. Totalnya
+  dicocokkan dengan jumlah baris sampai satuan sen, jadi selisih pembulatan Rp1 tidak dianggap salah.
+
+Sudah dicoba pada statement **SeaBank** (PDF 7 halaman, 70 transaksi, saldo awal 915 → akhir 237):
+seluruh baris terbaca, rantai saldo nyambung, dan angkanya sama dengan ringkasan di halaman pertama.
+Juga pada statement **Krom** (PDF 5 halaman, 43 transaksi di 4 kantong): 39 baris diimpor, rantai
+saldo tidak tersedia sehingga dipakai ringkasan rekening (awal Rp804.070,11 → akhir Rp3.443.618,01,
+total masuk/keluar cocok sampai sen), dan 4 transaksi di bawah Rp1 (pajak/bunga Rp0,02–Rp0,32)
+dilewati dengan catatan per baris — nilai sennya tetap dipakai untuk memvalidasi total.
+Pembaca CSV/XLSX tetap seperti sebelumnya.
+
+Beberapa kebiasaan bank yang ditangani tanpa konfigurasi:
+
+- **Satu wallet untuk banyak kantong.** Krom menulis transaksi per kantong (Tabungan Utama, Kantong
+  Extra, …). Semua kantong masuk ke satu wallet; nama kantong disimpan di keterangan, bukan
+  dijadikan wallet baru.
+- **Keterangan bersih.** Jam (`03.10 WIB`), kode referensi (`8a14E91790799046036`,
+  `QRIS4E9317926420430218`), dan pemisah `|` dibuang. Bentuk akhirnya
+  `kantong · merchant · jenis` (mis. `Tabungan Utama · Pt Tokopedia · Pembayaran QRIS`), dan jenis
+  yang sama dengan merchant tidak diulang.
+- **Judul tabel berulang.** Setiap kali bank mengulang judul tabel (ganti kantong atau ganti
+  halaman) blok transaksi baru dimulai, jadi kolom tetap terbaca walau posisinya bergeser.
+- **Baris di bawah Rp1** tidak bisa disimpan sebagai transaksi, tetapi tetap dihitung saat
+  mencocokkan total ringkasan bank. Layar periksa menampilkannya sebagai "N catatan berkas".
+
+### Saldo setelah impor
+
+Saldo wallet adalah angka turunan: `opening_balance` + seluruh transaksi + trade investasi
+(sumber view `account_balances`). Karena itu impor tidak "mengubah saldo" secara langsung; yang
+disesuaikan adalah `opening_balance`.
+
+Default-nya **rekonsiliasi ke saldo akhir statement**:
+
+```
+opening_balance baru = saldo akhir statement
+                     − Σ efek semua transaksi & trade wallet itu
+                       yang tanggalnya ≤ tanggal saldo akhir statement
+```
+
+Dengan rumus ini saldo wallet pada tanggal statement persis sama dengan bank, sementara transaksi
+yang sudah tercatat setelah periode itu tetap dihitung di atasnya. Statement periode lampau tetap
+aman. Pilihan lain di layar saldo: **isi saldo awal dari berkas** atau **jangan ubah saldo**.
+
+Kalau rekonsiliasi terasa meleset (mis. berkas hanya memuat sebagian riwayat), saldo wallet bisa
+disetel manual dari **Kelola → Sesuaikan saldo**: masukkan saldo sebenarnya, aplikasi menghitung
+`opening_balance` yang diperlukan.
+
+Baris "transfer ke rekening sendiri" dideteksi dan ditawarkan sebagai pasangan: debit dan kredit
+dengan nominal sama, tanggal ±1 hari, di wallet berbeda. Kalau pasangannya sudah tercatat sebagai
+transaksi lama, transaksi itu diubah menjadi transfer; kalau pasangannya ada di berkas yang sama,
+keduanya digabung menjadi satu transfer. Pasangan bisa dilepas sebelum menyimpan.
+
+Logika pembacanya ada di `src/lib/impor/impor.js` (± fungsi murni: parser, rantai saldo, `sumWalletEffects`,
+`planSaldo`, `findTransferPairs`), pembacaan XLSX di `src/lib/impor/imporXlsx.js`, layarnya di
+`src/components/transaction/ImportTransactions.jsx`, dan panel saldo manual di `src/components/wallet/WalletBalance.jsx`.
+
+Bukti tanpa menyentuh data asli: `npm run test:impor` untuk parser/rantai saldo/rekonsiliasi.
+Probe CDP-nya sudah dihapus bersama folder `mockups/`.
+
+## Scan struk
+
+Tombol **Scan** di Dashboard membuka kamera dokumen di dalam app: bingkai panduan, garis
+deteksi kertas, senter, zoom, dan ketuk-layar-untuk-fokus. Semua proses berjalan di
+perangkat — foto tidak pernah diunggah atau disimpan, hanya teksnya yang dibaca lalu
+fotonya dibuang.
+
+Alurnya:
+
+1. `src/lib/scan/camera.js` (`useDocCamera`) menyalakan `getUserMedia`, mendeteksi kertas tiap
+   ±320 ms pada frame kecil 420 px, dan menjepret lewat `ImageCapture.takePhoto()`
+   (resolusi penuh di Android Chrome; iOS memakai canvas ±1080p).
+2. `src/lib/scan/scan.js` memotong kertas (`detectDocument` + `cropQuad`, ikut kemiringan),
+   meratakan cahaya dengan membagi gambar terhadap versi blur-nya, meregangkan persentil,
+   lalu unsharp ringan.
+3. `src/lib/scan/ocr.js` menjalankan Tesseract `ind` dua lintasan: PSM 3 dulu, PSM 6 hanya bila
+   lintasan pertama tidak menemukan nominal. Baris disusun ulang dari TSV (label dan angka
+   yang terpisah disatukan), lalu `parseReceipt` memilih `Jumlah Transfer` di atas `Total`,
+   membuang biaya/admin/PPN, dan menolak NPWP/NIK/nomor rekening.
+
+Hal yang disengaja:
+
+- Foto yang kurang tajam (rasio Laplacian < `SHARP_WARN`) ditolak lebih dulu dengan
+  tawaran "Foto ulang" — angka salah lebih berbahaya daripada tidak terbaca.
+- Nominal yang tidak yakin **tidak** diisikan otomatis. Angka lain ditampilkan sebagai chip
+  untuk dipilih sendiri, dan form transaksi tetap menjadi tempat terakhir sebelum simpan.
+- Kamera hanya jalan di HTTPS (Vercel) atau `localhost`.
+- Pemakaian pertama mengunduh mesin OCR ±4 MB; asetnya lalu di-cache service worker.
+
+Korpus sintetis untuk mengukur deteksi dan perbaikan cahaya tanpa foto asli:
+
+```bash
+node scripts/scan-eval.mjs            # ringkas
+node scripts/scan-eval.mjs --verbose  # tampilkan quad tiap kasus
+```
+
+## Kekayaan bersih, tujuan, dan siklus gajian
+
+**Kekayaan bersih** = saldo wallet + investasi + bagian tabungan bersama + piutang berjalan − sisa
+hutang. Angka besar di hero tetap **Total Kekayaan** (aset bruto); kekayaan bersih tampil sebagai
+baris kedua dan di lembar **Rincian**. Riwayat grafik belum memuat utang dan piutang karena
+`wealth_snapshots` hanya menyimpan saldo dan investasi — garis lama tetap berarti aset, bukan
+kekayaan bersih.
+
+**Tujuan tabungan pribadi** (Ringkasan → kartu Tujuan, atau Kelola → Tujuan tabungan) memakai satu
+wallet per tujuan. Progresnya adalah saldo wallet itu, sumber angka yang sama dengan Total Saldo,
+jadi tidak ada saldo tujuan kedua yang bisa berbeda. Tombol **Sisihkan** membuka form transfer yang
+sudah ada dengan wallet asal dan tujuan terisi. Tujuan disimpan di tabel `savings_goals`
+(`unique(user_id, account_id)`) dan ikut dalam cadangan.
+
+**Siklus gajian** diatur di Profil → Aplikasi → Tanggal gajian (1–31; 1 berarti bulan kalender).
+`src/lib/finance/budget.js` memotong siklus dari tanggal gajian terakhir sampai sehari sebelum gajian
+berikutnya, dengan tanggal 29–31 dijepit ke akhir bulan pendek. Kartu anggaran memakai siklus itu
+dan menambahkan **Aman sampai gajian**: sisa anggaran dibagi jumlah hari tersisa. Sumber datanya
+tetap `budgets` dan transaksi pengeluaran; tidak ada tabel anggaran baru.
+
+### Aturan kategori otomatis
+
+Satu mesin dipakai oleh impor, catat cepat, dan chat: `supabase/functions/_shared/chat/rules.js`.
+Keterangan dinormalisasi menjadi token merchant (angka referensi, tanggal, dan kata mutasi bank
+dibuang), lalu kategori yang dominan untuk merchant itu disarankan. Aturannya konservatif:
+
+- minimal dua kemunculan sebelum dipakai (impor boleh memakai ambang lebih rendah untuk saran),
+- kategori harus dominan (≥ 60%) dan tidak seri,
+- kalau dua aturan sama kuat, hasilnya **tanpa kategori**.
+
+Impor menandai baris hasil tebakan dengan chip **ditebak** dan tetap membuka kolom kategori untuk
+diperiksa; nama kategori di berkas atau di keterangan selalu menang. Chat dan catat cepat hanya
+memakai aturan bila nama kategori tidak ditulis utuh.
+
+## Saran dan perkiraan arus kas
+
+**Saran** (`src/lib/finance/insights.js`) adalah mesin aturan, bukan model bahasa: setiap saran bisa dijawab
+"kenapa muncul" dengan angka nyata. Sembilan aturannya memakai data yang sudah dimuat Dashboard —
+tidak ada tabel atau query baru:
+
+| Saran | Ambang |
+|---|---|
+| Anggaran hampir habis | terpakai ≥80%, sisa hari ≥3 |
+| Belanja lebih cepat dari siklus | hari ke-3 dst, rasio belanja 15 poin di depan umur siklus |
+| Kategori melonjak | ≥30% dan ≥Rp100rb di atas median 3 siklus (minimal 2 pembanding) |
+| Tagihan dekat | `next_due` ≤3 hari; lewat tempo jadi `urgent` |
+| Dua jadwal mirip | merchant sama, nominal ±10%, tanggal ±2 hari |
+| Transaksi tanpa kategori | merchant sama ≥3× dalam 90 hari |
+| Tujuan belum bertambah | tidak ada setoran 21 hari dan saldo < target |
+| Dana darurat belum cukup | saldo < 3× median pengeluaran bulanan (minimal 3 siklus) |
+| Anggaran sudah lewat | `safeToSpend().over` |
+
+Kartu di Ringkasan menampilkan maksimal tiga saran; panel **Saran** menampilkan semuanya.
+**Sembunyikan** dicatat di `localStorage` (`avara:saran:<uid>`) bersama awal siklus saat
+disembunyikan, jadi saran yang sama muncul lagi siklus berikutnya tanpa pembersihan manual.
+Semua nominal memakai `maskedRupiah()`, ikut tersamar saat tombol mata di hero ditekan.
+
+**Perkiraan arus kas** (`src/lib/finance/cashflow.js`) menghitung saldo sampai akhir siklus dari tiga aliran
+yang tidak tumpang tindih:
+
+1. **terjadwal** — transaksi berulang dua arah dan sisa hutang yang punya jatuh tempo;
+2. **anggaran** — sisa anggaran kategori yang tidak punya jadwal berulang, dibagi rata;
+3. **kebiasaan** — median belanja harian kategori yang tidak punya jadwal dan tidak punya anggaran.
+
+Kategori berulang dikeluarkan dari aliran 2 dan 3; kategori beranggota anggaran dikeluarkan dari
+aliran 3. Tanpa aturan itu, sewa bulanan akan terhitung dua kali. Transfer antar wallet tidak
+dihitung karena hanya memindahkan uang terhadap total saldo. Angka besar di kartu memakai skenario
+**dengan kebiasaan**; skenario **hanya tagihan** tetap tersedia sebagai pembanding di panel
+**Arus kas**. Kartu tidak muncul bila belum ada data yang cukup.
+
+## Keamanan
+
+Profil → **Aplikasi** → *Keamanan*: buat PIN 4 angka. PIN diminta setiap aplikasi dibuka dan
+setelah ±1 menit di latar belakang. Baris **Hapus semua data** juga ada di halaman ini.
+
+- PIN tidak pernah disimpan mentah — hanya hash PBKDF2-SHA256 + salt acak di perangkat ini
+  (`avara:lock:<uid>`), tidak ikut tersinkron ke akun.
+- Ini kunci tampilan, bukan enkripsi: cache offline di HP tetap ada. Jangan pakai PIN yang sama
+  dengan akun penting lain.
+- Lupa PIN → keluar akun lalu masuk lagi dengan Google. Catatan yang belum terkirim tidak dihapus.
+- PIN salah 5 kali berturut-turut menunggu 30 detik.
+- Perangkat yang masih memakai PIN 6 angka dari versi lama: PIN itu diterima sekali, lalu layar
+  kunci langsung meminta PIN 4 angka baru sebelum aplikasi dibuka.
+
+Kodenya di `src/lib/auth/lock.js`, `src/components/auth/LockScreen.jsx`, `LockSettings.jsx`, dan `PinPad.jsx`.
+Pengaturan tampilan (mode dan warna aksen) serta suara ada di Profil → *Kustomisasi*.
+Satu gaya permukaan saja: kartu opak dengan aksen tipis. Tidak ada lagi pemilih Gaya.
+
+## Tema
+
+Token warna, permukaan kartu, dan aturan yang tidak boleh dilanggar ada di
+[`docs/tema.md`](docs/tema.md). Ringkasnya: warna latar dipasang di `html`, `body` harus transparan
+(gradasi ada di `body::before`), kartu memakai kelas `.bg-white` / `.surface` global, dan navigasi
+memakai dock melayang translusen tanpa blur (`.dock` + token `--dock-*`). Tema Kaca sudah dihapus
+total; jangan menghidupkannya lagi tanpa permintaan pemilik.
+
+## Ikon
+
+Ikon PWA dihasilkan dari SVG sumber, bukan digambar manual:
+
+- `public/favicon.svg` — logo bertile; geometrinya diduplikasi (bukan diimpor) di
+  `src/components/ui/Logo.jsx`, jadi kalau bentuk huruf A diubah, ubah keduanya.
+- `scripts/logo-bleed.svg` — versi latar penuh untuk ikon maskable dan Apple.
+
+Ukuran huruf A sengaja dibuat besar (±71% lebar kanvas untuk ikon bertile, 0.92× di versi
+maskable) supaya tidak terlihat kecil dengan ruang kosong di home screen HP. Versi maskable tetap
+di dalam safe zone (lingkaran 80% kanvas) — jangan menaikkan skalanya tanpa menghitung ulang.
+
+```bash
+node scripts/icons.mjs   # butuh Chrome terpasang; hasil: public/*.png
+```
+
+Skrip ini me-render lewat Chrome headless lalu membaca balik PNG-nya untuk memastikan ukuran, transparansi, dan huruf A benar-benar tergambar.
+
+## Harga emas dan grafik
+
+Grafik harga dan isian total pembelian emas memakai riwayat harian GoldPedia
+(`/charts/<merek>.js`, ±1 tahun). Berkas itu tidak mengirim header CORS, jadi browser tidak bisa
+memanggilnya langsung: `/api/gold/<berkas>` diteruskan ke `goldpedia.org/charts/<berkas>` oleh
+proxy Vite (`vite.config.js`, dev) dan rewrite Vercel (`vercel.json`, produksi). Hasilnya
+disimpan di `localStorage` selama 3 jam (`avara:gold:v1:<merek>`), dan cache lama tetap dipakai
+bila jaringan gagal.
+
+Label `jual`/`beli` GoldPedia tidak konsisten: untuk semua merek digital labelnya terbalik
+(mis. Treasury 9 Nov 2026 — "jual" 2.356.328, "beli" 2.436.841). `src/lib/pasar/gold.js` menormalkan
+sebagai **angka lebih tinggi = harga beli, lebih rendah = buyback**, karena harga beli tidak
+mungkin di bawah buyback. UBS tidak punya data grafik.
+
+`npm run test:gold` menguji pembaca berkas itu tanpa browser.
+
+Kartu grafik hanya muncul di tab **Emas** (atau saat portofolio cuma berisi emas), tidak lagi di
+tab "Semua".
+
+Kartu itu **informasi harga pasar, bukan nilai aset pengguna**. Sumber dipilih lewat satu tombol
+(`Antam ▾`) yang membuka sheet **"Sumber harga"**: kelompok **Fisik** (Antam, Galeri24, Pegadaian)
+dan **Digital** (Treasury, Indogold, LakuEmas, Pluang), lengkap dengan harga beli/buyback; sumber
+yang sedang dipegang ditandai, dan tampilan awal mengikuti sumber dengan aset emas terbesar
+(fallback Antam). Header menampilkan harga beli dan buyback sekaligus tanpa toggle. Sheet memuat
+ketujuh sumber saat dibuka (cache dulu, sisanya menyusul) supaya harga bisa dibandingkan tanpa
+menumpuk tombol di kartu.
+
+Tujuh sumber itu bukan tujuh jenis logam: Antam/Galeri24 adalah merek fisik dan Galeri24 milik
+Pegadaian, sedangkan Treasury/Indogold/LakuEmas/Pluang adalah platform emas digital yang logamnya
+umumnya bersertifikat Antam. Selisih harga antar-baris berasal dari premi dan spread buyback
+platform, bukan perbedaan kadar.
+
+`Sheet` (`PanelParts.jsx`) memakai `z-[45]` — di atas dock (z-40) dan di bawah panel penuh (z-50) —
+supaya lembar yang dirender di alur halaman biasa tidak tertutup dock. Selama lembar terbuka
+`lockScroll`/`unlockScroll` (`src/lib/view/scrolllock.js`) memindahkan `body` ke `position: fixed` dan
+mengembalikan posisi gulir persis seperti semula saat ditutup; backdrop-nya `touch-none`. Halaman
+di belakang tidak bisa digulir, dan baris terakhir tetap utuh serta bisa diketuk.
+
+Garis grafik (emas, saham, dan Total Kekayaan di Ringkasan) bisa di-scrub: ketuk atau geser
+horizontal untuk membaca satu titik — harga/nilai dan tanggalnya menggantikan angka terbaru, dan
+tombol **Terbaru** mengembalikannya. Kartu Total Kekayaan menyimpan pilihan sebagai tanggal, jadi
+angka hidup yang berubah tidak menggeser hari yang sedang dibaca. `touch-action: pan-y` menjaga
+scroll vertikal halaman tetap normal; grafik interaktif juga `data-no-swipe` supaya gestur tab tidak
+merebut seretannya. Pemetaannya ada di `src/lib/pasar/chart.js` (`pickIndex`, `monthSeries`, `daySeries`) dan diuji lewat
+`npm run test:chart`. Angka, tanggal, delta, dan masker hero ikut berubah saat titik dibaca,
+dan probe CDP yang dulu membuktikannya sudah dihapus bersama folder `mockups/`.
+
+Grafik **Total Kekayaan di Riwayat** memakai jalur interaksi yang sama, tetapi per bulan: pilihan
+disimpan sebagai `month_start`, bulan tanpa snapshot investasi digambar putus-putus dan diberi
+legenda **Perkiraan**, dan satu baris pembanding menampilkan arah pengeluaran terhadap bulan lalu.
+Kartu Total Kekayaan di Ringkasan tetap per hari.
+
+Garis **Nilai Portofolio di hero Investasi** (`src/components/invest/PortfolioLine.jsx`) punya dua mode.
+**Harian** (bawaan; `daySeries`, 30 titik terakhir) untuk membaca nilai kemarin atau minggu lalu, dan
+**Bulanan** (`monthSeries`): satu titik = snapshot investasi terakhir bulan itu, bulan berjalan memakai
+angka hidup. Dua pil memilihnya selama keduanya punya >= 2 titik; kalau hanya satu yang cukup, mode itu
+dipakai tanpa pil. Pilihan titik disimpan sebagai `day`/`month` (bukan indeks). Dulu hero pindah sendiri
+ke bulanan begitu riwayat mencapai dua bulan sehingga pembacaan per hari hilang, dan sebelumnya
+komponennya mengembalikan `null` sehingga grafiknya hilang sama sekali. Bulan nol sebelum investasi pertama dibuang supaya garis tidak rata di dasar,
+tetapi **satu** bulan nol tepat sebelum bulan pertama yang bernilai disisakan: titik itulah yang
+membuat garis punya dua ujung saat portofolio baru diisi bulan ini (mis. Oktober 0, November
+terisi). Nol di tengah riwayat tetap digambar karena portofolionya memang kosong saat itu.
+`PriceLine` menerima prop `height` (hero memakai 56 px) dan menghitung skala serta titik penanda
+dari tinggi yang sama.
+
+Pil rentang (1B/3B/6B/1T) dan chip kode emiten yang aktif memakai `.pill-on` (`src/styles/index.css`):
+latar `--ink`, teks `--surface`. Jangan dikembalikan ke `bg-ink text-white` — di mode gelap `--ink`
+terang, jadi teks putih tenggelam di atas latar terang.
+
+## Harga saham
+
+Kode saham di form Investasi dipilih dari daftar pencarian (`TickerPicker`), bukan diketik bebas —
+kode dan nama perusahaan sama-sama bisa dicari, jadi "BBCA" tidak lagi bisa menjadi "BCAA".
+Daftarnya ada di `src/data/saham.js` (838 emiten IDX, `[kode, nama]`, ikut di-commit supaya
+pencarian jalan tanpa jaringan). Perbarui saat ada IPO baru:
+
+```bash
+npm run saham:refresh   # scripts/build-saham.mjs → src/data/saham.js
+```
+
+Skrip itu memakai screener Yahoo (`region = id`) dengan cookie + crumb, dan menolak menulis bila
+hasilnya di bawah 700 emiten. Kode di luar daftar tetap boleh disimpan (emiten bisa delisting),
+tetapi form menampilkan peringatan.
+
+Harga dan grafik saham memakai `v8/finance/chart/<KODE>.JK` lewat `/api/quote/<KODE>.JK`
+(proxy Vite + rewrite Vercel, rentang 1 tahun harian). Harga terakhir mengisi "Harga per lembar"
+dan total pembelian otomatis; total yang diketik sendiri tidak pernah ditimpa. `meta.previousClose`
+Yahoo tidak dipakai karena bisa tidak mencerminkan aksi korporasi — perubahan dihitung dari dua
+titik riwayat terakhir. Cache `localStorage` 15 menit (`avara:saham:v1:<kode>`), cache lama tetap
+dipakai saat jaringan gagal.
+
+`npm run test:saham` menguji pembaca respons, pencarian, dan keutuhan daftar emiten.
+
+## Tab Pasar (Investasi)
+
+Halaman Investasi punya dua bagian di bawah judul: **Portofolio** (aset yang dimiliki, seperti
+sebelumnya) dan **Pasar**. Grafik harga tidak lagi menunggu pengguna membeli sesuatu dulu.
+
+- **Pasar**: kotak cari (kode atau nama: `BBCA`, `bank`, `antam`, `ihsg`), chip filter (Semua /
+  Pantauan / Saham / Emas; pilihannya disimpan di `Investasi` seperti teks cari), IHSG langsung
+  dengan grafik, rentang, dan ringkasannya (tanpa diketuk; `MarketDetail` dengan `flush`), lalu
+  Pantauan, Saham populer, dan tujuh merek emas. Tiap baris: kode + nama, garis mini 1 bulan
+  (`Spark`, disembunyikan di bawah 380 px), harga, dan perubahan harian berwarna.
+- **Detail** (`MarketDetail.jsx`): satu kartu utama berisi harga besar, perubahan harian, grafik yang
+  bisa di-scrub dengan rentang 1B–1T, dan tombol Beli/Jual; lalu Ringkasan (kotak angka dua kolom:
+  perubahan rentang, harga 1 lot atau buyback + selisih, dan bilah posisi harga dalam rentang
+  1 tahun) dan **Posisi kamu** bila aset itu sudah dimiliki. Bintang menambah saham ke Pantauan (disimpan di perangkat,
+  `localStorage` `avara:pantau:v1`).
+- **Beli** membuka form Tambah Investasi (`InvestmentForm` dengan prop `preset`) yang jenis, kode
+  atau merek, dan bentuknya sudah terisi; pengguna tinggal mengisi jumlah, wallet, dan tanggal. Ini
+  **mencatat** pembelian ke portofolio dan memotong wallet lewat RPC `add_investment` yang sama
+  dengan + Tambah. Avara tidak terhubung ke sekuritas, jadi tidak ada order yang dikirim ke bursa.
+  Bila aset itu sudah ada, form menawarkan gabung / posisi terpisah seperti biasa.
+- Sumber data tidak bertambah kecuali IHSG: saham lewat `loadSaham`, emas lewat `loadGold`, IHSG
+  lewat `/api/index/ihsg` → Yahoo `^JKSE` (proxy Vite + rewrite Vercel). Penyeragamannya ada di
+  `src/lib/pasar/pasar.js` (`useQuote`, `quoteOf`, `searchPasar`, `positionOf`).
+- Bentuk emas di `EMAS_BENTUK` (`pasar.js`) harus sama dengan `EMAS_TILES` di `InvestmentForm.jsx`;
+  kalau berbeda, beli dari Pasar membuat baris aset kembar karena kunci `investKey` memakai subtype
+  + merek.
+
+Posisi gulir: seluruh aplikasi menggulir `window`, jadi `Investasi.jsx` menyimpan gulir daftar
+(per tab) sebelum membuka Detail / Riwayat jual, mereset ke atas untuk layar anak, dan memulihkannya
+saat kembali (`useLayoutEffect` pada `view`). `history.scrollRestoration = 'manual'` di `main.jsx`
+mematikan pemulihan bawaan browser yang berjalan sebelum React mengganti isi. Teks kotak cari Pasar
+disimpan di `Investasi` supaya daftar hasil cari tidak berubah saat kembali dari detail.
+
+Portofolio memakai pola yang sama: hero ringkas (nilai, untung/rugi, modal, terealisasi), chip
+filter jenis, lalu satu baris per aset (nama, meta, nilai, untung/rugi). Mengetuk baris membuka
+rincian (modal, rata-rata, harga sekarang, bunga deposito), tombol Beli/Jual/Riwayat/Ubah, dan
+riwayat transaksi. Aset dengan harga lama (>30 hari, bukan otomatis) atau kode yang tidak ditemukan
+diberi tanda "Cek harga" di barisnya, penjelasannya ada di rincian.
+
+`npm run test:pasar` menguji pembaca IHSG, perubahan harian, pencarian gabungan, bentuk emas, dan
+penggabungan posisi.
+
+## Pembaruan aplikasi
+
+PWA memakai `registerType: 'prompt'` (bukan `autoUpdate`): service worker baru **menunggu** sampai
+halaman dimuat ulang, karena JS yang sedang berjalan tidak bisa diganti. Pembaruan dijalankan
+**manual**: baris "Perbarui aplikasi" di Profil → Aplikasi (`src/lib/view/pwa.js`), dua langkah — ketuk
+pertama memeriksa versi, kalau ada versi baru barisnya berubah jadi "Muat ulang aplikasi · Siap" dan
+ketukan kedua memasang lalu memuat ulang. Tidak ada pill yang muncul sendiri.
+
+- Service worker **tetap** didaftarkan (`useRegisterSW` di `src/components/layout/UpdatePrompt.jsx`, yang
+  sekarang tidak merender apa pun) karena offline butuh SW. Yang dihapus hanya pemeriksaan berkala
+  (15 menit + `visibilitychange`) dan pill "Versi baru tersedia".
+- `injectRegister: null` wajib: pendaftaran SW hanya lewat `useRegisterSW`. Kalau dikembalikan ke
+  `autoUpdate`, halaman yang sedang terbuka tetap menjalankan JS lama sampai aplikasi ditutup.
+- Deploy pertama setelah perubahan mode ini belum menandai ada versi baru pada pengguna lama; SW lama
+  harus berganti dulu.
+
+Riwayat pembaruan (daftar rilis + seluruh commit) sudah dihapus dari Profil. `package.json` tetap
+`0.0.0`; tidak ada nomor versi yang ditampilkan ke pengguna, jadi tidak ada yang perlu dijaga saat
+commit bertambah.
+
+## Catat lewat chat atau notifikasi
+
+Transaksi bisa dicatat tanpa membuka aplikasi lewat dua pintu: **chat** (Telegram/WhatsApp) dan
+**notifikasi Android Chrome**. Keduanya menulis ke tabel `transactions` yang sama dan memakai parser
+serta `handleChat` yang sama, jadi tidak ada dua sumber kebenaran. Telegram aktif lebih dulu;
+transport WhatsApp sudah ada (`supabase/functions/whatsapp-webhook`) tetapi belum ditampilkan di menu
+selama nomornya belum diverifikasi Meta.
+
+```
++6000 gaji tunai        pemasukan
+-2000 makan dana        pengeluaran
+-5000 tunai makanan     wallet boleh di mana pun
+pindah 50rb tunai>dana  transfer
+saldo · batal · bantuan
+```
+
+Aturan yang disengaja:
+
+- Transaksi **wajib** diawali `+`/`-`; angka telanjang ditolak dengan contoh format.
+- Nominal: `6000`, `6.000`, `6rb`, `6k`, `2jt`, `1,5jt`. Titik = ribuan, koma = desimal.
+- Nama wallet (termasuk alias seperti `dana`, `gopay`, `neo`) dikenali **di posisi mana pun** dan
+  dikeluarkan dari catatan; `-5000 tunai makanan` dan `-5000 makanan tunai` sama-sama benar. Kalau
+  tidak ada, dipakai wallet terakhir yang dipakai. Merek yang dikenal tetapi belum ada di akun
+  **ditolak**, bukan dialihkan diam-diam; menyebut dua wallet berbeda juga ditolak.
+- Kategori hanya diisi bila namanya muncul utuh di catatan dan cocok tunggal.
+- Tanggal diambil dari timestamp pesan dalam **Asia/Jakarta**, bukan jam server.
+- Balasan selalu menggemakan tafsir + sisa saldo. `batal` menghapus catatan bot terakhir dalam
+  10 menit.
+- Idempotensi lewat `chat_messages` unik `(channel, chat_id, message_id)`; `chat_id` ikut karena id
+  pesan Telegram/WhatsApp hanya unik di dalam satu chat. Pesan mentah disimpan sebelum diproses
+  untuk audit. Rate limit 30 pesan/jam per akun.
+
+### Menyiapkan Telegram
+
+1. Jalankan migrasi `supabase/migrations/20261111090000_chat.sql` (`supabase db push`).
+2. Isi `VITE_TELEGRAM_BOT` di `.env.local`/Vercel (username bot tanpa `@`). Tanpa nilai ini baris
+   menu disembunyikan.
+3. Set rahasia Edge Function:
+   ```bash
+   supabase secrets set TELEGRAM_BOT_TOKEN=... TELEGRAM_WEBHOOK_SECRET=...
+   supabase functions deploy telegram-webhook --no-verify-jwt
+   ```
+   `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` disediakan otomatis oleh Supabase. Kunci service
+   role hanya hidup di Edge Function; klien tetap memakai RLS.
+4. Daftarkan webhook (sekali):
+   ```bash
+   curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
+     -d "url=https://<project-ref>.supabase.co/functions/v1/telegram-webhook" \
+     -d "secret_token=<TELEGRAM_WEBHOOK_SECRET>"
+   ```
+
+Webhook menolak permintaan tanpa header `X-Telegram-Bot-Api-Secret-Token` yang cocok, hanya
+menerima chat pribadi (bukan grup), dan selalu membalas 200 setelah memproses agar Telegram tidak
+mengirim ulang tanpa henti. Tautan memakai token 8 karakter sekali pakai (10 menit) yang dibuat
+klien di `src/lib/chat/chatLink.js`; bot memvalidasinya lalu menulis `chat_links`. RLS hanya membolehkan
+pengguna melihat/menghapus tautan dan token miliknya sendiri.
+
+### Menyiapkan WhatsApp (belum aktif)
+
+Transport `whatsapp-webhook` memakai parser, tabel, dan batas yang sama. Setelah nomor bisnis
+terverifikasi di Meta:
+
+1. Set rahasia dan deploy:
+   ```bash
+   supabase secrets set WHATSAPP_TOKEN=... WHATSAPP_PHONE_NUMBER_ID=... \
+     WHATSAPP_VERIFY_TOKEN=... WHATSAPP_APP_SECRET=...
+   supabase functions deploy whatsapp-webhook --no-verify-jwt
+   ```
+   `WHATSAPP_GRAPH_URL` opsional; bawaannya `https://graph.facebook.com/v26.0`.
+2. Daftarkan callback URL `https://<project-ref>.supabase.co/functions/v1/whatsapp-webhook` dan
+   verify token yang sama di dashboard Meta. Meta memanggil `GET` sekali saat pendaftaran; fungsi
+   hanya menjawab `hub.challenge` bila `hub.verify_token` cocok.
+3. Setiap `POST` diperiksa lewat `X-Hub-Signature-256` (HMAC SHA-256 atas badan mentah dengan App
+   Secret); tanpa tanda tangan sah → `401`. Hanya pesan `type: "text"` yang diproses; status
+   pengiriman dan media diabaikan.
+
+Tautan WhatsApp berbentuk `https://wa.me/<nomor>?text=<TOKEN>`. Pesan berisi kode 8 karakter saja
+diterima sebagai tautan **hanya saat chat belum terhubung**; setelah tertaut, kode telanjang tidak
+menautkan ulang. Bot hanya membalas pesan yang baru masuk, jadi selalu berada dalam jendela layanan
+24 jam — jangan menambah pengiriman terjadwal tanpa templat yang disetujui Meta. Sejak 1 Oktober
+2026 nomor mendapat 1.000 pesan layanan gratis per bulan; selebihnya ditagih Meta.
+
+### Catat dari notifikasi (dimatikan sementara)
+
+Jalur ini **dimatikan, bukan dihapus**. Sakelarnya `CAPTURE_ENABLED = false` di
+`src/lib/chat/notify.js`, dengan duplikat di `public/sw-custom.js` karena service worker tidak bisa
+mengimpor modul aplikasi. Alasannya bukan bug: Chrome Android tidak menyediakan kolom balas di panel
+notifikasi (`actions: [{ type: 'text' }]` + `event.reply` tidak dirender), jadi alurnya menjadi
+**ketuk → buka aplikasi → ketik satu baris** — friksinya setara menekan tombol Catat, tanpa
+keuntungan yang sepadan. Baris menunya di Profil kini hanya muncul bila `VITE_TELEGRAM_BOT` diisi.
+
+Saat flag mati:
+
+- `initNotify()` membersihkan sekali — menutup notifikasi `avara-catat`, mencabut
+  `periodicSync.unregister('avara-notify')` (tanpa ini service worker memasangnya lagi tiap ±6 jam
+  walau aplikasi tidak dibuka), dan menghapus penanda `avara:notify-copy` supaya saat dihidupkan
+  lagi notifikasi langsung dipasang ulang — lalu berhenti.
+- `showCapture()` (SW) dan `showCaptureNotification()` mengembalikan `false`; `enableNotifications()`
+  melempar galat; `periodicsync` tidak lagi memasang notifikasi.
+- Bagian **Catat dari notifikasi** di halaman chat hanya dirender bila prop `notifyEnabled`
+  (default `false`, diisi `CAPTURE_ENABLED`). Mockup mengoper `true` agar cakupan visual 390/320
+  tetap diuji.
+
+Yang sengaja dibiarkan utuh: panel **Catat cepat** (`QuickCapture`, `quickCapture.js`), tabel
+`notification_devices`, antrean IndexedDB, dan Edge Function `catat-cepat`. Notifikasi lama yang
+masih terpasang tetap mendarat di panel yang sama, dan penghapusan destruktif ditunda.
+
+Menghidupkan lagi:
+
+1. Ubah `CAPTURE_ENABLED` di `src/lib/chat/notify.js` **dan** `public/sw-custom.js` menjadi `true`.
+2. Naikkan `COPY_VERSION`; tanpa itu notifikasi lama dengan isi lama tidak dipasang ulang.
+3. Kalau database belum punya tabelnya:
+
+   ```bash
+   supabase db push                       # 20261112090000_notification_devices.sql
+   supabase functions deploy catat-cepat --no-verify-jwt
+   ```
+
+   `catat-cepat` tidak butuh rahasia tambahan dan **wajib** `--no-verify-jwt` bila dipakai, karena
+   yang memanggilnya service worker tanpa sesi Supabase.
+
+4. `npm run test:notify` menguji bentuk token/hash dan alamat fungsi; `npm run test:catat` menguji
+   pemetaan teks → kolom transaksi. `notificationclick` dan Periodic Background Sync hanya bisa
+   diuji di Chrome Android sungguhan.
+
+`npm run test:chat` menguji parser, alur tautan/idempotensi/rate limit/`batal`, tanda tangan webhook
+WhatsApp, dan pembacaan payload Meta dengan database tiruan, tanpa Deno atau kredensial.
+
+Retensi `chat_messages` yang disarankan 90 hari — isinya kebiasaan keuangan. Belum ada scheduled
+function untuk pembersihan otomatis.
+
+## Catatan data lokal
+
+Aplikasi memakai key `localStorage`/event `avara:*`, IndexedDB `avara`, dan folder cadangan Google Drive `AvaraId`. Pemulihan cadangan (`lib/backup.js`) masih menerima berkas ber-penanda `dompetku` maupun `avara`.

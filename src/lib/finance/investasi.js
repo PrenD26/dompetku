@@ -1,0 +1,115 @@
+export const TYPE_LABEL = { emas: 'Emas', saham: 'Saham', deposito: 'Deposito', lainnya: 'Lainnya' }
+export const SUBTYPE_LABEL = { batangan: 'Batangan', digital: 'Digital', perhiasan: 'Perhiasan' }
+export const SOURCE_LABEL = {
+  manual: 'harga manual',
+  transaksi: 'harga transaksi terakhir',
+  auto: 'harga otomatis',
+}
+export const LOT = 100
+
+export const hasQty = (type) => type === 'emas' || type === 'saham'
+export const today = () => new Date().toLocaleDateString('en-CA')
+export const daysSince = (d) => Math.floor((Date.now() - new Date(d + 'T00:00:00').getTime()) / 86400000)
+export const fmtNum = (n, max = 4) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: max }).format(Number(n))
+export const unitLabel = (type) =>
+  type === 'saham' ? 'Harga per lembar' : type === 'emas' ? 'Harga per gram' : 'Nilai saat ini'
+export const qtyText = (h) =>
+  h.type === 'saham'
+    ? `${fmtNum(h.qty / LOT)} lot (${fmtNum(h.qty)} lembar)`
+    : h.type === 'emas' ? `${fmtNum(h.qty)} gram` : ''
+
+const byDate = (a, b) =>
+  a.occurred_on.localeCompare(b.occurred_on) || a.created_at.localeCompare(b.created_at)
+
+// Metode harga rata-rata: modal, jumlah, rata-rata, dan untung yang sudah terealisasi
+export function summarize(trades) {
+  let qty = 0, cost = 0, realized = 0
+  const sales = []
+  for (const t of [...trades].sort(byDate)) {
+    const q = Number(t.quantity), amount = Number(t.amount), fee = Number(t.fee)
+    if (t.kind === 'beli') {
+      qty += q
+      cost += amount + fee
+    } else {
+      const avg = qty > 0 ? cost / qty : 0
+      const costSold = avg * q
+      const proceeds = amount - fee
+      realized += proceeds - costSold
+      sales.push({account_id: t.account_id ?? null, id: t.id, date: t.occurred_on, at: String(t.created_at), qty: q, proceeds, cost: costSold, gain: proceeds - costSold, pending: !!t.pending })
+      cost -= costSold
+      qty -= q
+    }
+  }
+  if (qty < 1e-9) { qty = 0; cost = 0 }
+  return { qty, cost: Math.round(cost), avg: qty > 0 ? cost / qty : 0, realized: Math.round(realized), sales }
+}
+
+export function buildHoldings(investments, trades) {
+  const by = {}
+  for (const t of trades) (by[t.investment_id] ??= []).push(t)
+  return investments.map((i) => {
+    const list = [...(by[i.id] ?? [])].sort(byDate)
+    const s = summarize(list)
+    const jewelry = i.type === 'emas' && i.subtype === 'perhiasan'
+    const price = Number(i.current_price ?? 0)
+    const dep = s.qty > 0 ? depositInfo(i, list, s.cost) : null
+    const value = jewelry ? s.cost : dep ? s.cost + (dep.matured ? dep.total : 0) : Math.round(s.qty * price)
+    return { ...i, ...s, trades: [...list].reverse(), jewelry, dep, price, value, gain: value - s.cost }
+  })
+}
+
+export const totalOf = (holdings, type) =>
+  holdings.filter((h) => h.qty > 0 && (!type || h.type === type)).reduce((s, h) => s + h.value, 0)
+
+export const gainPct = (h) => (h.cost > 0 ? (h.gain / h.cost) * 100 : 0)
+export const investKey = (type, subtype, provider, name, venue, sep) => {
+  if (sep) return null
+  const n = (name ?? '').trim()
+  const v = (venue ?? '').trim().toLowerCase()
+  if (type === 'emas' && (subtype === 'digital' || subtype === 'batangan')) return `emas|${subtype}|${provider ?? ''}|${v}`
+  if (type === 'emas') return `emas|${subtype ?? ''}|${n.toLowerCase()}|${v}`
+  if (type === 'saham') return `saham|${n.toUpperCase()}|${v}`
+  return null
+}
+
+export const marketKey = (h) => {
+  if (h.type === 'saham') return `saham:${h.name.trim().toUpperCase()}`
+  if (h.type === 'emas' && (h.subtype === 'digital' || h.subtype === 'batangan')
+      && h.provider && h.provider !== 'Lainnya')
+    return `emas:${h.subtype}:${h.provider}`
+  return null
+}
+
+export const addMonths = (dateStr, m) => {
+  const d = new Date(dateStr + 'T00:00:00')
+  const day = d.getDate()
+  d.setMonth(d.getMonth() + m)
+  if (d.getDate() !== day) d.setDate(0)
+  return d.toLocaleDateString('en-CA')
+}
+export const daysBetween = (a, b) =>
+  Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000)
+
+export function depositPreview(amount, rate, months, start) {
+  if (!(amount > 0) || !(rate > 0) || !Number.isInteger(months) || months < 1) return null
+  const end = addMonths(start, months)
+  const days = Math.max(1, daysBetween(start, end))
+  const perDay = (amount * (rate / 100)) / 365
+  return { end, days, perDay, total: Math.round(perDay * days) }
+}
+
+export function depositInfo(i, list, principal) {
+  if (i.type !== 'deposito' || !i.rate_pa || !i.tenor_months) return null
+  const start = list.reduce((m, t) => (t.kind === 'beli' && t.occurred_on < m ? t.occurred_on : m), '9999-12-31')
+  if (start === '9999-12-31') return null
+  const p = depositPreview(principal, Number(i.rate_pa), Number(i.tenor_months), start)
+  if (!p) return null
+  const today = new Date().toLocaleDateString('en-CA')
+  const elapsed = Math.min(p.days, Math.max(0, daysBetween(start, today)))
+  return { ...p, start, elapsed, accrued: Math.round(p.perDay * elapsed), matured: today >= p.end }
+}
+
+export const allSales = (holdings) =>
+  holdings
+    .flatMap((h) => h.sales.map((s) => ({ ...s, type: h.type, name: h.name, venue: h.venue })))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at))

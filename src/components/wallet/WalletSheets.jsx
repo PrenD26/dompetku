@@ -1,0 +1,257 @@
+import { useEffect, useRef, useState } from 'react'
+import { supabase } from '../../lib/data/supabase'
+import { rupiah, WALLET_KIND } from '../../lib/util/format'
+import { pillBtn, pillBtn2, pillDanger, input } from '../../lib/view/ui'
+import { useToastFrom } from '../../lib/view/toast'
+import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+import { useEscape } from '../../lib/util/escape'
+import Icon from '../ui/Icon'
+import WalletMark from './WalletMark'
+import AnimatedHeight from '../ui/AnimatedHeight'
+
+/* Lembar dari bawah untuk halaman Kelola (gaya One UI): pegangan, sudut 32 px,
+   latar gelap tipis yang menutup saat diketuk. Dipasang di DALAM panel Kelola
+   (z-[45] di dalam panel penuh, seperti `Sheet` di PanelParts), jadi daftar
+   di belakangnya tetap terlihat.
+
+   Pemanggil mengganti ISI lembar (opsi → sesuaikan saldo → ganti nama) tanpa
+   melepas komponen ini, sehingga animasi naik hanya terjadi sekali. Saat isi
+   berganti:
+   - tinggi lembar dianimasikan (`AnimatedHeight`), jadi lembar tumbuh ke atas
+     atau menyusut ke bawah, bukan melompat;
+   - isi baru masuk dari bawah (`depth` naik = maju) atau dari atas (`depth`
+     turun = mundur). `contentKey` yang berubah menandai isi baru.
+   `closing` memutar animasi turun selagi pemanggil menahan lembar tetap
+   ter-mount (lihat `useHeldPanel`). */
+export function BottomSheet({ label, onClose, children, closing = false, contentKey = 'x', depth = 0 }) {
+  useEffect(() => {
+    lockScroll()
+    return unlockScroll
+  }, [])
+  useEscape(onClose, { active: !!onClose && !closing, priority: 10 })
+
+  const prev = useRef({ key: contentKey, depth })
+  const anim = useRef('')
+  if (prev.current.key !== contentKey) {
+    anim.current = depth >= prev.current.depth ? 'anim-sheet-body' : 'anim-sheet-body-back'
+    prev.current = { key: contentKey, depth }
+  }
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={label}
+         className={'fixed inset-0 z-[45] flex items-end justify-center scrim-sheet sm:items-center ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
+      <button type="button" aria-label="Tutup" onClick={closing ? undefined : onClose}
+              className="absolute inset-0 touch-none cursor-default" />
+      <div className={'surface relative max-h-[92%] w-full touch-auto overflow-y-auto overscroll-contain rounded-t-[32px] border border-line bg-white px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] pt-3 overlay-flat sm:max-w-md sm:rounded-[32px] '
+                      + (closing ? 'anim-swipe-out' : 'anim-swipe')}>
+        <div aria-hidden="true" className="mb-4 flex justify-center sm:hidden">
+          <span className="h-1.5 w-10 rounded-full bg-muted/30" />
+        </div>
+        <AnimatedHeight>
+          <div key={contentKey} className={anim.current}>{children}</div>
+        </AnimatedHeight>
+      </div>
+    </div>
+  )
+}
+
+/* Simetris mengikuti padding baris (px-5), sama pola dengan `Row` di Controls.jsx. */
+const ITEM_SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-5 '
+  + '[&:not(:first-child)]:before:right-5 [&:not(:first-child)]:before:top-0 '
+  + '[&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
+
+/* Baris menu di dalam lembar opsi (wallet dan kategori). `danger` mewarnai
+   ikon dan judul dengan warna negatif untuk aksi merusak seperti Hapus.
+   `disabled` dipakai selagi data pendukung (jumlah transaksi) belum tiba. */
+export function Item({ icon, title, desc, onClick, danger = false, disabled = false }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled}
+            className={'relative flex min-h-16 w-full items-center gap-4 px-5 py-3 text-left ' + ITEM_SEP
+              + (disabled ? ' cursor-default opacity-55' : ' cursor-pointer')}>
+      <Icon name={icon} size={20} className={'w-6 shrink-0 ' + (danger ? 'text-neg' : 'text-brand-600')} />
+      <span className="min-w-0 flex-1">
+        <span className={'block text-[17px] font-bold leading-tight ' + (danger ? 'text-neg' : '')}>{title}</span>
+        {desc && <span className="block text-[14px] text-muted">{desc}</span>}
+      </span>
+    </button>
+  )
+}
+
+/* Nasib sebuah wallet saat "dibuang": saldo > 0 atau sudah ada transaksi →
+   diarsipkan (riwayat aman, bisa dipulihkan); kosong sama sekali → dihapus
+   permanen. Satu fungsi dipakai lembar opsi (label tombol) DAN dialognya,
+   supaya keduanya tidak pernah berbeda pendapat. */
+export function walletFate(balance, count) {
+  return Number(balance) > 0 || count > 0 ? 'archive' : 'delete'
+}
+
+/* Jumlah transaksi + perdagangan yang menyentuh wallet. */
+export async function countWalletUse(id) {
+  const [a, b] = await Promise.all([
+    supabase.from('transactions').select('id', { count: 'exact', head: true })
+      .or(`account_id.eq.${id},to_account_id.eq.${id}`),
+    supabase.from('investment_trades').select('id', { count: 'exact', head: true })
+      .eq('account_id', id),
+  ])
+  const err = a.error || b.error
+  if (err) throw err
+  return (a.count ?? 0) + (b.count ?? 0)
+}
+
+/* Isi lembar opsi satu wallet. Tunai hanya boleh disesuaikan saldonya: tidak
+   bisa diganti nama atau diarsipkan (sama seperti daftar lama). `count` =
+   jumlah transaksi wallet ini (null selagi dimuat): baris terakhir tampil
+   "Arsipkan" atau "Hapus" sesuai nasib wallet, sebelum dialog dibuka. */
+export function WalletOptions({ wallet, count = null, onAdjust, onRename, onArchive }) {
+  const fixed = wallet.kind === 'tunai'
+  const loading = count == null
+  const del = !loading && walletFate(wallet.balance, count) === 'delete'
+  return (
+    <div>
+      <div className="flex items-center gap-4">
+        <WalletMark name={wallet.name} kind={wallet.kind} size={52} />
+        <div className="min-w-0 flex-1">
+          <h3 className="m-0 truncate text-[24px] font-extrabold leading-tight tracking-tight">{wallet.name}</h3>
+          <p className="m-0 text-[16px] text-muted">{WALLET_KIND[wallet.kind]} · {rupiah(wallet.balance)}</p>
+        </div>
+      </div>
+
+      <div className="mt-5 overflow-hidden rounded-card bg-[var(--inset)]">
+        <Item icon="sliders" title="Sesuaikan saldo" desc="Samakan dengan angka di rekening" onClick={onAdjust} />
+        {!fixed && <Item icon="pencil" title="Ganti nama" onClick={onRename} />}
+      </div>
+
+      {!fixed && (
+        <div className="mt-3 overflow-hidden rounded-card bg-[var(--inset)]">
+          {loading
+            ? <Item icon="archive" title="Arsipkan" desc="Memeriksa…" disabled />
+            : del
+              ? <Item icon="trash" title="Hapus" desc="Belum ada transaksi · dihapus permanen" danger onClick={onArchive} />
+              : <Item icon="archive" title="Arsipkan" desc="Riwayat tetap tersimpan" onClick={onArchive} />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* Dialog arsip/hapus di tengah layar. `count` sudah diketahui SEBELUM dialog
+   dibuka (dimuat saat lembar opsi tampil), jadi ukuran dan teksnya final sejak
+   frame pertama — dulu dialog memuat dulu lalu membesar, dan judulnya bisa
+   berganti dari "Arsipkan" ke "Hapus". Sekarang keduanya dibedakan jelas:
+   - arsip: ikon arsip beraksen, tombol biasa, riwayat aman;
+   - hapus: ikon tempat sampah merah, tombol merah, "permanen".
+   Wallet tujuan sudah terisi wallet pertama lain supaya tombol langsung bisa
+   ditekan; pengguna tinggal mengganti bila perlu. */
+export function ArchiveWallet({ wallet, others, count, onDone, onClose, closing = false }) {
+  const [to, setTo] = useState(others[0]?.id ?? '')
+  const [error, setError] = useState('')
+  useToastFrom(error, setError)
+  const [busy, setBusy] = useState(false)
+  const balance = Number(wallet.balance)
+  const mustMove = balance > 0
+  const archive = walletFate(balance, count) === 'archive'
+  const ready = !mustMove || !!to
+
+  useEffect(() => {
+    lockScroll()
+    return unlockScroll
+  }, [])
+  useEscape(onClose, { active: !busy && !closing, priority: 20 })
+
+  const run = async () => {
+    if (mustMove && !to) return setError('Pilih wallet tujuan untuk memindahkan saldo')
+    setBusy(true)
+    const { error } = archive
+      ? await supabase.rpc('archive_wallet', { p_id: wallet.id, p_to: mustMove ? to : null })
+      : await supabase.from('accounts').delete().eq('id', wallet.id)
+    setBusy(false)
+    if (error) return setError(error.message)
+    onDone()
+  }
+
+  return (
+    <div role="alertdialog" aria-modal="true" aria-labelledby="aw-t" aria-describedby="aw-m"
+         className={'fixed inset-0 z-[46] flex items-center justify-center scrim-dialog p-5 ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
+      <button type="button" aria-label="Tutup" onClick={busy || closing ? undefined : onClose}
+              className="absolute inset-0 touch-none cursor-default" />
+      <div className={'surface relative w-full max-w-sm rounded-[32px] border border-line bg-white p-6 overlay-flat ' + (closing ? 'anim-sheet-out' : 'anim-sheet')}>
+        <span aria-hidden="true"
+              className={'mx-auto grid h-14 w-14 place-items-center rounded-full '
+                + (archive ? 'bg-[var(--chip)] text-brand-600' : 'bg-[var(--alert-bg)] text-neg')}>
+          <Icon name={archive ? 'archive' : 'trash'} size={24} />
+        </span>
+        <h3 id="aw-t" className="m-0 mt-4 text-center text-[22px] font-extrabold tracking-tight">
+          {archive ? `Arsipkan ${wallet.name}?` : `Hapus ${wallet.name} permanen?`}
+        </h3>
+        <p id="aw-m" className="mb-0 mt-2 text-center text-[15px] leading-snug text-muted">
+          {archive
+            ? 'Wallet disembunyikan dari daftar dan pilihan. Riwayat transaksi tetap tersimpan dan bisa dipulihkan kapan saja.'
+            : 'Wallet ini belum punya transaksi dan saldonya Rp 0. Wallet akan dihapus permanen dan tidak bisa dipulihkan.'}
+        </p>
+
+        {mustMove && (
+          <div className="mt-5">
+            <label htmlFor="aw-to" className="mb-2 block text-[14px] font-bold text-muted">
+              Pindahkan saldo {rupiah(balance)} ke
+            </label>
+            {others.length > 0 ? (
+              <div className="soft-form">
+                <select id="aw-to" className={input + ' !min-h-12 font-bold'} value={to} onChange={(e) => setTo(e.target.value)}>
+                  {others.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+              </div>
+            ) : (
+              <p className="m-0 text-[14px] text-neg">Belum ada wallet lain untuk menampung saldo ini.</p>
+            )}
+          </div>
+        )}
+
+        <div className="mt-6 flex gap-3">
+          <button type="button" className={pillBtn2 + ' min-w-0 flex-1'} onClick={onClose} disabled={busy}>Batal</button>
+          <button type="button" className={(archive ? pillBtn : pillDanger) + ' min-w-0 flex-1'}
+                  onClick={run} disabled={busy || !ready}>
+            {busy ? 'Memproses…' : archive ? 'Arsipkan' : 'Hapus permanen'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* Isi lembar "Ganti nama" (wallet dan kategori): satu isian + satu tombol,
+   di dalam `BottomSheet` yang sama dengan Opsi dan Sesuaikan saldo. Bukan
+   halaman terpisah, jadi tidak ada geseran layar dan back mundur ke Opsi. */
+export function RenameSheet({ title = 'Ganti nama', current, taken, table, id, onDone }) {
+  const [name, setName] = useState(current)
+  const [error, setError] = useState('')
+  useToastFrom(error, setError)
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    const n = name.trim()
+    if (!n) return setError('Nama wajib diisi')
+    if (n === current) return onDone(false)
+    if (n.toLowerCase() !== current.toLowerCase() && taken.some((x) => x.toLowerCase() === n.toLowerCase()))
+      return setError('Nama itu sudah dipakai')
+    setBusy(true)
+    const { error } = await supabase.from(table).update({ name: n }).eq('id', id)
+    setBusy(false)
+    if (error) return setError(error.message)
+    onDone(true)
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <h3 className="m-0 text-[22px] font-extrabold tracking-tight">{title}</h3>
+      <label htmlFor="rn-name" className="mb-2 mt-5 block text-[14px] font-bold text-muted">Nama baru</label>
+      <div className="soft-form">
+        <input id="rn-name" className={input + ' !min-h-12 font-bold'} value={name}
+               onChange={(e) => setName(e.target.value)} autoFocus autoComplete="off" />
+      </div>
+      <button className={pillBtn + ' mt-5 w-full !min-h-14 !text-[17px]'} disabled={busy}>
+        {busy ? 'Menyimpan…' : 'Simpan'}
+      </button>
+    </form>
+  )
+}

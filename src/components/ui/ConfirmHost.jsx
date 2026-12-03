@@ -1,0 +1,54 @@
+import { useEffect, useRef, useState } from 'react'
+import { EVENT } from '../../lib/view/confirm'
+import { btn2 } from '../../lib/view/ui'
+import { lockInput } from '../../lib/view/inputlock'
+import { useEscape } from '../../lib/util/escape'
+
+export default function ConfirmHost() {
+  const [queue, setQueue] = useState([])
+  const [closing, setClosing] = useState(false)
+  const cancelRef = useRef(null)
+  const cur = queue[0]
+
+  useEffect(() => {
+    const on = (e) => setQueue((q) => [...q, e.detail])
+    window.addEventListener(EVENT, on)
+    return () => window.removeEventListener(EVENT, on)
+  }, [])
+
+  const finish = (ok) => {
+    if (!cur || closing) return
+    setClosing(true)
+    /* Dialog memudar 150 ms; selama itu ketukan tidak boleh menembus ke tombol
+       di halaman bawah yang posisinya sama dengan "Batal"/"Ya". */
+    lockInput(150 + 80)
+    setTimeout(() => { cur.resolve(ok); setQueue((q) => q.slice(1)); setClosing(false) }, 150)
+  }
+
+  useEffect(() => {
+    if (cur) cancelRef.current?.focus()
+  }, [cur])
+
+  /* Prioritas 30: dialog konfirmasi selalu lapisan teratas. `active` dijaga
+     `!!cur` supaya Escape saat animasi tutup tidak memanggil `finish` dua kali. */
+  useEscape(() => finish(false), { active: !!cur, priority: 30 })
+
+  if (!cur) return null
+  return (
+    <div role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-m"
+         className={'fixed inset-0 z-[70] flex items-center justify-center scrim-dialog p-5 ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
+      <div className={'surface w-full max-w-sm rounded-card border border-line bg-white p-5 overlay-flat ' + (closing ? 'anim-sheet-out' : 'anim-sheet')}>
+        <h3 id="cf-t" className="m-0 text-lg font-extrabold">{cur.title}</h3>
+        <p id="cf-m" className="mb-0 mt-2 text-sm text-muted">{cur.message}</p>
+        <div className="mt-5 flex gap-2">
+          <button ref={cancelRef} className={btn2 + ' flex-1'} onClick={() => finish(false)}>Batal</button>
+          <button onClick={() => finish(true)}
+                  className={'inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-2xl px-4 py-2.5 text-sm font-bold text-white '
+                    + (cur.danger ? 'bg-[#C0453B]' : 'bg-brand-500')}>
+            {cur.confirm}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

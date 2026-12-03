@@ -1,0 +1,365 @@
+/* OCR struk: seluruh proses berjalan di perangkat. Foto hanya dipakai untuk
+   membaca teks, lalu dibuang — tidak diunggah dan tidak disimpan di mana pun. */
+
+/* ---------- OCR ---------- */
+
+let workerPromise = null
+let onProgress = () => {}
+let pass = { index: 1, total: 2 }
+
+function startWorker() {
+  return import('tesseract.js')
+    .then(({ createWorker }) => createWorker('ind', 1, { logger: (m) => onProgress({ ...m, ...pass }) }))
+    .catch((e) => {
+      workerPromise = null
+      throw new Error(/fetch|network|load/i.test(e?.message ?? '')
+        ? 'Gagal mengunduh mesin OCR. Sambungkan internet sekali untuk mengunduhnya.'
+        : e?.message || 'Gagal menyiapkan mesin OCR')
+    })
+}
+
+/* Dua lintasan. PSM 3 (otomatis) bagus untuk screenshot yang rapi; foto struk
+   yang miring/berkolom sering baru terbaca di PSM 6 (satu blok teks). Tapi
+   PSM 6 justru merusak screenshot (51 → 14 kata), jadi lintasan kedua hanya
+   dijalankan bila lintasan pertama memang gagal. */
+export async function readText(canvas, progress) {
+  onProgress = progress || (() => {})
+  if (!workerPromise) workerPromise = startWorker()
+  const worker = await workerPromise
+  const tries = []
+  for (const psm of ['3', '6']) {
+    pass = { index: tries.length + 1, total: 2 }
+    const { data } = await worker.recognize(
+      canvas,
+      { tessedit_pageseg_mode: psm, user_defined_dpi: '300' },
+      { text: true, tsv: true },
+    )
+    const text = data?.text || ''
+    const tsv = data?.tsv || ''
+    const conf = Number(data?.confidence) || 0
+    tries.push({ psm, text, tsv, conf, parsed: parseReceipt(text, { tsv }) })
+    const good = tries[tries.length - 1].parsed
+    if (good.amount != null && good.confidence !== 'low') break
+    if (psm === '3' && good.amount != null && conf >= 45) break
+  }
+
+  const rank = (t) =>
+    (t.parsed.amount == null ? 0 : t.parsed.confidence === 'high' ? 400 : t.parsed.confidence === 'medium' ? 250 : 120) +
+    t.conf / 5 +
+    Math.min(20, (t.parsed.candidates?.length || 0) * 2)
+  const best = tries.reduce((a, b) => (rank(b) > rank(a) ? b : a))
+  return {
+    text: best.text,
+    tsv: best.tsv,
+    parsed: best.parsed,
+    confidence: best.conf,
+    psm: best.psm,
+    passes: tries.length,
+  }
+}
+
+export async function stopOcr() {
+  const p = workerPromise
+  workerPromise = null
+  if (!p) return
+  try { await (await p).terminate() } catch { /* sudah mati */ }
+}
+
+/* ---------- Parsing ---------- */
+
+const MONTHS = {
+  jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7,
+  agu: 8, agt: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12,
+}
+
+/* Label yang tegas: di bukti transfer, "Jumlah Transfer" adalah uang yang
+   benar-benar dikirim, sedangkan "Jumlah Total" sudah termasuk biaya admin. */
+const TOTAL_STRONG = /\b(jumlah|nominal|total|nilai)\s*(transfer|dikirim|dibayar|diterima)\b/i
+const TOTAL_LABEL = /\b(grand\s*total|total|jumlah|nominal|take\s*home|thp\b|gaji\s*bersih|net\s*(salary|pay)|diterima|dibayar|bayar)\b/i
+/* Baris ini bukan nominal transaksi: subtotal, biaya, pajak, kembalian, saldo. */
+const TOTAL_NOISE = /\b(sub\s*total|jumlah\s*total|biaya|admin(istrasi)?|fee|materai|ppn|pajak|tax|diskon|discount|potongan|tunai|cash|kembali|kembalian|change|dpp|hemat|voucher|poin|point|saldo|bunga|denda)\b/i
+/* Nomor identitas: NPWP, NIK, rekening, nomor transaksi. */
+const ID_LINE = /\b(npwp|npwpd|nik|nib|rekening|no\.?\s*(rek|akun|hp|telp|telpon|transaksi|referensi|ref|kartu))\b/i
+
+const MERCHANT_SKIP = /(bukti|hasil\s+transfer|transfer\s+berhasil|pembayaran\s+diterima|transaksi\s+berhasil|struk|nota|invoice|kwitansi|resi|detail|saldo|mutasi|riwayat|selamat|terima\s+kasih|alamat|telp|tlp|www\.|http|@|jl\.|jalan|kec\.|kab\.|kota|provinsi)/i
+
+const STRIP_DATE = /\b\d{1,2}\s*[/\-.]\s*\d{1,2}\s*[/\-.]\s*\d{2,4}\b/g
+const STRIP_ISO = /\b\d{4}-\d{2}-\d{2}\b/g
+const STRIP_NAMED_DATE = /\b\d{1,2}\s+(jan|feb|mar|apr|mei|may|jun|jul|agu|agt|aug|sep|okt|oct|nov|des|dec)[a-z]*\.?\s+\d{2,4}\b/gi
+const STRIP_MONTH_YEAR = /\b(jan|feb|mar|apr|mei|may|jun|jul|agu|agt|aug|sep|okt|oct|nov|des|dec)[a-z]*\.?\s+\d{4}\b/gi
+/* Jam: 14:01, 14:01:33, 14.01 (tapi bukan 17.12.2024). */
+const STRIP_TIME = /\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d{1,2}\.\d{2}(?![\d.,/:-])/g
+
+const plausible = (n) => Number.isFinite(n) && n >= 500 && n <= 1e10
+
+/* "125.000" / "125,000" / "125.000,00" / "1.250.000" -> 125000 */
+export function toNumber(raw) {
+  let s = String(raw ?? '').replace(/[^\d.,]/g, '')
+  if (!s) return NaN
+  const hasDot = s.includes('.')
+  const hasComma = s.includes(',')
+  if (hasDot && hasComma) {
+    s = s.lastIndexOf('.') > s.lastIndexOf(',')
+      ? s.replace(/,/g, '')                       // 1,250,000.00
+      : s.replace(/\./g, '').replace(',', '.')    // 1.250.000,00
+  } else if (hasDot) {
+    s = /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s.replace(/\.(?=\d{3}\b)/g, '')
+  } else if (hasComma) {
+    s = /^\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.')
+  }
+  const n = Number.parseFloat(s)
+  return Number.isFinite(n) ? Math.round(n) : NaN
+}
+
+/* NPWP/NIK/nomor rekening sering tampil sebagai angka besar dan sempat
+   diambil sebagai nominal (contoh nyata: 51.62616625.000 → 62.616.625). */
+const looksLikeId = (token) => {
+  const digits = token.replace(/[^\d]/g, '')
+  if (digits.length >= 12) return true
+  if (/^\d{1,2}\.\d{6,}\.\d{2,}$/.test(token)) return true
+  if (/^(62|0)8\d{7,}$/.test(digits)) return true
+  return false
+}
+
+/* Angka di satu baris, setelah tanggal/jam/nomor identitas dibuang.
+   Mengembalikan [{ value, conf }]. */
+function numbersIn(line, conf = 100) {
+  const clean = String(line)
+    .replace(STRIP_ISO, ' ')
+    .replace(STRIP_NAMED_DATE, ' ')
+    .replace(STRIP_MONTH_YEAR, ' ')
+    .replace(STRIP_DATE, ' ')
+    .replace(STRIP_TIME, ' ')
+  const out = []
+  for (const raw of clean.match(/[A-Za-z]*\d[\d.,]*[A-Za-z]*/g) || []) {
+    const token = raw.replace(/^(rp|idr)/i, '').replace(/(rp|idr)$/i, '')
+    if (!token || /\p{L}/u.test(token)) continue
+    if (looksLikeId(token)) continue
+    const value = toNumber(token)
+    if (plausible(value)) out.push({ value, conf })
+  }
+  return out
+}
+
+const iso = (d) => d.toISOString().slice(0, 10)
+const DAY = 864e5
+
+/* Baris disusun ulang dari TSV memakai tumpang-tindih vertikal, bukan dari
+   teks polos. Di PSM 3 label "TOTAL" dan angkanya kadang keluar sebagai dua
+   baris terpisah; pengelompokan ini menyatukannya kembali. */
+function rowsFromTsv(tsv) {
+  const words = []
+  for (const line of String(tsv || '').split(/\r?\n/).slice(1)) {
+    const c = line.split('\t')
+    if (c.length < 12 || c[0] !== '5') continue
+    const conf = Number(c[10])
+    const text = c[11]
+    if (!text || text === '-1' || !Number.isFinite(conf) || conf < 0) continue
+    words.push({
+      text,
+      left: Number(c[6]),
+      top: Number(c[7]),
+      height: Number(c[9]) || 8,
+      conf,
+    })
+  }
+  if (!words.length) return []
+  const mid = (w) => w.top + w.height / 2
+  words.sort((a, b) => mid(a) - mid(b) || a.left - b.left)
+
+  const rows = []
+  for (const w of words) {
+    let target = null
+    for (let i = rows.length - 1; i >= 0 && i >= rows.length - 4; i--) {
+      const r = rows[i]
+      if (Math.abs(r.mid - mid(w)) <= Math.max(4, Math.min(r.h, w.height) * 0.6)) {
+        target = r
+        break
+      }
+    }
+    if (!target) {
+      rows.push({ mid: mid(w), h: w.height, words: [w] })
+      continue
+    }
+    target.words.push(w)
+    target.mid = target.words.reduce((s, x) => s + mid(x), 0) / target.words.length
+    target.h = Math.max(target.h, w.height)
+  }
+
+  rows.sort((a, b) => a.mid - b.mid)
+  return rows
+    .map((r) => {
+      const ws = r.words.sort((a, b) => a.left - b.left)
+      return {
+        text: ws.map((w) => w.text).join(' ').replace(/\s+/g, ' ').trim(),
+        conf: ws.reduce((s, w) => s + w.conf, 0) / ws.length,
+      }
+    })
+    .filter((r) => r.text)
+}
+
+const toRows = (text, tsv) => {
+  const fromTsv = rowsFromTsv(tsv)
+  if (fromTsv.length) return fromTsv
+  return String(text || '')
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .map((t) => ({ text: t, conf: 100 }))
+}
+
+/* ---------- Nominal ---------- */
+
+/* Hasil: { amount, confidence, candidates }.
+   amount null = jangan diisikan otomatis ke form. */
+function pickAmount(rows) {
+  const labeled = []
+  rows.forEach((row, i) => {
+    const line = row.text
+    if (ID_LINE.test(line)) return
+    if (!TOTAL_LABEL.test(line)) return
+    if (TOTAL_NOISE.test(line) && !/grand\s*total/i.test(line)) return
+    const nums = numbersIn(line, row.conf)
+    if (!nums.length) return
+    const strong = TOTAL_STRONG.test(line)
+    const best = nums.reduce((a, b) => (b.value > a.value ? b : a))
+    labeled.push({
+      value: best.value,
+      conf: Math.min(row.conf, best.conf),
+      tier: strong ? 1 : 2,
+      label: line.slice(0, 40),
+      index: i,
+    })
+  })
+
+  /* Kandidat cadangan: angka besar tanpa label, hanya untuk chip pilihan.
+     Tidak pernah dipakai sebagai isi otomatis. */
+  const loose = []
+  rows.forEach((row) => {
+    if (ID_LINE.test(row.text) || /\b(no|nomor|nomer|kode|ref|struk|nota|invoice|kartu)\b/i.test(row.text)) return
+    if (TOTAL_LABEL.test(row.text) || TOTAL_NOISE.test(row.text)) return
+    for (const n of numbersIn(row.text, row.conf)) {
+      if (n.value >= 1000) loose.push({ value: n.value, conf: n.conf, tier: 3, label: row.text.slice(0, 40) })
+    }
+  })
+
+  labeled.sort((a, b) => a.tier - b.tier || b.value - a.value)
+  loose.sort((a, b) => b.value - a.value)
+
+  const seen = new Set()
+  const candidates = []
+  for (const c of [...labeled, ...loose]) {
+    if (seen.has(c.value)) continue
+    seen.add(c.value)
+    candidates.push(c)
+    if (candidates.length >= 5) break
+  }
+
+  const best = labeled.find((c) => c.tier === 1) || labeled[0] || null
+  if (!best) return { amount: null, confidence: 'low', candidates }
+
+  const distinct = new Set(labeled.map((c) => c.value))
+  const unsure = best.conf < 45 || (best.tier === 2 && distinct.size > 2)
+  return {
+    amount: best.value,
+    confidence: unsure ? 'medium' : 'high',
+    candidates,
+  }
+}
+
+/* ---------- Tanggal ---------- */
+
+function dateFrom(line) {
+  const text = String(line).replace(STRIP_TIME, ' ')
+
+  const isoMatch = text.match(/\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/)
+  if (isoMatch) {
+    const d = new Date(Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3])))
+    if (d.getUTCMonth() === Number(isoMatch[2]) - 1) return d
+  }
+
+  const num = text.match(/\b(\d{1,2})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{2,4})\b/)
+  if (num) {
+    const a = Number(num[1])
+    const b = Number(num[2])
+    const yy = Number(num[3]) < 100 ? 2000 + Number(num[3]) : Number(num[3])
+    /* Indonesia pakai dd/mm. Kalau salah satu > 12, urutannya sudah pasti. */
+    const order = a > 12 ? [a, b] : b > 12 ? [b, a] : [a, b]
+    const d = new Date(Date.UTC(yy, order[1] - 1, order[0]))
+    if (d.getUTCDate() === order[0] && d.getUTCMonth() === order[1] - 1) return d
+  }
+
+  const named = text.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{2,4})\b/)
+  if (named) {
+    const mm = MONTHS[named[2].slice(0, 3).toLowerCase()]
+    if (mm) {
+      const yy = Number(named[3]) < 100 ? 2000 + Number(named[3]) : Number(named[3])
+      const d = new Date(Date.UTC(yy, mm - 1, Number(named[1])))
+      if (d.getUTCDate() === Number(named[1])) return d
+    }
+  }
+  return null
+}
+
+/* Jendela lebar: struk lama dan slip gaji bisa berumur beberapa tahun. */
+function pickDate(rows) {
+  const now = Date.now()
+  const ok = (d) => {
+    const t = d.getTime()
+    return t >= now - 1095 * DAY && t <= now + 2 * DAY
+  }
+  const labelled = /\b(tanggal|tgl|date|waktu\s*(transaksi|pembayaran|transfer)?|dibayar\s*pada)\b/i
+  const passes = [
+    rows.filter((r) => labelled.test(r.text)),
+    rows,
+  ]
+  for (const group of passes) {
+    for (const row of group) {
+      const d = dateFrom(row.text)
+      if (d && ok(d)) return iso(d)
+    }
+  }
+  return null
+}
+
+/* ---------- Pedagang ---------- */
+
+/* "PT" / "CV" tetap kapital; kata lain dijudulkan. */
+const title = (s) => s
+  .split(' ')
+  .map((w) => (/^(PT|CV|UD|TB)$/.test(w) ? w : w.toLowerCase().replace(/^\p{L}/u, (c) => c.toUpperCase())))
+  .join(' ')
+
+function pickMerchant(rows) {
+  for (const row of rows.slice(0, 6)) {
+    let line = row.text
+      .replace(/^[^\s:]{0,14}\d[^\s:]*\s*[:.]\s+/, '')   // kode di depan nama
+      .replace(/[^\p{L}\p{N} .,&'-]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (line.length < 3 || line.length > 42) continue
+    if (MERCHANT_SKIP.test(line)) continue
+    if (TOTAL_LABEL.test(line) || TOTAL_NOISE.test(line)) continue
+    const letters = (line.match(/\p{L}/gu) || []).length
+    const digits = (line.match(/\d/g) || []).length
+    if (letters < 3 || digits > letters / 2) continue
+    if (dateFrom(line)) continue
+    return title(line)
+  }
+  return ''
+}
+
+/* Hasil: { amount, date, merchant, confidence, candidates, text }.
+   amount null = tidak yakin; jangan pernah dipakai untuk menyimpan otomatis. */
+export function parseReceipt(text, { tsv = '' } = {}) {
+  const rows = toRows(text, tsv)
+  const { amount, confidence, candidates } = pickAmount(rows)
+  return {
+    amount,
+    date: pickDate(rows),
+    merchant: pickMerchant(rows),
+    confidence,
+    candidates,
+    text: String(text || '').slice(0, 2000),
+  }
+}

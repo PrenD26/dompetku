@@ -1,0 +1,77 @@
+/* Area layar yang BENAR-BENAR terlihat, dibagikan ke CSS sebagai dua variabel di <html>:
+
+     --vv-top     jarak dari tepi atas layout viewport ke tepi atas area terlihat
+     --vv-bottom  tinggi yang tertutup keyboard (atau 0 bila keyboard tertutup)
+
+   Kenapa perlu: saat keyboard muncul, Chrome Android (mode bawaan
+   `resizes-visual`) dan iOS Safari TIDAK mengecilkan layout viewport. Yang mengecil
+   hanya visual viewport, dan ia bisa bergeser (`offsetTop`) agar kolom yang
+   difokus kelihatan. Elemen `position: fixed` tetap menempel ke layout
+   viewport, jadi lembar dan panel yang tingginya "setinggi layar" berakhir di
+   BAWAH keyboard: tombol Simpan tertutup, dan halaman di belakang ikut
+   terlihat bergeser. Dulu `Modal` hanya mengikuti `visualViewport.height` dan
+   mengabaikan `offsetTop`, sehingga kotaknya meleset saat viewport tergeser.
+
+   Panel dan lembar sekarang memakai `top: var(--vv-top)` dan
+   `bottom: var(--vv-bottom)`, jadi selalu pas dengan area di atas keyboard,
+   apa pun mode resize yang dipakai browser. Tanpa visualViewport (atau saat
+   dizoom) kedua variabel 0 dan perilakunya sama dengan sebelumnya. */
+
+/* Selisih tinggi di bawah ini dianggap bilah alamat/gestur, bukan keyboard. */
+const KEYBOARD_MIN = 80
+
+let raf = 0
+let started = false
+
+function measure() {
+  raf = 0
+  const vv = window.visualViewport
+  let top = 0
+  let bottom = 0
+  if (vv && vv.scale <= 1.01) {
+    bottom = Math.max(0, Math.round(window.innerHeight - vv.offsetTop - vv.height))
+    if (bottom < KEYBOARD_MIN) bottom = 0
+    top = bottom > 0 ? Math.max(0, Math.round(vv.offsetTop)) : 0
+  }
+  const root = document.documentElement
+  root.style.setProperty('--vv-top', `${top}px`)
+  root.style.setProperty('--vv-bottom', `${bottom}px`)
+}
+
+const schedule = () => { if (!raf) raf = requestAnimationFrame(measure) }
+
+/* Dipanggil sekali dari main.jsx. */
+export function initViewport() {
+  if (started || typeof window === 'undefined') return
+  started = true
+  const vv = window.visualViewport
+  vv?.addEventListener('resize', schedule)
+  vv?.addEventListener('scroll', schedule)
+  window.addEventListener('resize', schedule)
+  window.addEventListener('orientationchange', schedule)
+  measure()
+}
+
+/* Pastikan kolom yang difokus terlihat DI DALAM scroller terdekatnya, tanpa
+   `scrollIntoView`. `scrollIntoView` ikut menggeser visual viewport (itu yang
+   membuat halaman di belakang lembar terlihat "lompat" ke atas); di sini hanya
+   `scrollTop` scroller yang diubah. */
+export function revealField(el, pad = 16) {
+  if (!el || typeof el.getBoundingClientRect !== 'function') return
+  let p = el.parentElement
+  while (p && p !== document.body) {
+    const oy = getComputedStyle(p).overflowY
+    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight + 1) break
+    p = p.parentElement
+  }
+  if (!p || p === document.body) return
+  const vv = window.visualViewport
+  const r = el.getBoundingClientRect()
+  const b = p.getBoundingClientRect()
+  const visTop = Math.max(b.top, vv ? vv.offsetTop : 0)
+  const visBottom = Math.min(b.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight)
+  const over = r.bottom - (visBottom - pad)
+  const under = (visTop + pad) - r.top
+  if (over > 0) p.scrollTop += over
+  else if (under > 0) p.scrollTop -= under
+}

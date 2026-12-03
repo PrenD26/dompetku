@@ -1,0 +1,816 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { supabase } from '../../lib/data/supabase'
+import { rupiah } from '../../lib/util/format'
+import { btn, btn2, input, label } from '../../lib/view/ui'
+import { useToastFrom } from '../../lib/view/toast'
+import { downloadCsv } from '../../lib/impor/csv'
+import { rulesFromTransactions, suggestCategory } from '../../lib/finance/rules'
+import {
+  parseImportFile, finalizeRows, markDuplicates, reparseDates,
+  findTransferPairs, planSaldo,
+} from '../../lib/impor/impor'
+import Icon from '../ui/Icon'
+import IconTile from '../ui/IconTile'
+import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
+import DateField from '../ui/DateField'
+import MoneyInput from '../ui/MoneyInput'
+
+const fmtDate = (d) =>
+  d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: '2-digit' }) : '—'
+
+const chipCls = 'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold'
+const PAGE = 60
+const SIGNS = { samakan: 'Samakan ke saldo akhir', awal: 'Isi saldo awal dari berkas', tetap: 'Jangan ubah saldo' }
+const MODES = [
+  ['samakan', 'Samakan ke saldo akhir', 'Saldo awal wallet digeser supaya cocok dengan akhir statement.'],
+  ['awal', 'Isi saldo awal dari berkas', 'Pakai saldo awal yang tertulis di statement, tanpa menggeser ke akhir.'],
+  ['tetap', 'Jangan ubah saldo', 'Hanya transaksi yang ditambahkan; saldo awal wallet dibiarkan.'],
+]
+
+const isPicked = (r) =>
+  Boolean(
+    r.include && !r.pairedInto && r.pair?.source !== 'existing'
+    && r.account_id && Number(r.amount) > 0 && r.date
+  )
+
+/* Efek satu baris impor terhadap saldo sebuah wallet. Baris berpasangan sudah
+   menjadi satu transaksi transfer, jadi arahnya ditentukan sisi wallet-nya. */
+const rowEffect = (r, accountId) => {
+  const n = Number(r.amount) || 0
+  if (r.pair) {
+    if (r.pair.toAccountId === accountId && r.pair.fromAccountId === accountId) return 0
+    if (r.pair.toAccountId === accountId) return n
+    if (r.pair.fromAccountId === accountId) return -n
+    return 0
+  }
+  return r.kind === 'pemasukan' ? n : -n
+}
+
+const pairOtherId = (r) => {
+  const p = r?.pair
+  if (!p) return ''
+  return p.fromAccountId === r.account_id ? p.toAccountId : p.fromAccountId
+}
+
+/* Melepas satu pasangan transfer: pasangannya yang tadi disembunyikan
+   (`pairedInto`) dikembalikan ke daftar sebagai baris biasa, dan baris yang
+   tadinya menjadi transfer kembali ke arah aslinya (keluar/masuk). */
+const releasePair = (rs, i) => {
+  const row = rs[i]
+  const partner = row?.pair?.partnerIndex
+  const kind = row?.pair
+    ? (row.account_id === row.pair.fromAccountId ? 'pengeluaran' : 'pemasukan')
+    : row?.kind
+  return rs.map((r, j) => {
+    if (j === i) return { ...r, pair: null, pairedWith: undefined, kind, include: true }
+    if (partner != null && j === partner) {
+      return { ...r, pair: null, pairedWith: undefined, pairedInto: undefined, include: !r.duplicate }
+    }
+    return r
+  })
+}
+
+export default function ImportTransactions({
+  accounts = [], categories = [], txs = [], trades = [], openings = [],
+  online = true, initialFile = null, onDone, onClose,
+}) {
+  const [stage, setStage] = useState(initialFile ? 'busy' : 'pick')
+  const [rows, setRows] = useState([])
+  const [meta, setMeta] = useState(null)
+  const [warnings, setWarnings] = useState([])
+  const [fileName, setFileName] = useState('')
+  const [dayFirst, setDayFirst] = useState(true)
+  const [account, setAccount] = useState('')
+  const [unsigned, setUnsigned] = useState('pengeluaran')
+  const [saldoMode, setSaldoMode] = useState('samakan')
+  const [showAll, setShowAll] = useState(false)
+  const [showWarn, setShowWarn] = useState(false)
+  const [edit, setEdit] = useState(-1)
+  const [progress, setProgress] = useState('')
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState('')
+  useToastFrom(error, setError)
+  const fileRef = useRef(null)
+  const autoRan = useRef(false)
+
+  const walletList = accounts
+  const defaultAccount = useMemo(() => {
+    const tunai = accounts.find((a) => a.kind === 'tunai')
+    return (tunai ?? accounts[0])?.id ?? ''
+  }, [accounts])
+
+  useEffect(() => { setAccount((v) => v || defaultAccount) }, [defaultAccount])
+
+  const parse = async (file) => {
+    setStage('busy')
+    setError('')
+    try {
+      const res = await parseImportFile(file, { fallbackKind: unsigned })
+      const fin = finalizeRows(res.rows, {
+        accounts: walletList,
+        categories,
+        fallbackAccount: account || defaultAccount,
+        fallbackCategory: '',
+      })
+      /* Aturan merchant dari riwayat hanya MENGISI baris yang masih kosong.
+         Kolom "kategori" di berkas dan nama kategori di keterangan tetap
+         menang; baris hasil tebakan ditandai supaya bisa diperiksa. */
+      const learned = rulesFromTransactions(txs)
+      const catById = new Map(categories.map((c) => [c.id, c]))
+      const withCat = fin.map((r) => {
+        if (r.category_id || !r.note || r.kind === 'transfer') return r
+        const id = suggestCategory(r.note, r.kind, learned)
+        const cat = id ? catById.get(id) : null
+        if (!cat || cat.kind !== r.kind) return r
+        return { ...r, category_id: id, categoryGuessed: true }
+      })
+      const withDup = markDuplicates(withCat, txs)
+      const withPairs = findTransferPairs(withDup, txs, accounts)
+      setRows(withPairs.map((r) => (
+        r.kind === 'transfer' && !r.pair ? { ...r, kind: 'pengeluaran', wasTransfer: true } : r
+      )))
+      setMeta(res.meta ?? null)
+      setWarnings(res.warnings || [])
+      setDayFirst(res.dayFirst ?? true)
+      setFileName(file.name || 'berkas')
+      setShowAll(withPairs.length <= 200)
+      setSaldoMode('samakan')
+      setResult(null)
+      setEdit(-1)
+      setStage('review')
+    } catch (e) {
+      setError(e?.message || 'Gagal membaca berkas.')
+      setStage('pick')
+    }
+  }
+
+  useEffect(() => {
+    if (!initialFile || autoRan.current) return
+    autoRan.current = true
+    parse(initialFile)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile])
+
+  const pickFile = (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (f) parse(f)
+  }
+
+  const patch = (i, p) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)))
+
+  const changeDefaultAccount = (id) => {
+    setAccount(id)
+    setRows((rs) => rs.map((r) => (r.accountMatched ? r : { ...r, account_id: id })))
+  }
+
+  const changeDayOrder = (first) => {
+    setDayFirst(first)
+    setEdit(-1)
+    setRows((rs) => reparseDates(rs, first))
+  }
+
+  const changeUnsigned = (kind) => {
+    setUnsigned(kind)
+    setRows((rs) => rs.map((r) => (r.kindGuessed ? { ...r, kind } : r)))
+  }
+
+  const changeKind = (i, kind) => setRows((rs) => {
+    if (kind !== 'transfer' && rs[i]?.pair) return releasePair(rs, i).map((r, j) => (j === i ? { ...r, kind, kindGuessed: false, categoryGuessed: false } : r))
+    return rs.map((r, j) => (j === i ? { ...r, kind, kindGuessed: false, categoryGuessed: false, category_id: '' } : r))
+  })
+
+  const picked = rows.filter(isPicked)
+  const total = picked.reduce((s, r) => s + Number(r.amount || 0), 0)
+  const dupCount = rows.filter((r) => r.duplicate).length
+  /* Satu pasangan = satu transaksi transfer, jadi barisnya dihitung unik. */
+  const pairCount = new Set(rows.filter((r) => r.pair).map((r) => r.pair)).size
+  const mergedOld = rows.filter((r) => r.pair?.source === 'existing').length
+  const guessed = rows.some((r) => r.kindGuessed)
+  /* `parseImportFile` mengembalikan `{ meta: { awal, akhir, … } }` — sudah
+     ringkasan saldonya sendiri, bukan lagi dibungkus `saldo`. */
+  const saldoMeta = meta?.saldo ?? meta ?? null
+
+  /* Wallet yang dicocokkan: wallet yang menerima baris terbanyak. Berkas
+     e-statement biasanya menyebut wallet di kolomnya sendiri, jadi pilihan
+     "Wallet tujuan" hanya dipakai untuk baris yang tidak menyebut wallet. */
+  const destId = useMemo(() => {
+    const count = new Map()
+    for (const r of picked) count.set(r.account_id, (count.get(r.account_id) || 0) + 1)
+    let best = account
+    let max = 0
+    for (const [id, n] of count) if (n > max) { max = n; best = id }
+    return best
+  }, [picked, account])
+  const wallet = useMemo(() => {
+    const found = accounts.find((a) => a.id === destId)
+    if (!found) return undefined
+    /* `account_balances` tidak membawa opening_balance, padahal `planSaldo`
+       menghitung saldo sekarang dari angka itu. Ambil dari daftar `openings`. */
+    if (found.opening_balance != null) return found
+    const row = openings.find((o) => o.id === destId)
+    return row ? { ...found, opening_balance: row.opening_balance } : found
+  }, [accounts, openings, destId])
+
+  /* Baris yang mengubah saldo: yang akan disimpan, plus baris yang digabung ke
+     transaksi transfer lama (`existing`) — transaksi lama itu berubah menjadi
+     transfer, jadi efeknya tetap terjadi walau tidak ada baris baru. */
+  const balanceRows = useMemo(
+    () => rows.filter((r) => isPicked(r) || r.pair?.source === 'existing'),
+    [rows]
+  )
+
+  const plan = useMemo(() => {
+    if (!meta) return null
+    try {
+      return planSaldo({ mode: saldoMode, meta, accountId: destId, account: wallet, txs, trades, rows: balanceRows })
+    } catch (e) {
+      return {
+        opening: null,
+        openingNow: null,
+        before: Number(wallet?.balance ?? 0),
+        after: Number(wallet?.balance ?? 0),
+        delta: 0,
+        warnings: [e?.message || 'Rincian saldo tidak terbaca.'],
+        failed: true,
+      }
+    }
+  }, [meta, saldoMode, destId, wallet, txs, trades, balanceRows])
+
+  const before = Number(plan?.before ?? wallet?.balance ?? 0)
+  const after = Number(plan?.after ?? before)
+  const delta = Number(plan?.delta ?? (after - before))
+  const saldoWarnings = plan?.warnings || []
+  const openingNow = plan?.openingNow ?? Number(openings.find((o) => o.id === destId)?.opening_balance ?? 0)
+
+  const saldoTotals = useMemo(() => {
+    let masuk = 0
+    let keluar = 0
+    for (const r of balanceRows) {
+      if (r.account_id !== destId) continue
+      const e = rowEffect(r, destId)
+      if (e > 0) masuk += e
+      else keluar += -e
+    }
+    return { masuk, keluar }
+  }, [balanceRows, destId])
+
+  const allSelected = rows.length > 0 && rows.every(
+    (r) => r.include || r.pairedInto != null || r.pair?.source === 'existing'
+  )
+  const toggleAll = () => setRows((rs) => rs.map((r) => (
+    r.pairedInto != null || r.pair?.source === 'existing' ? r : { ...r, include: !allSelected }
+  )))
+
+  const openSaldo = () => {
+    if (!picked.length) return setError('Belum ada baris yang dipilih.')
+    if (!online) return setError('Impor butuh internet.')
+    setEdit(-1)
+    setStage('saldo')
+  }
+
+  const doImport = async () => {
+    if (!online) return setError('Impor butuh internet.')
+    const chosen = rows.filter(isPicked)
+    if (!chosen.length) return setError('Belum ada baris yang dipilih.')
+    const planNow = plan
+    setStage('saving')
+    setProgress(`Menyimpan 0/${chosen.length}...`)
+
+    const payload = chosen.map((r) => {
+      const transfer = r.pair
+      return {
+        id: crypto.randomUUID(),
+        kind: transfer ? 'transfer' : (r.kind === 'pemasukan' ? 'pemasukan' : 'pengeluaran'),
+        account_id: transfer ? transfer.fromAccountId : r.account_id,
+        to_account_id: transfer ? transfer.toAccountId : null,
+        category_id: transfer ? null : (r.category_id || null),
+        amount: Math.round(Number(r.amount)),
+        note: (r.note || '').trim() || null,
+        occurred_on: r.date,
+      }
+    })
+
+    /* Baris yang sudah terlanjur masuk saat gagal di tengah ditandai supaya
+       percobaan berikutnya tidak menyimpannya dua kali. */
+    const markDone = (done) => {
+      let n = 0
+      setRows((rs) => rs.map((r) => {
+        if (!isPicked(r)) return r
+        return n++ < done ? { ...r, include: false, imported: true } : r
+      }))
+    }
+
+    let done = 0
+    for (let i = 0; i < payload.length; i += 200) {
+      const chunk = payload.slice(i, i + 200)
+      const { error: err } = await supabase.from('transactions').insert(chunk)
+      if (err) {
+        setStage('review')
+        setError(`Gagal menyimpan setelah ${done} transaksi: ${err.message}`)
+        if (done) { markDone(done); onDone?.() }
+        return
+      }
+      done += chunk.length
+      setProgress(`Menyimpan ${done}/${payload.length}...`)
+    }
+
+    /* Transaksi lama yang jadi pasangan diubah MENJADI transfer — sesudah
+       semua baris baru masuk, sebelum saldo awal disentuh. Baris pasangan
+       berstatus `include:false` (tidak ikut disimpan), jadi yang dipindai
+       adalah seluruh `rows`, bukan `chosen`. */
+    let updated = 0
+    for (const r of rows) {
+      if (r.pair?.source !== 'existing' || !r.pair.txId) continue
+      const { error: err } = await supabase.from('transactions').update({
+        kind: 'transfer',
+        account_id: r.pair.fromAccountId,
+        to_account_id: r.pair.toAccountId,
+      }).eq('id', r.pair.txId)
+      if (err) {
+        markDone(done)
+        setStage('review')
+        setError(`Transaksi sudah tersimpan, tetapi transfer lama gagal ditandai: ${err.message}`)
+        onDone?.()
+        return
+      }
+      updated++
+    }
+
+    /* Saldo awal paling akhir: kalau ada yang gagal di atas, opening_balance
+       tetap seperti sebelumnya sehingga saldo tidak "melompat" sendiri. */
+    if (saldoMode !== 'tetap' && !planNow?.failed && Number.isFinite(planNow?.opening)) {
+      const { error: err } = await supabase.from('accounts')
+        .update({ opening_balance: Math.round(Number(planNow.opening)) })
+        .eq('id', destId)
+      if (err) {
+        markDone(done)
+        setStage('review')
+        setError(`Transaksi sudah tersimpan, tetapi saldo awal wallet gagal diperbarui: ${err.message}`)
+        onDone?.()
+        return
+      }
+    }
+
+    setResult({ count: done, updated, total, after, wallet: wallet?.name || 'wallet', mode: saldoMode })
+    setStage('done')
+    onDone?.()
+  }
+
+  const template = () => downloadCsv(
+    'contoh-impor-avara.csv',
+    ['tanggal', 'jenis', 'keterangan', 'kategori', 'wallet', 'jumlah', 'saldo'],
+    [
+      [new Date().toLocaleDateString('en-CA'), 'pengeluaran', 'Makan siang', 'Makan', walletList[0]?.name || 'Tunai', '25000', '975000'],
+      [new Date().toLocaleDateString('en-CA'), 'pemasukan', 'Gaji', 'Gaji', walletList[0]?.name || 'Tunai', '5000000', '5975000'],
+    ]
+  )
+
+  const reset = () => {
+    setRows([]); setMeta(null); setWarnings([]); setFileName('')
+    setSaldoMode('samakan'); setEdit(-1); setResult(null); setShowAll(false); setShowWarn(false)
+    setStage('pick')
+  }
+
+  if (stage === 'done') {
+    return (
+      <div data-import-stage="done">
+        <h3 className="text-lg font-extrabold">Impor selesai</h3>
+        <div className="mt-4 rounded-2xl border border-line bg-white p-4 text-center">
+          <IconTile icon="check" tint="green" size={52} className="mx-auto" />
+          <p className="mb-0 mt-3 text-sm">
+            <b>{result?.count ?? 0} transaksi</b> berhasil ditambahkan ke catatanmu.
+          </p>
+          <p className="mb-0 mt-1 text-xs text-muted">Total nominal {rupiah(result?.total ?? 0)}.</p>
+          {result?.updated > 0 && (
+            <p className="mb-0 mt-1 text-xs text-muted">
+              {result.updated} transfer digabung dengan catatan yang sudah ada, tidak dihitung dua kali.
+            </p>
+          )}
+          <p className="mb-0 mt-2 rounded-xl bg-[#F7F9FC] px-3 py-2 text-[12.5px]">
+            Saldo {result?.wallet} setelah impor: <b data-saldo-after>{rupiah(result?.after ?? 0)}</b>
+            {result?.mode === 'tetap' ? ' (saldo awal tidak diubah)' : ''}
+          </p>
+        </div>
+        <div className="mt-4 flex justify-end gap-2">
+          <button className={btn2} onClick={reset}>Impor lagi</button>
+          <button className={btn} onClick={onClose}>Tutup</button>
+        </div>
+      </div>
+    )
+  }
+
+  if (stage === 'saving') {
+    return (
+      <div data-import-stage="saving">
+        <h3 className="text-lg font-extrabold">Menyimpan transaksi</h3>
+        <p className="mt-3 flex items-center gap-2 text-sm text-muted">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+          {progress || 'Menyimpan...'}
+        </p>
+        <p className="mb-0 mt-2 text-xs text-muted">Jangan tutup panel ini sampai selesai.</p>
+      </div>
+    )
+  }
+
+  if (stage === 'busy') {
+    return (
+      <div data-import-stage="busy">
+        <h3 className="text-lg font-extrabold">Membaca berkas</h3>
+        <p className="mt-3 flex items-center gap-2 text-sm text-muted">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+          Menganalisis {fileName || 'berkas'}...
+        </p>
+      </div>
+    )
+  }
+
+  if (stage === 'pick') {
+    const steps = [
+      ['Pilih berkas', 'Dibaca di perangkatmu'],
+      ['Periksa baris', 'Tidak ada data masuk tanpa persetujuan'],
+      ['Atur saldo', 'Cocokkan dengan saldo statement'],
+      ['Simpan', 'Disimpan per 200 baris'],
+    ]
+    return (
+      <div data-import-stage="pick" className="mx-auto w-full max-w-md">
+        <KelolaHead title="Impor transaksi" onBack={onClose} />
+
+        <div className="mt-4 rounded-card border-2 border-dashed border-[#B9C6E8] bg-white p-5 text-center">
+          <IconTile icon="upload" tint="accent" size={56} className="mx-auto" />
+          <p className="mb-0 mt-3 text-[18px] font-extrabold">Pilih berkas e-statement</p>
+          <p className="mb-0 mt-1 text-[14px] text-muted">Dari rekening atau e-wallet kamu</p>
+          <div className="mt-3 flex justify-center gap-2">
+            {['CSV', 'XLSX', 'PDF'].map((t) => (
+              <span key={t} className="rounded-full bg-brand-100 px-3 py-1 text-[12px] font-bold text-brand-600">{t}</span>
+            ))}
+          </div>
+          <button className={btn + ' mt-4 w-full !rounded-full'} onClick={() => fileRef.current?.click()} disabled={!online}>
+            Pilih berkas
+          </button>
+          <input ref={fileRef} type="file"
+                 accept=".csv,.pdf,.xlsx,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                 className="hidden" onChange={pickFile} />
+          {!online && <p className="mb-0 mt-2 text-xs text-neg">Impor butuh internet.</p>}
+        </div>
+
+        <h2 className={KLABEL}>Langkahnya</h2>
+        <div className={KCARD}>
+          {steps.map(([t, d], i) => (
+            <div key={t} className={'flex items-center gap-3 px-4 py-3 ' + (i ? 'border-t border-line' : '')}>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-500 text-[14px] font-extrabold text-[var(--on-accent)]">
+                {i + 1}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[16px] font-semibold">{t}</span>
+                <span className="block text-[13px] text-muted">{d}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+        <button className="mx-auto mt-2 block cursor-pointer text-xs font-bold text-brand-600 underline" onClick={template}>
+          Unduh contoh CSV
+        </button>
+      </div>
+    )
+  }
+
+  if (stage === 'saldo') {
+    const sign = delta > 0 ? '+' : delta < 0 ? '−' : ''
+    const tone = delta > 0 ? 'text-pos' : delta < 0 ? 'text-neg' : 'text-muted'
+    return (
+      <div data-import-stage="saldo">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="m-0 text-lg font-extrabold">Cocokkan saldo</h3>
+            <p className="mb-0 mt-0.5 truncate text-xs text-muted">
+              {fileName} · {picked.length} transaksi baru{mergedOld ? ` · ${mergedOld} transfer digabung` : ''}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-3 rounded-2xl border border-line bg-white p-4"
+             data-saldo={destId} data-before={before} data-after={after} data-delta={delta}
+             data-opening={plan?.opening ?? openingNow}>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">Wallet</div>
+              <div className="truncate text-sm font-bold">{wallet?.name || 'Wallet tidak dikenal'}</div>
+            </div>
+            <span className="shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-[10.5px] font-bold text-brand-600">
+              {saldoMeta?.akhir != null ? 'ada saldo akhir' : 'tanpa saldo akhir'}
+            </span>
+          </div>
+
+          <div className="mt-3 divide-y divide-line rounded-2xl bg-[#F7F9FC] px-3">
+            {[
+              ['Saldo awal statement', saldoMeta?.awal, null],
+              ['Total masuk', saldoTotals.masuk, 'pos'],
+              ['Total keluar', saldoTotals.keluar, 'neg'],
+              ['Saldo akhir statement', saldoMeta?.akhir, null],
+            ].map(([text, value, tone]) => (
+              <div key={text} className="flex items-baseline justify-between gap-3 py-2">
+                <span className="text-[12px] text-muted">{text}</span>
+                <b className={'shrink-0 text-[12.5px] tabular-nums ' + (tone === 'pos' ? 'text-pos' : tone === 'neg' ? 'text-neg' : '')}>
+                  {value == null ? '—' : rupiah(value)}
+                </b>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3 flex items-baseline justify-between gap-3">
+            <span className="text-[12.5px] font-semibold">Saldo app sekarang</span>
+            <b className="shrink-0 text-sm tabular-nums">{rupiah(before)}</b>
+          </div>
+          <div className="text-[11px] text-muted">
+            Saldo awal tercatat {rupiah(openingNow)}
+            {plan?.opening != null && Math.round(Number(plan.opening)) !== openingNow && (
+              <> → <b className="text-ink" data-saldo-opening>{rupiah(plan.opening)}</b> setelah disimpan</>
+            )}
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-line pt-2">
+            <span className="text-[12.5px] font-semibold">Setelah impor</span>
+            <b className="shrink-0 text-sm tabular-nums" data-saldo-predicted>{rupiah(after)}</b>
+          </div>
+          <div className="mt-1 flex items-baseline justify-between gap-3">
+            <span className="text-[12px] text-muted">Selisih</span>
+            <b className={'shrink-0 text-[12.5px] tabular-nums ' + tone} data-saldo-delta>
+              {sign}{rupiah(Math.abs(delta))}
+            </b>
+          </div>
+        </div>
+
+        <div className="mt-3" role="radiogroup" aria-label="Cara mencocokkan saldo">
+          {MODES.map(([key, title, desc]) => {
+            const on = saldoMode === key
+            return (
+              <button key={key} type="button" role="radio" aria-checked={on} data-mode={key}
+                      onClick={() => setSaldoMode(key)}
+                      className={'mt-2 flex w-full cursor-pointer items-start gap-3 rounded-2xl border p-3 text-left first:mt-0 '
+                        + (on ? 'border-brand-500 bg-brand-100' : 'border-line bg-white')}>
+                <span aria-hidden="true"
+                      className={'mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 '
+                        + (on ? 'border-brand-500' : 'border-line')}>
+                  {on && <span className="h-2 w-2 rounded-full bg-brand-500" />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-bold">{title}</span>
+                  <span className="block text-[11px] leading-snug text-muted">{desc}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        {saldoWarnings.length > 0 && (
+          <ul className="mb-0 mt-3 list-disc rounded-2xl bg-[var(--warn-bg)] py-2 pl-7 pr-3 text-[11px] text-[var(--amber)]">
+            {saldoWarnings.map((w, i) => <li key={i}>{w}</li>)}
+          </ul>
+        )}
+
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <div className="min-w-0 text-xs text-muted">
+            <div className="truncate">{SIGNS[saldoMode]}</div>
+            <div className="truncate">{picked.length} transaksi baru · {rupiah(total)}</div>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button className={btn2} onClick={() => setStage('review')}>Kembali</button>
+            <button className={btn} onClick={doImport} disabled={!online || !picked.length}>
+              <Icon name="save" size={16} />Simpan
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const visible = showAll ? rows : rows.slice(0, PAGE)
+
+  return (
+    <div data-import-stage="review">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="m-0 text-lg font-extrabold">Periksa sebelum menyimpan</h3>
+          <p className="mb-0 mt-0.5 truncate text-xs text-muted">{fileName} · {rows.length} baris terbaca</p>
+        </div>
+        <button className={btn2 + ' !min-h-9 !px-3 !py-1.5 !text-xs'} onClick={() => setStage('pick')}>Ganti</button>
+      </div>
+
+      {warnings.length > 0 && (
+        <div className="mt-3 rounded-2xl border border-[#E0A526] bg-[#FFFBEF] p-3 text-xs">
+          <button className="flex w-full cursor-pointer items-center justify-between gap-2 text-left font-bold"
+                  onClick={() => setShowWarn((v) => !v)} aria-expanded={showWarn}>
+            <span>{warnings.length} catatan berkas</span>
+            <Icon name="chevron-down" size={16} />
+          </button>
+          {showWarn && (
+            <ul className="mb-0 mt-2 max-h-32 list-disc overflow-y-auto pl-4 text-[11px]">
+              {warnings.map((w, i) => <li key={i}>{w}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {saldoMeta && (saldoMeta.valid === false || saldoMeta.akhir != null) && (
+        <div className="mt-3 rounded-2xl border border-line bg-white p-3 text-xs" data-saldo-meta>
+          {saldoMeta.valid === false && (
+            <p className="mb-0 rounded-xl bg-[var(--warn-bg)] px-3 py-2 text-[11.5px] text-[var(--amber)]" data-saldo-warning>
+              {saldoMeta.sumber === 'ringkasan'
+                ? 'Total di ringkasan bank tidak cocok dengan jumlah baris yang terbaca — periksa apakah semua transaksi ikut terbaca.'
+                : `Saldo di berkas tidak nyambung di ${saldoMeta.tidakCocok ?? 0} baris — periksa kolom/urutan tanggal sebelum menyimpan.`}
+            </p>
+          )}
+          {saldoMeta.akhir != null && (
+            <p className={'mb-0 text-[12px] ' + (saldoMeta.valid === false ? 'mt-2' : '')}>
+              Saldo akhir menurut berkas: <b data-saldo-file>{rupiah(saldoMeta.akhir)}</b>
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div>
+          <label className={label + ' !mt-0'}>Wallet tujuan</label>
+          <select className={input} value={account} onChange={(e) => changeDefaultAccount(e.target.value)}>
+            {walletList.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className={label + ' !mt-0'}>Urutan tanggal</label>
+          <div className="flex gap-2">
+            {[[true, 'Hari/bulan'], [false, 'Bulan/hari']].map(([v, text]) => (
+              <button key={text} type="button" onClick={() => changeDayOrder(v)} aria-pressed={dayFirst === v}
+                      className={chipCls + ' ' + (dayFirst === v ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
+                {text}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {guessed && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-brand-100 p-3 text-xs">
+          <span className="font-bold">Nominal tanpa tanda dianggap:</span>
+          {[['pengeluaran', 'Pengeluaran'], ['pemasukan', 'Pemasukan']].map(([v, text]) => (
+            <button key={v} type="button" onClick={() => changeUnsigned(v)} aria-pressed={unsigned === v}
+                    className={chipCls + ' ' + (unsigned === v ? 'bg-brand-500 text-white' : 'bg-white text-brand-600')}>
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-3 flex items-center justify-between text-xs">
+        <button className="-my-1 cursor-pointer py-1 font-bold text-brand-600" onClick={toggleAll}>
+          {allSelected ? 'Kosongkan pilihan' : 'Pilih semua'}
+        </button>
+        <span className="text-muted">
+          {picked.length} dipilih{dupCount ? ` · ${dupCount} duplikat` : ''}{pairCount ? ` · ${pairCount} transfer` : ''}
+        </span>
+      </div>
+
+      <div className="mt-2 max-h-[46vh] overflow-y-auto rounded-2xl border border-line bg-white">
+        {visible.map((r, i) => {
+          const idx = i
+          const merged = r.pairedInto != null
+          const off = !r.include
+          const otherName = r.pair
+            ? (r.pairedWith || accounts.find((a) => a.id === pairOtherId(r))?.name || 'wallet lain')
+            : ''
+          const plus = r.pair ? r.pair.fromAccountId !== r.account_id : r.kind === 'pemasukan'
+          return (
+            <div key={`${r.date}-${r.amount}-${i}`} data-row-kind={r.pair ? 'transfer' : r.kind}
+                 className={'border-line ' + (i ? 'border-t' : '') + (off ? ' opacity-55' : '')}>
+              <div className="flex items-start gap-3 px-3 py-2.5">
+                {merged ? (
+                  <span aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
+                ) : r.pair?.source === 'existing' ? (
+                  <span aria-hidden="true"
+                        className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center text-brand-600">
+                    <Icon name="swap" size={13} />
+                  </span>
+                ) : (
+                  <input type="checkbox" checked={r.include} onChange={(e) => patch(idx, { include: e.target.checked })}
+                         className="mt-1 h-4 w-4 shrink-0 accent-brand-500" aria-label={`Sertakan ${r.note || 'baris ini'}`} />
+                )}
+                <button className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => !merged && setEdit(edit === idx ? -1 : idx)}
+                        aria-expanded={edit === idx} disabled={merged}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[13px] font-semibold">{r.note || '(tanpa keterangan)'}</span>
+                    <b className={'shrink-0 text-[13px] tabular-nums ' + (plus ? 'text-pos' : 'text-ink')}>
+                      {plus ? '+' : '−'} {rupiah(r.amount)}
+                    </b>
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                    <span>{fmtDate(r.date)}</span>
+                    <span>·</span>
+                    <span>{walletList.find((w) => w.id === r.account_id)?.name || 'wallet?'}</span>
+                    {r.category_id && <><span>·</span><span>{categories.find((c) => c.id === r.category_id)?.name}</span></>}
+                    {r.categoryGuessed && (
+                      <span className="rounded-full bg-brand-100 px-1.5 py-0.5 font-bold text-brand-600">ditebak</span>
+                    )}
+                    {r.pair && !merged && (
+                      <button type="button" data-pair={otherName}
+                              aria-label={`Lepas pasangan transfer ${otherName}`}
+                              title={`Lepas pasangan transfer ${otherName}`}
+                              onClick={(e) => { e.stopPropagation(); setRows((rs) => releasePair(rs, idx)) }}
+                              className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2 py-1.5 text-[11.5px] font-bold leading-none text-brand-600">
+                        Transfer ↔ {otherName}<Icon name="x" size={10} />
+                      </button>
+                    )}
+                    {merged && (
+                      <span className="rounded-full bg-brand-100 px-1.5 py-0.5 font-bold text-brand-600">
+                        digabung ke baris #{r.pairedInto + 1}
+                      </span>
+                    )}
+                    {r.pair?.source === 'existing' && (
+                      <span className="rounded-full bg-[var(--warn-bg)] px-1.5 py-0.5 font-bold text-[var(--amber)]">
+                        digabung ke catatan lama
+                      </span>
+                    )}
+                    {r.duplicate && <span className="rounded-full bg-[#FFF4D6] px-1.5 py-0.5 font-bold text-[#6B4A00]">sudah ada</span>}
+                    {r.wasTransfer && <span className="rounded-full bg-brand-100 px-1.5 py-0.5 font-bold text-brand-600">transfer? periksa</span>}
+                    {r.kindGuessed && <span className="rounded-full bg-brand-100 px-1.5 py-0.5 font-bold text-brand-600">jenis ditebak</span>}
+                    {r.imported && <span className="rounded-full bg-[#E3F4EC] px-1.5 py-0.5 font-bold text-pos">tersimpan</span>}
+                  </div>
+                </button>
+              </div>
+
+              {edit === idx && !merged && (
+                <div className="anim-drop border-t border-line bg-[#F7F9FC] px-3 py-3">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <label className={label + ' !mt-0'}>Tanggal</label>
+                      <DateField value={r.date} onChange={(d) => patch(idx, { date: d })} />
+                    </div>
+                    <div>
+                      <label className={label}>Nominal</label>
+                      <MoneyInput value={String(r.amount)} onChange={(v) => patch(idx, { amount: Number(v) || 0 })} />
+                    </div>
+                    <div>
+                      <label className={label}>Jenis</label>
+                      <select className={input} value={r.pair ? 'transfer' : r.kind}
+                              onChange={(e) => changeKind(idx, e.target.value)}>
+                        <option value="pengeluaran">Pengeluaran</option>
+                        <option value="pemasukan">Pemasukan</option>
+                        {r.pair && <option value="transfer">Transfer</option>}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className={label}>Keterangan</label>
+                      <input className={input} value={r.note || ''}
+                             onChange={(e) => patch(idx, { note: e.target.value, categoryGuessed: false })} />
+                    </div>
+                    <div>
+                      <label className={label}>Wallet</label>
+                      <select className={input} value={r.account_id} onChange={(e) => patch(idx, { account_id: e.target.value, accountMatched: true })}>
+                        {walletList.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={label}>Kategori</label>
+                      <select className={input} value={r.category_id || ''}
+                              onChange={(e) => patch(idx, { category_id: e.target.value, categoryGuessed: false })}
+                              disabled={!!r.pair}>
+                        <option value="">Tanpa kategori</option>
+                        {categories.filter((c) => c.kind === r.kind).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                  {r.pair && (
+                    <p className="mb-0 mt-2 text-[11px] text-muted">
+                      Baris ini menjadi satu transaksi transfer ke {otherName}. Lepas chip transfer kalau
+                      maksudnya transaksi biasa.
+                    </p>
+                  )}
+                  <div className="mt-2 flex justify-end">
+                    <button className={btn2 + ' !min-h-9 !px-3 !py-1.5 !text-xs'} onClick={() => setEdit(-1)}>Selesai</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+        {!showAll && rows.length > PAGE && (
+          <button className="w-full cursor-pointer border-t border-line py-3 text-xs font-bold text-brand-600"
+                  onClick={() => setShowAll(true)}>
+            Tampilkan {rows.length - PAGE} baris lainnya
+          </button>
+        )}
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <div className="min-w-0 text-xs text-muted">
+          <div className="truncate">{picked.length} transaksi baru · {rupiah(total)}</div>
+          <div className="truncate">{pairCount ? `${pairCount} transfer dikenali` : 'Belum ada pasangan transfer'}</div>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <button className={btn2} onClick={onClose}>Batal</button>
+          <button className={btn} disabled={!picked.length || !online} onClick={openSaldo}>
+            Lanjut ke saldo
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

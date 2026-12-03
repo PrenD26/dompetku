@@ -1,0 +1,461 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+import { useEscape } from '../../lib/util/escape'
+import { useFocusTrap } from '../../lib/view/focus'
+import { revealField } from '../../lib/view/viewport'
+
+/* Kolom yang diketuk digulir ke area yang terlihat (di atas keyboard), hanya di
+   dalam scroller panelnya — bukan lewat `scrollIntoView` yang menggeser visual
+   viewport. Dijalankan lagi saat tinggi area terlihat berubah, karena keyboard
+   baru selesai naik beberapa ratus ms setelah fokus. */
+const FIELD = /^(INPUT|SELECT|TEXTAREA)$/
+function useRevealFocus(ref) {
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    let t = 0
+    const run = () => {
+      const a = document.activeElement
+      if (a && el.contains(a) && FIELD.test(a.tagName)) revealField(a)
+    }
+    const later = (ms) => { clearTimeout(t); t = setTimeout(run, ms) }
+    const onFocus = (e) => { if (FIELD.test(e.target.tagName)) later(280) }
+    const vv = window.visualViewport
+    const onVv = () => later(60)
+    el.addEventListener('focusin', onFocus)
+    vv?.addEventListener('resize', onVv)
+    return () => {
+      clearTimeout(t)
+      el.removeEventListener('focusin', onFocus)
+      vv?.removeEventListener('resize', onVv)
+    }
+  }, [ref])
+}
+
+/* Dua bentuk panel, dirender sebagai komponen berbeda supaya hook fokus dan
+   Escape hanya terpasang di lapisan yang benar-benar aktif. `label` dibacakan
+   pembaca layar sebagai nama dialog; `onClose` membuat Escape menutup panel
+   yang paling atas (lihat lib/escape.js). */
+export default function Modal({ children, closing = false, full = false, origin = null, originEl = null, label = 'Panel', onClose }) {
+  return full
+    ? <FullModal closing={closing} origin={origin} originEl={originEl} label={label} onClose={onClose}>{children}</FullModal>
+    : <SheetModal closing={closing} label={label} onClose={onClose}>{children}</SheetModal>
+}
+
+/* Panel lembar: naik dari bawah di HP, kartu di tengah layar desktop. */
+function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
+  const box = useRef(null)
+
+  useEscape(onClose, { active: !!onClose })
+  useFocusTrap(box)
+  useRevealFocus(box)
+
+  useEffect(() => {
+    lockScroll()
+    return unlockScroll
+  }, [])
+
+  /* Penanda global selama animasi BUKA sheet. Navigasi di dalam lapisan
+     (`navTransition`) melewati View Transition bila penanda ini masih ada:
+     mengganti isi di tengah animasi buka menghasilkan snapshot setengah jadi.
+     Sheet memakai `anim-swipe` 300 ms → 340 ms. (Panel penuh punya penanda
+     sendiri di `FullModal`.) */
+  useEffect(() => {
+    const el = document.documentElement
+    el.classList.add('panel-opening')
+    const t = setTimeout(() => el.classList.remove('panel-opening'), 340)
+    return () => { clearTimeout(t); el.classList.remove('panel-opening') }
+  }, [])
+
+  /* Tinggi dan posisi lembar mengikuti area yang terlihat di atas keyboard lewat
+     --vv-top/--vv-bottom (lihat lib/viewport.js). Dulu: `height` dari
+     visualViewport.height di `top: 0`, yang meleset begitu visual viewport
+     tergeser — lembar turun ke bawah keyboard dan tombol Simpan terpotong. */
+
+  return (
+    <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain scrim-sheet sm:items-center '
+      + (closing ? 'anim-fade-out pointer-events-none' : 'anim-fade')}
+         style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+           className={'surface hide-scroll w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-white p-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:pb-5 overlay-flat sm:max-w-md sm:rounded-card focus:outline-none '
+             + (closing ? 'anim-swipe-out' : 'anim-swipe')}
+           style={{ maxHeight: '92%' }}>
+        {/* Pegangan sheet (iOS/One UI); hanya HP, di desktop sheet jadi kartu tengah. */}
+        <div aria-hidden="true" className="-mt-2 mb-3 flex justify-center sm:hidden">
+          <span className="h-1.5 w-10 rounded-full bg-muted/30" />
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/* ===== Panel layar penuh dengan animasi "jeli" dari lingkaran avatar ===== */
+
+const DUR_CLIP = 460 // buka: lingkaran menyebar ke seluruh layar
+const DUR_OUT = 440 // tutup: lingkaran menyusut kembali ke avatar
+const DUR_FADE = 340 // isi memudar — hanya saat MENUTUP, hampir selama lingkarannya
+/* Landasan lambat, bukan teleport. Kurva lama `(.22,.61,.25,1)` punya kemiringan
+   awal 2,77x kecepatan rata-rata: pada 54 ms radius sudah 280 px, jadi tombol
+   asalnya hilang sebelum sempat terbaca dan animasinya terasa "pop". Kurva ini
+   mulai pelan (kemiringan 0,34x) lalu mengejar, jadi asal tombol tetap terlihat
+   di frame-frame pertama. */
+const EASE_OPEN = 'cubic-bezier(.35,.12,.2,1)'
+const EASE_CLOSE = 'cubic-bezier(.4,0,.2,1)' // melambat halus, tanpa overshoot
+
+const reducedMotion = () =>
+  Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+
+/* Panel penuh adalah persegi, jadi trik scale + border-radius foto (PhotoViewer)
+   tidak bisa dipakai — hasilnya pil, bukan lingkaran. Yang benar: clip-path
+   circle() yang membesar dari pusat avatar, sementara foto di dalam panel IKUT
+   bergerak dari avatar yang diketuk ke tempatnya (shared element).
+   Kenapa foto harus ikut: avatar header 44 px di (16,24) sedangkan foto panel
+   56 px di (±33,86). Tanpa jangkar ini lingkarannya tumbuh di satu tempat dan
+   fotonya sudah duduk di tempat lain, jadi keduanya terbaca "tidak nyambung".
+   origin = { x, y, r } relatif terhadap sudut kiri-atas panel (0,0 = viewport).
+   originEl = elemen DOM lingkaran avatar; diukur ULANG di dalam layout effect —
+   lihat measureOrigin. */
+function FullModal({ children, closing, origin, originEl, label = 'Panel', onClose }) {
+  const panelRef = useRef(null)
+  const innerRef = useRef(null)
+  const animsRef = useRef([])
+
+  /* Escape menutup panel teratas; fokus dikurung di dalam panel dan dikembalikan
+     ke tombol asal saat panel dilepas. `innerRef` dipakai sebagai akar karena
+     isi panel penuh yang bisa difokus ada di dalam scroller-nya. */
+  useEscape(onClose, { active: !!onClose })
+  useFocusTrap(innerRef)
+  useRevealFocus(innerRef)
+
+  /* Penanda animasi buka untuk panel penuh: lingkaran 460 ms (atau swipe
+     300 ms) → 520 ms. */
+  useEffect(() => {
+    const el = document.documentElement
+    el.classList.add('panel-opening')
+    const t = setTimeout(() => el.classList.remove('panel-opening'), 520)
+    return () => { clearTimeout(t); el.classList.remove('panel-opening') }
+  }, [])
+  // Mode animasi diputuskan sekali saat mount:
+  // - 'circle' bila asal animasi terukur dan pengguna tidak minta gerak minim,
+  // - 'swipe' (panel naik dari bawah layar) untuk sisanya — panel Catat dan
+  //   panel ubah transaksi tidak punya elemen asal.
+  const [mode] = useState(() => (origin && !reducedMotion() ? 'circle' : 'swipe'))
+
+  /* Mode `circle` mengunci scroll di layout effect (lebih awal, sebelum mengukur
+     avatar). Mode `swipe` tidak punya layout effect itu, jadi kuncinya dipasang
+     di sini. Penghitungnya idempoten, jadi dua pasang kunci tetap aman. */
+  useEffect(() => {
+    if (mode === 'circle') return undefined
+    lockScroll()
+    return unlockScroll
+  }, [mode])
+
+  const oRef = useRef(origin)
+  const elRef = useRef(originEl)
+  const [willing, setWilling] = useState(false)
+  /* Klon foto untuk animasi TUTUP (lihat makeGhost). */
+  const [ghost, setGhost] = useState(null)
+  const ghostRef = useRef(null)
+  // Selalu ikuti elemen yang terbaru dari prop — efek ini jalan tiap render,
+  // jadi saat menutup elRef menunjuk elemen yang masih hidup di dokumen.
+  useEffect(() => { elRef.current = originEl })
+
+  const cancelAnims = () => {
+    for (const a of animsRef.current) { try { a.cancel() } catch { /* sudah selesai */ } }
+    animsRef.current = []
+  }
+
+  useEffect(() => () => {
+    cancelAnims()
+  }, [])
+
+  /* Ukur ULANG dari elemen hidup, di dalam layout effect: panel sudah ada di
+     DOM dan `html { overflow: hidden }` sudah terpasang, jadi lebar viewport
+     tidak berubah lagi setelah frame pertama. Pengukuran saat klik bisa
+     meleset karena itu. r = min(w,h)/2 supaya elemen yang tidak persegi tidak
+     menghasilkan radius kebesaran. */
+  const measureOrigin = (panel) => {
+    const el = elRef.current
+    if (!el || !el.isConnected) return
+    const b = el.getBoundingClientRect()
+    if (!b.width || !b.height) return
+    const pr = panel.getBoundingClientRect()
+    oRef.current = {
+      x: b.left + b.width / 2 - pr.left,
+      y: b.top + b.height / 2 - pr.top,
+      r: Math.min(b.width, b.height) / 2,
+    }
+  }
+
+  /* Jarak ke sudut PANEL (fixed inset-0), bukan window.innerWidth/Height: di
+     Chrome mobile keduanya bisa berbeda saat address bar tampil, dan sudut
+     layar jadi bolong di akhir animasi. */
+  const radiusFull = (panel) => {
+    const o = oRef.current
+    const r = panel.getBoundingClientRect()
+    return Math.hypot(
+      Math.max(o.x - r.left, r.right - o.x),
+      Math.max(o.y - r.top, r.bottom - o.y),
+    )
+  }
+
+  /* Foto di panel bergerak dari avatar yang diketuk ke tempat akhirnya.
+     Skalanya disamakan supaya di frame pertama fotonya persis seukuran avatar
+     header; transform-origin default (tengah) jadi pusatnya tidak bergeser.
+
+     Foto WAJIB dinaikkan di atas header sticky (`z-10` + latar opaque di
+     `Profile.jsx`) selama animasi. Titik tujuan animasi ada di pita header
+     (±62 px), jadi tanpa ini foto menyelinap DI BELAKANG tulisan "Profil" dan
+     yang terlihat cuma potongan bawahnya — itu keluhan "foto kepotong tulisan
+     Profil". Dinaikkan hanya selama animasi: kalau permanen, foto akan
+     mengapung di atas header saat halaman digulir. */
+  const raisePhoto = (photo) => {
+    photo.style.position = 'relative'
+    photo.style.zIndex = '20' // header sticky = z-10
+  }
+  const lowerPhotoIn = (inner) => {
+    const photo = inner?.querySelector('[data-profil-avatar]')
+    if (!photo) return
+    photo.style.position = ''
+    photo.style.zIndex = ''
+  }
+
+  const photoAnim = (panel, inner, out, dur) => {
+    const photo = inner.querySelector('[data-profil-avatar]')
+    if (!photo) return null
+    const f = photo.getBoundingClientRect()
+    const pr = panel.getBoundingClientRect()
+    if (!f.width || !f.height) return null
+    const o = oRef.current
+    const s = (o.r * 2) / f.width
+    const dx = (o.x + pr.left) - (f.left + f.width / 2)
+    const dy = (o.y + pr.top) - (f.top + f.height / 2)
+    const travel = `translate(${dx}px, ${dy}px) scale(${s})`
+    raisePhoto(photo)
+    /* Saat MENUTUP foto TETAP di atas header sampai panel dilepas Dashboard;
+       menurunkannya di sini akan membuatnya "nyelip" ke belakang tulisan di
+       frame-frame terakhir. Yang menurunkan saat membuka adalah `startOpen`
+       (menempel pada `clip.finished`) — bukan animasi foto itu sendiri, supaya
+       hanya ada satu jalur dan pembatalan (dibuka lagi / StrictMode) tidak
+       menurunkan apa pun. */
+    return photo.animate(
+      out ? [{ transform: 'none' }, { transform: travel }] : [{ transform: travel }, { transform: 'none' }],
+      /* `backwards` (bukan `none`): kalau WAAPI baru menyelesaikan `startTime`
+         setelah paint pertama, frame itu akan menampilkan foto di tempat
+         AKHIRNYA. `backwards` mengunci frame awal ke posisi asal tanpa
+         meninggalkan gaya apa pun setelah animasi selesai (itu sebabnya `both`
+         dilarang — lihat AGENTS.md). */
+      { duration: dur, easing: out ? EASE_CLOSE : EASE_OPEN, fill: out ? 'forwards' : 'backwards' },
+    )
+  }
+
+  /* Klon foto untuk animasi MENUTUP.
+     Kenapa perlu klon: `inner` (isi panel) memudar 340 ms dan panelnya memudar
+     sampai 0 di ujung, jadi foto yang tinggal DI DALAM panel selalu hilang
+     lebih dulu daripada cakramnya mendarat di avatar — keluhan "foto profil
+     ketutup cakram". Klon ini lapisan `fixed` di ATAS panel (z-[51]), di luar
+     `inner`, jadi ia tidak ikut memudar; foto aslinya disembunyikan supaya
+     tidak ada dua foto. Tujuannya persis pusat/radius akhir `clip` supaya
+     serah terimanya mulus. */
+  const makeGhost = (panel, inner) => {
+    const photo = inner.querySelector('[data-profil-avatar]')
+    const img = photo?.querySelector('img')
+    if (!photo || !img) return null
+    const f = photo.getBoundingClientRect()
+    if (!f.width || !f.height) return null
+    /* Foto yang sedang tergulir keluar panel tidak dikloning: klon tidak ikut
+       terpotong scroller, jadi hasilnya akan berbeda dari aslinya. */
+    if (f.top < 0 || f.left < 0 || f.bottom > window.innerHeight || f.right > window.innerWidth) return null
+    const o = oRef.current
+    const pr = panel.getBoundingClientRect()
+    const d = o.r * 2
+    photo.style.visibility = 'hidden'
+    /* Rumusnya sama dengan `photoAnim`: transform-origin default adalah TENGAH
+       elemen, jadi `scale` tidak menggeser pojok kiri-atas — yang disasar
+       adalah pusatnya. Dulu di sini dipakai `- d / 2 - f.left`, jadi klon
+       mendarat meleset (f.width - d) / 2 = 6 px di 56 → 44 px. */
+    return {
+      src: img.currentSrc || img.src,
+      left: f.left, top: f.top, size: f.width,
+      dx: (o.x + pr.left) - (f.left + f.width / 2),
+      dy: (o.y + pr.top) - (f.top + f.height / 2),
+      scale: d / f.width,
+    }
+  }
+
+  /* Animasi klon berjalan setelah node-nya benar-benar ada di DOM (state baru
+     dipasang = render berikutnya). Efek ini hanya menyentuh klon, jadi tidak
+     bergantung pada `closing` lagi. */
+  useLayoutEffect(() => {
+    const el = ghostRef.current
+    if (!ghost || !el) return
+    const a = el.animate(
+      [{ transform: 'none' }, { transform: `translate(${ghost.dx}px, ${ghost.dy}px) scale(${ghost.scale})` }],
+      { duration: DUR_OUT, easing: EASE_CLOSE, fill: 'forwards' },
+    )
+    animsRef.current.push(a)
+    return () => { try { a.cancel() } catch { /* sudah selesai */ } }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ghost])
+
+  const unhidePhoto = (inner) => {
+    const photo = inner?.querySelector('[data-profil-avatar]')
+    if (photo) photo.style.visibility = ''
+  }
+
+  /* Buka: lingkaran menyebar dari avatar ke seluruh panel, sementara foto ikut
+     bergerak dari avatar yang diketuk. */
+  const startOpen = (panel, inner) => {
+    const o = oRef.current
+    /* Tameng `z-[49]` (dirender selama `willing`) menangkap ketukan di luar
+       lingkaran: `clip-path` ikut memotong hit-test, jadi tanpa tameng ini klik
+       susulan bisa jatuh ke Dashboard di bawah panel yang sedang membuka. */
+    setWilling(true)
+    const clip = panel.animate(
+      [
+        { clipPath: `circle(${o.r}px at ${o.x}px ${o.y}px)` },
+        { clipPath: `circle(${radiusFull(panel)}px at ${o.x}px ${o.y}px)` },
+      ],
+      /* `backwards`: frame pertama WAJIB lingkaran sebesar tombol. Dengan `none`
+         ada satu frame kesempatan panel tampil penuh sebelum `startTime` WAAPI
+         selesai ditentukan — persis yang terbaca "asal animasinya bukan tombol". */
+      { duration: DUR_CLIP, easing: EASE_OPEN, fill: 'backwards' },
+    )
+    /* Tidak ada fade isi saat membuka: lingkaran yang membesar sudah jadi
+       penutupnya, dan foto harus utuh di frame pertama supaya menyambung
+       dengan avatar yang diketuk. */
+    const move = photoAnim(panel, inner, false, DUR_CLIP)
+    animsRef.current = [clip, move].filter(Boolean)
+    /* Foto diturunkan di sini, bukan dari `move.finished`: `clip` adalah
+       animasi yang pasti selesai pada waktunya, dan setelah lingkaran penuh
+       foto sudah duduk di tempatnya (tidak lagi menimpa header). */
+    clip.finished
+      .then(() => { setWilling(false); lowerPhotoIn(inner) })
+      .catch(() => { /* dibatalkan (dibuka lagi) — biarkan tetap naik */ })
+  }
+
+  /* Menutup: lingkarannya menyusut ke posisi TERBARU avatar (elemen diukur ulang
+     bila masih di dokumen), foto kembali ke sana, dan panel ikut memudar — tanpa
+     ini, frame-frame terakhir menampilkan cakram padat berisi konten Profil yang
+     menutupi foto, lalu "patah" saat unmount. */
+  const closeAnim = (panel, inner) => {
+    const o = oRef.current
+    setWilling(true)
+    /* fill: 'forwards' menahan kondisi terakhir sampai panel benar-benar
+       dilepas Dashboard — tidak ada satu pun frame penuh sebelum menghilang. */
+    const clip = panel.animate(
+      [
+        { clipPath: `circle(${radiusFull(panel)}px at ${o.x}px ${o.y}px)` },
+        { clipPath: `circle(${o.r}px at ${o.x}px ${o.y}px)` },
+      ],
+      { duration: DUR_OUT, easing: EASE_CLOSE, fill: 'forwards' },
+    )
+    /* Panel ikut memudar, tapi baru di ujung: cakram harus terlihat utuh
+       menyusut sampai seukuran tombol, baru larut. Dulu memudar mulai 55%,
+       saat radius masih ~173 px — hasilnya panel seolah hilang di tengah layar,
+       bukan kembali ke asalnya. Isi (`fade`) hampir selama lingkaran supaya
+       tidak ada cakram polos yang melayang di sisa animasi. */
+    const dim = panel.animate(
+      [
+        { opacity: 1, offset: 0 },
+        { opacity: 1, offset: 0.8 },
+        { opacity: 0, offset: 1 },
+      ],
+      { duration: DUR_OUT, easing: 'ease-in', fill: 'forwards' },
+    )
+    const fade = inner.animate([{ opacity: 1 }, { opacity: 0 }],
+      { duration: DUR_FADE, easing: 'linear', fill: 'forwards' })
+    /* Foto: kalau bisa dikloning, foto asli disembunyikan dan klon yang
+       bergerak; kalau tidak (foto tergulir / tidak ada foto), jalur lama
+       tetap dipakai supaya tidak ada regresi. */
+    const g = makeGhost(panel, inner)
+    if (g) setGhost(g)
+    const move = g ? null : photoAnim(panel, inner, true, DUR_OUT)
+    animsRef.current = [clip, dim, fade, move].filter(Boolean)
+    clip.finished
+      .then(() => { setWilling(false); setGhost(null) })
+      .catch(() => { /* dibatalkan */ })
+  }
+
+  /* Buka saat mount, tutup saat `closing` jadi true. Mount ganda di dev
+     (StrictMode) aman: cleanup membatalkan animasi, run berikutnya
+     menjalankan ulang dari awal sebelum ada frame tergambar. */
+  useLayoutEffect(() => {
+    if (mode !== 'circle') return
+    const panel = panelRef.current
+    const inner = innerRef.current
+    if (!panel || !inner) return
+    cancelAnims()
+    /* Kunci scroll SEBELUM mengukur: menghilangkan scrollbar bisa menggeser
+       seluruh halaman (dan panel) beberapa piksel. Efek pasif di `Modal` baru
+       berjalan setelah layout effect ini, jadi tanpa baris ini yang diukur
+       adalah layout lama. */
+    lockScroll()
+    measureOrigin(panel)
+    if (closing) closeAnim(panel, inner)
+    else startOpen(panel, inner)
+    return () => { cancelAnims(); unhidePhoto(inner); unlockScroll() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closing])
+
+  if (mode === 'circle') {
+    return (
+      <>
+        {/* Tameng selama animasi lingkaran. `clip-path` ikut memotong hit-test,
+            jadi area di luar lingkaran TIDAK menangkap ketukan dan dobel-tap
+            avatar bisa menekan tombol Dashboard di belakangnya. Tameng
+            transparan setingkat di bawah panel menutup Dashboard, sementara
+            panelnya sendiri (z-50) tetap bisa dipakai — isi Profil tidak ikut
+            "dingin" selama 540 ms pembukaan. Saat MENUTUP tampilan sudah
+            dikunci `lockInput()` dari Dashboard (selector `#root`), tameng ini
+            cuma jaring kedua kalau timer kunci telat. */}
+        {willing && <div aria-hidden="true" className="fixed inset-0 z-[49]" />}
+        {/* Klon foto saat menutup — di atas panel (z-50) dan di bawah toast
+            (z-[60]); tidak menangkap ketukan dan tidak dibacakan pembaca layar. */}
+        {ghost && (
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[51]">
+            <img ref={ghostRef} src={ghost.src} alt="" referrerPolicy="no-referrer" draggable={false} data-profil-ghost=""
+                 className="absolute rounded-full object-cover"
+                 style={{ left: ghost.left, top: ghost.top, width: ghost.size, height: ghost.size }} />
+          </div>
+        )}
+        {/* `will-change: clip-path` DIPASANG TETAP selama panel ada, bukan
+            dinyalakan/dimatikan. Dulu ia hidup hanya selama animasi
+            (`willing`), jadi ada dua peristiwa layer: dipromosikan saat
+            animate() dimulai dan dilepas di `clip.finished` (±460 ms). Tepat
+            saat dilepas itu panel seluas layar diraster ulang di luar layer,
+            dan beberapa tombol berlatar aksen (`--chip`, `color-mix`
+            transparan) sempat tergambar PUTIH satu frame — keluhan pemilik.
+            Karena animasi buka dan tutup sama-sama memakai `clip-path`, tidak
+            ada alasan melepasnya selama panel terbuka; promosi terjadi sekali
+            di paint pertama (sebelum ada frame tergambar) dan tidak ada
+            demosi sampai panel dilepas. {@link willing} sekarang hanya
+            mengurus tameng ketukan.
+            Hanya `clip-path` — BUKAN `opacity` (hanya dianimasikan saat
+            menutup), dan BUKAN `transform` (itu akan menjadikan panel
+            containing block dan merusak `position: fixed` di dalamnya). */}
+        <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+             data-panel-full="" data-no-swipe="" className="fixed inset-x-0 z-50 bg-[var(--base)] outline-none"
+             style={{ willChange: 'clip-path', top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
+          <div ref={innerRef} className="hide-scroll h-full overflow-y-auto overscroll-contain">
+            {children}
+          </div>
+        </div>
+      </>
+    )
+  }
+
+  /* Panel penuh tanpa elemen asal (Catat, ubah transaksi): naik dari bawah lalu
+     turun lagi saat ditutup. Dulu Catat memakai fade untuk menghindari pita
+     raster `clip-path`, tapi `translate3d` tidak punya tepi yang menyuruh Chrome
+     meraster sebagian — seluruh panel sudah diraster karena bergeser utuh (lihat
+     catatan di `src/styles/index.css`). Jangan dikembalikan ke `clip-path`. */
+  return (
+    <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+         data-panel-full="" data-no-swipe="" className={'fixed inset-x-0 z-50 bg-[var(--base)] outline-none ' + (closing ? 'anim-swipe-out' : 'anim-swipe')}
+         style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
+      <div ref={innerRef} className="hide-scroll h-full overflow-y-auto overscroll-contain">{children}</div>
+    </div>
+  )
+}

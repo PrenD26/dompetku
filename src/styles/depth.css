@@ -1,0 +1,31 @@
+/* Kedalaman visual (panduan One UI > Structure > Visual depth).
+   Dim, blur, dan bayangan membangun hierarki dan tidak boleh dipakai
+   berlebihan. Aturan yang dipakai di sini:
+   - DIM : hitam netral, satu nilai per jenis lapisan supaya perpindahan layar
+           terasa sama. Lembar bawah ~32%, dialog ~40% (terang; terukur dari
+           contoh panduan: 32-40%, sedangkan contoh yang salah 60%). Gelap tetap
+           memakai hitam pekat karena `--ink` di mode gelap itu terang, jadi
+           `bg-ink/..` memutihkan layar.
+   - Dialog dan lembar yang sudah di bawah dim TIDAK diberi bayangan
+     (`.overlay-flat`): dim + bayangan sekaligus melelahkan mata.
+   - Elemen melayang tanpa dim (popup, daftar saran, bilah aksi, FAB) hanya
+     memakai bayangan lembut (`.pop-shadow`), tanpa warna aksen dan tanpa kesan 3D.
+
+   Dimuat dari main.jsx SETELAH index.css. Aturan lama `.dark .bg-ink\/30` dan
+   `.dark .bg-ink\/40` di index.css tidak dipakai lagi dan boleh dihapus. */
+:root {
+  --dim-sheet: rgb(0 0 0 / .32);
+  --dim-dialog: rgb(0 0 0 / .40);
+  --shadow-pop: 0 2px 14px rgb(0 0 0 / .10), 0 0 0 .5px rgb(0 0 0 / .05);
+}
+.dark {
+  --dim-sheet: rgb(0 0 0 / .5);
+  --dim-dialog: rgb(0 0 0 / .62);
+  --shadow-pop: 0 4px 20px rgb(0 0 0 / .40);
+}
+.scrim-sheet { background-color: var(--dim-sheet); }
+.scrim-dialog { background-color: var(--dim-dialog); }
+/* `!important`: aturan `.bg-white` (terang: none, gelap: --shadow) lebih spesifik
+   daripada utilitas Tailwind, jadi tanpa ini bayangan lapisan tetap muncul di gelap. */
+.overlay-flat { box-shadow: none !important; }
+.pop-shadow { box-shadow: var(--shadow-pop) !important; }

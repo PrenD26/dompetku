@@ -1,0 +1,41 @@
+import { useEffect, useRef, useState } from 'react'
+import { lockInput } from './inputlock'
+
+/* Menahan panel/sheet tetap ter-mount selama animasi tutupnya (swipe-out 240 ms).
+
+   Masalah aslinya: halaman menutup modal dengan `setPanel(null)` / `setOpen(false)`,
+   yang langsung meng-unmount `Modal`, jadi prop `closing` tidak pernah sempat
+   true dan `anim-swipe-out` tidak pernah tergambar. Solusinya pola yang sama
+   dengan Dashboard: nilai terakhir disimpan di ref, dan selama `value` kosong
+   ia ditahan `hold` ms (bawaan 260 = 240 ms animasi + 20 ms ekor `fill:
+   forwards`), lalu dilepas. `lockInput(hold + 80)` mematikan ketukan ke halaman
+   di bawah (lihat ./inputlock dan index.css `html.input-locked`).
+
+   `value` boleh boolean maupun objek (mis. objek panel tipenya); nilai terakhir
+   dikembalikan lewat `data` supaya isi panel yang menutup tetap bisa dirender.
+   `hold` boleh angka tetap atau fungsi `(nilaiTerakhir) => ms` — Dashboard butuh
+   460 ms untuk panel penuh yang menyusut dengan lingkaran clip-path.
+
+   Catatan: `last.current = value` ditulis saat render (pola `react(refs)` yang
+   sama sudah dipakai Dashboard) supaya nilai terakhir terlihat tanpa menunggu
+   commit render. */
+export function useHeldPanel(value, hold = 260, onRelease = null) {
+  const last = useRef(null)
+  const [, tick] = useState(0)
+  if (value) last.current = value
+  const closing = !value && last.current != null
+  const data = value ?? (closing ? last.current : null)
+  const releaseRef = useRef(onRelease)
+  releaseRef.current = onRelease
+  useEffect(() => {
+    if (!closing) return
+    const ms = typeof hold === 'function' ? hold(last.current) : hold
+    lockInput(ms + 80)
+    const t = setTimeout(() => {
+      releaseRef.current?.(last.current)
+      last.current = null; tick((n) => n + 1)
+    }, ms)
+    return () => clearTimeout(t)
+  }, [closing]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { data, closing, mounted: data != null }
+}

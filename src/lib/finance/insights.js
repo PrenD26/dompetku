@@ -1,0 +1,317 @@
+/* Saran Ringkasan: mesin aturan, bukan model bahasa.
+
+   Setiap saran harus bisa dijawab "kenapa ini muncul" dengan angka nyata dari
+   data yang sudah dimuat Dashboard, jadi hasilnya deterministik dan bisa diuji
+   tanpa browser. `now` selalu disuntikkan supaya tes tidak bergantung jam.
+
+   Semua saran bersifat sementara: `hidden` menyimpan id yang disembunyikan
+   BESERTA awal siklus saat disembunyikan, jadi bulan depan saran yang sama
+   muncul lagi tanpa perlu dibersihkan manual.
+
+   Nada bicara sengaja netral - tidak ada "boros" atau "gagal". Saran menyebut
+   angka dan pilihan, bukan menghakimi. */
+
+import { cycleFor } from './budget.js'
+import { rupiah } from '../util/format.js'
+import { merchantKey } from './rules.js'
+
+const DAY = 86400000
+const ymd = (d) => d.toLocaleDateString('en-CA')
+const parse = (s) => new Date(s + 'T00:00:00')
+const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / DAY)
+const num = (v) => Number(v) || 0
+const clamp = (s, n) => {
+  const t = String(s ?? '').trim()
+  return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t
+}
+
+function median(values) {
+  const list = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b)
+  if (list.length === 0) return 0
+  const mid = Math.floor(list.length / 2)
+  return list.length % 2 ? list[mid] : (list[mid - 1] + list[mid]) / 2
+}
+
+/* Pengeluaran satu siklus. Siklus dari `cycleFor` sudah membawa `inCycle()`,
+   jadi tidak ada perbandingan tanggal yang ditulis ulang di sini. */
+function spentIn(txs, cycle) {
+  let total = 0
+  for (const t of txs) {
+    if (t.kind === 'pengeluaran' && cycle.inCycle(t.occurred_on)) total += num(t.amount)
+  }
+  return total
+}
+
+function spentByCategory(txs, cycle) {
+  const map = {}
+  for (const t of txs) {
+    if (t.kind !== 'pengeluaran' || !cycle.inCycle(t.occurred_on)) continue
+    map[t.category_id ?? ''] = num(map[t.category_id ?? '']) + num(t.amount)
+  }
+  return map
+}
+
+/* Siklus-siklus sebelumnya, terbaru dulu. Dipakai untuk membandingkan
+   kebiasaan tanpa menyentuh tabel baru: cukup memutar `cycleFor` ke tanggal
+   sehari sebelum awal siklus berjalan. */
+function cyclesBefore(cycle, paydayDay, count) {
+  const out = []
+  let cursor = parse(cycle.start)
+  for (let i = 0; i < count; i++) {
+    const prevDay = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 1)
+    const c = cycleFor(paydayDay, prevDay)
+    out.push(c)
+    cursor = parse(c.start)
+  }
+  return out
+}
+
+const dayOf = (t) => t.occurred_on ?? ''
+
+export function buildInsights(input = {}, now = new Date(), opts = {}) {
+  const fmt = opts.fmt ?? rupiah
+  const hidden = opts.hidden ?? {}
+  const {
+    txs = [], budgets = [], categories = [], spent = {}, cycle = null,
+    safe = null, recurring = [], goals = [], balances = {},
+    paydayDay = null, today: todayArg = null,
+  } = input
+  if (!cycle?.start) return []
+
+  const today = todayArg ?? ymd(now)
+  const catName = Object.fromEntries(categories.map((c) => [c.id, c.name]))
+  const out = []
+  const push = (item) => out.push(item)
+
+  /* 1. Anggaran hampir habis. Ambang 80% dan sisa minimal 3 hari: di bawah itu
+     sarannya hanya mengulang kartu Anggaran. */
+  const near = budgets
+    .map((b) => {
+      const limit = num(b.amount)
+      const used = num(spent[b.category_id])
+      return limit > 0 && used > 0 && used < limit ? { id: b.category_id, limit, used, ratio: used / limit } : null
+    })
+    .filter(Boolean)
+    .filter((r) => r.ratio >= 0.8 && cycle.daysLeft >= 3)
+    .sort((a, b) => b.ratio - a.ratio)[0]
+
+  if (near) {
+    push({
+      id: `anggaran-hampir:${near.id}`,
+      tone: near.ratio >= 0.95 ? 'urgent' : 'warn',
+      title: `Anggaran ${catName[near.id] ?? 'kategori'} hampir habis`,
+      body: `${Math.round(near.ratio * 100)}% terpakai · sisa ${fmt(near.limit - near.used)} untuk ${cycle.daysLeft} hari`,
+      amount: near.limit - near.used,
+      priority: 60 + near.ratio * 10,
+      action: { kind: 'panel', panel: 'anggaran', label: 'Atur' },
+    })
+  }
+
+  /* 2. Laju belanja lebih cepat dari umur siklus. Butuh minimal 3 hari berjalan
+     supaya satu transaksi besar di hari pertama tidak langsung jadi saran. */
+  const totalLimit = budgets.reduce((s, b) => s + num(b.amount), 0)
+  const totalUsed = budgets.reduce((s, b) => s + num(spent[b.category_id]), 0)
+  const cycleDays = Math.max(1, diffDays(cycle.start, cycle.end) + 1)
+  const elapsed = Math.max(1, cycleDays - cycle.daysLeft + 1)
+  if (totalLimit > 0 && elapsed >= 3 && totalUsed < totalLimit) {
+    const progress = elapsed / cycleDays
+    const ratio = totalUsed / totalLimit
+    if (ratio - progress > 0.15 && ratio >= 0.35) {
+      push({
+        id: 'laju-belanja',
+        tone: 'warn',
+        title: 'Belanja lebih cepat dari siklus',
+        body: `${Math.round(ratio * 100)}% anggaran terpakai, padahal siklus baru ${Math.round(progress * 100)}%`,
+        amount: totalUsed,
+        priority: 55 + (ratio - progress) * 20,
+        action: { kind: 'panel', panel: 'anggaran', label: 'Lihat' },
+      })
+    }
+  }
+
+  /* 3. Kategori melonjak dibanding median siklus sebelumnya. Minimal dua siklus
+     berisi data dan kenaikan harus berarti (≥30% DAN ≥Rp100rb) supaya kategori
+     kecil tidak lolos hanya karena persentasenya besar. */
+  const before = cyclesBefore(cycle, paydayDay, 3)
+  const dataCycles = before.filter((c) => spentIn(txs, c) > 0)
+  if (dataCycles.length >= 2) {
+    const nowByCat = Object.keys(spent).length ? spent : spentByCategory(txs, cycle)
+    let top = null
+    for (const [catId, raw] of Object.entries(nowByCat)) {
+      if (!catId || catId === 'null') continue
+      const cur = num(raw)
+      if (cur < 100000) continue
+      const base = median(dataCycles.map((c) => spentByCategory(txs, c)[catId] ?? 0))
+      if (base <= 0) continue
+      const ratio = cur / base
+      if (ratio < 1.3) continue
+      if (!top || ratio > top.ratio) top = { catId, cur, base, ratio }
+    }
+    if (top) {
+      push({
+        id: `kategori-melonjak:${top.catId}`,
+        tone: 'info',
+        title: `${catName[top.catId] ?? 'Kategori'} naik ${Math.round((top.ratio - 1) * 100)}%`,
+        body: `${fmt(top.cur)} siklus ini · biasanya ${fmt(top.base)}`,
+        amount: top.cur - top.base,
+        priority: 50 + Math.min(top.ratio, 3) * 5,
+        action: { kind: 'search', query: catName[top.catId] ?? '', label: 'Lihat' },
+      })
+    }
+  }
+
+  /* 4. Tagihan berulang yang jatuh tempo dalam 3 hari. Melewati tanggal jatuh
+     tempo dianggap lebih mendesak, bukan disembunyikan. */
+  const due = recurring
+    .filter((r) => r.kind === 'pengeluaran' && r.next_due)
+    .map((r) => ({ r, days: diffDays(today, r.next_due) }))
+    .filter((x) => x.days <= 3)
+    .sort((a, b) => a.days - b.days)[0]
+
+  if (due) {
+    const label = due.r.note || catName[due.r.category_id] || 'Tagihan'
+    push({
+      id: `tagihan-dekat:${due.r.id}`,
+      tone: due.days <= 0 ? 'urgent' : 'warn',
+      title: `Tagihan ${clamp(label, 28)}`,
+      body: due.days < 0
+        ? `Terlewat ${-due.days} hari · ${fmt(due.r.amount)}`
+        : due.days === 0
+          ? `Jatuh tempo hari ini · ${fmt(due.r.amount)}`
+          : `${due.days} hari lagi · ${fmt(due.r.amount)}`,
+      amount: num(due.r.amount),
+      priority: 90 - due.days,
+      action: { kind: 'due', item: due.r, label: 'Catat' },
+    })
+  }
+
+  /* 5. Dua jadwal berulang yang mirip: nama merchant sama, nominal dalam 10%,
+     tanggal dalam 2 hari. Kemungkinan besar langganan ganda. */
+  const groups = new Map()
+  for (const r of recurring) {
+    if (!r.note || !(num(r.amount) > 0)) continue
+    const key = merchantKey(r.note)
+    if (!key) continue
+    groups.set(key, [...(groups.get(key) ?? []), r])
+  }
+  let twin = null
+  for (const list of groups.values()) {
+    for (let i = 0; i < list.length && !twin; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i]
+        const b = list[j]
+        const diffAmount = Math.abs(num(a.amount) - num(b.amount)) / Math.max(num(a.amount), num(b.amount))
+        const diffDay = Math.abs(num(a.day_of_month) - num(b.day_of_month))
+        if (diffAmount <= 0.1 && diffDay <= 2) { twin = { a, b }; break }
+      }
+    }
+    if (twin) break
+  }
+  if (twin) {
+    push({
+      id: `langganan-mirip:${twin.a.id}:${twin.b.id}`,
+      tone: 'info',
+      title: 'Dua jadwal mirip',
+      body: `"${clamp(twin.a.note, 18)}" dan "${clamp(twin.b.note, 18)}" sama-sama ${fmt(twin.a.amount)}`,
+      amount: num(twin.a.amount),
+      priority: 40,
+      action: { kind: 'panel', panel: 'berulang', label: 'Periksa' },
+    })
+  }
+
+  /* 6. Merchant yang sering dicatat tanpa kategori. Ini yang membuat aturan
+     kategori otomatis tidak pernah terbentuk, jadi angkanya layak ditampilkan. */
+  const since = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 90))
+  const loose = txs.filter(
+    (t) => t.kind === 'pengeluaran' && !t.category_id && t.note && dayOf(t) >= since && dayOf(t) <= today
+  )
+  const looseByKey = new Map()
+  for (const t of loose) {
+    const key = merchantKey(t.note)
+    if (!key) continue
+    const entry = looseByKey.get(key) ?? { note: t.note, count: 0 }
+    entry.count += 1
+    looseByKey.set(key, entry)
+  }
+  const looseTop = [...looseByKey.values()].sort((a, b) => b.count - a.count)[0]
+  if (looseTop && looseTop.count >= 3) {
+    push({
+      id: `tanpa-kategori:${merchantKey(looseTop.note)}`,
+      tone: 'info',
+      title: 'Transaksi tanpa kategori',
+      body: `"${clamp(looseTop.note, 24)}" ${looseTop.count}× belum punya kategori`,
+      amount: looseTop.count,
+      priority: 45,
+      action: { kind: 'search', query: looseTop.note, label: 'Beri kategori' },
+    })
+  }
+
+  /* 7. Tujuan tabungan yang tidak bertambah. Progresnya saldo wallet, jadi
+     setoran terakhir dibaca dari transfer masuk ke wallet itu. */
+  const stale = goals
+    .map((g) => {
+      const balance = num(balances[g.account_id])
+      const target = num(g.target_amount)
+      if (!(target > 0) || balance >= target) return null
+      const lastIn = txs
+        .filter((t) => t.kind === 'transfer' && t.to_account_id === g.account_id)
+        .sort((a, b) => dayOf(b).localeCompare(dayOf(a)))[0]
+      const days = lastIn ? diffDays(dayOf(lastIn), today) : 999
+      return days >= 21 ? { g, balance, target, days } : null
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.days - a.days)[0]
+
+  if (stale) {
+    push({
+      id: `tujuan-tertinggal:${stale.g.id}`,
+      tone: 'warn',
+      title: `Tujuan ${clamp(stale.g.name, 22)} belum bertambah`,
+      body: stale.days >= 999
+        ? `Belum ada setoran · sisa ${fmt(stale.target - stale.balance)}`
+        : `Setoran terakhir ${stale.days} hari lalu · sisa ${fmt(stale.target - stale.balance)}`,
+      amount: stale.target - stale.balance,
+      priority: 35,
+      action: { kind: 'transfer', goal: stale.g, label: 'Sisihkan' },
+    })
+  }
+
+  /* 8. Dana darurat: saldo seluruh wallet dibanding 3x median pengeluaran
+     bulanan. Hanya muncul kalau sudah ada tiga siklus berisi data dan belum ada
+     tujuan yang jelas-jelas untuk dana darurat. */
+  if (dataCycles.length >= 3) {
+    const monthly = median(dataCycles.map((c) => spentIn(txs, c)))
+    const pillow = monthly * 3
+    const cash = Object.values(balances).reduce((s, v) => s + num(v), 0)
+    const hasFund = goals.some((g) => /darurat|emergency/i.test(String(g.name ?? '')))
+    if (monthly >= 50000 && !hasFund && cash < pillow) {
+      push({
+        id: 'dana-darurat',
+        tone: 'info',
+        title: 'Dana darurat belum cukup',
+        body: `Saldo ${fmt(cash)} dari saran ${fmt(pillow)} (3× pengeluaran bulanan)`,
+        amount: pillow - cash,
+        priority: 30,
+        action: { kind: 'panel', panel: 'tujuan', label: 'Buat tujuan' },
+      })
+    }
+  }
+
+  /* 9. Anggaran siklus sudah lewat. Ini yang paling mendesak karena "aman
+     sampai gajian" tidak lagi punya sisa. */
+  if (safe?.over) {
+    push({
+      id: 'aman-minus',
+      tone: 'urgent',
+      title: 'Anggaran siklus ini sudah lewat',
+      body: `Lewat ${fmt(-safe.left)} · ${safe.days} hari tersisa sampai ${safe.until}`,
+      amount: -safe.left,
+      priority: 95,
+      action: { kind: 'panel', panel: 'anggaran', label: 'Lihat' },
+    })
+  }
+
+  return out
+    .filter((item) => hidden[item.id] !== cycle.start)
+    .sort((a, b) => b.priority - a.priority)
+}
