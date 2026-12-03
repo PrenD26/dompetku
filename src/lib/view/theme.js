@@ -116,15 +116,20 @@ function paintAccent(root, accent) {
   }
 }
 
-/* Samakan warna status bar dengan kanvas aktif. Dibaca dari `--base` hasil hitung
-   (bukan ditulis ulang di sini) supaya tak pernah menyimpang dari index.css; nilai
-   cadangan hanya jika variabel tak terbaca. Semua meta theme-color diubah (bila
-   index.html punya versi ber-`media`, semuanya tetap sama), dan dibuat bila belum ada. */
-function paintChrome(root) {
-  let hex = getComputedStyle(root).getPropertyValue('--base').trim()
-  if (!/^#[0-9a-f]{6}$/i.test(hex)) {
-    hex = BASE_FALLBACK[root.classList.contains('dark') ? (root.classList.contains('amoled') ? 'amoled' : 'dark') : 'light']
-  }
+/* Warna status bar target = `--base` hasil hitung (bukan ditulis ulang di sini)
+   supaya tak pernah menyimpang dari index.css; nilai cadangan hanya jika variabel
+   tak terbaca. */
+function chromeTarget(root) {
+  const hex = getComputedStyle(root).getPropertyValue('--base').trim()
+  if (/^#[0-9a-f]{6}$/i.test(hex)) return hex
+  return BASE_FALLBACK[root.classList.contains('dark') ? (root.classList.contains('amoled') ? 'amoled' : 'dark') : 'light']
+}
+
+/* Tulis ke SEMUA meta theme-color (bila index.html punya versi ber-`media`,
+   semuanya tetap sama), dan buat bila belum ada. */
+let chromeNow = null
+let chromeRaf = 0
+function paintMeta(hex) {
   let metas = document.querySelectorAll('meta[name="theme-color"]')
   if (!metas.length) {
     const m = document.createElement('meta')
@@ -133,6 +138,51 @@ function paintChrome(root) {
     metas = [m]
   }
   for (const m of metas) m.setAttribute('content', hex)
+  chromeNow = hex
+}
+const setChrome = (hex) => { cancelAnimationFrame(chromeRaf); paintMeta(hex) }
+
+/* Selama `withThemeTransition` berjalan, status bar TIDAK langsung diganti: halaman
+   baru baru mulai muncul setelah snapshot siap, jadi status bar yang berganti lebih
+   dulu terbaca "sudah hitam, isi belum". Warnanya digeser oleh `tweenChrome` dengan
+   durasi dan kurva yang sama dengan silang-pudar halaman (index.css). */
+let holdChrome = false
+function paintChrome(root) {
+  const hex = chromeTarget(root)
+  if (!holdChrome) setChrome(hex)
+}
+
+/* Kurva `cubic-bezier(.35, .12, .2, 1)` — HARUS sama dengan animasi
+   `::view-transition-*(root)` di index.css. */
+const bezier = (x1, y1, x2, y2) => (x) => {
+  let lo = 0
+  let hi = 1
+  let t = x
+  for (let i = 0; i < 24; i++) {
+    const cx = 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t
+    if (Math.abs(cx - x) < 1e-4) break
+    if (cx < x) lo = t
+    else hi = t
+    t = (lo + hi) / 2
+  }
+  return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t
+}
+const CHROME_EASE = bezier(0.35, 0.12, 0.2, 1)
+
+function tweenChrome(ms) {
+  const to = chromeTarget(document.documentElement)
+  const from = chromeNow
+  cancelAnimationFrame(chromeRaf)
+  if (!from || ms <= 0 || from.toLowerCase() === to.toLowerCase()) { setChrome(to); return }
+  const a = rgbOf(from)
+  const b = rgbOf(to)
+  const t0 = performance.now()
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms)
+    paintMeta(k >= 1 ? to : hexOf(a.map((v, i) => v + (b[i] - v) * CHROME_EASE(k))))
+    if (k < 1) chromeRaf = requestAnimationFrame(step)
+  }
+  chromeRaf = requestAnimationFrame(step)
 }
 
 /* Pratinjau warna tanpa menyimpan ke localStorage; status bar tidak berubah karena
@@ -193,6 +243,11 @@ export async function preloadFont(key, timeoutMs = 1500) {
    Dilewati bila: pengguna minta gerak minim, atau masih ada transisi lain yang
    berjalan. Kunci `busy` dipakai bersama navigasi di dalam lapisan (lib/vt.js). */
 const applyNow = (fn) => { try { fn() } catch (e) { console.error(e) } }
+/* Jalankan perubahan tema dengan status bar ditahan (lihat `holdChrome`). */
+const runHeld = (fn) => {
+  holdChrome = true
+  try { applyNow(fn) } finally { holdChrome = false }
+}
 
 export function withThemeTransition(fn) {
   const root = document.documentElement
@@ -203,14 +258,18 @@ export function withThemeTransition(fn) {
        browser tidak punya nilai awal untuk dianimasikan. */
     root.classList.add('theme-fade')
     void root.offsetWidth
-    applyNow(fn)
+    runHeld(fn)
+    tweenChrome(FADE_MS)
     setTimeout(() => root.classList.remove('theme-fade'), FADE_MS)
     return undefined
   }
 
   if (!claimVt()) return applyNow(fn)
   try {
-    const vt = document.startViewTransition(() => applyNow(fn))
+    const vt = document.startViewTransition(() => runHeld(fn))
+    /* Status bar mulai bergeser tepat saat silang-pudar halaman mulai (`ready`);
+       bila transisinya dilewati, langsung ke warna akhir. */
+    vt.ready.then(() => tweenChrome(FADE_MS), () => tweenChrome(0))
     vt.finished.catch(() => {}).finally(releaseVt)
   } catch {
     /* startViewTransition bisa menolak (mis. Dokumen tidak aktif): tetap ganti. */

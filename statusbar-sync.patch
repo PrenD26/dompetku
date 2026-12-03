@@ -1,0 +1,165 @@
+diff -ruN a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md	2026-12-03 04:57:50.545581625 +0000
++++ b/CHANGELOG.md	2026-12-03 04:57:50.549389821 +0000
+@@ -11,6 +11,10 @@
+ 
+ ## [Belum dirilis]
+ 
++### Perbaikan
++- Saat mengganti tema terang atau gelap, warna bilah status di atas layar kini berubah mulus bersamaan dengan isi halaman, tidak lagi berganti lebih dulu.
++- Warna bilah status sudah sesuai tema sejak aplikasi pertama dibuka, tanpa sempat tampil warna lain.
++
+ ## [1.0.4] — 2026-12-03
+ 
+ ### Peningkatan
+diff -ruN a/index.html b/index.html
+--- a/index.html	2026-12-03 04:57:50.548308498 +0000
++++ b/index.html	2026-12-03 04:57:50.552250868 +0000
+@@ -3,7 +3,7 @@
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+-    <meta name="theme-color" content="#1B2A4A" />
++    <meta name="theme-color" content="#F2F2F2" />
+     <meta name="description" content="Pencatat keuangan pribadi dan tabungan bersama" />
+     <link rel="icon" type="image/png" href="/favicon.png" />
+     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+@@ -13,6 +13,20 @@
+     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+     <meta name="mobile-web-app-capable" content="yes">
+     
++    <!-- Warna status bar sejak paint pertama: sama dengan `--base` tema tersimpan
++         (terang #F2F2F2, gelap #0f1528, AMOLED #000000), supaya tidak sempat tampil
++         warna lain sebelum JavaScript aplikasi berjalan. Nilainya HARUS sama dengan
++         index.css; sesudahnya `applyTheme` (lib/view/theme.js) yang memegang. -->
++    <script>
++      (function () {
++        try {
++          var t = localStorage.getItem('avara:theme') || 'light'
++          var dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
++          var c = !dark ? '#F2F2F2' : localStorage.getItem('avara:amoled') === '1' ? '#000000' : '#0f1528'
++          document.querySelector('meta[name="theme-color"]').setAttribute('content', c)
++        } catch (e) { /* mode privat: biarkan nilai bawaan */ }
++      })()
++    </script>
+     <title>Avara</title>
+   </head>
+   <body>
+diff -ruN a/src/lib/view/theme.js b/src/lib/view/theme.js
+--- a/src/lib/view/theme.js	2026-12-03 04:57:50.548093880 +0000
++++ b/src/lib/view/theme.js	2026-12-03 04:57:50.552016034 +0000
+@@ -116,15 +116,20 @@
+   }
+ }
+ 
+-/* Samakan warna status bar dengan kanvas aktif. Dibaca dari `--base` hasil hitung
+-   (bukan ditulis ulang di sini) supaya tak pernah menyimpang dari index.css; nilai
+-   cadangan hanya jika variabel tak terbaca. Semua meta theme-color diubah (bila
+-   index.html punya versi ber-`media`, semuanya tetap sama), dan dibuat bila belum ada. */
+-function paintChrome(root) {
+-  let hex = getComputedStyle(root).getPropertyValue('--base').trim()
+-  if (!/^#[0-9a-f]{6}$/i.test(hex)) {
+-    hex = BASE_FALLBACK[root.classList.contains('dark') ? (root.classList.contains('amoled') ? 'amoled' : 'dark') : 'light']
+-  }
++/* Warna status bar target = `--base` hasil hitung (bukan ditulis ulang di sini)
++   supaya tak pernah menyimpang dari index.css; nilai cadangan hanya jika variabel
++   tak terbaca. */
++function chromeTarget(root) {
++  const hex = getComputedStyle(root).getPropertyValue('--base').trim()
++  if (/^#[0-9a-f]{6}$/i.test(hex)) return hex
++  return BASE_FALLBACK[root.classList.contains('dark') ? (root.classList.contains('amoled') ? 'amoled' : 'dark') : 'light']
++}
++
++/* Tulis ke SEMUA meta theme-color (bila index.html punya versi ber-`media`,
++   semuanya tetap sama), dan buat bila belum ada. */
++let chromeNow = null
++let chromeRaf = 0
++function paintMeta(hex) {
+   let metas = document.querySelectorAll('meta[name="theme-color"]')
+   if (!metas.length) {
+     const m = document.createElement('meta')
+@@ -133,6 +138,51 @@
+     metas = [m]
+   }
+   for (const m of metas) m.setAttribute('content', hex)
++  chromeNow = hex
++}
++const setChrome = (hex) => { cancelAnimationFrame(chromeRaf); paintMeta(hex) }
++
++/* Selama `withThemeTransition` berjalan, status bar TIDAK langsung diganti: halaman
++   baru baru mulai muncul setelah snapshot siap, jadi status bar yang berganti lebih
++   dulu terbaca "sudah hitam, isi belum". Warnanya digeser oleh `tweenChrome` dengan
++   durasi dan kurva yang sama dengan silang-pudar halaman (index.css). */
++let holdChrome = false
++function paintChrome(root) {
++  const hex = chromeTarget(root)
++  if (!holdChrome) setChrome(hex)
++}
++
++/* Kurva `cubic-bezier(.35, .12, .2, 1)` — HARUS sama dengan animasi
++   `::view-transition-*(root)` di index.css. */
++const bezier = (x1, y1, x2, y2) => (x) => {
++  let lo = 0
++  let hi = 1
++  let t = x
++  for (let i = 0; i < 24; i++) {
++    const cx = 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t
++    if (Math.abs(cx - x) < 1e-4) break
++    if (cx < x) lo = t
++    else hi = t
++    t = (lo + hi) / 2
++  }
++  return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t
++}
++const CHROME_EASE = bezier(0.35, 0.12, 0.2, 1)
++
++function tweenChrome(ms) {
++  const to = chromeTarget(document.documentElement)
++  const from = chromeNow
++  cancelAnimationFrame(chromeRaf)
++  if (!from || ms <= 0 || from.toLowerCase() === to.toLowerCase()) { setChrome(to); return }
++  const a = rgbOf(from)
++  const b = rgbOf(to)
++  const t0 = performance.now()
++  const step = (now) => {
++    const k = Math.min(1, (now - t0) / ms)
++    paintMeta(k >= 1 ? to : hexOf(a.map((v, i) => v + (b[i] - v) * CHROME_EASE(k))))
++    if (k < 1) chromeRaf = requestAnimationFrame(step)
++  }
++  chromeRaf = requestAnimationFrame(step)
+ }
+ 
+ /* Pratinjau warna tanpa menyimpan ke localStorage; status bar tidak berubah karena
+@@ -193,6 +243,11 @@
+    Dilewati bila: pengguna minta gerak minim, atau masih ada transisi lain yang
+    berjalan. Kunci `busy` dipakai bersama navigasi di dalam lapisan (lib/vt.js). */
+ const applyNow = (fn) => { try { fn() } catch (e) { console.error(e) } }
++/* Jalankan perubahan tema dengan status bar ditahan (lihat `holdChrome`). */
++const runHeld = (fn) => {
++  holdChrome = true
++  try { applyNow(fn) } finally { holdChrome = false }
++}
+ 
+ export function withThemeTransition(fn) {
+   const root = document.documentElement
+@@ -203,14 +258,18 @@
+        browser tidak punya nilai awal untuk dianimasikan. */
+     root.classList.add('theme-fade')
+     void root.offsetWidth
+-    applyNow(fn)
++    runHeld(fn)
++    tweenChrome(FADE_MS)
+     setTimeout(() => root.classList.remove('theme-fade'), FADE_MS)
+     return undefined
+   }
+ 
+   if (!claimVt()) return applyNow(fn)
+   try {
+-    const vt = document.startViewTransition(() => applyNow(fn))
++    const vt = document.startViewTransition(() => runHeld(fn))
++    /* Status bar mulai bergeser tepat saat silang-pudar halaman mulai (`ready`);
++       bila transisinya dilewati, langsung ke warna akhir. */
++    vt.ready.then(() => tweenChrome(FADE_MS), () => tweenChrome(0))
+     vt.finished.catch(() => {}).finally(releaseVt)
+   } catch {
+     /* startViewTransition bisa menolak (mis. Dokumen tidak aktif): tetap ganti. */

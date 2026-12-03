@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.0.5] — 2026-12-03
+
+### Perbaikan
+- Saat mengganti tema terang atau gelap, warna bilah status di atas layar kini berubah mulus bersamaan dengan isi halaman, tidak lagi berganti lebih dulu.
+- Warna bilah status sudah sesuai tema sejak aplikasi pertama dibuka, tanpa sempat tampil warna lain.
+
 ## [1.0.4] — 2026-12-03
 
 ### Peningkatan

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#1B2A4A" />
+    <meta name="theme-color" content="#F2F2F2" />
     <meta name="description" content="Pencatat keuangan pribadi dan tabungan bersama" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -13,6 +13,20 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="mobile-web-app-capable" content="yes">
     
+    <!-- Warna status bar sejak paint pertama: sama dengan `--base` tema tersimpan
+         (terang #F2F2F2, gelap #0f1528, AMOLED #000000), supaya tidak sempat tampil
+         warna lain sebelum JavaScript aplikasi berjalan. Nilainya HARUS sama dengan
+         index.css; sesudahnya `applyTheme` (lib/view/theme.js) yang memegang. -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('avara:theme') || 'light'
+          var dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
+          var c = !dark ? '#F2F2F2' : localStorage.getItem('avara:amoled') === '1' ? '#000000' : '#0f1528'
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', c)
+        } catch (e) { /* mode privat: biarkan nilai bawaan */ }
+      })()
+    </script>
     <title>Avara</title>
   </head>
   <body>
