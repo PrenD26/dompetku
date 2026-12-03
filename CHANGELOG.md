@@ -10,6 +10,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Ditambah
+- Profil → **Catatan perubahan**: lembar yang menampilkan changelog tiap build beserta tanggalnya (terbaru di atas, build yang terpasang diberi lencana). Isinya dibaca langsung dari `CHANGELOG.md`, jadi otomatis ikut bertambah tiap rilis. Tombol back perangkat menutup lembarnya dulu. Ada uji `npm run test:changelog`.
+
+### Diubah
+- Baris "Versi" di Profil kini bisa diketuk dan menjadi pintu ke Catatan perubahan.
+
 ## [1.0.0] — 2026-12-03
 
 ### Ditambah

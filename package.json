@@ -10,6 +10,7 @@
     "prepare": "node scripts/setup-hooks.mjs",
     "versi": "node scripts/bump-version.mjs",
     "test:version": "node tests/test-version.mjs",
+    "test:changelog": "node tests/test-changelog.mjs",
     "test:impor": "node tests/test-impor.mjs",
     "test:gold": "node tests/test-gold.mjs",
     "test:chart": "node tests/test-chart.mjs",

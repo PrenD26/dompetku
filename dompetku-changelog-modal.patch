@@ -1,0 +1,282 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index b9cf096..3f0cb10 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -10,6 +10,12 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++### Ditambah
++- Profil → **Catatan perubahan**: lembar yang menampilkan changelog tiap build beserta tanggalnya (terbaru di atas, build yang terpasang diberi lencana). Isinya dibaca langsung dari `CHANGELOG.md`, jadi otomatis ikut bertambah tiap rilis. Tombol back perangkat menutup lembarnya dulu. Ada uji `npm run test:changelog`.
++
++### Diubah
++- Baris "Versi" di Profil kini bisa diketuk dan menjadi pintu ke Catatan perubahan.
++
+ ## [1.0.0] — 2026-12-03
+ 
+ ### Ditambah
+diff --git a/README.md b/README.md
+index c1d85f7..80b1645 100644
+--- a/README.md
++++ b/README.md
+@@ -19,6 +19,7 @@ npm run test:insights   # ambang 9 saran Ringkasan + sembunyikan per siklus
+ npm run test:cashflow   # prediksi saldo: jadwal, anggaran, kebiasaan belanja
+ npm run test:ikon       # pemilih ikon kategori: grup, pencarian, saran ikon dari nama
+ npm run test:version    # skema versi x.y.z + pemindahan changelog
++npm run test:changelog  # pembaca CHANGELOG.md untuk modal Catatan perubahan
+ ```
+ 
+ ## Versi dan changelog
+diff --git a/package.json b/package.json
+index e772bba..602877a 100644
+--- a/package.json
++++ b/package.json
+@@ -10,6 +10,7 @@
+     "prepare": "node scripts/setup-hooks.mjs",
+     "versi": "node scripts/bump-version.mjs",
+     "test:version": "node tests/test-version.mjs",
++    "test:changelog": "node tests/test-changelog.mjs",
+     "test:impor": "node tests/test-impor.mjs",
+     "test:gold": "node tests/test-gold.mjs",
+     "test:chart": "node tests/test-chart.mjs",
+diff --git a/src/components/settings/ChangelogSheet.jsx b/src/components/settings/ChangelogSheet.jsx
+new file mode 100644
+index 0000000..4fc31aa
+--- /dev/null
++++ b/src/components/settings/ChangelogSheet.jsx
+@@ -0,0 +1,56 @@
++import { BottomSheet } from '../wallet/WalletSheets'
++import { EYEBROW } from '../ui/PanelParts'
++import { parseChangelog, formatDate, inlineParts } from '../../lib/util/changelog'
++import changelogRaw from '../../../CHANGELOG.md?raw'
++
++/* Lembar "Catatan perubahan": satu kartu per build, terbaru di atas, dengan tanggalnya.
++   Sumbernya CHANGELOG.md di akar proyek (dibundel lewat `?raw`), jadi catatan yang
++   ditulis tiap commit otomatis muncul di sini tanpa menyentuh kode ini. Build yang
++   sedang berjalan diberi lencana "Terpasang". Lihat lib/util/changelog.js untuk formatnya. */
++const RELEASES = parseChangelog(changelogRaw)
++
++function Inline({ text }) {
++  return inlineParts(text).map((p, i) => {
++    if (p.type === 'code') {
++      return <code key={i} className="rounded-md bg-[var(--tile)] px-1 py-px font-mono text-[11.5px]">{p.value}</code>
++    }
++    if (p.type === 'bold') return <strong key={i} className="font-bold">{p.value}</strong>
++    return p.value
++  })
++}
++
++function Release({ release, current }) {
++  return (
++    <section className="mt-3 rounded-card border border-line bg-white p-4">
++      <header className="flex items-center justify-between gap-2">
++        <h3 className="m-0 flex items-center gap-2 text-[15px] font-bold">
++          Build v{release.version}
++          {current && (
++            <span className="rounded-full bg-[var(--chip)] px-2 py-[3px] text-[10px] font-bold text-brand-600">Terpasang</span>
++          )}
++        </h3>
++        {release.date && <time dateTime={release.date} className="shrink-0 text-[12px] text-muted">{formatDate(release.date)}</time>}
++      </header>
++      {release.groups.map((g, gi) => (
++        <div key={gi} className="mt-3">
++          {g.title && <div className={EYEBROW}>{g.title}</div>}
++          <ul className="m-0 mt-1.5 list-disc space-y-1.5 pl-4 text-[13px] leading-snug marker:text-muted">
++            {g.items.map((it, ii) => <li key={ii}><Inline text={it} /></li>)}
++          </ul>
++        </div>
++      ))}
++    </section>
++  )
++}
++
++export default function ChangelogSheet({ onClose, closing }) {
++  return (
++    <BottomSheet label="Catatan perubahan" onClose={onClose} closing={closing}>
++      <h2 className="m-0 mb-1 text-center text-[18px] font-semibold">Catatan perubahan</h2>
++      <p className="m-0 text-center text-[12px] text-muted">Build v{__APP_VERSION__}</p>
++      {RELEASES.length === 0
++        ? <p className="mt-6 text-center text-[13px] text-muted">Belum ada catatan perubahan.</p>
++        : RELEASES.map((r) => <Release key={r.version} release={r} current={r.version === __APP_VERSION__} />)}
++    </BottomSheet>
++  )
++}
+diff --git a/src/components/settings/Profile.jsx b/src/components/settings/Profile.jsx
+index 58e7b7a..1366ec4 100644
+--- a/src/components/settings/Profile.jsx
++++ b/src/components/settings/Profile.jsx
+@@ -26,6 +26,8 @@ import ChatLink from './ChatLink'
+ import { telegramEnabled } from '../../lib/chat/chatLink'
+ import { navTransition } from '../../lib/view/vt'
+ import OneHeader from '../layout/OneHeader'
++import ChangelogSheet from './ChangelogSheet'
++import { useHeldPanel } from '../../lib/view/panel'
+ 
+ const ACCENTS = [['biru', 'Biru'], ['hijau', 'Hijau'], ['kuning', 'Kuning'], ['merah', 'Merah'], ['lilac', 'Lilac']]
+ /* 'oranye' sengaja tidak ada di daftar: 5 preset + roda warna = 6 chip × 36px
+@@ -79,6 +81,8 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
+   const [wipeText, setWipeText] = useState('')
+   const [cropFile, setCropFile] = useState(null)
+   const [photoOpen, setPhotoOpen] = useState(false)
++  const [logOpen, setLogOpen] = useState(false)
++  const heldLog = useHeldPanel(logOpen)
+   const photoBtnRef = useRef(null)
+   const [sound, setSound] = useState(sfxOn())
+   const [auto, setAutoState] = useState(() => autoEnabled(user.id))
+@@ -152,6 +156,9 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
+      menutup foto dulu (bukan panel Profil). Menutup dari tombol kita cukup
+      setPhotoOpen(false); entri riwayat dikonsumsi oleh hook. */
+   useViewLayer(photoOpen, () => setPhotoOpen(false), 'photo')
++  /* Catatan perubahan: lembar bawah dengan lapisan riwayat sendiri, jadi back perangkat
++     menutup lembarnya dulu; `useHeldPanel` menahannya ter-mount selama animasi turun. */
++  useViewLayer(logOpen, () => setLogOpen(false), 'changelog')
+ 
+   /* Nilai cadangan dibaca saat render layar utama; sub-halaman yang mengubah cadangan
+      akan me-remount layar ini, jadi angkanya selalu segar tanpa effect. */
+@@ -350,7 +357,8 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
+                    ? <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2 py-[3px] text-[10px] font-bold text-pos">Siap</span>
+                    : null}
+                  onClick={() => (upReady ? installUpdate() : checkForUpdate())} />
+-            <Row icon="info" tint="slate" title="Versi" value={`Build v${__APP_VERSION__}`} />
++            <Row icon="info" tint="slate" title="Catatan perubahan" value={`Build v${__APP_VERSION__}`}
++                 onClick={() => setLogOpen(true)} />
+           </Section>
+ 
+           <Section>
+@@ -503,6 +511,8 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
+         </div>
+       )}
+ 
++      {heldLog.mounted && <ChangelogSheet closing={heldLog.closing} onClose={() => setLogOpen(false)} />}
++
+       {avatar && (
+         <PhotoViewer open={photoOpen} avatar={avatar} fromRef={photoBtnRef} onClose={() => setPhotoOpen(false)} />
+       )}
+diff --git a/src/lib/util/changelog.js b/src/lib/util/changelog.js
+new file mode 100644
+index 0000000..b64671f
+--- /dev/null
++++ b/src/lib/util/changelog.js
+@@ -0,0 +1,61 @@
++/* Pembaca CHANGELOG.md untuk modal "Catatan perubahan" di Profil.
++
++   Format berkasnya (lihat CHANGELOG.md): judul `## [x.y.z] — YYYY-MM-DD`, lalu
++   kelompok `### Judul` berisi baris `- butir`. Bagian `## [Belum dirilis]` dan teks
++   pengantar di atasnya dilewati — hanya versi yang sudah punya tanggal yang tampil. */
++
++const VERSION = /^## \[(\d+\.\d+\.\d+)\]\s*(?:[—–-]\s*(\d{4}-\d{2}-\d{2}))?\s*$/
++
++/** Teks changelog → [{ version, date, groups: [{ title, items: [string] }] }], terbaru dulu (urutan berkas). */
++export function parseChangelog(text) {
++  const out = []
++  let entry = null
++  let group = null
++  for (const raw of String(text ?? '').replace(/\r\n/g, '\n').split('\n')) {
++    const line = raw.trimEnd()
++    const head = VERSION.exec(line)
++    if (head) {
++      entry = { version: head[1], date: head[2] ?? null, groups: [] }
++      group = null
++      out.push(entry)
++      continue
++    }
++    if (line.startsWith('## ')) { entry = null; group = null; continue }
++    if (!entry) continue
++    if (line.startsWith('### ')) {
++      group = { title: line.slice(4).trim(), items: [] }
++      entry.groups.push(group)
++    } else if (/^\s*[-*]\s+/.test(line)) {
++      if (!group) { group = { title: '', items: [] }; entry.groups.push(group) }
++      group.items.push(line.replace(/^\s*[-*]\s+/, ''))
++    } else if (line.trim() && group && group.items.length && /^\s{2,}\S/.test(raw)) {
++      /* baris lanjutan butir yang dibungkus (diawali spasi) */
++      group.items[group.items.length - 1] += ` ${line.trim()}`
++    }
++  }
++  return out
++}
++
++const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
++
++/** '2026-12-03' → '3 Des 2026'. Tanpa Intl/zona waktu, jadi hasilnya sama di semua perangkat. */
++export function formatDate(iso) {
++  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '')
++  if (!m) return ''
++  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1] ?? ''} ${m[1]}`.replace('  ', ' ')
++}
++
++/** "Teks `kode` dan **tebal**" → [{ type: 'text' | 'code' | 'bold', value }] untuk dirender tanpa innerHTML. */
++export function inlineParts(text) {
++  const parts = []
++  const re = /`([^`]+)`|\*\*([^*]+)\*\*/g
++  let last = 0
++  let m
++  while ((m = re.exec(text))) {
++    if (m.index > last) parts.push({ type: 'text', value: text.slice(last, m.index) })
++    parts.push(m[1] != null ? { type: 'code', value: m[1] } : { type: 'bold', value: m[2] })
++    last = m.index + m[0].length
++  }
++  if (last < text.length) parts.push({ type: 'text', value: text.slice(last) })
++  return parts
++}
+diff --git a/tests/test-changelog.mjs b/tests/test-changelog.mjs
+new file mode 100644
+index 0000000..1bb83bb
+--- /dev/null
++++ b/tests/test-changelog.mjs
+@@ -0,0 +1,55 @@
++/* Pembaca CHANGELOG.md (modal "Catatan perubahan"). Jalankan: `node tests/test-changelog.mjs` */
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { parseChangelog, formatDate, inlineParts } from '../src/lib/util/changelog.js'
++
++let n = 0
++const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
++
++const sample = `# Changelog
++
++Pengantar yang menyebut **\`## [Belum dirilis]\`** di tengah kalimat.
++
++## [Belum dirilis]
++
++### Ditambah
++- Belum rilis, jangan tampil
++
++## [1.0.1] — 2026-12-04
++
++### Ditambah
++- Fitur A dengan \`kode\`
++  lanjutan baris
++
++### Diperbaiki
++- Bug B
++
++## [1.0.0] — 2026-12-03
++
++- Tanpa kelompok
++`
++const r = parseChangelog(sample)
++eq(r.map((x) => x.version), ['1.0.1', '1.0.0'], 'Belum dirilis dan pengantar dilewati; terbaru dulu')
++eq(r[0].date, '2026-12-04')
++eq(r[0].groups.map((g) => g.title), ['Ditambah', 'Diperbaiki'])
++eq(r[0].groups[0].items, ['Fitur A dengan `kode` lanjutan baris'], 'baris lanjutan digabung')
++eq(r[1].groups, [{ title: '', items: ['Tanpa kelompok'] }], 'butir tanpa judul kelompok')
++eq(parseChangelog(sample.replace(/\n/g, '\r\n')).length, 2, 'CRLF')
++eq(parseChangelog(''), []); eq(parseChangelog(null), [])
++
++eq(formatDate('2026-12-03'), '3 Des 2026'); eq(formatDate('2026-01-15'), '15 Jan 2026'); eq(formatDate('x'), ''); eq(formatDate(null), '')
++
++eq(inlineParts('a `b` **c** d'), [
++  { type: 'text', value: 'a ' }, { type: 'code', value: 'b' }, { type: 'text', value: ' ' },
++  { type: 'bold', value: 'c' }, { type: 'text', value: ' d' }])
++eq(inlineParts('polos'), [{ type: 'text', value: 'polos' }])
++
++/* CHANGELOG.md sungguhan: tiap versi punya tanggal dan minimal satu butir */
++const real = parseChangelog(readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8'))
++assert.ok(real.length >= 1, 'ada minimal satu rilis'); n += 1
++for (const rel of real) {
++  assert.match(rel.date ?? '', /^\d{4}-\d{2}-\d{2}$/, `v${rel.version} bertanggal`); n += 1
++  assert.ok(rel.groups.some((g) => g.items.length), `v${rel.version} punya butir`); n += 1
++}
++
++console.log(`OK — ${n} pemeriksaan`)

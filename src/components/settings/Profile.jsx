@@ -26,6 +26,8 @@ import ChatLink from './ChatLink'
 import { telegramEnabled } from '../../lib/chat/chatLink'
 import { navTransition } from '../../lib/view/vt'
 import OneHeader from '../layout/OneHeader'
+import ChangelogSheet from './ChangelogSheet'
+import { useHeldPanel } from '../../lib/view/panel'
 
 const ACCENTS = [['biru', 'Biru'], ['hijau', 'Hijau'], ['kuning', 'Kuning'], ['merah', 'Merah'], ['lilac', 'Lilac']]
 /* 'oranye' sengaja tidak ada di daftar: 5 preset + roda warna = 6 chip × 36px
@@ -79,6 +81,8 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
   const [wipeText, setWipeText] = useState('')
   const [cropFile, setCropFile] = useState(null)
   const [photoOpen, setPhotoOpen] = useState(false)
+  const [logOpen, setLogOpen] = useState(false)
+  const heldLog = useHeldPanel(logOpen)
   const photoBtnRef = useRef(null)
   const [sound, setSound] = useState(sfxOn())
   const [auto, setAutoState] = useState(() => autoEnabled(user.id))
@@ -152,6 +156,9 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
      menutup foto dulu (bukan panel Profil). Menutup dari tombol kita cukup
      setPhotoOpen(false); entri riwayat dikonsumsi oleh hook. */
   useViewLayer(photoOpen, () => setPhotoOpen(false), 'photo')
+  /* Catatan perubahan: lembar bawah dengan lapisan riwayat sendiri, jadi back perangkat
+     menutup lembarnya dulu; `useHeldPanel` menahannya ter-mount selama animasi turun. */
+  useViewLayer(logOpen, () => setLogOpen(false), 'changelog')
 
   /* Nilai cadangan dibaca saat render layar utama; sub-halaman yang mengubah cadangan
      akan me-remount layar ini, jadi angkanya selalu segar tanpa effect. */
@@ -350,7 +357,8 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
                    ? <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2 py-[3px] text-[10px] font-bold text-pos">Siap</span>
                    : null}
                  onClick={() => (upReady ? installUpdate() : checkForUpdate())} />
-            <Row icon="info" tint="slate" title="Versi" value={`Build v${__APP_VERSION__}`} />
+            <Row icon="info" tint="slate" title="Catatan perubahan" value={`Build v${__APP_VERSION__}`}
+                 onClick={() => setLogOpen(true)} />
           </Section>
 
           <Section>
@@ -502,6 +510,8 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
           {!online && <p className="mb-0 mt-2 text-[11.5px] text-muted">Menghapus data butuh internet.</p>}
         </div>
       )}
+
+      {heldLog.mounted && <ChangelogSheet closing={heldLog.closing} onClose={() => setLogOpen(false)} />}
 
       {avatar && (
         <PhotoViewer open={photoOpen} avatar={avatar} fromRef={photoBtnRef} onClose={() => setPhotoOpen(false)} />
