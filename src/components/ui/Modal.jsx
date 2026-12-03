@@ -204,15 +204,15 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
      Skalanya disamakan supaya di frame pertama fotonya persis seukuran avatar
      header; transform-origin default (tengah) jadi pusatnya tidak bergeser.
 
-     Foto WAJIB dinaikkan di atas header sticky (`z-10` + latar opaque di
-     `Profile.jsx`) selama animasi. Titik tujuan animasi ada di pita header
-     (±62 px), jadi tanpa ini foto menyelinap DI BELAKANG tulisan "Profil" dan
-     yang terlihat cuma potongan bawahnya — itu keluhan "foto kepotong tulisan
-     Profil". Dinaikkan hanya selama animasi: kalau permanen, foto akan
+     Foto WAJIB dinaikkan di atas kepala sticky (OneHeader: bilah `z-20`, baris
+     panah/chevron `z-30`) selama animasi. Titik awal foto (avatar header) persis
+     di tempat chevron, dan titik tujuannya ada di pita header (±62 px), jadi
+     tanpa ini foto menyelinap DI BELAKANG tulisan "Profil" atau chevron tampak
+     menimpa foto. Dinaikkan hanya selama animasi: kalau permanen, foto akan
      mengapung di atas header saat halaman digulir. */
   const raisePhoto = (photo) => {
     photo.style.position = 'relative'
-    photo.style.zIndex = '20' // header sticky = z-10
+    photo.style.zIndex = '40' // di atas baris panah OneHeader (z-30)
   }
   const lowerPhotoIn = (inner) => {
     const photo = inner?.querySelector('[data-profil-avatar]')

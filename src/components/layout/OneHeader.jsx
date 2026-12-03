@@ -23,6 +23,12 @@ import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
    hanya muncul setelah panah menempel. TIDAK ada garis pemisah (One UI asli
    tidak punya).
 
+   Latar bilah bukan kotak dengan tepi tegas, melainkan gradasi `--base`: opak di
+   bagian yang dilewati judul kecil dan tombol, lalu memudar ke transparan sekitar
+   32 px di bawahnya. Isi yang tergulir naik jadi larut perlahan, tidak terpotong
+   lurus. Tanpa blur: `backdrop-filter` pada kotak bertepi tegas menggambar garis
+   potong yang justru mau dihindari.
+
    Tiga keadaan menurut kelebihan tinggi isi (`natural`), dihitung ulang saat
    tinggi halaman berubah:
    - Tak ada kelebihan: judul penuh, tak ada gulir.
@@ -197,8 +203,12 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
     <div ref={rootRef} style={{ display: 'contents' }}>
       <header className={'sticky top-0 z-20 h-0 shrink-0 ' + (bleed ? '-mx-3' : '')}>
         <div ref={barRef} className="pointer-events-none absolute inset-x-0 top-0 h-[calc(3.5rem+env(safe-area-inset-top))]">
-          <span aria-hidden="true" className="absolute inset-0 bg-[var(--base)]"
-                style={{ opacity: 'calc(var(--tp, 0) * 0.94)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }} />
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 -bottom-8"
+                style={{
+                  opacity: 'var(--tp, 0)',
+                  background: 'linear-gradient(to bottom, var(--base) 0, var(--base) calc(100% - 44px), '
+                    + 'color-mix(in srgb, var(--base) 55%, transparent) calc(100% - 22px), transparent 100%)',
+                }} />
           <div className="relative mt-[env(safe-area-inset-top)] flex h-14 items-center gap-1 px-2">
             <span aria-hidden="true" className="min-w-0 flex-1 truncate pl-[60px] pr-[var(--rw,0px)] text-left text-[19px] font-semibold"
                   style={{ opacity: 'var(--tp, 0)' }}>

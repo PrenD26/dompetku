@@ -1,0 +1,56 @@
+diff -ruN a/src/components/layout/OneHeader.jsx b/src/components/layout/OneHeader.jsx
+--- a/src/components/layout/OneHeader.jsx	2026-12-03 04:34:40.007342640 +0000
++++ b/src/components/layout/OneHeader.jsx	2026-12-03 04:34:40.012691762 +0000
+@@ -23,6 +23,12 @@
+    hanya muncul setelah panah menempel. TIDAK ada garis pemisah (One UI asli
+    tidak punya).
+ 
++   Latar bilah bukan kotak dengan tepi tegas, melainkan gradasi `--base`: opak di
++   bagian yang dilewati judul kecil dan tombol, lalu memudar ke transparan sekitar
++   32 px di bawahnya. Isi yang tergulir naik jadi larut perlahan, tidak terpotong
++   lurus. Tanpa blur: `backdrop-filter` pada kotak bertepi tegas menggambar garis
++   potong yang justru mau dihindari.
++
+    Tiga keadaan menurut kelebihan tinggi isi (`natural`), dihitung ulang saat
+    tinggi halaman berubah:
+    - Tak ada kelebihan: judul penuh, tak ada gulir.
+@@ -197,8 +203,12 @@
+     <div ref={rootRef} style={{ display: 'contents' }}>
+       <header className={'sticky top-0 z-20 h-0 shrink-0 ' + (bleed ? '-mx-3' : '')}>
+         <div ref={barRef} className="pointer-events-none absolute inset-x-0 top-0 h-[calc(3.5rem+env(safe-area-inset-top))]">
+-          <span aria-hidden="true" className="absolute inset-0 bg-[var(--base)]"
+-                style={{ opacity: 'calc(var(--tp, 0) * 0.94)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }} />
++          <span aria-hidden="true" className="absolute inset-x-0 top-0 -bottom-8"
++                style={{
++                  opacity: 'var(--tp, 0)',
++                  background: 'linear-gradient(to bottom, var(--base) 0, var(--base) calc(100% - 44px), '
++                    + 'color-mix(in srgb, var(--base) 55%, transparent) calc(100% - 22px), transparent 100%)',
++                }} />
+           <div className="relative mt-[env(safe-area-inset-top)] flex h-14 items-center gap-1 px-2">
+             <span aria-hidden="true" className="min-w-0 flex-1 truncate pl-[60px] pr-[var(--rw,0px)] text-left text-[19px] font-semibold"
+                   style={{ opacity: 'var(--tp, 0)' }}>
+diff -ruN a/src/components/ui/Modal.jsx b/src/components/ui/Modal.jsx
+--- a/src/components/ui/Modal.jsx	2026-12-03 04:34:40.008117597 +0000
++++ b/src/components/ui/Modal.jsx	2026-12-03 04:34:40.013564737 +0000
+@@ -204,15 +204,15 @@
+      Skalanya disamakan supaya di frame pertama fotonya persis seukuran avatar
+      header; transform-origin default (tengah) jadi pusatnya tidak bergeser.
+ 
+-     Foto WAJIB dinaikkan di atas header sticky (`z-10` + latar opaque di
+-     `Profile.jsx`) selama animasi. Titik tujuan animasi ada di pita header
+-     (±62 px), jadi tanpa ini foto menyelinap DI BELAKANG tulisan "Profil" dan
+-     yang terlihat cuma potongan bawahnya — itu keluhan "foto kepotong tulisan
+-     Profil". Dinaikkan hanya selama animasi: kalau permanen, foto akan
++     Foto WAJIB dinaikkan di atas kepala sticky (OneHeader: bilah `z-20`, baris
++     panah/chevron `z-30`) selama animasi. Titik awal foto (avatar header) persis
++     di tempat chevron, dan titik tujuannya ada di pita header (±62 px), jadi
++     tanpa ini foto menyelinap DI BELAKANG tulisan "Profil" atau chevron tampak
++     menimpa foto. Dinaikkan hanya selama animasi: kalau permanen, foto akan
+      mengapung di atas header saat halaman digulir. */
+   const raisePhoto = (photo) => {
+     photo.style.position = 'relative'
+-    photo.style.zIndex = '20' // header sticky = z-10
++    photo.style.zIndex = '40' // di atas baris panah OneHeader (z-30)
+   }
+   const lowerPhotoIn = (inner) => {
+     const photo = inner?.querySelector('[data-profil-avatar]')

@@ -11,18 +11,24 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.0.3] — 2026-12-03
+
+### Peningkatan
+- Isi halaman kini memudar perlahan saat tergulir ke bawah bilah atas, tidak lagi terpotong lurus.
+
+### Perbaikan
+- Saat Profil dibuka, tanda panah kembali kini berada di belakang foto, bukan menimpanya.
+
 ## [1.0.2] — 2026-12-03
 
 ### Peningkatan
 - Penyempurnaan dan perbaikan kecil.
+- Pilihan font di Pengaturan bertambah: DM Sans, Manrope, Nunito, Poppins, Outfit, dan Sora. Keterangan di bawah nama font dan catatan unduhan font juga dihapus supaya daftarnya lebih ringkas.
 
 ## [1.0.1] — 2026-12-03
 
 ### Fitur baru
 - **Catatan perubahan** di Profil: lihat apa saja yang baru di setiap versi aplikasi, lengkap dengan tanggalnya.
-
-### Peningkatan
-- Pilihan font di Pengaturan bertambah: DM Sans, Manrope, Nunito, Poppins, Outfit, dan Sora. Keterangan di bawah nama font dan catatan unduhan font juga dihapus supaya daftarnya lebih ringkas.
 
 ### Perbaikan
 - Bilah atas (foto profil, judul, cari, kamera, kelola) tidak lagi menghilang sesaat ketika Catat atau menu lain dibuka; bilah tetap di tempatnya sampai tertutup penuh oleh menu yang muncul.
