@@ -293,6 +293,17 @@ Tampilan default yang berlaku sekarang adalah hasil perombakan `2c43062`…`68e3
 permukaan. Jangan mengembalikan Kaca, `data-style`, atau kartu gelap berwarna aksen tanpa permintaan
 pemilik.
 
+### Bilah navigasi HP (Material 3) — `Dock.jsx`
+
+Dock HP tidak lagi kaca beku melayang. Sekarang bilah penuh di dasar layar (`.nav-bar`): permukaan solid
+`a500` 8% di atas `--surface`, garis tepi atas `--dock-edge`, tanpa blur (jadi tidak ada risiko kedip saat gulir).
+Lima tujuan: empat tab dari `items.js` + **Kelola** (membuka panel `menu`, tidak pernah aktif). Label selalu tampil;
+penanda aktif `.nav-pill` 64 x 32 memakai `--dock-pill`. Tombol Catat: FAB persegi membulat 56 px (radius 16) di kanan
+atas bilah; **tahan 400 ms** membuka menu cepat (Scan struk, Transfer, Pemasukan, Pengeluaran). Kelas `.dock-glass`,
+`.dock-indicator`, dan `.dock-scrim` tidak dipakai Dock HP lagi (Rail dan SegTabs tetap memakai `.dock` / `.dock-seg`).
+Kamera dan Kelola dikeluarkan dari header HP; pencarian + kamera pindah ke kolom Cari di bawah foto profil. Header laptop
+dan Rail tidak berubah. Padding bawah halaman 9,5 rem supaya FAB tidak menutupi isi terakhir.
+
 ## Kalau mengubah token
 
 1. Ubah angka di `src/styles/index.css` (dan `theme.js` bila menyangkut perilaku, bukan angka).

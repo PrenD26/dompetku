@@ -850,6 +850,19 @@ export default function Dashboard({ session, onReady }) {
     setPanel('transaksi')
   }
 
+  /* Menu cepat tombol + (tahan): Scan struk membuka pemindai, tiga lainnya membuka
+     form Catat dengan jenis yang sudah dipilih. `quiet` menyembunyikan catatan
+     "Diisi otomatis" karena tidak ada yang diisi selain jenisnya. */
+  const openQuick = (k) => {
+    if (!loaded) return
+    if (k === 'scan') { setScanPrefill(null); setPanel('scan'); return }
+    setScanPrefill({ kind: k, quiet: true })
+    setPanel('transaksi')
+  }
+
+  /* Kelola di bilah bawah: sama dengan tombol Kelola di header laptop. */
+  const openKelola = () => { if (loaded) setPanel('menu') }
+
   /* Panel impor dibuka dari menu Kelola, atau langsung dengan sebuah berkas
      kalau pengguna memilih file dari luar (mis. hasil unduhan bank). */
   const openImport = (file = null) => {
@@ -1193,10 +1206,11 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
     <div>
       <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onProfile={goProfile} />
 
-      <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
+      <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9.5rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
         {/* HP: header menempel di atas saat gulir (pola sama dengan header Profil: latar --base opak,
             z-30 di bawah dock z-40 dan Modal z-50). Laptop tetap statis. */}
         {!isDesktop ? (
+        <>
           <OneHeader
             windowScroll
             title={bersamaDetail && tab === 'bersama' ? bersamaDetail.name : (TITLES[tab] ?? '')}
@@ -1209,19 +1223,21 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
                 <Avatar innerRef={avatarRef} />
               </button>
             )}
-            right={bersamaDetail && tab === 'bersama' ? undefined : (
-              <div className="flex items-center gap-0.5">
-                <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi" className={ICON_BTN}>
-                  <Icon name="search" size={20} />
-                </button>
-                <button type="button" disabled={!loaded} onClick={() => { setScanPrefill(null); setPanel('scan') }} aria-label="Scan struk" className={ICON_BTN}>
-                  <Icon name="camera" size={20} />
-                </button>
-                <button type="button" disabled={!loaded} onClick={() => setPanel('menu')} aria-label="Menu kelola" className={ICON_BTN}>
-                  <Icon name="grid" size={20} />
-                </button>
-              </div>
-            )} />
+          />
+          {!(bersamaDetail && tab === 'bersama') && (
+            <div className="mb-3 flex h-14 items-center rounded-full bg-white pl-1 pr-1.5">
+              <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
+                      className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
+                <Icon name="search" size={20} />
+                <span className="truncate">Cari transaksi</span>
+              </button>
+              <button type="button" disabled={!loaded} onClick={() => { setScanPrefill(null); setPanel('scan') }} aria-label="Scan struk"
+                      className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-100 text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+                <Icon name="camera" size={20} />
+              </button>
+            </div>
+          )}
+        </>
         ) : (
         <header className="sticky top-0 z-30 -mx-3 flex items-center justify-between gap-3 bg-[var(--base)] px-3 pb-2 pt-[max(1.5rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0">
           <button type="button" onClick={() => goProfile(avatarRef.current)} aria-label="Buka profil"
@@ -1385,7 +1401,7 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
       </div>
 </div>
       {NAVDEBUG && <NavDebug />}
-      <Dock tab={tab} onTab={changeTab} onAdd={openAdd} />
+      <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onKelola={openKelola} />
 
       {panel && loaded && (
         <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}

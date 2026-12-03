@@ -11,6 +11,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.0.6] — 2026-12-03
+
+### Fitur baru
+- Tombol + di bawah kini bisa ditahan: muncul pilihan cepat Pengeluaran, Pemasukan, Transfer, dan Scan struk. Ketuk biasa tetap membuka form Catat seperti sebelumnya.
+- Kolom Cari kini ada di bawah foto profil, lengkap dengan ikon kamera untuk scan struk.
+
+### Peningkatan
+- Bagian atas layar lebih lega: hanya foto profil, tanpa deretan tombol.
+- Menu bawah kini berupa bilah penuh dengan lima menu dan nama yang selalu terlihat. Kelola pindah ke sana, dan menu yang sedang dibuka ditandai dengan pil.
+
 ## [1.0.5] — 2026-12-03
 
 ### Perbaikan

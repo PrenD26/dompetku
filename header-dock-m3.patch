@@ -1,0 +1,388 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 9e20ffd..5c26907 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,14 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++### Fitur baru
++- Tombol + di bawah kini bisa ditahan: muncul pilihan cepat Pengeluaran, Pemasukan, Transfer, dan Scan struk. Ketuk biasa tetap membuka form Catat seperti sebelumnya.
++- Kolom Cari kini ada di bawah foto profil, lengkap dengan ikon kamera untuk scan struk.
++
++### Peningkatan
++- Bagian atas layar lebih lega: hanya foto profil, tanpa deretan tombol.
++- Menu bawah kini berupa bilah penuh dengan lima menu dan nama yang selalu terlihat. Kelola pindah ke sana, dan menu yang sedang dibuka ditandai dengan pil.
++
+ ## [1.0.5] — 2026-12-03
+ 
+ ### Perbaikan
+diff --git a/docs/tema.md b/docs/tema.md
+index 4176054..acb7a71 100644
+--- a/docs/tema.md
++++ b/docs/tema.md
+@@ -293,6 +293,17 @@ Tampilan default yang berlaku sekarang adalah hasil perombakan `2c43062`…`68e3
+ permukaan. Jangan mengembalikan Kaca, `data-style`, atau kartu gelap berwarna aksen tanpa permintaan
+ pemilik.
+ 
++### Bilah navigasi HP (Material 3) — `Dock.jsx`
++
++Dock HP tidak lagi kaca beku melayang. Sekarang bilah penuh di dasar layar (`.nav-bar`): permukaan solid
++`a500` 8% di atas `--surface`, garis tepi atas `--dock-edge`, tanpa blur (jadi tidak ada risiko kedip saat gulir).
++Lima tujuan: empat tab dari `items.js` + **Kelola** (membuka panel `menu`, tidak pernah aktif). Label selalu tampil;
++penanda aktif `.nav-pill` 64 x 32 memakai `--dock-pill`. Tombol Catat: FAB persegi membulat 56 px (radius 16) di kanan
++atas bilah; **tahan 400 ms** membuka menu cepat (Scan struk, Transfer, Pemasukan, Pengeluaran). Kelas `.dock-glass`,
++`.dock-indicator`, dan `.dock-scrim` tidak dipakai Dock HP lagi (Rail dan SegTabs tetap memakai `.dock` / `.dock-seg`).
++Kamera dan Kelola dikeluarkan dari header HP; pencarian + kamera pindah ke kolom Cari di bawah foto profil. Header laptop
++dan Rail tidak berubah. Padding bawah halaman 9,5 rem supaya FAB tidak menutupi isi terakhir.
++
+ ## Kalau mengubah token
+ 
+ 1. Ubah angka di `src/styles/index.css` (dan `theme.js` bila menyangkut perilaku, bukan angka).
+diff --git a/src/components/layout/Dock.jsx b/src/components/layout/Dock.jsx
+index 97709f9..1c55fe5 100644
+--- a/src/components/layout/Dock.jsx
++++ b/src/components/layout/Dock.jsx
+@@ -1,93 +1,111 @@
+-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
++import { useEffect, useRef, useState } from 'react'
+ import Icon from '../ui/Icon'
+ import { NAV_ITEMS } from './items'
+ 
+-/* Dock melayang untuk HP: kapsul kaca beku berisi empat tab, dengan tombol
+-   Catat berupa lingkaran terpisah di kanannya (pola iOS/One UI terbaru).
+-   Warna dari token --dock-* / --dock-glass-* di src/styles/index.css. Blur ada di
+-   `.dock-glass::before`, JANGAN dipindah ke elemen <nav> ini: pil indikator
+-   bergerak di dalamnya (lihat blok "Kaca beku" di index.css dan docs/tema.md).
+-   Kontrak prop sengaja sama dengan BottomNav lama: { tab, onTab, onAdd }. */
+-export default function Dock({ tab, onTab, onAdd }) {
+-  const navRef = useRef(null)
+-  const [pill, setPill] = useState(null)
++/* Bilah navigasi HP bergaya Material 3: bilah penuh di dasar layar, lima tujuan
++   (empat tab dari `items.js` + Kelola), label selalu tampil, penanda aktif berupa
++   pil 64 x 32 di belakang ikon. Kelola bukan tab: ia membuka panel, jadi tidak
++   pernah berstatus aktif di sini.
+ 
+-  /* Pil indikator diukur dari tombol aktif, bukan dihitung dari indeks, supaya
+-     tetap pas kalau padding/jumlah item berubah. Yang dianimasikan hanya
+-     transform (+ width) pada satu elemen absolut, jadi tidak ada layout halaman.
+-     Lebarnya mengikuti isi: selebar label + 20 px, minimal slot - 6, dan boleh
+-     melewati slot sampai 2 px per sisi. Tanpa kelonggaran itu label panjang
+-     ("Ringkasan") hanya punya 4,5 px ruang di layar 360 px — dan karena tepi pil
+-     melengkung masuk di baris dasar huruf, ujung bawah "R"/"n" terlihat keluar
+-     dari pil. 3 px per sisi sempat dicoba: di 320 px pil "Bersama" menempel
+-     lingkaran Catat (−0,06 px), jadi 2 px dipakai. Masih di dalam padding dock,
+-     jadi pil tidak menyentuh tepi dock. */
+-  const measure = useCallback(() => {
+-    const nav = navRef.current
+-    if (!nav) return
+-    const active = nav.querySelector('[data-nav-item][aria-current="page"]')
+-    if (!active) { setPill(null); return }
+-    const nb = nav.getBoundingClientRect()
+-    const ab = active.getBoundingClientRect()
+-    const label = active.querySelector('span')
+-    const lw = label ? label.getBoundingClientRect().width : 0
+-    const w = Math.min(ab.width + 4, Math.max(lw + 28, ab.width - 6))
+-    /* clientLeft = lebar border dock; koordinat pil dihitung dari padding box
+-       (titik nol elemen absolut), jadi border ikut dibuang supaya pil tetap di
+-       tengah tombolnya. */
+-    setPill({ x: ab.left - nb.left - nav.clientLeft + (ab.width - w) / 2, w })
+-  }, [])
++   Tombol Catat (FAB persegi membulat) melayang di kanan atas bilah. Ketuk =
++   form Catat seperti biasa. Tahan ±0,4 detik = menu cepat (Scan struk, Transfer,
++   Pemasukan, Pengeluaran). Menu yang terbuka ditutup dengan ketuk bagian gelap,
++   tombol silang, atau Esc. Warna dari `--dock-pill` dan token tema lain; kelasnya
++   `.nav-bar` / `.nav-pill` / `.fab-item` ada di index.css (blok "Bilah navigasi HP").
++   Kelas `.dock*` lama hanya dipakai Rail (laptop) dan SegTabs.
+ 
+-  /* useLayoutEffect: pengukuran selesai sebelum frame pertama dilukis, jadi pil
+-     tidak pernah terlihat meluncur dari kiri saat aplikasi dibuka. */
+-  useLayoutEffect(() => { measure() }, [measure, tab])
++   Props: { tab, onTab, onAdd, onQuick, onKelola }. `onQuick` menerima
++   'scan' | 'transfer' | 'pemasukan' | 'pengeluaran'. */
++const QUICK = [
++  ['scan', 'Scan struk', 'camera'],
++  ['transfer', 'Transfer', 'swap'],
++  ['pemasukan', 'Pemasukan', 'arrow-down'],
++  ['pengeluaran', 'Pengeluaran', 'arrow-up'],
++]
++const HOLD_MS = 400
+ 
+-  useEffect(() => {
+-    const nav = navRef.current
+-    if (!nav || typeof ResizeObserver === 'undefined') return undefined
+-    const ro = new ResizeObserver(measure)
+-    ro.observe(nav)
+-    /* Menyeberangi breakpoint lg (dock disembunyikan) bisa tidak memicu
+-       ResizeObserver tepat waktu; ukur ulang saat ukuran jendela berubah. */
+-    window.addEventListener('resize', measure)
+-    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
+-  }, [measure])
+-
+-  const Tab = ([key, label, icon]) => (
+-    <button key={key} type="button" data-nav-item onClick={() => onTab(key)}
+-            aria-current={tab === key ? 'page' : undefined}
+-            className={'relative z-10 flex cursor-pointer flex-1 flex-col items-center justify-center gap-[3px] text-[10px] font-semibold leading-none min-[360px]:text-[11px] '
+-              + (tab === key ? 'font-bold text-brand-600' : 'text-muted')}>
+-      <Icon name={icon} size={22} />
+-      <span>{label}</span>
++function NavButton({ icon, label, active = false, onClick, itemKey }) {
++  return (
++    <button type="button" onClick={onClick} data-nav-item={itemKey}
++            aria-current={active ? 'page' : undefined}
++            className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 text-[11px] leading-none min-[360px]:text-xs">
++      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} /></span>
++      <span className={'max-w-full truncate ' + (active ? 'font-bold text-ink' : 'font-medium text-muted')}>{label}</span>
+     </button>
+   )
++}
++
++export default function Dock({ tab, onTab, onAdd, onQuick, onKelola }) {
++  const [open, setOpen] = useState(false)
++  const timer = useRef(0)
++  const held = useRef(false)
++  const stop = () => { clearTimeout(timer.current); timer.current = 0 }
++  useEffect(() => stop, [])
++  useEffect(() => {
++    if (!open) return undefined
++    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
++    window.addEventListener('keydown', onKey)
++    return () => window.removeEventListener('keydown', onKey)
++  }, [open])
++
++  /* Tahan: pewaktu dimulai saat jari turun dan dibatalkan saat jari naik/keluar.
++     Setelah menu terbuka, ketukan yang menyusul saat jari diangkat (`click`)
++     diabaikan lewat `held`, supaya tidak langsung membuka form Catat. */
++  const down = (e) => {
++    if (e.button != null && e.button !== 0) return
++    held.current = false
++    stop()
++    timer.current = window.setTimeout(() => {
++      timer.current = 0
++      held.current = true
++      navigator.vibrate?.(10)
++      setOpen(true)
++    }, HOLD_MS)
++  }
++  const click = () => {
++    if (held.current) { held.current = false; return }
++    if (open) { setOpen(false); return }
++    onAdd()
++  }
++  const pick = (key) => { setOpen(false); onQuick?.(key) }
+ 
+   return (
+-    /* Pembungkus tetap selebar layar supaya scrim bisa rata tepi; ketukan tetap
+-       lewat karena pembungkusnya pointer-events-none dan nav-nya auto.
+-       Di bawah 360 px margin, jarak, dan lingkaran Catat dikecilkan: empat tab
+-       + Catat harus tetap memberi label terpanjang ("Ringkasan") slot yang
+-       cukup. Uji di 320 px. */
+-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 lg:hidden">
+-      <div aria-hidden="true" className="dock-scrim absolute inset-x-0 bottom-0" />
+-      <div className="relative mx-2.5 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2 min-[360px]:mx-3 min-[360px]:gap-2.5">
+-        <nav ref={navRef} aria-label="Menu utama"
+-             className="dock dock-glass pointer-events-auto relative flex h-16 min-w-0 flex-1 items-stretch px-1.5 min-[360px]:px-2">
+-          <span aria-hidden="true" className="dock-indicator left-0 top-1/2"
+-                style={pill
+-                  ? { width: pill.w, transform: `translate3d(${pill.x}px, -50%, 0)`, opacity: 1 }
+-                  : { width: 0, opacity: 0 }} />
+-          {NAV_ITEMS.map(Tab)}
+-        </nav>
+-        {/* Catat: lingkaran terpisah, sejajar dengan tinggi dock. Balikan sentuh
+-            tidak perlu ditambahkan di sini: `button:active` global di index.css
+-            sudah mengecilkan tombolnya (scale .97). */}
+-        <button type="button" onClick={onAdd} aria-label="Catat transaksi"
+-                className="pointer-events-auto grid h-14 w-14 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-500 text-white pop-shadow min-[360px]:h-16 min-[360px]:w-16">
+-          <Icon name="plus" size={28} />
++    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
++      {open && (
++        <button type="button" aria-label="Tutup menu catat" tabIndex={-1} onClick={() => setOpen(false)}
++                className="pointer-events-auto fixed inset-0 z-10 cursor-default bg-black/35" />
++      )}
++      <div className="relative z-20 mb-4 mr-4 flex flex-col items-end gap-2.5">
++        {open && (
++          <div role="menu" aria-label="Catat cepat" className="flex flex-col items-end gap-2.5">
++            {QUICK.map(([key, label, icon], i) => (
++              <button key={key} type="button" role="menuitem" onClick={() => pick(key)}
++                      className="fab-item pointer-events-auto flex h-12 cursor-pointer items-center gap-2.5 rounded-full bg-white py-0 pl-2 pr-[18px] text-[15px] font-semibold text-ink pop-shadow"
++                      style={{ animationDelay: `${(QUICK.length - 1 - i) * 28}ms` }}>
++                <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-600"><Icon name={icon} size={18} /></span>
++                {label}
++              </button>
++            ))}
++          </div>
++        )}
++        <button type="button" onPointerDown={down} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
++                onClick={click} onContextMenu={(e) => e.preventDefault()}
++                onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); setOpen(true) } }}
++                aria-label={open ? 'Tutup menu catat' : 'Catat transaksi'} aria-haspopup="menu" aria-expanded={open}
++                className="pointer-events-auto grid h-14 w-14 shrink-0 cursor-pointer select-none place-items-center rounded-2xl bg-brand-500 text-white pop-shadow"
++                style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}>
++          <span className="grid place-items-center transition-transform duration-200" style={{ transform: open ? 'rotate(45deg)' : 'none' }}>
++            <Icon name="plus" size={26} />
++          </span>
+         </button>
+       </div>
++      <nav aria-label="Menu utama"
++           className="nav-bar pointer-events-auto relative z-0 flex w-full px-2 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
++        {NAV_ITEMS.map(([key, label, icon]) => (
++          <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
++        ))}
++        <NavButton icon="grid" label="Kelola" onClick={onKelola} />
++      </nav>
+     </div>
+   )
+ }
+diff --git a/src/components/transaction/AddTransaction.jsx b/src/components/transaction/AddTransaction.jsx
+index 0ef4c0e..1ddc47f 100644
+--- a/src/components/transaction/AddTransaction.jsx
++++ b/src/components/transaction/AddTransaction.jsx
+@@ -478,7 +478,7 @@ export default function AddTransaction({ userId, accounts, categories, budgets =
+           Di layar sangat pendek pager berhenti menyusut di 132 px dan seluruh
+           isi boleh digulir, supaya papan angka tidak pernah terpotong. */}
+       <div className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+-        {prefill && (
++        {prefill && !prefill.quiet && (
+           <p className="mb-1 text-[11px] leading-tight text-muted">
+             {prefill.hint || 'Diisi otomatis. Periksa dulu sebelum menyimpan.'}
+           </p>
+diff --git a/src/pages/Dashboard.jsx b/src/pages/Dashboard.jsx
+index e9ec571..c0935ab 100644
+--- a/src/pages/Dashboard.jsx
++++ b/src/pages/Dashboard.jsx
+@@ -850,6 +850,19 @@ export default function Dashboard({ session, onReady }) {
+     setPanel('transaksi')
+   }
+ 
++  /* Menu cepat tombol + (tahan): Scan struk membuka pemindai, tiga lainnya membuka
++     form Catat dengan jenis yang sudah dipilih. `quiet` menyembunyikan catatan
++     "Diisi otomatis" karena tidak ada yang diisi selain jenisnya. */
++  const openQuick = (k) => {
++    if (!loaded) return
++    if (k === 'scan') { setScanPrefill(null); setPanel('scan'); return }
++    setScanPrefill({ kind: k, quiet: true })
++    setPanel('transaksi')
++  }
++
++  /* Kelola di bilah bawah: sama dengan tombol Kelola di header laptop. */
++  const openKelola = () => { if (loaded) setPanel('menu') }
++
+   /* Panel impor dibuka dari menu Kelola, atau langsung dengan sebuah berkas
+      kalau pengguna memilih file dari luar (mis. hasil unduhan bank). */
+   const openImport = (file = null) => {
+@@ -1193,10 +1206,11 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
+     <div>
+       <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onProfile={goProfile} />
+ 
+-      <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
++      <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9.5rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
+         {/* HP: header menempel di atas saat gulir (pola sama dengan header Profil: latar --base opak,
+             z-30 di bawah dock z-40 dan Modal z-50). Laptop tetap statis. */}
+         {!isDesktop ? (
++        <>
+           <OneHeader
+             windowScroll
+             title={bersamaDetail && tab === 'bersama' ? bersamaDetail.name : (TITLES[tab] ?? '')}
+@@ -1209,19 +1223,21 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
+                 <Avatar innerRef={avatarRef} />
+               </button>
+             )}
+-            right={bersamaDetail && tab === 'bersama' ? undefined : (
+-              <div className="flex items-center gap-0.5">
+-                <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi" className={ICON_BTN}>
+-                  <Icon name="search" size={20} />
+-                </button>
+-                <button type="button" disabled={!loaded} onClick={() => { setScanPrefill(null); setPanel('scan') }} aria-label="Scan struk" className={ICON_BTN}>
+-                  <Icon name="camera" size={20} />
+-                </button>
+-                <button type="button" disabled={!loaded} onClick={() => setPanel('menu')} aria-label="Menu kelola" className={ICON_BTN}>
+-                  <Icon name="grid" size={20} />
+-                </button>
+-              </div>
+-            )} />
++          />
++          {!(bersamaDetail && tab === 'bersama') && (
++            <div className="mb-3 flex h-14 items-center rounded-full bg-white pl-1 pr-1.5">
++              <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
++                      className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
++                <Icon name="search" size={20} />
++                <span className="truncate">Cari transaksi</span>
++              </button>
++              <button type="button" disabled={!loaded} onClick={() => { setScanPrefill(null); setPanel('scan') }} aria-label="Scan struk"
++                      className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-100 text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
++                <Icon name="camera" size={20} />
++              </button>
++            </div>
++          )}
++        </>
+         ) : (
+         <header className="sticky top-0 z-30 -mx-3 flex items-center justify-between gap-3 bg-[var(--base)] px-3 pb-2 pt-[max(1.5rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0">
+           <button type="button" onClick={() => goProfile(avatarRef.current)} aria-label="Buka profil"
+@@ -1385,7 +1401,7 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
+       </div>
+ </div>
+       {NAVDEBUG && <NavDebug />}
+-      <Dock tab={tab} onTab={changeTab} onAdd={openAdd} />
++      <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onKelola={openKelola} />
+ 
+       {panel && loaded && (
+         <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}
+diff --git a/src/styles/index.css b/src/styles/index.css
+index 0ce8733..2767ef5 100644
+--- a/src/styles/index.css
++++ b/src/styles/index.css
+@@ -302,6 +302,7 @@ html.theme-fade,
+ html.theme-fade .bg-white,
+ html.theme-fade .surface,
+ html.theme-fade .dock,
++html.theme-fade .nav-bar,
+ html.theme-fade .dock-seg,
+ html.theme-fade [data-panel-full] {
+   transition: background-color .24s ease, color .24s ease, border-color .24s ease, box-shadow .24s ease;
+@@ -691,6 +692,46 @@ html.input-locked #root { pointer-events: none; }
+     color-mix(in srgb, var(--base) 0%, transparent) 100%);
+ }
+ 
++/* ===== Bilah navigasi HP (Material 3) =====
++   Dipakai Dock.jsx. Permukaan solid bernada aksen tipis (tanpa blur, jadi tidak
++   ada kedip saat halaman bergulir di belakangnya) dengan garis tepi atas 1 px.
++   Pil aktif 64 x 32 memakai `--dock-pill`; ia muncul dengan melebar dari tengah. */
++.nav-bar {
++  background-color: color-mix(in srgb, var(--a500) 8%, var(--surface));
++  box-shadow: 0 -1px 0 var(--dock-edge);
++}
++.nav-pill {
++  position: relative;
++  display: grid;
++  place-items: center;
++  width: 64px;
++  max-width: 100%;
++  height: 32px;
++  border-radius: 16px;
++}
++.nav-pill::before {
++  content: '';
++  position: absolute;
++  inset: 0;
++  border-radius: inherit;
++  background-color: var(--dock-pill);
++  opacity: 0;
++  transform: scaleX(.4);
++  transition: transform .25s cubic-bezier(.2, 0, 0, 1), opacity .15s ease;
++}
++.nav-pill.is-on::before { opacity: 1; transform: none; }
++.nav-pill > * { position: relative; }
++/* Pilihan menu tahan-+: masuk naik sedikit, berurutan dari yang terdekat ke tombol. */
++@keyframes fab-item-in {
++  from { opacity: 0; transform: translateY(10px) scale(.96); }
++  to { opacity: 1; transform: none; }
++}
++.fab-item { animation: fab-item-in .18s cubic-bezier(.2, 0, 0, 1) both; }
++@media (prefers-reduced-motion: reduce) {
++  .nav-pill::before { transition: none; }
++  .fab-item { animation: none; }
++}
++
+ /* Segmen kontrol di dalam halaman (navigator bulan, tab, filter), gaya One UI 9:
+    jalur kapsul bernada aksen tipis (`--chip`, ikut aksen dan mode) tanpa garis
+    tepi, dengan pil aktif berupa permukaan putih yang terangkat bayangan lembut.

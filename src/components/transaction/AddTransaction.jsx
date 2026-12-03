@@ -478,7 +478,7 @@ export default function AddTransaction({ userId, accounts, categories, budgets =
           Di layar sangat pendek pager berhenti menyusut di 132 px dan seluruh
           isi boleh digulir, supaya papan angka tidak pernah terpotong. */}
       <div className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {prefill && (
+        {prefill && !prefill.quiet && (
           <p className="mb-1 text-[11px] leading-tight text-muted">
             {prefill.hint || 'Diisi otomatis. Periksa dulu sebelum menyimpan.'}
           </p>
