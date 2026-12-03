@@ -11,6 +11,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.1.6] — 2026-12-03
+
+### Peningkatan
+- Judul di bagian atas halaman kini bergerak seperti One UI: begitu halaman digulir sedikit saja, judul besar langsung menutup dan berganti judul kecil dalam satu gerakan, tanpa bisa berhenti di tengah-tengah. Judul besar baru muncul lagi setelah isi halaman kembali ke paling atas.
+- Ikon cari di bagian atas Ringkasan kini muncul dengan gerakan membesar dan meluncur halus saat kolom Cari tergulir ke balik, tidak lagi tiba-tiba.
+
+### Perbaikan
+- Judul besar dan judul kecil tidak lagi tampil menumpuk saat digulir, dan judul kecil kini sejajar dengan foto profil atau tombol kembali.
+- Sapaan di bawah judul Ringkasan (mis. "Selamat sore, …") tidak lagi terpotong.
+
 ## [1.1.5] — 2026-12-03
 
 ### Perbaikan

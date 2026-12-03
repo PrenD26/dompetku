@@ -1262,8 +1262,7 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
             right={bersamaDetail && tab === 'bersama' ? undefined : (
               <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
                       tabIndex={pillGone ? 0 : -1} aria-hidden={!pillGone}
-                      className={ICON_BTN + ' transition-opacity duration-200' + (pillGone ? '' : ' pointer-events-none')}
-                      style={pillGone ? undefined : { opacity: 0 }}>
+                      className={ICON_BTN + ' hdr-pop'} data-on={pillGone ? 'true' : 'false'}>
                 <Icon name="search" size={20} />
               </button>
             )}

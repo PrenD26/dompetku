@@ -431,6 +431,16 @@ button:not(:disabled):active { transform: scale(.97); }
   button:not(:disabled):active { transform: none; }
 }
 
+/* Ikon cari di baris aksi header (Dashboard): saat kolom Cari tergulir ke balik baris, ikon ini
+   muncul membesar dari kecil sambil meluncur dari kanan (sedikit memantul), bukan tiba-tiba.
+   Saat kolom Cari terlihat lagi, ikon mengecil dan memudar lebih cepat. Selektornya sengaja
+   `button.hdr-pop` agar mengalahkan `button:not(:disabled)` di atas (urutan menentukan). */
+button.hdr-pop { transition: opacity .2s ease-out, transform .36s cubic-bezier(.34, 1.56, .64, 1), filter .15s ease, background-color .15s ease; }
+button.hdr-pop[data-on="false"] { opacity: 0; transform: translateX(10px) scale(.6); pointer-events: none; transition: opacity .14s ease-in, transform .18s ease-in; }
+@media (prefers-reduced-motion: reduce) {
+  button.hdr-pop, button.hdr-pop[data-on="false"] { transition: opacity .12s linear; transform: none; }
+}
+
 /* ===== Animasi masuk halaman login ===== */
 /* Dipakai App.jsx: elemen muncul berurutan (logo → judul → kartu → sheet),
    garis grafik menggambar dirinya, area di bawahnya menyusul. */

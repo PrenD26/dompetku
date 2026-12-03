@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
+import { EXPAND_AT, SNAP_LOCK_MS, SNAP_MS, collapsedHeight, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
@@ -18,14 +19,21 @@ import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
       node `right`. Baris ini ikut tergulir naik lalu menempel di atas, jadi
       panah dan tombol kanan selalu sebaris dan tidak ada yang dobel.
 
-   Serah-terima judul MEMUDAR SILANG (crossfade), tidak boleh ada saat judul
-   hilang (seperti One UI): judul besar memudar pelan sepanjang jarak gulir
-   sampai panah menempel, dan judul kecil (tebal) mulai memudar masuk sebelum
-   judul besar habis, jadi di tiap posisi gulir minimal salah satunya masih
-   terlihat jelas. Jarak gulir dihitung dari jarak panah sampai menempel, jadi
-   tetap berlaku di layar pendek maupun saat area judul dipendekkan. Latar bilah
-   punya jendela sendiri (`--bb`) dan baru muncul setelah panah menempel. TIDAK ada garis pemisah (One UI asli
-   tidak punya).
+   Dua keadaan, bukan gulir bebas (seperti One UI): header hanya punya posisi BESAR dan
+   KECIL, tidak ada posisi di antaranya, jadi judul besar dan kecil tidak pernah tampil
+   bersamaan. Aturannya ada di lib/view/headerSnap.js (dites di tests/test-header.mjs):
+   - BESAR → KECIL: begitu isi digulir turun sedikit saja (> 8 px), area judul langsung
+     menutup sendiri (tinggi dianimasikan 300 ms) tanpa perlu digulir sampai habis. Judul
+     besar memudar dulu, lalu judul kecil memudar masuk di samping tombol kembali/avatar.
+   - KECIL → BESAR: hanya setelah isi sampai paling atas lagi (gulir <= 1 px); tarik ke
+     bawah di paling atas (sentuh/roda) juga membesarkannya. Gulir naik di tengah halaman
+     tidak membesarkan header.
+   Area judul kecil setinggi jarak tempel baris aksi (`collapsedHeight`), jadi baris aksi
+   sudah tepat menempel di atas pada gulir 0 dan judul kecil sejajar dengannya.
+   Selama animasi, gulir susulan diabaikan sebentar (`SNAP_LOCK_MS`) agar tidak bolak-balik,
+   lalu posisi diperiksa ulang. `overflow-anchor` dimatikan di scroller supaya browser tidak
+   menahan isi saat tinggi area judul berubah. `prefers-reduced-motion`: pindah tanpa animasi.
+   Latar bilah ikut muncul saat kecil. TIDAK ada garis pemisah (One UI asli tidak punya).
 
    Latar bilah bukan kotak dengan tepi tegas, melainkan gradasi `--base`: opak di
    bagian yang dilewati judul kecil dan tombol, lalu memudar ke transparan sekitar
@@ -33,19 +41,18 @@ import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
    lurus. Tanpa blur: `backdrop-filter` pada kotak bertepi tegas menggambar garis
    potong yang justru mau dihindari.
 
-   Tiga keadaan menurut kelebihan tinggi isi (`natural`), dihitung ulang saat
-   tinggi halaman berubah:
-   - Tak ada kelebihan: judul penuh, tak ada gulir.
-   - Kelebihan kecil (muat bila area judul dipendekkan): area judul dipendekkan
+   Tiga mode menurut kelebihan tinggi isi (`natural`), dihitung ulang saat
+   tinggi halaman berubah (`planMode`):
+   - 'flat': tak ada kelebihan, judul penuh, tak ada gulir.
+   - 'short': kelebihan kecil (muat bila area judul dipendekkan): area judul dipendekkan
      secukupnya sampai tak ada gulir sama sekali, judul tetap utuh dan tetap di
      tempatnya. Batas pendeknya = judul + sedikit napas di bawahnya.
-   - Kelebihan sedang/besar: area judul penuh. Bila jarak gulirnya kurang dari
-     jarak panah sampai menempel, ujung bawah halaman diberi ruang kosong
-     sebesar kekurangannya, supaya judul kecil selalu sempat muncul dan judul
-     tak pernah lenyap di tengah jalan.
+   - 'snap': kelebihan lebih besar, header dua keadaan. Bila sisa jarak gulir saat header
+     kecil kurang dari `MIN_ROOM`, ujung bawah halaman diberi ruang kosong sebesar
+     kekurangannya, supaya posisi isi tidak terjepit di 0 dan header bisa dibesarkan lagi.
 
-   Variabel CSS (`--hh` tinggi area judul, `--bt` opasitas judul besar, `--tp`
-   opasitas judul kecil, `--bb` kemunculan latar bilah) ditulis langsung ke DOM, tanpa state.
+   Variabel CSS (`--hh` tinggi area judul, `--bt` opasitas judul besar, `--tp` opasitas judul
+   kecil, `--bb` latar bilah, serta `--bt-t`/`--tp-t`/`--bb-t` untuk transisinya) ditulis langsung ke DOM, tanpa state.
    Pembungkusnya `display: contents` agar `sticky` menempel terhadap seluruh
    halaman, bukan hanya pembungkus ini.
 
@@ -85,10 +92,6 @@ const scrollParentOf = (el) => {
   }
   return null
 }
-const clamp = (v) => Math.min(1, Math.max(0, v))
-/* Pelunakan fade (smoothstep): mulai dan akhirnya landai, bukan garis lurus. */
-const ease = (t) => t * t * (3 - 2 * t)
-
 export default function OneHeader({ title, subtitle = null, onBack, backLabel = 'Kembali', left = null, right = null, bleed = true, windowScroll = false }) {
   const rootRef = useRef(null)
   const barRef = useRef(null)
@@ -107,8 +110,14 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
        (rect <html> ikut bergeser saat digulir, jadi tidak boleh dipakai). */
     const evTarget = win ? window : sc
     const scTop = () => (win ? 0 : sc.getBoundingClientRect().top)
-
     const padTop = () => parseFloat(getComputedStyle(region).paddingTop) || 0
+    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+    /* Tinggi area judul berubah di atas isi: tanpa ini browser menggeser posisi gulir
+       supaya isi "diam", dan header tidak terlihat menutup. */
+    const anchored = win ? [document.documentElement, document.body] : [sc]
+    const prevAnchor = anchored.map((el) => el.style.overflowAnchor)
+    anchored.forEach((el) => { el.style.overflowAnchor = 'none' })
 
     /* `host` = anak langsung scroller yang membungkus halaman. Ruang kosong
        tambahan di ujung bawah halaman dipasang sebagai padding-bawahnya. */
@@ -123,97 +132,139 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       host.style.paddingBottom = (basePad + px) + 'px'
     }
 
+    let mode = 'flat'
+    let collapsed = false
+    let full = 196
+    let collH = 0
+    let lockUntil = 0
+    let lockTimer = 0
+    const setVar = (k, v) => { if (root.style.getPropertyValue(k) !== v) root.style.setProperty(k, v) }
+
+    const dockOf = () => {
+      const arrow = arrowRef.current
+      const px = arrow ? parseFloat(getComputedStyle(arrow).top) : NaN
+      return Number.isFinite(px) ? px : padTop() + 6
+    }
+    /* Tinggi area judul saat kecil: baris aksi tepat menempel pada gulir 0. */
+    const measureCollH = () => {
+      const regionTop = region.getBoundingClientRect().top - scTop() + sc.scrollTop
+      return collapsedHeight({ hasRow: !!arrowRef.current, dock: dockOf(), safeTop: padTop(), regionTop })
+    }
+
+    /* Judul besar memudar dulu, baru judul kecil masuk (dan sebaliknya): tak pernah menumpuk. */
+    const paint = (c, animate) => {
+      const a = animate && !reduce
+      setVar('--bt', c ? '0' : '1')
+      setVar('--tp', c ? '1' : '0')
+      setVar('--bb', c ? '1' : '0')
+      setVar('--bt-t', a ? (c ? 'opacity 120ms ease-out' : 'opacity 200ms ease-out 150ms') : 'none')
+      setVar('--tp-t', a ? (c ? 'opacity 200ms ease-out 170ms' : 'opacity 110ms ease-out') : 'none')
+      setVar('--bb-t', a ? (c ? 'opacity 220ms ease-out 40ms' : 'opacity 160ms ease-out') : 'none')
+      if (barRef.current) barRef.current.style.pointerEvents = c ? 'auto' : 'none'
+    }
+
+    /* Satu-satunya tempat keadaan besar/kecil berganti. */
+    const toggle = (c, animate) => {
+      if (c === collapsed) return
+      collapsed = c
+      const a = animate && !reduce
+      region.style.transition = a ? `height ${SNAP_MS}ms cubic-bezier(.22,.61,.25,1)` : 'none'
+      setVar('--hh', (c ? collH : full) + 'px')
+      paint(c, animate)
+      if (a) {
+        lockUntil = performance.now() + SNAP_LOCK_MS
+        clearTimeout(lockTimer)
+        lockTimer = setTimeout(() => { region.style.transition = 'none'; update() }, SNAP_LOCK_MS)
+      }
+    }
+
     const update = () => {
       if (win && isScrollLocked()) return
-      const y = sc.scrollTop
-      const r = region.offsetHeight
-      const arrow = arrowRef.current
-      let tp
-      let bt
-      let bb
-      if (arrow) {
-        const dockPx = parseFloat(getComputedStyle(arrow).top)
-        const dock = Number.isFinite(dockPx) ? dockPx : padTop() + 6
-        const rel = arrow.getBoundingClientRect().top - scTop()
-        /* `p` = kemajuan gulir 0..1 sampai panah menempel. Judul besar memudar
-           sepanjang p (habis di 0,95); judul kecil mulai masuk di 0,2 dan
-           penuh di 0,8. Jumlah opasitas keduanya tidak pernah jatuh di bawah
-           sekitar 0,84, jadi judul tidak pernah "hilang". */
-        const p = clamp(y / Math.max(1, r - dock))
-        bt = 1 - ease(clamp(p / 0.95))
-        tp = ease(clamp((p - 0.2) / 0.6))
-        bb = clamp(1 - (rel - dock) / 40)
-      } else {
-        const p = clamp(y / Math.max(1, r * 0.8))
-        bt = 1 - ease(clamp(p / 0.95))
-        tp = ease(clamp((p - 0.2) / 0.6))
-        bb = tp
-      }
-      root.style.setProperty('--bt', String(bt))
-      root.style.setProperty('--tp', String(tp))
-      root.style.setProperty('--bb', String(bb))
-      if (barRef.current) barRef.current.style.pointerEvents = bb > 0.5 ? 'auto' : 'none'
+      if (mode !== 'snap' || performance.now() < lockUntil) return
+      const c = nextCollapsed(collapsed, sc.scrollTop, true)
+      if (c !== collapsed) toggle(c, true)
     }
 
     const fit = () => {
-      const full = window.innerHeight <= 700 ? 120 : 196
-      if (root.style.getPropertyValue('--hf') !== full + 'px') root.style.setProperty('--hf', full + 'px')
+      full = window.innerHeight <= 700 ? 120 : 196
+      setVar('--hf', full + 'px')
       const cur = region.offsetHeight
       /* Kelebihan tinggi isi bila area judul penuh dan tanpa ruang tambahan
-         (nilainya tidak berubah oleh pemendekan/ruang tambahan, jadi tidak ada
-         putaran ukur-ulang tanpa henti). */
+         (nilainya tidak berubah oleh pemendekan/penutupan/ruang tambahan, jadi tidak
+         ada putaran ukur-ulang tanpa henti). */
       const natural = sc.scrollHeight - sc.clientHeight - spacer + (full - cur)
       /* Judul berpusat di tengah area penuh; area boleh memendek sampai sedikit
          di bawah dasar judul, tidak lebih, supaya judul tidak ikut bergeser. */
       const pt = padTop()
       const min = Math.min(full, Math.ceil(pt + (full - pt) / 2 + (h1Ref.current?.offsetHeight ?? 42) / 2 + 16))
-      let want = full
+      mode = planMode(natural, full, min)
+      collH = measureCollH()
+      if (mode !== 'snap' && collapsed) toggle(false, false)
+      let h = full
       let pad = 0
-      if (natural > 0 && natural <= full - min) {
-        /* Kelebihannya kecil: pendekkan area judul sampai tidak perlu gulir. */
-        want = full - natural
-      } else if (natural > 0) {
-        /* Bisa digulir, tapi mungkin kurang dari jarak yang dibutuhkan panah
-           untuk menempel di atas. Tanpa ruang tambahan, judul besar memudar
-           sementara judul kecil tak pernah muncul (judul "hilang"). Tambah
-           ruang kosong di ujung bawah sebesar kekurangannya. */
-        const arrow = arrowRef.current
-        const dock = arrow ? parseFloat(getComputedStyle(arrow).top) : NaN
-        const dist = full - (Number.isFinite(dock) ? dock : padTop() + 6)
-        pad = Math.max(0, dist - natural)
-      }
-      if (Math.abs(want - cur) > 0.5) root.style.setProperty('--hh', want + 'px')
+      if (mode === 'short') h = full - natural
+      else if (mode === 'snap') { h = collapsed ? collH : full; pad = spacerFor(natural, full, collH) }
+      setVar('--hh', h + 'px')
       setSpacer(pad)
     }
 
     /* Judul kecil di bilah tidak boleh menimpa tombol kanan: sisakan lebarnya. */
-    const run = () => {
+    const run = (restore = false) => {
       if (win && isScrollLocked()) return
-      root.style.setProperty('--rw', (rightRef.current ? rightRef.current.offsetWidth + 24 : 0) + 'px')
-      fit(); update()
+      setVar('--rw', (rightRef.current ? rightRef.current.offsetWidth + 24 : 0) + 'px')
+      fit()
+      /* Pertama kali dipasang / kunci gulir dilepas: ikuti posisi gulir yang dipulihkan, tanpa animasi. */
+      if (restore && mode === 'snap') toggle(nextCollapsed(collapsed, sc.scrollTop, true), false)
     }
-    run()
+
+    /* Di paling atas dan sudah kecil, gulir tak bergerak lagi (tak ada kejadian gulir):
+       tarik ke bawah (sentuh/roda) membesarkan header. */
+    const canPull = () => collapsed && mode === 'snap' && sc.scrollTop <= EXPAND_AT
+      && !(win && isScrollLocked()) && performance.now() >= lockUntil
+    let touchY = null
+    const onTouchStart = (e) => { touchY = e.touches?.[0]?.clientY ?? null }
+    const onTouchMove = (e) => {
+      const y = e.touches?.[0]?.clientY
+      if (touchY == null || y == null || y - touchY < 14 || !canPull()) return
+      touchY = null
+      toggle(false, true)
+    }
+    const onWheel = (e) => { if (e.deltaY < 0 && canPull()) toggle(false, true) }
+    const pullTarget = win ? document : sc
+
+    run(true)
     evTarget.addEventListener('scroll', update, { passive: true })
+    pullTarget.addEventListener('touchstart', onTouchStart, { passive: true })
+    pullTarget.addEventListener('touchmove', onTouchMove, { passive: true })
+    pullTarget.addEventListener('wheel', onWheel, { passive: true })
+    const onResize = () => run()
+    const onUnlock = () => run(true)
     if (win) {
-      window.addEventListener('resize', run)
-      window.addEventListener(SCROLL_UNLOCKED, run)
+      window.addEventListener('resize', onResize)
+      window.addEventListener(SCROLL_UNLOCKED, onUnlock)
     }
     /* Amati SEMUA leluhur sampai scroller, bukan hanya induk langsung: isi
        halaman (mis. daftar wallet yang baru selesai dimuat) sering berada di
        saudara header, bukan di dalam induknya, jadi tinggi induk langsung tidak
        ikut berubah. */
     let raf = 0
-    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(run) })
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => run()) })
     ro.observe(sc)
     for (let el = root.parentElement; el && el !== sc; el = el.parentElement) ro.observe(el)
     return () => {
       cancelAnimationFrame(raf)
+      clearTimeout(lockTimer)
       evTarget.removeEventListener('scroll', update)
+      pullTarget.removeEventListener('touchstart', onTouchStart)
+      pullTarget.removeEventListener('touchmove', onTouchMove)
+      pullTarget.removeEventListener('wheel', onWheel)
       if (win) {
-        window.removeEventListener('resize', run)
-        window.removeEventListener(SCROLL_UNLOCKED, run)
+        window.removeEventListener('resize', onResize)
+        window.removeEventListener(SCROLL_UNLOCKED, onUnlock)
       }
       ro.disconnect()
+      anchored.forEach((el, i) => { el.style.overflowAnchor = prevAnchor[i] })
+      region.style.transition = ''
       host.style.paddingBottom = ''
     }
   }, [windowScroll, !!right])
@@ -226,12 +277,13 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
           <span aria-hidden="true" className="absolute inset-x-0 top-0 -bottom-8"
                 style={{
                   opacity: 'var(--bb, 0)',
+                  transition: 'var(--bb-t, none)',
                   background: 'linear-gradient(to bottom, var(--base) 0, var(--base) calc(100% - 44px), '
                     + 'color-mix(in srgb, var(--base) 55%, transparent) calc(100% - 22px), transparent 100%)',
                 }} />
           <div className="relative mt-[env(safe-area-inset-top)] flex h-14 items-center gap-1 px-2">
             <span aria-hidden="true" className="min-w-0 flex-1 truncate pl-[60px] pr-[var(--rw,0px)] text-left text-[19px] font-bold"
-                  style={{ opacity: 'var(--tp, 0)' }}>
+                  style={{ opacity: 'var(--tp, 0)', transition: 'var(--tp-t, none)' }}>
               {flat}
             </span>
           </div>
@@ -242,9 +294,9 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
           area PENUH (`--hf`) dan menempel di atas, jadi pusat judul tidak bergeser
           saat area memendek. */}
       <div ref={regionRef} className="relative shrink-0 px-4 pt-[env(safe-area-inset-top)]" style={{ height: 'var(--hh, 196px)' }}>
-        <div className="absolute inset-x-4 top-0 flex items-center justify-center pt-[env(safe-area-inset-top)]"
+        <div className="pointer-events-none absolute inset-x-4 top-0 flex items-center justify-center pt-[env(safe-area-inset-top)]"
              style={{ height: 'var(--hf, 196px)' }}>
-          <div ref={h1Ref} className="relative flex min-w-0 max-w-full flex-col items-center" style={{ opacity: 'var(--bt, 1)' }}>
+          <div ref={h1Ref} className="relative flex w-full min-w-0 flex-col items-center" style={{ opacity: 'var(--bt, 1)', transition: 'var(--bt-t, none)' }}>
             <h1 className="m-0 min-w-0 max-w-full whitespace-pre-line break-words text-center text-[36px] font-bold leading-[1.15] tracking-tight">
               {title}
             </h1>
