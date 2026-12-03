@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import {
   setRegistration, setUpdateApplier, markAvailable, useUpdateStatus, installUpdate,
-  fetchUpdateInfo, isSnoozed, snoozeUpdate,
+  fetchUpdateInfo, isSnoozed, snoozeUpdate, onUpdateModalRequest,
 } from '../../lib/view/pwa'
 import { useHeldPanel } from '../../lib/view/panel'
 import { compareVersions, releasesAfter } from '../../lib/util/changelog'
@@ -23,7 +23,11 @@ import Icon from '../ui/Icon'
 
    Menunda = diam selama 6 jam (lihat `SNOOZE_MS`). Modal muncul lagi bila aplikasi
    kembali ke depan setelah jeda itu habis, atau bila ada build yang lebih baru lagi.
-   Modal ditahan ter-mount oleh `useHeldPanel` supaya animasi turunnya sempat tampil. */
+   Modal ditahan ter-mount oleh `useHeldPanel` supaya animasi turunnya sempat tampil.
+
+   Lapisan modal z-[65]: di atas panel penuh (z-50, mis. Profil) dan toast (z-60),
+   di bawah dialog konfirmasi (z-70). Di lapisan lembar biasa (z-45) modalnya
+   tertutup Profil, sehingga dari Profil hanya chip "Siap" yang terlihat. */
 export default function PwaUpdate() {
   const { needRefresh, updateServiceWorker } = useRegisterSW({
     onRegisteredSW(_url, reg) { setRegistration(reg) },
@@ -52,6 +56,16 @@ export default function PwaUpdate() {
     })
     return () => { live = false }
   }, [status])
+
+  /* Dibuka atas permintaan pengguna (baris pembaruan di Profil): info build diambil
+     dulu supaya isinya sama dengan modal otomatis, lalu tampil tanpa melihat jeda. */
+  useEffect(() => onUpdateModalRequest(() => {
+    fetchUpdateInfo().then((i) => {
+      if (i) setInfo(i)
+      asked.current = true
+      setWant(true)
+    })
+  }), [])
 
   /* Jeda habis saat aplikasi sedang di latar belakang → ingatkan lagi begitu dibuka. */
   useEffect(() => {
@@ -87,7 +101,7 @@ export default function PwaUpdate() {
   const newer = !!next && compareVersions(next, __APP_VERSION__) > 0
 
   return (
-    <BottomSheet label="Pembaruan tersedia" closing={held.closing} onClose={busy ? undefined : later}>
+    <BottomSheet label="Pembaruan tersedia" layer="z-[65]" closing={held.closing} onClose={busy ? undefined : later}>
       <div className="flex flex-col items-center text-center">
         <span className="grid h-14 w-14 place-items-center rounded-[18px] bg-[var(--chip)] text-brand-600">
           <Icon name="rotate" size={28} />

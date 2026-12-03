@@ -23,7 +23,7 @@ import AnimatedHeight from '../ui/AnimatedHeight'
      turun = mundur). `contentKey` yang berubah menandai isi baru.
    `closing` memutar animasi turun selagi pemanggil menahan lembar tetap
    ter-mount (lihat `useHeldPanel`). */
-export function BottomSheet({ label, onClose, children, closing = false, contentKey = 'x', depth = 0 }) {
+export function BottomSheet({ label, onClose, children, closing = false, contentKey = 'x', depth = 0, layer = 'z-[45]' }) {
   useEffect(() => {
     lockScroll()
     return unlockScroll
@@ -39,7 +39,7 @@ export function BottomSheet({ label, onClose, children, closing = false, content
 
   return (
     <div role="dialog" aria-modal="true" aria-label={label}
-         className={'fixed inset-0 z-[45] flex items-end justify-center scrim-sheet sm:items-center ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
+         className={'fixed inset-0 ' + layer + ' flex items-end justify-center scrim-sheet sm:items-center ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : onClose}
               className="absolute inset-0 touch-none cursor-default" />
       <div className={'surface relative max-h-[92%] w-full touch-auto overflow-y-auto overscroll-contain rounded-t-[32px] border border-line bg-white px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] pt-3 overlay-flat sm:max-w-md sm:rounded-[32px] '

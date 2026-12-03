@@ -22,7 +22,7 @@ import { fontOf } from '../../lib/view/font'
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
-import { checkForUpdate, installUpdate, useUpdateStatus } from '../../lib/view/pwa'
+import { checkForUpdate, requestUpdateModal, useUpdateStatus } from '../../lib/view/pwa'
 import ChatLink from './ChatLink'
 import { telegramEnabled } from '../../lib/chat/chatLink'
 import { navTransition } from '../../lib/view/vt'
@@ -353,12 +353,12 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
             {telegramEnabled() && (
               <Row icon="chat" tint="purple" title="Catat lewat chat" value="Telegram" onClick={() => go('chat')} />
             )}
-            <Row icon="rotate" tint="slate" title={upReady ? 'Muat ulang aplikasi' : 'Perbarui aplikasi'}
+            <Row icon="rotate" tint="slate" title={upReady ? 'Pembaruan tersedia' : 'Perbarui aplikasi'}
                  value={UPDATE_VALUE[upStatus] ?? UPDATE_VALUE.idle}
                  badge={upReady
                    ? <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2 py-[3px] text-[10px] font-bold text-pos">Siap</span>
                    : null}
-                 onClick={() => (upReady ? installUpdate() : checkForUpdate())} />
+                 onClick={() => (upReady ? requestUpdateModal() : checkForUpdate())} />
             <Row icon="info" tint="slate" title="Catatan perubahan" value={`Build v${__APP_VERSION__}`}
                  onClick={() => setLogOpen(true)} />
           </Section>

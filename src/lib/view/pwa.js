@@ -94,6 +94,17 @@ export function clearSnooze() {
   try { localStorage.removeItem(SNOOZE_KEY) } catch { /* diblokir */ }
 }
 
+/* Permintaan membuka modal pembaruan dari luar `UpdatePrompt`, mis. ketukan pada
+   baris "Pembaruan tersedia" di Profil → Aplikasi. Penundaan "Ingatkan nanti"
+   dibatalkan, karena pengguna sendiri yang meminta. `UpdatePrompt` yang berlangganan
+   dan membukanya, jadi isi modal selalu sama dengan yang muncul otomatis. */
+const modalSubs = new Set()
+export const onUpdateModalRequest = (f) => { modalSubs.add(f); return () => modalSubs.delete(f) }
+export function requestUpdateModal() {
+  clearSnooze()
+  for (const f of modalSubs) f()
+}
+
 /* Versi + catatan build baru dari `version.json` (ditulis saat build, lihat vite.config.js).
    Diambil langsung dari jaringan tanpa cache. Gagal/kosong/berkas lama → null, dan modal tetap
    tampil dengan teks umum. */

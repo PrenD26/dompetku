@@ -14,7 +14,7 @@ globalThis.localStorage = {
   setItem: (k, v) => { store.set(k, String(v)) },
   removeItem: (k) => { store.delete(k) },
 }
-const { isSnoozed, snoozeUpdate, clearSnooze, fetchUpdateInfo, SNOOZE_MS } = await import('../src/lib/view/pwa.js')
+const { isSnoozed, snoozeUpdate, clearSnooze, fetchUpdateInfo, SNOOZE_MS, requestUpdateModal, onUpdateModalRequest } = await import('../src/lib/view/pwa.js')
 
 /* ── penundaan ── */
 const T = 1_000_000
@@ -51,6 +51,17 @@ globalThis.fetch = async (u, o) => { sawUrl = `${u}|${o.cache}`; return { ok: tr
 await fetchUpdateInfo()
 ok(/^\/version\.json\?t=\d+\|no-store$/.test(sawUrl), 'selalu ke jaringan, tanpa cache')
 globalThis.fetch = realFetch
+
+/* ── membuka modal atas permintaan (baris pembaruan di Profil) ── */
+let asked = 0
+const off = onUpdateModalRequest(() => { asked += 1 })
+snoozeUpdate('1.1.5', T)
+requestUpdateModal()
+eq(asked, 1, 'permintaan sampai ke pelanggan')
+eq(isSnoozed('1.1.5', T + 1000), false, 'permintaan manual membatalkan penundaan')
+off()
+requestUpdateModal()
+eq(asked, 1, 'berhenti berlangganan = tidak dipanggil lagi')
 
 /* ── animasi tutup menu tombol + (pemeriksaan sumber, sama gaya test-oneui) ── */
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')

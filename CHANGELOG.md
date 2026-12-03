@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.1.5] — 2026-12-03
+
+### Perbaikan
+- Jendela pembaruan kini muncul di atas halaman Profil, tidak lagi tertutup. Sebelumnya, saat memeriksa pembaruan dari Profil, hanya tanda **Siap** yang terlihat.
+- Saat pembaruan sudah siap, baris **Pembaruan tersedia** di Profil → Aplikasi kini membuka jendela pembaruan lengkap dengan catatan perubahannya, tidak lagi langsung memuat ulang aplikasi.
+
 ## [1.1.4] — 2026-12-03
 
 ### Peningkatan
