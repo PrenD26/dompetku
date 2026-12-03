@@ -21,6 +21,13 @@ let locks = 0
 let prevOverflow = ''
 let saved = null
 
+/* Penanda untuk kepala sticky (OneHeader mode jendela): selama kunci aktif
+   `scrollY` selalu 0 dan tinggi dokumen menyusut (body `fixed`), jadi ukuran dan
+   posisi gulir yang terbaca saat itu palsu. Kepala itu berhenti menghitung ulang
+   sampai kunci dilepas, lalu dikabari lewat `SCROLL_UNLOCKED`. */
+export const SCROLL_UNLOCKED = 'avara:scrollunlock'
+export const isScrollLocked = () => locks > 0
+
 export const lockScroll = () => {
   if (locks++ !== 0) return
   const b = document.body
@@ -43,7 +50,12 @@ export const lockScroll = () => {
   b.style.left = '0'
   b.style.right = '0'
   b.style.width = '100%'
-  b.style.overflow = 'hidden'
+  /* `clip`, BUKAN `hidden`: `hidden` menjadikan body scroll container, dan
+     `position: sticky` di dalamnya berhenti menempel ke layar (html sudah
+     `overflow: hidden`, jadi nilai body tidak diteruskan ke viewport). Akibatnya
+     kepala halaman ikut terdorong ke atas (-scrollY) dan lenyap begitu panel
+     dibuka. `clip` tetap memotong luapan tanpa membuat scroll container. */
+  b.style.overflow = 'clip'
   if (gap > 0) b.style.paddingRight = `${gap}px`
 }
 
@@ -62,4 +74,5 @@ export const unlockScroll = () => {
   b.style.overflow = s.overflow
   b.style.paddingRight = s.paddingRight
   window.scrollTo(0, s.y)
+  window.dispatchEvent(new Event(SCROLL_UNLOCKED))
 }

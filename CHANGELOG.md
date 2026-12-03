@@ -14,6 +14,11 @@ Cara kerjanya:
 ### Fitur baru
 - **Catatan perubahan** di Profil: lihat apa saja yang baru di setiap versi aplikasi, lengkap dengan tanggalnya.
 
+### Perbaikan
+- Bilah atas (foto profil, judul, cari, kamera, kelola) tidak lagi menghilang sesaat ketika Catat atau menu lain dibuka; bilah tetap di tempatnya sampai tertutup penuh oleh menu yang muncul.
+- Setelah Profil atau menu lain ditutup, halaman kembali persis ke posisi gulir semula, tidak lagi setengah tergeser.
+- Posisi judul halaman kini sama di semua menu, termasuk Profil yang tadinya sedikit lebih tinggi.
+
 ## [1.0.0] — 2026-12-03
 
 ### Fitur baru

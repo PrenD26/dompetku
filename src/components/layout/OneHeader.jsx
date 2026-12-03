@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
+import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
@@ -7,8 +8,11 @@ import Icon from '../ui/Icon'
    Susunannya (dari atas ke bawah, semuanya ikut tergulir kecuali bilah):
    1. Bilah atas: `sticky`, tapi tingginya 0 di alur, jadi TIDAK memakan ruang.
       Isinya hanya judul kecil (dan latar) yang menumpuk di atas area judul.
-   2. Area judul: judul besar 36 px (+ `subtitle` kecil bila ada), di
-      tengah-tengah antara TEPI ATAS LAYAR dan baris aksi (bukan di bawah bilah).
+   2. Area judul: judul besar 36 px (+ `subtitle` kecil bila ada). Judulnya
+      selalu berpusat di setengah tinggi area PENUH (`--hf`: 196 px, atau 120 px
+      di layar pendek), apa pun tinggi area saat ini dan ada/tidaknya `subtitle`
+      (subtitle menggantung di bawah judul, tidak ikut menggeser). Jadi posisi
+      judul sama di semua menu; yang memendek hanya ruang di bawahnya.
    3. Baris aksi: SATU baris `sticky` di alur, tepat di batas viewing area dan
       interaction area. Kiri: panah kembali (`onBack`) atau node `left`; kanan:
       node `right`. Baris ini ikut tergulir naik lalu menempel di atas, jadi
@@ -23,7 +27,8 @@ import Icon from '../ui/Icon'
    tinggi halaman berubah:
    - Tak ada kelebihan: judul penuh, tak ada gulir.
    - Kelebihan kecil (muat bila area judul dipendekkan): area judul dipendekkan
-     secukupnya sampai tak ada gulir sama sekali, judul tetap utuh.
+     secukupnya sampai tak ada gulir sama sekali, judul tetap utuh dan tetap di
+     tempatnya. Batas pendeknya = judul + sedikit napas di bawahnya.
    - Kelebihan sedang/besar: area judul penuh. Bila jarak gulirnya kurang dari
      jarak panah sampai menempel, ujung bawah halaman diberi ruang kosong
      sebesar kekurangannya, supaya judul kecil selalu sempat muncul dan judul
@@ -36,6 +41,12 @@ import Icon from '../ui/Icon'
 
    `bleed`: bilah menembus margin samping 12 px milik bingkai (KelolaFrame,
    Profil). Matikan bila induknya tidak punya margin itu (Tambah investasi).
+
+   Selama kunci gulir aktif (panel/sheet terbuka, lihat lib/view/scrolllock.js)
+   mode jendela TIDAK menghitung ulang apa pun: `scrollY` palsu (0) dan dokumen
+   menyusut, sehingga ruang kosong di ujung bawah ikut terhapus dan posisi gulir
+   yang dipulihkan saat panel ditutup terpotong. Hitungan dilanjutkan begitu
+   kunci dilepas (`SCROLL_UNLOCKED`).
 
    `windowScroll`: halaman digulir oleh jendela (tab utama di Dashboard), bukan
    oleh panel yang punya scroller sendiri. Tanpa ini efek dimatikan bila tak
@@ -101,6 +112,7 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
     }
 
     const update = () => {
+      if (win && isScrollLocked()) return
       const y = sc.scrollTop
       const r = region.offsetHeight
       const arrow = arrowRef.current
@@ -119,12 +131,16 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
 
     const fit = () => {
       const full = window.innerHeight <= 700 ? 120 : 196
+      if (root.style.getPropertyValue('--hf') !== full + 'px') root.style.setProperty('--hf', full + 'px')
       const cur = region.offsetHeight
       /* Kelebihan tinggi isi bila area judul penuh dan tanpa ruang tambahan
          (nilainya tidak berubah oleh pemendekan/ruang tambahan, jadi tidak ada
          putaran ukur-ulang tanpa henti). */
       const natural = sc.scrollHeight - sc.clientHeight - spacer + (full - cur)
-      const min = padTop() + (h1Ref.current?.offsetHeight ?? 42) + 36
+      /* Judul berpusat di tengah area penuh; area boleh memendek sampai sedikit
+         di bawah dasar judul, tidak lebih, supaya judul tidak ikut bergeser. */
+      const pt = padTop()
+      const min = Math.min(full, Math.ceil(pt + (full - pt) / 2 + (h1Ref.current?.offsetHeight ?? 42) / 2 + 16))
       let want = full
       let pad = 0
       if (natural > 0 && natural <= full - min) {
@@ -146,12 +162,16 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
 
     /* Judul kecil di bilah tidak boleh menimpa tombol kanan: sisakan lebarnya. */
     const run = () => {
+      if (win && isScrollLocked()) return
       root.style.setProperty('--rw', (rightRef.current ? rightRef.current.offsetWidth + 24 : 0) + 'px')
       fit(); update()
     }
     run()
     evTarget.addEventListener('scroll', update, { passive: true })
-    if (win) window.addEventListener('resize', run)
+    if (win) {
+      window.addEventListener('resize', run)
+      window.addEventListener(SCROLL_UNLOCKED, run)
+    }
     /* Amati SEMUA leluhur sampai scroller, bukan hanya induk langsung: isi
        halaman (mis. daftar wallet yang baru selesai dimuat) sering berada di
        saudara header, bukan di dalam induknya, jadi tinggi induk langsung tidak
@@ -163,7 +183,10 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
     return () => {
       cancelAnimationFrame(raf)
       evTarget.removeEventListener('scroll', update)
-      if (win) window.removeEventListener('resize', run)
+      if (win) {
+        window.removeEventListener('resize', run)
+        window.removeEventListener(SCROLL_UNLOCKED, run)
+      }
       ro.disconnect()
       host.style.paddingBottom = ''
     }
@@ -185,13 +208,18 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
         </div>
       </header>
 
-      <div ref={regionRef} className="flex shrink-0 items-center justify-center px-4 pt-[env(safe-area-inset-top)]"
-           style={{ height: 'var(--hh, 196px)' }}>
-        <div ref={h1Ref} className="flex min-w-0 max-w-full flex-col items-center" style={{ opacity: 'var(--bt, 1)' }}>
-          <h1 className="m-0 min-w-0 max-w-full whitespace-pre-line break-words text-center text-[36px] font-normal leading-[1.15] tracking-tight">
-            {title}
-          </h1>
-          {subtitle ? <p className="m-0 mt-1.5 max-w-full truncate text-center text-[14px] text-muted">{subtitle}</p> : null}
+      {/* Tinggi area = `--hh` (bisa memendek); lajur judul di dalamnya selalu setinggi
+          area PENUH (`--hf`) dan menempel di atas, jadi pusat judul tidak bergeser
+          saat area memendek. */}
+      <div ref={regionRef} className="relative shrink-0 px-4 pt-[env(safe-area-inset-top)]" style={{ height: 'var(--hh, 196px)' }}>
+        <div className="absolute inset-x-4 top-0 flex items-center justify-center pt-[env(safe-area-inset-top)]"
+             style={{ height: 'var(--hf, 196px)' }}>
+          <div ref={h1Ref} className="relative flex min-w-0 max-w-full flex-col items-center" style={{ opacity: 'var(--bt, 1)' }}>
+            <h1 className="m-0 min-w-0 max-w-full whitespace-pre-line break-words text-center text-[36px] font-normal leading-[1.15] tracking-tight">
+              {title}
+            </h1>
+            {subtitle ? <p className="absolute left-0 right-0 top-full m-0 mt-1.5 truncate text-center text-[14px] text-muted">{subtitle}</p> : null}
+          </div>
         </div>
       </div>
 
