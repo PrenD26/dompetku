@@ -18,9 +18,11 @@ import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
       node `right`. Baris ini ikut tergulir naik lalu menempel di atas, jadi
       panah dan tombol kanan selalu sebaris dan tidak ada yang dobel.
 
-   Judul kecil memudar masuk saat panah mendekati posisi menempelnya; judul
-   besar memudar lebih dulu supaya tidak terpotong di bawah bilah. Latar bilah
-   hanya muncul setelah panah menempel. TIDAK ada garis pemisah (One UI asli
+   Serah-terima judul BERURUTAN, tanpa tumpang tindih (seperti One UI): judul
+   besar memudar habis lebih dulu, baru judul kecil (tebal) memudar masuk saat
+   panah mendekati posisi menempelnya. Jarak gulir keduanya dihitung dari jarak
+   panah sampai menempel, jadi tetap berurutan di layar pendek maupun saat area
+   judul dipendekkan. Latar bilah hanya muncul setelah panah menempel. TIDAK ada garis pemisah (One UI asli
    tidak punya).
 
    Latar bilah bukan kotak dengan tepi tegas, melainkan gradasi `--base`: opak di
@@ -82,6 +84,8 @@ const scrollParentOf = (el) => {
   return null
 }
 const clamp = (v) => Math.min(1, Math.max(0, v))
+/* Pelunakan fade (smoothstep): mulai dan akhirnya landai, bukan garis lurus. */
+const ease = (t) => t * t * (3 - 2 * t)
 
 export default function OneHeader({ title, subtitle = null, onBack, backLabel = 'Kembali', left = null, right = null, bleed = true, windowScroll = false }) {
   const rootRef = useRef(null)
@@ -123,14 +127,24 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       const r = region.offsetHeight
       const arrow = arrowRef.current
       let tp
+      let bt
       if (arrow) {
-        const dock = parseFloat(getComputedStyle(arrow).top)
+        const dockPx = parseFloat(getComputedStyle(arrow).top)
+        const dock = Number.isFinite(dockPx) ? dockPx : padTop() + 6
         const rel = arrow.getBoundingClientRect().top - scTop()
-        tp = clamp(1 - (rel - (Number.isFinite(dock) ? dock : padTop() + 6)) / 40)
+        /* `dist` = jarak gulir total sampai panah menempel; `win` = jarak
+           gulir tempat judul kecil memudar masuk (di ujung jarak itu). Judul
+           besar sudah habis di `dist - win`, jadi keduanya tidak pernah tampil
+           bersamaan. */
+        const dist = Math.max(1, r - dock)
+        const win = Math.min(40, dist * 0.35)
+        tp = ease(clamp(1 - (rel - dock) / win))
+        bt = ease(clamp(1 - y / Math.max(1, (dist - win) * 0.85)))
       } else {
-        tp = clamp((y - r * 0.5) / (r * 0.3))
+        tp = ease(clamp((y - r * 0.5) / (r * 0.3)))
+        bt = ease(clamp(1 - y / (r * 0.45)))
       }
-      root.style.setProperty('--bt', String(clamp(1 - y / (r * 0.45))))
+      root.style.setProperty('--bt', String(bt))
       root.style.setProperty('--tp', String(tp))
       if (barRef.current) barRef.current.style.pointerEvents = tp > 0.5 ? 'auto' : 'none'
     }
@@ -210,7 +224,7 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
                     + 'color-mix(in srgb, var(--base) 55%, transparent) calc(100% - 22px), transparent 100%)',
                 }} />
           <div className="relative mt-[env(safe-area-inset-top)] flex h-14 items-center gap-1 px-2">
-            <span aria-hidden="true" className="min-w-0 flex-1 truncate pl-[60px] pr-[var(--rw,0px)] text-left text-[19px] font-semibold"
+            <span aria-hidden="true" className="min-w-0 flex-1 truncate pl-[60px] pr-[var(--rw,0px)] text-left text-[19px] font-bold"
                   style={{ opacity: 'var(--tp, 0)' }}>
               {flat}
             </span>

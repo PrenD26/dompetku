@@ -11,6 +11,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.1.2] — 2026-12-03
+
+### Peningkatan
+- Penyempurnaan dan perbaikan kecil.
+
+## [1.1.1] — 2026-12-03
+
+### Perbaikan
+- Judul di bagian atas halaman kini bergantian dengan mulus saat digulir: judul besar memudar habis lebih dulu, baru judul kecil di samping tombol kembali memudar masuk. Keduanya tidak lagi tampil menumpuk, termasuk di layar pendek.
+
+### Peningkatan
+- Judul kecil di bagian atas kini dicetak tebal agar lebih jelas terbaca.
+
 ## [1.1.0] — 2026-12-03
 
 ### Peningkatan
