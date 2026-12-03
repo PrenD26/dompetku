@@ -23,7 +23,7 @@ import { EXPAND_AT, SNAP_LOCK_MS, SNAP_MS, collapsedHeight, nextCollapsed, planM
    KECIL, tidak ada posisi di antaranya, jadi judul besar dan kecil tidak pernah tampil
    bersamaan. Aturannya ada di lib/view/headerSnap.js (dites di tests/test-header.mjs):
    - BESAR → KECIL: begitu isi digulir turun sedikit saja (> 8 px), area judul langsung
-     menutup sendiri (tinggi dianimasikan 300 ms) tanpa perlu digulir sampai habis. Judul
+     menutup sendiri (tinggi dianimasikan 500 ms, kurva emphasized Material 3) tanpa perlu digulir sampai habis. Judul
      besar memudar dulu, lalu judul kecil memudar masuk di samping tombol kembali/avatar.
    - KECIL → BESAR: hanya setelah isi sampai paling atas lagi (gulir <= 1 px); tarik ke
      bawah di paling atas (sentuh/roda) juga membesarkannya. Gulir naik di tengah halaman
@@ -157,9 +157,12 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       setVar('--bt', c ? '0' : '1')
       setVar('--tp', c ? '1' : '0')
       setVar('--bb', c ? '1' : '0')
-      setVar('--bt-t', a ? (c ? 'opacity 120ms ease-out' : 'opacity 200ms ease-out 150ms') : 'none')
-      setVar('--tp-t', a ? (c ? 'opacity 200ms ease-out 170ms' : 'opacity 110ms ease-out') : 'none')
-      setVar('--bb-t', a ? (c ? 'opacity 220ms ease-out 40ms' : 'opacity 160ms ease-out') : 'none')
+      /* Kurva Material 3: emphasized (.2,0,0,1), decelerate (.05,.7,.1,1) untuk yang masuk,
+         accelerate (.3,0,.8,.15) untuk yang keluar. Yang keluar cepat, yang masuk menunggu gerak
+         tinggi hampir selesai (fade-through), jadi tidak pernah menumpuk. */
+      setVar('--bt-t', a ? (c ? 'opacity 150ms cubic-bezier(.3,0,.8,.15)' : 'opacity 300ms cubic-bezier(.05,.7,.1,1) 200ms') : 'none')
+      setVar('--tp-t', a ? (c ? 'opacity 280ms cubic-bezier(.05,.7,.1,1) 220ms' : 'opacity 120ms cubic-bezier(.3,0,.8,.15)') : 'none')
+      setVar('--bb-t', a ? (c ? 'opacity 300ms cubic-bezier(.2,0,0,1) 60ms' : 'opacity 200ms cubic-bezier(.2,0,0,1)') : 'none')
       if (barRef.current) barRef.current.style.pointerEvents = c ? 'auto' : 'none'
     }
 
@@ -168,7 +171,7 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       if (c === collapsed) return
       collapsed = c
       const a = animate && !reduce
-      region.style.transition = a ? `height ${SNAP_MS}ms cubic-bezier(.22,.61,.25,1)` : 'none'
+      region.style.transition = a ? `height ${SNAP_MS}ms cubic-bezier(.2,0,0,1)` : 'none'
       setVar('--hh', (c ? collH : full) + 'px')
       paint(c, animate)
       if (a) {

@@ -10,9 +10,9 @@
 export const COLLAPSE_AT = 8
 /** Gulir (px) paling atas; di sini header kecil boleh membesar lagi. */
 export const EXPAND_AT = 1
-/** Lama animasi tinggi area judul (ms) dan jeda kunci setelahnya agar gulir susulan diabaikan. */
-export const SNAP_MS = 300
-export const SNAP_LOCK_MS = 340
+/** Lama animasi tinggi area judul (ms, durasi "emphasized" Material 3) dan jeda kunci setelahnya agar gulir susulan diabaikan. */
+export const SNAP_MS = 500
+export const SNAP_LOCK_MS = 540
 /** Sisa jarak gulir minimal saat header sudah kecil, supaya posisi isi tidak terjepit di 0. */
 export const MIN_ROOM = 40
 

@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.1.7] — 2026-12-03
+
+### Peningkatan
+- Gerakan judul di bagian atas halaman dan ikon cari kini lebih halus, mengikuti gaya gerak Material 3.
+
 ## [1.1.6] — 2026-12-03
 
 ### Peningkatan
