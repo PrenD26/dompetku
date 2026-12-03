@@ -76,8 +76,11 @@ import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bez
 
    `fold`: bagian halaman tepat di bawah baris aksi yang ikut LIPAT saat header kecil (kolom Cari di
    Ringkasan). Tingginya (`--ph`) dianimasikan bersama tinggi area judul pada rAF yang sama, jadi saat
-   header menutup kolomnya memudar bersama judul besar dan isi di bawahnya naik menutup ruangnya; saat
-   membesar ia melebar lagi. Tingginya ikut dihitung di `natural` dan `spacerFor` (diukur seolah masih
+   header menutup kolomnya MELUNCUR naik ke balik baris aksi sambil mengecil dan memudar (geser =
+   selisih `--ph` dan `--pf`, skala/opasitas dari rasio `--pr`), dan isi di bawahnya naik menutup ruangnya;
+   saat membesar ia meluncur turun keluar dari balik baris. Selama jari menempel kolom TIDAK dipudarkan
+   (dulu mengikuti `--bt`, jadi lenyap di tempat padahal masih di layar): ia bergulir biasa bersama isi,
+   dan baru melipat setelah jari dilepas bersama snap header. Tingginya ikut dihitung di `natural` dan `spacerFor` (diukur seolah masih
    penuh), jadi melipat tidak mengubah mode (flat/short/snap). Selama kecil ia `inert`. Akar diberi
    `data-mini="true|false"` supaya CSS (mis. ikon cari `.hdr-pop` di slot `right`) bisa muncul tepat saat
    header kecil, tanpa state React.
@@ -186,7 +189,12 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     const easeOut = bezier(...SNAP_EASE_OUT)
     const setVar = (k, v) => { if (root.style.getPropertyValue(k) !== v) root.style.setProperty(k, v) }
     const setH = (h) => { curH = h; setVar('--hh', h + 'px') }
-    const setP = (p) => { curP = p; if (foldRef.current) setVar('--ph', p + 'px') }
+    const setP = (p) => {
+      curP = p
+      if (!foldRef.current) return
+      setVar('--ph', p + 'px')
+      setVar('--pr', (foldFull > 0 ? Math.min(1, Math.max(0, p / foldFull)) : 1).toFixed(3))
+    }
     /* Tinggi tujuan `fold`: terlipat hanya saat header kecil (mode snap). */
     const foldOf = () => (mode === 'snap' && collapsed ? 0 : foldFull)
     const stopAnim = () => { cancelAnimationFrame(anim); anim = 0 }
@@ -213,7 +221,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
          setelah yang keluar habis (decelerate), jadi judul besar dan kecil tak pernah tampil bersamaan.
          Membesar (c = false): kecil keluar 90 ms, besar masuk 210 ms setelah jeda 90 ms. Dulu besar masuk
          tanpa jeda sementara kecil masih pudar, sehingga terlihat seperti satu judul yang pindah dari
-         kiri atas ke tengah. Kolom `fold` memakai `--bt`, jadi ikut jeda yang sama. */
+         kiri atas ke tengah. Kolom `fold` tidak memakai pudar ini: ia bergerak lewat tinggi (`--ph`). */
       setVar('--bt-t', a ? (c ? 'opacity 140ms cubic-bezier(.3,0,.8,.15)' : 'opacity 210ms cubic-bezier(.05,.7,.1,1) 90ms') : 'none')
       setVar('--tp-t', a ? (c ? 'opacity 260ms cubic-bezier(.05,.7,.1,1) 170ms' : 'opacity 90ms cubic-bezier(.3,0,1,1)') : 'none')
       setVar('--bb-t', a ? (c ? 'opacity 280ms cubic-bezier(.2,0,0,1) 40ms' : 'opacity 200ms cubic-bezier(.2,0,0,1)') : 'none')
@@ -322,6 +330,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       const cur = region.offsetHeight
       /* `fold` diukur dari isinya (bukan pembungkus yang tingginya sedang digerakkan). */
       foldFull = foldInnerRef.current ? foldInnerRef.current.offsetHeight : 0
+      if (foldRef.current) setVar('--pf', foldFull + 'px')
       const curFold = foldRef.current ? foldRef.current.offsetHeight : 0
       /* Kelebihan tinggi isi bila area judul dan `fold` penuh dan tanpa ruang tambahan
          (nilainya tidak berubah oleh pemendekan/penutupan/pelipatan/ruang tambahan, jadi tidak
@@ -525,12 +534,19 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
         </div>
       )}
 
-      {/* Kolom yang melipat saat header kecil: tinggi `--ph` digerakkan JS; `flow-root` supaya margin
-          bawah anaknya ikut terukur. Memudar bersama judul besar (`--bt`). */}
+      {/* Kolom yang melipat saat header kecil: tinggi `--ph` digerakkan JS; isinya digeser naik sebesar
+          kekurangan tinggi (`--ph` - `--pf`) sehingga terpotong di tepi atas pembungkus, tampak meluncur ke
+          balik baris aksi, sambil mengecil dan memudar menurut rasio `--pr` (tanpa pudar di tempat).
+          `flow-root` supaya margin bawah anaknya ikut terukur. */}
       {fold ? (
-        <div ref={foldRef} className="shrink-0 overflow-hidden"
-             style={{ height: 'var(--ph, auto)', opacity: 'var(--bt, 1)', transition: 'var(--bt-t, none)' }}>
-          <div ref={foldInnerRef} className="flow-root">{fold}</div>
+        <div ref={foldRef} className="shrink-0 overflow-hidden" style={{ height: 'var(--ph, auto)' }}>
+          <div ref={foldInnerRef} className="flow-root origin-top"
+               style={{
+                 transform: 'translateY(calc(var(--ph, var(--pf, 0px)) - var(--pf, 0px))) scale(calc(.94 + .06 * var(--pr, 1)))',
+                 opacity: 'calc(var(--pr, 1) * var(--pr, 1))',
+               }}>
+            {fold}
+          </div>
         </div>
       ) : null}
     </div>

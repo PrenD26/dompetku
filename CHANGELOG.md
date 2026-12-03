@@ -11,6 +11,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.2.5] — 2026-12-04
+
+### Peningkatan
+- Kolom Cari di Ringkasan kini meluncur naik ke balik baris atas sambil mengecil saat judul mengecil, dan meluncur turun kembali saat judul membesar, tidak sekadar memudar di tempat.
+
+### Perbaikan
+- Saat halaman digulir dengan jari masih menempel, kolom Cari tidak lagi tiba-tiba lenyap di tempat. Ia ikut bergulir naik bersama isi halaman seperti biasa, dan baru menutup setelah jari dilepas.
+
 ## [1.2.4] — 2026-12-04
 
 ### Peningkatan
