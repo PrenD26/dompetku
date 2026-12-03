@@ -11,6 +11,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.1.3] — 2026-12-03
+
+### Perbaikan
+- Judul di bagian atas halaman tidak lagi sempat menghilang saat digulir: judul besar memudar pelan sementara judul kecil di samping tombol kembali mulai muncul sebelum judul besar habis, jadi selalu ada judul yang terlihat.
+
+### Peningkatan
+- Judul besar di bagian atas halaman kini dicetak tebal, sama seperti judul kecilnya.
+
 ## [1.1.2] — 2026-12-03
 
 ### Peningkatan

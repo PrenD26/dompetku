@@ -18,11 +18,13 @@ import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
       node `right`. Baris ini ikut tergulir naik lalu menempel di atas, jadi
       panah dan tombol kanan selalu sebaris dan tidak ada yang dobel.
 
-   Serah-terima judul BERURUTAN, tanpa tumpang tindih (seperti One UI): judul
-   besar memudar habis lebih dulu, baru judul kecil (tebal) memudar masuk saat
-   panah mendekati posisi menempelnya. Jarak gulir keduanya dihitung dari jarak
-   panah sampai menempel, jadi tetap berurutan di layar pendek maupun saat area
-   judul dipendekkan. Latar bilah hanya muncul setelah panah menempel. TIDAK ada garis pemisah (One UI asli
+   Serah-terima judul MEMUDAR SILANG (crossfade), tidak boleh ada saat judul
+   hilang (seperti One UI): judul besar memudar pelan sepanjang jarak gulir
+   sampai panah menempel, dan judul kecil (tebal) mulai memudar masuk sebelum
+   judul besar habis, jadi di tiap posisi gulir minimal salah satunya masih
+   terlihat jelas. Jarak gulir dihitung dari jarak panah sampai menempel, jadi
+   tetap berlaku di layar pendek maupun saat area judul dipendekkan. Latar bilah
+   punya jendela sendiri (`--bb`) dan baru muncul setelah panah menempel. TIDAK ada garis pemisah (One UI asli
    tidak punya).
 
    Latar bilah bukan kotak dengan tepi tegas, melainkan gradasi `--base`: opak di
@@ -43,7 +45,7 @@ import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
      tak pernah lenyap di tengah jalan.
 
    Variabel CSS (`--hh` tinggi area judul, `--bt` opasitas judul besar, `--tp`
-   kemunculan judul kecil + latar bilah) ditulis langsung ke DOM, tanpa state.
+   opasitas judul kecil, `--bb` kemunculan latar bilah) ditulis langsung ke DOM, tanpa state.
    Pembungkusnya `display: contents` agar `sticky` menempel terhadap seluruh
    halaman, bukan hanya pembungkus ini.
 
@@ -128,25 +130,29 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
       const arrow = arrowRef.current
       let tp
       let bt
+      let bb
       if (arrow) {
         const dockPx = parseFloat(getComputedStyle(arrow).top)
         const dock = Number.isFinite(dockPx) ? dockPx : padTop() + 6
         const rel = arrow.getBoundingClientRect().top - scTop()
-        /* `dist` = jarak gulir total sampai panah menempel; `win` = jarak
-           gulir tempat judul kecil memudar masuk (di ujung jarak itu). Judul
-           besar sudah habis di `dist - win`, jadi keduanya tidak pernah tampil
-           bersamaan. */
-        const dist = Math.max(1, r - dock)
-        const win = Math.min(40, dist * 0.35)
-        tp = ease(clamp(1 - (rel - dock) / win))
-        bt = ease(clamp(1 - y / Math.max(1, (dist - win) * 0.85)))
+        /* `p` = kemajuan gulir 0..1 sampai panah menempel. Judul besar memudar
+           sepanjang p (habis di 0,95); judul kecil mulai masuk di 0,2 dan
+           penuh di 0,8. Jumlah opasitas keduanya tidak pernah jatuh di bawah
+           sekitar 0,84, jadi judul tidak pernah "hilang". */
+        const p = clamp(y / Math.max(1, r - dock))
+        bt = 1 - ease(clamp(p / 0.95))
+        tp = ease(clamp((p - 0.2) / 0.6))
+        bb = clamp(1 - (rel - dock) / 40)
       } else {
-        tp = ease(clamp((y - r * 0.5) / (r * 0.3)))
-        bt = ease(clamp(1 - y / (r * 0.45)))
+        const p = clamp(y / Math.max(1, r * 0.8))
+        bt = 1 - ease(clamp(p / 0.95))
+        tp = ease(clamp((p - 0.2) / 0.6))
+        bb = tp
       }
       root.style.setProperty('--bt', String(bt))
       root.style.setProperty('--tp', String(tp))
-      if (barRef.current) barRef.current.style.pointerEvents = tp > 0.5 ? 'auto' : 'none'
+      root.style.setProperty('--bb', String(bb))
+      if (barRef.current) barRef.current.style.pointerEvents = bb > 0.5 ? 'auto' : 'none'
     }
 
     const fit = () => {
@@ -219,7 +225,7 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
         <div ref={barRef} className="pointer-events-none absolute inset-x-0 top-0 h-[calc(3.5rem+env(safe-area-inset-top))]">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 -bottom-8"
                 style={{
-                  opacity: 'var(--tp, 0)',
+                  opacity: 'var(--bb, 0)',
                   background: 'linear-gradient(to bottom, var(--base) 0, var(--base) calc(100% - 44px), '
                     + 'color-mix(in srgb, var(--base) 55%, transparent) calc(100% - 22px), transparent 100%)',
                 }} />
@@ -239,7 +245,7 @@ export default function OneHeader({ title, subtitle = null, onBack, backLabel = 
         <div className="absolute inset-x-4 top-0 flex items-center justify-center pt-[env(safe-area-inset-top)]"
              style={{ height: 'var(--hf, 196px)' }}>
           <div ref={h1Ref} className="relative flex min-w-0 max-w-full flex-col items-center" style={{ opacity: 'var(--bt, 1)' }}>
-            <h1 className="m-0 min-w-0 max-w-full whitespace-pre-line break-words text-center text-[36px] font-normal leading-[1.15] tracking-tight">
+            <h1 className="m-0 min-w-0 max-w-full whitespace-pre-line break-words text-center text-[36px] font-bold leading-[1.15] tracking-tight">
               {title}
             </h1>
             {subtitle ? <p className="absolute left-0 right-0 top-full m-0 mt-1.5 truncate text-center text-[14px] text-muted">{subtitle}</p> : null}
