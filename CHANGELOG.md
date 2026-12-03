@@ -11,11 +11,6 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
-## [1.1.5] — 2026-12-03
-
-### Peningkatan
-- Penyempurnaan dan perbaikan kecil.
-
 ## [1.1.4] — 2026-12-03
 
 ### Peningkatan
