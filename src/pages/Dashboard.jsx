@@ -49,6 +49,7 @@ import { cycleFor, safeToSpend } from '../lib/finance/budget'
 import { netWorth } from '../lib/finance/networth'
 import { learnRules } from '../lib/finance/rules'
 import { pushLayer, strayViews, useLayerBack } from '../lib/view/history'
+import { SCROLL_UNLOCKED, isScrollLocked } from '../lib/view/scrolllock'
 import { useHeldPanel } from '../lib/view/panel'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
 import NavDebug from '../components/layout/NavDebug'
@@ -965,6 +966,37 @@ export default function Dashboard({ session, onReady }) {
   const avatarRef = useRef(null)
   /* HP memakai OneHeader (viewing area + baris aksi); laptop tetap memakai kepala lama. */
   const isDesktop = useIsDesktop()
+
+  /* Kolom Cari di bawah header HP ikut tergulir. Begitu ia masuk ke balik baris
+     aksi yang menempel (header sudah mode mini), pencarian dipindah ke ikon di
+     kanan baris itu, sejajar dengan foto profil. Baris aksi adalah saudara tepat
+     sebelum kolom ini (OneHeader memakai `display: contents`). Selama gulir
+     dikunci (panel terbuka) hitungan dilewati, seperti di OneHeader. */
+  const pillRef = useRef(null)
+  const [pillGone, setPillGone] = useState(false)
+  useEffect(() => {
+    if (isDesktop) return undefined
+    let raf = 0
+    const check = () => {
+      raf = 0
+      if (isScrollLocked()) return
+      const pill = pillRef.current
+      const row = pill?.previousElementSibling
+      if (!pill || !row) { setPillGone(false); return }
+      setPillGone(pill.getBoundingClientRect().top < row.getBoundingClientRect().bottom - 4)
+    }
+    const queue = () => { if (!raf) raf = requestAnimationFrame(check) }
+    check()
+    window.addEventListener('scroll', queue, { passive: true })
+    window.addEventListener('resize', queue)
+    window.addEventListener(SCROLL_UNLOCKED, queue)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', queue)
+      window.removeEventListener('resize', queue)
+      window.removeEventListener(SCROLL_UNLOCKED, queue)
+    }
+  }, [isDesktop, tab, bersamaDetail])
   const goProfile = (el) => {
     const r = el?.getBoundingClientRect?.()
     const ok = r && r.width > 0
@@ -1206,7 +1238,7 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
     <div>
       <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onProfile={goProfile} />
 
-      <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9.5rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
+      <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(8.5rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
         {/* HP: header menempel di atas saat gulir (pola sama dengan header Profil: latar --base opak,
             z-30 di bawah dock z-40 dan Modal z-50). Laptop tetap statis. */}
         {!isDesktop ? (
@@ -1223,9 +1255,17 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
                 <Avatar innerRef={avatarRef} />
               </button>
             )}
+            right={bersamaDetail && tab === 'bersama' ? undefined : (
+              <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
+                      tabIndex={pillGone ? 0 : -1} aria-hidden={!pillGone}
+                      className={ICON_BTN + ' transition-opacity duration-200' + (pillGone ? '' : ' pointer-events-none')}
+                      style={pillGone ? undefined : { opacity: 0 }}>
+                <Icon name="search" size={20} />
+              </button>
+            )}
           />
           {!(bersamaDetail && tab === 'bersama') && (
-            <div className="mb-3 flex h-14 items-center rounded-full bg-white pl-1 pr-1.5">
+            <div ref={pillRef} className="mb-3 flex h-14 items-center rounded-full bg-white pl-1 pr-1.5">
               <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
                       className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
                 <Icon name="search" size={20} />
@@ -1401,7 +1441,7 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
       </div>
 </div>
       {NAVDEBUG && <NavDebug />}
-      <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onKelola={openKelola} />
+      <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onKelola={openKelola} hintReady={loaded && !panel} />
 
       {panel && loaded && (
         <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}

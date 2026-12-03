@@ -695,7 +695,7 @@ html.input-locked #root { pointer-events: none; }
 /* ===== Bilah navigasi HP (Material 3) =====
    Dipakai Dock.jsx. Permukaan solid bernada aksen tipis (tanpa blur, jadi tidak
    ada kedip saat halaman bergulir di belakangnya) dengan garis tepi atas 1 px.
-   Pil aktif 64 x 32 memakai `--dock-pill`; ia muncul dengan melebar dari tengah. */
+   Pil aktif 60 x 30 memakai `--dock-pill`; ia muncul dengan melebar dari tengah. */
 .nav-bar {
   background-color: color-mix(in srgb, var(--a500) 8%, var(--surface));
   box-shadow: 0 -1px 0 var(--dock-edge);
@@ -704,10 +704,10 @@ html.input-locked #root { pointer-events: none; }
   position: relative;
   display: grid;
   place-items: center;
-  width: 64px;
+  width: 60px;
   max-width: 100%;
-  height: 32px;
-  border-radius: 16px;
+  height: 30px;
+  border-radius: 15px;
 }
 .nav-pill::before {
   content: '';

@@ -1,20 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
+import { useViewLayer } from '../../lib/view/history'
 import { NAV_ITEMS } from './items'
 
-/* Bilah navigasi HP bergaya Material 3: bilah penuh di dasar layar, lima tujuan
-   (empat tab dari `items.js` + Kelola), label selalu tampil, penanda aktif berupa
-   pil 64 x 32 di belakang ikon. Kelola bukan tab: ia membuka panel, jadi tidak
-   pernah berstatus aktif di sini.
+/* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
+   (±62 px), lima tujuan (empat tab dari `items.js` + Kelola), label selalu tampil,
+   penanda aktif berupa pil 60 x 30 di belakang ikon. Kelola bukan tab: ia membuka
+   panel, jadi tidak pernah berstatus aktif di sini.
 
-   Tombol Catat (FAB persegi membulat) melayang di kanan atas bilah. Ketuk =
+   Tombol Catat (FAB persegi membulat 52 px) melayang di kanan atas bilah. Ketuk =
    form Catat seperti biasa. Tahan ±0,4 detik = menu cepat (Scan struk, Transfer,
    Pemasukan, Pengeluaran). Menu yang terbuka ditutup dengan ketuk bagian gelap,
-   tombol silang, atau Esc. Warna dari `--dock-pill` dan token tema lain; kelasnya
-   `.nav-bar` / `.nav-pill` / `.fab-item` ada di index.css (blok "Bilah navigasi HP").
-   Kelas `.dock*` lama hanya dipakai Rail (laptop) dan SegTabs.
+   tombol silang, Esc, atau back sistem: menu mendorong satu entri riwayat
+   (`useViewLayer`, kunci `fab`), jadi back menutup menu dulu, bukan halaman.
+   Warna dari `--dock-pill` dan token tema lain; kelasnya `.nav-bar` / `.nav-pill` /
+   `.fab-item` ada di index.css (blok "Bilah navigasi HP"). Kelas `.dock*` lama hanya
+   dipakai Rail (laptop) dan SegTabs.
 
-   Props: { tab, onTab, onAdd, onQuick, onKelola }. `onQuick` menerima
+   Petunjuk "Tahan + untuk pilihan cepat" tampil satu kali seumur perangkat
+   (`avara:hint-tahan` di localStorage), 1,2 detik setelah `hintReady` benar, lalu
+   hilang sendiri; hilang juga bila tombol disentuh. Ia dianggap sudah dilihat
+   begitu tampil, atau begitu menu cepat pernah dibuka.
+
+   Props: { tab, onTab, onAdd, onQuick, onKelola, hintReady }. `onQuick` menerima
    'scan' | 'transfer' | 'pemasukan' | 'pengeluaran'. */
 const QUICK = [
   ['scan', 'Scan struk', 'camera'],
@@ -23,24 +31,33 @@ const QUICK = [
   ['pengeluaran', 'Pengeluaran', 'arrow-up'],
 ]
 const HOLD_MS = 400
+const HINT_KEY = 'avara:hint-tahan'
+const hintSeen = () => {
+  try { return localStorage.getItem(HINT_KEY) === '1' } catch { return true }
+}
+const markHintSeen = () => {
+  try { localStorage.setItem(HINT_KEY, '1') } catch { /* penyimpanan penuh atau diblokir */ }
+}
 
 function NavButton({ icon, label, active = false, onClick, itemKey }) {
   return (
     <button type="button" onClick={onClick} data-nav-item={itemKey}
             aria-current={active ? 'page' : undefined}
-            className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 text-[11px] leading-none min-[360px]:text-xs">
-      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} /></span>
+            className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 text-[11px] leading-none">
+      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={22} /></span>
       <span className={'max-w-full truncate ' + (active ? 'font-bold text-ink' : 'font-medium text-muted')}>{label}</span>
     </button>
   )
 }
 
-export default function Dock({ tab, onTab, onAdd, onQuick, onKelola }) {
+export default function Dock({ tab, onTab, onAdd, onQuick, onKelola, hintReady = false }) {
   const [open, setOpen] = useState(false)
+  const [hint, setHint] = useState(false)
   const timer = useRef(0)
   const held = useRef(false)
   const stop = () => { clearTimeout(timer.current); timer.current = 0 }
   useEffect(() => stop, [])
+  useViewLayer(open, () => setOpen(false), 'fab')
   useEffect(() => {
     if (!open) return undefined
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
@@ -48,16 +65,25 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onKelola }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
+  useEffect(() => {
+    if (!hintReady || hintSeen()) return undefined
+    const show = window.setTimeout(() => { markHintSeen(); setHint(true) }, 1200)
+    const hide = window.setTimeout(() => setHint(false), 6200)
+    return () => { clearTimeout(show); clearTimeout(hide) }
+  }, [hintReady])
+
   /* Tahan: pewaktu dimulai saat jari turun dan dibatalkan saat jari naik/keluar.
      Setelah menu terbuka, ketukan yang menyusul saat jari diangkat (`click`)
      diabaikan lewat `held`, supaya tidak langsung membuka form Catat. */
   const down = (e) => {
     if (e.button != null && e.button !== 0) return
     held.current = false
+    setHint(false)
     stop()
     timer.current = window.setTimeout(() => {
       timer.current = 0
       held.current = true
+      markHintSeen()
       navigator.vibrate?.(10)
       setOpen(true)
     }, HOLD_MS)
@@ -67,7 +93,25 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onKelola }) {
     if (open) { setOpen(false); return }
     onAdd()
   }
-  const pick = (key) => { setOpen(false); onQuick?.(key) }
+
+  /* Menutup menu memanggil history.back() (lihat `useViewLayer`). Panel yang dibuka
+     pilihan ini mendorong entri riwayatnya sendiri, jadi ia harus menunggu popstate
+     itu tiba; kalau tidak, back yang tertunda justru menutup panel yang baru dibuka.
+     Cadangan 600 ms bila popstate tidak pernah datang. */
+  const pick = (key) => {
+    setOpen(false)
+    let done = false
+    let t = 0
+    const go = () => {
+      if (done) return
+      done = true
+      window.removeEventListener('popstate', go)
+      clearTimeout(t)
+      onQuick?.(key)
+    }
+    window.addEventListener('popstate', go)
+    t = window.setTimeout(go, 600)
+  }
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
@@ -75,32 +119,37 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onKelola }) {
         <button type="button" aria-label="Tutup menu catat" tabIndex={-1} onClick={() => setOpen(false)}
                 className="pointer-events-auto fixed inset-0 z-10 cursor-default bg-black/35" />
       )}
-      <div className="relative z-20 mb-4 mr-4 flex flex-col items-end gap-2.5">
+      <div className="relative z-20 mb-3 mr-4 flex flex-col items-end gap-2">
         {open && (
-          <div role="menu" aria-label="Catat cepat" className="flex flex-col items-end gap-2.5">
+          <div role="menu" aria-label="Catat cepat" className="flex flex-col items-end gap-2">
             {QUICK.map(([key, label, icon], i) => (
               <button key={key} type="button" role="menuitem" onClick={() => pick(key)}
-                      className="fab-item pointer-events-auto flex h-12 cursor-pointer items-center gap-2.5 rounded-full bg-white py-0 pl-2 pr-[18px] text-[15px] font-semibold text-ink pop-shadow"
+                      className="fab-item pointer-events-auto flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-white py-0 pl-2 pr-4 text-[14px] font-semibold text-ink pop-shadow"
                       style={{ animationDelay: `${(QUICK.length - 1 - i) * 28}ms` }}>
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-600"><Icon name={icon} size={18} /></span>
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-100 text-brand-600"><Icon name={icon} size={16} /></span>
                 {label}
               </button>
             ))}
+          </div>
+        )}
+        {hint && !open && (
+          <div role="status" className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-[var(--base)] pop-shadow">
+            Tahan + untuk pilihan cepat
           </div>
         )}
         <button type="button" onPointerDown={down} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
                 onClick={click} onContextMenu={(e) => e.preventDefault()}
                 onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); setOpen(true) } }}
                 aria-label={open ? 'Tutup menu catat' : 'Catat transaksi'} aria-haspopup="menu" aria-expanded={open}
-                className="pointer-events-auto grid h-14 w-14 shrink-0 cursor-pointer select-none place-items-center rounded-2xl bg-brand-500 text-white pop-shadow"
+                className="pointer-events-auto grid h-[52px] w-[52px] shrink-0 cursor-pointer select-none place-items-center rounded-[15px] bg-brand-500 text-white pop-shadow"
                 style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}>
           <span className="grid place-items-center transition-transform duration-200" style={{ transform: open ? 'rotate(45deg)' : 'none' }}>
-            <Icon name="plus" size={26} />
+            <Icon name="plus" size={24} />
           </span>
         </button>
       </div>
       <nav aria-label="Menu utama"
-           className="nav-bar pointer-events-auto relative z-0 flex w-full px-2 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+           className="nav-bar pointer-events-auto relative z-0 flex w-full px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
         {NAV_ITEMS.map(([key, label, icon]) => (
           <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
         ))}

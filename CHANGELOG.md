@@ -11,6 +11,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.0.7] — 2026-12-03
+
+### Fitur baru
+- Muncul petunjuk singkat "Tahan + untuk pilihan cepat" di dekat tombol +. Ia hanya tampil satu kali.
+
+### Peningkatan
+- Saat halaman digulir dan bagian atas mengecil, kolom Cari berubah menjadi ikon cari di kanan atas, sejajar dengan foto profil, jadi pencarian tetap mudah dijangkau.
+- Menu bawah dan tombol + dibuat sedikit lebih kecil supaya isi halaman lebih luas.
+- Tombol kembali dan gestur geser kembali kini menutup pilihan cepat tombol + lebih dulu.
+
 ## [1.0.6] — 2026-12-03
 
 ### Fitur baru
