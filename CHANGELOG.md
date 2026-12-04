@@ -11,6 +11,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.5.6] — 2026-12-04
+
+### Peningkatan
+- Pil asisten suara sekarang tetap terbuka meski tidak ada suara, jadi tidak menutup sendiri saat Anda baru berpikir. Untuk menutupnya, ketuk tiga batang suara (ucapan langsung diproses), geser kembali, atau ketuk area gelap di sekitarnya.
+- Tahan tombol AI untuk langsung bicara tanpa mengetuk dua kali: mikrofon menyala saat tombol ditahan, dan ucapan diproses begitu tombol dilepas. Bila belum ada ucapan, pil tetap terbuka dan siap mendengar.
+- Ketuk singkat tombol AI untuk mode dengar terus; ucapan akan diproses saat Anda selesai berbicara.
+
 ## [1.5.5] — 2026-12-04
 
 ### Perbaikan

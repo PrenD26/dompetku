@@ -35,10 +35,13 @@ import { NAV_ITEMS } from './items'
    Tombol asisten AI (lingkaran 44 px, ikon bintang berkilau sama dengan pil suara, warna `.ai-fab`
    supaya tidak menyatu dengan latar) ada di kiri tombol Catat.
    Muncul hanya bila `onVoice` diberikan (pengenal suara didukung) dan hilang selama pil suara tampil
-   (`voiceOn`), karena pil itu sendiri yang dipakai untuk berhenti. Saat pil selesai menyusut,
-   `voiceOn` baru kembali false: tombol AI muncul dan memantul kecil di tempat asalnya.
+   (`voiceOn`), karena pil itu sendiri yang dipakai untuk bicara. Tahan tombol = mikrofon langsung
+   menyala dan lepas = ucapan diproses (`onVoiceRelease`); tap singkat = mode dengar terus
+   (`onVoiceTap`). Saat pil selesai menyusut, `voiceOn` baru kembali false: tombol AI muncul dan
+   memantul kecil di tempat asalnya.
 
-   Props: { tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady, onVoice, voiceDisabled, voiceOn }. `onQuick` menerima
+   Props: { tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady, onVoice, onVoiceTap,
+   onVoiceRelease, voiceDisabled, voiceOn }. `onQuick` menerima
    'scan' | 'transfer' | 'pemasukan' | 'pengeluaran'. `onSettings` menerima ELEMEN lingkaran
    foto (bukan tombolnya) untuk diukur sebagai asal animasi. */
 const QUICK = [
@@ -94,17 +97,50 @@ function SettingsButton({ avatar, name, onClick }) {
   )
 }
 
-export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady = false, onVoice, voiceDisabled = false, voiceOn = false }) {
+export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady = false, onVoice, onVoiceTap, onVoiceRelease, voiceDisabled = false, voiceOn = false }) {
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
   const [returning, setReturning] = useState(false)
   const voiceBtn = useRef(null)
+  const voicePress = useRef(null)
+  const voiceUp = useRef(null)
   const wasVoice = useRef(voiceOn)
   const menu = useHeldPanel(open || null, () => (reduced() ? 0 : EXIT_MS))
   const timer = useRef(0)
   const held = useRef(false)
   const stop = () => { clearTimeout(timer.current); timer.current = 0 }
   useEffect(() => stop, [])
+  useEffect(() => () => {
+    if (!voiceUp.current) return
+    window.removeEventListener('pointerup', voiceUp.current)
+    window.removeEventListener('pointercancel', voiceUp.current)
+    voiceUp.current = null
+  }, [])
+
+  /* Tahan tombol AI = mulai dengar lalu lepas = proses. Tap singkat = mode dengar terus.
+     `pointerup` dipasang di window karena tombol AI langsung hilang saat pil terbuka. */
+  const voiceDown = (e) => {
+    if (e.button != null && e.button !== 0) return
+    if (open) { setOpen(false); return }
+    if (voiceDisabled || !onVoice) return
+    e.preventDefault()
+    const t0 = performance.now()
+    const up = () => {
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      voiceUp.current = null
+      if (!voicePress.current) return
+      voicePress.current = null
+      if (performance.now() - t0 >= 350) onVoiceRelease?.()
+      else onVoiceTap?.()
+    }
+    voicePress.current = true
+    voiceUp.current = up
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    navigator.vibrate?.(8)
+    onVoice(voiceBtn.current)
+  }
 
   /* `voiceOn` baru turun setelah pil selesai menyusut (Dashboard menahannya selama animasi
      tutup), jadi tombol AI yang muncul di sini sudah mendarat tepat di asalnya. Pantulan
@@ -208,8 +244,10 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
         )}
         <div className="flex items-center gap-3">
           {onVoice && !voiceOn && (
-            <button type="button" ref={voiceBtn} onClick={() => { if (open) setOpen(false); else onVoice(voiceBtn.current) }} disabled={voiceDisabled} aria-label="Asisten AI Avara"
-                    className={'ai-fab pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full pop-shadow disabled:cursor-not-allowed disabled:opacity-60'
+            <button type="button" ref={voiceBtn} onPointerDown={voiceDown}
+                    onClick={(e) => { if (e.detail) return; onVoice(voiceBtn.current); onVoiceTap?.() }}
+                    disabled={voiceDisabled} aria-label="Asisten AI Avara: tahan untuk bicara"
+                    className={'ai-fab pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer touch-none select-none place-items-center rounded-full pop-shadow disabled:cursor-not-allowed disabled:opacity-60'
                       + (returning ? ' is-returning' : '')}>
               <Icon name="ai" size={22} />
             </button>

@@ -7,7 +7,8 @@
    - Di kanan hanya tiga batang bulat menggantikan ikon mikrofon. Tingginya mengikuti `voice.level`
      (ref 0..1 dari useVoice), digambar langsung ke DOM lewat requestAnimationFrame, tanpa state.
    - Teks yang sedang didengar menggantikan "Mendengarkan…" di dalam pil; kalimat panjang melipat
-     ke bawah dan pilnya memanjang ke atas (dasar pil tetap). Ketuk pil untuk berhenti.
+     ke bawah dan pilnya memanjang ke atas (dasar pil tetap). Hanya area gelombang yang bisa diketuk:
+     ketuk = proses ucapan lalu tutup. Diam tidak menutup pil; scrim/swipe back menutup tanpa proses.
    - Buka: lingkaran tombol AI menyebar ke kiri dan turun sampai seluruh pil terlihat (320 ms,
      melambat di akhir); tulisan memudar masuk di tengah gerak dan batang suara naik berurutan.
      Tutup: lingkaran menyusut kembali ke tombol AI (220 ms), lalu tombolnya memantul kecil.
@@ -20,7 +21,7 @@ import { pillMorph, pillState, PILL_CLOSE_MS, PILL_OPEN_MS } from '../../lib/vie
 const MIN = 8
 const MAX = [20, 28, 22]
 
-export default function VoicePill({ voice, origin = null, closing = false }) {
+export default function VoicePill({ voice, origin = null, closing = false, onFinish = voice.finish }) {
   const bars = useRef([])
   const shell = useRef(null)
   const animRef = useRef(null)
@@ -83,20 +84,23 @@ export default function VoicePill({ voice, origin = null, closing = false }) {
 
   return (
     <div className="voice-pill-dock pointer-events-none fixed inset-x-0 bottom-0 z-[48] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 lg:hidden">
-      <button type="button" onClick={voice.toggle} aria-label="Berhenti mendengarkan" ref={shell}
-              className="voice-pill pointer-events-auto relative block min-h-14 w-full cursor-pointer rounded-[28px] is-live is-opening">
+      <div ref={shell}
+           className="voice-pill pointer-events-auto relative block min-h-14 w-full rounded-[28px] is-live is-opening">
         <span aria-hidden="true" className="voice-pill-glow" />
-        <span className="relative flex min-h-14 items-center gap-3 rounded-[28px] bg-white px-5 py-3">
+        <span className="relative flex min-h-14 items-center gap-3 rounded-[28px] bg-white py-1.5 pl-5 pr-1.5">
           <span className="flex shrink-0 text-brand-600"><Icon name="ai" size={20} /></span>
           <span role="status" aria-live="polite"
                 className="voice-pill-label min-w-0 flex-1 break-words text-left text-[15px] font-bold leading-snug text-ink">{st.label}</span>
-          <span aria-hidden="true" className="flex h-7 items-center gap-1">
-            {MAX.map((_, i) => (
-              <i key={i} ref={(el) => { bars.current[i] = el }} className="voice-bar block w-[5px] shrink-0 rounded-full" style={{ height: MIN + 'px' }} />
-            ))}
-          </span>
+          <button type="button" onClick={onFinish} aria-label="Selesai mendengarkan dan proses ucapan"
+                  className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full">
+            <span aria-hidden="true" className="flex h-7 items-center gap-1">
+              {MAX.map((_, i) => (
+                <i key={i} ref={(el) => { bars.current[i] = el }} className="voice-bar block w-[5px] shrink-0 rounded-full" style={{ height: MIN + 'px' }} />
+              ))}
+            </span>
+          </button>
         </span>
-      </button>
+      </div>
     </div>
   )
 }

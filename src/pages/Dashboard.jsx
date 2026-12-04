@@ -174,7 +174,7 @@ export default function Dashboard({ session, onReady }) {
     /* Hasil akhir tiba selagi pil AI masih tampil. Pil ditutup dulu (entri riwayat `ai` dibuang lewat
        back) dan `onVoice` menunggu back itu tiba: kalau `onVoice` langsung membuka panel/form, entri
        panel itulah yang terbuang oleh back pil dan panelnya menutup sendiri. Di laptop tak ada pil. */
-    voice.toggle()
+    voice.cancel()
     if (desktopNow.current) onVoice(t)
     else afterBack(() => onVoice(t))
   })
@@ -183,15 +183,34 @@ export default function Dashboard({ session, onReady }) {
   /* Asal animasi pil: ukuran lingkaran tombol AI saat ditekan (lihat `startVoice`). */
   const pillOrigin = useRef(null)
   /* Tombol asisten suara di Dock: menutup jawaban lama dan menghentikan bacaan sebelum mikrofon menyala.
-     Lingkaran tombol diukur SEBELUM `voice.toggle()` karena tombolnya langsung dilepas saat pil tampil;
-     ukuran itu jadi asal animasi pil (VoicePill). */
+     Lingkaran tombol diukur SEBELUM sesi dimulai karena tombolnya langsung dilepas saat pil tampil;
+     ukuran itu jadi asal animasi pil (VoicePill). Sesi dimulai dalam mode tahan: hasil akhir ditahan
+     sampai tombol dilepas (`releaseVoice`), atau tap singkat mengubahnya jadi mode dengar terus. */
   const startVoice = (originEl) => {
     stopSpeak(); setVoiceAnswer(null)
     const b = originEl?.getBoundingClientRect?.()
     pillOrigin.current = b?.width && b?.height
       ? { left: b.left, top: b.top, width: b.width, height: b.height }
       : null
-    voice.toggle()
+    voice.start({ auto: false, keepAlive: true })
+  }
+  const tapVoice = () => voice.setAuto(true)
+  /* Ucapan diproses lewat jalur yang sama dengan hasil otomatis (`onVoice`), setelah entri
+     riwayat pil dibuang lewat back. */
+  const processVoice = (t) => {
+    if (desktopNow.current) onVoice(t)
+    else afterBack(() => onVoice(t))
+  }
+  /* Lepas tombol AI: proses ucapan yang sudah tertangkap. Belum ada ucapan = biarkan pil terbuka. */
+  const releaseVoice = () => {
+    const t = voice.finish()
+    if (t) processVoice(t)
+  }
+  /* Ketuk gelombang: proses ucapan; bila belum ada ucapan, tutup pil tanpa memproses. */
+  const finishVoice = () => {
+    const t = voice.finish()
+    if (t) processVoice(t)
+    else voice.cancel()
   }
   /* Nama awal saat formulir kategori dibuka dari ucapan ("buat kategori kopi"). */
   const [categoryName, setCategoryName] = useState('')
@@ -229,7 +248,7 @@ export default function Dashboard({ session, onReady }) {
   const pillUp = voice.on && !isDesktop
   const pill = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
   const pillScrim = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
-  useViewLayer(pillUp, () => { if (voice.on) voice.toggle() }, 'ai')
+  useViewLayer(pillUp, () => voice.cancel(), 'ai')
   useEffect(() => {
     if (!pillScrim.mounted) return undefined
     lockScroll()
@@ -1441,7 +1460,7 @@ export default function Dashboard({ session, onReady }) {
             title={TITLES[tab] ?? ''}
             subtitle={tab === 'ringkasan' ? `${greet()}, ${name}` : null}
             right={(
-              <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.toggle(); setPanel('cari') }} aria-label="Cari transaksi"
+              <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.cancel(); setPanel('cari') }} aria-label="Cari transaksi"
                       className={ICON_BTN + ' hdr-pop'}>
                 <Icon name="search" size={20} />
               </button>
@@ -1449,7 +1468,7 @@ export default function Dashboard({ session, onReady }) {
             fold={(
               <div className="voice-shell mb-3 h-14 rounded-full">
                 <div className="flex h-full items-center rounded-full bg-white pl-1 pr-1.5">
-                  <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.toggle(); setPanel('cari') }} aria-label="Cari transaksi"
+                  <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.cancel(); setPanel('cari') }} aria-label="Cari transaksi"
                           className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
                     <Icon name="search" size={20} />
                     <span className="truncate">Cari transaksi</span>
@@ -1589,7 +1608,8 @@ export default function Dashboard({ session, onReady }) {
       {NAVDEBUG && <NavDebug />}
       <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onSettings={openSettings}
             avatar={avatar} name={name} hintReady={loaded && !panel}
-            onVoice={voice.supported ? startVoice : undefined} voiceDisabled={!loaded} voiceOn={voice.on || pill.mounted} />
+            onVoice={voice.supported ? startVoice : undefined} onVoiceTap={tapVoice} onVoiceRelease={releaseVoice}
+            voiceDisabled={!loaded} voiceOn={voice.on || pill.mounted} />
 
       {panel && loaded && (
         <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}
@@ -1732,12 +1752,12 @@ export default function Dashboard({ session, onReady }) {
       )}
 
       {pillScrim.mounted && !isDesktop && (
-        <button type="button" aria-label="Tutup asisten AI" tabIndex={-1} onClick={() => { if (voice.on) voice.toggle() }}
+        <button type="button" aria-label="Tutup asisten AI" tabIndex={-1} onClick={() => { if (voice.on) voice.cancel() }}
                 className={'scrim touch-none fixed inset-0 z-[47] cursor-default bg-black/35 '
                   + (pillScrim.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
       )}
       {pill.mounted && !isDesktop && (
-        <VoicePill voice={voice} closing={pill.closing} origin={pillOrigin.current} />
+        <VoicePill voice={voice} closing={pill.closing} origin={pillOrigin.current} onFinish={finishVoice} />
       )}
       {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice}
                                        onClose={() => { niatSeq.current += 1; setVoiceAnswer(null) }} />}
