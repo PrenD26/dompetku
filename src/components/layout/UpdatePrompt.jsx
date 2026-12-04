@@ -16,8 +16,8 @@ import Icon from '../ui/Icon'
       updateServiceWorker ke `lib/view/pwa.js`.
    2. Menampilkan MODAL PEMBARUAN begitu ada build baru yang menunggu: nomor build
       (dari `version.json`), catatan perubahannya, dan dua tombol — "Perbarui sekarang"
-      dan "Ingatkan nanti". Mengetuk bagian gelap atau menekan Esc sama dengan
-      "Ingatkan nanti". Tidak ada pengecekan berkala; modal hanya muncul untuk
+      dan "Nanti saja". Mengetuk bagian gelap atau menekan Esc sama dengan
+      "Nanti saja". Tidak ada pengecekan berkala; modal hanya muncul untuk
       pembaruan yang sudah ditemukan (saat aplikasi dibuka, atau lewat tombol di
       Profil → Aplikasi).
 
@@ -26,15 +26,13 @@ import Icon from '../ui/Icon'
    Modal ditahan ter-mount oleh `useHeldPanel` supaya animasi turunnya sempat tampil.
 
    Lapisan modal z-[65]: di atas panel penuh (z-50, mis. Profil) dan toast (z-60),
-   di bawah dialog konfirmasi (z-70). Di lapisan lembar biasa (z-45) modalnya
-   tertutup Profil, sehingga dari Profil hanya chip "Siap" yang terlihat. */
+   di bawah dialog konfirmasi (z-70). */
 export default function PwaUpdate() {
   const { needRefresh, updateServiceWorker } = useRegisterSW({
     onRegisteredSW(_url, reg) { setRegistration(reg) },
   })
   const ready = needRefresh[0]
   useEffect(() => { setUpdateApplier(updateServiceWorker) }, [updateServiceWorker])
-  /* Workbox menemukan SW menunggu (bisa juga setelah pemeriksaan manual). */
   useEffect(() => { if (ready) markAvailable() }, [ready])
 
   const status = useUpdateStatus()
@@ -43,8 +41,6 @@ export default function PwaUpdate() {
   const held = useHeldPanel(want || null)
   const asked = useRef(false)
 
-  /* Pembaruan ditemukan: ambil info build dulu (maks 3 detik) supaya isi modal tidak
-     melompat setelah tampil, lalu tampilkan kecuali sedang ditunda. */
   useEffect(() => {
     if (status !== 'available') return undefined
     let live = true
@@ -57,8 +53,6 @@ export default function PwaUpdate() {
     return () => { live = false }
   }, [status])
 
-  /* Dibuka atas permintaan pengguna (baris pembaruan di Profil): info build diambil
-     dulu supaya isinya sama dengan modal otomatis, lalu tampil tanpa melihat jeda. */
   useEffect(() => onUpdateModalRequest(() => {
     fetchUpdateInfo().then((i) => {
       if (i) setInfo(i)
@@ -67,7 +61,6 @@ export default function PwaUpdate() {
     })
   }), [])
 
-  /* Jeda habis saat aplikasi sedang di latar belakang → ingatkan lagi begitu dibuka. */
   useEffect(() => {
     const on = () => {
       if (document.visibilityState !== 'visible') return
@@ -77,14 +70,16 @@ export default function PwaUpdate() {
     return () => document.removeEventListener('visibilitychange', on)
   }, [status, want, info])
 
-  /* Hanya mode pengembangan (tanpa service worker): `avaraUjiUpdate()` di konsol
-     peramban membuka modal dengan data contoh, untuk menguji tampilan dan animasinya. */
   useEffect(() => {
     if (!import.meta.env.DEV) return undefined
     window.avaraUjiUpdate = () => {
       setInfo({
         version: '9.9.9',
-        releases: [{ version: '9.9.9', date: '2026-12-03', groups: [{ title: 'Fitur baru', items: ['Contoh catatan perubahan.', 'Contoh **butir tebal**.'] }] }],
+        releases: [{
+          version: '9.9.9',
+          date: '2026-12-04',
+          groups: [{ title: 'Fitur baru', items: ['Contoh catatan singkat untuk pengguna.'] }],
+        }],
       })
       setWant(true)
     }
@@ -102,27 +97,37 @@ export default function PwaUpdate() {
 
   return (
     <BottomSheet label="Pembaruan tersedia" layer="z-[65]" closing={held.closing} onClose={busy ? undefined : later}>
-      <div className="flex flex-col items-center text-center">
-        <span className="grid h-14 w-14 place-items-center rounded-[18px] bg-[var(--chip)] text-brand-600">
-          <Icon name="rotate" size={28} />
+      <div className="text-center">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-100 text-brand-600">
+          <Icon name="ai" size={22} />
         </span>
-        <h2 className="m-0 mt-3 text-[18px] font-semibold">Pembaruan tersedia</h2>
-        <p className="m-0 mt-1 text-[12.5px] text-muted">
-          {newer ? `Build v${__APP_VERSION__} → v${next}` : 'Build terbaru siap dipasang'}
+        <h2 className="m-0 mt-3 text-[18px] font-bold tracking-tight">Ada yang baru</h2>
+        <p className="m-0 mt-1 text-[13px] text-muted">
+          {newer
+            ? <>Dari <span className="font-semibold text-ink">v{__APP_VERSION__}</span> ke <span className="font-semibold text-ink">v{next}</span></>
+            : 'Versi terbaru siap dipasang'}
         </p>
       </div>
+
       {notes.length > 0 && (
-        <div className="hide-scroll mt-2 max-h-[38vh] overflow-y-auto overscroll-contain">
-          {notes.map((r) => <Release key={r.version} release={r} current={false} />)}
+        <div className="mt-4 rounded-2xl border border-line bg-[var(--chip2)] px-3.5">
+          <div className="hide-scroll max-h-[36vh] overflow-y-auto overscroll-contain">
+            {notes.map((r) => (
+              <Release key={r.version} release={r} current={false} compact />
+            ))}
+          </div>
         </div>
       )}
-      <div className="mt-5 flex gap-2">
-        <button type="button" className={pillBtn2 + ' flex-1'} onClick={later} disabled={busy}>Ingatkan nanti</button>
-        <button type="button" className={pillBtn + ' flex-1'} onClick={installUpdate} disabled={busy} aria-busy={busy}>
+
+      <div className="mt-5 flex flex-col gap-2">
+        <button type="button" className={pillBtn + ' w-full'} onClick={installUpdate} disabled={busy} aria-busy={busy}>
           {busy ? 'Memasang…' : 'Perbarui sekarang'}
         </button>
+        <button type="button" className={pillBtn2 + ' w-full'} onClick={later} disabled={busy}>
+          Nanti saja
+        </button>
       </div>
-      <p className="m-0 mt-3 text-center text-[11.5px] text-muted">Aplikasi dimuat ulang sebentar. Data Anda tidak berubah.</p>
+   
     </BottomSheet>
   )
 }

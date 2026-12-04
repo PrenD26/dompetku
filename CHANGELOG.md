@@ -11,46 +11,51 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.6.5] — 2026-12-04
+
+### Peningkatan
+- Tampilan pembaruan dan catatan perubahan lebih ringkas dan mudah dibaca.
+
 ## [1.6.4] — 2026-12-04
 
 ### Perbaikan
-- Animasi sembunyi tombol AI dan Catat sekarang lewat di belakang bilah navigasi bawah, bukan di depannya.
-- Sub-menu Pengaturan (Preferensi, dll.) selalu membuka dengan judul besar dari atas; kembali ke Pengaturan mengembalikan posisi gulir semula tanpa bergeser naik.
+- Tombol AI dan Catat saat menghilang tidak menutupi menu bawah.
+- Buka Preferensi dari Pengaturan selalu mulai dari atas dengan judul besar.
+- Kembali ke Pengaturan mengembalikan posisi gulir yang tadi.
 
 ## [1.6.3] — 2026-12-04
 
 ### Peningkatan
-- Tombol AI dan Catat (+) di beranda menghilang saat Anda menggulir ke bawah (slide + fade), lalu muncul lagi saat menggulir ke atas, supaya konten lebih lega. Menu bawah tetap tampil.
+- Tombol AI dan Catat menghilang saat menggulir ke bawah, muncul lagi saat menggulir ke atas. Menu bawah tetap tampil.
 
 ## [1.6.2] — 2026-12-04
 
 ### Perbaikan
-- Kembali dari sub-menu Pengaturan (Preferensi, Avara AI, Keamanan, dll.) mengembalikan posisi gulir sebelumnya, bukan selalu ke paling atas.
+- Kembali dari Preferensi atau menu lain di Pengaturan tidak lagi meloncat ke paling atas.
 
 ## [1.6.1] — 2026-12-04
 
 ### Peningkatan
-- Baris menu di Pengaturan lebih ringkas: status di kanan (Aman, Aktif/Mati, warna aksen, Telegram) dan teks bantuan di bawah judul dihapus. Yang tetap menampilkan nilai di kanan hanya Perbarui aplikasi dan Catatan perubahan.
+- Menu di Pengaturan lebih ringkas: tanpa status di kanan dan tanpa teks bantuan di bawah judul.
 
 ## [1.6.0] — 2026-12-04
 
 ### Fitur baru
-- Menu **Avara AI** di Pengaturan, tepat di bawah foto profil dan di atas Kelola keuangan. Pengaturan AI, kebiasaan suara, dan berbagi kosakata dipindah ke sini (bukan lagi di Preferensi). Ikonnya sama dengan tombol AI di beranda.
+- Menu **Avara AI** di Pengaturan (di bawah foto profil) untuk mengatur AI, kebiasaan suara, dan berbagi kosakata.
 
 ### Peningkatan
-- Warna ikon di Pengaturan lebih cerah; Saran memakai kuning-oranye yang lebih jelas.
-- Tabungan bersama memakai warna teal, berbeda dari Transaksi berulang yang tetap ungu.
+- Warna ikon di Pengaturan lebih cerah.
+- Warna Tabungan bersama dibedakan dari Transaksi berulang.
 
 ## [1.5.9] — 2026-12-04
 
 ### Perbaikan
-- Saat membuat kategori lewat suara, kata jenis ikut dipisah dari nama. Ucapan "buat kategori pemasukan hadiah" membuka formulir kategori **pemasukan** dengan nama **Hadiah**, bukan lagi nama "pemasukan hadiah" di jenis pengeluaran.
+- Ucapan "buat kategori pemasukan hadiah" membuka kategori **pemasukan** bernama **Hadiah**, bukan nama yang salah.
 
 ## [1.5.8] — 2026-12-04
 
 ### Fitur baru
-- Asisten suara memahami perintah membuat data, bukan hanya mencatat transaksi. Ucapkan "buat kategori kopi", "tambah wallet BCA", atau "tambah anggaran makan 500 ribu" — formulir yang sesuai terbuka dengan nama (dan nominal, bila disebut) sudah terisi, siap Anda periksa lalu simpan.
-- AvaraAI (dengan "Hai Avara") juga mengenali perintah buat kategori, wallet, dan anggaran dari kalimat yang lebih berantakan, sehingga tidak lagi dibuka sebagai pencarian mentah atas ucapan itu.
+- Bisa buat kategori, wallet, atau anggaran lewat suara, misalnya "buat kategori kopi" atau "tambah anggaran makan 500 ribu". Formulir terbuka sudah terisi, siap diperiksa lalu disimpan.
 
 ## [1.5.7] — 2026-12-04
 
