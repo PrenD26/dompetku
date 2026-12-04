@@ -552,6 +552,62 @@ Bantuan AI untuk ucapan yang tidak mengikuti contoh perintah. Alurnya:
 Hasil AI tetap divalidasi ulang dan hanya mengisi form konfirmasi. Logika gerbang ada di
 `src/lib/chat/voiceWake.js` (dites `npm run test:hai`).
 
+#### Kebiasaan suara (belajar dari pengguna)
+
+Supaya AI tidak dipanggil untuk kalimat yang sama berulang kali, hasil AvaraAI yang **sudah disimpan
+pengguna** diingat sebagai pelajaran:
+
+1. AvaraAI memahami kalimat → form Catat terbuka dengan pola kalimat terbawa di `prefill.learn`.
+2. Saat form disimpan (`AddTransaction` → `onLearn`), nilai **akhir** form (jenis, wallet, tujuan,
+   kategori, catatan; koreksi pengguna ikut) disimpan per perangkat di `avara:voice-learn:<uid>`.
+3. Ucapan berikutnya yang tidak dikenali parser lokal dicek ke pelajaran **sebelum** gerbang AI.
+   Cocok → form terisi di HP, tanpa AI, tanpa internet, juga saat saklar AvaraAI mati.
+
+Pola = kata yang tersisa setelah nominal dan frasa tanggal dibuang, tanpa urutan dan tanpa kata
+ganda (minimal 3 kata, supaya tidak terlalu umum). Nominal dan tanggal selalu dibaca dari ucapan
+baru. Pelajaran dilewati bila wallet-nya sudah dihapus/diarsipkan, nominal tidak ada, atau frasa
+tanggal bukan satu hari; nilai yang berbeda saat disimpan menimpa pelajaran lama. Maksimal 150
+pola (yang tertua dibuang). Pengguna bisa melupakannya di **Profil → Pengaturan → Kebiasaan suara**.
+Logika di `src/lib/chat/voiceLearn.js` (dites `npm run test:belajar`). Hutang/piutang belum dipelajari.
+
+#### Belajar peran kata (kalimat berbeda tetap tanpa AI)
+
+Menghafal kalimat saja tidak cukup: "beli kopi di Ferosa" dan "aku habis 20rb buat beli bensin" berbeda
+kata. Yang membuat kalimat bebas butuh AI hanyalah penentuan **jenis** (pengeluaran/pemasukan) dan
+**kategori**; nominal, tanggal, wallet, dan catatan sudah dibaca parser perintah. `guessLocal`
+(`src/lib/chat/voiceWords.js`, `npm run test:kata`) menentukan jenis + kategori, lalu memanggil
+`parseVoice("catat <jenis> <kalimat>")`:
+
+- **Jenis**: kata kunci bawaan (beli, bayar, habis, jajan → pengeluaran; gaji, terima, bonus → pemasukan),
+  kata yang ≥ 2 kali disimpan dengan jenis sama (≥ 90%), dan kosakata bersama. Harus tepat satu jenis;
+  bertentangan atau tak ada → AI.
+- **Kategori**: kata → kategori milik pengguna sejak simpanan pertama (`avara:voice-words:<uid>`, maks
+  500 kata), lalu kosakata bersama, lalu aturan merchant yang sudah ada. Seri → dikosongkan.
+- **Tanpa "Hai Avara"** hanya menebak bila ada bukti yang diajarkan pengguna/kosakata bersama, atau kata
+  jenisnya di awal kalimat, supaya pencarian suara biasa tidak membuka form.
+- **Tetap ke AI** bila: tanpa nominal, ada kata pindah/transfer, tanggal bukan satu hari, atau parser menolak
+  (mis. dua wallet disebut). Belajar hanya dari transaksi yang berasal dari ucapan (AI, tebakan, atau pola); yang diketik manual tidak ikut melatih.
+
+#### Kosakata bersama (pengguna saling membantu)
+
+Pelajaran di atas lokal. Agar pengguna B ikut untung dari yang dipakai pengguna A, ada kosakata
+bersama berbentuk **kata → kategori umum** (mis. `kopi → makan minum`), bukan kalimat:
+
+- **Kirim** (`kamus_suara_pilih`): setelah form hasil AI/tebakan disimpan, hanya kata kunci
+  (tanpa nominal, tanggal, nama wallet, nama kontak hutang, kata pengisi; maks 8), jenis, dan nama
+  kategori **bila termasuk daftar kategori umum** (`SHARED_CATEGORIES`) yang dikirim. Kategori buatan
+  pengguna tidak pernah dikirim. Saklar: **Pengaturan → Bagikan kosakata anonim** (`avara:share`,
+  bawaan nyala; ubah bawaannya di `src/lib/view/avaraAi.js`).
+- **Server** (`supabase/migrations/20261204090000_kamus_suara.sql`): tabel `voice_votes` tertutup
+  (hanya lewat fungsi), satu suara per pengguna per kata+jenis. `kamus_suara_baca` hanya memberi
+  pasangan yang dipilih ≥ 5 pengguna berbeda dan ≥ 60% dari seluruh suara kata itu.
+- **Pakai** (`src/lib/chat/voiceKamus.js`, `npm run test:kamus`): kosakata diunduh paling sering
+  sehari sekali ke `avara:kamus` dan menjadi salah satu sumber `guessLocal`. Urutan untuk ucapan yang
+  tidak dikenali parser: pola kalimat sendiri → peran kata (termasuk kosakata bersama) → AI. Kategori
+  dari kosakata bersama hanya dipakai bila ada kategori pengguna yang namanya cocok.
+
+Jalankan migrasi **sebelum** memasang aplikasi; tanpa migrasi, aplikasi tetap jalan dan kosakata kosong.
+
 ### Menyiapkan Telegram
 
 1. Jalankan migrasi `supabase/migrations/20261111090000_chat.sql` (`supabase db push`).

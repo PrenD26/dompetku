@@ -11,3 +11,15 @@ export const aiOn = () => {
 export function setAi(on) {
   try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* mode privat */ }
 }
+
+/* Berbagi kosakata anonim (kata → kategori umum) agar pengguna lain ikut terbantu; lihat
+   lib/chat/voiceKamus.js. Bawaan nyala; mengunduh kosakata bersama tidak bergantung pada saklar ini. */
+const SHARE = 'avara:share'
+
+export const shareOn = () => {
+  try { return localStorage.getItem(SHARE) !== 'off' } catch { return true }
+}
+
+export function setShare(on) {
+  try { localStorage.setItem(SHARE, on ? 'on' : 'off') } catch { /* mode privat */ }
+}

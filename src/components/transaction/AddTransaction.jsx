@@ -29,7 +29,7 @@ const KINDS = [
    selalu sama dengan menekan tombol di atasnya. */
 const PAGE = KINDS.map((k) => k.key)
 
-export default function AddTransaction({ userId, accounts, categories, budgets = {}, txs = [], prefill = null, tx = null, reload, onSaved, onClose, onDelete }) {
+export default function AddTransaction({ userId, accounts, categories, budgets = {}, txs = [], prefill = null, tx = null, reload, onSaved, onClose, onDelete, onLearn }) {
   const edit = Boolean(tx)
   const [view, setView] = useState('form')
   const [q, setQ] = useState('')
@@ -163,6 +163,9 @@ export default function AddTransaction({ userId, accounts, categories, budgets =
       : await saveTransaction(userId, payload)
     setBusy(false)
     if (res.error) return setError(res.error.message)
+    /* Ucapan yang membawa pola (AvaraAI / kebiasaan suara) mengingat nilai AKHIR yang disimpan,
+       termasuk koreksi pengguna di form ini. */
+    if (!edit && prefill?.learn?.key) onLearn?.(prefill.learn, payload)
     /* Mengubah transaksi selalu menutup panel — tidak ada "simpan cepat" di
        sana (tombolnya dipakai untuk Hapus Data). */
     if (edit || !stay) return onSaved(res.queued ? 'queued' : undefined)

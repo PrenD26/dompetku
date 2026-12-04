@@ -11,6 +11,21 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.4.4] — 2026-12-04
+
+### Fitur baru
+- AvaraAI kini belajar dari kebiasaanmu, bukan hanya menghafal kalimat. Setelah kamu menyimpan "Hai Avara, beli kopi di Ferosa pakai BCA 12 ribu", kalimat yang berbeda seperti "aku beli eskrim Momoyo 25 ribu pakai BCA" atau "aku habis 20rb buat beli bensin pakai tunai" langsung terisi di HP tanpa memanggil AI dan tanpa internet: kata seperti "beli", "habis", dan "gaji" menentukan pengeluaran atau pemasukan, kata seperti "kopi" dan "bensin" menentukan kategori yang kamu pakai, sedangkan nominal, tanggal, wallet, dan catatan dibaca seperti biasa.
+- Kalimat yang persis serupa dengan yang pernah kamu simpan juga langsung diisi lengkap dengan wallet, kategori, dan catatannya.
+- Kosakata bersama: yang dipelajari banyak pengguna ikut membantu semua orang. Bila banyak pengguna mengategorikan "kopi" sebagai Makan & Minum, kata itu dikenali di semua HP. Yang dibagikan hanya kata kunci dan kategori umum, tanpa nama, nominal, catatan, wallet, atau kalimat utuh, dan baru dipakai bersama bila sedikitnya 5 pengguna sepakat.
+- Ada pengaturan Kebiasaan suara dan Bagikan kosakata anonim di Profil → Pengaturan. Kamu bisa melihat berapa pola dan kata yang diingat, melupakan semuanya dengan satu ketukan, atau berhenti membagikan kosakata kapan saja.
+
+### Peningkatan
+- Bila kamu mengubah isian formulir sebelum menyimpan, perubahan itu yang diingat, jadi AvaraAI makin cocok dengan caramu mencatat.
+- Kebiasaan suara dan kosakata bersama tetap bekerja walau AvaraAI dimatikan, karena dipahami sepenuhnya di HP. Formulir tetap terbuka untuk diperiksa; tidak ada yang disimpan otomatis.
+- AvaraAI tetap dipanggil bila belum jelas pengeluaran atau pemasukan, nominal tidak disebut, kalimatnya tentang memindahkan saldo, waktunya berupa rentang seperti "minggu lalu", atau dua wallet disebut sekaligus.
+- Tanpa "Hai Avara", kalimat hanya diisi otomatis bila kata kunci jenisnya ada di awal kalimat atau kata-katanya pernah kamu ajarkan, supaya pencarian suara biasa tidak tiba-tiba membuka formulir.
+- Kategori buatanmu sendiri tidak pernah dibagikan; hanya kategori umum seperti Makan & Minum atau Transportasi.
+
 ## [1.4.3] — 2026-12-04
 
 ### Perbaikan

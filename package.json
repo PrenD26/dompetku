@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.4.3",
+  "version": "1.4.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -31,6 +31,9 @@
     "test:hutang": "node tests/test-voice-debt.mjs",
     "test:niat": "node tests/test-voice-niat.mjs",
     "test:hai": "node tests/test-voice-wake.mjs",
+    "test:belajar": "node tests/test-voice-learn.mjs",
+    "test:kamus": "node tests/test-voice-kamus.mjs",
+    "test:kata": "node tests/test-voice-words.mjs",
     "test:budget": "node tests/test-budget.mjs",
     "test:rules": "node tests/test-rules.mjs",
     "test:insights": "node tests/test-insights.mjs",

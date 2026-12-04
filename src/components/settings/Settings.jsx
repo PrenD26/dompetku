@@ -5,9 +5,11 @@ import { useToastFrom } from '../../lib/view/toast'
 import { saveProfile } from '../../lib/data/offline'
 import { sfxOn, setSfx, playSfx } from '../../lib/view/sfx'
 import { ttsOn, setTts, speak } from '../../lib/view/speak'
-import { aiOn, setAi } from '../../lib/view/avaraAi'
+import { aiOn, setAi, shareOn, setShare } from '../../lib/view/avaraAi'
+import { forgetLessons, lessonStats, readLessons } from '../../lib/chat/voiceLearn'
+import { forgetWords, readWords, wordCount } from '../../lib/chat/voiceWords'
 import { lastBackupAt, autoEnabled, setAuto as saveAuto } from '../../lib/data/backup'
-import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
+import { btn, btn2, input, label, pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { isGuest, linkGoogle, guestErrorMessage } from '../../lib/auth/guest'
 import PhotoCrop from '../ui/PhotoCrop'
 import PhotoViewer from '../ui/PhotoViewer'
@@ -120,6 +122,8 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   const [sound, setSound] = useState(sfxOn())
   const [tts, setTtsState] = useState(ttsOn())
   const [ai, setAiState] = useState(aiOn())
+  const [share, setShareState] = useState(shareOn())
+  const [habits, setHabits] = useState(() => ({ ...lessonStats(readLessons(user.id)), words: wordCount(readWords(user.id)) }))
   const [auto, setAutoState] = useState(() => autoEnabled(user.id))
   /* Pembaruan aplikasi: manual. Tidak ada pengecekan berkala — lihat lib/pwa.js. */
   const upStatus = useUpdateStatus()
@@ -514,6 +518,20 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
                  desc={'Bantuan AI untuk ucapan yang berantakan. Awali dengan "Hai Avara", mis. "Hai Avara, kemarin beli kopi 9000 pakai BCA". Tanpa kata itu, suara diproses di HP tanpa AI.'}
                  trailing={<Switch checked={ai} label="AvaraAI"
                                    onChange={(v) => { setAiState(v); setAi(v) }} />} />
+            <Row icon="mic" tint="blue" title="Kebiasaan suara"
+                 desc={habits.patterns || habits.words
+                   ? `AvaraAI mengingat ${habits.patterns} pola kalimat dan ${habits.words} kata yang sudah kamu simpan, jadi kalimat serupa dipahami di HP tanpa AI. Sudah dipakai ${habits.hits} kali.`
+                   : 'Belum ada. Kalimat yang dipahami AvaraAI lalu kamu simpan akan diingat, sehingga lain kali tidak perlu AI lagi.'}
+                 trailing={habits.patterns || habits.words ? (
+                   <button type="button" className={pillBtn2}
+                           onClick={() => { forgetLessons(user.id); forgetWords(user.id); setHabits({ ...lessonStats(readLessons(user.id)), words: 0 }); setMsg('Kebiasaan suara dilupakan.') }}>
+                     Lupakan
+                   </button>
+                 ) : null} />
+            <Row icon="users" tint="blue" title="Bagikan kosakata anonim"
+                 desc={'Setelah kamu menyimpan transaksi hasil AvaraAI, kata kuncinya (mis. "kopi") dan kategori umumnya (mis. Makan & Minum) dikirim tanpa nama, nominal, catatan, atau wallet, agar pengguna lain ikut terbantu. Baru dipakai bersama bila minimal 5 pengguna sepakat. Kamu tetap menerima kosakata bersama walau ini dimatikan.'}
+                 trailing={<Switch checked={share} label="Bagikan kosakata anonim"
+                                   onChange={(v) => { setShareState(v); setShare(v) }} />} />
           </Section>
 
           <Section label="Siklus anggaran">

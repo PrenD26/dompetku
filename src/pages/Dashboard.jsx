@@ -55,13 +55,16 @@ import { useVoice } from '../lib/view/voice'
 import { VoiceWave } from '../components/ui/VoiceWave'
 import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
 import { parseDebtVoice } from '../lib/chat/voiceDebt'
-import { askNiat } from '../lib/chat/voiceNiat'
+import { askNiat, needsNiat } from '../lib/chat/voiceNiat'
+import { noteHit, readLessons, recallLesson, saveLesson } from '../lib/chat/voiceLearn'
+import { kamusStale, readKamus, refreshKamus, votePayload, withLearn } from '../lib/chat/voiceKamus'
+import { guessLocal, readWords, saveWords } from '../lib/chat/voiceWords'
 import { aiRoute, splitWake, WAKE_EXAMPLE } from '../lib/chat/voiceWake'
 import { askVoice } from '../lib/chat/voiceAsk'
 import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
 import { stopSpeak } from '../lib/view/speak'
-import { aiOn } from '../lib/view/avaraAi'
+import { aiOn, shareOn } from '../lib/view/avaraAi'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
 import NavDebug from '../components/layout/NavDebug'
 import WealthSources from '../components/wallet/WealthSources'
@@ -891,6 +894,9 @@ export default function Dashboard({ session, onReady }) {
     /* "Hai Avara" = izin memakai AvaraAI untuk ucapan ini. Kata pemanggil selalu dibuang
        lebih dulu supaya tidak ikut masuk ke catatan atau kata kunci Cari. */
     const { wake, text: spoken } = splitWake(t)
+    /* Kosakata bersama diperbarui di latar belakang (maksimal sehari sekali, tanpa menunggu). */
+    const kamus = readKamus()
+    if (kamusStale(kamus) && navigator.onLine) refreshKamus((fn) => supabase.rpc(fn))
     if (wake && !spoken) {
       setVoiceAnswer({ title: 'AvaraAI', value: 'Aku mendengarkan', detail: `Lanjutkan kalimatnya, mis. "${WAKE_EXAMPLE}".` })
       return
@@ -926,6 +932,7 @@ export default function Dashboard({ session, onReady }) {
     }
 
     const vctx = { accounts, categories: base.categories, rules, lastAccountId: sortedTxs[0]?.account_id }
+    const vctxWithDebts = (c) => ({ ...c, debts: view.debts || [] })
     const today = new Date().toLocaleDateString('en-CA')
     const b = parseVoiceBatch(said, vctx, today)
     if (b) {
@@ -939,6 +946,24 @@ export default function Dashboard({ session, onReady }) {
     if (r.kind === 'clarify') { setVoiceAnswer(r); return }
     if (r.kind === 'error') { setError(r.error); return }
     if (r.kind !== 'search') { setScanPrefill(r.prefill); setPanel('transaksi'); return }
+
+    /* Dipahami di HP sebelum AI, tanpa token dan tanpa internet (juga bila AvaraAI dimatikan):
+       1. kalimat serupa yang pernah kamu simpan,
+       2. peran kata: kata kunci jenis (beli, gaji), kata → kategori milikmu, dan kosakata bersama
+          (kopi → Makan & Minum); nominal, tanggal, wallet, dan catatan dibaca parser biasa.
+       Form tetap terbuka untuk diperiksa; koreksimu di form memperbarui pelajarannya. */
+    if (needsNiat(said, r, { wake: true })) {
+      const memo = recallLesson(said, readLessons(userId), vctx, today)
+      const guess = memo ? null : guessLocal(said, { words: readWords(userId), kamus, wake }, vctx, today)
+      const hit = memo?.prefill ?? (guess && withLearn(guess.prefill, said, vctxWithDebts(vctx), today))
+      if (hit) {
+        noteHit(userId)
+        setVoiceAnswer(null)
+        setScanPrefill(hit)
+        setPanel('transaksi')
+        return
+      }
+    }
 
     /* Tidak dikenali parser lokal. AI hanya dilibatkan bila pengguna mengucapkan "Hai Avara"
        dan AvaraAI menyala; selain itu pencarian berjalan seperti biasa (tanpa token).
@@ -968,7 +993,12 @@ export default function Dashboard({ session, onReady }) {
     if (seq !== niatSeq.current) return
     setVoiceAnswer(null)
 
-    if (n?.kind === 'catat') { setScanPrefill(n.prefill); setPanel('transaksi'); return }
+    if (n?.kind === 'catat') {
+      /* Pola kalimat dibawa di prefill; baru diingat setelah form ini disimpan. */
+      setScanPrefill(withLearn(n.prefill, said, vctxWithDebts(vctx), today))
+      setPanel('transaksi')
+      return
+    }
     if (n?.kind === 'debtCreate' || n?.kind === 'debtPay') {
       setFocusDebt(null)
       setDebtVoice(n)
@@ -1607,7 +1637,14 @@ export default function Dashboard({ session, onReady }) {
           )}
           {panel === 'transaksi' && (
             <AddTransaction userId={userId} accounts={accounts} categories={base.categories}
-                            budgets={budgetMap} txs={sortedTxs} prefill={scanPrefill} reload={load} onSaved={saved} onClose={leaveTransfer} />
+                            budgets={budgetMap} txs={sortedTxs} prefill={scanPrefill} reload={load} onSaved={saved} onClose={leaveTransfer}
+                            onLearn={(learn, payload) => {
+                              saveLesson(userId, learn.key, payload)
+                              saveWords(userId, learn.terms, payload)
+                              /* Suara anonim ke kosakata bersama: hanya kata + jenis + kategori umum. */
+                              const vote = votePayload(learn, payload, base.categories, { share: shareOn() })
+                              if (vote && navigator.onLine) supabase.rpc('kamus_suara_pilih', vote).then(() => {}, () => {})
+                            }} />
           )}
           {panel === 'batch' && batch && (
             <BatchReview userId={userId} items={batch.items} heard={batch.heard}
