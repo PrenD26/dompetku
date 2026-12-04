@@ -19,6 +19,7 @@
    Diuji lewat `node tests/test-voice-capture.mjs`. */
 
 import { parseChat } from '../../../supabase/functions/_shared/chat/parse.js'
+import { cleanSearchSpeech } from '../finance/cariTanggal.js'
 
 export const VOICE_EXAMPLE = 'tambah pemasukan gaji tunai 2 juta'
 export const VOICE_TRANSFER_EXAMPLE = 'catat pindah 50 ribu dari tunai ke dana'
@@ -148,7 +149,7 @@ const failure = (code, error, heard) => ({ kind: 'error', code, error: `Terdenga
 
 /**
  * Satu ucapan → salah satu dari:
- *   { kind: 'search', query }                    bukan perintah catat: pakai untuk mencari
+ *   { kind: 'search', query }                    bukan perintah catat: kata kunci Cari (tanpa kata "cari"/"transaksi" di awal)
  *   { kind: 'catat', prefill, parsed, heard }    isi form Catat (belum disimpan)
  *   { kind: 'error', code, error, heard }        perintah catat tapi tak lengkap/ditolak
  *
@@ -161,7 +162,10 @@ export function parseVoice(text, ctx = {}, today = '') {
 
   let i = 0
   while (i < words.length && LEAD.has(words[i])) i += 1
-  if (!TRIGGER.has(words[i])) return { kind: 'search', query: heard }
+  /* Bukan perintah catat → kata kunci Cari. Kata perintah di awal ("cari transaksi tanggal 12")
+     dibuang supaya yang tersisa adalah maksudnya ("tanggal 12"); frasa tanggalnya sendiri dibaca
+     panel Cari berdasarkan artinya (lihat `parseDateQuery`). */
+  if (!TRIGGER.has(words[i])) return { kind: 'search', query: cleanSearchSpeech(heard) }
 
   let rest = words.slice(i + 1)
   while (rest.length && HEAD_FILLER.has(rest[0])) rest.shift()

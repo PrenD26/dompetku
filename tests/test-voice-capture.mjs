@@ -183,6 +183,10 @@ for (const q of ['makan siang', 'pengeluaran bulan lalu', 'gaji', 'transfer ke d
   check(r.kind === 'search' && r.query === q, `pencarian: "${q}"`, r)
 }
 eq(v('  makan siang  ').query, 'makan siang', 'pencarian dipangkas spasinya')
+eq(v('cari transaksi tanggal 12').query, 'tanggal 12', '"cari transaksi" di awal dibuang, maksudnya tetap')
+eq(v('Cari transaksi pada tanggal 12 Desember.').query, 'tanggal 12 Desember.', '"pada" ikut dibuang')
+eq(v('cari BBCA').query, 'BBCA', '"cari" saja dibuang')
+eq(v('cari transaksi').query, '', 'hanya kata perintah: kolom kosong, bukan mencari "cari transaksi"')
 
 // ---- tak lengkap/ditolak: error, bukan tebakan ----
 {

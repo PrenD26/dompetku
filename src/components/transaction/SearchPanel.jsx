@@ -5,6 +5,7 @@ import IconTile from '../ui/IconTile'
 import { KCARD } from '../layout/KelolaHead'
 import { dayLabel, groupByDay } from '../../lib/util/dates'
 import { useVoice } from '../../lib/view/voice'
+import { parseDateQuery } from '../../lib/finance/cariTanggal'
 import { VoiceWave } from '../ui/VoiceWave'
 import { TYPE_LABEL } from '../../lib/finance/investasi'
 import {
@@ -66,8 +67,10 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
   /* `list` = hasil; `similar` = true bila tidak ada yang persis cocok dan yang
      ditampilkan adalah yang mirip (toleransi salah ketik). */
   const results = useMemo(() => {
-    const tokens = norm(q).trim().split(/\s+/).filter((t) => t && t !== 'rp')
-    if (!tokens.length) return null
+    /* Frasa tanggal ("tanggal 12", "kemarin", "bulan lalu") dibaca ARTINYA dan menyaring tanggal
+       transaksi; kata sisanya dicocokkan seperti biasa. */
+    const { tokens, test } = parseDateQuery(q, new Date().toLocaleDateString('en-CA'))
+    if (!tokens.length && !test) return null
     const items = [...txs.map((t) => ({ ...t, type: t.kind })), ...trades.map((t) => ({ ...t, type: 'investasi' }))]
     const hay = (x) => {
       const [y, m] = x.occurred_on.split('-')
@@ -80,7 +83,7 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
       return norm(parts.join(' '))
     }
     const byDate = (a, b) => b.occurred_on.localeCompare(a.occurred_on) || String(b.created_at).localeCompare(String(a.created_at))
-    const pool = items.filter((x) => f === 'semua' || x.type === f).map((x) => [x, hay(x)])
+    const pool = items.filter((x) => (f === 'semua' || x.type === f) && (!test || test(x.occurred_on))).map((x) => [x, hay(x)])
     const exact = pool.filter(([, h]) => tokens.every((t) => h.includes(t)))
     if (exact.length) return { list: exact.map(([x]) => x).sort(byDate).slice(0, 100), similar: false }
     const mirip = pool.filter(([, h]) => { const ws = words(h); return tokens.every((t) => h.includes(t) || similarWord(t, ws)) })
@@ -109,7 +112,7 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
 
   const micBtn = voice.supported && (
     <button type="button" onClick={voice.toggle} aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari dengan suara'} aria-pressed={voice.on}
-            className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full ' + (voice.on ? 'voice-mic bg-brand-500 text-white' : 'text-ink')}>
+            className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full ' + (voice.on ? 'bg-brand-500 text-white' : 'text-ink')}>
       <Icon name="mic" size={22} />
     </button>
   )

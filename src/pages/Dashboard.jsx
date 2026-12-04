@@ -1256,7 +1256,7 @@ export default function Dashboard({ session, onReady }) {
                     <button type="button" disabled={!loaded} onClick={voice.toggle}
                             aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari atau catat dengan suara'} aria-pressed={voice.on}
                             className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
-                              + (voice.on ? 'voice-mic bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
+                              + (voice.on ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
                       <Icon name="mic" size={20} />
                     </button>
                   )}

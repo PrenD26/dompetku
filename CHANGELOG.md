@@ -11,6 +11,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.3.4] — 2026-12-04
+
+### Perbaikan
+- Perintah suara untuk mencari kini dipahami maksudnya. Misalnya "cari transaksi tanggal 12" menampilkan transaksi bertanggal 12, bukan mencari tulisan "cari transaksi tanggal 12" yang tidak pernah ada. Kata "cari" dan "transaksi" di awal diabaikan.
+- Kolom Cari juga mengerti kata tanggal saat diketik: "tanggal 12 desember", "12/11/2026", "kemarin", "minggu lalu", "bulan lalu", dan "tahun 2025". Bisa digabung dengan kata lain, misalnya "kopi bulan lalu".
+- Gelombang suara kini menyesuaikan lebar kolom Cari sehingga tidak lagi terpotong di tepinya, dan kedua ujungnya memudar halus.
+
+### Peningkatan
+- Tombol mikrofon tidak lagi berdenyut saat mendengarkan. Gelombang suara tetap tampil, dan tombol hanya berubah warna.
+
 ## [1.3.3] — 2026-12-04
 
 ### Perbaikan

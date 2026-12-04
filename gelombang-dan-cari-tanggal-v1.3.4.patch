@@ -1,0 +1,598 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8bea37c..5873a3d 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,16 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [1.3.4] — 2026-12-04
++
++### Perbaikan
++- Perintah suara untuk mencari kini dipahami maksudnya. Misalnya "cari transaksi tanggal 12" menampilkan transaksi bertanggal 12, bukan mencari tulisan "cari transaksi tanggal 12" yang tidak pernah ada. Kata "cari" dan "transaksi" di awal diabaikan.
++- Kolom Cari juga mengerti kata tanggal saat diketik: "tanggal 12 desember", "12/11/2026", "kemarin", "minggu lalu", "bulan lalu", dan "tahun 2025". Bisa digabung dengan kata lain, misalnya "kopi bulan lalu".
++- Gelombang suara kini menyesuaikan lebar kolom Cari sehingga tidak lagi terpotong di tepinya, dan kedua ujungnya memudar halus.
++
++### Peningkatan
++- Tombol mikrofon tidak lagi berdenyut saat mendengarkan. Gelombang suara tetap tampil, dan tombol hanya berubah warna.
++
+ ## [1.3.3] — 2026-12-04
+ 
+ ### Perbaikan
+diff --git a/package-lock.json b/package-lock.json
+index 30719e9..72eb48e 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.3.3",
++  "version": "1.3.4",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.3.3",
++      "version": "1.3.4",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index 6d875b3..3963b9e 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.3.3",
++  "version": "1.3.4",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+@@ -36,6 +36,7 @@
+     "test:ringkasan": "node tests/test-ringkasan.mjs",
+     "test:debts": "node tests/test-debts.mjs",
+     "test:cari": "node tests/test-cari.mjs",
++    "test:tanggal": "node tests/test-cari-tanggal.mjs",
+     "test:oneui": "node tests/test-oneui.mjs",
+     "test:header": "node tests/test-header.mjs",
+     "preview": "vite preview"
+diff --git a/src/components/transaction/SearchPanel.jsx b/src/components/transaction/SearchPanel.jsx
+index 2b22816..463021c 100644
+--- a/src/components/transaction/SearchPanel.jsx
++++ b/src/components/transaction/SearchPanel.jsx
+@@ -5,6 +5,7 @@ import IconTile from '../ui/IconTile'
+ import { KCARD } from '../layout/KelolaHead'
+ import { dayLabel, groupByDay } from '../../lib/util/dates'
+ import { useVoice } from '../../lib/view/voice'
++import { parseDateQuery } from '../../lib/finance/cariTanggal'
+ import { VoiceWave } from '../ui/VoiceWave'
+ import { TYPE_LABEL } from '../../lib/finance/investasi'
+ import {
+@@ -66,8 +67,10 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
+   /* `list` = hasil; `similar` = true bila tidak ada yang persis cocok dan yang
+      ditampilkan adalah yang mirip (toleransi salah ketik). */
+   const results = useMemo(() => {
+-    const tokens = norm(q).trim().split(/\s+/).filter((t) => t && t !== 'rp')
+-    if (!tokens.length) return null
++    /* Frasa tanggal ("tanggal 12", "kemarin", "bulan lalu") dibaca ARTINYA dan menyaring tanggal
++       transaksi; kata sisanya dicocokkan seperti biasa. */
++    const { tokens, test } = parseDateQuery(q, new Date().toLocaleDateString('en-CA'))
++    if (!tokens.length && !test) return null
+     const items = [...txs.map((t) => ({ ...t, type: t.kind })), ...trades.map((t) => ({ ...t, type: 'investasi' }))]
+     const hay = (x) => {
+       const [y, m] = x.occurred_on.split('-')
+@@ -80,7 +83,7 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
+       return norm(parts.join(' '))
+     }
+     const byDate = (a, b) => b.occurred_on.localeCompare(a.occurred_on) || String(b.created_at).localeCompare(String(a.created_at))
+-    const pool = items.filter((x) => f === 'semua' || x.type === f).map((x) => [x, hay(x)])
++    const pool = items.filter((x) => (f === 'semua' || x.type === f) && (!test || test(x.occurred_on))).map((x) => [x, hay(x)])
+     const exact = pool.filter(([, h]) => tokens.every((t) => h.includes(t)))
+     if (exact.length) return { list: exact.map(([x]) => x).sort(byDate).slice(0, 100), similar: false }
+     const mirip = pool.filter(([, h]) => { const ws = words(h); return tokens.every((t) => h.includes(t) || similarWord(t, ws)) })
+@@ -109,7 +112,7 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
+ 
+   const micBtn = voice.supported && (
+     <button type="button" onClick={voice.toggle} aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari dengan suara'} aria-pressed={voice.on}
+-            className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full ' + (voice.on ? 'voice-mic bg-brand-500 text-white' : 'text-ink')}>
++            className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full ' + (voice.on ? 'bg-brand-500 text-white' : 'text-ink')}>
+       <Icon name="mic" size={22} />
+     </button>
+   )
+diff --git a/src/components/ui/VoiceWave.jsx b/src/components/ui/VoiceWave.jsx
+index 80c0ab8..c89796c 100644
+--- a/src/components/ui/VoiceWave.jsx
++++ b/src/components/ui/VoiceWave.jsx
+@@ -3,32 +3,52 @@
+    - `VoiceWave`: deretan batang tipis yang naik-turun mengikuti `voice.level` (lihat useVoice). Saat
+      pengguna diam levelnya 0 dan batang mengecil jadi titik-titik; saat bicara batang membentuk
+      gelombang yang bergeser. Digambar langsung ke DOM lewat requestAnimationFrame, tidak lewat state.
+-   Pembungkus kolom diberi kelas `voice-shell`: `VoiceWave` menulis `--vl` (level suara) ke sana,
+-   dipakai tombol mikrofon untuk membesar mengikuti suara.
++   - Jumlah batang menyesuaikan lebar yang tersedia (batang tetap 3px), jadi gelombang tidak pernah
++     lebih lebar dari kolom cari dan tidak terpotong di tepinya; kedua ujungnya juga memudar halus.
++   Tombol mikrofon sendiri tidak berdenyut: hanya berubah warna saat aktif.
+ 
+    Gaya (`.voice-*`) ada di index.css. */
+-import { useEffect, useRef } from 'react'
++import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+ 
+-const BARS = 34
++const MAX_BARS = 34
++const MIN_BARS = 9
++const BAR_W = 3
++const GAP = 3
+ const MIN_H = 3
+ /* Bentuk dasar: tengah lebih tinggi dari tepi, supaya terbaca sebagai satu gelombang. */
+-const ENVELOPE = Array.from({ length: BARS }, (_, i) => {
+-  const x = (i / (BARS - 1)) * 2 - 1
++const envelope = (i, n) => {
++  const x = (i / (n - 1)) * 2 - 1
+   return 0.25 + 0.75 * Math.pow(Math.cos((x * Math.PI) / 2), 1.4)
+-})
++}
++/* Banyak batang yang muat di lebar `w` (tanpa melebihi lebar itu). */
++const fit = (w) => Math.max(MIN_BARS, Math.min(MAX_BARS, Math.floor((w + GAP) / (BAR_W + GAP))))
++const FADE = 'linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%)'
+ 
+ export function VoiceWave({ voice, className = '', onClick }) {
+   const box = useRef(null)
+   const bars = useRef([])
+   const live = voice.on
++  const [n, setN] = useState(24)
++  const nr = useRef(n)
++  nr.current = n
+   /* `voice` adalah objek baru tiap render; loop membaca yang terbaru lewat ref supaya tidak diulang dari awal. */
+   const vr = useRef(voice)
+   vr.current = voice
+ 
++  /* Ukur lebar sebelum digambar (tanpa kedipan), lalu ikuti perubahannya (putar layar, keyboard). */
++  useLayoutEffect(() => {
++    if (!live || !box.current) return undefined
++    const el = box.current
++    const measure = () => setN(fit(el.clientWidth))
++    measure()
++    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
++    ro?.observe(el)
++    return () => ro?.disconnect()
++  }, [live])
++
+   useEffect(() => {
+     if (!live || !box.current) return undefined
+     const el = box.current
+-    const root = el.closest('.voice-shell')
+     let raf = 0
+     let h = el.clientHeight
+     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { h = el.clientHeight })
+@@ -40,35 +60,35 @@ export function VoiceWave({ voice, className = '', onClick }) {
+       /* Menunggu mikrofon siap: batang bergerak sangat pelan supaya tidak tampak membeku. */
+       const amp = Math.max(Math.pow(lv, 0.8), vr.current.phase === 'wait' ? 0.12 : 0)
+       const max = Math.max(MIN_H, h * 0.78)
+-      for (let i = 0; i < BARS; i++) {
++      const cnt = nr.current
++      for (let i = 0; i < cnt; i++) {
+         const b = bars.current[i]
+         if (!b) continue
+         /* Dua gelombang berjalan berbeda kecepatan: hasilnya tampak acak tapi tetap mulus. */
+         const w = 0.5 + 0.5 * Math.sin(i * 0.62 - t * 9) * Math.cos(i * 0.21 + t * 3.1)
+-        const k = ENVELOPE[i] * (0.35 + 0.65 * Math.abs(w)) * amp
++        const k = envelope(i, cnt) * (0.35 + 0.65 * Math.abs(w)) * amp
+         b.style.height = (MIN_H + (max - MIN_H) * k).toFixed(1) + 'px'
+         b.style.opacity = (0.45 + 0.55 * Math.min(1, k * 1.6 + (vr.current.phase === 'listen' ? 0.15 : 0))).toFixed(2)
+       }
+-      /* Nilai untuk tepi dan tombol mikrofon ikut berdenyut sesuai suara. */
+-      if (root) root.style.setProperty('--vl', lv.toFixed(3))
+       raf = requestAnimationFrame(frame)
+     }
+     raf = requestAnimationFrame(frame)
+     return () => {
+       cancelAnimationFrame(raf)
+       ro?.disconnect()
+-      if (root) root.style.removeProperty('--vl')
+     }
+   }, [live])
+ 
+   if (!live) return null
++  bars.current.length = n
+   return (
+     <button type="button" onClick={onClick ?? voice.toggle} aria-label="Berhenti mendengarkan"
+-            className={'voice-wave flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-[3px] rounded-full px-4 ' + className}>
+-      <span ref={box} aria-hidden="true" className="flex h-full w-full items-center justify-center gap-[3px]">
+-        {Array.from({ length: BARS }, (_, i) => (
+-          <i key={i} ref={(n) => { bars.current[i] = n }} className="voice-bar block w-[3px] shrink-0 rounded-full"
+-             style={{ height: MIN_H + 'px' }} />
++            className={'voice-wave flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center overflow-hidden rounded-full px-3 ' + className}>
++      <span ref={box} aria-hidden="true" className="flex h-full min-w-0 flex-1 items-center justify-center overflow-hidden"
++            style={{ gap: GAP + 'px', WebkitMaskImage: FADE, maskImage: FADE }}>
++        {Array.from({ length: n }, (_, i) => (
++          <i key={i} ref={(el) => { bars.current[i] = el }} className="voice-bar block shrink-0 rounded-full"
++             style={{ width: BAR_W + 'px', height: MIN_H + 'px' }} />
+         ))}
+       </span>
+       <span role="status" className="sr-only">{voice.phase === 'listen' ? 'Bicara sekarang' : 'Menunggu mikrofon'}</span>
+diff --git a/src/lib/chat/voiceCapture.js b/src/lib/chat/voiceCapture.js
+index 8292a5a..9245faa 100644
+--- a/src/lib/chat/voiceCapture.js
++++ b/src/lib/chat/voiceCapture.js
+@@ -19,6 +19,7 @@
+    Diuji lewat `node tests/test-voice-capture.mjs`. */
+ 
+ import { parseChat } from '../../../supabase/functions/_shared/chat/parse.js'
++import { cleanSearchSpeech } from '../finance/cariTanggal.js'
+ 
+ export const VOICE_EXAMPLE = 'tambah pemasukan gaji tunai 2 juta'
+ export const VOICE_TRANSFER_EXAMPLE = 'catat pindah 50 ribu dari tunai ke dana'
+@@ -148,7 +149,7 @@ const failure = (code, error, heard) => ({ kind: 'error', code, error: `Terdenga
+ 
+ /**
+  * Satu ucapan → salah satu dari:
+- *   { kind: 'search', query }                    bukan perintah catat: pakai untuk mencari
++ *   { kind: 'search', query }                    bukan perintah catat: kata kunci Cari (tanpa kata "cari"/"transaksi" di awal)
+  *   { kind: 'catat', prefill, parsed, heard }    isi form Catat (belum disimpan)
+  *   { kind: 'error', code, error, heard }        perintah catat tapi tak lengkap/ditolak
+  *
+@@ -161,7 +162,10 @@ export function parseVoice(text, ctx = {}, today = '') {
+ 
+   let i = 0
+   while (i < words.length && LEAD.has(words[i])) i += 1
+-  if (!TRIGGER.has(words[i])) return { kind: 'search', query: heard }
++  /* Bukan perintah catat → kata kunci Cari. Kata perintah di awal ("cari transaksi tanggal 12")
++     dibuang supaya yang tersisa adalah maksudnya ("tanggal 12"); frasa tanggalnya sendiri dibaca
++     panel Cari berdasarkan artinya (lihat `parseDateQuery`). */
++  if (!TRIGGER.has(words[i])) return { kind: 'search', query: cleanSearchSpeech(heard) }
+ 
+   let rest = words.slice(i + 1)
+   while (rest.length && HEAD_FILLER.has(rest[0])) rest.shift()
+diff --git a/src/lib/finance/cariTanggal.js b/src/lib/finance/cariTanggal.js
+new file mode 100644
+index 0000000..fdb941d
+--- /dev/null
++++ b/src/lib/finance/cariTanggal.js
+@@ -0,0 +1,184 @@
++/* Memahami kata tanggal di kolom Cari ("tanggal 12", "12 desember", "kemarin", "bulan lalu",
++   "tahun 2025", "12/11/2026"), supaya pencarian memakai ARTI-nya, bukan mencocokkan kata mentah
++   terhadap teks transaksi. Dipakai SearchPanel; berlaku untuk ketikan maupun ucapan.
++
++   `parseDateQuery(q, today)` → { tokens, test, date }
++   - `tokens`: kata sisa (bukan bagian dari frasa tanggal) dalam bentuk aslinya, untuk dicocokkan
++     seperti biasa (keterangan, kategori, wallet, nominal).
++   - `test(ymd)`: apakah tanggal transaksi ('YYYY-MM-DD') cocok; null bila tak ada frasa tanggal.
++   - `date`: { y, m, d } atau { from, to }; bagian yang tak disebut = bebas. "tanggal 12" saja berarti
++     tanggal 12 di bulan apa pun (hasil terbaru di atas, dan pengguna bisa mempersempit dengan bulan).
++   Hanya frasa yang jelas tanggal yang diambil; kata biasa ("mei" di catatan, "tahun" di kalimat)
++   dibiarkan sebagai kata. Murni: hari ini dioper dari luar (`today`, 'YYYY-MM-DD').
++   Diuji lewat `node tests/test-cari-tanggal.mjs`. */
++
++const MONTHS = new Map(Object.entries({
++  januari: 1, jan: 1, februari: 2, pebruari: 2, feb: 2, maret: 3, mar: 3, april: 4, apr: 4, mei: 5,
++  juni: 6, jun: 6, juli: 7, jul: 7, agustus: 8, agu: 8, agt: 8, ags: 8, agus: 8, september: 9, sep: 9, sept: 9,
++  oktober: 10, okt: 10, november: 11, nov: 11, nopember: 11, desember: 12, des: 12,
++}))
++const DIGIT = new Map(Object.entries({ satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9 }))
++
++const pad = (n) => String(n).padStart(2, '0')
++const edge = (t) => t.replace(/^[("'“‘]+|[.,;:!?)"'”’]+$/g, '')
++const isYmd = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s ?? ''))
++
++/* Hari dalam bulan ke-m tahun y (y bebas → tahun kabisat, supaya 29 Feb boleh). */
++const maxDay = (m, y) => new Date(Date.UTC(y ?? 2024, m, 0)).getUTCDate()
++const validDay = (d, m, y) => Number.isInteger(d) && d >= 1 && d <= (m ? maxDay(m, y) : 31)
++const validYear = (y) => Number.isInteger(y) && y >= 1990 && y <= 2100
++
++const shift = (ymd, n) => new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10) + n)).toISOString().slice(0, 10)
++
++/* Bilangan 1–31 dari kata ucapan: "dua belas", "dua puluh satu", "tiga puluh". → { n, len } atau null. */
++function spokenDay(t, i) {
++  const a = t[i]
++  if (a == null) return null
++  if (/^\d{1,2}$/.test(a)) return { n: Number(a), len: 1 }
++  if (a === 'sepuluh') return { n: 10, len: 1 }
++  if (a === 'sebelas') return { n: 11, len: 1 }
++  if (a === 'seratus') return null
++  if (DIGIT.has(a)) {
++    const d = DIGIT.get(a)
++    if (t[i + 1] === 'belas') return { n: 10 + d, len: 2 }
++    if (t[i + 1] === 'puluh') {
++      const u = DIGIT.get(t[i + 2])
++      return u ? { n: d * 10 + u, len: 3 } : { n: d * 10, len: 2 }
++    }
++    return { n: d, len: 1 }
++  }
++  return null
++}
++
++/* Tahun empat angka di t[i] (atau "tahun YYYY"). → { y, len } atau null. */
++function yearAt(t, i) {
++  if (/^(19|20)\d{2}$/.test(t[i] ?? '') && validYear(Number(t[i]))) return { y: Number(t[i]), len: 1 }
++  if (t[i] === 'tahun' && /^(19|20)\d{2}$/.test(t[i + 1] ?? '') && validYear(Number(t[i + 1]))) return { y: Number(t[i + 1]), len: 2 }
++  return null
++}
++
++/* Bulan di t[i]: nama ("desember", "des"), atau "bulan <nama|angka>". → { m, len } atau null. */
++function monthAt(t, i, { bare = true } = {}) {
++  if (bare && MONTHS.has(t[i])) return { m: MONTHS.get(t[i]), len: 1 }
++  if (t[i] === 'bulan') {
++    if (MONTHS.has(t[i + 1])) return { m: MONTHS.get(t[i + 1]), len: 2 }
++    if (/^\d{1,2}$/.test(t[i + 1] ?? '') && Number(t[i + 1]) >= 1 && Number(t[i + 1]) <= 12) return { m: Number(t[i + 1]), len: 2 }
++  }
++  return null
++}
++
++/* Frasa tanggal yang diawali t[i]. → { spec: {y?, m?, d?} | {from, to}, len } atau null. */
++function phraseAt(t, i, today) {
++  const a = t[i]
++  const b = t[i + 1]
++  const ty = +today.slice(0, 4)
++  const tm = +today.slice(5, 7)
++
++  /* Relatif. */
++  if (a === 'hari' && b === 'ini') return { spec: { y: ty, m: tm, d: +today.slice(8, 10) }, len: 2 }
++  if (a === 'kemarin' && b === 'lusa') { const s = shift(today, -2); return { spec: { y: +s.slice(0, 4), m: +s.slice(5, 7), d: +s.slice(8, 10) }, len: 2 } }
++  if (a === 'kemarin') { const s = shift(today, -1); return { spec: { y: +s.slice(0, 4), m: +s.slice(5, 7), d: +s.slice(8, 10) }, len: 1 } }
++  if (a === 'bulan' && b === 'ini') return { spec: { y: ty, m: tm }, len: 2 }
++  if (a === 'bulan' && (b === 'lalu' || b === 'kemarin')) return { spec: tm === 1 ? { y: ty - 1, m: 12 } : { y: ty, m: tm - 1 }, len: 2 }
++  if (a === 'tahun' && b === 'ini') return { spec: { y: ty }, len: 2 }
++  if (a === 'tahun' && (b === 'lalu' || b === 'kemarin')) return { spec: { y: ty - 1 }, len: 2 }
++  if (a === 'minggu' || a === 'pekan') {
++    if (b === 'ini' || b === 'lalu' || b === 'kemarin') {
++      const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7 // Senin = 0
++      const from = shift(today, -dow - (b === 'ini' ? 0 : 7))
++      return { spec: { from, to: shift(from, 6) }, len: 2 }
++    }
++  }
++
++  /* Angka: 2026-12-12, 12/12/2026, 12-12, 2026-12. */
++  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(a)
++  if (m && validYear(+m[1]) && +m[2] >= 1 && +m[2] <= 12 && validDay(+m[3], +m[2], +m[1])) return { spec: { y: +m[1], m: +m[2], d: +m[3] }, len: 1 }
++  m = /^(\d{4})-(\d{1,2})$/.exec(a)
++  if (m && validYear(+m[1]) && +m[2] >= 1 && +m[2] <= 12) return { spec: { y: +m[1], m: +m[2] }, len: 1 }
++  m = /^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}|\d{2}))?$/.exec(a)
++  if (m && +m[2] >= 1 && +m[2] <= 12) {
++    const y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : undefined
++    if (validDay(+m[1], +m[2], y) && (y === undefined || validYear(y))) return { spec: { ...(y ? { y } : {}), m: +m[2], d: +m[1] }, len: 1 }
++  }
++
++  /* "tanggal 12 [bulan desember | desember | bulan 12] [2026]" */
++  if (a === 'tanggal' || a === 'tgl') {
++    const d = spokenDay(t, i + 1)
++    if (d && validDay(d.n)) {
++      let len = 1 + d.len
++      const spec = { d: d.n }
++      const mo = monthAt(t, i + len)
++      if (mo && validDay(d.n, mo.m)) { spec.m = mo.m; len += mo.len }
++      const yr = spec.m ? yearAt(t, i + len) : null
++      if (yr) { spec.y = yr.y; len += yr.len }
++      if (spec.y && spec.m && !validDay(spec.d, spec.m, spec.y)) return null // mis. 29 Februari di tahun bukan kabisat
++      return { spec, len }
++    }
++  }
++
++  /* "12 desember [2026]" */
++  const d = spokenDay(t, i)
++  if (d && validDay(d.n)) {
++    const mo = monthAt(t, i + d.len, { bare: true })
++    if (mo && validDay(d.n, mo.m)) {
++      const spec = { d: d.n, m: mo.m }
++      let len = d.len + mo.len
++      const yr = yearAt(t, i + len)
++      if (yr) { spec.y = yr.y; len += yr.len }
++      if (spec.y && !validDay(spec.d, spec.m, spec.y)) return null
++      return { spec, len }
++    }
++  }
++
++  /* "bulan desember [2026]" / "bulan 12 2026" */
++  const mo = monthAt(t, i, { bare: false })
++  if (mo) {
++    const spec = { m: mo.m }
++    let len = mo.len
++    const yr = yearAt(t, i + len)
++    if (yr) { spec.y = yr.y; len += yr.len }
++    return { spec, len }
++  }
++
++  /* "tahun 2025" */
++  if (a === 'tahun') { const yr = yearAt(t, i); if (yr) return { spec: { y: yr.y }, len: yr.len } }
++  return null
++}
++
++const tester = (spec) => (ymd) => {
++  if (!isYmd(ymd)) return false
++  if (spec.from) return ymd >= spec.from && ymd <= spec.to
++  return (spec.y == null || +ymd.slice(0, 4) === spec.y)
++    && (spec.m == null || +ymd.slice(5, 7) === spec.m)
++    && (spec.d == null || +ymd.slice(8, 10) === spec.d)
++}
++
++export function parseDateQuery(q, today) {
++  const raw = String(q ?? '').toLowerCase().trim().split(/\s+/).filter(Boolean)
++  if (!isYmd(today)) return { tokens: raw.filter((t) => t !== 'rp'), test: null, date: null }
++  const t = raw.map(edge)
++  for (let i = 0; i < t.length; i++) {
++    const hit = phraseAt(t, i, today)
++    if (!hit) continue
++    const tokens = [...raw.slice(0, i), ...raw.slice(i + hit.len)].filter((x) => x !== 'rp')
++    return { tokens, test: tester(hit.spec), date: hit.spec }
++  }
++  return { tokens: raw.filter((x) => x !== 'rp'), test: null, date: null }
++}
++
++/* Kata perintah/sambung di awal ucapan pencarian: "cari transaksi pada tanggal 12" → "tanggal 12". */
++const SEARCH_LEAD = new Set([
++  'tolong', 'coba', 'ayo', 'mau', 'saya', 'aku', 'bisa', 'dong', 'cari', 'carikan', 'carikanlah', 'cariin', 'mencari',
++  'temukan', 'temukanlah', 'tampilkan', 'tampilin', 'tunjukkan', 'tunjukin', 'lihat', 'lihatkan', 'lihatin', 'buka', 'bukakan', 'cek',
++  'transaksi', 'transaksinya', 'data', 'riwayat', 'catatan',
++  'pada', 'di', 'untuk', 'yang', 'dari', 'tentang', 'soal', 'saat', 'waktu',
++])
++const SEARCH_TAIL = new Set(['dong', 'ya', 'yah', 'nih', 'deh', 'donk', 'please', 'tolong'])
++
++/** Ucapan pencarian → kata kunci bersih (tanpa kata perintah di awal dan kata penutup di akhir). */
++export function cleanSearchSpeech(text) {
++  const w = String(text ?? '').trim().split(/\s+/).filter(Boolean)
++  while (w.length && SEARCH_LEAD.has(edge(w[0].toLowerCase()))) w.shift()
++  while (w.length && SEARCH_TAIL.has(edge(w[w.length - 1].toLowerCase()))) w.pop()
++  return w.join(' ')
++}
+diff --git a/src/pages/Dashboard.jsx b/src/pages/Dashboard.jsx
+index 13a480f..1c76b2c 100644
+--- a/src/pages/Dashboard.jsx
++++ b/src/pages/Dashboard.jsx
+@@ -1256,7 +1256,7 @@ export default function Dashboard({ session, onReady }) {
+                     <button type="button" disabled={!loaded} onClick={voice.toggle}
+                             aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari atau catat dengan suara'} aria-pressed={voice.on}
+                             className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
+-                              + (voice.on ? 'voice-mic bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
++                              + (voice.on ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
+                       <Icon name="mic" size={20} />
+                     </button>
+                   )}
+diff --git a/src/styles/index.css b/src/styles/index.css
+index aa61c98..20a0001 100644
+--- a/src/styles/index.css
++++ b/src/styles/index.css
+@@ -930,24 +930,6 @@ html.input-locked #root { pointer-events: none; }
+   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M98.7 50C98.7 52 98.71 54 98.69 56C98.67 58 98.67 60 98.6 62C98.53 63.99 98.45 66 98.27 67.98C98.09 69.97 97.88 71.97 97.51 73.93C97.14 75.89 96.7 77.87 96.05 79.74C95.39 81.62 94.61 83.51 93.6 85.21C92.58 86.91 91.35 88.55 89.95 89.95C88.55 91.35 86.91 92.58 85.21 93.6C83.51 94.61 81.62 95.39 79.74 96.05C77.87 96.7 75.89 97.14 73.93 97.51C71.97 97.88 69.97 98.09 67.98 98.27C66 98.45 63.99 98.53 62 98.6C60 98.67 58 98.67 56 98.69C54 98.71 52 98.7 50 98.7C48 98.7 46 98.71 44 98.69C42 98.67 40 98.67 38 98.6C36.01 98.53 34 98.45 32.02 98.27C30.03 98.09 28.03 97.88 26.07 97.51C24.11 97.14 22.13 96.7 20.26 96.05C18.38 95.39 16.49 94.61 14.79 93.6C13.09 92.58 11.45 91.35 10.05 89.95C8.65 88.55 7.42 86.91 6.4 85.21C5.39 83.51 4.61 81.62 3.95 79.74C3.3 77.87 2.86 75.89 2.49 73.93C2.12 71.97 1.91 69.97 1.73 67.98C1.55 66 1.47 63.99 1.4 62C1.33 60 1.33 58 1.31 56C1.29 54 1.3 52 1.3 50C1.3 48 1.29 46 1.31 44C1.33 42 1.33 40 1.4 38C1.47 36.01 1.55 34 1.73 32.02C1.91 30.03 2.12 28.03 2.49 26.07C2.86 24.11 3.3 22.13 3.95 20.26C4.61 18.38 5.39 16.49 6.4 14.79C7.42 13.09 8.65 11.45 10.05 10.05C11.45 8.65 13.09 7.42 14.79 6.4C16.49 5.39 18.38 4.61 20.26 3.95C22.13 3.3 24.11 2.86 26.07 2.49C28.03 2.12 30.03 1.91 32.02 1.73C34 1.55 36.01 1.47 38 1.4C40 1.33 42 1.33 44 1.31C46 1.29 48 1.3 50 1.3C52 1.3 54 1.29 56 1.31C58 1.33 60 1.33 62 1.4C63.99 1.47 66 1.55 67.98 1.73C69.97 1.91 71.97 2.12 73.93 2.49C75.89 2.86 77.87 3.3 79.74 3.95C81.62 4.61 83.51 5.39 85.21 6.4C86.91 7.42 88.55 8.65 89.95 10.05C91.35 11.45 92.58 13.09 93.6 14.79C94.61 16.49 95.39 18.38 96.05 20.26C96.7 22.13 97.14 24.11 97.51 26.07C97.88 28.03 98.09 30.03 98.27 32.02C98.45 34 98.53 36.01 98.6 38C98.67 40 98.67 42 98.69 44C98.71 46 98.7 48 98.7 50Z' fill='none' stroke='black' stroke-width='2.4' stroke-dasharray='7 5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+ }
+ 
+-/* ===== Mikrofon aktif di kolom cari: gelombang suara dan tombol berdenyut ===== */
+-@keyframes vm-ring {
+-  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--a500) 55%, transparent); }
+-  100% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--a500) 0%, transparent); }
+-}
+-@keyframes vm-beat { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.09); } 60% { transform: scale(.98); } }
+-
++/* ===== Mikrofon aktif di kolom cari: gelombang suara (tombol mikrofon tidak berdenyut) ===== */
+ .voice-bar { background: var(--color-brand-500); transition: opacity .12s linear; }
+ .dark .voice-bar { background: var(--atd); }
+-
+-/* Tombol mikrofon: cincin menyebar + denyut jantung, ditambah membesar sedikit mengikuti suara (`--vl`,
+-   diisi VoiceWave). Pakai properti `scale` supaya tidak bentrok dengan animasi `transform`. Selektor
+-   `button.voice-mic` mengalahkan `button:not(:disabled):active` di atas. */
+-button.voice-mic:not(:disabled) {
+-  animation: vm-ring 1.3s ease-out infinite, vm-beat 1.3s ease-in-out infinite;
+-  scale: calc(1 + var(--vl, 0) * .1);
+-}
+-
+-@media (prefers-reduced-motion: reduce) {
+-  button.voice-mic:not(:disabled) { animation: vm-ring 2.2s ease-out infinite; }
+-}
+diff --git a/tests/test-cari-tanggal.mjs b/tests/test-cari-tanggal.mjs
+new file mode 100644
+index 0000000..5e81fff
+--- /dev/null
++++ b/tests/test-cari-tanggal.mjs
+@@ -0,0 +1,96 @@
++/* Uji pemahaman tanggal di kolom Cari: `node tests/test-cari-tanggal.mjs`.
++
++   Yang dijaga: frasa tanggal dibaca ARTINYA (bukan dicocokkan sebagai kata mentah), kata sisanya
++   tetap jadi kata kunci, dan kata biasa yang kebetulan mirip frasa tanggal tidak ikut terambil. */
++import assert from 'node:assert/strict'
++import { cleanSearchSpeech, parseDateQuery } from '../src/lib/finance/cariTanggal.js'
++
++const TODAY = '2026-12-04' // Jumat
++let n = 0
++const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
++const P = (q) => parseDateQuery(q, TODAY)
++const hit = (q, ymd) => !!P(q).test?.(ymd)
++
++check('tanggal saja: tanggal itu di bulan/tahun apa pun, kata "tanggal" tidak jadi kata kunci', () => {
++  const r = P('tanggal 12')
++  assert.deepEqual(r.tokens, [])
++  assert.deepEqual(r.date, { d: 12 })
++  assert.ok(hit('tanggal 12', '2026-12-12') && hit('tanggal 12', '2025-03-12'))
++  assert.ok(!hit('tanggal 12', '2026-12-02') && !hit('tanggal 12', '2026-12-21'))
++  assert.deepEqual(P('tgl 5').date, { d: 5 })
++})
++
++check('tanggal + bulan (+ tahun)', () => {
++  assert.ok(hit('tanggal 12 desember', '2026-12-12') && hit('tanggal 12 desember', '2025-12-12'))
++  assert.ok(!hit('tanggal 12 desember', '2026-11-12'))
++  assert.ok(hit('12 desember 2025', '2025-12-12') && !hit('12 desember 2025', '2026-12-12'))
++  assert.ok(hit('tgl 5 des', '2026-12-05'))
++  assert.ok(hit('tanggal 3 bulan 11', '2026-11-03'))
++})
++
++check('angka yang diucapkan ("dua belas") dan huruf besar/tanda baca', () => {
++  assert.ok(hit('tanggal dua belas', '2026-12-12'))
++  assert.ok(hit('tanggal dua puluh satu oktober', '2026-10-21'))
++  assert.ok(hit('tanggal tiga puluh', '2026-11-30'))
++  assert.ok(hit('Tanggal 12 Desember.', '2026-12-12'))
++})
++
++check('kata sisa tetap jadi kata kunci', () => {
++  const r = P('kopi tanggal 12')
++  assert.deepEqual(r.tokens, ['kopi'])
++  assert.deepEqual(P('gaji tahun lalu').tokens, ['gaji'])
++  assert.deepEqual(P('tanggal 12 rp 50000').tokens, ['50000'])
++})
++
++check('relatif: hari ini, kemarin, minggu, bulan, tahun', () => {
++  assert.ok(hit('hari ini', '2026-12-04') && !hit('hari ini', '2026-12-03'))
++  assert.ok(hit('kemarin', '2026-12-03'))
++  assert.ok(hit('kemarin lusa', '2026-12-02') && !hit('kemarin lusa', '2026-12-03'))
++  assert.ok(hit('bulan ini', '2026-12-31') && !hit('bulan ini', '2026-11-30'))
++  assert.ok(hit('bulan lalu', '2026-11-15') && !hit('bulan lalu', '2026-12-01'))
++  assert.ok(hit('tahun ini', '2026-01-01') && hit('tahun lalu', '2025-06-06'))
++  assert.ok(hit('minggu ini', '2026-11-30') && hit('minggu ini', '2026-12-06') && !hit('minggu ini', '2026-11-29'))
++  assert.ok(hit('minggu lalu', '2026-11-23') && hit('minggu lalu', '2026-11-29') && !hit('minggu lalu', '2026-11-30'))
++})
++
++check('bulan lalu di bulan Januari mundur ke Desember tahun lalu', () => {
++  const r = parseDateQuery('bulan lalu', '2027-01-10')
++  assert.deepEqual(r.date, { y: 2026, m: 12 })
++})
++
++check('bulan/tahun/format angka', () => {
++  assert.ok(hit('bulan desember', '2025-12-01') && !hit('bulan desember', '2025-11-30'))
++  assert.ok(hit('bulan november 2026', '2026-11-09') && !hit('bulan november 2026', '2025-11-09'))
++  assert.ok(hit('tahun 2025', '2025-02-02') && !hit('tahun 2025', '2026-02-02'))
++  assert.ok(hit('12/11/2026', '2026-11-12') && hit('12-11-26', '2026-11-12'))
++  assert.ok(hit('2026-12-12', '2026-12-12') && hit('2026-12', '2026-12-31'))
++  assert.ok(hit('12/11', '2025-11-12'))
++})
++
++check('bukan tanggal: dibiarkan sebagai kata kunci', () => {
++  for (const q of ['mie ayam', '50000', 'mei', 'tanggal', 'oktober 2026', 'tanggal 40', '29 februari 2027', '99/99', 'bensin 20000']) {
++    assert.equal(P(q).test, null, q)
++  }
++  assert.deepEqual(P('mie ayam').tokens, ['mie', 'ayam'])
++  assert.deepEqual(P('50000').tokens, ['50000'])
++})
++
++check('tanpa tanggal hari ini yang valid: tidak menebak', () => {
++  assert.equal(parseDateQuery('kemarin', '').test, null)
++})
++
++check('tanggal 29 Februari hanya di tahun kabisat bila tahunnya disebut', () => {
++  assert.ok(hit('29 februari', '2028-02-29'))
++})
++
++check('cleanSearchSpeech: buang kata perintah di awal, bukan isi', () => {
++  assert.equal(cleanSearchSpeech('cari transaksi tanggal 12'), 'tanggal 12')
++  assert.equal(cleanSearchSpeech('Tolong carikan transaksi pada tanggal 12 Desember.'), 'tanggal 12 Desember.')
++  assert.equal(cleanSearchSpeech('tampilkan transaksi bulan lalu dong'), 'bulan lalu')
++  assert.equal(cleanSearchSpeech('cari BBCA'), 'BBCA')
++  assert.equal(cleanSearchSpeech('cari transaksi'), '')
++  assert.equal(cleanSearchSpeech('makan siang'), 'makan siang')
++  assert.equal(cleanSearchSpeech('kopi untuk transaksi'), 'kopi untuk transaksi')
++})
++
++console.log(`\n${n} kelompok lolos`)
+diff --git a/tests/test-voice-capture.mjs b/tests/test-voice-capture.mjs
+index 15ba0b6..8f42dad 100644
+--- a/tests/test-voice-capture.mjs
++++ b/tests/test-voice-capture.mjs
+@@ -183,6 +183,10 @@ for (const q of ['makan siang', 'pengeluaran bulan lalu', 'gaji', 'transfer ke d
+   check(r.kind === 'search' && r.query === q, `pencarian: "${q}"`, r)
+ }
+ eq(v('  makan siang  ').query, 'makan siang', 'pencarian dipangkas spasinya')
++eq(v('cari transaksi tanggal 12').query, 'tanggal 12', '"cari transaksi" di awal dibuang, maksudnya tetap')
++eq(v('Cari transaksi pada tanggal 12 Desember.').query, 'tanggal 12 Desember.', '"pada" ikut dibuang')
++eq(v('cari BBCA').query, 'BBCA', '"cari" saja dibuang')
++eq(v('cari transaksi').query, '', 'hanya kata perintah: kolom kosong, bukan mencari "cari transaksi"')
+ 
+ // ---- tak lengkap/ditolak: error, bukan tebakan ----
+ {
