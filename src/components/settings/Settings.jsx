@@ -311,10 +311,13 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
 
       {page === 'main' && (
         <>
-          <Section>
+          {/* Bukan `Section`: kartunya TIDAK boleh `overflow-hidden`. Saat panel membuka, foto bergerak
+              dari Dock (bawah) ke sini dan melintasi kartu-kartu di bawahnya; overflow-hidden akan
+              memotongnya di tepi kartu, tampak seperti lewat di belakang "Kelola keuangan". */}
+          <div className="mt-5 rounded-card border border-line bg-white">
             {/* Seluruh kartu akun membuka halaman Profil. */}
             <button type="button" onClick={() => go('profile')} aria-label={`Profil, ${name}`}
-                    className="flex w-full cursor-pointer items-center gap-3.5 p-4 text-left">
+                    className="flex w-full cursor-pointer items-center gap-3.5 rounded-card p-4 text-left">
               {avatarBox('h-14 w-14 text-[22px]', true)}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[18px] font-extrabold leading-tight tracking-tight">{name}</span>
@@ -322,7 +325,7 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
               </span>
               <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
             </button>
-          </Section>
+          </div>
 
           {isGuest(user) && (
             <section className="mt-4 rounded-card border border-line bg-white p-4">

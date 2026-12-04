@@ -49,13 +49,15 @@ const markHintSeen = () => {
   try { localStorage.setItem(HINT_KEY, '1') } catch { /* penyimpanan penuh atau diblokir */ }
 }
 
+/* Label memakai `leading-4`, bukan `leading-none` milik tombolnya: `truncate` memotong di tepi kotak
+   teks, jadi dengan tinggi baris 1 ekor huruf (g, y, p) ikut terpotong. */
 function NavButton({ icon, label, active = false, onClick, itemKey }) {
   return (
     <button type="button" onClick={onClick} data-nav-item={itemKey}
             aria-current={active ? 'page' : undefined}
             className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 text-[12px] leading-none">
       <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} /></span>
-      <span className={'max-w-full truncate ' + (active ? 'font-bold text-ink' : 'font-medium text-muted')}>{label}</span>
+      <span className={'max-w-full truncate leading-4 ' + (active ? 'font-bold text-ink' : 'font-medium text-muted')}>{label}</span>
     </button>
   )
 }
@@ -78,7 +80,7 @@ function SettingsButton({ avatar, name, onClick }) {
           )}
         </span>
       </span>
-      <span className="max-w-full truncate font-medium text-muted">Pengaturan</span>
+      <span className="max-w-full truncate font-medium leading-4 text-muted">Pengaturan</span>
     </button>
   )
 }

@@ -11,6 +11,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.2.7] — 2026-12-04
+
+### Perbaikan
+- Tulisan di menu bawah (Ringkasan, Riwayat, Investasi, Pengaturan) tidak lagi terpotong di bagian bawah huruf.
+- Saat Pengaturan dibuka, foto profil kini bergerak di atas daftar Kelola keuangan, tidak lagi lewat di belakangnya.
+- Pratinjau tema di Preferensi digambar ulang mengikuti tata letak sekarang: lingkaran di kolom Cari adalah tombol mikrofon, dan foto profil ada di menu bawah.
+
 ## [1.2.6] — 2026-12-04
 
 ### Peningkatan
