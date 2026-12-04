@@ -96,7 +96,7 @@ const UPDATE_VALUE = {
    satu lapisan riwayat berkunci `profil`. Baris Kelola membuka PANEL lain milik Dashboard lewat
    `onOpen`, jadi komponen ini terlepas saat itu dan kembali di halaman utama.
    Lingkaran avatar di kartu akun bertanda `data-profil-avatar`: sasaran animasi foto di Modal. */
-export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, closing }) {
+export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, closing, initialScroll = 0 }) {
   const [page, setPage] = useState('main')
   const [newName, setNewName] = useState(name)
   const [newPayday, setNewPayday] = useState(payday ?? 1)
@@ -157,7 +157,7 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
      Posisi gulir layar utama disimpan saat masuk sub-halaman, lalu dipulihkan
      saat kembali — tanpa ini, back selalu mendarat di paling atas (judul besar). */
   const rootRef = useRef(null)
-  const mainScroll = useRef(0)
+  const mainScroll = useRef(initialScroll)
   const scrollParentOf = (el) => {
     for (let p = el?.parentElement; p; p = p.parentElement) {
       const o = getComputedStyle(p).overflowY
@@ -382,12 +382,12 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
 
           <Section label="Kelola keuangan">
             {KELOLA[0].map(([key, icon, tint, title]) => (
-              <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) onOpen(key) }} />
+              <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) { saveMainScroll(); onOpen(key, mainScroll.current) } }} />
             ))}
           </Section>
           <Section>
             {KELOLA[1].map(([key, icon, tint, title]) => (
-              <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) onOpen(key) }} />
+              <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) { saveMainScroll(); onOpen(key, mainScroll.current) } }} />
             ))}
           </Section>
 

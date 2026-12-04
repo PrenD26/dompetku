@@ -29,6 +29,7 @@ import DataStatus from '../components/layout/DataStatus'
 import Icon from '../components/ui/Icon'
 import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
 import KelolaFrame from '../components/layout/KelolaFrame'
+import ScrollSeed from '../components/layout/ScrollSeed'
 import KelolaHead from '../components/layout/KelolaHead'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
@@ -302,6 +303,8 @@ export default function Dashboard({ session, onReady }) {
    const [panelNow, setPanel] = useState(null)
   /* true selama sub-halaman dibuka dari menu Kelola: tombol kembali ke menu, bukan menutup modal. */
   const fromMenu = useRef(false)
+  /* Gulir Pengaturan saat salah satu baris Kelola dibuka; dipulihkan saat kembali ke menu. 0 = buka baru. */
+  const menuY = useRef(0)
   /* true bila sub-halaman Kelola punya entri riwayat sendiri di atas entri menu. */
   const menuExtra = useRef(false)
   /* true selama layar ubah transaksi dibuka dari hasil pencarian: kembali
@@ -1240,6 +1243,7 @@ export default function Dashboard({ session, onReady }) {
   // panel naik dari bawah, jadi panel tetap selalu muncul.
   const openSettings = (el) => {
     if (!loaded) return
+    menuY.current = 0
     const r = el?.getBoundingClientRect?.()
     const ok = r && r.width > 0
     setProfileOrigin(ok
@@ -1661,6 +1665,8 @@ export default function Dashboard({ session, onReady }) {
                label={PANEL_LABEL[panel] || 'Panel'} onClose={panel === 'edit' ? goBack : panel === 'transaksi' ? leaveTransfer : close}
                origin={fromBubble ? profileOrigin : null}
                originEl={fromBubble ? profileOriginEl : null}>
+          {/* Semua panel berbagi satu scroller: panel baru mulai dari gulir 0 (Pengaturan: posisi tersimpan). */}
+          <ScrollSeed key={panel} y={panel === 'menu' ? menuY.current : 0} />
           <KelolaFrame on={KELOLA_FULL.has(panel) && panel !== 'menu'}>
                             {panel === 'cari' && (
             <SearchPanel txs={sortedTxs} trades={view.trades} investments={view.investments}
@@ -1684,13 +1690,14 @@ export default function Dashboard({ session, onReady }) {
           {panel === 'menu' && (
             <Settings user={session.user} name={name} avatar={avatar} online={online}
                       payday={base.profile?.payday_day ?? null}
-                      summary={profileSummary} closing={closing}
+                      summary={profileSummary} closing={closing} initialScroll={menuY.current}
                       onChanged={load}
                       onDataChanged={async () => { clearQueue(userId); await load() }}
                       onSignOut={signOut} onClose={close}
                       /* Baris Kelola membuka panel lain; kembali dari sana mendarat di Pengaturan (`fromMenu`). */
-                      onOpen={(key) => needOnline(() => {
+                      onOpen={(key, y = 0) => needOnline(() => {
                         fromMenu.current = true
+                        menuY.current = y
                         navTransition('push', () => (key === 'impor' ? openImport() : setPanel(key)))
                       })()} />
           )}

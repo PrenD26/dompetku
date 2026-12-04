@@ -19,7 +19,7 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived 
     <div>
       <div className="px-2">
         <div className="text-[15px] font-semibold text-muted">Total saldo</div>
-        <div className="mt-0.5 break-words text-[40px] font-extrabold leading-[1.1] tracking-tight tabular-nums">
+        <div className={'mt-0.5 break-words font-extrabold leading-[1.1] tracking-tight tabular-nums ' + (rupiah(total).length > 17 ? 'text-[30px]' : rupiah(total).length > 14 ? 'text-[34px]' : 'text-[40px]')}>
           {rupiah(total)}
         </div>
         <div className="mt-1 text-[14px] text-muted">{accounts.length} wallet aktif</div>
