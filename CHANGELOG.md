@@ -11,6 +11,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.3.8] — 2026-12-04
+
+### Fitur baru
+- Beberapa transaksi bisa dicatat dalam satu ucapan, misalnya "catat makan 25 ribu tunai dan bensin 50 ribu tunai". Sebelum disimpan, muncul daftar tinjauan berisi tiap baris dan totalnya; baris yang salah bisa dibuang, lalu simpan semuanya sekaligus.
+- Jenis transaksi tidak perlu diulang di tiap baris: "catat pengeluaran makan 25 ribu dan parkir 5 ribu" mengikuti jenis baris pertama.
+- Bila satu bagian ucapan ambigu atau tidak dikenali, seluruh daftar ditahan dan pesan menyebut bagian mana yang perlu diperbaiki. Tidak ada yang tersimpan setengah jadi.
+
+### Peningkatan
+- Ucapan dipisah hanya pada "dan", "lalu", "terus", "serta", "&", atau koma daftar, dan hanya bila tiap bagian punya nominal sendiri. "Makan dan minum 25 ribu" tetap satu transaksi, dan koma desimal seperti "2,5 juta" tidak memecah ucapan.
+- Satu ucapan dibatasi maksimal 10 transaksi.
+
 ## [1.3.7] — 2026-12-04
 
 ### Fitur baru

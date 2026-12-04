@@ -369,3 +369,67 @@ export function parseVoice(text, ctx = {}, today = '') {
 
   return { kind: 'catat', heard, parsed, prefill }
 }
+
+/* ---------- beberapa transaksi dalam satu ucapan ---------- */
+
+/* Pemisah: kata sambung, "&", atau koma yang TIDAK diikuti angka (koma desimal
+   "2,5 juta" bukan pemisah). */
+const BATCH_SEP = /\s*(?:;|&|\bdan\b|\blalu\b|\bterus\b|\bkemudian\b|\bserta\b|,(?=\s*[a-zA-Z]))\s*/i
+
+export const MAX_BATCH = 10
+
+/** Potongan ucapan bila benar-benar berisi beberapa transaksi, atau null.
+ *  Hanya dipecah kalau SETIAP potongan punya nominal; "makan dan minum 25 ribu"
+ *  tetap satu transaksi. */
+export function splitVoiceBatch(text) {
+  const raw = String(text ?? '').trim()
+  const words = tokenize(raw)
+  let i = 0
+  while (i < words.length && LEAD.has(words[i])) i += 1
+  const bare = !TRIGGER.has(words[i]) && KIND.get(words[i]) === 'transfer'
+    && words.includes('ke') && findAmount(words.slice(i + 1)) !== null
+  if (!TRIGGER.has(words[i]) && !bare) return null
+
+  const parts = raw.split(BATCH_SEP).map((p) => p.trim()).filter(Boolean)
+  if (parts.length < 2) return null
+  if (!parts.every((p) => findAmount(tokenize(p)))) return null
+  return parts
+}
+
+/**
+ * Satu ucapan berisi beberapa transaksi → daftar prefill, klarifikasi untuk
+ * potongan yang ambigu, atau pesan galat. null bila bukan batch.
+ *
+ * Potongan setelah yang pertama boleh tidak mengulang kata perintah/jenis:
+ * "catat pengeluaran makan 25 ribu dan bensin 50 ribu" memakai jenis potongan
+ * pertama. Bila satu potongan gagal/ambigu, SELURUH batch ditahan — tidak ada
+ * yang disimpan setengah-setengah.
+ */
+export function parseVoiceBatch(text, ctx = {}, today = '') {
+  const parts = splitVoiceBatch(text)
+  if (!parts) return null
+  if (parts.length > MAX_BATCH) {
+    return { kind: 'error', error: `Maksimal ${MAX_BATCH} transaksi dalam satu ucapan.` }
+  }
+
+  const items = []
+  let kind = null
+  for (let i = 0; i < parts.length; i += 1) {
+    const segment = parts[i]
+    let r = parseVoice(segment, ctx, today)
+    if (r.kind === 'search' && kind) r = parseVoice(`catat ${kind} ${segment}`, ctx, today)
+
+    if (r.kind === 'clarify') {
+      /* Chip tetap dipakai; setelah diketuk, Dashboard mengulang ucapan penuh
+         dengan alias yang baru disimpan. `prefill` tunggal tidak ditawarkan. */
+      return { ...r, prefill: undefined, text: String(text).trim(), batch: true, segment: i + 1 }
+    }
+    if (r.kind !== 'catat') {
+      const detail = r.kind === 'error' ? r.error : 'Belum terdengar sebagai transaksi.'
+      return { kind: 'error', error: `Bagian ${i + 1} ("${short(segment)}"): ${detail}` }
+    }
+    if (i === 0) kind = r.prefill.kind
+    items.push(r.prefill)
+  }
+  return { kind: 'batch', heard: String(text).trim(), items }
+}

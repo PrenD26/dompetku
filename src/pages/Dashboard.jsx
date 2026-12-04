@@ -13,6 +13,7 @@ import Modal from '../components/ui/Modal'
 import AddWallet from '../components/wallet/AddWallet'
 import AddCategory from '../components/category/AddCategory'
 import AddTransaction from '../components/transaction/AddTransaction'
+import BatchReview from '../components/transaction/BatchReview'
 import QuickCapture from '../components/transaction/QuickCapture'
 import ScanReceipt from '../components/transaction/ScanReceipt'
 import ImportTransactions from '../components/transaction/ImportTransactions'
@@ -52,7 +53,7 @@ import { pushLayer, strayViews, useLayerBack } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { useVoice } from '../lib/view/voice'
 import { VoiceWave } from '../components/ui/VoiceWave'
-import { parseVoice } from '../lib/chat/voiceCapture'
+import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
 import { askVoice } from '../lib/chat/voiceAsk'
 import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
@@ -133,6 +134,7 @@ const PANEL_LABEL = {
   kategori: 'Kategori baru',
   scan: 'Scan struk',
   'catat-cepat': 'Catat cepat',
+  batch: 'Tinjau transaksi',
   transaksi: 'Catat transaksi',
   impor: 'Impor transaksi',
   saldo: 'Atur saldo',
@@ -164,6 +166,8 @@ export default function Dashboard({ session, onReady }) {
   const [voiceAnswer, setVoiceAnswer] = useState(null)
   /* Nama awal saat formulir kategori dibuka dari ucapan ("buat kategori kopi"). */
   const [categoryName, setCategoryName] = useState('')
+  /* Beberapa transaksi dari satu ucapan, menunggu ditinjau/disimpan. */
+  const [batch, setBatch] = useState(null)
   /* Filter jenis panel Cari. Disimpan di sini (bersama `searchQuery`) karena
      panel Cari di-unmount saat sebuah hasil dibuka; tanpa ini kata kunci dan
      filter hilang ketika pengguna kembali dari layar ubah transaksi. */
@@ -497,7 +501,7 @@ export default function Dashboard({ session, onReady }) {
   /* Tutup form Catat: bila dibuka dari "Tambah dana", kembali ke Tujuan tabungan
      (satu langkah riwayat); selain itu menutup panel seperti biasa. */
   const leaveTransfer = () => { if (goalExtra.current) history.back(); else close() }
-  const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryName('') }
+  const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryName(''); setBatch(null) }
   const goBack = () => {
     if (fromMenu.current && menuExtra.current) history.back() // popstate mengembalikan ke menu
     else if (fromMenu.current) navTransition('back', () => setPanel('menu'))
@@ -513,7 +517,7 @@ export default function Dashboard({ session, onReady }) {
    const saved = (flag) => {
     fromMenu.current = false
     fromSearch.current = false
-    setPanel(null); setConfirmItem(null); setScanPrefill(null); setCategoryName(''); load()
+    setPanel(null); setConfirmItem(null); setScanPrefill(null); setCategoryName(''); setBatch(null); load()
     toast.success(flag === 'queued' ? 'Disimpan di HP, dikirim saat internet kembali.' : 'Tersimpan', { id: 'saved', duration: 2500 })
   }
 
@@ -892,7 +896,17 @@ export default function Dashboard({ session, onReady }) {
     }
     if (a) { setVoiceAnswer(a); return }
 
-    const r = parseVoice(said, { accounts, categories: base.categories, rules, lastAccountId: sortedTxs[0]?.account_id }, new Date().toLocaleDateString('en-CA'))
+    const vctx = { accounts, categories: base.categories, rules, lastAccountId: sortedTxs[0]?.account_id }
+    const today = new Date().toLocaleDateString('en-CA')
+    const b = parseVoiceBatch(said, vctx, today)
+    if (b) {
+      if (b.kind === 'batch') { setBatch(b); setVoiceAnswer(null); setPanel('batch'); return }
+      if (b.kind === 'clarify') { setVoiceAnswer(b); return }
+      setError(b.error)
+      return
+    }
+
+    const r = parseVoice(said, vctx, today)
     if (r.kind === 'clarify') { setVoiceAnswer(r); return }
     if (r.kind === 'search') { setSearchQuery(r.query); setPanel('cari'); return }
     if (r.kind === 'error') { setError(r.error); return }
@@ -907,6 +921,10 @@ export default function Dashboard({ session, onReady }) {
     const a = voiceAnswer
     setVoiceAnswer(null)
     if (!a) return
+    if (a.batch) {
+      if (opt) { saveAlias(userId, a.heard, opt.kind, opt.id); onVoice(a.text) }
+      return
+    }
     if (!opt) {
       if (a.prefill) { setScanPrefill(a.prefill); setPanel('transaksi') }
       return
@@ -1513,6 +1531,11 @@ export default function Dashboard({ session, onReady }) {
           {panel === 'transaksi' && (
             <AddTransaction userId={userId} accounts={accounts} categories={base.categories}
                             budgets={budgetMap} txs={sortedTxs} prefill={scanPrefill} reload={load} onSaved={saved} onClose={leaveTransfer} />
+          )}
+          {panel === 'batch' && batch && (
+            <BatchReview userId={userId} items={batch.items} heard={batch.heard}
+                         accounts={accounts} categories={base.categories}
+                         onSaved={saved} onClose={close} />
           )}
           {panel === 'impor' && (
             <ImportTransactions accounts={accounts} categories={base.categories} txs={sortedTxs}
