@@ -7,8 +7,10 @@
 
    `start({ keepAlive: true, auto: false })` dipakai pil AI: saat pengenal suara berhenti
    sendiri karena diam, sesi dimulai ulang (teks yang sudah jadi dipertahankan) supaya pil
-   tidak menutup. `auto: false` menahan hasil akhir agar tidak langsung diproses; pemanggil
-   memakai `finish()` saat tombol AI dilepas. `toggle()` tetap perilaku lama untuk pencarian.
+   tidak menutup. `auto: false` = mode TAHAN (seperti VN WhatsApp): tidak ada yang diproses sampai
+   tombol dilepas (`release(cb)`). `setAuto(true)` = mode KETUK/dengar-terus: ucapan diproses sendiri
+   setelah VOICE_SILENCE_MS tanpa suara baru, bukan menunggu hasil akhir pengenal (yang waktunya
+   tidak menentu). `toggle()` tetap perilaku lama untuk pencarian.
 
    Animasi gelombang: `level` adalah ref berisi 0..1, diperbarui tiap frame selama merekam. Sengaja
    ref, bukan state, supaya tidak merender ulang 60x per detik; `VoiceWave` membacanya langsung.
@@ -22,6 +24,7 @@
    suara selesai, hasil yang belum jadi dibuang), menekan saat mati langsung menyalakan.
    `phase`: 'idle' | 'wait' (menunggu mikrofon siap) | 'listen'. */
 import { useEffect, useRef, useState } from 'react'
+import { VOICE_FLUSH_MS, VOICE_SILENCE_MS } from './voicePill'
 
 const getSpeech = () => (typeof window === 'undefined' ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null)
 /* Error yang tidak ada gunanya diulang: izin ditolak, mikrofon tak ada, bahasa tak didukung. */
@@ -49,6 +52,12 @@ export function useVoice(onText) {
   const interimText = useRef('')
   const latest = useRef('')
   const restart = useRef(0)
+  /* Pernah ada suara di sesi ini; timer diam (mode ketuk); penerima hasil yang menunggu hasil terakhir
+     setelah tombol dilepas (mode tahan) beserta timer batas tunggunya. */
+  const spoke = useRef(false)
+  const silence = useRef(0)
+  const pending = useRef(null)
+  const waitT = useRef(0)
 
   /* Hentikan loop frame; aman dipanggil berulang. */
   const stopFx = () => {
@@ -61,9 +70,29 @@ export function useVoice(onText) {
     if (restart.current) clearTimeout(restart.current)
     restart.current = 0
   }
+  const clearTimers = () => {
+    clearRestart()
+    if (silence.current) clearTimeout(silence.current)
+    if (waitT.current) clearTimeout(waitT.current)
+    silence.current = 0
+    waitT.current = 0
+  }
+  /* Mode ketuk: proses ucapan bila VOICE_SILENCE_MS tidak ada teks baru. Dipanggil tiap hasil masuk. */
+  const armSilence = () => {
+    if (silence.current) clearTimeout(silence.current)
+    silence.current = 0
+    if (!active.current || !auto.current || !latest.current.trim()) return
+    silence.current = window.setTimeout(() => {
+      silence.current = 0
+      if (!active.current || !auto.current) return
+      const t = latest.current.trim()
+      if (t) cb.current(t)
+    }, VOICE_SILENCE_MS)
+  }
 
   useEffect(() => () => {
-    clearRestart()
+    clearTimers()
+    pending.current = null
     active.current = false
     try { rec.current?.abort() } catch { /* sudah berhenti */ }
     stopFx()
@@ -89,7 +118,9 @@ export function useVoice(onText) {
 
   /* Hentikan sesi sekarang. `submit` mengembalikan teks terakhir (tanpa memanggil onText). */
   const stop = (submit = false) => {
-    clearRestart()
+    clearTimers()
+    pending.current = null
+    spoke.current = false
     const t = latest.current.trim()
     const cur = rec.current
     active.current = false
@@ -119,16 +150,23 @@ export function useVoice(onText) {
     r.continuous = true
     finalText.current = ''
     interimText.current = ''
-    let submitted = false
     /* Peristiwa pengenal yang sudah tidak berlaku (sesi lama) diabaikan. */
     const live = (fn) => (e) => { if (rec.current === r) fn(e) }
-    const heard = () => { const f = fx.current; if (f) f.hold = performance.now() + 700 }
+    const heard = () => { spoke.current = true; const f = fx.current; if (f) f.hold = performance.now() + 700 }
 
     const done = (e) => {
       if (rec.current !== r) return
       rec.current = null
       stopFx()
       if (!active.current) { setOn(false); setPhase('idle'); setText(''); return }
+      /* Tombol dilepas dan kita menunggu hasil terakhir: pengenal sudah menutup sesinya, kirim sekarang. */
+      if (pending.current) {
+        base.current = join(base.current, finalText.current, interimText.current)
+        finalText.current = ''; interimText.current = ''
+        latest.current = base.current
+        flushPending()
+        return
+      }
       /* Diam / sesi habis: jangan tutup pil. Simpan teks yang sudah jadi lalu mulai lagi. */
       if (keep.current && !FATAL.has(e?.error)) {
         base.current = join(base.current, finalText.current, interimText.current)
@@ -162,11 +200,8 @@ export function useVoice(onText) {
       const all = join(base.current, fin, itm)
       latest.current = all
       setText(all)
-      const clean = fin.trim().replace(/[.,!?]+$/, '')
-      if (clean && !submitted && auto.current) {
-        submitted = true
-        cb.current(all)
-      }
+      /* Mode ketuk: hitung mundur diam dimulai ulang tiap ada teks baru. */
+      armSilence()
     })
     r.onend = live(() => done())
     r.onerror = live((e) => done(e))
@@ -185,7 +220,9 @@ export function useVoice(onText) {
   /* Mulai sesi baru. `auto:false` + `keepAlive:true` = mode tahan-bicara pil AI. */
   const start = ({ auto: autoSubmit = true, keepAlive = false } = {}) => {
     if (active.current) return
-    clearRestart()
+    clearTimers()
+    pending.current = null
+    spoke.current = false
     active.current = true
     auto.current = autoSubmit
     keep.current = keepAlive
@@ -197,25 +234,48 @@ export function useVoice(onText) {
     begin()
   }
 
-  /* Mode tahan: lepas tombol = ambil ucapan terakhir lalu tutup. Kosong = tetap terbuka
-     dan lanjut dengar; hasil akhir berikutnya langsung diproses. */
+  /* Ambil ucapan terakhir lalu tutup (ketuk gelombang). Kosong = tetap terbuka dan lanjut dengar
+     dalam mode ketuk (diproses setelah diam). Bila pengenal sudah berhenti, dinyalakan lagi. */
   const finish = () => {
     if (!active.current) return null
     const t = latest.current.trim()
-    if (!t) { keep.current = true; auto.current = true; return null }
+    if (!t) {
+      keep.current = true
+      auto.current = true
+      if (!rec.current && !restart.current) begin()
+      return null
+    }
     return stop(true)
+  }
+  function flushPending() {
+    const fn = pending.current
+    pending.current = null
+    if (waitT.current) clearTimeout(waitT.current)
+    waitT.current = 0
+    if (fn) fn(finish())
+  }
+
+  /* Tombol AI dilepas setelah ditahan (mode tahan, seperti VN WhatsApp): proses semua yang sudah
+     diucapkan. Bila sudah bicara tapi teksnya belum sampai, minta pengenal menutup sesi supaya hasil
+     terakhirnya dikirim, dan tunggu paling lama VOICE_FLUSH_MS. `fn` menerima teks atau null. */
+  const release = (fn) => {
+    if (!active.current) return
+    if (latest.current.trim() || !spoke.current || !rec.current) { fn(finish()); return }
+    pending.current = fn
+    try { rec.current.stop() } catch { /* sudah berhenti */ }
+    waitT.current = window.setTimeout(() => { waitT.current = 0; flushPending() }, VOICE_FLUSH_MS)
   }
 
   /* Tutup tanpa memproses (scrim, swipe back, tombol tutup). */
   const cancel = () => { stop(false) }
 
   /* Tap singkat: lanjutkan sesi yang sudah terbuka dalam mode hasil-akhir-langsung. */
-  const setAuto = (v = true) => { auto.current = !!v }
+  const setAuto = (v = true) => { auto.current = !!v; if (v) armSilence() }
 
   const toggle = () => {
     if (active.current) cancel()
     else start({ auto: true, keepAlive: false })
   }
 
-  return { supported: !!getSpeech(), on, phase, text, level, toggle, start, finish, cancel, setAuto }
+  return { supported: !!getSpeech(), on, phase, text, level, toggle, start, finish, release, cancel, setAuto }
 }

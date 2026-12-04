@@ -14,6 +14,20 @@ export function pillState({ text } = {}) {
 /* Waktu gerak pil: buka melambat di akhir, tutup sedikit lebih cepat (lihat VoicePill). */
 export const PILL_OPEN_MS = 320
 export const PILL_CLOSE_MS = 220
+/* Waktu gerak pil di atas. Berikut waktu untuk perilaku suaranya:
+   - TAP_GUARD: setelah tombol AI dilepas, ketukan yang "menyusul" (browser mengirim klik ke apa pun yang
+     kini ada di bawah jari: tombol AI sudah hilang dan pil muncul persis di tempatnya) diabaikan selama
+     ini, supaya pil tidak langsung menutup sendiri.
+   - SILENCE: mode dengar-terus memproses ucapan setelah sekian lama tidak ada suara baru.
+   - FLUSH: saat tombol dilepas sebelum teks sempat tertangkap, tunggu sebentar hasil terakhir pengenal suara.
+   - HOLD: tekan ≥ ini = tahan (bicara selagi ditahan); lebih singkat = ketuk. */
+export const VOICE_TAP_GUARD_MS = 600
+export const VOICE_SILENCE_MS = 1500
+export const VOICE_FLUSH_MS = 900
+export const VOICE_HOLD_MS = 350
+/* `until` = batas waktu penjagaan (Infinity selama tombol AI masih ditekan). true = klik penutup boleh bekerja. */
+export const dismissAllowed = (now, until) => now >= until
+
 /* Ruang ekstra di luar kotak pil untuk cahaya tepi (`voice-pill-glow` 2 px, blur `::before`
    ±17 px) dan bayangan lembut (±26 px). Tanpa ini lingkaran selesai tepat di tepi kotak,
    lalu clip-path dilepas dan cahaya di sisi terjauh muncul mendadak. */

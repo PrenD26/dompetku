@@ -11,6 +11,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.5.7] — 2026-12-04
+
+### Perbaikan
+- Tombol AI tidak lagi menutup sendiri begitu diketuk sekali. Pil kini tetap terbuka sampai Anda mengetuk tiga batang suara, menggeser kembali, atau mengetuk area gelap di luar pil.
+- Setelah mengetuk tombol AI lalu bicara, ucapan Anda diproses otomatis begitu Anda diam sekitar 1,5 detik. Selama belum ada suara, pil tetap menunggu.
+- Tahan tombol AI bekerja seperti pesan suara WhatsApp: bicara selagi ditahan, pil tidak menutup sampai jari dilepas, lalu semua yang Anda ucapkan diproses. Kalau jari dilepas persis setelah selesai bicara, kata terakhir tetap ikut diproses.
+
 ## [1.5.6] — 2026-12-04
 
 ### Peningkatan

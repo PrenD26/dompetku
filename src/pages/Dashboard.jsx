@@ -55,6 +55,7 @@ import { reduced } from '../lib/view/smooth'
 import { lockScroll, unlockScroll } from '../lib/view/scrolllock'
 import { useVoice } from '../lib/view/voice'
 import VoicePill from '../components/ui/VoicePill'
+import { dismissAllowed, VOICE_TAP_GUARD_MS } from '../lib/view/voicePill'
 import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
 import { parseDebtVoice } from '../lib/chat/voiceDebt'
 import { askNiat, needsNiat } from '../lib/chat/voiceNiat'
@@ -182,6 +183,11 @@ export default function Dashboard({ session, onReady }) {
   const [voiceAnswer, setVoiceAnswer] = useState(null)
   /* Asal animasi pil: ukuran lingkaran tombol AI saat ditekan (lihat `startVoice`). */
   const pillOrigin = useRef(null)
+  /* Penjaga klik penutup. Tombol AI hilang saat ditekan dan pil muncul tepat di bawah jari, jadi klik yang
+     menyusul setelah jari diangkat jatuh ke gelombang pil atau latar gelap dan menutup pil seketika.
+     Selama tombol masih ditekan nilainya Infinity; setelah dilepas, ketukan yang menyusul diabaikan sebentar. */
+  const pillGuard = useRef(0)
+  const canDismiss = () => dismissAllowed(performance.now(), pillGuard.current)
   /* Tombol asisten suara di Dock: menutup jawaban lama dan menghentikan bacaan sebelum mikrofon menyala.
      Lingkaran tombol diukur SEBELUM sesi dimulai karena tombolnya langsung dilepas saat pil tampil;
      ukuran itu jadi asal animasi pil (VoicePill). Sesi dimulai dalam mode tahan: hasil akhir ditahan
@@ -192,9 +198,15 @@ export default function Dashboard({ session, onReady }) {
     pillOrigin.current = b?.width && b?.height
       ? { left: b.left, top: b.top, width: b.width, height: b.height }
       : null
+    pillGuard.current = Infinity
     voice.start({ auto: false, keepAlive: true })
   }
-  const tapVoice = () => voice.setAuto(true)
+  /* Ketuk singkat: pil tetap terbuka (hanya gelombang, geser kembali, atau area gelap yang menutup);
+     ucapan diproses sendiri setelah diam sebentar. */
+  const tapVoice = () => {
+    pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
+    voice.setAuto(true)
+  }
   /* Ucapan diproses lewat jalur yang sama dengan hasil otomatis (`onVoice`), setelah entri
      riwayat pil dibuang lewat back. */
   const processVoice = (t) => {
@@ -203,11 +215,12 @@ export default function Dashboard({ session, onReady }) {
   }
   /* Lepas tombol AI: proses ucapan yang sudah tertangkap. Belum ada ucapan = biarkan pil terbuka. */
   const releaseVoice = () => {
-    const t = voice.finish()
-    if (t) processVoice(t)
+    pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
+    voice.release((t) => { if (t) processVoice(t) })
   }
   /* Ketuk gelombang: proses ucapan; bila belum ada ucapan, tutup pil tanpa memproses. */
   const finishVoice = () => {
+    if (!canDismiss()) return
     const t = voice.finish()
     if (t) processVoice(t)
     else voice.cancel()
@@ -1752,7 +1765,7 @@ export default function Dashboard({ session, onReady }) {
       )}
 
       {pillScrim.mounted && !isDesktop && (
-        <button type="button" aria-label="Tutup asisten AI" tabIndex={-1} onClick={() => { if (voice.on) voice.cancel() }}
+        <button type="button" aria-label="Tutup asisten AI" tabIndex={-1} onClick={() => { if (voice.on && canDismiss()) voice.cancel() }}
                 className={'scrim touch-none fixed inset-0 z-[47] cursor-default bg-black/35 '
                   + (pillScrim.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
       )}
