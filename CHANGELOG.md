@@ -11,6 +11,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.6.0] — 2026-12-04
+
+### Fitur baru
+- Menu **Avara AI** di Pengaturan, tepat di bawah foto profil dan di atas Kelola keuangan. Pengaturan AI, kebiasaan suara, dan berbagi kosakata dipindah ke sini (bukan lagi di Preferensi). Ikonnya sama dengan tombol AI di beranda.
+
+### Peningkatan
+- Warna ikon di Pengaturan lebih cerah; Saran memakai kuning-oranye yang lebih jelas.
+- Tabungan bersama memakai warna teal, berbeda dari Transaksi berulang yang tetap ungu.
+
 ## [1.5.9] — 2026-12-04
 
 ### Perbaikan

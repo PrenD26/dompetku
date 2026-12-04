@@ -964,15 +964,16 @@ html.input-locked #root { pointer-events: none; }
    memeriksa keduanya masih sama. */
 .oui-tone { background: var(--tc); color: #fff; }
 .oui-accent { --tc: var(--a500); color: var(--on-accent); }
-.oui-orange { --tc: #CF6F2A; }
-.oui-amber  { --tc: #C48A12; }
-.oui-green  { --tc: #1F8A5F; }
-.oui-teal   { --tc: #1E8A9B; }
-.oui-blue   { --tc: #2F73C9; }
-.oui-purple { --tc: #7B61C9; }
-.oui-slate  { --tc: #5B6B8C; }
-.oui-pink   { --tc: #D8455A; }
-.oui-red    { --tc: #C23B3B; }
+/* Lebih cerah: Saran (orange) kuning-oranye, amber hangat; teal ≠ purple. */
+.oui-orange { --tc: #F59E0B; }
+.oui-amber  { --tc: #EAB308; }
+.oui-green  { --tc: #22A06B; }
+.oui-teal   { --tc: #0D9488; }
+.oui-blue   { --tc: #3B82F6; }
+.oui-purple { --tc: #8B5CF6; }
+.oui-slate  { --tc: #64748B; }
+.oui-pink   { --tc: #F43F5E; }
+.oui-red    { --tc: #EF4444; }
 
 /* Tonal: latar = warna tint 15% di atas permukaan, simbol = warna tint penuh.
    Di mode gelap simbol dilembutkan ke arah putih (kontras di atas kartu gelap)

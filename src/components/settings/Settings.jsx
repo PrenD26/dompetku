@@ -44,6 +44,7 @@ const TITLES = {
   profile: 'Profil',
   edit: 'Nama',
   prefs: 'Preferensi',
+  avara: 'Avara AI',
   font: 'Font',
   data: 'Cadangan & data',
   wipe: 'Hapus data',
@@ -54,19 +55,20 @@ const TITLES = {
 /* Baris menu Kelola di halaman utama Pengaturan, dua kartu. Bentuknya
    [kunci panel Dashboard, ikon, warna kotak ikon (TINTS), judul]; ketukannya diserahkan ke
    `onOpen(kunci)` milik Dashboard, yang memegang urutan riwayat dan panelnya.
-   Wallet memakai ikon `wallet`, bukan `sliders`, karena `sliders` sudah dipakai Preferensi. */
+   Wallet memakai ikon `wallet`, bukan `sliders`, karena `sliders` sudah dipakai Preferensi.
+   Tabungan bersama pakai teal (bukan purple) supaya beda dari Transaksi berulang. */
 const KELOLA = [
   [
     ['saran', 'lightbulb', 'orange', 'Saran'],
     ['anggaran', 'chart', 'blue', 'Anggaran'],
     ['tujuan', 'piggy-bank', 'green', 'Tujuan tabungan'],
-    ['bersama', 'users', 'purple', 'Tabungan bersama'],
+    ['bersama', 'users', 'teal', 'Tabungan bersama'],
   ],
   [
     ['kelola', 'wallet', 'slate', 'Wallet dan kategori'],
     ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & Piutang'],
     ['berulang', 'repeat', 'purple', 'Transaksi berulang'],
-    ['impor', 'upload', 'teal', 'Impor transaksi'],
+    ['impor', 'upload', 'amber', 'Impor transaksi'],
   ],
 ]
 
@@ -357,6 +359,15 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
             </section>
           )}
 
+          {/* Di bawah foto profil, di atas Kelola: pintu masuk pengaturan Avara AI
+              (sebelumnya tersembunyi di Preferensi). Ikon sama dengan tombol AI di beranda. */}
+          <Section>
+            <Row icon="ai" tint="blue" title="Avara AI"
+                 value={ai ? 'Aktif' : 'Mati'}
+                 desc="Bantuan AI, kebiasaan suara, dan kosakata bersama"
+                 onClick={() => go('avara')} />
+          </Section>
+
           <Section label="Kelola keuangan">
             {KELOLA[0].map(([key, icon, tint, title]) => (
               <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) onOpen(key) }} />
@@ -455,6 +466,31 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
 
       {page === 'font' && <FontPage value={font} onPick={pickFont} />}
 
+      {page === 'avara' && (
+        <>
+          <Section>
+            <Row icon="ai" tint="blue" title="Avara AI"
+                 desc={'Bantuan AI untuk ucapan yang berantakan. Awali dengan "Hai Avara", mis. "Hai Avara, kemarin beli kopi 9000 pakai BCA". Tanpa kata itu, suara diproses di HP tanpa AI.'}
+                 trailing={<Switch checked={ai} label="Avara AI"
+                                   onChange={(v) => { setAiState(v); setAi(v) }} />} />
+            <Row icon="mic" tint="teal" title="Kebiasaan suara"
+                 desc={habits.patterns || habits.words
+                   ? `Avara AI mengingat ${habits.patterns} pola kalimat dan ${habits.words} kata yang sudah kamu simpan, jadi kalimat serupa dipahami di HP tanpa AI. Sudah dipakai ${habits.hits} kali.`
+                   : 'Belum ada. Kalimat yang dipahami Avara AI lalu kamu simpan akan diingat, sehingga lain kali tidak perlu AI lagi.'}
+                 trailing={habits.patterns || habits.words ? (
+                   <button type="button" className={pillBtn2}
+                           onClick={() => { forgetLessons(user.id); forgetWords(user.id); setHabits({ ...lessonStats(readLessons(user.id)), words: 0 }); setMsg('Kebiasaan suara dilupakan.') }}>
+                     Lupakan
+                   </button>
+                 ) : null} />
+            <Row icon="users" tint="green" title="Bagikan kosakata anonim"
+                 desc={'Setelah kamu menyimpan transaksi hasil Avara AI, kata kuncinya (mis. "kopi") dan kategori umumnya (mis. Makan & Minum) dikirim tanpa nama, nominal, catatan, atau wallet, agar pengguna lain ikut terbantu. Baru dipakai bersama bila minimal 5 pengguna sepakat. Kamu tetap menerima kosakata bersama walau ini dimatikan.'}
+                 trailing={<Switch checked={share} label="Bagikan kosakata anonim"
+                                   onChange={(v) => { setShareState(v); setShare(v) }} />} />
+          </Section>
+        </>
+      )}
+
       {page === 'prefs' && (
         <>
           <Section label="Tampilan">
@@ -511,27 +547,6 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
             <Row icon="headphones" tint="blue" title="Suara jawaban"
                  trailing={<Switch checked={tts} label="Suara jawaban"
                                    onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara jawaban aktif') }} />} />
-          </Section>
-
-          <Section label="AvaraAI">
-            <Row icon="bolt" tint="blue" title="AvaraAI"
-                 desc={'Bantuan AI untuk ucapan yang berantakan. Awali dengan "Hai Avara", mis. "Hai Avara, kemarin beli kopi 9000 pakai BCA". Tanpa kata itu, suara diproses di HP tanpa AI.'}
-                 trailing={<Switch checked={ai} label="AvaraAI"
-                                   onChange={(v) => { setAiState(v); setAi(v) }} />} />
-            <Row icon="mic" tint="blue" title="Kebiasaan suara"
-                 desc={habits.patterns || habits.words
-                   ? `AvaraAI mengingat ${habits.patterns} pola kalimat dan ${habits.words} kata yang sudah kamu simpan, jadi kalimat serupa dipahami di HP tanpa AI. Sudah dipakai ${habits.hits} kali.`
-                   : 'Belum ada. Kalimat yang dipahami AvaraAI lalu kamu simpan akan diingat, sehingga lain kali tidak perlu AI lagi.'}
-                 trailing={habits.patterns || habits.words ? (
-                   <button type="button" className={pillBtn2}
-                           onClick={() => { forgetLessons(user.id); forgetWords(user.id); setHabits({ ...lessonStats(readLessons(user.id)), words: 0 }); setMsg('Kebiasaan suara dilupakan.') }}>
-                     Lupakan
-                   </button>
-                 ) : null} />
-            <Row icon="users" tint="blue" title="Bagikan kosakata anonim"
-                 desc={'Setelah kamu menyimpan transaksi hasil AvaraAI, kata kuncinya (mis. "kopi") dan kategori umumnya (mis. Makan & Minum) dikirim tanpa nama, nominal, catatan, atau wallet, agar pengguna lain ikut terbantu. Baru dipakai bersama bila minimal 5 pengguna sepakat. Kamu tetap menerima kosakata bersama walau ini dimatikan.'}
-                 trailing={<Switch checked={share} label="Bagikan kosakata anonim"
-                                   onChange={(v) => { setShareState(v); setShare(v) }} />} />
           </Section>
 
           <Section label="Siklus anggaran">

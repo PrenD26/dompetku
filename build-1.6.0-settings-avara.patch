@@ -1,0 +1,184 @@
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,15 @@
+ 
+ ## [Belum dirilis]
+ 
++## [1.6.0] — 2026-12-04
++
++### Fitur baru
++- Menu **Avara AI** di Pengaturan, tepat di bawah foto profil dan di atas Kelola keuangan. Pengaturan AI, kebiasaan suara, dan berbagi kosakata dipindah ke sini (bukan lagi di Preferensi). Ikonnya sama dengan tombol AI di beranda.
++
++### Peningkatan
++- Warna ikon di Pengaturan lebih cerah; Saran memakai kuning-oranye yang lebih jelas.
++- Tabungan bersama memakai warna teal, berbeda dari Transaksi berulang yang tetap ungu.
++
+ ## [1.5.9] — 2026-12-04
+ 
+ ### Perbaikan
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.5.9",
++  "version": "1.6.0",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.5.9",
++  "version": "1.6.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.5.9",
++      "version": "1.6.0",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+--- a/src/components/settings/Settings.jsx
++++ b/src/components/settings/Settings.jsx
+@@ -44,6 +44,7 @@
+   profile: 'Profil',
+   edit: 'Nama',
+   prefs: 'Preferensi',
++  avara: 'Avara AI',
+   font: 'Font',
+   data: 'Cadangan & data',
+   wipe: 'Hapus data',
+@@ -54,19 +55,20 @@
+ /* Baris menu Kelola di halaman utama Pengaturan, dua kartu. Bentuknya
+    [kunci panel Dashboard, ikon, warna kotak ikon (TINTS), judul]; ketukannya diserahkan ke
+    `onOpen(kunci)` milik Dashboard, yang memegang urutan riwayat dan panelnya.
+-   Wallet memakai ikon `wallet`, bukan `sliders`, karena `sliders` sudah dipakai Preferensi. */
++   Wallet memakai ikon `wallet`, bukan `sliders`, karena `sliders` sudah dipakai Preferensi.
++   Tabungan bersama pakai teal (bukan purple) supaya beda dari Transaksi berulang. */
+ const KELOLA = [
+   [
+     ['saran', 'lightbulb', 'orange', 'Saran'],
+     ['anggaran', 'chart', 'blue', 'Anggaran'],
+     ['tujuan', 'piggy-bank', 'green', 'Tujuan tabungan'],
+-    ['bersama', 'users', 'purple', 'Tabungan bersama'],
++    ['bersama', 'users', 'teal', 'Tabungan bersama'],
+   ],
+   [
+     ['kelola', 'wallet', 'slate', 'Wallet dan kategori'],
+     ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & Piutang'],
+     ['berulang', 'repeat', 'purple', 'Transaksi berulang'],
+-    ['impor', 'upload', 'teal', 'Impor transaksi'],
++    ['impor', 'upload', 'amber', 'Impor transaksi'],
+   ],
+ ]
+ 
+@@ -357,6 +359,15 @@
+             </section>
+           )}
+ 
++          {/* Di bawah foto profil, di atas Kelola: pintu masuk pengaturan Avara AI
++              (sebelumnya tersembunyi di Preferensi). Ikon sama dengan tombol AI di beranda. */}
++          <Section>
++            <Row icon="ai" tint="blue" title="Avara AI"
++                 value={ai ? 'Aktif' : 'Mati'}
++                 desc="Bantuan AI, kebiasaan suara, dan kosakata bersama"
++                 onClick={() => go('avara')} />
++          </Section>
++
+           <Section label="Kelola keuangan">
+             {KELOLA[0].map(([key, icon, tint, title]) => (
+               <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) onOpen(key) }} />
+@@ -455,6 +466,31 @@
+ 
+       {page === 'font' && <FontPage value={font} onPick={pickFont} />}
+ 
++      {page === 'avara' && (
++        <>
++          <Section>
++            <Row icon="ai" tint="blue" title="Avara AI"
++                 desc={'Bantuan AI untuk ucapan yang berantakan. Awali dengan "Hai Avara", mis. "Hai Avara, kemarin beli kopi 9000 pakai BCA". Tanpa kata itu, suara diproses di HP tanpa AI.'}
++                 trailing={<Switch checked={ai} label="Avara AI"
++                                   onChange={(v) => { setAiState(v); setAi(v) }} />} />
++            <Row icon="mic" tint="teal" title="Kebiasaan suara"
++                 desc={habits.patterns || habits.words
++                   ? `Avara AI mengingat ${habits.patterns} pola kalimat dan ${habits.words} kata yang sudah kamu simpan, jadi kalimat serupa dipahami di HP tanpa AI. Sudah dipakai ${habits.hits} kali.`
++                   : 'Belum ada. Kalimat yang dipahami Avara AI lalu kamu simpan akan diingat, sehingga lain kali tidak perlu AI lagi.'}
++                 trailing={habits.patterns || habits.words ? (
++                   <button type="button" className={pillBtn2}
++                           onClick={() => { forgetLessons(user.id); forgetWords(user.id); setHabits({ ...lessonStats(readLessons(user.id)), words: 0 }); setMsg('Kebiasaan suara dilupakan.') }}>
++                     Lupakan
++                   </button>
++                 ) : null} />
++            <Row icon="users" tint="green" title="Bagikan kosakata anonim"
++                 desc={'Setelah kamu menyimpan transaksi hasil Avara AI, kata kuncinya (mis. "kopi") dan kategori umumnya (mis. Makan & Minum) dikirim tanpa nama, nominal, catatan, atau wallet, agar pengguna lain ikut terbantu. Baru dipakai bersama bila minimal 5 pengguna sepakat. Kamu tetap menerima kosakata bersama walau ini dimatikan.'}
++                 trailing={<Switch checked={share} label="Bagikan kosakata anonim"
++                                   onChange={(v) => { setShareState(v); setShare(v) }} />} />
++          </Section>
++        </>
++      )}
++
+       {page === 'prefs' && (
+         <>
+           <Section label="Tampilan">
+@@ -513,27 +549,6 @@
+                                    onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara jawaban aktif') }} />} />
+           </Section>
+ 
+-          <Section label="AvaraAI">
+-            <Row icon="bolt" tint="blue" title="AvaraAI"
+-                 desc={'Bantuan AI untuk ucapan yang berantakan. Awali dengan "Hai Avara", mis. "Hai Avara, kemarin beli kopi 9000 pakai BCA". Tanpa kata itu, suara diproses di HP tanpa AI.'}
+-                 trailing={<Switch checked={ai} label="AvaraAI"
+-                                   onChange={(v) => { setAiState(v); setAi(v) }} />} />
+-            <Row icon="mic" tint="blue" title="Kebiasaan suara"
+-                 desc={habits.patterns || habits.words
+-                   ? `AvaraAI mengingat ${habits.patterns} pola kalimat dan ${habits.words} kata yang sudah kamu simpan, jadi kalimat serupa dipahami di HP tanpa AI. Sudah dipakai ${habits.hits} kali.`
+-                   : 'Belum ada. Kalimat yang dipahami AvaraAI lalu kamu simpan akan diingat, sehingga lain kali tidak perlu AI lagi.'}
+-                 trailing={habits.patterns || habits.words ? (
+-                   <button type="button" className={pillBtn2}
+-                           onClick={() => { forgetLessons(user.id); forgetWords(user.id); setHabits({ ...lessonStats(readLessons(user.id)), words: 0 }); setMsg('Kebiasaan suara dilupakan.') }}>
+-                     Lupakan
+-                   </button>
+-                 ) : null} />
+-            <Row icon="users" tint="blue" title="Bagikan kosakata anonim"
+-                 desc={'Setelah kamu menyimpan transaksi hasil AvaraAI, kata kuncinya (mis. "kopi") dan kategori umumnya (mis. Makan & Minum) dikirim tanpa nama, nominal, catatan, atau wallet, agar pengguna lain ikut terbantu. Baru dipakai bersama bila minimal 5 pengguna sepakat. Kamu tetap menerima kosakata bersama walau ini dimatikan.'}
+-                 trailing={<Switch checked={share} label="Bagikan kosakata anonim"
+-                                   onChange={(v) => { setShareState(v); setShare(v) }} />} />
+-          </Section>
+-
+           <Section label="Siklus anggaran">
+             <Row icon="calendar" tint="orange" title="Tanggal gajian"
+                  trailing={(
+--- a/src/styles/index.css
++++ b/src/styles/index.css
+@@ -964,15 +964,16 @@
+    memeriksa keduanya masih sama. */
+ .oui-tone { background: var(--tc); color: #fff; }
+ .oui-accent { --tc: var(--a500); color: var(--on-accent); }
+-.oui-orange { --tc: #CF6F2A; }
+-.oui-amber  { --tc: #C48A12; }
+-.oui-green  { --tc: #1F8A5F; }
+-.oui-teal   { --tc: #1E8A9B; }
+-.oui-blue   { --tc: #2F73C9; }
+-.oui-purple { --tc: #7B61C9; }
+-.oui-slate  { --tc: #5B6B8C; }
+-.oui-pink   { --tc: #D8455A; }
+-.oui-red    { --tc: #C23B3B; }
++/* Lebih cerah: Saran (orange) kuning-oranye, amber hangat; teal ≠ purple. */
++.oui-orange { --tc: #F59E0B; }
++.oui-amber  { --tc: #EAB308; }
++.oui-green  { --tc: #22A06B; }
++.oui-teal   { --tc: #0D9488; }
++.oui-blue   { --tc: #3B82F6; }
++.oui-purple { --tc: #8B5CF6; }
++.oui-slate  { --tc: #64748B; }
++.oui-pink   { --tc: #F43F5E; }
++.oui-red    { --tc: #EF4444; }
+ 
+ /* Tonal: latar = warna tint 15% di atas permukaan, simbol = warna tint penuh.
+    Di mode gelap simbol dilembutkan ke arah putih (kontras di atas kartu gelap)
