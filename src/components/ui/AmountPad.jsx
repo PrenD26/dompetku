@@ -17,13 +17,15 @@ import Icon from './Icon'
    ⌫: ketuk = hapus satu angka, TAHAN 0,5 detik = hapus semua (penanganan
    tahan ada di AddTransaction, lewat `onBackspace` dan `onHoldStart/End`).
 
-   Tinggi tombol angka 48 px; di layar ≥ 780 px 56 px, di layar ≤ 700 px 44 px
-   (tombol simpan 56 → 48 px). Nilai ini ikut
-   menghitung budget tinggi di AddTransaction: yang menyusut adalah area
-   kategori (rak satu baris, berpusat vertikal). */
+   Tinggi tombol angka 56 px; di layar ≥ 780 px 60 px, di layar ≤ 700 px 48 px
+   (tombol simpan 56 → 48 px). Kategori tidak lagi berebut tinggi dengan papan
+   ini: ia hanya satu baris chip di bawah kartu nominal, dan daftar lengkapnya
+   menggantikan papan angka di tempat yang sama (lihat AddTransaction). Baris
+   tombol simpan diekspor terpisah sebagai `SaveBar` supaya panel kategori
+   memakai tombol yang sama. */
 const ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
 
-const keyCls = 'grid h-12 cursor-pointer place-items-center rounded-[20px] text-[24px] font-medium tabular-nums transition-transform duration-100 active:scale-[0.96] [@media(max-height:700px)]:h-11 [@media(min-height:780px)]:h-14 disabled:cursor-not-allowed '
+const keyCls = 'grid h-14 cursor-pointer place-items-center rounded-[20px] text-[24px] font-medium tabular-nums transition-transform duration-100 active:scale-[0.96] [@media(max-height:700px)]:h-12 [@media(min-height:780px)]:h-[60px] disabled:cursor-not-allowed '
 const digitCls = keyCls + 'bg-white'
 const opCls = 'grid h-10 cursor-pointer place-items-center rounded-full bg-brand-100 text-[22px] font-medium text-brand-600 transition-transform duration-100 active:scale-[0.96] '
 
@@ -68,17 +70,27 @@ export default function AmountPad({
         </button>
       </div>
 
-      <div className="mt-3 flex gap-3">
-        <button type="button" onClick={onQuick} disabled={busy}
-                className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
-                  + (quickDanger ? 'text-neg' : 'text-brand-600')}>
-          {quickLabel}
-        </button>
-        <button type="button" onClick={onSave} disabled={busy}
-                className="inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-[1.4] cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand-500 px-4 text-[16px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
-          Simpan
-        </button>
+      <div className="mt-3">
+        <SaveBar busy={busy} quickLabel={quickLabel} quickDanger={quickDanger} onQuick={onQuick} onSave={onSave} />
       </div>
+    </div>
+  )
+}
+
+/* Baris tombol simpan (Simpan cepat / Hapus Data + Simpan). Dipakai papan angka
+   dan panel kategori. Jarak atas dipegang pemanggil. */
+export function SaveBar({ busy, quickLabel = 'Simpan cepat', quickDanger = false, onQuick, onSave }) {
+  return (
+    <div className="flex gap-3">
+      <button type="button" onClick={onQuick} disabled={busy}
+              className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
+                + (quickDanger ? 'text-neg' : 'text-brand-600')}>
+        {quickLabel}
+      </button>
+      <button type="button" onClick={onSave} disabled={busy}
+              className="inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-[1.4] cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand-500 px-4 text-[16px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+        Simpan
+      </button>
     </div>
   )
 }

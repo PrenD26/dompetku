@@ -11,6 +11,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.4.5] — 2026-12-04
+
+### Peningkatan
+- Menu Catat lebih lega. Kategori kini satu baris pilihan cepat di bawah nominal (tombol Semua dan 6 kategori yang paling sering kamu pakai), jadi tidak lagi berdesakan dengan papan angka.
+- Ketuk Semua untuk melihat seluruh kategori dalam kotak besar 4 kolom lengkap dengan pencarian. Nominal tetap terlihat di atas, dan setelah kamu memilih kategori, tampilan otomatis kembali ke papan angka.
+- Tombol angka dibuat sedikit lebih besar.
+- Pilihan Pengeluaran, Pemasukan, dan Transfer kini memakai tampilan segmen yang sama seperti bagian lain di aplikasi.
+
+### Dihapus
+- Geser kiri-kanan di area kategori untuk berpindah jenis transaksi dihapus; gunakan pilihan jenis di bagian atas.
+- Keterangan sisa anggaran di menu Catat dihapus.
+
 ## [1.4.4] — 2026-12-04
 
 ### Fitur baru
