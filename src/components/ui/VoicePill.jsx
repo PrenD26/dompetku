@@ -5,7 +5,8 @@
      gradasi warna aksen hanya saat benar-benar mendengarkan (`voice.phase === 'listen'`).
    - Di kanan hanya tiga batang bulat menggantikan ikon mikrofon. Tingginya mengikuti `voice.level`
      (ref 0..1 dari useVoice), digambar langsung ke DOM lewat requestAnimationFrame, tanpa state.
-   - Teks yang sedang didengar tampil di atas pil. Ketuk pil untuk berhenti.
+   - Teks yang sedang didengar menggantikan "Mendengarkan…" di dalam pil; kalimat panjang melipat
+     ke bawah dan pilnya memanjang ke atas (dasar pil tetap). Ketuk pil untuk berhenti.
    Gaya (`.voice-pill*`) ada di index.css. */
 import { useEffect, useRef } from 'react'
 import Icon from './Icon'
@@ -41,15 +42,13 @@ export default function VoicePill({ voice }) {
 
   return (
     <div className="voice-pill-dock pointer-events-none fixed inset-x-0 bottom-0 z-[48] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 lg:hidden">
-      {st.heard && (
-        <p role="status" aria-live="polite" className="m-0 mb-3 px-3 text-[20px] font-bold leading-snug text-ink">{st.heard}</p>
-      )}
       <button type="button" onClick={voice.toggle} aria-label="Berhenti mendengarkan"
-              className={'voice-pill pointer-events-auto relative block h-14 w-full cursor-pointer rounded-full' + (st.glow ? ' is-live' : '')}>
+              className={'voice-pill pointer-events-auto relative block min-h-14 w-full cursor-pointer rounded-[28px]' + (st.glow ? ' is-live' : '')}>
         <span aria-hidden="true" className="voice-pill-glow" />
-        <span className="relative flex h-full items-center gap-3 rounded-full bg-white px-5">
-          <span className="flex text-brand-600"><Icon name="bolt" size={20} /></span>
-          <span className={'min-w-0 flex-1 truncate text-left text-[15px] font-bold ' + (st.glow ? 'text-ink' : 'text-muted')}>{st.label}</span>
+        <span className="relative flex min-h-14 items-center gap-3 rounded-[28px] bg-white px-5 py-3">
+          <span className="flex shrink-0 text-brand-600"><Icon name="bolt" size={20} /></span>
+          <span role="status" aria-live="polite"
+                className={'min-w-0 flex-1 break-words text-left text-[15px] font-bold leading-snug ' + (st.glow ? 'text-ink' : 'text-muted')}>{st.label}</span>
           <span aria-hidden="true" className="flex h-7 items-center gap-1">
             {MAX.map((_, i) => (
               <i key={i} ref={(el) => { bars.current[i] = el }} className="voice-bar block w-[5px] shrink-0 rounded-full" style={{ height: MIN + 'px' }} />

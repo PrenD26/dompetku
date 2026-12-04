@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.4.9] — 2026-12-04
+
+### Peningkatan
+- Pil asisten suara kini lebih mirip One UI: sebelum kamu bicara pil bertuliskan "Mendengarkan…", lalu berganti menjadi kalimat yang kamu ucapkan. Makin panjang kalimatnya, makin tinggi pilnya, dan cahaya di tepinya ikut menyesuaikan.
+- Kalimat yang kamu ucapkan tidak lagi tampil terpisah di atas pil.
+
 ## [1.4.8] — 2026-12-04
 
 ### Fitur baru
