@@ -11,6 +11,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.3.9] — 2026-12-04
+
+### Fitur baru
+- Perintah suara untuk mencatat kini memahami berbagai cara menyebut tanggal: "kemarin", "kemarin lusa", "tanggal 12", "12 Desember", "1 Des 2025", dan "12/11/2026". Tanggal langsung terisi di formulir Catat dan kata tanggalnya tidak ikut masuk ke catatan.
+
+### Peningkatan
+- Tanggal tanpa bulan ("tanggal 12") diambil kemunculan terakhir yang tidak melewati hari ini, karena transaksi adalah catatan yang sudah terjadi. Bila tanggal itu belum lewat bulan ini, dipakai bulan sebelumnya.
+- Frasa yang bukan satu hari — "minggu lalu", "bulan lalu", "bulan Desember" — ditolak dengan pesan yang meminta satu tanggal, bukan diam-diam disimpan sebagai catatan.
+- Saat mencatat beberapa transaksi sekaligus, tiap bagian boleh punya tanggalnya sendiri.
+
 ## [1.3.8] — 2026-12-04
 
 ### Fitur baru

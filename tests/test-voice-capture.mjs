@@ -168,6 +168,28 @@ eq(findAmount(tokenize('gaji 2 juta')), { start: 1, end: 3, value: 2000000 }, 'f
   check(!('date' in e.prefill), 'tanpa tanggal hari ini: tidak mengarang tanggal', e.prefill)
 }
 
+// ---- tanggal luwes (fase 4) ----
+{
+  const a = v('catat pengeluaran bensin 20 ribu kemarin lusa')
+  eq(a.prefill.date, '2026-12-02', 'kemarin lusa = dua hari lalu')
+  eq(a.prefill.note, 'Bensin', '"kemarin lusa" dibuang dari catatan')
+
+  eq(v('catat pengeluaran bensin 20 ribu tanggal 12').prefill.date, '2026-11-12', 'tanggal 12 yang belum lewat = bulan lalu')
+  eq(v('catat pengeluaran bensin 20 ribu tanggal 4').prefill.note, 'Bensin', 'tanggal hari ini dibuang dari catatan')
+  check(!('date' in v('catat pengeluaran bensin 20 ribu tanggal 4').prefill), 'tanggal hari ini tidak mengisi tanggal')
+  eq(v('catat pengeluaran bensin 20 ribu tanggal 31').prefill.date, '2026-10-31', 'tanggal 31 melewati bulan yang lebih pendek')
+  eq(v('catat pengeluaran bensin 20 ribu 12 desember').prefill.date, '2026-12-12', 'bulan disebut: tahun berjalan')
+  eq(v('catat pengeluaran bensin 20 ribu 1 des 2025').prefill.date, '2025-12-01', 'bulan + tahun')
+  eq(v('catat pengeluaran bensin 20 ribu 12/11/2026').prefill.date, '2026-11-12', 'tanggal angka')
+  eq(v('catat pengeluaran bensin 20 ribu tanggal 12').prefill.note, 'Bensin', 'frasa tanggal dibuang dari catatan')
+
+  const r = v('catat pengeluaran bensin 20 ribu minggu lalu')
+  check(r.kind === 'error' && r.code === 'date', 'rentang minggu ditolak, bukan jadi catatan', r)
+  check(/Sebut satu tanggal/.test(r.error ?? ''), 'pesan menjelaskan caranya', r?.error)
+  check(v('catat pengeluaran bensin 20 ribu bulan lalu').kind === 'error', 'rentang bulan ditolak', v('catat pengeluaran bensin 20 ribu bulan lalu'))
+  check(v('catat pengeluaran bensin 20 ribu bulan desember').kind === 'error', 'bulan tanpa tanggal ditolak', v('catat pengeluaran bensin 20 ribu bulan desember'))
+}
+
 // ---- kata perintah lain + sisipan ----
 {
   eq(v('masukkan pemasukan bonus 1 juta bca').prefill.amount, 1000000, '"masukkan"')

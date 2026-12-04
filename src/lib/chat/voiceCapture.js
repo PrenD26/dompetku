@@ -19,7 +19,7 @@
    Diuji lewat `node tests/test-voice-capture.mjs`. */
 
 import { parseChat } from '../../../supabase/functions/_shared/chat/parse.js'
-import { cleanSearchSpeech } from '../finance/cariTanggal.js'
+import { cleanSearchSpeech, findDatePhrase } from '../finance/cariTanggal.js'
 import { nearCandidates } from './voicePick.js'
 
 export const VOICE_EXAMPLE = 'tambah pemasukan gaji tunai 2 juta'
@@ -229,11 +229,27 @@ export const parseSpokenAmount = (text) => findAmount(tokenize(text))?.value ?? 
 
 const short = (s) => (s.length > HEARD_MAX ? s.slice(0, HEARD_MAX - 1) + '…' : s)
 
-/* "2026-11-12" + n hari, murni aritmetika UTC supaya tidak terkena zona waktu/DST. */
-function shiftDay(ymd, n) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd ?? ''))
-  if (!m) return undefined
-  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + n)).toISOString().slice(0, 10)
+/* Frasa tanggal ucapan → 'YYYY-MM-DD'. Frasa rentang ("minggu lalu") dan bulan
+   tanpa tanggal ditolak (null) supaya tidak diam-diam jadi catatan. */
+const pad2 = (n) => String(n).padStart(2, '0')
+function dayFromSpec(spec, today) {
+  if (spec.from || spec.d == null) return null
+  const [ty, tm, td] = today.split('-').map(Number)
+  const fits = (y, m) => spec.d <= new Date(Date.UTC(y, m, 0)).getUTCDate()
+  /* Tanpa bulan: kemunculan terakhir tanggal itu — transaksi adalah catatan yang
+     sudah terjadi ("tanggal 12" pada 4 Des = 12 Nov). */
+  if (spec.m == null) {
+    let y = ty
+    let m = tm
+    for (let k = 0; k < 12; k += 1) {
+      if (fits(y, m) && (k > 0 || spec.d <= td)) return `${y}-${pad2(m)}-${pad2(spec.d)}`
+      m -= 1
+      if (m === 0) { m = 12; y -= 1 }
+    }
+    return null
+  }
+  const y = spec.y ?? ty
+  return fits(y, spec.m) ? `${y}-${pad2(spec.m)}-${pad2(spec.d)}` : null
 }
 
 function tidyNote(note) {
@@ -284,10 +300,15 @@ export function parseVoice(text, ctx = {}, today = '') {
   if (kind === 'transfer') rest = rest.filter((w) => !TRANSFER_NOISE.has(w))
 
   let date
-  const y = rest.indexOf('kemarin')
-  if (y >= 0) { rest.splice(y, 1); date = shiftDay(today, -1) }
-  const h = rest.findIndex((w, n) => w === 'hari' && rest[n + 1] === 'ini')
-  if (h >= 0) rest.splice(h, 2)
+  const hit = findDatePhrase(rest, today)
+  if (hit) {
+    const day = dayFromSpec(hit.spec, today)
+    if (!day) {
+      return failure('date', `Sebut satu tanggal, misalnya "kemarin" atau "tanggal 12".`, heard)
+    }
+    rest.splice(hit.i, hit.len)
+    if (day !== today) date = day
+  }
   rest = rest.filter((w) => !GLUE.has(w))
 
   const amount = findAmount(rest)

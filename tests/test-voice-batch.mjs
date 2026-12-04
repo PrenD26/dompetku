@@ -51,6 +51,12 @@ check(splitVoiceBatch('catat pengeluaran makan 2,5 juta tunai') === null, 'koma 
   const r = batch('catat pengeluaran makan 25 ribu dan bensin 50 ribu tunai')
   check(r?.kind === 'batch' && r.items.length === 2, 'jenis tidak perlu diulang', r)
 }
+{
+  const r = batch('catat pengeluaran makan 25 ribu tunai kemarin dan bensin 50 ribu tunai 12 desember')
+  check(r?.kind === 'batch' && r.items.length === 2, 'tanggal per potongan', r)
+  check(r?.items?.[0]?.date === '2026-12-14', 'potongan 1: kemarin', r?.items?.[0])
+  check(r?.items?.[1]?.date === '2026-12-12', 'potongan 2: 12 desember', r?.items?.[1])
+}
 
 // ---- klarifikasi satu potongan menahan semuanya ----
 {

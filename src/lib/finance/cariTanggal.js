@@ -153,6 +153,18 @@ const tester = (spec) => (ymd) => {
     && (spec.d == null || +ymd.slice(8, 10) === spec.d)
 }
 
+/** Frasa tanggal pertama di deretan kata (huruf kecil). → { i, len, spec } atau null.
+ *  Dipakai mikrofon Catat; `parseDateQuery` memakai `phraseAt` langsung. */
+export function findDatePhrase(tokens, today) {
+  if (!isYmd(today)) return null
+  const t = tokens.map(edge)
+  for (let i = 0; i < t.length; i += 1) {
+    const hit = phraseAt(t, i, today)
+    if (hit) return { i, len: hit.len, spec: hit.spec }
+  }
+  return null
+}
+
 export function parseDateQuery(q, today) {
   const raw = String(q ?? '').toLowerCase().trim().split(/\s+/).filter(Boolean)
   if (!isYmd(today)) return { tokens: raw.filter((t) => t !== 'rp'), test: null, date: null }
