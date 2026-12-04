@@ -64,7 +64,7 @@ function DueField({ value, onChange }) {
 function SaveBar({ busy, disabled, label }) {
   return (
     <div className="sticky bottom-0 z-10 -mx-3 -mb-[max(1.75rem,env(safe-area-inset-bottom))] mt-0 bg-[var(--base)] px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3">
-      <button type="submit" disabled={busy || disabled} className={pillBtn + ' w-full !min-h-14 !text-[17px]'}>
+      <button type="submit" data-snack-anchor="panel" disabled={busy || disabled} className={pillBtn + ' w-full !min-h-14 !text-[17px]'}>
         {busy ? 'Menyimpan…' : label}
       </button>
     </div>

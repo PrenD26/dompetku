@@ -1,17 +1,22 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EVENT } from '../../lib/view/toast'
 import { playSfx } from '../../lib/view/sfx'
-import Icon from './Icon'
+import { readSnackBottom } from '../../lib/view/snackAnchor'
 
-/* Tampilan netral: satu permukaan, satu garis, satu warna per jenis. Tidak ada
-   blok warna pekat — jenis toast hanya mewarnai ikon di chip lembut dan garis
-   progres. Kelas `.toast-tone-*` menyediakan `--toast-tone` / `--toast-soft`
-   dari token tema (lihat index.css), jadi mode gelap ikut tanpa hex baru. */
-const STYLE = {
-  success: { icon: 'check', tone: 'toast-tone-ok' },
-  error: { icon: 'alert', tone: 'toast-tone-bad' },
-  warning: { icon: 'alert', tone: 'toast-tone-warn' },
-  info: { icon: 'info', tone: 'toast-tone-info' },
+/* Snackbar gaya Material 3 / One UI: pil gelap setinggi 56 px, satu baris teks,
+   satu aksi teks di kanan (area ketuk 44 px). Tidak ada ikon per jenis, garis
+   progres, atau tombol X; pesan hilang sendiri. Jenis hanya terbaca dari titik
+   kecil di kiri teks: merah untuk galat, kuning untuk peringatan. Sukses dan info
+   netral. Pesan panjang tanpa aksi (dua baris) diberi "Tutup".
+
+   Warna dari token `--snack-*` (index.css): gelap di mode terang, TERANG di mode
+   gelap (permukaan terbalik, seperti Material 3).
+
+   Letaknya di bawah: 12 px di atas dock di Beranda, dan di atas baris tombol
+   Simpan di panel Catat. Lihat `lib/view/snackAnchor.js`. */
+const DOT = {
+  error: { cls: 'snack-dot-bad', sr: 'Galat. ' },
+  warning: { cls: 'snack-dot-warn', sr: 'Peringatan. ' },
 }
 
 const MAX = 2
@@ -152,75 +157,117 @@ export default function Toaster() {
     })
   }
 
+  /* Letak: `bottom` host diatur langsung ke DOM (bukan state), supaya mengukur
+     ulang tidak merender ulang kartu. Kartu pertama langsung duduk di tempatnya
+     (tanpa transisi); selama kartu masih tampil dan layar berubah (panel Catat
+     dibuka, keyboard naik, layar diputar) host meluncur ke tempat barunya. */
+  const host = useRef(null)
+  const shown = useRef(false)
+  const place = useCallback((glide) => {
+    const el = host.current
+    if (!el) return
+    const px = readSnackBottom()
+    el.style.transition = glide ? '' : 'none'
+    el.style.bottom = px == null ? '' : px + 'px'
+  }, [])
+
+  const hasItems = items.length > 0
+  useLayoutEffect(() => {
+    if (!hasItems) { shown.current = false; return }
+    place(shown.current)
+    shown.current = true
+  }, [hasItems, items.length, place])
+
+  /* Selama ada kartu: ukur ulang saat DOM berganti (panel dibuka/ditutup), layar
+     berubah ukuran, atau keyboard naik. Sekali lagi 320 ms setelah kartu datang,
+     karena panel yang sedang naik belum sampai di tempat akhirnya. */
+  useEffect(() => {
+    if (!hasItems) return undefined
+    let raf = 0
+    const again = () => {
+      if (raf) return
+      raf = requestAnimationFrame(() => { raf = 0; place(true) })
+    }
+    const mo = new MutationObserver(again)
+    mo.observe(document.body, { childList: true, subtree: true })
+    window.addEventListener('resize', again)
+    const vv = window.visualViewport
+    vv?.addEventListener('resize', again)
+    vv?.addEventListener('scroll', again)
+    const late = setTimeout(again, 320)
+    return () => {
+      mo.disconnect()
+      window.removeEventListener('resize', again)
+      vv?.removeEventListener('resize', again)
+      vv?.removeEventListener('scroll', again)
+      clearTimeout(late)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [hasItems, place])
+
+  return (
+    <div ref={host} role="region" aria-label="Notifikasi" className="snack-host">
+      {items.map((t) => (
+        <Snack key={t.key + '#' + t.n} t={t} dismiss={dismiss} setHold={setHold} />
+      ))}
+    </div>
+  )
+}
+
+/* Satu snackbar. Pesan panjang tanpa aksi mendapat "Tutup", supaya masih bisa
+   disingkirkan: panjang (> LONG_CHARS huruf, yang dengan tombol itu jadi dua
+   baris di HP) atau terukur melipat >= 2 baris. Pengukuran sekali sebelum
+   digambar (useLayoutEffect), jadi tombolnya tidak muncul belakangan. */
+const LONG_CHARS = 40
+
+function Snack({ t, dismiss, setHold }) {
+  const msg = useRef(null)
+  const [wrap, setWrap] = useState(t.message.length > LONG_CHARS)
+  useLayoutEffect(() => {
+    const el = msg.current
+    if (el && el.scrollHeight > 30) setWrap(true)
+  }, [])
+
+  const dot = DOT[t.type]
+  const action = t.action ?? (wrap ? { label: 'Tutup', run: () => {} } : null)
   return (
     <div
-      role="region"
-      aria-label="Notifikasi"
-      className="pointer-events-none fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[60] flex flex-col gap-2 sm:left-auto sm:right-4 sm:top-[max(1rem,env(safe-area-inset-top))] sm:w-[360px]"
+      data-toast={t.type}
+      data-toast-key={t.key}
+      role={t.type === 'error' ? 'alert' : 'status'}
+      aria-atomic="true"
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHold(t.key, 'hover', true) }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'mouse') return
+        setHold(t.key, 'hover', false)
+        setHold(t.key, 'press', false)
+      }}
+      onPointerDown={() => setHold(t.key, 'press', true)}
+      onPointerUp={() => setHold(t.key, 'press', false)}
+      onPointerCancel={() => setHold(t.key, 'press', false)}
+      onFocusCapture={() => setHold(t.key, 'focus', true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setHold(t.key, 'focus', false)
+      }}
+      className={'snack pointer-events-auto flex min-h-14 w-full items-center gap-3 rounded-[28px] py-3 pl-5 '
+        + (action ? 'pr-2 ' : 'pr-5 ')
+        + (t.leaving ? 'anim-toast-out' : 'anim-toast')}
     >
-      {items.map((t) => {
-        const s = STYLE[t.type] ?? STYLE.info
-        return (
-          <div
-            key={t.key + '#' + t.n}
-            data-toast={t.type}
-            data-toast-key={t.key}
-            role={t.type === 'error' ? 'alert' : 'status'}
-            aria-atomic="true"
-            onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHold(t.key, 'hover', true) }}
-            onPointerLeave={(e) => {
-              if (e.pointerType !== 'mouse') return
-              setHold(t.key, 'hover', false)
-              setHold(t.key, 'press', false)
-            }}
-            onPointerDown={() => setHold(t.key, 'press', true)}
-            onPointerUp={() => setHold(t.key, 'press', false)}
-            onPointerCancel={() => setHold(t.key, 'press', false)}
-            onFocusCapture={() => setHold(t.key, 'focus', true)}
-            onBlurCapture={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget)) setHold(t.key, 'focus', false)
-            }}
-            className={'surface pointer-events-auto relative w-full overflow-hidden rounded-[18px] border border-line shadow-[var(--shadow)] '
-              + s.tone + ' '
-              + (t.leaving ? 'anim-toast-out' : 'anim-toast')}
-          >
-            <div className="flex items-start gap-2.5 px-3 py-2.5">
-              <span className="toast-chip mt-px grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full">
-                <Icon name={s.icon} size={15} />
-              </span>
-              <div className="min-w-0 flex-1 pt-[5px] text-[13px] leading-snug">
-                <div className="break-words">{t.message}</div>
-                {t.action && (
-                  <button
-                    data-toast-action=""
-                    className="mt-1 cursor-pointer text-[13px] font-semibold text-brand-600 underline underline-offset-2"
-                    onClick={() => { t.action.run(); dismiss(t.key) }}
-                  >
-                    {t.action.label}
-                  </button>
-                )}
-              </div>
-              {/* Ikonnya kecil, area tekan 44 px: jempol di HP butuh itu. */}
-              <button
-                aria-label="Tutup"
-                className="-my-1 -mr-1.5 grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted"
-                onClick={() => dismiss(t.key)}
-              >
-                <Icon name="x" size={16} />
-              </button>
-            </div>
-            <div className="toast-track h-0.5 w-full" aria-hidden="true">
-              <div
-                className="toast-bar toast-fill h-full"
-                style={{
-                  animationDuration: t.duration + 'ms',
-                  animationPlayState: t.paused ? 'paused' : 'running',
-                }}
-              />
-            </div>
-          </div>
-        )
-      })}
+      {dot && <span aria-hidden="true" className={'snack-dot h-2 w-2 shrink-0 rounded-full ' + dot.cls} />}
+      <div ref={msg} className="min-w-0 flex-1 break-words text-[14px] font-medium leading-5">
+        {dot && <span className="sr-only">{dot.sr}</span>}
+        {t.message}
+      </div>
+      {action && (
+        <button
+          type="button"
+          data-toast-action=""
+          className="snack-action -my-1.5 inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full px-3 text-[14px] font-semibold"
+          onClick={() => { action.run(); dismiss(t.key) }}
+        >
+          {action.label}
+        </button>
+      )}
     </div>
   )
 }

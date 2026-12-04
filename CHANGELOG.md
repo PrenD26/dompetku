@@ -11,6 +11,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.4.7] — 2026-12-04
+
+### Peningkatan
+- Pemberitahuan kini tampil sebagai bilah gelap berbentuk pil di bagian bawah layar, ala One UI, bukan lagi kartu di atas layar. Lebih ringkas: satu baris pesan dengan satu tombol aksi di kanan, misalnya "Urungkan" setelah menghapus transaksi.
+- Bilah ini tepat di atas menu bawah, dan di menu Catat naik di atas tombol Simpan, jadi tidak menutupi tombol yang sedang kamu pakai.
+- Pesan galat ditandai titik merah dan peringatan titik kuning; pesan lainnya tampil netral. Pesan yang panjang melipat jadi dua baris dan diberi tombol Tutup.
+- Di mode gelap, bilahnya berwarna terang supaya tetap menonjol dan mudah dibaca.
+- Bilah hilang sendiri setelah beberapa detik, dan hitungannya berhenti selama kamu menahan atau menunjuknya.
+
+### Dihapus
+- Ikon per jenis pesan, garis waktu di bawah pesan, dan tombol silang pada pemberitahuan dihapus.
+
 ## [1.4.6] — 2026-12-04
 
 ### Peningkatan

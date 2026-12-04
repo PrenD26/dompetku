@@ -90,7 +90,7 @@ export default function AmountPad({
    dan panel kategori. Jarak atas dipegang pemanggil. */
 export function SaveBar({ busy, quickLabel = 'Simpan cepat', quickDanger = false, onQuick, onSave }) {
   return (
-    <div className="flex gap-3">
+    <div data-snack-anchor="panel" className="flex gap-3">
       <button type="button" onClick={onQuick} disabled={busy}
               className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
                 + (quickDanger ? 'text-neg' : 'text-brand-600')}>

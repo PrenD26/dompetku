@@ -367,7 +367,7 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 /* ===== Animasi ===== */
 @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(28px) scale(.98) } to { opacity: 1; transform: none } }
-@keyframes toast-in { from { opacity: 0; transform: translateY(-10px) scale(.97) } to { opacity: 1; transform: none } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
 .anim-fade { animation: fade-in .14s ease-out; }
 .anim-sheet { animation: sheet-in .2s cubic-bezier(.2, .8, .2, 1); }
 /* Geser naik/turun untuk yang datang dari bawah: sheet, dan panel penuh tanpa
@@ -518,33 +518,72 @@ input, select, textarea { font-size: max(16px, 1em); }
   animation: pbar-sheen 1.9s linear infinite;
 }
 
-/* ===== Toast =====
-   Tampilan netral: kartu = permukaan + garis + bayangan tipis. Warna hanya
-   dipakai pada ikon (chip lembut) dan isi garis progres. Tiap jenis memasang
-   dua variabel dari token tema, jadi mode gelap ikut tanpa hex baru:
-   `--toast-soft` = latar chip, `--toast-tone` = warna ikon dan isi progres. */
-.toast-tone-ok { --toast-tone: var(--pos); --toast-soft: var(--ok-bg); }
-.toast-tone-bad { --toast-tone: var(--neg); --toast-soft: var(--alert-bg); }
-.toast-tone-warn { --toast-tone: var(--amber); --toast-soft: var(--warn-bg); }
-.toast-tone-info { --toast-tone: var(--a600); --toast-soft: var(--chip); }
-/* Aksen tua di atas permukaan gelap tidak terbaca; `--atd` versi terangnya. */
-.dark .toast-tone-info { --toast-tone: var(--atd); }
+/* ===== Snackbar (Material 3 / One UI) =====
+   Dipakai Toaster.jsx. Pil gelap 56 px, sudut penuh, aksi teks 44 px di kanan.
+   Warna dari token `--snack-*`. Mode gelap membalik permukaannya jadi TERANG
+   (permukaan terbalik Material 3), jadi tiap warna punya pasangan di `.dark`:
+   teks 12:1, aksi 5,4:1, titik >= 3:1 di atas latar masing-masing.
+   Aksi memakai biru tetap (bukan aksen pengguna): aksen kuning/oranye di atas
+   permukaan gelap ini tidak terbaca. */
+:root {
+  --snack-bg: #2B303D;
+  --snack-ink: #F4F6FB;
+  --snack-action: #9BBFFF;
+  --snack-bad: #FF9F96;
+  --snack-warn: #F5C95C;
+  --snack-shadow: 0 6px 20px -6px rgba(15, 23, 42, .45), 0 2px 6px -2px rgba(15, 23, 42, .25);
+}
+.dark {
+  --snack-bg: #E7ECF6;
+  --snack-ink: #1B2A4A;
+  --snack-action: #2F5DB0;
+  --snack-bad: #B4443C;
+  --snack-warn: #B37A00;
+  --snack-shadow: 0 6px 22px -6px rgba(0, 0, 0, .6), 0 2px 6px -2px rgba(0, 0, 0, .35);
+}
 
-.toast-chip { background-color: var(--toast-soft); color: var(--toast-tone); }
-.toast-track { background-color: var(--line); }
-.toast-fill { background-color: color-mix(in srgb, var(--toast-tone) 45%, transparent); }
+/* Host: 12 px di atas dasar layar (di atas keyboard bila terbuka). Toaster.jsx
+   menimpa `bottom` lewat gaya langsung ketika ada dock atau tombol Simpan yang
+   harus dihindari (lib/view/snackAnchor.js). Kartu terbaru di paling bawah. */
+.snack-host {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--vv-bottom, 0px));
+  z-index: 60;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  max-width: 416px;
+  margin-inline: auto;
+  pointer-events: none;
+  transition: bottom .22s cubic-bezier(.2, 0, 0, 1);
+}
 
-@keyframes toast-out { to { opacity: 0; transform: translateY(-10px) scale(.97); } }
-@keyframes toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-/* Dulu `.anim-toast` dipakai Toaster tapi tidak pernah didefinisikan: kartu
-   muncul tanpa animasi. Sekarang digeser halus dari atas, sekali saja. */
-.anim-toast { animation: toast-in .22s cubic-bezier(.2, .8, .2, 1); }
-.anim-toast-out { animation: toast-out .2s ease-in forwards; }
-.toast-bar { transform-origin: left; animation-name: toast-bar; animation-timing-function: linear; animation-fill-mode: forwards; }
+.snack {
+  background-color: var(--snack-bg);
+  color: var(--snack-ink);
+  box-shadow: var(--snack-shadow);
+}
+.snack-dot-bad { background-color: var(--snack-bad); }
+.snack-dot-warn { background-color: var(--snack-warn); }
+.snack-action { color: var(--snack-action); }
+/* Lapisan keadaan ala Material: sentuhan/hover menebalkan latar aksi sedikit. */
+.snack-action:hover { background-color: color-mix(in srgb, var(--snack-action) 10%, transparent); }
+.snack-action:active { background-color: color-mix(in srgb, var(--snack-action) 18%, transparent); }
+.snack :where(button):focus-visible,
+.dark .snack :where(button):focus-visible { outline: 2px solid var(--snack-action); outline-offset: -2px; }
+
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+/* Masuk: naik sambil memudar dengan kurva dekselerasi Material 3 (emphasized
+   decelerate). Keluar lebih singkat dan memudar saja, supaya tidak mengganggu. */
+.anim-toast { animation: toast-in .24s cubic-bezier(.05, .7, .1, 1); }
+.anim-toast-out { animation: toast-out .2s cubic-bezier(.3, 0, .8, .15) forwards; }
 @media (prefers-reduced-motion: reduce) {
   .pfill { transition: none; }
   .pfill::after { animation: none; opacity: 0; }
-  .anim-toast, .anim-toast-out, .toast-bar { animation: none; }
+  .anim-toast, .anim-toast-out { animation: none; }
+  .snack-host { transition: none; }
 }
 
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }

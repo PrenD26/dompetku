@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.4.6",
+  "version": "1.4.7",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -49,6 +49,7 @@
     "test:nominal": "node tests/test-cari-nominal.mjs",
     "test:oneui": "node tests/test-oneui.mjs",
     "test:header": "node tests/test-header.mjs",
+    "test:snack": "node tests/test-snack.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
