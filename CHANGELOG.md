@@ -13,64 +13,69 @@ Cara kerjanya:
 
 ## [1.2.5] — 2026-12-04
 
-### Peningkatan
-- Kolom Cari di Ringkasan kini meluncur naik ke balik baris atas sambil mengecil saat judul mengecil, dan meluncur turun kembali saat judul membesar, tidak sekadar memudar di tempat.
-
 ### Perbaikan
-- Saat halaman digulir dengan jari masih menempel, kolom Cari tidak lagi tiba-tiba lenyap di tempat. Ia ikut bergulir naik bersama isi halaman seperti biasa, dan baru menutup setelah jari dilepas.
+- Nomor build dan changelog di Catatan perubahan dirapikan.
 
 ## [1.2.4] — 2026-12-04
 
 ### Peningkatan
-- Saat judul mengecil, kolom Cari di Ringkasan kini ikut menghilang dan digantikan ikon cari di kanan atas, sejajar foto profil. Saat judul membesar lagi, kolom Cari muncul kembali.
+- Kolom Cari di Ringkasan kini meluncur naik ke balik baris atas sambil mengecil, dan meluncur turun kembali saat judul membesar.
+
+### Perbaikan
+- Saat halaman digulir dengan jari masih menempel, kolom Cari tidak lagi tiba-tiba lenyap di tempat. Ia ikut bergulir naik bersama isi halaman seperti biasa, dan baru menutup setelah jari dilepas.
+
+## [1.2.3] — 2026-12-04
+
+### Peningkatan
+- Saat judul mengecil, kolom Cari di Ringkasan kini ikut menghilang dan digantikan ikon cari di kanan atas, sejajar foto profil.
 - Judul kecil di samping foto profil kini diberi jarak yang lebih lega, tidak lagi terlalu mepet.
 
 ### Perbaikan
-- Saat halaman digulir naik cepat sampai ke paling atas, judul kecil di kiri atas dan judul besar di tengah tidak lagi tampil bersamaan sehingga terlihat seperti satu judul yang berpindah. Judul kecil kini hilang dulu, baru judul besar muncul.
+- Saat halaman digulir naik cepat sampai ke paling atas, judul kecil di kiri atas dan judul besar di tengah tidak lagi tampil bersamaan sehingga terlihat seperti satu judul yang berpindah.
 
-## [1.2.3] — 2026-12-03
+## [1.2.2] — 2026-12-03
 
 ### Perbaikan
 - Judul yang membesar dari kecil ke besar kini lebih mulus dan tidak lagi tersendat di semua menu.
 
-## [1.2.2] — 2026-12-03
-
-### Peningkatan
-- Setiap pindah menu (Ringkasan, Riwayat, Investasi), halaman kini selalu dimulai dari paling atas dengan judul besar, tidak lagi mengikuti ukuran judul di menu sebelumnya.
-- Bila judul sedang kecil lalu kamu pindah menu, judul membesar dengan halus: tingginya melebar pelan, judul kecil memudar lalu judul besar muncul, dan isi menu baru turun mengikutinya. Pindah menu lagi di tengah gerakan tetap berlanjut mulus.
-- Posisi gulir tiap menu tidak lagi diingat saat pindah menu; setiap menu dibuka dari awal.
-
 ## [1.2.1] — 2026-12-03
 
 ### Peningkatan
-- Menu utama di bawah kini lebih ringkas: Ringkasan, Riwayat, Investasi, dan Kelola. Tabungan bersama tidak lagi jadi satu menu sendiri, tetapi tetap bisa dibuka lewat Kelola, di bagian Rencana tepat di bawah Tujuan tabungan.
-- Di Ringkasan kini ada kartu Tabungan bersama yang menampilkan total bagianmu. Ketuk kartunya untuk langsung masuk ke tabungan bersama. Kartu ini muncul bila kamu sudah punya tabungan bersama, dan bisa diatur urutannya atau disembunyikan seperti kartu lain.
+- Setiap pindah menu (Ringkasan, Riwayat, Investasi), halaman kini selalu dimulai dengan header besar, tidak lagi mengikuti ukuran judul di menu sebelumnya.
+- Bila judul sedang kecil lalu kamu pindah menu, judul membesar dengan halus, Pindah menu lagi di tengah gerakan tetap berlanjut mulus.
+- Posisi gulir tiap menu tidak lagi diingat saat pindah menu; setiap menu dibuka dari awal.
 
 ## [1.2.0] — 2026-12-03
 
 ### Peningkatan
-- Saat pindah antar menu (Ringkasan, Riwayat, Investasi, dan lainnya), judul di bagian atas kini mengikuti keadaan terakhir. Bila judul sedang kecil, menu berikutnya juga langsung tampil dengan judul kecil, tidak lagi membesar tiba-tiba.
-- Menu yang belum pernah digulir kini bisa langsung tampil dengan judul kecil. Judul membesar lagi saat halaman ditarik ke bawah di paling atas lalu dilepas.
+- Menu utama di bawah kini lebih ringkas: Ringkasan, Riwayat, Investasi, dan Kelola. Tabungan bersama tetap bisa dibuka lewat Kelola.
+- Di Ringkasan kini ada kartu Tabungan bersama yang menampilkan total bagianmu. Ketuk kartunya untuk langsung masuk ke tabungan bersama.
 
 ## [1.1.9] — 2026-12-03
+
+### Peningkatan
+- Saat pindah antar menu (Ringkasan, Riwayat, Investasi, dan lainnya), judul di bagian atas kini mengikuti keadaan terakhir.
+- Menu yang belum pernah digulir kini bisa langsung tampil dengan judul kecil. Judul membesar lagi saat halaman ditarik ke bawah di paling atas lalu dilepas.
+
+## [1.1.8] — 2026-12-03
 
 ### Peningkatan
 - Saat halaman digulir dengan jari masih menempel, judul besar kini memudar pelan lalu judul kecil muncul mengikuti gulir, dan berbalik saat digulir naik lagi. Pergantiannya tidak lagi tiba-tiba.
 - Gerakan judul menutup dan membuka setelah jari dilepas kini lebih halus: mulai landai, tanpa sentakan di awal, dan isi halaman bergerak serempak dengan judul.
 - Bila layar disentuh lagi di tengah gerakan judul, gerakan berhenti dan mengikuti jari, lalu dilanjutkan setelah jari lepas.
 
-## [1.1.8] — 2026-12-03
+## [1.1.7] — 2026-12-03
 
 ### Perbaikan
 - Judul di bagian atas halaman tidak lagi langsung melompat saat layar disentuh dan digeser sedikit. Selama jari masih menempel, judul dan isi halaman bergulir biasa mengikuti jari; begitu jari dilepas, judul baru menutup (atau membuka) dengan halus.
 - Saat judul menutup setelah halaman digulir cukup jauh, isi halaman kini tetap diam di tempatnya, tidak ikut tersentak naik.
 
-## [1.1.7] — 2026-12-03
+## [1.1.6] — 2026-12-03
 
 ### Peningkatan
 - Gerakan judul di bagian atas halaman dan ikon cari kini lebih halus, mengikuti gaya gerak Material 3.
 
-## [1.1.6] — 2026-12-03
+## [1.1.5] — 2026-12-03
 
 ### Peningkatan
 - Judul di bagian atas halaman kini bergerak seperti One UI: begitu halaman digulir sedikit saja, judul besar langsung menutup dan berganti judul kecil dalam satu gerakan, tanpa bisa berhenti di tengah-tengah. Judul besar baru muncul lagi setelah isi halaman kembali ke paling atas.
@@ -80,13 +85,13 @@ Cara kerjanya:
 - Judul besar dan judul kecil tidak lagi tampil menumpuk saat digulir, dan judul kecil kini sejajar dengan foto profil atau tombol kembali.
 - Sapaan di bawah judul Ringkasan (mis. "Selamat sore, …") tidak lagi terpotong.
 
-## [1.1.5] — 2026-12-03
+## [1.1.4] — 2026-12-03
 
 ### Perbaikan
-- Jendela pembaruan kini muncul di atas halaman Profil, tidak lagi tertutup. Sebelumnya, saat memeriksa pembaruan dari Profil, hanya tanda **Siap** yang terlihat.
+- Jendela pembaruan kini muncul di atas halaman Profil, tidak lagi tertutup.
 - Saat pembaruan sudah siap, baris **Pembaruan tersedia** di Profil → Aplikasi kini membuka jendela pembaruan lengkap dengan catatan perubahannya, tidak lagi langsung memuat ulang aplikasi.
 
-## [1.1.4] — 2026-12-03
+## [1.1.3] — 2026-12-03
 
 ### Peningkatan
 - Layar **Catat** dirancang ulang agar lebih lega dan rapi, dengan gaya One UI dan Material 3. Pilihan Pengeluaran, Pemasukan, dan Transfer kini berupa tombol berpilihan dengan tanda centang, serta wallet, tanggal, dan catatan tampil sebagai pil yang lebih ringan.
@@ -95,21 +100,21 @@ Cara kerjanya:
 - Tulisan di layar Catat tidak lagi tebal semua, hanya nominal, judul, dan pilihan aktif yang ditebalkan.
 - Lembar Semua kategori, Pilih wallet, Tanggal, dan Catatan ikut bergaya One UI: judul di tengah, isi dalam kartu, dan daftar wallet dengan pemisah halus.
 
-## [1.1.3] — 2026-12-03
+## [1.1.2] — 2026-12-03
 
 ### Perbaikan
-- Judul di bagian atas halaman tidak lagi sempat menghilang saat digulir: judul besar memudar pelan sementara judul kecil di samping tombol kembali mulai muncul sebelum judul besar habis, jadi selalu ada judul yang terlihat.
+- Judul di bagian atas halaman tidak lagi sempat menghilang saat digulir.
 
 ### Peningkatan
 - Judul besar di bagian atas halaman kini dicetak tebal, sama seperti judul kecilnya.
 
-## [1.1.2] — 2026-12-03
+## [1.1.1] — 2026-12-03
 
 ### Peningkatan
-- Pilihan tema di Pengaturan → Tampilan kini berupa dua pratinjau layar, Terang dan Gelap, berdampingan dengan tombol pilih di bawahnya, jadi tema yang dipilih langsung terlihat gambarannya.
+- Pilihan tema di Pengaturan → Tampilan kini berupa dua pratinjau layar, Terang dan Gelap, berdampingan dengan tombol pilih di bawahnya.
 - Pilihan **Sistem** pindah menjadi saklar **Ikuti pengaturan sistem** di bawah pratinjau. Saat menyala, tema otomatis mengikuti perangkat; mengetuk salah satu pratinjau mematikan saklar.
 
-## [1.1.1] — 2026-12-03
+## [1.1.0] — 2026-12-03
 
 ### Perbaikan
 - Judul di bagian atas halaman kini bergantian dengan mulus saat digulir: judul besar memudar habis lebih dulu, baru judul kecil di samping tombol kembali memudar masuk. Keduanya tidak lagi tampil menumpuk, termasuk di layar pendek.
@@ -117,17 +122,17 @@ Cara kerjanya:
 ### Peningkatan
 - Judul kecil di bagian atas kini dicetak tebal agar lebih jelas terbaca.
 
-## [1.1.0] — 2026-12-03
+## [1.0.9] — 2026-12-03
 
 ### Peningkatan
 - Menu bawah dibuat sedikit lebih besar: ikon, nama menu, dan pil penanda menu aktif kini lebih mudah dilihat dan diketuk.
-- Ikon menu Investasi diganti menjadi ikon grafik lilin yang solid, jadi tampil sama tebalnya dengan ikon menu lain.
-- Ikon kamera di kolom Cari diganti mikrofon: ketuk, ucapkan kata kunci, dan hasil pencarian langsung terbuka. Tombol mikrofon hanya muncul bila browser mendukung suara.
+- Ikon menu Investasi diganti menjadi ikon grafik lilin yang solid.
+- Ikon kamera di kolom Cari diganti mikrofon: ketuk, ucapkan kata kunci, dan hasil pencarian langsung terbuka.
 
 ### Dihapus
 - Tombol scan struk di kolom Cari. Scan struk tetap bisa dibuka dengan menahan tombol + lalu memilih **Scan struk**.
 
-## [1.0.9] — 2026-12-03
+## [1.0.8] — 2026-12-03
 
 ### Fitur baru
 - Saat ada pembaruan aplikasi, kini muncul jendela yang menampilkan nomor build terbaru beserta daftar perubahannya. Pilih **Perbarui sekarang** untuk langsung memasang, atau **Ingatkan nanti** dan jendela ini muncul lagi beberapa jam kemudian.
@@ -135,18 +140,13 @@ Cara kerjanya:
 ### Peningkatan
 - Pilihan cepat tombol + kini turun kembali ke tombolnya sambil memudar saat ditutup, tidak lagi menghilang begitu saja.
 
-## [1.0.8] — 2026-12-03
-
-### Peningkatan
-- Penyempurnaan dan perbaikan kecil.
-
 ## [1.0.7] — 2026-12-03
 
 ### Fitur baru
 - Muncul petunjuk singkat "Tahan + untuk pilihan cepat" di dekat tombol +. Ia hanya tampil satu kali.
 
 ### Peningkatan
-- Saat halaman digulir dan bagian atas mengecil, kolom Cari berubah menjadi ikon cari di kanan atas, sejajar dengan foto profil, jadi pencarian tetap mudah dijangkau.
+- Saat halaman digulir dan bagian atas mengecil, kolom Cari berubah menjadi ikon cari di kanan atas.
 - Menu bawah dan tombol + dibuat sedikit lebih kecil supaya isi halaman lebih luas.
 - Tombol kembali dan gestur geser kembali kini menutup pilihan cepat tombol + lebih dulu.
 
@@ -154,7 +154,7 @@ Cara kerjanya:
 
 ### Fitur baru
 - Tombol + di bawah kini bisa ditahan: muncul pilihan cepat Pengeluaran, Pemasukan, Transfer, dan Scan struk. Ketuk biasa tetap membuka form Catat seperti sebelumnya.
-- Kolom Cari kini ada di bawah foto profil, lengkap dengan ikon kamera untuk scan struk.
+- Kolom Cari kini ada di bawah foto profil.
 
 ### Peningkatan
 - Bagian atas layar lebih lega: hanya foto profil, tanpa deretan tombol.
