@@ -304,7 +304,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
 
   /* Halaman Transfer: dua baris di dalam satu kartu — wallet sumber di atas,
      tujuan di bawah, dipisah garis tipis — dengan tombol tukar bulat (panah
-     atas-bawah) tepat di TENGAH garis itu. Tidak ada chip wallet di kartu
+     atas-bawah) di UJUNG KANAN garis itu, sejajar dengan panah ›: di tengah ia
+     menutupi angka saldo. Tidak ada chip wallet di kartu
      nominal untuk jenis ini. Tukar tidak melakukan apa-apa selagi tujuan belum
      dipilih (tombolnya redup). Baris saldo disembunyikan di layar pendek. */
   const swapWallets = () => {
@@ -339,7 +340,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
         <div aria-hidden="true" className="mx-5 h-px shrink-0 bg-line" />
         {row('Ke', toId, 'to')}
         <button type="button" onClick={swapWallets} disabled={!toId} aria-label="Tukar wallet asal dan tujuan"
-                className="absolute left-1/2 top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-[3px] border-[var(--surface)] bg-[var(--tile)] text-brand-600 disabled:cursor-not-allowed disabled:opacity-50">
+                className="absolute right-[7px] top-1/2 grid h-11 w-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-[3px] border-[var(--surface)] bg-[var(--tile)] text-brand-600 disabled:cursor-not-allowed disabled:opacity-50">
           <Icon name="swap-v" size={18} />
         </button>
       </>

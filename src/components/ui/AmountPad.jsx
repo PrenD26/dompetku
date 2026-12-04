@@ -18,16 +18,23 @@ import Icon from './Icon'
    tahan ada di AddTransaction, lewat `onBackspace` dan `onHoldStart/End`).
 
    Tinggi tombol angka 56 px; di layar ≥ 780 px 60 px, di layar ≤ 700 px 48 px
-   (tombol simpan 56 → 48 px). Kategori tidak lagi berebut tinggi dengan papan
+   (tombol simpan 56 → 48 px). Saat baris operator terbuka, tombol angka
+   mengecil (44 / 48 / 38 px) sebesar tinggi baris itu, jadi membuka kalkulator
+   TIDAK menambah tinggi layar dan papan tetap muat tanpa menggulir. Kategori tidak lagi berebut tinggi dengan papan
    ini: ia hanya satu baris chip di bawah kartu nominal, dan daftar lengkapnya
    menggantikan papan angka di tempat yang sama (lihat AddTransaction). Baris
    tombol simpan diekspor terpisah sebagai `SaveBar` supaya panel kategori
    memakai tombol yang sama. */
 const ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
 
-const keyCls = 'grid h-14 cursor-pointer place-items-center rounded-[20px] text-[24px] font-medium tabular-nums transition-transform duration-100 active:scale-[0.96] [@media(max-height:700px)]:h-12 [@media(min-height:780px)]:h-[60px] disabled:cursor-not-allowed '
-const digitCls = keyCls + 'bg-white'
-const opCls = 'grid h-10 cursor-pointer place-items-center rounded-full bg-brand-100 text-[22px] font-medium text-brand-600 transition-transform duration-100 active:scale-[0.96] '
+/* Tinggi 4 baris tombol + baris operator (40 px + 8 px jarak) dijaga sama:
+   56×4 = 44×4 + 48, 60×4 = 48×4 + 48. Di layar pendek (≤ 700 px) operator
+   36 px + 6 px jarak dan tombol 38 px (152 + 42 ≈ 192). Tinggi dianimasikan
+   searah dengan baris operator (200 ms) supaya tidak ada lompatan. */
+const keyBase = 'grid cursor-pointer place-items-center rounded-[20px] font-medium tabular-nums transition-[height,transform] duration-200 active:scale-[0.96] disabled:cursor-not-allowed '
+const keyFull = 'h-14 text-[24px] [@media(max-height:700px)]:h-12 [@media(min-height:780px)]:h-[60px] '
+const keyCompact = 'h-11 text-[22px] [@media(max-height:700px)]:h-[38px] [@media(min-height:780px)]:h-12 '
+const opCls = 'grid h-10 cursor-pointer place-items-center rounded-full bg-brand-100 text-[22px] font-medium text-brand-600 transition-transform duration-100 active:scale-[0.96] [@media(max-height:700px)]:h-9 '
 
 export default function AmountPad({
   onKey, onQuick, onSave, canEqual, busy, showOps = false,
@@ -35,13 +42,15 @@ export default function AmountPad({
   /* Panel ubah memakai tombol kiri untuk Hapus Data, bukan Simpan cepat. */
   quickLabel = 'Simpan cepat', quickDanger = false,
 }) {
+  const keyCls = keyBase + (showOps ? keyCompact : keyFull)
+  const digitCls = keyCls + 'bg-white'
   return (
     <div>
       {/* Baris operator: membuka dengan menggeser tinggi 0 → 1fr (tanpa mengukur).
           `inert` saat tertutup supaya tombolnya tidak bisa difokus. */}
       <div className={'grid transition-[grid-template-rows] duration-200 ' + (showOps ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
         <div inert={!showOps} className="min-h-0 overflow-hidden">
-          <div className="grid grid-cols-5 gap-2 pb-2">
+          <div className="grid grid-cols-5 gap-2 pb-2 [@media(max-height:700px)]:pb-1.5">
             {OPS.map((op) => (
               <button key={op} type="button" onClick={() => onKey(op)} aria-label={`Operator ${op}`} className={opCls}>
                 {op}

@@ -11,6 +11,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.4.6] — 2026-12-04
+
+### Peningkatan
+- Membuka tombol hitung (+ − × ÷ =) di menu Catat tidak lagi memanjangkan layar. Tombol angka mengecil sedikit selama baris itu terbuka, jadi semuanya tetap muat tanpa menggulir.
+
+### Perbaikan
+- Di Transfer, tombol tukar wallet (panah atas-bawah) tidak lagi menutupi angka saldo; posisinya dipindah ke ujung kanan.
+
 ## [1.4.5] — 2026-12-04
 
 ### Peningkatan
