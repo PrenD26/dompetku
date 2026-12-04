@@ -225,8 +225,8 @@ export default function Dashboard({ session, onReady }) {
     if (t) processVoice(t)
     else voice.cancel()
   }
-  /* Nama awal saat formulir kategori dibuka dari ucapan ("buat kategori kopi"). */
-  const [categoryName, setCategoryName] = useState('')
+  /* Prefill kategori dari ucapan ("buat kategori pemasukan hadiah"). */
+  const [categoryPrefill, setCategoryPrefill] = useState(null) // { name, kind }
   /* Prefill wallet dari ucapan ("buat wallet BCA"). */
   const [walletPrefill, setWalletPrefill] = useState(null) // { name, kind }
   /* Prefill anggaran dari ucapan ("tambah anggaran makan 500 ribu"). */
@@ -584,7 +584,7 @@ export default function Dashboard({ session, onReady }) {
   /* Tutup form Catat: bila dibuka dari "Tambah dana", kembali ke Tujuan tabungan
      (satu langkah riwayat); selain itu menutup panel seperti biasa. */
   const leaveTransfer = () => { if (goalExtra.current) history.back(); else close() }
-  const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryName(''); setWalletPrefill(null); setBudgetPrefill(null); setBatch(null); setDebtVoice(null) }
+  const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryPrefill(null); setWalletPrefill(null); setBudgetPrefill(null); setBatch(null); setDebtVoice(null) }
   const goBack = () => {
     if (fromMenu.current && menuExtra.current) history.back() // popstate mengembalikan ke menu
     else if (fromMenu.current) navTransition('back', () => setPanel('menu'))
@@ -600,7 +600,7 @@ export default function Dashboard({ session, onReady }) {
    const saved = (flag) => {
     fromMenu.current = false
     fromSearch.current = false
-    setPanel(null); setConfirmItem(null); setScanPrefill(null); setCategoryName(''); setBatch(null); load()
+    setPanel(null); setConfirmItem(null); setScanPrefill(null); setCategoryPrefill(null); setBatch(null); load()
     toast.success(flag === 'queued' ? 'Disimpan di HP, dikirim saat internet kembali.' : 'Tersimpan', { id: 'saved', duration: 2500 })
   }
 
@@ -982,7 +982,7 @@ export default function Dashboard({ session, onReady }) {
       payday: base.profile?.payday_day,
     })
     if (a?.kind === 'newCategory') {
-      setCategoryName(a.name)
+      setCategoryPrefill({ name: a.name, kind: a.categoryKind || 'pengeluaran' })
       setVoiceAnswer(null)
       setPanel('kategori')
       return
@@ -1089,7 +1089,7 @@ export default function Dashboard({ session, onReady }) {
       return
     }
     if (n?.kind === 'newCategory') {
-      setCategoryName(n.name)
+      setCategoryPrefill({ name: n.name, kind: n.categoryKind || 'pengeluaran' })
       setPanel('kategori')
       return
     }
@@ -1698,7 +1698,12 @@ export default function Dashboard({ session, onReady }) {
             <AddWallet accounts={everyWallet} defaultName={walletPrefill?.name || ''} defaultKind={walletPrefill?.kind || 'bank'}
                        onSaved={saved} onClose={close} />
           )}
-          {panel === 'kategori' && <AddCategory categories={base.categories} defaultName={categoryName} onSaved={saved} onClose={close} />}
+          {panel === 'kategori' && (
+            <AddCategory categories={base.categories}
+                         defaultName={categoryPrefill?.name || ''}
+                         defaultKind={categoryPrefill?.kind || 'pengeluaran'}
+                         onSaved={saved} onClose={close} />
+          )}
           {panel === 'scan' && (
             <ScanReceipt onClose={close}
               onDone={(r) => {

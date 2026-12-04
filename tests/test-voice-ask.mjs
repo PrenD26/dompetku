@@ -103,6 +103,18 @@ for (const t of ['makan siang', 'catat pengeluaran 25 ribu', 'pindah saldo bri k
   const r = ask('buat kategori kopi susu')
   check(r?.kind === 'newCategory', 'buat kategori → newCategory', r)
   check(r?.name === 'kopi susu', 'nama kategori', r?.name)
+  check(r?.categoryKind === 'pengeluaran', 'default jenis pengeluaran', r?.categoryKind)
+}
+{
+  const r = ask('buat kategori pemasukan hadiah')
+  check(r?.kind === 'newCategory', 'buat kategori pemasukan → newCategory', r)
+  check(r?.name === 'hadiah', 'nama tanpa kata jenis', r?.name)
+  check(r?.categoryKind === 'pemasukan', 'jenis pemasukan dari ucapan', r?.categoryKind)
+}
+{
+  const r = ask('tambah kategori hadiah pemasukan')
+  check(r?.name === 'hadiah', 'jenis di akhir ucapan', r?.name)
+  check(r?.categoryKind === 'pemasukan', 'jenis pemasukan di akhir', r?.categoryKind)
 }
 {
   const r = ask('tambah wallet BCA bank')

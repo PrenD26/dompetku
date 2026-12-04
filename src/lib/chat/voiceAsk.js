@@ -38,10 +38,30 @@ const NEW_WALLET = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa)\s+)*(?:buat|b
 /* "tambah anggaran makan 500 ribu" / "buat anggaran transport 1jt" / "atur batas kopi". */
 const NEW_BUDGET = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa)\s+)*(?:buat|buatkan|bikin|tambah|tambahkan|tambahin|atur|pasang|isi)\s+(?:anggaran|batas|budget)(?:\s+(?:untuk|buat|ke|di))?\s+(.{2,})$/
 
+/* Jenis kategori diucapkan bersama nama: "kategori pemasukan hadiah", "kategori hadiah pemasukan". */
+const CATEGORY_KIND_WORD = {
+  pemasukan: 'pemasukan', pendapatan: 'pemasukan', income: 'pemasukan',
+  pengeluaran: 'pengeluaran', expense: 'pengeluaran', belanja: 'pengeluaran',
+}
+
 const WALLET_KIND_WORD = {
   tunai: 'tunai', cash: 'tunai',
   bank: 'bank', rekening: 'bank',
   ewallet: 'ewallet', 'e-wallet': 'ewallet', digital: 'ewallet',
+}
+
+/** Ambil jenis (pemasukan/pengeluaran) dari sisa ucapan; sisanya jadi nama kategori. */
+function parseCategoryName(rest) {
+  const toks = words(rest)
+  let kind = null
+  const nameParts = []
+  for (const w of toks) {
+    if (CATEGORY_KIND_WORD[w]) kind = CATEGORY_KIND_WORD[w]
+    else nameParts.push(w)
+  }
+  const name = nameParts.join(' ').trim()
+  if (name.length < 2) return null
+  return { name, kind: kind || 'pengeluaran' }
 }
 
 function parseWalletName(rest) {
@@ -299,14 +319,18 @@ export function askVoice(text, ctx = {}, now = new Date()) {
 
   const makeCat = NEW_CATEGORY.exec(low)
   if (makeCat) {
-    const name = makeCat[1].trim()
-    return {
-      kind: 'newCategory',
-      title: 'Kategori baru',
-      value: name,
-      detail: 'Buka formulir kategori dengan nama ini?',
-      speak: `Buat kategori ${name}`,
-      name,
+    const parsed = parseCategoryName(makeCat[1])
+    if (parsed) {
+      const kindLabel = parsed.kind === 'pemasukan' ? 'pemasukan' : 'pengeluaran'
+      return {
+        kind: 'newCategory',
+        title: 'Kategori baru',
+        value: parsed.name,
+        detail: `Jenis: ${kindLabel}`,
+        speak: `Buat kategori ${kindLabel} ${parsed.name}`,
+        name: parsed.name,
+        categoryKind: parsed.kind,
+      }
     }
   }
 

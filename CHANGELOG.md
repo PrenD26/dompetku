@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.5.9] — 2026-12-04
+
+### Perbaikan
+- Saat membuat kategori lewat suara, kata jenis ikut dipisah dari nama. Ucapan "buat kategori pemasukan hadiah" membuka formulir kategori **pemasukan** dengan nama **Hadiah**, bukan lagi nama "pemasukan hadiah" di jenis pengeluaran.
+
 ## [1.5.8] — 2026-12-04
 
 ### Fitur baru
