@@ -227,6 +227,10 @@ export default function Dashboard({ session, onReady }) {
   }
   /* Nama awal saat formulir kategori dibuka dari ucapan ("buat kategori kopi"). */
   const [categoryName, setCategoryName] = useState('')
+  /* Prefill wallet dari ucapan ("buat wallet BCA"). */
+  const [walletPrefill, setWalletPrefill] = useState(null) // { name, kind }
+  /* Prefill anggaran dari ucapan ("tambah anggaran makan 500 ribu"). */
+  const [budgetPrefill, setBudgetPrefill] = useState(null) // { name, amount }
   /* Beberapa transaksi dari satu ucapan, menunggu ditinjau/disimpan. */
   const [batch, setBatch] = useState(null)
   /* Filter jenis panel Cari. Disimpan di sini (bersama `searchQuery`) karena
@@ -580,7 +584,7 @@ export default function Dashboard({ session, onReady }) {
   /* Tutup form Catat: bila dibuka dari "Tambah dana", kembali ke Tujuan tabungan
      (satu langkah riwayat); selain itu menutup panel seperti biasa. */
   const leaveTransfer = () => { if (goalExtra.current) history.back(); else close() }
-  const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryName(''); setBatch(null); setDebtVoice(null) }
+  const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryName(''); setWalletPrefill(null); setBudgetPrefill(null); setBatch(null); setDebtVoice(null) }
   const goBack = () => {
     if (fromMenu.current && menuExtra.current) history.back() // popstate mengembalikan ke menu
     else if (fromMenu.current) navTransition('back', () => setPanel('menu'))
@@ -983,6 +987,18 @@ export default function Dashboard({ session, onReady }) {
       setPanel('kategori')
       return
     }
+    if (a?.kind === 'newWallet') {
+      setWalletPrefill({ name: a.name, kind: a.walletKind || 'bank' })
+      setVoiceAnswer(null)
+      setPanel('wallet')
+      return
+    }
+    if (a?.kind === 'newBudget') {
+      setBudgetPrefill({ name: a.name, amount: a.amount })
+      setVoiceAnswer(null)
+      setPanel('anggaran')
+      return
+    }
     if (a) { setVoiceAnswer(a); return }
 
     const d = parseDebtVoice(said, { accounts, debts: view.debts || [] })
@@ -1050,7 +1066,7 @@ export default function Dashboard({ session, onReady }) {
     setVoiceAnswer({
       title: 'Memahami ucapan',
       value: 'Sebentar…',
-      detail: 'Menerjemahkan kalimat ke isian transaksi.',
+      detail: 'Menerjemahkan kalimat ke isian form.',
     })
     const n = await askNiat(said, vctx, today, (body) =>
       supabase.functions.invoke('paham', { body }).then(({ data, error }) => {
@@ -1072,12 +1088,27 @@ export default function Dashboard({ session, onReady }) {
       setPanel('hutang-piutang')
       return
     }
+    if (n?.kind === 'newCategory') {
+      setCategoryName(n.name)
+      setPanel('kategori')
+      return
+    }
+    if (n?.kind === 'newWallet') {
+      setWalletPrefill({ name: n.name, kind: n.walletKind || 'bank' })
+      setPanel('wallet')
+      return
+    }
+    if (n?.kind === 'newBudget') {
+      setBudgetPrefill({ name: n.name, amount: n.amount })
+      setPanel('anggaran')
+      return
+    }
     if (n?.kind === 'error') { setError(n.error); return }
     if (n?.kind === 'unsupported') {
       setVoiceAnswer({
         title: 'AvaraAI',
         value: 'Belum bisa membantu',
-        detail: 'Aku hanya membantu mencatat transaksi, hutang, dan piutang. Sebutkan juga nominalnya ya.',
+        detail: 'Aku membantu mencatat transaksi, hutang/piutang, serta membuat kategori, wallet, dan anggaran. Untuk transaksi sebutkan juga nominalnya.',
       })
       return
     }
@@ -1663,7 +1694,10 @@ export default function Dashboard({ session, onReady }) {
                         navTransition('push', () => (key === 'impor' ? openImport() : setPanel(key)))
                       })()} />
           )}
-          {panel === 'wallet' && <AddWallet accounts={everyWallet} onSaved={saved} onClose={close} />}
+          {panel === 'wallet' && (
+            <AddWallet accounts={everyWallet} defaultName={walletPrefill?.name || ''} defaultKind={walletPrefill?.kind || 'bank'}
+                       onSaved={saved} onClose={close} />
+          )}
           {panel === 'kategori' && <AddCategory categories={base.categories} defaultName={categoryName} onSaved={saved} onClose={close} />}
           {panel === 'scan' && (
             <ScanReceipt onClose={close}
@@ -1731,6 +1765,7 @@ export default function Dashboard({ session, onReady }) {
           )}
           {panel === 'anggaran' && (
             <BudgetForm userId={userId} categories={base.categories} budgets={base.budgets} spent={spent}
+                        voicePrefill={budgetPrefill}
                         onChanged={load} onOpenCategories={openCategories} onClose={goBack} />
           )}
           {panel === 'saran' && (

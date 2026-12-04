@@ -36,10 +36,13 @@ const BUMPS = [[100000, '+100 rb'], [500000, '+500 rb'], [1000000, '+1 jt']]
 
 /* Isi lembar. `mode`: 'edit' (id = kategori yang diubah) atau 'add' (id = kategori
    terpilih, boleh kosong → yang pertama belum dibatasi). */
-function BudgetSheet({ mode, id, cats, limitOf, spent, userId, onClose, onDone, onOpenCategories }) {
+function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = null, onClose, onDone, onOpenCategories }) {
   const free = cats.filter((c) => !(limitOf[c.id] > 0))
   const [pick, setPick] = useState(mode === 'add' ? (id ?? free[0]?.id ?? null) : id)
-  const [val, setVal] = useState(mode === 'edit' && limitOf[id] ? String(limitOf[id]) : '')
+  const [val, setVal] = useState(
+    mode === 'edit' && limitOf[id] ? String(limitOf[id])
+      : (defaultAmount != null && defaultAmount > 0 ? String(defaultAmount) : ''),
+  )
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const cat = cats.find((c) => c.id === pick)
@@ -126,10 +129,26 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, onClose, onDone, 
   )
 }
 
-export default function BudgetForm({ userId, categories, budgets, spent = {}, onChanged, onOpenCategories, onClose }) {
+export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, onChanged, onOpenCategories, onClose }) {
   const cats = categories.filter((c) => c.kind === 'pengeluaran')
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
-  const [target, setTarget] = useState(null) // { mode: 'edit' | 'add', id }
+  /* voicePrefill: { name, amount } dari asisten suara — buka lembar tambah dengan kategori terdekat. */
+  const voiceId = (() => {
+    if (!voicePrefill?.name) return null
+    const q = String(voicePrefill.name).toLowerCase()
+    const hit = cats.find((c) => c.name.toLowerCase() === q)
+      || cats.find((c) => c.name.toLowerCase().includes(q) || q.includes(c.name.toLowerCase()))
+    return hit?.id ?? null
+  })()
+  const [target, setTarget] = useState(
+    voicePrefill
+      ? {
+          mode: voiceId && limitOf[voiceId] > 0 ? 'edit' : 'add',
+          id: voiceId,
+          amount: voicePrefill.amount > 0 ? voicePrefill.amount : null,
+        }
+      : null,
+  ) // { mode: 'edit' | 'add', id, amount? }
   const sheet = useHeldPanel(target)
   const closeSheet = () => setTarget(null)
   useViewLayer(!!target, closeSheet, 'sheet')
@@ -244,8 +263,10 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, on
 
       {sheet.mounted && (
         <Modal closing={sheet.closing} label={sheet.data.mode === 'edit' ? 'Ubah batas anggaran' : 'Tambah anggaran'} onClose={closeSheet}>
-          <BudgetSheet key={sheet.data.mode + (sheet.data.id ?? '')} mode={sheet.data.mode} id={sheet.data.id}
+          <BudgetSheet key={sheet.data.mode + (sheet.data.id ?? '') + String(sheet.data.amount ?? '')}
+                       mode={sheet.data.mode} id={sheet.data.id}
                        cats={cats} limitOf={limitOf} spent={spent} userId={userId}
+                       defaultAmount={sheet.data.amount ?? null}
                        onClose={closeSheet} onDone={done} onOpenCategories={toCategories} />
         </Modal>
       )}

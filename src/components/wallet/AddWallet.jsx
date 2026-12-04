@@ -44,9 +44,11 @@ const KIND_TEXT = { bank: 'Bank', ewallet: 'E-wallet' }
 
 const norm = (s) => s.trim().toLowerCase()
 
-export default function AddWallet({ accounts, onSaved, onClose }) {
-  const [name, setName] = useState('')
-  const [kind, setKind] = useState('bank')
+export default function AddWallet({ accounts, defaultName = '', defaultKind = 'bank', onSaved, onClose }) {
+  const [name, setName] = useState(defaultName)
+  const [kind, setKind] = useState(
+    defaultKind === 'tunai' || defaultKind === 'ewallet' || defaultKind === 'bank' ? defaultKind : 'bank',
+  )
   const [opening, setOpening] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)

@@ -152,6 +152,34 @@ eq(v(null), null, 'keluaran kosong ditolak')
   eq(validateNiat({ intent: 'debt.pay', debt_type: 'hutang', contact: 'Budi' }, CTX, TODAY, 'lunasi hutang budi')?.kind, 'debtPay', 'pelunasan tanpa nominal tetap jalan')
 }
 
+// ---- buat kategori / wallet / anggaran via AI ----
+{
+  const r = v({ intent: 'category.create', name: 'Kopi Susu', kind: 'pengeluaran' })
+  eq(r?.kind, 'newCategory', 'category.create → newCategory')
+  eq(r?.name, 'Kopi Susu', 'nama kategori AI')
+  eq(r?.categoryKind, 'pengeluaran', 'jenis kategori default pengeluaran')
+}
+{
+  const r = v({ intent: 'wallet.create', name: 'BCA', wallet_kind: 'bank' })
+  eq(r?.kind, 'newWallet', 'wallet.create → newWallet')
+  eq(r?.name, 'BCA', 'nama wallet AI')
+  eq(r?.walletKind, 'bank', 'jenis wallet AI')
+}
+{
+  const r = v({ intent: 'budget.set', name: 'Makan', amount: 500000 })
+  eq(r?.kind, 'newBudget', 'budget.set → newBudget')
+  eq(r?.name, 'Makan', 'nama anggaran AI')
+  eq(r?.amount, 500000, 'nominal anggaran AI')
+}
+{
+  const r = v({ intent: 'budget.set', name: 'Transport' })
+  eq(r?.kind, 'newBudget', 'budget.set tanpa nominal')
+  eq(r?.amount, null, 'amount null ok')
+}
+check(needsNiat('buat kategori hobi gaming', search), 'perintah buat kategori → AI tanpa nominal')
+check(needsNiat('tambah wallet OVO', search), 'perintah buat wallet → AI tanpa nominal')
+check(needsNiat('atur anggaran makan', search), 'perintah anggaran → AI tanpa nominal')
+
 if (fails) {
   console.log(`\n${fails} gagal`)
   process.exit(1)

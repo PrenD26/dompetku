@@ -23,15 +23,20 @@ const MAX_CONTACT = 60
 const MAX_NOTE = 120
 const KINDS = new Set(['pengeluaran', 'pemasukan', 'transfer'])
 const DEBT_TYPES = new Set(['hutang', 'piutang'])
+const WALLET_KINDS = new Set(['tunai', 'bank', 'ewallet'])
 const SEARCH_LEAD = /^(cari|carikan|cariin|lihat|lihatkan|tampilkan|tampilin|tunjukkan|tunjukin|buka|cek)\b/i
+/* Perintah buat data (kategori/wallet/anggaran) — AI boleh dipanggil tanpa nominal. */
+const CREATE_LEAD = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa)\s+)*(?:buat|buatkan|bikin|tambah|tambahkan|tambahin|atur|pasang|isi)\s+(?:kategori|label|wallet|dompet|rekening|akun|anggaran|batas|budget)\b/i
 
 /** Ucapan layak dicoba ke AI: hasil lokal berupa pencarian, ada nominal, dan
  *  bukan perintah cari yang jelas. Pencarian tanpa nominal tetap lokal.
+ *  Perintah buat kategori/wallet/anggaran juga layak (tanpa nominal).
  *  `wake` (pengguna mengucapkan "Hai Avara") melonggarkan syarat nominal saja. */
 export function needsNiat(text, result, { wake = false } = {}) {
   const raw = String(text ?? '').trim()
   if (!raw || raw.length > MAX_TEXT || result?.kind !== 'search') return false
   if (SEARCH_LEAD.test(raw) || !/[a-z]/i.test(raw)) return false
+  if (CREATE_LEAD.test(raw)) return true
   return wake || findAmount(tokenize(raw)) !== null
 }
 
@@ -101,6 +106,9 @@ function findCategory(id, kind, categories) {
  *   { kind: 'catat', niat: true, prefill }
  *   { kind: 'debtCreate', type, contact, amount, walletId, note }
  *   { kind: 'debtPay', debt, amount, walletId }
+ *   { kind: 'newCategory', name, categoryKind }
+ *   { kind: 'newWallet', name, walletKind }
+ *   { kind: 'newBudget', name, amount }
  *   { kind: 'unsupported' }
  *   null  (keluaran rusak/tidak masuk akal — pemanggil kembali ke pencarian)
  *
@@ -170,6 +178,27 @@ export function validateNiat(out, ctx = {}, today = '', heard = '') {
       ? `lunasi ${type} ${contact}`
       : `bayar ${type} ${contact} ${amount}`
     return parseDebtVoice(line, ctx)
+  }
+
+  if (intent === 'category.create') {
+    const name = cleanNote(out.name || out.note).slice(0, 40)
+    if (name.length < 2) return null
+    const categoryKind = out.kind === 'pemasukan' ? 'pemasukan' : 'pengeluaran'
+    return { kind: 'newCategory', name, categoryKind, niat: true }
+  }
+
+  if (intent === 'wallet.create') {
+    const name = cleanNote(out.name || out.note).slice(0, 40)
+    if (name.length < 2) return null
+    const walletKind = WALLET_KINDS.has(out.wallet_kind) ? out.wallet_kind : null
+    return { kind: 'newWallet', name, walletKind, niat: true }
+  }
+
+  if (intent === 'budget.set') {
+    const name = cleanNote(out.name || out.category_name || out.note).slice(0, 40)
+    if (name.length < 2) return null
+    const amount = out.amount != null && out.amount !== '' ? amountOf(out.amount, heard) : null
+    return { kind: 'newBudget', name, amount, niat: true }
   }
 
   return null

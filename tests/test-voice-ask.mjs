@@ -98,6 +98,31 @@ for (const t of ['makan siang', 'catat pengeluaran 25 ribu', 'pindah saldo bri k
   check(ask(t) === null, `bukan pertanyaan: "${t}"`, ask(t))
 }
 
+// ---- perintah buat data (bukan pencarian mentah) ----
+{
+  const r = ask('buat kategori kopi susu')
+  check(r?.kind === 'newCategory', 'buat kategori → newCategory', r)
+  check(r?.name === 'kopi susu', 'nama kategori', r?.name)
+}
+{
+  const r = ask('tambah wallet BCA bank')
+  check(r?.kind === 'newWallet', 'tambah wallet → newWallet', r)
+  check(r?.name === 'bca', 'nama wallet', r?.name)
+  check(r?.walletKind === 'bank', 'jenis wallet bank', r?.walletKind)
+}
+{
+  const r = ask('tambah anggaran makan 500 ribu')
+  check(r?.kind === 'newBudget', 'tambah anggaran → newBudget', r)
+  check(r?.name === 'makan', 'nama kategori anggaran', r?.name)
+  check(r?.amount === 500000, 'nominal anggaran', r?.amount)
+}
+{
+  const r = ask('buat anggaran transport')
+  check(r?.kind === 'newBudget', 'buat anggaran tanpa nominal', r)
+  check(r?.name === 'transport', 'nama tanpa nominal', r?.name)
+  check(r?.amount == null, 'amount null', r?.amount)
+}
+
 if (fails) {
   console.log(`\n${fails} gagal`)
   process.exit(1)

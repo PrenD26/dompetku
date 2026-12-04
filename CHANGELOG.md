@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.5.8] — 2026-12-04
+
+### Fitur baru
+- Asisten suara memahami perintah membuat data, bukan hanya mencatat transaksi. Ucapkan "buat kategori kopi", "tambah wallet BCA", atau "tambah anggaran makan 500 ribu" — formulir yang sesuai terbuka dengan nama (dan nominal, bila disebut) sudah terisi, siap Anda periksa lalu simpan.
+- AvaraAI (dengan "Hai Avara") juga mengenali perintah buat kategori, wallet, dan anggaran dari kalimat yang lebih berantakan, sehingga tidak lagi dibuka sebagai pencarian mentah atas ucapan itu.
+
 ## [1.5.7] — 2026-12-04
 
 ### Perbaikan

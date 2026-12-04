@@ -3,8 +3,9 @@
    Klien hanya mengirim teks + daftar wallet/kategori. Fungsi ini TIDAK menulis
    database dan tidak menjawab pertanyaan umum: hasilnya JSON niat yang masih
    divalidasi di `src/lib/chat/voiceNiat.js`, lalu masuk form konfirmasi yang
-   sudah ada. Pertanyaan di luar keuangan dijawab `unsupported` oleh model dan
-   tidak pernah diteruskan sebagai jawaban bebas.
+   sudah ada (transaksi, hutang, kategori baru, wallet baru, anggaran).
+   Pertanyaan di luar keuangan dijawab `unsupported` oleh model dan tidak
+   pernah diteruskan sebagai jawaban bebas.
 
    Deploy:
      supabase functions deploy paham
@@ -82,11 +83,14 @@ Keluarkan HANYA salah satu bentuk JSON ini:
 {"intent":"transaction.create","kind":"pengeluaran|pemasukan|transfer","amount":9000,"wallet_id":null,"to_wallet_id":null,"category_id":null,"date_phrase":"kemarin","note":"Kafe Ferosa"}
 {"intent":"debt.create","debt_type":"hutang|piutang","contact":"Budi","amount":500000,"wallet_id":null,"note":""}
 {"intent":"debt.pay","debt_type":"hutang|piutang","contact":"Budi","amount":200000}
+{"intent":"category.create","name":"Kopi","kind":"pengeluaran|pemasukan"}
+{"intent":"wallet.create","name":"BCA","wallet_kind":"bank|tunai|ewallet|null"}
+{"intent":"budget.set","name":"Makan","amount":500000}
 {"intent":"unsupported"}
 
 Aturan:
-- amount berupa rupiah bulat. "9rb", "9k", "9000" = 9000; "1,5jt" = 1500000. Tanpa nominal yang jelas → unsupported.
-- kind: uang keluar (beli, bayar, jajan, makan, bensin, top up, isi) = pengeluaran; uang masuk (gaji, terima, dapat, dibayar, cashback, jual) = pemasukan; pindah/transfer antar wallet = transfer.
+- amount berupa rupiah bulat. "9rb", "9k", "9000" = 9000; "1,5jt" = 1500000. Untuk transaksi/hutang tanpa nominal yang jelas → unsupported. Untuk budget.set nominal boleh null.
+- kind (transaksi): uang keluar (beli, bayar, jajan, makan, bensin, top up, isi) = pengeluaran; uang masuk (gaji, terima, dapat, dibayar, cashback, jual) = pemasukan; pindah/transfer antar wallet = transfer.
 - wallet_id hanya bila wallet disebut atau jelas (mis. "pake tunai"). Ragu → null. Jangan mengarang id.
 - to_wallet_id hanya untuk transfer.
 - category_id pilih HANYA dari daftar Kategori dengan jenis yang sama dengan kind. Tidak ada yang jelas cocok → null. Jangan mengarang id.
@@ -94,7 +98,11 @@ Aturan:
 - note: keterangan singkat tanpa nominal, wallet, dan frasa waktu. Nama tempat/merek dipertahankan ("Kafe Ferosa", "Indomaret"). Maksimal 60 karakter.
 - Hutang = saya berhutang; piutang = orang lain berhutang ke saya. "aku pinjam dari X" = hutang, "aku pinjamkan ke X" = piutang, "X pinjam" = piutang.
 - debt.pay hanya untuk melunasi/membayar hutang atau piutang yang sudah ada. Tanpa nominal → tetap debt.pay (nanti dilunasi penuh).
-- Pertanyaan saldo/anggaran, pencarian, obrolan, atau pengetahuan umum → {"intent":"unsupported"}.`
+- category.create: "buat/tambah kategori X". name = nama kategori baru (bukan id dari daftar). kind default pengeluaran kecuali jelas pemasukan.
+- wallet.create: "buat/tambah wallet/dompet/rekening X". name = nama wallet baru. wallet_kind dari kata tunai/bank/ewallet bila disebut, selain itu null.
+- budget.set: "tambah/atur/buat anggaran/batas X [nominal]". name = nama kategori (boleh yang belum ada di daftar). amount boleh null.
+- Perintah buat di atas adalah membuat data baru, BUKAN pencarian. Jangan unsupported hanya karena tidak ada nominal.
+- Pertanyaan saldo/sisa anggaran, pencarian transaksi, obrolan, atau pengetahuan umum → {"intent":"unsupported"}.`
 }
 
 Deno.serve(async (req) => {

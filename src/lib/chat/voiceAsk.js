@@ -13,6 +13,7 @@
    menebak ulang. Semua niat di sini hanya MEMBACA data — tidak ada yang disimpan. */
 
 import { cycleFor } from '../finance/budget.js'
+import { findAmount, tokenize } from './voiceCapture.js'
 import { fullMatches, nearCandidates, sameWord } from './voicePick.js'
 
 const nf = new Intl.NumberFormat('id-ID')
@@ -30,6 +31,46 @@ const COMMAND = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa)\s+)*(?:tambah|ta
 
 /* "buat kategori kopi" / "tambah kategori langganan streaming". */
 const NEW_CATEGORY = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa)\s+)*(?:buat|buatkan|bikin|tambah|tambahkan|tambahin)\s+(?:kategori|label)(?:\s+baru)?\s+(.{2,})$/
+
+/* "buat wallet BCA" / "tambah dompet DANA bank" / "bikin wallet baru OVO". */
+const NEW_WALLET = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa)\s+)*(?:buat|buatkan|bikin|tambah|tambahkan|tambahin)\s+(?:wallet|dompet|rekening|akun)(?:\s+baru)?\s+(.{2,})$/
+
+/* "tambah anggaran makan 500 ribu" / "buat anggaran transport 1jt" / "atur batas kopi". */
+const NEW_BUDGET = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa)\s+)*(?:buat|buatkan|bikin|tambah|tambahkan|tambahin|atur|pasang|isi)\s+(?:anggaran|batas|budget)(?:\s+(?:untuk|buat|ke|di))?\s+(.{2,})$/
+
+const WALLET_KIND_WORD = {
+  tunai: 'tunai', cash: 'tunai',
+  bank: 'bank', rekening: 'bank',
+  ewallet: 'ewallet', 'e-wallet': 'ewallet', digital: 'ewallet',
+}
+
+function parseWalletName(rest) {
+  const toks = words(rest)
+  let kind = null
+  const nameParts = []
+  for (const w of toks) {
+    if (WALLET_KIND_WORD[w]) kind = WALLET_KIND_WORD[w]
+    else nameParts.push(w)
+  }
+  const name = nameParts.join(' ').trim()
+  return name.length >= 2 ? { name, kind } : null
+}
+
+function parseBudgetSpec(rest) {
+  const raw = String(rest ?? '').trim()
+  if (raw.length < 2) return null
+  const toks = tokenize(raw)
+  const amt = findAmount(toks)
+  let name = raw
+  if (amt) {
+    /* Buang token nominal yang dikenali (slice start..end) dari nama kategori. */
+    const kept = toks.filter((_, i) => i < amt.start || i >= amt.end)
+    name = kept.join(' ').trim()
+  }
+  name = name.replace(/^(untuk|buat|ke|di)\s+/i, '').trim()
+  if (name.length < 2) return null
+  return { name, amount: amt ? Math.round(amt.value) : null }
+}
 
 /* Kata yang tidak menunjukkan nama wallet; sisanya dianggap nama yang tidak dikenal. */
 const STOP = new Set([
@@ -244,18 +285,21 @@ function expenseAnswer(n, { txs, payday, cycle }) {
 }
 
 /**
- * Ucapan → jawaban ringkas, `{ kind: 'clarify', … }`, `{ kind: 'newCategory', name }`,
- * atau null bila bukan pertanyaan yang dikenal.
+ * Ucapan → jawaban ringkas, `{ kind: 'clarify', … }`,
+ * `{ kind: 'newCategory' | 'newWallet' | 'newBudget', … }`,
+ * atau null bila bukan pertanyaan/perintah buat yang dikenal.
+ * Perintah buat membuka form (bukan pencarian mentah atas ucapan).
  * `ctx`: { accounts, categories, txs, budgets, payday }
  * `now` hanya dipakai untuk menentukan siklus berjalan.
  */
 export function askVoice(text, ctx = {}, now = new Date()) {
   const raw = String(text ?? '').trim()
   if (!raw) return null
+  const low = lower(raw)
 
-  const make = NEW_CATEGORY.exec(lower(raw))
-  if (make) {
-    const name = make[1].trim()
+  const makeCat = NEW_CATEGORY.exec(low)
+  if (makeCat) {
+    const name = makeCat[1].trim()
     return {
       kind: 'newCategory',
       title: 'Kategori baru',
@@ -266,7 +310,41 @@ export function askVoice(text, ctx = {}, now = new Date()) {
     }
   }
 
-  if (COMMAND.test(lower(raw))) return null
+  const makeWallet = NEW_WALLET.exec(low)
+  if (makeWallet) {
+    const parsed = parseWalletName(makeWallet[1])
+    if (parsed) {
+      return {
+        kind: 'newWallet',
+        title: 'Wallet baru',
+        value: parsed.name,
+        detail: parsed.kind ? `Jenis: ${WALLET_KIND[parsed.kind] ?? parsed.kind}` : 'Buka formulir wallet dengan nama ini?',
+        speak: `Buat wallet ${parsed.name}`,
+        name: parsed.name,
+        walletKind: parsed.kind,
+      }
+    }
+  }
+
+  const makeBudget = NEW_BUDGET.exec(low)
+  if (makeBudget) {
+    const parsed = parseBudgetSpec(makeBudget[1])
+    if (parsed) {
+      return {
+        kind: 'newBudget',
+        title: 'Anggaran baru',
+        value: parsed.amount != null ? `${parsed.name} · ${rp(parsed.amount)}` : parsed.name,
+        detail: 'Buka formulir anggaran dengan isian ini?',
+        speak: parsed.amount != null
+          ? `Anggaran ${parsed.name} ${say(parsed.amount)}`
+          : `Buat anggaran ${parsed.name}`,
+        name: parsed.name,
+        amount: parsed.amount,
+      }
+    }
+  }
+
+  if (COMMAND.test(low)) return null
   const n = ' ' + words(raw).join(' ') + ' '
   if (!n.trim()) return null
 
