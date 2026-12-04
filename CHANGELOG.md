@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.2.8] — 2026-12-04
+
+### Perbaikan
+- Pratinjau tema di Preferensi kini menggambar layar Pengaturan dengan benar: foto profil di kartu akun berada di kiri, sama seperti di aplikasi.
+
 ## [1.2.7] — 2026-12-04
 
 ### Perbaikan

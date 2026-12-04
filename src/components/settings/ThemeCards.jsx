@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Row, Switch } from '../ui/Controls'
 
-/* Pemilih tema gaya One UI: dua pratinjau layar (Terang dan Gelap) bersisian,
+/* Pemilih tema gaya One UI: dua pratinjau layar Pengaturan (kartu akun dengan foto di kiri,
+   lalu tiga kartu menu) (Terang dan Gelap) bersisian,
    masing-masing dengan label dan tombol radio di bawahnya. Pratinjaunya digambar
    dengan warna TETAP (bukan variabel tema), supaya "Terang" selalu tampak terang
    walau aplikasi sedang gelap, dan sebaliknya.
@@ -21,23 +22,19 @@ const GROUPS = [
 
 function Phone({ s }) {
   /* Tinggi ditentukan isinya (bukan dipaksa), supaya kartu tidak pernah keluar
-     dari bingkai: 10 padding + 16 bilah + 3 kartu (31 + 57 + 31) + 16 bilah bawah + 4 celah 5 = 181 px. */
+     dari bingkai: 10 padding + 16 kartu akun + 3 kartu (31 + 57 + 31) + 3 celah 5 = 160 px. */
   return (
     <span aria-hidden="true" className="flex w-[82px] flex-col gap-[5px] rounded-[10px] p-[5px]" style={{ background: s.bg }}>
-      {/* Kolom Cari: lingkaran kanan = tombol mikrofon (aksen), BUKAN foto profil. */}
-      <span className="relative block h-4 rounded-full" style={{ background: s.bar }}>
-        <span className="absolute right-[3px] top-[3px] h-2.5 w-2.5 rounded-full" style={{ background: '#3478F6' }} />
+      {/* Kartu akun di atas layar Pengaturan: foto di KIRI, lalu garis nama. */}
+      <span className="relative flex h-4 items-center gap-[4px] rounded-full pl-[3px]" style={{ background: s.bar }}>
+        <span className="block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.avatar }} />
+        <span className="block h-[3px] w-[26px] rounded-full" style={{ background: s.avatar, opacity: 0.55 }} />
       </span>
       {GROUPS.map((dots, i) => (
         <span key={i} className="flex flex-col gap-[5px] rounded-md px-[7px] py-[5px]" style={{ background: s.card }}>
           {dots.map((c, j) => <span key={j} className="block h-2 w-2 shrink-0 rounded-full" style={{ background: c }} />)}
         </span>
       ))}
-      {/* Bilah bawah: tiga tab dan, paling kanan, foto profil (tombol Pengaturan). */}
-      <span className="flex h-4 items-center justify-between rounded-full px-[6px]" style={{ background: s.bar }}>
-        {[0, 1, 2].map((i) => <span key={i} className="block h-1.5 w-3 rounded-full" style={{ background: s.avatar, opacity: 0.55 }} />)}
-        <span className="block h-2.5 w-2.5 rounded-full" style={{ background: s.avatar }} />
-      </span>
     </span>
   )
 }
