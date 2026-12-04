@@ -29,7 +29,11 @@ import { NAV_ITEMS } from './items'
    hilang sendiri; hilang juga bila tombol disentuh. Ia dianggap sudah dilihat
    begitu tampil, atau begitu menu cepat pernah dibuka.
 
-   Props: { tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady }. `onQuick` menerima
+   Tombol asisten suara (lingkaran 44 px, ikon kilat sama dengan pil suara) ada di kiri tombol Catat.
+   Muncul hanya bila `onVoice` diberikan (pengenal suara didukung) dan hilang selama pil suara tampil
+   (`voiceOn`), karena pil itu sendiri yang dipakai untuk berhenti.
+
+   Props: { tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady, onVoice, voiceDisabled, voiceOn }. `onQuick` menerima
    'scan' | 'transfer' | 'pemasukan' | 'pengeluaran'. `onSettings` menerima ELEMEN lingkaran
    foto (bukan tombolnya) untuk diukur sebagai asal animasi. */
 const QUICK = [
@@ -85,7 +89,7 @@ function SettingsButton({ avatar, name, onClick }) {
   )
 }
 
-export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady = false }) {
+export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady = false, onVoice, voiceDisabled = false, voiceOn = false }) {
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
   const menu = useHeldPanel(open || null, () => (reduced() ? 0 : EXIT_MS))
@@ -175,16 +179,24 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
             Tahan + untuk pilihan cepat
           </div>
         )}
-        <button type="button" onPointerDown={down} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
-                onClick={click} onContextMenu={(e) => e.preventDefault()}
-                onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); setOpen(true) } }}
-                aria-label={open ? 'Tutup menu catat' : 'Catat transaksi'} aria-haspopup="menu" aria-expanded={open}
-                className="pointer-events-auto grid h-[52px] w-[52px] shrink-0 cursor-pointer select-none place-items-center rounded-[15px] bg-brand-500 text-white pop-shadow"
-                style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}>
-          <span className="grid place-items-center transition-transform duration-200" style={{ transform: open ? 'rotate(45deg)' : 'none' }}>
-            <Icon name="plus" size={24} />
-          </span>
-        </button>
+        <div className="flex items-center gap-3">
+          {onVoice && !voiceOn && (
+            <button type="button" onClick={onVoice} disabled={voiceDisabled} aria-label="Asisten suara Avara"
+                    className="pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-brand-600 pop-shadow disabled:cursor-not-allowed disabled:opacity-60">
+              <Icon name="bolt" size={22} />
+            </button>
+          )}
+          <button type="button" onPointerDown={down} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+                  onClick={click} onContextMenu={(e) => e.preventDefault()}
+                  onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); setOpen(true) } }}
+                  aria-label={open ? 'Tutup menu catat' : 'Catat transaksi'} aria-haspopup="menu" aria-expanded={open}
+                  className="pointer-events-auto grid h-[52px] w-[52px] shrink-0 cursor-pointer select-none place-items-center rounded-[15px] bg-brand-500 text-white pop-shadow"
+                  style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}>
+            <span className="grid place-items-center transition-transform duration-200" style={{ transform: open ? 'rotate(45deg)' : 'none' }}>
+              <Icon name="plus" size={24} />
+            </span>
+          </button>
+        </div>
       </div>
       <nav aria-label="Menu utama"
            className="nav-bar pointer-events-auto relative z-0 flex w-full px-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5">

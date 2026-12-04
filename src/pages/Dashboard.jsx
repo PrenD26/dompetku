@@ -171,6 +171,8 @@ export default function Dashboard({ session, onReady }) {
   const voice = useVoice((t) => onVoice(t))
   /* Jawaban pertanyaan suara ("berapa saldo BCA"); null = tidak ada kartu. */
   const [voiceAnswer, setVoiceAnswer] = useState(null)
+  /* Tombol asisten suara di Dock: menutup jawaban lama dan menghentikan bacaan sebelum mikrofon menyala. */
+  const startVoice = () => { stopSpeak(); setVoiceAnswer(null); voice.toggle() }
   /* Nama awal saat formulir kategori dibuka dari ucapan ("buat kategori kopi"). */
   const [categoryName, setCategoryName] = useState('')
   /* Beberapa transaksi dari satu ucapan, menunggu ditinjau/disimpan. */
@@ -1419,15 +1421,6 @@ export default function Dashboard({ session, onReady }) {
                     <Icon name="search" size={20} />
                     <span className="truncate">Cari transaksi</span>
                   </button>
-                  {voice.supported && (
-                    <button type="button" disabled={!loaded}
-                            onClick={() => { stopSpeak(); setVoiceAnswer(null); voice.toggle() }}
-                            aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari atau catat dengan suara'} aria-pressed={voice.on}
-                            className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
-                              + (voice.on ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
-                      <Icon name="mic" size={20} />
-                    </button>
-                  )}
                 </div>
               </div>
             )}
@@ -1562,7 +1555,8 @@ export default function Dashboard({ session, onReady }) {
 </div>
       {NAVDEBUG && <NavDebug />}
       <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onSettings={openSettings}
-            avatar={avatar} name={name} hintReady={loaded && !panel} />
+            avatar={avatar} name={name} hintReady={loaded && !panel}
+            onVoice={voice.supported ? startVoice : undefined} voiceDisabled={!loaded} voiceOn={voice.on} />
 
       {panel && loaded && (
         <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}

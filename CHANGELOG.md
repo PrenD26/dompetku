@@ -11,6 +11,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.5.0] — 2026-12-04
+
+### Peningkatan
+- Asisten suara punya tombol sendiri (ikon kilat) di sebelah kiri tombol Catat. Mikrofon di kolom cari Beranda dihapus, jadi kolom cari kembali tampil sebagai pencarian biasa dan tidak lagi terlihat seperti dua pil.
+- Pil asisten suara langsung bertuliskan "Mendengarkan…" begitu muncul, tidak lagi berkedip "Tanya Avara…" sesaat sebelum berganti.
+- Tombol asisten suara hilang selama pil tampil; ketuk pil untuk berhenti.
+
 ## [1.4.9] — 2026-12-04
 
 ### Peningkatan
