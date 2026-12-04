@@ -11,6 +11,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.4.0] — 2026-12-04
+
+### Fitur baru
+- Hutang dan piutang bisa dicatat lewat suara. Ucapkan "catat hutang 500 ribu ke Budi", "catat piutang 300 ribu ke Sari", "aku pinjam 200 ribu dari Sari", atau "aku pinjamkan 200 ribu ke Budi"; formulir Hutang & Piutang terbuka dengan jenis, nama, nominal, dan wallet sudah terisi untuk diperiksa.
+- Pelunasan juga bisa lewat suara: "bayar hutang Budi 200 ribu" membuka rincian catatan yang cocok dengan lembar "Catat pelunasan" sudah terisi. "Lunasi hutang Budi" mengisi seluruh sisa.
+
+### Peningkatan
+- Nama orang pada pelunasan harus cocok dengan catatan aktif yang sudah ada — nama lengkap atau satu kata namanya. Bila tidak ada yang cocok, atau ada lebih dari satu catatan dengan nama itu, muncul pesan yang menjelaskan; tidak ada yang ditebak.
+- Perintah pengeluaran/pemasukan tidak direbut: "catat pengeluaran bayar hutang 100 ribu" tetap dicatat sebagai transaksi biasa.
+- Pelunasan tanpa nominal hanya berlaku untuk "lunasi", dan nominal yang melebihi sisa ditolak dengan pesan.
+
 ## [1.3.9] — 2026-12-04
 
 ### Fitur baru

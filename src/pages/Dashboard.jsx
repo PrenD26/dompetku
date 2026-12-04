@@ -54,6 +54,7 @@ import { useHeldPanel } from '../lib/view/panel'
 import { useVoice } from '../lib/view/voice'
 import { VoiceWave } from '../components/ui/VoiceWave'
 import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
+import { parseDebtVoice } from '../lib/chat/voiceDebt'
 import { askVoice } from '../lib/chat/voiceAsk'
 import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
@@ -249,6 +250,8 @@ export default function Dashboard({ session, onReady }) {
   const [importFile, setImportFile] = useState(null)
   const [saldoWallet, setSaldoWallet] = useState(null)
   const [focusDebt, setFocusDebt] = useState(null)
+  /* Perintah suara hutang/piutang: { action:'add', prefill } atau { action:'pay', debtId, amount, walletId }. */
+  const [debtVoice, setDebtVoice] = useState(null)
   const [loaded, setLoaded] = useState(false)
   const [online, setOnline] = useState(navigator.onLine)
   const [cachedAt, setCachedAt] = useState(null)
@@ -501,7 +504,7 @@ export default function Dashboard({ session, onReady }) {
   /* Tutup form Catat: bila dibuka dari "Tambah dana", kembali ke Tujuan tabungan
      (satu langkah riwayat); selain itu menutup panel seperti biasa. */
   const leaveTransfer = () => { if (goalExtra.current) history.back(); else close() }
-  const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryName(''); setBatch(null) }
+  const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryName(''); setBatch(null); setDebtVoice(null) }
   const goBack = () => {
     if (fromMenu.current && menuExtra.current) history.back() // popstate mengembalikan ke menu
     else if (fromMenu.current) navTransition('back', () => setPanel('menu'))
@@ -895,6 +898,19 @@ export default function Dashboard({ session, onReady }) {
       return
     }
     if (a) { setVoiceAnswer(a); return }
+
+    const d = parseDebtVoice(said, { accounts, debts: view.debts || [] })
+    if (d) {
+      if (d.kind === 'debtCreate' || d.kind === 'debtPay') {
+        setFocusDebt(null)
+        setVoiceAnswer(null)
+        setDebtVoice(d)
+        setPanel('hutang-piutang')
+        return
+      }
+      setError(d.error)
+      return
+    }
 
     const vctx = { accounts, categories: base.categories, rules, lastAccountId: sortedTxs[0]?.account_id }
     const today = new Date().toLocaleDateString('en-CA')
@@ -1553,8 +1569,9 @@ export default function Dashboard({ session, onReady }) {
                     txs={sortedTxs} trades={base.trades} online={online} />
           )}
           {panel === 'hutang-piutang' && (
-            <DebtReceivable accounts={everyWallet} debts={view.debts || []} userId={userId} focusDebt={focusDebt} reload={load}
-                            onClose={() => { setFocusDebt(null); goBack() }} />
+            <DebtReceivable accounts={everyWallet} debts={view.debts || []} userId={userId} focusDebt={focusDebt}
+                            voice={debtVoice} reload={load}
+                            onClose={() => { setFocusDebt(null); setDebtVoice(null); goBack() }} />
           )}
           {panel === 'anggaran' && (
             <BudgetForm userId={userId} categories={base.categories} budgets={base.budgets} spent={spent}

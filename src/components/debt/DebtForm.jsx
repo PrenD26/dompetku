@@ -76,15 +76,17 @@ const TYPE_HINT = {
   hutang: 'Saya berhutang ke orang lain/bank',
 }
 
-export function DebtForm({ accounts, userId, onSaved, onBack }) {
+export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) {
   const wallets = accounts.filter((a) => !a.archived_at)
-  const [type, setType] = useState('piutang') // piutang = orang berhutang ke saya, hutang = saya berhutang
-  const [contactName, setContactName] = useState('')
-  const [amount, setAmount] = useState('')
-  const [walletId, setWalletId] = useState(wallets[0]?.id || '')
+  const [type, setType] = useState(prefill?.type ?? 'piutang') // piutang = orang berhutang ke saya, hutang = saya berhutang
+  const [contactName, setContactName] = useState(prefill?.contact ?? '')
+  const [amount, setAmount] = useState(prefill?.amount ? String(prefill.amount) : '')
+  const [walletId, setWalletId] = useState(
+    (prefill?.walletId && wallets.some((a) => a.id === prefill.walletId) ? prefill.walletId : wallets[0]?.id) || '',
+  )
   const [affects, setAffects] = useState(true)
   const [dueDate, setDueDate] = useState('')
-  const [description, setDescription] = useState('')
+  const [description, setDescription] = useState(prefill?.note ?? '')
   const [error, setError] = useState('')
   useToastFrom(error, setError)
   const [busy, setBusy] = useState(false)

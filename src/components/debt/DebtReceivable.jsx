@@ -72,15 +72,25 @@ function DebtRow({ item, onOpen }) {
   )
 }
 
-export default function DebtReceivable({ accounts = [], debts: propDebts, userId, onClose, focusDebt = null, reload }) {
+export default function DebtReceivable({ accounts = [], debts: propDebts, userId, onClose, focusDebt = null, voice = null, reload }) {
   /* null = daftar | { type: 'add' } | { type: 'detail', id, item, root }.
-     `root`: rincian dibuka langsung dari kartu Beranda, jadi mundur dari sana
-     menutup panel (kembali ke Beranda), bukan lewat daftar. */
-  const [screen, setScreen] = useState(() => (focusDebt
-    ? { type: 'detail', id: focusDebt.id, item: focusDebt, root: true } : null))
+     `root`: rincian dibuka langsung dari kartu Beranda (atau dari suara), jadi
+     mundur dari sana menutup panel (kembali ke Beranda), bukan lewat daftar.
+     `voice`: perintah suara membuka form baru atau lembar pelunasan yang sudah terisi. */
+  const [screen, setScreen] = useState(() => {
+    if (voice?.action === 'add') return { type: 'add', root: true }
+    if (voice?.action === 'pay') {
+      const item = (propDebts ?? []).find((d) => d.id === voice.debtId)
+      if (item) return { type: 'detail', id: item.id, item, root: true }
+    }
+    return focusDebt ? { type: 'detail', id: focusDebt.id, item: focusDebt, root: true } : null
+  })
   /* Lapis di atas rincian: { type: 'pay' | 'delete' | 'edit' }. Dari kartu
      Beranda, lembar pelunasan sudah terbuka. */
-  const [sub, setSub] = useState(() => (focusDebt ? { type: 'pay' } : null))
+  const [sub, setSub] = useState(() => {
+    if (voice?.action === 'pay') return { type: 'pay', amount: voice.amount, walletId: voice.walletId }
+    return focusDebt ? { type: 'pay' } : null
+  })
   /* Entri riwayat baru boleh didorong setelah panel Dashboard mendorong entrinya
      sendiri. Efek anak jalan SEBELUM efek induk dalam satu commit; tanpa jeda
      satu commit ini urutan riwayatnya terbalik (rincian lebih dulu daripada panel). */
@@ -270,7 +280,8 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
   /* ---- Tampilan ---- */
   let body
   if (screen?.type === 'add') {
-    body = <DebtForm accounts={accounts} userId={userId} onSaved={addDone} onBack={leave} />
+    body = <DebtForm accounts={accounts} userId={userId} prefill={voice?.action === 'add' ? voice.prefill : null}
+                     onSaved={addDone} onBack={leave} />
   } else if (screen?.type === 'detail' && sub?.type === 'edit' && current) {
     body = <DebtEdit debt={current} accounts={accounts} locked={pays.rows.length > 0} onSaved={subDone} onBack={closeSub} />
   } else if (screen?.type === 'detail' && current) {
@@ -343,7 +354,8 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
 
       {hs?.type === 'pay' && debt && (
         <BottomSheet label="Catat pelunasan" onClose={closeSub} closing={held.closing} contentKey="pay">
-          <PaymentSheet debt={debt} accounts={accounts} userId={userId} onSaved={subDone} />
+          <PaymentSheet debt={debt} accounts={accounts} userId={userId} onSaved={subDone}
+                        initialAmount={hs.amount} payWalletId={hs.walletId} />
         </BottomSheet>
       )}
       {hs?.type === 'delete' && debt && (

@@ -20,18 +20,18 @@ import { Switch } from '../ui/Controls'
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'back']
 const keyCls = 'grid h-[52px] cursor-pointer place-items-center rounded-box bg-[var(--inset)] text-[24px] font-semibold tabular-nums'
 
-export function PaymentSheet({ debt, accounts, userId, onSaved }) {
+export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 0, payWalletId = null }) {
   const remaining = Number(debt.remaining) || 0
-  const [digits, setDigits] = useState('')
+  const [digits, setDigits] = useState(initialAmount > 0 ? String(Math.min(initialAmount, remaining)) : '')
   const [affects, setAffects] = useState(debt.affects_cashflow ?? true)
   const [error, setError] = useState('')
   useToastFrom(error, setError)
   const [busy, setBusy] = useState(false)
 
-  /* Wallet mengikuti pencatatan awal (mockup tidak punya pemilih di sini). Data
-     tanpa wallet jatuh ke wallet aktif pertama; namanya tampil di bawah sakelar. */
+  /* Wallet mengikuti pilihan dari suara, lalu pencatatan awal (mockup tidak punya
+     pemilih di sini). Data tanpa wallet jatuh ke wallet aktif pertama. */
   const usable = accounts.filter((a) => !a.archived_at || a.id === debt.wallet_id)
-  const wallet = usable.find((a) => a.id === debt.wallet_id) ?? usable[0]
+  const wallet = usable.find((a) => a.id === (payWalletId ?? debt.wallet_id)) ?? usable[0]
   const amt = Number(digits) || 0
   const piutang = debt.type === 'piutang'
 
