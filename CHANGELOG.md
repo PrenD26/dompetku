@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.6.2] — 2026-12-04
+
+### Perbaikan
+- Kembali dari sub-menu Pengaturan (Preferensi, Avara AI, Keamanan, dll.) mengembalikan posisi gulir sebelumnya, bukan selalu ke paling atas.
+
 ## [1.6.1] — 2026-12-04
 
 ### Peningkatan

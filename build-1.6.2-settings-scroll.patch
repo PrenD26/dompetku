@@ -1,0 +1,110 @@
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,11 @@
+ 
+ ## [Belum dirilis]
+ 
++## [1.6.2] — 2026-12-04
++
++### Perbaikan
++- Kembali dari sub-menu Pengaturan (Preferensi, Avara AI, Keamanan, dll.) mengembalikan posisi gulir sebelumnya, bukan selalu ke paling atas.
++
+ ## [1.6.1] — 2026-12-04
+ 
+ ### Peningkatan
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.6.1",
++  "version": "1.6.2",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.6.1",
++  "version": "1.6.2",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.6.1",
++      "version": "1.6.2",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+--- a/src/components/settings/Settings.jsx
++++ b/src/components/settings/Settings.jsx
+@@ -1,4 +1,4 @@
+-import { useRef, useState } from 'react'
++import { useLayoutEffect, useRef, useState } from 'react'
+ import { flushSync } from 'react-dom'
+ import { supabase } from '../../lib/data/supabase'
+ import { useToastFrom } from '../../lib/view/toast'
+@@ -152,7 +152,30 @@
+      di jendela itu: Chrome memulihkan `history.state` setelah reload, dan entri
+      lama bisa masih membawa `profil: 'lock'`. Tanpa penjagaan ini, isi panel yang
+      sedang menyusut berganti sebentar ke sub-halaman itu (gejalanya: Keamanan
+-     berkelebat sepersekian detik sebelum panel dilepas). */
++     berkelebat sepersekian detik sebelum panel dilepas).
++
++     Posisi gulir layar utama disimpan saat masuk sub-halaman, lalu dipulihkan
++     saat kembali — tanpa ini, back selalu mendarat di paling atas (judul besar). */
++  const rootRef = useRef(null)
++  const mainScroll = useRef(0)
++  const scrollParentOf = (el) => {
++    for (let p = el?.parentElement; p; p = p.parentElement) {
++      const o = getComputedStyle(p).overflowY
++      if (o === 'auto' || o === 'scroll') return p
++    }
++    return null
++  }
++  const saveMainScroll = () => {
++    const sc = scrollParentOf(rootRef.current)
++    if (sc) mainScroll.current = sc.scrollTop
++  }
++  const restoreMainScroll = () => {
++    const sc = scrollParentOf(rootRef.current)
++    if (!sc) return
++    const y = mainScroll.current
++    if (sc.scrollTop !== y) sc.scrollTop = y
++  }
++
+   /* Tunggu berkasnya siap dulu (lihat preloadFont) baru tukar, dengan transisi
+      yang sama seperti mode/AMOLED. */
+   const pickFont = async (k) => {
+@@ -162,6 +185,7 @@
+   }
+   const go = (p) => {
+     if (closing) return
++    if (page === 'main') saveMainScroll()
+     navTransition('push', () => { pushLayer(p, 'profil'); setPage(p) })
+   }
+   const goBack = () => {
+@@ -182,6 +206,10 @@
+     if (!st?.panel) { setPage(next); return }
+     navTransition('back', () => setPage(next))
+   })
++  /* Setelah isi main terpasang lagi, kembalikan gulir sebelum cat (hindari flash ke atas). */
++  useLayoutEffect(() => {
++    if (page === 'main') restoreMainScroll()
++  }, [page])
+   /* Penampil foto: lapisan riwayatnya sendiri, jadi tombol back perangkat
+      menutup foto dulu (bukan panel Profil). Menutup dari tombol kita cukup
+      setPhotoOpen(false); entri riwayat dikonsumsi oleh hook. */
+@@ -295,7 +323,7 @@
+   const nums = (n) => Number(n).toLocaleString('id-ID')
+ 
+   return (
+-    <div data-flat="" className="mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
++    <div ref={rootRef} data-flat="" className="mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+       {/* Halaman utama: tombol tutup (X) di kiri; sub-halaman: panah kembali. */}
+       <OneHeader title={page === 'main' ? 'Pengaturan' : TITLES[page]}
+                  onBack={page === 'main' ? onClose : goBack}
