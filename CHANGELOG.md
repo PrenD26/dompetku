@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.3.2] — 2026-12-04
+
+### Perbaikan
+- Perintah suara di kolom Cari (mencari maupun mencatat, misalnya "catat pemasukan gaji BCA 2 juta") kembali direspons. Setelah gelombang suara ditambahkan, di sebagian HP perintah bisa tidak bereaksi sama sekali.
+
 ## [1.3.1] — 2026-12-04
 
 ### Peningkatan
