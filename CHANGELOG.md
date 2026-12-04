@@ -11,6 +11,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.3.5] — 2026-12-04
+
+### Peningkatan
+- Mikrofon di kolom Cari kini lebih terasa seperti asisten suara. Pertanyaan biasa dipahami maksudnya: "apa ada transaksi hari ini?" langsung menampilkan transaksi hari ini, begitu juga "ada transaksi kemarin nggak" atau "transaksi bulan lalu apa saja". Kata tanya dan kata perintah diabaikan.
+- Nominal yang diucapkan kini dicari sesuai nilainya. "Cari transaksi 20 juta", "20juta", atau "dua puluh juta" menampilkan transaksi bernominal Rp20.000.000, begitu juga "lima puluh ribu" atau "5 rb".
+
+### Perbaikan
+- Saat mencatat lewat suara, kategori yang namanya sama kini terisi otomatis. "Catat pengeluaran 5000 tunai makan dan minum" sekarang memakai kategori **Makan & Minum**, tidak lagi dibiarkan Tanpa kategori. Kata "dan" dan tanda & tidak mengganggu, dan urutan kata bebas.
+- Bila hanya sebagian nama kategori yang disebut (misalnya "makan siang" untuk Makan & Minum) dan hanya ada satu kategori yang cocok, kategori itu terisi. Bila lebih dari satu cocok atau tidak ada yang cocok, kategori dibiarkan kosong supaya tidak salah tebak.
+- Kategori yang sudah diarsipkan tidak lagi terpilih dari catatan suara.
+
 ## [1.3.4] — 2026-12-04
 
 ### Perbaikan

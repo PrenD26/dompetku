@@ -178,7 +178,7 @@ eq(findAmount(tokenize('gaji 2 juta')), { start: 1, end: 3, value: 2000000 }, 'f
 }
 
 // ---- BUKAN perintah: tetap jadi pencarian, teks utuh ----
-for (const q of ['makan siang', 'pengeluaran bulan lalu', 'gaji', 'transfer ke dana', 'pemasukan 2 juta', 'bensin 20 ribu', '', 'constructor']) {
+for (const q of ['makan siang', 'pengeluaran bulan lalu', 'gaji', 'transfer ke dana', '', 'constructor', 'BBCA', '50000']) {
   const r = v(q)
   check(r.kind === 'search' && r.query === q, `pencarian: "${q}"`, r)
 }
@@ -187,6 +187,38 @@ eq(v('cari transaksi tanggal 12').query, 'tanggal 12', '"cari transaksi" di awal
 eq(v('Cari transaksi pada tanggal 12 Desember.').query, 'tanggal 12 Desember.', '"pada" ikut dibuang')
 eq(v('cari BBCA').query, 'BBCA', '"cari" saja dibuang')
 eq(v('cari transaksi').query, '', 'hanya kata perintah: kolom kosong, bukan mencari "cari transaksi"')
+
+// ---- asisten suara: pertanyaan dan nominal diucapkan ----
+eq(v('cari transaksi 20juta').query, '20000000', '"20juta" jadi angka utuh')
+eq(v('cari transaksi dua puluh juta').query, '20000000', '"dua puluh juta" jadi angka utuh')
+eq(v('pemasukan 2 juta').query, 'pemasukan 2000000', 'nominal bersatuan jadi angka, kata lain tetap')
+eq(v('bensin 20 ribu').query, 'bensin 20000', '"20 ribu" jadi 20000')
+eq(v('cari transaksi Rp2.000.000').query, '2.000.000', '"Rp" dibuang')
+eq(v('apa ada transaksi hari ini').query, 'hari ini', 'pertanyaan "apa ada transaksi hari ini" → hari ini')
+eq(v('ada transaksi kemarin nggak').query, 'kemarin', 'penutup "nggak" dibuang')
+eq(v('hari ini ada transaksi apa saja').query, 'hari ini', 'kata tanya di tengah/akhir dibuang')
+eq(v('cari transaksi bulan 12 2026').query, 'bulan 12 2026', 'bulan dan tahun tidak digabung jadi nominal')
+eq(v('cari transaksi tanggal 12').query, 'tanggal 12', 'tanggal polos tidak dikira nominal')
+
+// ---- kategori dari nama yang diucapkan ----
+{
+  const C = [...CATS, { id: 'c-mm', name: 'Makan & Minum', kind: 'pengeluaran' }, { id: 'c-tag', name: 'Tagihan & Utilitas', kind: 'pengeluaran' },
+    { id: 'c-old', name: 'Hiburan', kind: 'pengeluaran', archived_at: '2026-01-01' }]
+  const ctx = { accounts: [T, BCA], categories: C.filter((c) => c.id !== 'c-makan') }
+  const p = (t) => parseVoice(t, ctx, DAY)
+  eq(p('catat pengeluaran 5000 tunai makan dan minum').prefill.categoryId, 'c-mm', '"makan dan minum" cocok dengan "Makan & Minum"')
+  eq(p('catat pengeluaran 5000 tunai makan minum').prefill.categoryId, 'c-mm', 'tanpa "dan" juga cocok')
+  eq(p('catat pengeluaran 5000 tunai minum dan makan').prefill.categoryId, 'c-mm', 'urutan kata bebas')
+  eq(p('catat pengeluaran 5000 tunai makan siang').prefill.categoryId, 'c-mm', 'sebagian nama, hanya satu kategori cocok: terisi')
+  eq(p('catat pengeluaran 20 ribu tagihan listrik').prefill.categoryId, 'c-tag', '"tagihan" ~ "Tagihan & Utilitas"')
+  eq(p('catat pengeluaran 20 ribu parkir').prefill.categoryId, '', 'tak ada yang cocok: kosong, tidak menebak')
+  eq(p('catat pengeluaran 20 ribu bensin').prefill.categoryId, 'c-bensin', 'nama utuh tetap cocok')
+  eq(p('catat pengeluaran 20 ribu hiburan').prefill.categoryId, '', 'kategori yang diarsipkan dilewati')
+  eq(p('catat pemasukan 20 ribu makan dan minum').prefill.categoryId, '', 'jenis beda (pemasukan) tidak memakai kategori pengeluaran')
+  const dua = { accounts: [T], categories: [{ id: 'x1', name: 'Makan & Minum', kind: 'pengeluaran' }, { id: 'x2', name: 'Makan di Luar', kind: 'pengeluaran' }] }
+  eq(parseVoice('catat pengeluaran 5000 tunai makan siang', dua, DAY).prefill.categoryId, '', 'dua kategori sebagian cocok: tidak memilih salah satu')
+  eq(parseVoice('catat pengeluaran 5000 tunai makan dan minum', dua, DAY).prefill.categoryId, 'x1', 'nama utuh menang atas yang sebagian')
+}
 
 // ---- tak lengkap/ditolak: error, bukan tebakan ----
 {

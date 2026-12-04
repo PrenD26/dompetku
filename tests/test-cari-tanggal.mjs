@@ -90,7 +90,11 @@ check('cleanSearchSpeech: buang kata perintah di awal, bukan isi', () => {
   assert.equal(cleanSearchSpeech('cari BBCA'), 'BBCA')
   assert.equal(cleanSearchSpeech('cari transaksi'), '')
   assert.equal(cleanSearchSpeech('makan siang'), 'makan siang')
-  assert.equal(cleanSearchSpeech('kopi untuk transaksi'), 'kopi untuk transaksi')
+  assert.equal(cleanSearchSpeech('kopi untuk transaksi'), 'kopi')
+  assert.equal(cleanSearchSpeech('apa ada transaksi hari ini'), 'hari ini')
+  assert.equal(cleanSearchSpeech('ada transaksi kemarin nggak'), 'kemarin')
+  assert.equal(cleanSearchSpeech('hari ini ada transaksi apa saja'), 'hari ini')
+  assert.equal(cleanSearchSpeech('transaksi di bulan lalu'), 'bulan lalu')
 })
 
 console.log(`\n${n} kelompok lolos`)

@@ -123,6 +123,66 @@ export function findAmount(tokens) {
   return best
 }
 
+/** Ucapan pencarian: nominal yang disebut dengan satuan ("20juta", "dua puluh ribu", "5 rb") diganti
+ *  angka utuh ("20000000") agar cocok dengan nominal transaksi. Angka polos ("50000", tanggal "12",
+ *  tahun "2025") dibiarkan. Tanpa nominal bersatuan, teks dikembalikan apa adanya (huruf besar utuh). */
+export function searchWithAmounts(text) {
+  const words = tokenize(text)
+  const out = []
+  let changed = false
+  let i = 0
+  while (i < words.length) {
+    if (!isNumTok(words[i])) { out.push(words[i]); i += 1; continue }
+    let j = i
+    while (j < words.length && isNumTok(words[j])) j += 1
+    const raw = words.slice(i, j)
+    const run = raw.filter((t) => !MARK.has(t))
+    if (run.length !== raw.length) changed = true // "Rp2.000.000" → "2.000.000"
+    /* Nominal sungguhan selalu bersatuan (ribu/juta/…) atau "ratus"; deret angka polos bisa saja
+       tanggal dan tahun ("bulan 12 2026"), jadi tidak digabung. */
+    const unit = run.some((t) => SCALE.has(t) || FIXED_SCALE.has(t) || t === 'ratus')
+    const value = unit ? valueOf(run) : null
+    if (value !== null && value >= MIN_AMOUNT) { out.push(String(value)); changed = true } else out.push(...run)
+    i = j
+  }
+  return changed ? out.join(' ') : String(text ?? '').trim()
+}
+
+/* ---------- kategori dari ucapan ---------- */
+
+const CAT_STOP = new Set(['dan', 'dengan', 'atau', 'untuk', 'buat', 'dari', 'di', 'ke', 'yang'])
+const catWords = (s) => String(s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !CAT_STOP.has(w))
+/* Sama, atau satu kata awalan kata lain ("makan" ~ "makanan"); kata pendek harus persis. */
+const sameWord = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)))
+
+/** Kategori yang namanya disebut dalam ucapan. "makan dan minum" cocok dengan "Makan & Minum"
+ *  (kata sambung dan tanda & tidak dihitung; urutan bebas).
+ *  - `full`: SEMUA kata nama kategori ada di ucapan; yang namanya paling panjang menang, kembar → null.
+ *  - `partial`: hanya sebagian kata nama kategori bermakna ≥ 4 huruf ("tagihan" ~ "Tagihan & Utilitas"),
+ *    dipakai bila tak ada yang lain dan hanya satu kategori yang cocok.
+ *  Mengembalikan id atau null; kategori diarsipkan dan jenis yang beda dilewati. */
+export function spokenCategory(note, kind, categories = []) {
+  const nw = catWords(note)
+  if (!nw.length) return { full: null, partial: null }
+  const pool = (categories ?? []).filter((c) => c.kind === kind && !c.archived_at)
+  const full = new Map()
+  const part = new Set()
+  for (const c of pool) {
+    const cw = catWords(c.name)
+    if (!cw.length || cw.join('').length < 3) continue
+    const hit = cw.filter((w) => nw.some((x) => sameWord(w, x)))
+    if (hit.length === cw.length) full.set(c.id, cw.length)
+    else if (hit.some((w) => w.length >= 4)) part.add(c.id)
+  }
+  let fullId = null
+  if (full.size) {
+    const best = Math.max(...full.values())
+    const top = [...full].filter(([, n]) => n === best)
+    fullId = top.length === 1 ? top[0][0] : null
+  }
+  return { full: fullId, partial: !full.size && part.size === 1 ? [...part][0] : null }
+}
+
 /** Nominal dari satu frasa ucapan, mis. "dua puluh lima ribu" → 25000. Null bila tak terbaca. */
 export const parseSpokenAmount = (text) => findAmount(tokenize(text))?.value ?? null
 
@@ -165,7 +225,7 @@ export function parseVoice(text, ctx = {}, today = '') {
   /* Bukan perintah catat → kata kunci Cari. Kata perintah di awal ("cari transaksi tanggal 12")
      dibuang supaya yang tersisa adalah maksudnya ("tanggal 12"); frasa tanggalnya sendiri dibaca
      panel Cari berdasarkan artinya (lihat `parseDateQuery`). */
-  if (!TRIGGER.has(words[i])) return { kind: 'search', query: cleanSearchSpeech(heard) }
+  if (!TRIGGER.has(words[i])) return { kind: 'search', query: searchWithAmounts(cleanSearchSpeech(heard)) }
 
   let rest = words.slice(i + 1)
   while (rest.length && HEAD_FILLER.has(rest[0])) rest.shift()
@@ -212,6 +272,13 @@ export function parseVoice(text, ctx = {}, today = '') {
     return failure(parsed.code ?? 'parse', msg, heard)
   }
 
+  /* Nama kategori yang diucapkan menang atas tebakan aturan; sebagian nama hanya mengisi yang kosong. */
+  const note = tidyNote(parsed.note)
+  const cat = parsed.kind === 'transfer' ? { full: null, partial: null } : spokenCategory(note, parsed.kind, ctx.categories)
+  /* Kategori yang sudah diarsipkan tidak ditawarkan di form, jadi tebakan parser ke sana diabaikan. */
+  const guessed = (ctx.categories ?? []).some((c) => c.id === parsed.categoryId && !c.archived_at) ? parsed.categoryId : null
+  const categoryId = cat.full ?? guessed ?? cat.partial ?? ''
+
   return {
     kind: 'catat',
     heard,
@@ -220,9 +287,9 @@ export function parseVoice(text, ctx = {}, today = '') {
       kind: parsed.kind,
       accountId: parsed.accountId,
       toId: parsed.toAccountId ?? '',
-      categoryId: parsed.categoryId ?? '',
+      categoryId,
       amount: parsed.amount,
-      note: tidyNote(parsed.note),
+      note,
       ...(date ? { date } : {}),
       hint: `Dari ucapan: "${short(heard)}". Periksa nominal dan wallet sebelum menyimpan.`,
     },

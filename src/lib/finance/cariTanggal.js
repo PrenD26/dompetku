@@ -166,19 +166,22 @@ export function parseDateQuery(q, today) {
   return { tokens: raw.filter((x) => x !== 'rp'), test: null, date: null }
 }
 
-/* Kata perintah/sambung di awal ucapan pencarian: "cari transaksi pada tanggal 12" → "tanggal 12". */
-const SEARCH_LEAD = new Set([
-  'tolong', 'coba', 'ayo', 'mau', 'saya', 'aku', 'bisa', 'dong', 'cari', 'carikan', 'carikanlah', 'cariin', 'mencari',
-  'temukan', 'temukanlah', 'tampilkan', 'tampilin', 'tunjukkan', 'tunjukin', 'lihat', 'lihatkan', 'lihatin', 'buka', 'bukakan', 'cek',
-  'transaksi', 'transaksinya', 'data', 'riwayat', 'catatan',
-  'pada', 'di', 'untuk', 'yang', 'dari', 'tentang', 'soal', 'saat', 'waktu',
+/* Kata perintah, tanya, dan pengisi percakapan: dibuang di mana pun letaknya, karena tidak pernah
+   menjadi isi transaksi ("apa ada transaksi hari ini nggak" → "hari ini"). */
+const FILLER = new Set([
+  'tolong', 'coba', 'ayo', 'mau', 'saya', 'aku', 'bisa', 'dong', 'donk', 'deh', 'nih', 'sih', 'ya', 'yah', 'please',
+  'cari', 'carikan', 'carikanlah', 'cariin', 'mencari', 'temukan', 'temukanlah', 'tampilkan', 'tampilin', 'tunjukkan',
+  'tunjukin', 'lihat', 'lihatkan', 'lihatin', 'buka', 'bukakan', 'cek',
+  'transaksi', 'transaksinya', 'riwayat',
+  'apa', 'apakah', 'adakah', 'ada', 'kah', 'saja', 'aja', 'nggak', 'ngga', 'gak', 'enggak', 'tidak',
 ])
-const SEARCH_TAIL = new Set(['dong', 'ya', 'yah', 'nih', 'deh', 'donk', 'please', 'tolong'])
+/* Kata sambung yang hanya dibuang di awal/akhir ("pada tanggal 12", "tanggal 12 di"). */
+const GLUE = new Set(['pada', 'di', 'untuk', 'yang', 'dari', 'tentang', 'soal', 'saat', 'waktu', 'pas'])
 
-/** Ucapan pencarian → kata kunci bersih (tanpa kata perintah di awal dan kata penutup di akhir). */
+/** Ucapan pencarian → kata kunci bersih (tanpa kata perintah/tanya dan sambung di tepinya). */
 export function cleanSearchSpeech(text) {
-  const w = String(text ?? '').trim().split(/\s+/).filter(Boolean)
-  while (w.length && SEARCH_LEAD.has(edge(w[0].toLowerCase()))) w.shift()
-  while (w.length && SEARCH_TAIL.has(edge(w[w.length - 1].toLowerCase()))) w.pop()
+  const w = String(text ?? '').trim().split(/\s+/).filter(Boolean).filter((x) => !FILLER.has(edge(x.toLowerCase())))
+  while (w.length && GLUE.has(edge(w[0].toLowerCase()))) w.shift()
+  while (w.length && GLUE.has(edge(w[w.length - 1].toLowerCase()))) w.pop()
   return w.join(' ')
 }
