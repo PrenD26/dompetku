@@ -11,6 +11,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Fitur baru
+- AvaraAI kini dipanggil dengan kata pembuka. Awali ucapan dengan "Hai Avara", misalnya "Hai Avara, kemarin beli kopi 9000 di Ferosa pakai BCA", maka AvaraAI membantu memahami kalimat yang berantakan. Tanpa "Hai Avara", semua ucapan diproses di HP seperti biasa, tanpa AI dan tanpa internet.
+- Ada saklar AvaraAI di Profil → Pengaturan. Bila dimatikan, ucapan tidak pernah dikirim ke AI; kata "Hai Avara" tetap dibuang dari kalimat dan perintah yang dikenali tetap berjalan.
+
+### Peningkatan
+- Hanya mengucapkan "Hai Avara" menampilkan contoh kalimat yang bisa dilanjutkan.
+- Pertanyaan di luar keuangan yang diawali "Hai Avara" dijawab dengan penjelasan singkat bahwa AvaraAI hanya membantu mencatat transaksi, hutang, dan piutang, tidak lagi membuka pencarian.
+- Dengan "Hai Avara", nominal tidak lagi wajib disebut, misalnya untuk melunasi hutang seluruhnya.
+
 ## [1.4.1] — 2026-12-04
 
 ### Fitur baru

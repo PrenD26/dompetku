@@ -26,12 +26,13 @@ const DEBT_TYPES = new Set(['hutang', 'piutang'])
 const SEARCH_LEAD = /^(cari|carikan|cariin|lihat|lihatkan|tampilkan|tampilin|tunjukkan|tunjukin|buka|cek)\b/i
 
 /** Ucapan layak dicoba ke AI: hasil lokal berupa pencarian, ada nominal, dan
- *  bukan perintah cari yang jelas. Pencarian tanpa nominal tetap lokal. */
-export function needsNiat(text, result) {
+ *  bukan perintah cari yang jelas. Pencarian tanpa nominal tetap lokal.
+ *  `wake` (pengguna mengucapkan "Hai Avara") melonggarkan syarat nominal saja. */
+export function needsNiat(text, result, { wake = false } = {}) {
   const raw = String(text ?? '').trim()
   if (!raw || raw.length > MAX_TEXT || result?.kind !== 'search') return false
   if (SEARCH_LEAD.test(raw) || !/[a-z]/i.test(raw)) return false
-  return findAmount(tokenize(raw)) !== null
+  return wake || findAmount(tokenize(raw)) !== null
 }
 
 /** Isi permintaan ke Edge Function. Hanya nama+id yang dikirim, bukan transaksi. */

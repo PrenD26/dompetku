@@ -5,6 +5,7 @@ import { useToastFrom } from '../../lib/view/toast'
 import { saveProfile } from '../../lib/data/offline'
 import { sfxOn, setSfx, playSfx } from '../../lib/view/sfx'
 import { ttsOn, setTts, speak } from '../../lib/view/speak'
+import { aiOn, setAi } from '../../lib/view/avaraAi'
 import { lastBackupAt, autoEnabled, setAuto as saveAuto } from '../../lib/data/backup'
 import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
 import { isGuest, linkGoogle, guestErrorMessage } from '../../lib/auth/guest'
@@ -118,6 +119,7 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   const photoBtnRef = useRef(null)
   const [sound, setSound] = useState(sfxOn())
   const [tts, setTtsState] = useState(ttsOn())
+  const [ai, setAiState] = useState(aiOn())
   const [auto, setAutoState] = useState(() => autoEnabled(user.id))
   /* Pembaruan aplikasi: manual. Tidak ada pengecekan berkala — lihat lib/pwa.js. */
   const upStatus = useUpdateStatus()
@@ -505,6 +507,13 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
             <Row icon="headphones" tint="blue" title="Suara jawaban"
                  trailing={<Switch checked={tts} label="Suara jawaban"
                                    onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara jawaban aktif') }} />} />
+          </Section>
+
+          <Section label="AvaraAI">
+            <Row icon="bolt" tint="blue" title="AvaraAI"
+                 desc={'Bantuan AI untuk ucapan yang berantakan. Awali dengan "Hai Avara", mis. "Hai Avara, kemarin beli kopi 9000 pakai BCA". Tanpa kata itu, suara diproses di HP tanpa AI.'}
+                 trailing={<Switch checked={ai} label="AvaraAI"
+                                   onChange={(v) => { setAiState(v); setAi(v) }} />} />
           </Section>
 
           <Section label="Siklus anggaran">

@@ -30,6 +30,7 @@
     "test:batch": "node tests/test-voice-batch.mjs",
     "test:hutang": "node tests/test-voice-debt.mjs",
     "test:niat": "node tests/test-voice-niat.mjs",
+    "test:hai": "node tests/test-voice-wake.mjs",
     "test:budget": "node tests/test-budget.mjs",
     "test:rules": "node tests/test-rules.mjs",
     "test:insights": "node tests/test-insights.mjs",

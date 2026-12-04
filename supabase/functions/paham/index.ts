@@ -9,8 +9,9 @@
    Deploy:
      supabase functions deploy paham
    Rahasia (supabase secrets set):
-     DEEPSEEK_API_KEY=...
-     DEEPSEEK_MODEL=deepseek-flash   (opsional; default deepseek-flash) */
+     AI_API_KEY=...
+     AI_BASE_URL=https://api.vikey.ai/v1   (opsional)
+     AI_MODEL=deepseek/deepseek-v4-flash   (opsional) */
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
@@ -112,17 +113,18 @@ Deno.serve(async (req) => {
   const wallets = items(body.wallets)
   const categories = items(body.categories, true)
 
-  const key = Deno.env.get('DEEPSEEK_API_KEY') ?? ''
+  const key = Deno.env.get('AI_API_KEY') ?? Deno.env.get('DEEPSEEK_API_KEY') ?? ''
+  const base = (Deno.env.get('AI_BASE_URL') || 'https://api.vikey.ai/v1').replace(/\/+$/, '')
+  const model = Deno.env.get('AI_MODEL') || 'deepseek/deepseek-v4-flash'
   if (!key) return json({ error: 'not_configured' }, 503)
 
   let upstream: Response
   try {
-    upstream = await fetch('https://api.deepseek.com/chat/completions', {
+    upstream = await fetch(`${base}/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body: JSON.stringify({
-        model: Deno.env.get('DEEPSEEK_MODEL') || 'deepseek-flash',
-        thinking: { type: 'disabled' },
+        model,
         temperature: 0.1,
         max_tokens: 300,
         response_format: { type: 'json_object' },
@@ -139,7 +141,7 @@ Deno.serve(async (req) => {
 
   if (!upstream.ok) {
     /* Kunci salah/kuota habis: jangan bocorkan detail ke klien. */
-    console.error('deepseek', upstream.status, (await upstream.text()).slice(0, 300))
+    console.error('ai-upstream', upstream.status, (await upstream.text()).slice(0, 300))
     return json({ error: 'upstream_error' }, 502)
   }
 

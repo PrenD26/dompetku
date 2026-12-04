@@ -1,0 +1,296 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 113997e..2b81b8b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,15 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++### Fitur baru
++- AvaraAI kini dipanggil dengan kata pembuka. Awali ucapan dengan "Hai Avara", misalnya "Hai Avara, kemarin beli kopi 9000 di Ferosa pakai BCA", maka AvaraAI membantu memahami kalimat yang berantakan. Tanpa "Hai Avara", semua ucapan diproses di HP seperti biasa, tanpa AI dan tanpa internet.
++- Ada saklar AvaraAI di Profil → Pengaturan. Bila dimatikan, ucapan tidak pernah dikirim ke AI; kata "Hai Avara" tetap dibuang dari kalimat dan perintah yang dikenali tetap berjalan.
++
++### Peningkatan
++- Hanya mengucapkan "Hai Avara" menampilkan contoh kalimat yang bisa dilanjutkan.
++- Pertanyaan di luar keuangan yang diawali "Hai Avara" dijawab dengan penjelasan singkat bahwa AvaraAI hanya membantu mencatat transaksi, hutang, dan piutang, tidak lagi membuka pencarian.
++- Dengan "Hai Avara", nominal tidak lagi wajib disebut, misalnya untuk melunasi hutang seluruhnya.
++
+ ## [1.4.1] — 2026-12-04
+ 
+ ### Fitur baru
+diff --git a/README.md b/README.md
+index 4d59125..5493c74 100644
+--- a/README.md
++++ b/README.md
+@@ -536,6 +536,21 @@ batas nominal jadi sama persis dengan chat dan Catat cepat.
+   keliru di angka. Pengguna memeriksa lalu menekan Simpan.
+ - Wallet yang dikenal tetapi tidak ada di akun ditolak, sama seperti di chat.
+ 
++### AvaraAI ("Hai Avara")
++
++Bantuan AI untuk ucapan yang tidak mengikuti contoh perintah. Alurnya:
++
++1. Kata pemanggil `Hai Avara` (juga `hi`/`halo`, dan ejaan `avarra`/`a vara`) dibuang dari awal ucapan,
++   selalu, termasuk saat AvaraAI mati.
++2. Parser di HP berjalan lebih dulu (perintah catat, pertanyaan, hutang, pencarian). Yang dikenali
++   tidak pernah menyentuh AI.
++3. Hanya bila **tidak dikenali**, ada kata pemanggil, dan saklar **Profil → Pengaturan → AvaraAI**
++   menyala, ucapan dikirim ke Edge Function `paham`. Tanpa kata pemanggil: tidak ada panggilan AI,
++   tidak ada token terpakai. Saklar disimpan per perangkat (`avara:ai`, bawaan nyala).
++
++Hasil AI tetap divalidasi ulang dan hanya mengisi form konfirmasi. Logika gerbang ada di
++`src/lib/chat/voiceWake.js` (dites `npm run test:hai`).
++
+ ### Menyiapkan Telegram
+ 
+ 1. Jalankan migrasi `supabase/migrations/20261111090000_chat.sql` (`supabase db push`).
+diff --git a/package.json b/package.json
+index 86a054c..b5e5622 100644
+--- a/package.json
++++ b/package.json
+@@ -30,6 +30,7 @@
+     "test:batch": "node tests/test-voice-batch.mjs",
+     "test:hutang": "node tests/test-voice-debt.mjs",
+     "test:niat": "node tests/test-voice-niat.mjs",
++    "test:hai": "node tests/test-voice-wake.mjs",
+     "test:budget": "node tests/test-budget.mjs",
+     "test:rules": "node tests/test-rules.mjs",
+     "test:insights": "node tests/test-insights.mjs",
+diff --git a/src/components/settings/Settings.jsx b/src/components/settings/Settings.jsx
+index cbf064a..adc1c5d 100644
+--- a/src/components/settings/Settings.jsx
++++ b/src/components/settings/Settings.jsx
+@@ -5,6 +5,7 @@ import { useToastFrom } from '../../lib/view/toast'
+ import { saveProfile } from '../../lib/data/offline'
+ import { sfxOn, setSfx, playSfx } from '../../lib/view/sfx'
+ import { ttsOn, setTts, speak } from '../../lib/view/speak'
++import { aiOn, setAi } from '../../lib/view/avaraAi'
+ import { lastBackupAt, autoEnabled, setAuto as saveAuto } from '../../lib/data/backup'
+ import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
+ import { isGuest, linkGoogle, guestErrorMessage } from '../../lib/auth/guest'
+@@ -118,6 +119,7 @@ export default function Settings({ user, name, avatar, payday, online, summary,
+   const photoBtnRef = useRef(null)
+   const [sound, setSound] = useState(sfxOn())
+   const [tts, setTtsState] = useState(ttsOn())
++  const [ai, setAiState] = useState(aiOn())
+   const [auto, setAutoState] = useState(() => autoEnabled(user.id))
+   /* Pembaruan aplikasi: manual. Tidak ada pengecekan berkala — lihat lib/pwa.js. */
+   const upStatus = useUpdateStatus()
+@@ -507,6 +509,13 @@ export default function Settings({ user, name, avatar, payday, online, summary,
+                                    onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara jawaban aktif') }} />} />
+           </Section>
+ 
++          <Section label="AvaraAI">
++            <Row icon="bolt" tint="blue" title="AvaraAI"
++                 desc={'Bantuan AI untuk ucapan yang berantakan. Awali dengan "Hai Avara", mis. "Hai Avara, kemarin beli kopi 9000 pakai BCA". Tanpa kata itu, suara diproses di HP tanpa AI.'}
++                 trailing={<Switch checked={ai} label="AvaraAI"
++                                   onChange={(v) => { setAiState(v); setAi(v) }} />} />
++          </Section>
++
+           <Section label="Siklus anggaran">
+             <Row icon="calendar" tint="orange" title="Tanggal gajian"
+                  trailing={(
+diff --git a/src/lib/chat/voiceNiat.js b/src/lib/chat/voiceNiat.js
+index 9be4c0c..82cc070 100644
+--- a/src/lib/chat/voiceNiat.js
++++ b/src/lib/chat/voiceNiat.js
+@@ -26,12 +26,13 @@ const DEBT_TYPES = new Set(['hutang', 'piutang'])
+ const SEARCH_LEAD = /^(cari|carikan|cariin|lihat|lihatkan|tampilkan|tampilin|tunjukkan|tunjukin|buka|cek)\b/i
+ 
+ /** Ucapan layak dicoba ke AI: hasil lokal berupa pencarian, ada nominal, dan
+- *  bukan perintah cari yang jelas. Pencarian tanpa nominal tetap lokal. */
+-export function needsNiat(text, result) {
++ *  bukan perintah cari yang jelas. Pencarian tanpa nominal tetap lokal.
++ *  `wake` (pengguna mengucapkan "Hai Avara") melonggarkan syarat nominal saja. */
++export function needsNiat(text, result, { wake = false } = {}) {
+   const raw = String(text ?? '').trim()
+   if (!raw || raw.length > MAX_TEXT || result?.kind !== 'search') return false
+   if (SEARCH_LEAD.test(raw) || !/[a-z]/i.test(raw)) return false
+-  return findAmount(tokenize(raw)) !== null
++  return wake || findAmount(tokenize(raw)) !== null
+ }
+ 
+ /** Isi permintaan ke Edge Function. Hanya nama+id yang dikirim, bukan transaksi. */
+diff --git a/src/lib/chat/voiceWake.js b/src/lib/chat/voiceWake.js
+new file mode 100644
+index 0000000..231b397
+--- /dev/null
++++ b/src/lib/chat/voiceWake.js
+@@ -0,0 +1,35 @@
++/* Kata pemanggil AvaraAI. AI hanya boleh dipanggil bila ucapan diawali
++   "Hai Avara"; tanpa itu semua ucapan diproses parser di HP (gratis, tanpa token).
++
++   Kata pemanggil SELALU dibuang dari ucapan sebelum diproses, bahkan saat AvaraAI
++   dimatikan, supaya "hai avara" tidak ikut masuk ke catatan atau kata kunci Cari.
++
++   Pengenal suara sering menulis nama dengan ejaan berbeda (\"avarra\", \"a vara\"),
++   jadi beberapa ejaan umum diterima. Murni (tanpa React/DOM/jaringan); diuji lewat
++   `node tests/test-voice-wake.mjs`. */
++
++import { needsNiat } from './voiceNiat.js'
++
++const WAKE = /^\s*(?:hai|hi|hay|hei|hey|halo|hallo)\b[\s,.!?]*(?:avara|avarra|avera|afara|a\s+vara)\b[\s,.!?:;-]*/i
++
++export const WAKE_EXAMPLE = 'Hai Avara, kemarin beli kopi 9000 di Ferosa pakai BCA'
++
++/** "Hai Avara, catat ..." → { wake: true, text: 'catat ...' }. Tanpa kata pemanggil: wake false, teks apa adanya. */
++export function splitWake(text) {
++  const raw = String(text ?? '')
++  const m = WAKE.exec(raw)
++  if (!m) return { wake: false, text: raw.trim() }
++  return { wake: true, text: raw.slice(m[0].length).trim() }
++}
++
++/** Siapa yang menangani ucapan yang TIDAK dikenali parser lokal:
++ *   'local' → lanjut seperti biasa (pencarian); AI tidak disentuh
++ *   'off'   → pengguna memanggil AI tetapi AvaraAI dimatikan di Pengaturan
++ *   'ask'   → kirim ke AvaraAI
++ *  Tanpa "Hai Avara", jawabannya selalu 'local'. Dengan "Hai Avara", nominal tidak
++ *  lagi wajib (pelunasan hutang boleh tanpa nominal); sisanya aturan `needsNiat`. */
++export function aiRoute({ wake, enabled, text, result }) {
++  if (!wake) return 'local'
++  if (!needsNiat(text, result, { wake: true })) return 'local'
++  return enabled ? 'ask' : 'off'
++}
+diff --git a/src/lib/view/avaraAi.js b/src/lib/view/avaraAi.js
+new file mode 100644
+index 0000000..840aa41
+--- /dev/null
++++ b/src/lib/view/avaraAi.js
+@@ -0,0 +1,13 @@
++/* Saklar AvaraAI (bantuan AI untuk ucapan berantakan). Disimpan di localStorage
++   per perangkat, bawaan: nyala. Dimatikan = ucapan "Hai Avara" tetap dipahami
++   parser di HP, tetapi tidak pernah dikirim ke AI (tidak ada token terpakai). */
++
++const KEY = 'avara:ai'
++
++export const aiOn = () => {
++  try { return localStorage.getItem(KEY) !== 'off' } catch { return true }
++}
++
++export function setAi(on) {
++  try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* mode privat */ }
++}
+diff --git a/src/pages/Dashboard.jsx b/src/pages/Dashboard.jsx
+index e8f11ba..2f505a5 100644
+--- a/src/pages/Dashboard.jsx
++++ b/src/pages/Dashboard.jsx
+@@ -55,11 +55,13 @@ import { useVoice } from '../lib/view/voice'
+ import { VoiceWave } from '../components/ui/VoiceWave'
+ import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
+ import { parseDebtVoice } from '../lib/chat/voiceDebt'
+-import { askNiat, needsNiat } from '../lib/chat/voiceNiat'
++import { askNiat } from '../lib/chat/voiceNiat'
++import { aiRoute, splitWake, WAKE_EXAMPLE } from '../lib/chat/voiceWake'
+ import { askVoice } from '../lib/chat/voiceAsk'
+ import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
+ import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
+ import { stopSpeak } from '../lib/view/speak'
++import { aiOn } from '../lib/view/avaraAi'
+ import { attachSwipe, neighbor } from '../lib/view/swipe'
+ import NavDebug from '../components/layout/NavDebug'
+ import WealthSources from '../components/wallet/WealthSources'
+@@ -886,7 +888,14 @@ export default function Dashboard({ session, onReady }) {
+      ucapan berikutnya tidak perlu diklarifikasi lagi. Nama yang ambigu/tak terbaca
+      mengembalikan kartu berisi chip pilihan (`kind: 'clarify'`). */
+   const onVoice = async (t) => {
+-    const said = applyAliases(t, readAliases(userId), { accounts, categories: base.categories }).text
++    /* "Hai Avara" = izin memakai AvaraAI untuk ucapan ini. Kata pemanggil selalu dibuang
++       lebih dulu supaya tidak ikut masuk ke catatan atau kata kunci Cari. */
++    const { wake, text: spoken } = splitWake(t)
++    if (wake && !spoken) {
++      setVoiceAnswer({ title: 'AvaraAI', value: 'Aku mendengarkan', detail: `Lanjutkan kalimatnya, mis. "${WAKE_EXAMPLE}".` })
++      return
++    }
++    const said = applyAliases(spoken, readAliases(userId), { accounts, categories: base.categories }).text
+ 
+     const a = askVoice(said, {
+       accounts,
+@@ -931,9 +940,19 @@ export default function Dashboard({ session, onReady }) {
+     if (r.kind === 'error') { setError(r.error); return }
+     if (r.kind !== 'search') { setScanPrefill(r.prefill); setPanel('transaksi'); return }
+ 
+-    /* Tidak dikenali tetapi ada nominal: biarkan AI menerjemahkan kalimatnya.
+-       Gagal/timeout/tak masuk akal → kembali ke pencarian seperti sebelumnya. */
+-    if (!needsNiat(said, r)) { setSearchQuery(r.query); setPanel('cari'); return }
++    /* Tidak dikenali parser lokal. AI hanya dilibatkan bila pengguna mengucapkan "Hai Avara"
++       dan AvaraAI menyala; selain itu pencarian berjalan seperti biasa (tanpa token).
++       Gagal/timeout/tak masuk akal → kembali ke pencarian. */
++    const route = aiRoute({ wake, enabled: aiOn(), text: said, result: r })
++    if (route === 'local') { setSearchQuery(r.query); setPanel('cari'); return }
++    if (route === 'off') {
++      setVoiceAnswer({
++        title: 'AvaraAI mati',
++        value: 'Belum diaktifkan',
++        detail: 'Nyalakan di Profil → Pengaturan → AvaraAI, atau ucapkan perintah catat tanpa "Hai Avara".',
++      })
++      return
++    }
+ 
+     const seq = ++niatSeq.current
+     setVoiceAnswer({
+@@ -957,6 +976,14 @@ export default function Dashboard({ session, onReady }) {
+       return
+     }
+     if (n?.kind === 'error') { setError(n.error); return }
++    if (n?.kind === 'unsupported') {
++      setVoiceAnswer({
++        title: 'AvaraAI',
++        value: 'Belum bisa membantu',
++        detail: 'Aku hanya membantu mencatat transaksi, hutang, dan piutang. Sebutkan juga nominalnya ya.',
++      })
++      return
++    }
+     setSearchQuery(r.query)
+     setPanel('cari')
+   }
+diff --git a/tests/test-voice-wake.mjs b/tests/test-voice-wake.mjs
+new file mode 100644
+index 0000000..c22075d
+--- /dev/null
++++ b/tests/test-voice-wake.mjs
+@@ -0,0 +1,44 @@
++/* Uji kata pemanggil "Hai Avara" dan gerbang AvaraAI.
++   `node tests/test-voice-wake.mjs`. Tanpa jaringan dan tanpa AI. */
++
++import { aiRoute, splitWake } from '../src/lib/chat/voiceWake.js'
++
++let fails = 0
++const check = (ok, label, got) => {
++  if (ok) console.log(`ok   ${label}`)
++  else { fails++; console.log(`FAIL ${label}: ${JSON.stringify(got)}`) }
++}
++const eq = (a, b, label) => check(JSON.stringify(a) === JSON.stringify(b), label, a)
++
++// ---- kata pemanggil dibuang ----
++eq(splitWake('Hai Avara kemarin beli kopi 9000'), { wake: true, text: 'kemarin beli kopi 9000' }, 'hai avara dibuang')
++eq(splitWake('hai avara, kemarin beli kopi 9000'), { wake: true, text: 'kemarin beli kopi 9000' }, 'koma setelahnya ikut dibuang')
++eq(splitWake('  Hai, Avara! catat pengeluaran 5000 tunai'), { wake: true, text: 'catat pengeluaran 5000 tunai' }, 'koma di tengah + tanda seru')
++eq(splitWake('hi avara beli bensin 20 ribu').wake, true, 'hi avara')
++eq(splitWake('halo avara beli bensin 20 ribu').wake, true, 'halo avara')
++eq(splitWake('hai avarra beli bensin 20 ribu').wake, true, 'ejaan avarra')
++eq(splitWake('hai a vara beli bensin 20 ribu').wake, true, 'ejaan a vara')
++eq(splitWake('hai avara'), { wake: true, text: '' }, 'hanya kata pemanggil → teks kosong')
++
++// ---- bukan kata pemanggil ----
++eq(splitWake('kemarin beli kopi 9000'), { wake: false, text: 'kemarin beli kopi 9000' }, 'tanpa kata pemanggil')
++eq(splitWake('avara kemarin beli kopi 9000').wake, false, 'tanpa sapaan tidak cukup')
++eq(splitWake('kemarin hai avara beli kopi').wake, false, 'harus di awal ucapan')
++eq(splitWake('hai avaraku beli kopi 9000').wake, false, 'avaraku bukan avara')
++eq(splitWake(null), { wake: false, text: '' }, 'null aman')
++
++// ---- gerbang AI ----
++const search = { kind: 'search', query: 'kopi' }
++const HEARD = 'kemarin beli kopi 9000 di ferosa pake bca'
++eq(aiRoute({ wake: false, enabled: true, text: HEARD, result: search }), 'local', 'tanpa Hai Avara → tidak pernah ke AI')
++eq(aiRoute({ wake: true, enabled: true, text: HEARD, result: search }), 'ask', 'Hai Avara + AI nyala → AI')
++eq(aiRoute({ wake: true, enabled: false, text: HEARD, result: search }), 'off', 'Hai Avara + AI mati → pemberitahuan')
++eq(aiRoute({ wake: false, enabled: false, text: HEARD, result: search }), 'local', 'tanpa Hai Avara + AI mati → lokal')
++eq(aiRoute({ wake: true, enabled: true, text: 'lunasi hutang budi', result: search }), 'ask', 'Hai Avara: nominal tidak wajib')
++eq(aiRoute({ wake: true, enabled: true, text: 'cari kopi', result: search }), 'local', 'perintah cari tidak ke AI')
++eq(aiRoute({ wake: true, enabled: true, text: HEARD, result: { kind: 'catat' } }), 'local', 'sudah dikenali parser lokal → tanpa AI')
++eq(aiRoute({ wake: true, enabled: true, text: '', result: search }), 'local', 'teks kosong tidak ke AI')
++eq(aiRoute({ wake: true, enabled: true, text: '12345', result: search }), 'local', 'tanpa huruf tidak ke AI')
++
++console.log(fails ? `\n${fails} gagal` : '\nsemua lulus')
++process.exit(fails ? 1 : 0)

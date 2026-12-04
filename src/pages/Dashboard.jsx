@@ -55,11 +55,13 @@ import { useVoice } from '../lib/view/voice'
 import { VoiceWave } from '../components/ui/VoiceWave'
 import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
 import { parseDebtVoice } from '../lib/chat/voiceDebt'
-import { askNiat, needsNiat } from '../lib/chat/voiceNiat'
+import { askNiat } from '../lib/chat/voiceNiat'
+import { aiRoute, splitWake, WAKE_EXAMPLE } from '../lib/chat/voiceWake'
 import { askVoice } from '../lib/chat/voiceAsk'
 import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
 import { stopSpeak } from '../lib/view/speak'
+import { aiOn } from '../lib/view/avaraAi'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
 import NavDebug from '../components/layout/NavDebug'
 import WealthSources from '../components/wallet/WealthSources'
@@ -886,7 +888,14 @@ export default function Dashboard({ session, onReady }) {
      ucapan berikutnya tidak perlu diklarifikasi lagi. Nama yang ambigu/tak terbaca
      mengembalikan kartu berisi chip pilihan (`kind: 'clarify'`). */
   const onVoice = async (t) => {
-    const said = applyAliases(t, readAliases(userId), { accounts, categories: base.categories }).text
+    /* "Hai Avara" = izin memakai AvaraAI untuk ucapan ini. Kata pemanggil selalu dibuang
+       lebih dulu supaya tidak ikut masuk ke catatan atau kata kunci Cari. */
+    const { wake, text: spoken } = splitWake(t)
+    if (wake && !spoken) {
+      setVoiceAnswer({ title: 'AvaraAI', value: 'Aku mendengarkan', detail: `Lanjutkan kalimatnya, mis. "${WAKE_EXAMPLE}".` })
+      return
+    }
+    const said = applyAliases(spoken, readAliases(userId), { accounts, categories: base.categories }).text
 
     const a = askVoice(said, {
       accounts,
@@ -931,9 +940,19 @@ export default function Dashboard({ session, onReady }) {
     if (r.kind === 'error') { setError(r.error); return }
     if (r.kind !== 'search') { setScanPrefill(r.prefill); setPanel('transaksi'); return }
 
-    /* Tidak dikenali tetapi ada nominal: biarkan AI menerjemahkan kalimatnya.
-       Gagal/timeout/tak masuk akal → kembali ke pencarian seperti sebelumnya. */
-    if (!needsNiat(said, r)) { setSearchQuery(r.query); setPanel('cari'); return }
+    /* Tidak dikenali parser lokal. AI hanya dilibatkan bila pengguna mengucapkan "Hai Avara"
+       dan AvaraAI menyala; selain itu pencarian berjalan seperti biasa (tanpa token).
+       Gagal/timeout/tak masuk akal → kembali ke pencarian. */
+    const route = aiRoute({ wake, enabled: aiOn(), text: said, result: r })
+    if (route === 'local') { setSearchQuery(r.query); setPanel('cari'); return }
+    if (route === 'off') {
+      setVoiceAnswer({
+        title: 'AvaraAI mati',
+        value: 'Belum diaktifkan',
+        detail: 'Nyalakan di Profil → Pengaturan → AvaraAI, atau ucapkan perintah catat tanpa "Hai Avara".',
+      })
+      return
+    }
 
     const seq = ++niatSeq.current
     setVoiceAnswer({
@@ -957,6 +976,14 @@ export default function Dashboard({ session, onReady }) {
       return
     }
     if (n?.kind === 'error') { setError(n.error); return }
+    if (n?.kind === 'unsupported') {
+      setVoiceAnswer({
+        title: 'AvaraAI',
+        value: 'Belum bisa membantu',
+        detail: 'Aku hanya membantu mencatat transaksi, hutang, dan piutang. Sebutkan juga nominalnya ya.',
+      })
+      return
+    }
     setSearchQuery(r.query)
     setPanel('cari')
   }

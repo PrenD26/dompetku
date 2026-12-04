@@ -536,6 +536,21 @@ batas nominal jadi sama persis dengan chat dan Catat cepat.
   keliru di angka. Pengguna memeriksa lalu menekan Simpan.
 - Wallet yang dikenal tetapi tidak ada di akun ditolak, sama seperti di chat.
 
+### AvaraAI ("Hai Avara")
+
+Bantuan AI untuk ucapan yang tidak mengikuti contoh perintah. Alurnya:
+
+1. Kata pemanggil `Hai Avara` (juga `hi`/`halo`, dan ejaan `avarra`/`a vara`) dibuang dari awal ucapan,
+   selalu, termasuk saat AvaraAI mati.
+2. Parser di HP berjalan lebih dulu (perintah catat, pertanyaan, hutang, pencarian). Yang dikenali
+   tidak pernah menyentuh AI.
+3. Hanya bila **tidak dikenali**, ada kata pemanggil, dan saklar **Profil → Pengaturan → AvaraAI**
+   menyala, ucapan dikirim ke Edge Function `paham`. Tanpa kata pemanggil: tidak ada panggilan AI,
+   tidak ada token terpakai. Saklar disimpan per perangkat (`avara:ai`, bawaan nyala).
+
+Hasil AI tetap divalidasi ulang dan hanya mengisi form konfirmasi. Logika gerbang ada di
+`src/lib/chat/voiceWake.js` (dites `npm run test:hai`).
+
 ### Menyiapkan Telegram
 
 1. Jalankan migrasi `supabase/migrations/20261111090000_chat.sql` (`supabase db push`).
