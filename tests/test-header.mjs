@@ -125,7 +125,8 @@ ok(/--pr/.test(src) && /--pf/.test(src) && /translateY\(calc\(var\(--ph, var\(--
 ok(!/opacity: 'var\(--bt, 1\)'[^]{0,80}\{fold\}/.test(src) && !/ref=\{foldRef\}[^]{0,200}--bt/.test(src), 'fold tidak dipudarkan oleh --bt (tak lenyap di tempat saat jari menempel)')
 ok(/root\.dataset\.mini/.test(src) && /foldRef\.current\.inert = c/.test(src), 'akar diberi data-mini; fold inert saat kecil')
 ok(/opacity 210ms cubic-bezier\(\.05,\.7,\.1,1\) 90ms/.test(src) && /opacity 90ms cubic-bezier\(\.3,0,1,1\)/.test(src), 'membesar: kecil keluar 90 ms, besar masuk setelah jeda 90 ms')
-ok(/left \? 'pl-\[72px\]' : 'pl-\[60px\]'/.test(src), 'judul kecil di sebelah avatar diberi jarak lebih lebar dari di sebelah panah')
+ok(/left \? 'pl-\[72px\]' : onBack \? 'pl-\[60px\]' : 'pl-2'/.test(src), 'judul kecil: jarak di sebelah avatar > di sebelah panah > tanpa tombol di kiri (tab utama)')
+ok(/backIcon = 'chevron-left'/.test(src) && /<Icon name=\{backIcon\}/.test(src), 'ikon tombol kembali bisa diganti (X untuk panel Pengaturan)')
 /* waktu pudar membesar: kecil sudah habis sebelum besar mulai terlihat (hitung langsung dari kurvanya) */
 {
   const dec = bezier(.05, .7, .1, 1); const out = bezier(.3, 0, 1, 1)

@@ -5,9 +5,11 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
-   (±68 px), empat tujuan (tiga tab dari `items.js` + Kelola), label selalu tampil,
-   penanda aktif berupa pil 64 x 32 di belakang ikon. Kelola bukan tab: ia membuka
-   panel, jadi tidak pernah berstatus aktif di sini.
+   (±68 px), empat tujuan (tiga tab dari `items.js` + Pengaturan), label selalu tampil,
+   penanda aktif berupa pil 64 x 32 di belakang ikon. Pengaturan bukan tab: ia membuka
+   panel (profil + menu Kelola), jadi tidak pernah berstatus aktif di sini. Ikonnya foto
+   profil pengguna (`SettingsButton`) dalam lingkaran bercincin; lingkaran itu juga asal
+   animasi panel Pengaturan, yang menyebar dari sana dan menyusut kembali ke sana.
 
    Tombol Catat (FAB persegi membulat 52 px) melayang di kanan atas bilah. Ketuk =
    form Catat seperti biasa. Tahan ±0,4 detik = menu cepat (Scan struk, Transfer,
@@ -27,8 +29,9 @@ import { NAV_ITEMS } from './items'
    hilang sendiri; hilang juga bila tombol disentuh. Ia dianggap sudah dilihat
    begitu tampil, atau begitu menu cepat pernah dibuka.
 
-   Props: { tab, onTab, onAdd, onQuick, onKelola, hintReady }. `onQuick` menerima
-   'scan' | 'transfer' | 'pemasukan' | 'pengeluaran'. */
+   Props: { tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady }. `onQuick` menerima
+   'scan' | 'transfer' | 'pemasukan' | 'pengeluaran'. `onSettings` menerima ELEMEN lingkaran
+   foto (bukan tombolnya) untuk diukur sebagai asal animasi. */
 const QUICK = [
   ['scan', 'Scan struk', 'camera'],
   ['transfer', 'Transfer', 'swap'],
@@ -57,7 +60,30 @@ function NavButton({ icon, label, active = false, onClick, itemKey }) {
   )
 }
 
-export default function Dock({ tab, onTab, onAdd, onQuick, onKelola, hintReady = false }) {
+/* Tujuan terakhir: foto profil dalam lingkaran bercincin tipis, selalu tampil sebagai tombol
+   Pengaturan. Tanpa foto, inisial nama di atas latar aksen lembut (sama dengan avatar lain). */
+function SettingsButton({ avatar, name, onClick }) {
+  const disc = useRef(null)
+  return (
+    <button type="button" onClick={() => onClick(disc.current)} aria-haspopup="dialog" aria-label="Pengaturan"
+            className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 text-[12px] leading-none">
+      <span className="nav-pill">
+        <span className="grid h-8 w-8 place-items-center rounded-full ring-2 ring-[var(--dock-pill)]">
+          {avatar ? (
+            <img ref={disc} src={avatar} alt="" referrerPolicy="no-referrer" className="h-7 w-7 rounded-full object-cover" />
+          ) : (
+            <span ref={disc} className="grid h-7 w-7 place-items-center rounded-full bg-brand-100 text-[13px] font-bold text-brand-600">
+              {name?.[0]?.toUpperCase()}
+            </span>
+          )}
+        </span>
+      </span>
+      <span className="max-w-full truncate font-medium text-muted">Pengaturan</span>
+    </button>
+  )
+}
+
+export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady = false }) {
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
   const menu = useHeldPanel(open || null, () => (reduced() ? 0 : EXIT_MS))
@@ -163,7 +189,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onKelola, hintReady =
         {NAV_ITEMS.map(([key, label, icon]) => (
           <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
         ))}
-        <NavButton icon="grid" label="Kelola" onClick={onKelola} />
+        <SettingsButton avatar={avatar} name={name} onClick={onSettings} />
       </nav>
     </div>
   )

@@ -11,7 +11,7 @@ import { useEscape } from '../../lib/util/escape'
 
    Menutup dianimasikan juga: state `open` boleh sudah `false`, komponen
    memegang sendiri `shown` supaya animasi kebalikan selesai sebelum unmount.
-   Back perangkat ditangani `useViewLayer(photoOpen, …)` di Profile; di sini
+   Back perangkat ditangani `useViewLayer(photoOpen, …)` di Settings; di sini
    tidak menyentuh history sama sekali. */
 
 const DUR_OPEN = 420

@@ -11,6 +11,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.2.6] — 2026-12-04
+
+### Peningkatan
+- Profil dan menu Kelola kini digabung menjadi satu menu **Pengaturan**. Tombolnya ada di bilah bawah, menggantikan Kelola, dan berupa foto profilmu.
+- Pengaturan terbuka dengan gerakan yang sama seperti Profil sebelumnya: menyebar dari foto di bilah bawah, lalu menyusut kembali ke sana saat ditutup.
+- Isi Pengaturan dirapikan: kartu akun di atas, lalu **Kelola keuangan** (Saran, Anggaran, Tujuan tabungan, Tabungan bersama, Wallet dan kategori, Hutang & Piutang, Transaksi berulang, Impor transaksi), lalu **Aplikasi** (Cadangan & data, Preferensi, Keamanan, Catat lewat chat, Perbarui aplikasi, Catatan perubahan).
+- Ketuk kartu akun untuk membuka halaman **Profil** yang kini terpisah: foto dengan tombol kamera, nama, email, jumlah transaksi dan wallet, serta tombol Keluar.
+- Tombol tutup di Pengaturan kini berbentuk X, dan ikon Wallet dan kategori diganti ikon dompet supaya tidak sama dengan Preferensi.
+
+### Dihapus
+- Tombol Kelola di bilah bawah dan di bagian atas layar laptop, serta foto profil di pojok kiri atas halaman utama. Semuanya kini lewat Pengaturan (di laptop: baris profil di panel kiri).
+
 ## [1.2.5] — 2026-12-04
 
 ### Perbaikan

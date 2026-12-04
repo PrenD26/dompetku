@@ -37,7 +37,8 @@ const RAINBOW = 'conic-gradient(#FF4D4D, #FFD84D, #5BE07A, #4DD8E6, #4D7BFF, #D4
 const PAYDAY_CHIP = 'grid min-h-11 min-w-11 shrink-0 cursor-pointer place-items-center rounded-xl px-2 text-[13px] font-bold'
 
 const TITLES = {
-  edit: 'Edit profil',
+  profile: 'Profil',
+  edit: 'Nama',
   prefs: 'Preferensi',
   font: 'Font',
   data: 'Cadangan & data',
@@ -45,6 +46,25 @@ const TITLES = {
   lock: 'Keamanan',
   chat: 'Catat lewat chat',
 }
+
+/* Baris menu Kelola di halaman utama Pengaturan, dua kartu. Bentuknya
+   [kunci panel Dashboard, ikon, warna kotak ikon (TINTS), judul]; ketukannya diserahkan ke
+   `onOpen(kunci)` milik Dashboard, yang memegang urutan riwayat dan panelnya.
+   Wallet memakai ikon `wallet`, bukan `sliders`, karena `sliders` sudah dipakai Preferensi. */
+const KELOLA = [
+  [
+    ['saran', 'lightbulb', 'orange', 'Saran'],
+    ['anggaran', 'chart', 'blue', 'Anggaran'],
+    ['tujuan', 'piggy-bank', 'green', 'Tujuan tabungan'],
+    ['bersama', 'users', 'purple', 'Tabungan bersama'],
+  ],
+  [
+    ['kelola', 'wallet', 'slate', 'Wallet dan kategori'],
+    ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & Piutang'],
+    ['berulang', 'repeat', 'purple', 'Transaksi berulang'],
+    ['impor', 'upload', 'teal', 'Impor transaksi'],
+  ],
+]
 
 /* Nama sub-halaman sebelum digabung → halaman penggantinya. Entri riwayat peramban
    yang dipulihkan setelah pembaruan aplikasi bisa masih membawa nama lama. */
@@ -72,7 +92,16 @@ function describeLast(uid) {
   return { desc: `Terakhir ${day}, ${time}`, tone: days <= 7 ? 'ok' : 'warn' }
 }
 
-export default function Profile({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, closing }) {
+/* Panel Pengaturan: gabungan Profil dan menu Kelola, dibuka dari foto profil di bilah bawah
+   (Dock) atau baris profil di Rail. Halaman utamanya (`main`) berisi kartu akun, menu Kelola
+   keuangan, dan bagian Aplikasi; kartu akun membuka halaman `profile` (foto, nama, email,
+   ringkasan, Keluar) dan seterusnya `edit` (ganti nama).
+
+   Sub-halaman di dalam panel ini (profile, edit, prefs, font, data, wipe, lock, chat) memakai
+   satu lapisan riwayat berkunci `profil`. Baris Kelola membuka PANEL lain milik Dashboard lewat
+   `onOpen`, jadi komponen ini terlepas saat itu dan kembali di halaman utama.
+   Lingkaran avatar di kartu akun bertanda `data-profil-avatar`: sasaran animasi foto di Modal. */
+export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, closing }) {
   const [page, setPage] = useState('main')
   const [newName, setNewName] = useState(name)
   const [newPayday, setNewPayday] = useState(payday ?? 1)
@@ -250,23 +279,19 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
 
   if (cropFile) return <PhotoCrop file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadPhoto} />
 
-  /* `big` = avatar di kartu identitas: jadi tombol yang membuka penampil foto
-     besar (PhotoViewer). Avatar di halaman Edit tetap gambar biasa. */
-  const avatarBox = (size, big = false) => avatar ? (
-    big ? (
-      <button type="button" ref={photoBtnRef} onClick={() => setPhotoOpen(true)} aria-label="Perbesar foto"
-              data-profil-avatar="" className={size + ' cursor-pointer overflow-hidden rounded-full'}>
-        <img src={avatar} alt="" referrerPolicy="no-referrer" decoding="async" draggable={false}
-             className="h-full w-full rounded-full object-cover" />
-      </button>
-    ) : (
-      <img src={avatar} alt="" referrerPolicy="no-referrer" className={size + ' rounded-full object-cover'} />
-    )
-  ) : (
-    <span className={size + ' grid place-items-center rounded-full bg-brand-100 font-extrabold text-brand-600'}>
-      {name?.[0]?.toUpperCase()}
+  /* Lingkaran avatar. `shared` menandainya sebagai sasaran animasi Modal (foto ikut bergerak dari
+     lingkaran Dock/Rail ke sini); hanya SATU elemen yang boleh bertanda ini di satu waktu. */
+  const avatarBox = (size, shared = false) => (
+    <span {...(shared ? { 'data-profil-avatar': '' } : {})}
+          className={size + ' grid shrink-0 place-items-center overflow-hidden rounded-full bg-brand-100 font-extrabold text-brand-600'}>
+      {avatar
+        ? <img src={avatar} alt="" referrerPolicy="no-referrer" decoding="async" draggable={false} className="h-full w-full rounded-full object-cover" />
+        : name?.[0]?.toUpperCase()}
     </span>
   )
+  const photoOff = !online || !!busy
+  /* Nilai di kanan baris Profil: dipotong dengan elipsis supaya nama/email panjang tidak mendorong judul. */
+  const clip = (text) => <span className="block max-w-[15rem] truncate">{text}</span>
 
   const driveValue = last.tone === 'none'
     ? <span className="font-semibold">Belum pernah</span>
@@ -274,48 +299,30 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
       ? <span className="font-bold text-pos">Aman</span>
       : <span className="font-bold text-[var(--amber)]">Perlu cadang</span>
 
+  const nums = (n) => Number(n).toLocaleString('id-ID')
+
   return (
     <div data-flat="" className="mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
-      {/* Judul di kiri, tombol di kanan, satu baris. Judul ikut menempel bersama tombol. */}
-      <OneHeader title={page === 'main' ? 'Profil' : TITLES[page]}
+      {/* Halaman utama: tombol tutup (X) di kiri; sub-halaman: panah kembali. */}
+      <OneHeader title={page === 'main' ? 'Pengaturan' : TITLES[page]}
                  onBack={page === 'main' ? onClose : goBack}
+                 backIcon={page === 'main' ? 'x' : 'chevron-left'}
                  backLabel={page === 'main' ? 'Tutup' : 'Kembali'} />
 
       {page === 'main' && (
         <>
-          <div className="mt-5 rounded-card border border-line bg-white">
-            <div className="flex items-center gap-3.5 p-4">
-              {avatarBox('h-[60px] w-[60px] shrink-0 text-[24px]', true)}
-              {/* Seluruh bagian nama membuka Edit profil; avatar tetap tombol sendiri (penampil foto). */}
-              <button type="button" onClick={() => go('edit')} aria-label={`Edit profil, ${name}`}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[18px] font-extrabold leading-tight tracking-tight">{name}</span>
-                  <span className="block truncate text-[13px] text-muted">{user.email ?? 'Akun tamu'}</span>
-                </span>
-                <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
-              </button>
-            </div>
-            {summary && (
-              /* Ringkasan identitas: tiga metrik setara, angka tegas di atas + label kecil di bawah */
-              <div className="flex items-stretch divide-x divide-line border-t border-line py-3.5 text-center">
-                <div className="min-w-0 flex-1 px-2">
-                  <div className="truncate text-[17px] font-extrabold leading-none tracking-tight text-ink">{summary.txs}</div>
-                  <div className="mt-1.5 text-[10px] font-extrabold uppercase leading-none tracking-[0.09em] text-muted">Transaksi</div>
-                </div>
-                <div className="min-w-0 flex-1 px-2">
-                  <div className="truncate text-[17px] font-extrabold leading-none tracking-tight text-ink">{summary.wallets}</div>
-                  <div className="mt-1.5 text-[10px] font-extrabold uppercase leading-none tracking-[0.09em] text-muted">Wallet</div>
-                </div>
-                {summary.since && (
-                  <div className="min-w-0 flex-1 px-2">
-                    <div className="truncate text-[14px] font-extrabold leading-[17px] tracking-tight text-ink">{summary.since}</div>
-                    <div className="mt-1.5 text-[10px] font-extrabold uppercase leading-none tracking-[0.09em] text-muted">Sejak</div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <Section>
+            {/* Seluruh kartu akun membuka halaman Profil. */}
+            <button type="button" onClick={() => go('profile')} aria-label={`Profil, ${name}`}
+                    className="flex w-full cursor-pointer items-center gap-3.5 p-4 text-left">
+              {avatarBox('h-14 w-14 text-[22px]', true)}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[18px] font-extrabold leading-tight tracking-tight">{name}</span>
+                <span className="block truncate text-[13px] text-muted">{user.email ?? 'Akun tamu'}</span>
+              </span>
+              <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+            </button>
+          </Section>
 
           {isGuest(user) && (
             <section className="mt-4 rounded-card border border-line bg-white p-4">
@@ -339,7 +346,18 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
             </section>
           )}
 
+          <Section label="Kelola keuangan">
+            {KELOLA[0].map(([key, icon, tint, title]) => (
+              <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) onOpen(key) }} />
+            ))}
+          </Section>
           <Section>
+            {KELOLA[1].map(([key, icon, tint, title]) => (
+              <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) onOpen(key) }} />
+            ))}
+          </Section>
+
+          <Section label="Aplikasi">
             <Row icon="cloud" tint="blue" title="Cadangan & data" value={driveValue} onClick={() => go('data')} />
           </Section>
 
@@ -353,6 +371,9 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
             {telegramEnabled() && (
               <Row icon="chat" tint="purple" title="Catat lewat chat" value="Telegram" onClick={() => go('chat')} />
             )}
+          </Section>
+
+          <Section>
             <Row icon="rotate" tint="slate" title={upReady ? 'Pembaruan tersedia' : 'Perbarui aplikasi'}
                  value={UPDATE_VALUE[upStatus] ?? UPDATE_VALUE.idle}
                  badge={upReady
@@ -362,6 +383,44 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
             <Row icon="info" tint="slate" title="Catatan perubahan" value={`Build v${__APP_VERSION__}`}
                  onClick={() => setLogOpen(true)} />
           </Section>
+        </>
+      )}
+
+      {page === 'profile' && (
+        <>
+          <div className="mt-2 flex flex-col items-center">
+            <div className="relative">
+              {avatar ? (
+                <button type="button" ref={photoBtnRef} onClick={() => setPhotoOpen(true)} aria-label="Perbesar foto"
+                        className="block cursor-pointer rounded-full">
+                  {avatarBox('h-24 w-24 text-[36px]')}
+                </button>
+              ) : avatarBox('h-24 w-24 text-[36px]')}
+              <label aria-label="Ganti foto"
+                     className={'absolute -bottom-1 -right-1 grid h-9 w-9 cursor-pointer place-items-center rounded-[12px] bg-brand-500 text-white ring-4 ring-[var(--base)] ' + (photoOff ? 'opacity-50' : '')}>
+                <Icon name="camera" size={18} />
+                <input type="file" accept="image/*" className="hidden" disabled={photoOff} onChange={pickPhoto} />
+              </label>
+            </div>
+            <label className={'mt-4 flex h-10 cursor-pointer items-center rounded-full bg-[var(--chip)] px-6 text-[14px] font-bold text-brand-600 ' + (photoOff ? 'opacity-50' : '')}>
+              {busy === 'photo' ? 'Mengunggah...' : 'Ganti foto'}
+              <input type="file" accept="image/*" className="hidden" disabled={photoOff} onChange={pickPhoto} />
+            </label>
+            {!online && <p className="mb-0 mt-2 px-2 text-center text-[12px] text-muted">Mengubah nama dan foto butuh internet.</p>}
+          </div>
+
+          <Section>
+            <Row title="Nama" value={clip(name)} onClick={() => go('edit')} />
+            <Row title="Email" value={clip(user.email ?? 'Akun tamu')} />
+          </Section>
+
+          {summary && (
+            <Section>
+              <Row title="Transaksi" value={nums(summary.txs)} />
+              <Row title="Wallet" value={nums(summary.wallets)} />
+              {summary.since && <Row title="Sejak" value={summary.since} />}
+            </Section>
+          )}
 
           <Section>
             <Row center danger title="Keluar" onClick={onSignOut} />
@@ -371,13 +430,6 @@ export default function Profile({ user, name, avatar, payday, online, summary, o
 
       {page === 'edit' && (
         <>
-          <div className="mt-5 flex flex-col items-center">
-            {avatarBox('h-24 w-24 text-[36px]')}
-            <label className={'flex min-h-11 cursor-pointer items-center px-4 text-[14px] font-bold text-brand-600 ' + (!online ? 'opacity-50' : '')}>
-              {busy === 'photo' ? 'Mengunggah...' : 'Ganti foto'}
-              <input type="file" accept="image/*" className="hidden" disabled={!online || !!busy} onChange={pickPhoto} />
-            </label>
-          </div>
           <div className="mt-2 flex items-center gap-3 rounded-card border border-line bg-white px-4 focus-within:border-brand-500">
             <label htmlFor="display-name" className="shrink-0 text-[15px] font-semibold">Nama</label>
             <input id="display-name" className="min-h-14 min-w-0 flex-1 bg-transparent text-right text-[15px] text-muted outline-none focus:text-ink"

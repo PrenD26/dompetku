@@ -25,13 +25,13 @@ npm run test:update     # modal pembaruan: penundaan, version.json, animasi tutu
 
 ## Versi dan changelog
 
-Versi ada di `package.json` (tampil di Profil sebagai "Build v…") dan naik satu langkah tiap commit:
+Versi ada di `package.json` (tampil di Pengaturan sebagai "Build v…") dan naik satu langkah tiap commit:
 `1.0.0 → 1.0.1 … 1.0.9 → 1.1.0 … 1.9.9 → 2.0.0`. Hook `.githooks/pre-commit` yang melakukannya;
 `npm install` memasangnya otomatis (`git config core.hooksPath .githooks`).
 
 Tulis catatan perubahan di `CHANGELOG.md` di bawah `## [Belum dirilis]` sebelum commit — hook memindahkannya
 ke judul versi baru. Kalau kosong, hook membuat catatan "Penyempurnaan dan perbaikan kecil". Catatan ini
-dibaca pengguna di Profil → Catatan perubahan, jadi pakai bahasa awam (fitur baru, peningkatan, perbaikan,
+dibaca pengguna di Pengaturan → Catatan perubahan, jadi pakai bahasa awam (fitur baru, peningkatan, perbaikan,
 yang dihapus), tanpa nama berkas atau istilah kode. Lewati sekali dengan
 `SKIP_BUMP=1 git commit …`; naikkan manual tanpa commit dengan `npm run versi`.
 
@@ -52,7 +52,7 @@ src/
     debt/           hutang dan piutang
     invest/         pasar, saham, emas, transaksi investasi
     group/          tabungan bersama
-    settings/       profil, cadangan, font, tautan chat, menu Kelola
+    settings/       Pengaturan (profil + menu Kelola), cadangan, font, tautan chat, wallet & kategori
   lib/              logika murni (tanpa React sedapat mungkin), dikelompokkan sama
     auth/ data/ finance/ impor/ scan/ pasar/ chat/ view/ util/
   data/             daftar emiten (saham.js)
@@ -76,7 +76,7 @@ VITE_TELEGRAM_BOT=...       # opsional, username bot tanpa @
 
 ## Impor e-statement (CSV, XLSX, PDF)
 
-Dashboard → **Kelola → Impor transaksi**. Berkas tetap dibaca di perangkat; yang dikirim ke
+Dashboard → **Pengaturan → Impor transaksi**. Berkas tetap dibaca di perangkat; yang dikirim ke
 Supabase hanya baris transaksi, bukan berkasnya.
 
 Alurnya: pilih berkas → periksa baris → **atur saldo** → simpan (per 200 baris). Tidak ada data yang
@@ -148,7 +148,7 @@ yang sudah tercatat setelah periode itu tetap dihitung di atasnya. Statement per
 aman. Pilihan lain di layar saldo: **isi saldo awal dari berkas** atau **jangan ubah saldo**.
 
 Kalau rekonsiliasi terasa meleset (mis. berkas hanya memuat sebagian riwayat), saldo wallet bisa
-disetel manual dari **Kelola → Sesuaikan saldo**: masukkan saldo sebenarnya, aplikasi menghitung
+disetel manual dari **Pengaturan → Wallet dan kategori → Sesuaikan saldo**: masukkan saldo sebenarnya, aplikasi menghitung
 `opening_balance` yang diperlukan.
 
 Baris "transfer ke rekening sendiri" dideteksi dan ditawarkan sebagai pasangan: debit dan kredit
@@ -207,13 +207,13 @@ baris kedua dan di lembar **Rincian**. Riwayat grafik belum memuat utang dan piu
 `wealth_snapshots` hanya menyimpan saldo dan investasi — garis lama tetap berarti aset, bukan
 kekayaan bersih.
 
-**Tujuan tabungan pribadi** (Ringkasan → kartu Tujuan, atau Kelola → Tujuan tabungan) memakai satu
+**Tujuan tabungan pribadi** (Ringkasan → kartu Tujuan, atau Pengaturan → Tujuan tabungan) memakai satu
 wallet per tujuan. Progresnya adalah saldo wallet itu, sumber angka yang sama dengan Total Saldo,
 jadi tidak ada saldo tujuan kedua yang bisa berbeda. Tombol **Sisihkan** membuka form transfer yang
 sudah ada dengan wallet asal dan tujuan terisi. Tujuan disimpan di tabel `savings_goals`
 (`unique(user_id, account_id)`) dan ikut dalam cadangan.
 
-**Siklus gajian** diatur di Profil → Aplikasi → Tanggal gajian (1–31; 1 berarti bulan kalender).
+**Siklus gajian** diatur di Pengaturan → Preferensi → Tanggal gajian (1–31; 1 berarti bulan kalender).
 `src/lib/finance/budget.js` memotong siklus dari tanggal gajian terakhir sampai sehari sebelum gajian
 berikutnya, dengan tanggal 29–31 dijepit ke akhir bulan pendek. Kartu anggaran memakai siklus itu
 dan menambahkan **Aman sampai gajian**: sisa anggaran dibagi jumlah hari tersisa. Sumber datanya
@@ -271,7 +271,7 @@ dihitung karena hanya memindahkan uang terhadap total saldo. Angka besar di kart
 
 ## Keamanan
 
-Profil → **Aplikasi** → *Keamanan*: buat PIN 4 angka. PIN diminta setiap aplikasi dibuka dan
+Pengaturan → **Aplikasi** → *Keamanan*: buat PIN 4 angka. PIN diminta setiap aplikasi dibuka dan
 setelah ±1 menit di latar belakang. Baris **Hapus semua data** juga ada di halaman ini.
 
 - PIN tidak pernah disimpan mentah — hanya hash PBKDF2-SHA256 + salt acak di perangkat ini
@@ -284,7 +284,7 @@ setelah ±1 menit di latar belakang. Baris **Hapus semua data** juga ada di hala
   kunci langsung meminta PIN 4 angka baru sebelum aplikasi dibuka.
 
 Kodenya di `src/lib/auth/lock.js`, `src/components/auth/LockScreen.jsx`, `LockSettings.jsx`, dan `PinPad.jsx`.
-Pengaturan tampilan (mode dan warna aksen) serta suara ada di Profil → *Kustomisasi*.
+Pengaturan tampilan (mode dan warna aksen) serta suara ada di Pengaturan → *Preferensi*.
 Satu gaya permukaan saja: kartu opak dengan aksen tipis. Tidak ada lagi pemilih Gaya.
 
 ## Tema
@@ -453,7 +453,7 @@ penggabungan posisi.
 PWA memakai `registerType: 'prompt'` (bukan `autoUpdate`): service worker baru **menunggu** sampai
 halaman dimuat ulang, karena JS yang sedang berjalan tidak bisa diganti. Pembaruan dijalankan
 **atas persetujuan pengguna**: begitu service worker baru ditemukan menunggu (peramban memeriksanya tiap
-aplikasi dibuka, atau lewat baris "Perbarui aplikasi" di Profil → Aplikasi), muncul **modal pembaruan**
+aplikasi dibuka, atau lewat baris "Perbarui aplikasi" di Pengaturan → Aplikasi), muncul **modal pembaruan**
 (`src/components/layout/UpdatePrompt.jsx`) berisi nomor build baru, catatan perubahannya, dan dua tombol:
 **Perbarui sekarang** (memasang lalu memuat ulang) dan **Ingatkan nanti**. Tidak ada pill dan tidak ada
 pemeriksaan berkala.
@@ -462,10 +462,10 @@ pemeriksaan berkala.
   (versi `package.json` + 5 rilis teratas `CHANGELOG.md`). Aplikasi yang berjalan tidak tahu isi build
   baru, jadi berkas ini diambil dari jaringan (`no-store`) saat pembaruan ditemukan; tidak ikut precache.
   Kalau gagal diambil, modal tetap muncul dengan teks umum. Karena sumbernya `CHANGELOG.md`, catatan di
-  modal otomatis sama dengan Profil → Catatan perubahan.
+  modal otomatis sama dengan Pengaturan → Catatan perubahan.
 - **Ingatkan nanti** (juga ketuk bagian gelap / Esc) menyimpan penundaan 6 jam di `localStorage`
   (`avara:update-snooze`, `SNOOZE_MS` di `pwa.js`). Build yang lebih baru lagi muncul segera; modal muncul
-  lagi bila aplikasi kembali ke depan setelah jeda habis; pemeriksaan manual dari Profil menghapus penundaan.
+  lagi bila aplikasi kembali ke depan setelah jeda habis; pemeriksaan manual dari Pengaturan menghapus penundaan.
 - Uji tampilan di mode dev (tanpa SW): panggil `avaraUjiUpdate()` di konsol peramban.
 - Service worker **tetap** didaftarkan (`useRegisterSW` di `UpdatePrompt.jsx`) karena offline butuh SW.
   Yang dihapus hanya pemeriksaan berkala (15 menit + `visibilitychange`) dan pill "Versi baru tersedia".
@@ -474,7 +474,7 @@ pemeriksaan berkala.
 - Deploy pertama setelah perubahan mode ini belum menandai ada versi baru pada pengguna lama; SW lama
   harus berganti dulu.
 
-Riwayat pembaruan (daftar rilis + seluruh commit) sudah dihapus dari Profil. `package.json` tetap
+Riwayat pembaruan (daftar rilis + seluruh commit) sudah dihapus dari Pengaturan. `package.json` tetap
 `0.0.0`; tidak ada nomor versi yang ditampilkan ke pengguna, jadi tidak ada yang perlu dijaga saat
 commit bertambah.
 
@@ -567,7 +567,7 @@ Jalur ini **dimatikan, bukan dihapus**. Sakelarnya `CAPTURE_ENABLED = false` di
 mengimpor modul aplikasi. Alasannya bukan bug: Chrome Android tidak menyediakan kolom balas di panel
 notifikasi (`actions: [{ type: 'text' }]` + `event.reply` tidak dirender), jadi alurnya menjadi
 **ketuk → buka aplikasi → ketik satu baris** — friksinya setara menekan tombol Catat, tanpa
-keuntungan yang sepadan. Baris menunya di Profil kini hanya muncul bila `VITE_TELEGRAM_BOT` diisi.
+keuntungan yang sepadan. Baris menunya di Pengaturan kini hanya muncul bila `VITE_TELEGRAM_BOT` diisi.
 
 Saat flag mati:
 

@@ -38,6 +38,10 @@ import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bez
    diam di layar), dan animasi bisa dihentikan bila jari menyentuh lagi di tengah gerak, lalu dilanjutkan
    begitu jari lepas.
 
+   `backIcon`: ikon tombol `onBack`. Bawaannya panah kembali; panel tingkat teratas yang ditutup
+   (Pengaturan) memakai 'x'. Tanpa `left` maupun `onBack` (tab utama), judul kecil dirapatkan ke
+   tepi kiri isi halaman.
+
    Pindah menu (Dashboard, `viewKey`): menu tujuan SELALU mendarat di gulir 0 dengan header besar,
    apa pun keadaan menu asal; posisi gulir per menu tidak diingat. Bila header tadi kecil (atau sedang
    bergerak), `arrive()` menganimasikan tingginya ke tinggi besar dengan mekanisme yang sama dengan snap
@@ -125,7 +129,7 @@ const scrollParentOf = (el) => {
    terakhir header, dipakai `run(true)` untuk memulihkan header kecil di gulir 0 setelah panel ditutup. */
 const winView = { mini: false }
 
-export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', left = null, right = null, fold = null, bleed = true, windowScroll = false }) {
+export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', backIcon = 'chevron-left', left = null, right = null, fold = null, bleed = true, windowScroll = false }) {
   const rootRef = useRef(null)
   const barRef = useRef(null)
   const regionRef = useRef(null)
@@ -496,7 +500,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
                     + 'color-mix(in srgb, var(--base) 55%, transparent) calc(100% - 22px), transparent 100%)',
                 }} />
           <div className="relative mt-[env(safe-area-inset-top)] flex h-14 items-center gap-1 px-2">
-            <span aria-hidden="true" className={'min-w-0 flex-1 truncate pr-[var(--rw,0px)] text-left text-[19px] font-bold ' + (left ? 'pl-[72px]' : 'pl-[60px]')}
+            <span aria-hidden="true" className={'min-w-0 flex-1 truncate pr-[var(--rw,0px)] text-left text-[19px] font-bold ' + (left ? 'pl-[72px]' : onBack ? 'pl-[60px]' : 'pl-2')}
                   style={{ opacity: 'var(--tp, 0)', transition: 'var(--tp-t, none)' }}>
               {flat}
             </span>
@@ -526,7 +530,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
             ? (
               <button type="button" onClick={onBack} aria-label={backLabel}
                       className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink">
-                <Icon name="chevron-left" size={20} />
+                <Icon name={backIcon} size={20} />
               </button>
             )
             : <span aria-hidden="true" />)}

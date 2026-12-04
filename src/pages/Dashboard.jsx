@@ -18,7 +18,6 @@ import ScanReceipt from '../components/transaction/ScanReceipt'
 import ImportTransactions from '../components/transaction/ImportTransactions'
 import WalletBalance from '../components/wallet/WalletBalance'
 import Manage from '../components/settings/Manage'
-import { Section, Row } from '../components/ui/Controls'
 import BudgetCard from '../components/budget/BudgetCard'
 import BudgetForm from '../components/budget/BudgetForm'
 import DueCard from '../components/budget/DueCard'
@@ -28,12 +27,12 @@ import PendingCard from '../components/transaction/PendingCard'
 import DataStatus from '../components/layout/DataStatus'
 import Icon from '../components/ui/Icon'
 import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
-import KelolaFrame, { KelolaTitle } from '../components/layout/KelolaFrame'
+import KelolaFrame from '../components/layout/KelolaFrame'
 import KelolaHead from '../components/layout/KelolaHead'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
 import { NAV_ITEMS } from '../components/layout/items'
-import Profile from '../components/settings/Profile'
+import Settings from '../components/settings/Settings'
 import Investasi from './Investasi'
 import Riwayat from './Riwayat'
 import Bersama from './Bersama'
@@ -108,29 +107,11 @@ const writeHiddenInsights = (uid, map) => {
   try { localStorage.setItem(hiddenKey(uid), JSON.stringify(map)) } catch { /* penyimpanan penuh */ }
 }
 
-/* Isi menu Kelola, dikelompokkan seperti daftar Pengaturan iOS / One UI.
-   Bentuknya [kunci panel, ikon, warna kotak ikon (TINTS di Controls.jsx), judul]. */
-const MENU_GROUPS = [
-  ['Rencana', [
-    ['saran', 'lightbulb', 'orange', 'Saran'],
-    ['anggaran', 'chart', 'blue', 'Anggaran'],
-    ['tujuan', 'piggy-bank', 'green', 'Tujuan tabungan'],
-    ['bersama', 'users', 'purple', 'Tabungan bersama'],
-  ]],
-  ['Akun', [
-    ['kelola', 'sliders', 'slate', 'Wallet dan kategori'],
-    ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & Piutang'],
-  ]],
-  ['Otomatis & data', [
-    ['berulang', 'repeat', 'purple', 'Transaksi berulang'],
-    ['impor', 'upload', 'teal', 'Impor transaksi'],
-  ]],
-]
-
-/* Menu Kelola dan semua halaman yang dibuka darinya tampil sebagai panel layar
-   penuh seperti Profil (bukan lembar dari bawah), lewat `KelolaFrame`. `cari` dan
+/* Pengaturan (kunci panel `menu`: profil + menu Kelola) dan semua halaman yang dibuka darinya
+   tampil sebagai panel layar penuh (bukan lembar dari bawah), lewat `KelolaFrame`. `cari` dan
    `scan` ikut: halaman penuh berlatar `--base` dengan kartu putih besar (gaya
-   One UI / iOS), bukan lembar putih. */
+   One UI / iOS), bukan lembar putih. `menu` sendiri tidak dibungkus `KelolaFrame` karena
+   `Settings` memegang bingkainya sendiri (lihat `KelolaFrame on=` di render panel). */
 const KELOLA_FULL = new Set(['menu', 'saran', 'anggaran', 'tujuan', 'bersama', 'kelola', 'hutang-piutang', 'berulang', 'impor', 'kekayaan', 'wallets', 'arus-kas', 'cari', 'scan'])
 
 /* Nama dialog untuk pembaca layar. Satu peta di sini supaya `aria-label` panel
@@ -141,7 +122,7 @@ const PANEL_LABEL = {
   edit: 'Ubah transaksi',
   kekayaan: 'Rincian kekayaan',
   wallets: 'Pilih wallet',
-  menu: 'Kelola',
+  menu: 'Pengaturan',
   wallet: 'Wallet baru',
   kategori: 'Kategori baru',
   scan: 'Scan struk',
@@ -157,7 +138,6 @@ const PANEL_LABEL = {
   tujuan: 'Tujuan tabungan',
   bersama: 'Tabungan bersama',
   berulang: 'Transaksi berulang',
-  profil: 'Profil',
   konfirmasi: 'Konfirmasi tagihan',
 }
 
@@ -324,10 +304,11 @@ export default function Dashboard({ session, onReady }) {
     setScanPrefill(null)
   })
   // Tahan isi panel sebentar supaya bisa beranimasi saat ditutup.
-  // Profil menyusut dengan lingkaran clip-path 440 ms → tahan 460.
+  // Pengaturan (dan halaman yang dibuka darinya) menyusut dengan lingkaran clip-path 440 ms
+  // → tahan 460, selama asal lingkarannya (`profileOrigin`) masih ada.
   // Panel lain (Catat, ubah transaksi, sheet) memakai `anim-swipe-out` 240 ms
-  // → tahan 260. Asal animasi panel Profil dibersihkan saat panel dilepas.
-  const { data: panel, closing } = useHeldPanel(panelNow, (p) => (p === 'profil' ? 460 : 260), () => {
+  // → tahan 260. Asal animasi dibersihkan saat panel dilepas.
+  const { data: panel, closing } = useHeldPanel(panelNow, () => (profileOrigin ? 460 : 260), () => {
     setProfileOrigin(null); setProfileOriginEl(null)
   })
   const netFirst = useRef(true)
@@ -874,9 +855,6 @@ export default function Dashboard({ session, onReady }) {
     setPanel('transaksi')
   }
 
-  /* Kelola di bilah bawah: sama dengan tombol Kelola di header laptop. */
-  const openKelola = () => { if (loaded) setPanel('menu') }
-
   /* Panel impor dibuka dari menu Kelola, atau langsung dengan sebuah berkas
      kalau pengguna memilih file dari luar (mis. hasil unduhan bank). */
   const openImport = (file = null) => {
@@ -973,12 +951,11 @@ export default function Dashboard({ session, onReady }) {
     sw.addEventListener('message', onMessage)
     return () => sw.removeEventListener('message', onMessage)
   }, [loaded, panelNow])
-  // Ukur lingkaran avatar saat diketuk: pusat + radiusnya jadi asal animasi
-  // jeli pada panel Profil. Pengukuran gagal → origin null → modal fallback
-  // ke fade lama, jadi panel tetap selalu muncul.
-  const avatarRef = useRef(null)
-
-  const goProfile = (el) => {
+  // Ukur lingkaran avatar saat diketuk (foto di Dock, atau baris profil di Rail): pusat +
+  // radiusnya jadi asal animasi jeli panel Pengaturan. Pengukuran gagal → origin null →
+  // panel naik dari bawah, jadi panel tetap selalu muncul.
+  const openSettings = (el) => {
+    if (!loaded) return
     const r = el?.getBoundingClientRect?.()
     const ok = r && r.width > 0
     setProfileOrigin(ok
@@ -987,8 +964,13 @@ export default function Dashboard({ session, onReady }) {
     // Elemen avatar dipakai ulang saat menutup supaya lingkarannya berakhir
     // tepat di posisi foto terbaru (posisi bisa bergeser sejak dibuka).
     setProfileOriginEl(ok ? el : null)
-    setPanel('profil')
+    setPanel('menu')
   }
+
+  /* Lingkaran dari foto Dock/Rail berlaku untuk seluruh tumpukan Pengaturan (menu + halaman yang
+     dibuka darinya), jadi menutup dari mana pun menyusut kembali ke foto. Cari dan Scan punya
+     Modal sendiri (kunci berbeda) dan tidak memakai asal ini. */
+  const fromBubble = panel !== 'cari' && panel !== 'scan'
 
   const OfflineNote = () => (
     <div className={card + ' mt-4'}>
@@ -996,16 +978,8 @@ export default function Dashboard({ session, onReady }) {
     </div>
   )
 
-  const Avatar = ({ size = 'h-11 w-11', innerRef }) =>
-    avatar ? (
-      <img ref={innerRef} src={avatar} alt="" referrerPolicy="no-referrer" className={size + ' rounded-full object-cover'} />
-    ) : (
-      <span ref={innerRef} className={size + ' grid place-items-center rounded-full bg-brand-100 font-bold text-brand-600'}>
-        {name?.[0]?.toUpperCase()}
-      </span>
-    )
 
-const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) || 5))
+  const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) || 5))
 
   /* ===== Kartu Ringkasan yang bisa diatur =====
      `renderWidget` menggambar satu kartu; urutan, ukuran, dan tumpukannya
@@ -1230,13 +1204,14 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
 
   return (
     <div>
-      <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onProfile={goProfile} />
+      <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onSettings={openSettings} />
 
       <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
-        {/* HP: header menempel di atas saat gulir (pola sama dengan header Profil: latar --base opak,
-            z-30 di bawah dock z-40 dan Modal z-50). Laptop tetap statis. Kolom Cari (`fold`) ikut
-            terlipat saat header kecil dan digantikan ikon cari di kanan baris aksi (slot `right`,
-            muncul lewat `data-mini` dari OneHeader), sejajar foto profil. */}
+        {/* HP: header menempel di atas saat gulir (latar --base opak, z-30 di bawah dock z-40 dan
+            Modal z-50). Laptop tetap statis. Foto profil tidak ada di header: ia jadi tombol
+            Pengaturan di Dock (HP) / Rail (laptop). Kolom Cari (`fold`) ikut terlipat saat header
+            kecil dan digantikan ikon cari di kanan baris aksi (slot `right`, muncul lewat
+            `data-mini` dari OneHeader). */}
         {!isDesktop ? (
         <>
           <OneHeader
@@ -1244,12 +1219,6 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
             viewKey={tab}
             title={TITLES[tab] ?? ''}
             subtitle={tab === 'ringkasan' ? `${greet()}, ${name}` : null}
-            left={(
-              <button type="button" onClick={() => goProfile(avatarRef.current)} aria-label="Buka profil"
-                      className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full">
-                <Avatar innerRef={avatarRef} />
-              </button>
-            )}
             right={(
               <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
                       className={ICON_BTN + ' hdr-pop'}>
@@ -1277,53 +1246,22 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
         </>
         ) : (
         <header className="sticky top-0 z-30 -mx-3 flex items-center justify-between gap-3 bg-[var(--base)] px-3 pb-2 pt-[max(1.5rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0">
-          <button type="button" onClick={() => goProfile(avatarRef.current)} aria-label="Buka profil"
-                  className="flex min-w-0 cursor-pointer items-center gap-3 rounded-2xl text-left lg:hidden">
-            <Avatar innerRef={avatarRef} />
-            <span className="min-w-0">
-              <span className="block text-sm text-muted">{greet()},</span>
-              <span className="block truncate text-[17px] font-bold">{name}</span>
-            </span>
-          </button>
-          <div className="hidden lg:block">
+          <div>
             <div className="text-sm text-muted">{greet()},</div>
             <h1 className="m-0 text-[26px] font-extrabold">{name}</h1>
           </div>
-                 <div className="flex shrink-0 items-center gap-2.5">
-                              {/* HP: tiga aksi sebagai ikon terpisah (gaya One UI, tanpa kapsul). Laptop memakai
-                tombol terpisah berlabel di bawah, tidak berubah. */}
-            <div className="flex items-center gap-0.5 lg:hidden">
-              <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
-                      className="grid h-11 w-11 cursor-pointer place-items-center rounded-full text-ink disabled:cursor-not-allowed disabled:opacity-60">
-                <Icon name="search" size={20} />
-              </button>
-              <button type="button" disabled={!loaded} onClick={() => { setScanPrefill(null); setPanel('scan') }} aria-label="Scan struk"
-                      className="grid h-11 w-11 cursor-pointer place-items-center rounded-full text-ink disabled:cursor-not-allowed disabled:opacity-60">
-                <Icon name="camera" size={20} />
-              </button>
-              <button type="button" disabled={!loaded} onClick={() => setPanel('menu')} aria-label="Menu kelola"
-                      className="grid h-11 w-11 cursor-pointer place-items-center rounded-full text-ink disabled:cursor-not-allowed disabled:opacity-60">
-                <Icon name="grid" size={20} />
-              </button>
-            </div>
-            <div className="hidden items-center gap-2.5 lg:flex">
-              <button className={btn2 + ' !px-3'} disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi">
+          {/* Laptop: Pengaturan (profil + Kelola) dibuka dari baris profil di Rail. */}
+          <div className="flex shrink-0 items-center gap-2.5">
+            <button className={btn2 + ' !px-3'} disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi">
               <Icon name="search" size={18} />
             </button>
-            <button className={btn2 + ' !px-3 lg:!px-4'} disabled={!loaded}
+            <button className={btn2 + ' !px-4'} disabled={!loaded}
                     onClick={() => { setScanPrefill(null); setPanel('scan') }} aria-label="Scan struk">
-              <Icon name="camera" size={18} /><span className="hidden lg:inline">Scan</span>
+              <Icon name="camera" size={18} /><span>Scan</span>
             </button>
-            <button className={btn2 + ' !px-3 lg:!px-4'} disabled={!loaded}
-                    onClick={() => setPanel('menu')} aria-label="Menu kelola">
-              <Icon name="grid" size={18} /><span className="hidden lg:inline">Kelola</span>
+            <button className={btn + ' whitespace-nowrap'} disabled={!loaded} onClick={openAdd}>
+              <Icon name="plus" size={18} />Catatan Transaksi
             </button>
-            </div>
-                           <div className="hidden lg:block">
-              <button className={btn + ' whitespace-nowrap'} disabled={!loaded} onClick={openAdd}>
-                <Icon name="plus" size={18} />Catatan Transaksi
-              </button>
-            </div>
           </div>
         </header>
         )}
@@ -1434,15 +1372,16 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
       </div>
 </div>
       {NAVDEBUG && <NavDebug />}
-      <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onKelola={openKelola} hintReady={loaded && !panel} />
+      <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onSettings={openSettings}
+            avatar={avatar} name={name} hintReady={loaded && !panel} />
 
       {panel && loaded && (
         <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}
-               closing={closing} full={panel === 'profil' || panel === 'transaksi' || panel === 'edit' || KELOLA_FULL.has(panel)}
+               closing={closing} full={panel === 'transaksi' || panel === 'edit' || KELOLA_FULL.has(panel)}
                label={PANEL_LABEL[panel] || 'Panel'} onClose={panel === 'edit' ? goBack : panel === 'transaksi' ? leaveTransfer : close}
-               origin={panel === 'profil' ? profileOrigin : null}
-               originEl={panel === 'profil' ? profileOriginEl : null}>
-          <KelolaFrame on={KELOLA_FULL.has(panel)}>
+               origin={fromBubble ? profileOrigin : null}
+               originEl={fromBubble ? profileOriginEl : null}>
+          <KelolaFrame on={KELOLA_FULL.has(panel) && panel !== 'menu'}>
                             {panel === 'cari' && (
             <SearchPanel txs={sortedTxs} trades={view.trades} investments={view.investments}
                          accName={accName} catName={catName} catIcon={catIcon} invName={invName} userId={userId}
@@ -1462,18 +1401,18 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
                            onClose={close} />
           )}
                              {panel === 'wallets' && <WalletDetail total={total} accounts={accounts} onClose={close} />}
-                    {panel === 'menu' && (
-            <div>
-              <KelolaTitle title="Kelola" onClose={close} closeIcon={<Icon name="x" size={18} />} />
-              {MENU_GROUPS.map(([label, rows]) => (
-                <Section key={label} label={label}>
-                  {rows.map(([key, icon, tint, title]) => (
-                    <Row key={key} icon={icon} tint={tint} title={title}
-                         onClick={needOnline(() => { fromMenu.current = true; navTransition('push', () => (key === 'impor' ? openImport() : setPanel(key))) })} />
-                  ))}
-                </Section>
-              ))}
-            </div>
+          {panel === 'menu' && (
+            <Settings user={session.user} name={name} avatar={avatar} online={online}
+                      payday={base.profile?.payday_day ?? null}
+                      summary={profileSummary} closing={closing}
+                      onChanged={load}
+                      onDataChanged={async () => { clearQueue(userId); await load() }}
+                      onSignOut={signOut} onClose={close}
+                      /* Baris Kelola membuka panel lain; kembali dari sana mendarat di Pengaturan (`fromMenu`). */
+                      onOpen={(key) => needOnline(() => {
+                        fromMenu.current = true
+                        navTransition('push', () => (key === 'impor' ? openImport() : setPanel(key)))
+                      })()} />
           )}
           {panel === 'wallet' && <AddWallet accounts={everyWallet} onSaved={saved} onClose={close} />}
           {panel === 'kategori' && <AddCategory categories={base.categories} onSaved={saved} onClose={close} />}
@@ -1552,14 +1491,6 @@ const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) |
           {panel === 'berulang' && (
             <RecurringList items={base.recurring} accounts={accounts} allWallets={everyWallet}
                            categories={base.categories} reload={load} onClose={goBack} />
-          )}
-          {panel === 'profil' && (
-            <Profile user={session.user} name={name} avatar={avatar} online={online}
-                     payday={base.profile?.payday_day ?? null}
-                     summary={profileSummary} closing={closing}
-                     onChanged={load}
-                     onDataChanged={async () => { clearQueue(userId); await load() }}
-                     onSignOut={signOut} onClose={close} />
           )}
           {panel === 'konfirmasi' && confirmItem && (
             <ConfirmRecurring item={confirmItem}

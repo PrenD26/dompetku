@@ -176,9 +176,9 @@ html:not(.dark) body::before {
 html:not(.dark) [data-panel-full] button.bg-white {
   background-image: none;
 }
-/* Profil (dan semua sub-halamannya) tanpa gradasi: kartu menu dan kolom isian
+/* Pengaturan (dan semua sub-halamannya) tanpa gradasi: kartu menu dan kolom isian
    memakai putih rata, tanpa semburat aksen di tepi atas. Ditandai `data-flat`
-   di akar Profile.jsx; kartu di halaman lain tetap memakai pendar dasar. */
+   di akar Settings.jsx; kartu di halaman lain tetap memakai pendar dasar. */
 html:not(.dark) [data-flat] .bg-white {
   background-image: none;
 }
