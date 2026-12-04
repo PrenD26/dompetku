@@ -232,7 +232,7 @@ const short = (s) => (s.length > HEARD_MAX ? s.slice(0, HEARD_MAX - 1) + '…' :
 /* Frasa tanggal ucapan → 'YYYY-MM-DD'. Frasa rentang ("minggu lalu") dan bulan
    tanpa tanggal ditolak (null) supaya tidak diam-diam jadi catatan. */
 const pad2 = (n) => String(n).padStart(2, '0')
-function dayFromSpec(spec, today) {
+export function dayFromSpec(spec, today) {
   if (spec.from || spec.d == null) return null
   const [ty, tm, td] = today.split('-').map(Number)
   const fits = (y, m) => spec.d <= new Date(Date.UTC(y, m, 0)).getUTCDate()

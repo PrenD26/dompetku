@@ -55,6 +55,7 @@ import { useVoice } from '../lib/view/voice'
 import { VoiceWave } from '../components/ui/VoiceWave'
 import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
 import { parseDebtVoice } from '../lib/chat/voiceDebt'
+import { askNiat, needsNiat } from '../lib/chat/voiceNiat'
 import { askVoice } from '../lib/chat/voiceAsk'
 import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
@@ -252,6 +253,9 @@ export default function Dashboard({ session, onReady }) {
   const [focusDebt, setFocusDebt] = useState(null)
   /* Perintah suara hutang/piutang: { action:'add', prefill } atau { action:'pay', debtId, amount, walletId }. */
   const [debtVoice, setDebtVoice] = useState(null)
+  /* Nomor permintaan AI terakhir: jawaban lama yang datang terlambat tidak boleh
+     menimpa ucapan yang lebih baru. */
+  const niatSeq = useRef(0)
   const [loaded, setLoaded] = useState(false)
   const [online, setOnline] = useState(navigator.onLine)
   const [cachedAt, setCachedAt] = useState(null)
@@ -881,7 +885,7 @@ export default function Dashboard({ session, onReady }) {
      Koreksi yang pernah diketuk pengguna diterapkan lebih dulu ("biri" → BRI), sehingga
      ucapan berikutnya tidak perlu diklarifikasi lagi. Nama yang ambigu/tak terbaca
      mengembalikan kartu berisi chip pilihan (`kind: 'clarify'`). */
-  const onVoice = (t) => {
+  const onVoice = async (t) => {
     const said = applyAliases(t, readAliases(userId), { accounts, categories: base.categories }).text
 
     const a = askVoice(said, {
@@ -924,10 +928,37 @@ export default function Dashboard({ session, onReady }) {
 
     const r = parseVoice(said, vctx, today)
     if (r.kind === 'clarify') { setVoiceAnswer(r); return }
-    if (r.kind === 'search') { setSearchQuery(r.query); setPanel('cari'); return }
     if (r.kind === 'error') { setError(r.error); return }
-    setScanPrefill(r.prefill)
-    setPanel('transaksi')
+    if (r.kind !== 'search') { setScanPrefill(r.prefill); setPanel('transaksi'); return }
+
+    /* Tidak dikenali tetapi ada nominal: biarkan AI menerjemahkan kalimatnya.
+       Gagal/timeout/tak masuk akal → kembali ke pencarian seperti sebelumnya. */
+    if (!needsNiat(said, r)) { setSearchQuery(r.query); setPanel('cari'); return }
+
+    const seq = ++niatSeq.current
+    setVoiceAnswer({
+      title: 'Memahami ucapan',
+      value: 'Sebentar…',
+      detail: 'Menerjemahkan kalimat ke isian transaksi.',
+    })
+    const n = await askNiat(said, vctx, today, (body) =>
+      supabase.functions.invoke('paham', { body }).then(({ data, error }) => {
+        if (error) throw error
+        return data
+      }))
+    if (seq !== niatSeq.current) return
+    setVoiceAnswer(null)
+
+    if (n?.kind === 'catat') { setScanPrefill(n.prefill); setPanel('transaksi'); return }
+    if (n?.kind === 'debtCreate' || n?.kind === 'debtPay') {
+      setFocusDebt(null)
+      setDebtVoice(n)
+      setPanel('hutang-piutang')
+      return
+    }
+    if (n?.kind === 'error') { setError(n.error); return }
+    setSearchQuery(r.query)
+    setPanel('cari')
   }
 
   /* Ketukan chip klarifikasi: koreksi diingat untuk ucapan berikutnya, lalu pilihan
@@ -1608,7 +1639,8 @@ export default function Dashboard({ session, onReady }) {
         </Modal>
       )}
 
-      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onClose={() => setVoiceAnswer(null)} />}
+      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice}
+                                       onClose={() => { niatSeq.current += 1; setVoiceAnswer(null) }} />}
     </div>
   )
 }

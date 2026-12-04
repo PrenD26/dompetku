@@ -429,3 +429,7 @@ enabled = true
 [functions.catat-cepat]
 verify_jwt = false
 
+# paham dipanggil dari aplikasi dengan sesi pengguna; tetap butuh JWT.
+[functions.paham]
+verify_jwt = true
+

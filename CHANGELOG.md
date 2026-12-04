@@ -11,6 +11,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.4.1] — 2026-12-04
+
+### Fitur baru
+- Kalimat sehari-hari yang tidak mengikuti contoh perintah kini bisa dicatat. "aku kemarin beli kopi 9000 pake tunai di kafe ferosa" terbaca sebagai pengeluaran Rp9.000, wallet Tunai, kategori Makan & Minum, tanggal kemarin, dan catatan "Kafe Ferosa". Form tetap terbuka untuk diperiksa sebelum disimpan.
+- Hutang dan piutang yang diucapkan tidak baku juga diisi ke formulir yang sama.
+
+### Peningkatan
+- Kalimat yang sudah dikenali tetap diproses di HP, tanpa internet dan tanpa AI. AI hanya dipanggil saat ucapan tidak dikenali tetapi menyebut nominal; bila gagal, pencarian berjalan seperti biasa.
+- Pertanyaan di luar keuangan tidak dijawab. Nominal, wallet, kategori, dan tanggal hasil AI diperiksa ulang; yang tidak cocok dikosongkan, bukan ditebak.
+
 ## [1.4.0] — 2026-12-04
 
 ### Fitur baru

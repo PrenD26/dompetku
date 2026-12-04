@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -29,6 +29,7 @@
     "test:klarifikasi": "node tests/test-voice-clarify.mjs",
     "test:batch": "node tests/test-voice-batch.mjs",
     "test:hutang": "node tests/test-voice-debt.mjs",
+    "test:niat": "node tests/test-voice-niat.mjs",
     "test:budget": "node tests/test-budget.mjs",
     "test:rules": "node tests/test-rules.mjs",
     "test:insights": "node tests/test-insights.mjs",

@@ -1,0 +1,170 @@
+/* Penerjemah ucapan berantakan → isian transaksi, lewat Edge Function `paham`
+   (DeepSeek). Parser lokal tetap jalur pertama; ini hanya cadangan saat ucapan
+   tidak dikenali tetapi jelas menyebut nominal.
+
+   Fungsi ini TIDAK menyimpan apa pun dan tidak menjawab pertanyaan umum:
+   keluarannya selalu prefill untuk form yang sudah ada, dan id wallet/kategori
+   divalidasi ulang terhadap daftar milik pengguna. Nama atau angka yang tidak
+   masuk akal dibuang, bukan dipakai.
+
+   Murni (tanpa React/DOM/jaringan): pemanggilan Supabase di-inject, jadi bisa
+   diuji lewat `node tests/test-voice-niat.mjs`. */
+
+import { findDatePhrase } from '../finance/cariTanggal.js'
+import { dayFromSpec, findAmount, tokenize } from './voiceCapture.js'
+import { parseDebtVoice } from './voiceDebt.js'
+
+export const NIAT_HINT = 'Diisi dari ucapan (AI). Periksa dulu sebelum menyimpan.'
+
+const MAX_TEXT = 400
+const MIN_AMOUNT = 100
+const MAX_AMOUNT = 1_000_000_000
+const MAX_CONTACT = 60
+const MAX_NOTE = 120
+const KINDS = new Set(['pengeluaran', 'pemasukan', 'transfer'])
+const DEBT_TYPES = new Set(['hutang', 'piutang'])
+const SEARCH_LEAD = /^(cari|carikan|cariin|lihat|lihatkan|tampilkan|tampilin|tunjukkan|tunjukin|buka|cek)\b/i
+
+/** Ucapan layak dicoba ke AI: hasil lokal berupa pencarian, ada nominal, dan
+ *  bukan perintah cari yang jelas. Pencarian tanpa nominal tetap lokal. */
+export function needsNiat(text, result) {
+  const raw = String(text ?? '').trim()
+  if (!raw || raw.length > MAX_TEXT || result?.kind !== 'search') return false
+  if (SEARCH_LEAD.test(raw) || !/[a-z]/i.test(raw)) return false
+  return findAmount(tokenize(raw)) !== null
+}
+
+/** Isi permintaan ke Edge Function. Hanya nama+id yang dikirim, bukan transaksi. */
+export function niatPayload(text, ctx = {}, today = '') {
+  return {
+    text: String(text ?? '').trim().slice(0, MAX_TEXT),
+    today,
+    source: 'voice',
+    wallets: (ctx.accounts ?? [])
+      .filter((a) => !a.archived_at)
+      .map((a) => ({ id: a.id, name: a.name, kind: a.kind })),
+    categories: (ctx.categories ?? [])
+      .filter((c) => !c.archived_at)
+      .map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
+  }
+}
+
+const cleanNote = (value) =>
+  String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE)
+
+const cleanContact = (value) => {
+  const s = String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_CONTACT)
+  return /[a-z]/i.test(s) ? s : ''
+}
+
+const roundAmount = (value) => {
+  const n = Math.round(Number(value))
+  return Number.isFinite(n) && n >= MIN_AMOUNT && n <= MAX_AMOUNT ? n : null
+}
+
+function resolveDate(phrase, today) {
+  if (!phrase) return ''
+  const hit = findDatePhrase(tokenize(String(phrase)), today)
+  if (!hit) return ''
+  const day = dayFromSpec(hit.spec, today)
+  return day && day !== today ? day : ''
+}
+
+function findWallet(id, accounts) {
+  if (!id) return null
+  const live = (accounts ?? []).filter((a) => !a.archived_at)
+  return live.find((a) => a.id === id) ?? null
+}
+
+function findCategory(id, kind, categories) {
+  if (!id) return null
+  return (categories ?? []).find((c) => c.id === id && !c.archived_at && c.kind === kind) ?? null
+}
+
+/**
+ * Validasi keluaran `paham` → hasil yang aman dipakai Dashboard:
+ *   { kind: 'catat', niat: true, prefill }
+ *   { kind: 'debtCreate', type, contact, amount, walletId, note }
+ *   { kind: 'debtPay', debt, amount, walletId }
+ *   { kind: 'unsupported' }
+ *   null  (keluaran rusak/tidak masuk akal — pemanggil kembali ke pencarian)
+ *
+ * `debtPay` memakai `parseDebtVoice` lagi supaya aturan "harus cocok dengan
+ * catatan aktif, tidak menebak" tidak ditulis dua kali.
+ */
+export function validateNiat(out, ctx = {}, today = '', heard = '') {
+  if (!out || typeof out !== 'object') return null
+  const intent = String(out.intent ?? '')
+
+  if (intent === 'unsupported') return { kind: 'unsupported' }
+
+  if (intent === 'transaction.create') {
+    const kind = KINDS.has(out.kind) ? out.kind : null
+    const amount = roundAmount(out.amount)
+    if (!kind || amount == null) return null
+
+    const wallet = findWallet(out.wallet_id, ctx.accounts)
+    const to = kind === 'transfer' ? findWallet(out.to_wallet_id, ctx.accounts) : null
+    if (kind === 'transfer' && (!wallet || !to || wallet.id === to.id)) return null
+
+    const category = kind === 'transfer' ? null : findCategory(out.category_id, kind, ctx.categories)
+    const note = cleanNote(out.note)
+    const date = resolveDate(out.date_phrase, today)
+
+    return {
+      kind: 'catat',
+      niat: true,
+      prefill: {
+        kind,
+        accountId: wallet?.id ?? '',
+        toId: to?.id ?? '',
+        categoryId: category?.id ?? '',
+        amount,
+        note,
+        ...(date ? { date } : {}),
+        hint: `Dari ucapan: "${String(heard).trim()}". ${NIAT_HINT}`,
+      },
+    }
+  }
+
+  if (intent === 'debt.create') {
+    const type = DEBT_TYPES.has(out.debt_type) ? out.debt_type : null
+    const amount = roundAmount(out.amount)
+    const contact = cleanContact(out.contact)
+    if (!type || !contact || amount == null) return null
+    return {
+      kind: 'debtCreate',
+      type,
+      contact,
+      amount,
+      walletId: findWallet(out.wallet_id, ctx.accounts)?.id ?? null,
+      note: cleanNote(out.note),
+    }
+  }
+
+  if (intent === 'debt.pay') {
+    const contact = cleanContact(out.contact)
+    if (!contact) return null
+    const type = DEBT_TYPES.has(out.debt_type) ? out.debt_type : ''
+    const amount = roundAmount(out.amount)
+    const line = amount == null
+      ? `lunasi ${type} ${contact}`
+      : `bayar ${type} ${contact} ${amount}`
+    return parseDebtVoice(line, ctx)
+  }
+
+  return null
+}
+
+/** Panggil Edge Function lewat `invoke(payload)`. Gagal/timeout/rusak → null,
+ *  sehingga pemanggil melanjutkan perilaku lama (buka pencarian). */
+export async function askNiat(text, ctx = {}, today = '', invoke) {
+  if (typeof invoke !== 'function') return null
+  let out
+  try {
+    out = await invoke(niatPayload(text, ctx, today))
+  } catch {
+    return null
+  }
+  return validateNiat(out, ctx, today, text)
+}
