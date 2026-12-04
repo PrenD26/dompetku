@@ -4,22 +4,50 @@
    Kata pemanggil SELALU dibuang dari ucapan sebelum diproses, bahkan saat AvaraAI
    dimatikan, supaya "hai avara" tidak ikut masuk ke catatan atau kata kunci Cari.
 
-   Pengenal suara sering menulis nama dengan ejaan berbeda (\"avarra\", \"a vara\"),
-   jadi beberapa ejaan umum diterima. Murni (tanpa React/DOM/jaringan); diuji lewat
+   Pengenal suara sering salah dengar nama ("apara", "avarra", "a vara"), jadi ejaan
+   yang selisih satu huruf dari "avara" ikut diterima. Murni (tanpa React/DOM/jaringan); diuji lewat
    `node tests/test-voice-wake.mjs`. */
 
 import { needsNiat } from './voiceNiat.js'
 
-const WAKE = /^\s*(?:hai|hi|hay|hei|hey|halo|hallo)\b[\s,.!?]*(?:avara|avarra|avera|afara|a\s+vara)\b[\s,.!?:;-]*/i
+const GREET = /^\s*(?:hai|hi|hay|hei|hey|halo|hallo)[\s,.!?]*/i
+const WORD = /^([a-z]+)[\s,.!?:;-]*/i
+const NAME = 'avara'
+
+/* Selisih huruf paling sedikit (Levenshtein). Kata pendek, jadi cukup baris demi baris. */
+function distance(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    }
+    prev = cur
+  }
+  return prev[b.length]
+}
+
+/* Pengenal suara sering salah dengar nama ("apara", "afara", "avera", "avarra"): selisih satu huruf
+   dari "avara" dianggap sama. Dua huruf tidak, supaya kata biasa ("kara", "para") tidak ikut terpicu. */
+const isName = (w) => w.length >= 4 && w.length <= 6 && distance(w.toLowerCase(), NAME) <= 1
 
 export const WAKE_EXAMPLE = 'Hai Avara, kemarin beli kopi 9000 di Ferosa pakai BCA'
 
-/** "Hai Avara, catat ..." → { wake: true, text: 'catat ...' }. Tanpa kata pemanggil: wake false, teks apa adanya. */
+/** "Hai Avara, catat ..." → { wake: true, text: 'catat ...' }. Tanpa kata pemanggil: wake false, teks apa adanya.
+ *  Nama boleh terpecah dua kata ("a vara", "a para") atau menempel pada sapaan ("haiavara"). */
 export function splitWake(text) {
   const raw = String(text ?? '')
-  const m = WAKE.exec(raw)
-  if (!m) return { wake: false, text: raw.trim() }
-  return { wake: true, text: raw.slice(m[0].length).trim() }
+  const none = { wake: false, text: raw.trim() }
+  const g = GREET.exec(raw)
+  if (!g) return none
+  const rest = raw.slice(g[0].length)
+  const w1 = WORD.exec(rest)
+  if (!w1) return none
+  if (isName(w1[1])) return { wake: true, text: rest.slice(w1[0].length).trim() }
+  const rest2 = rest.slice(w1[0].length)
+  const w2 = WORD.exec(rest2)
+  if (w2 && isName(w1[1] + w2[1])) return { wake: true, text: rest2.slice(w2[0].length).trim() }
+  return none
 }
 
 /** Siapa yang menangani ucapan yang TIDAK dikenali parser lokal:

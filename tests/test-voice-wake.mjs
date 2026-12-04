@@ -20,7 +20,20 @@ eq(splitWake('hai avarra beli bensin 20 ribu').wake, true, 'ejaan avarra')
 eq(splitWake('hai a vara beli bensin 20 ribu').wake, true, 'ejaan a vara')
 eq(splitWake('hai avara'), { wake: true, text: '' }, 'hanya kata pemanggil → teks kosong')
 
+// ---- salah dengar nama ----
+eq(splitWake('hai apara kemarin beli kopi 9000'), { wake: true, text: 'kemarin beli kopi 9000' }, 'salah dengar: apara')
+eq(splitWake('Hai Afara, beli bensin 20 ribu'), { wake: true, text: 'beli bensin 20 ribu' }, 'salah dengar: afara')
+eq(splitWake('hai avera beli bensin 20 ribu').wake, true, 'salah dengar: avera')
+eq(splitWake('hai abara beli bensin 20 ribu').wake, true, 'salah dengar: abara')
+eq(splitWake('hai avarah beli bensin 20 ribu').wake, true, 'salah dengar: avarah')
+eq(splitWake('hai a para beli bensin 20 ribu'), { wake: true, text: 'beli bensin 20 ribu' }, 'terpecah: a para')
+eq(splitWake('haiavara beli bensin 20 ribu').wake, true, 'menempel: haiavara')
+eq(splitWake('hai vara beli bensin 20 ribu').wake, true, 'salah dengar: vara')
+
 // ---- bukan kata pemanggil ----
+eq(splitWake('hai kara beli kopi 9000').wake, false, 'kara terlalu jauh dari avara')
+eq(splitWake('hai para teman beli kopi 9000').wake, false, 'para terlalu jauh dari avara')
+eq(splitWake('hitung pengeluaran avara bulan ini').wake, false, 'kata berawalan hi bukan sapaan')
 eq(splitWake('kemarin beli kopi 9000'), { wake: false, text: 'kemarin beli kopi 9000' }, 'tanpa kata pemanggil')
 eq(splitWake('avara kemarin beli kopi 9000').wake, false, 'tanpa sapaan tidak cukup')
 eq(splitWake('kemarin hai avara beli kopi').wake, false, 'harus di awal ucapan')

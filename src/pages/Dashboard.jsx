@@ -984,6 +984,9 @@ export default function Dashboard({ session, onReady }) {
       })
       return
     }
+    /* AvaraAI dipanggil tetapi tidak menghasilkan isian yang bisa dipakai (jaringan, kunci, atau
+       keluaran tidak masuk akal): beri tahu, lalu tampilkan pencarian seperti biasa. */
+    toast.info('AvaraAI belum bisa memahami kalimat ini, jadi ditampilkan sebagai pencarian.', { id: 'avaraai-fail', duration: 4000 })
     setSearchQuery(r.query)
     setPanel('cari')
   }

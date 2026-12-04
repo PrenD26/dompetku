@@ -540,8 +540,9 @@ batas nominal jadi sama persis dengan chat dan Catat cepat.
 
 Bantuan AI untuk ucapan yang tidak mengikuti contoh perintah. Alurnya:
 
-1. Kata pemanggil `Hai Avara` (juga `hi`/`halo`, dan ejaan `avarra`/`a vara`) dibuang dari awal ucapan,
-   selalu, termasuk saat AvaraAI mati.
+1. Kata pemanggil `Hai Avara` (juga `hi`/`halo`; nama yang selisih satu huruf seperti `apara`, `afara`,
+   `avarra`, atau terpecah `a vara` ikut diterima) dibuang dari awal ucapan, selalu, termasuk saat
+   AvaraAI mati.
 2. Parser di HP berjalan lebih dulu (perintah catat, pertanyaan, hutang, pencarian). Yang dikenali
    tidak pernah menyentuh AI.
 3. Hanya bila **tidak dikenali**, ada kata pemanggil, dan saklar **Profil → Pengaturan → AvaraAI**

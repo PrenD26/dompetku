@@ -35,10 +35,15 @@ export function needsNiat(text, result, { wake = false } = {}) {
   return wake || findAmount(tokenize(raw)) !== null
 }
 
+/** Titik pemisah ribuan ("9.000", "1.500.000") ditulis tanpa titik sebelum dikirim, supaya model
+ *  tidak membacanya sebagai desimal (9.000 → 9). "1.5" dan "2,5 juta" tidak disentuh. */
+export const plainThousands = (text) =>
+  String(text ?? '').replace(/\d{1,3}(?:\.\d{3})+(?!\d)/g, (m) => m.replace(/\./g, ''))
+
 /** Isi permintaan ke Edge Function. Hanya nama+id yang dikirim, bukan transaksi. */
 export function niatPayload(text, ctx = {}, today = '') {
   return {
-    text: String(text ?? '').trim().slice(0, MAX_TEXT),
+    text: plainThousands(String(text ?? '').trim()).slice(0, MAX_TEXT),
     today,
     source: 'voice',
     wallets: (ctx.accounts ?? [])
@@ -61,6 +66,15 @@ const cleanContact = (value) => {
 const roundAmount = (value) => {
   const n = Math.round(Number(value))
   return Number.isFinite(n) && n >= MIN_AMOUNT && n <= MAX_AMOUNT ? n : null
+}
+
+/* Nominal keluaran AI yang tidak masuk akal (mis. 9 dari "9.000") diganti nominal yang dibaca
+   parser lokal dari ucapan yang sama. Nominal AI yang masuk akal tetap dipakai apa adanya. */
+const amountOf = (value, heard) => {
+  const ai = roundAmount(value)
+  if (ai != null) return ai
+  const local = findAmount(tokenize(String(heard ?? '')))
+  return local ? roundAmount(local.value) : null
 }
 
 function resolveDate(phrase, today) {
@@ -101,7 +115,7 @@ export function validateNiat(out, ctx = {}, today = '', heard = '') {
 
   if (intent === 'transaction.create') {
     const kind = KINDS.has(out.kind) ? out.kind : null
-    const amount = roundAmount(out.amount)
+    const amount = amountOf(out.amount, heard)
     if (!kind || amount == null) return null
 
     const wallet = findWallet(out.wallet_id, ctx.accounts)
@@ -130,7 +144,7 @@ export function validateNiat(out, ctx = {}, today = '', heard = '') {
 
   if (intent === 'debt.create') {
     const type = DEBT_TYPES.has(out.debt_type) ? out.debt_type : null
-    const amount = roundAmount(out.amount)
+    const amount = amountOf(out.amount, heard)
     const contact = cleanContact(out.contact)
     if (!type || !contact || amount == null) return null
     return {
@@ -147,7 +161,11 @@ export function validateNiat(out, ctx = {}, today = '', heard = '') {
     const contact = cleanContact(out.contact)
     if (!contact) return null
     const type = DEBT_TYPES.has(out.debt_type) ? out.debt_type : ''
-    const amount = roundAmount(out.amount)
+    /* Tanpa nominal = lunasi penuh, jadi nominal yang disebut tetapi tak masuk akal tidak boleh
+       diam-diam berubah jadi pelunasan penuh: perbaiki dari ucapan, atau tolak. */
+    const said = out.amount !== null && out.amount !== undefined && out.amount !== ''
+    const amount = said ? amountOf(out.amount, heard) : null
+    if (said && amount == null) return null
     const line = amount == null
       ? `lunasi ${type} ${contact}`
       : `bayar ${type} ${contact} ${amount}`

@@ -11,6 +11,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.4.3] — 2026-12-04
+
+### Perbaikan
+- "Hai Avara" kini tetap dikenali walau terdengar sedikit berbeda, misalnya "Hai Apara", "Hai Afara", atau "Hai A vara".
+- Nominal yang diucapkan dengan titik ribuan, seperti "9.000", kini dipahami dengan benar oleh AvaraAI. Sebelumnya bisa terbaca sebagai 9 sehingga kalimatnya jatuh ke pencarian.
+
+### Peningkatan
+- Bila AvaraAI tidak berhasil memahami kalimat, muncul pemberitahuan singkat sebelum hasil pencarian ditampilkan.
+
 ## [1.4.2] — 2026-12-04
 
 ### Fitur baru
