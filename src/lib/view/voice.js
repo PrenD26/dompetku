@@ -10,7 +10,11 @@
    Level SENGAJA tidak diukur dari mikrofon (getUserMedia): di sebagian HP Android pengenal suara dan
    aliran mikrofon kedua tidak boleh jalan bersamaan, dan pengenal suara jadi gagal diam-diam (perintah
    tidak direspons). Level dikira dari peristiwa milik pengenal suara itu sendiri: bergerak saat
-   terdengar suara ("speechstart"/"soundstart"), turun ke datar saat diam.
+   terdengar suara ("speechstart"/"soundstart"), turun ke datar saat diam. Karena peristiwa itu
+   datang terlambat, hasil sementara (`interimResults`) ikut dipakai sebagai tanda "sedang bicara",
+   dan saat mikrofon siap (`audiostart`) gelombang berkedip sekali sebagai isyarat "silakan bicara".
+   Tombol mikrofon bereaksi seketika: menekan saat aktif langsung mematikan (tanpa menunggu pengenal
+   suara selesai, hasil yang belum jadi dibuang), menekan saat mati langsung menyalakan.
    `phase`: 'idle' | 'wait' (menunggu mikrofon siap) | 'listen'. */
 import { useEffect, useRef, useState } from 'react'
 
@@ -39,14 +43,17 @@ export function useVoice(onText) {
   }, [])
 
   const startFx = () => {
-    const f = { dead: false, raf: 0, talk: false, smooth: 0 }
+    const f = { dead: false, raf: 0, talk: false, hold: 0, ping: 0, smooth: 0 }
     fx.current = f
     const tick = (now) => {
       if (f.dead) return
-      /* Bicara: naik-turun tak beraturan (dua gelombang berbeda kecepatan). Diam: nol. */
-      const target = f.talk ? 0.5 + 0.3 * Math.sin(now / 90) + 0.2 * Math.sin(now / 37) : 0
+      /* Bicara (peristiwa suara ATAU hasil sementara baru masuk): naik-turun tak beraturan. Diam: nol. */
+      const talking = f.talk || now < f.hold
+      let target = talking ? 0.5 + 0.3 * Math.sin(now / 90) + 0.2 * Math.sin(now / 37) : 0
+      /* Isyarat mikrofon siap: kedipan singkat yang meluruh, agar pengguna tahu kapan mulai bicara. */
+      if (now < f.ping) target = Math.max(target, 0.55 * ((f.ping - now) / 450) * (0.7 + 0.3 * Math.sin(now / 45)))
       /* Naik cepat, turun pelan: gelombang terasa hidup tapi tidak berkedip. */
-      f.smooth += (target - f.smooth) * (target > f.smooth ? 0.5 : 0.12)
+      f.smooth += (target - f.smooth) * (target > f.smooth ? 0.6 : 0.12)
       level.current = f.smooth
       f.raf = requestAnimationFrame(tick)
     }
@@ -54,28 +61,52 @@ export function useVoice(onText) {
   }
 
   const toggle = () => {
-    if (rec.current) { try { rec.current.stop() } catch { /* sudah berhenti */ } return }
+    /* Sedang aktif: matikan SEKARANG. Pengenal dilepas dari semua pendengarnya lebih dulu, jadi
+       peristiwa susulannya (onend/onerror/onresult) tidak bisa mengubah keadaan, lalu `abort()`
+       menghentikan mikrofon tanpa menunggu hasil. Tampilan langsung kembali ke awal. */
+    const cur = rec.current
+    if (cur) {
+      rec.current = null
+      cur.onresult = cur.onend = cur.onerror = cur.onaudiostart = null
+      cur.onsoundstart = cur.onspeechstart = cur.onspeechend = cur.onsoundend = null
+      try { cur.abort() } catch { /* sudah berhenti */ }
+      stopFx(); setOn(false); setPhase('idle')
+      return
+    }
     const R = getSpeech()
     if (!R) return
     const r = new R()
     r.lang = 'id-ID'
-    r.interimResults = false
+    /* Hasil sementara hanya untuk menggerakkan gelombang lebih awal; yang diteruskan tetap hasil akhir. */
+    r.interimResults = true
     r.maxAlternatives = 1
-    r.onresult = (e) => {
-      const t = String(e.results?.[0]?.[0]?.transcript ?? '').trim().replace(/[.,!?]+$/, '')
-      if (t) cb.current(t)
-    }
-    const done = () => { rec.current = null; stopFx(); setOn(false); setPhase('idle') }
+    let sent = false
+    /* Peristiwa pengenal yang sudah tidak berlaku (sesi lama) diabaikan. */
+    const live = (fn) => (e) => { if (rec.current === r) fn(e) }
+    const heard = () => { const f = fx.current; if (f) f.hold = performance.now() + 700 }
+    r.onresult = live((e) => {
+      heard()
+      let t = ''
+      let fin = false
+      for (let i = e.resultIndex ?? 0; i < (e.results?.length ?? 0); i++) {
+        const res = e.results[i]
+        if (res?.isFinal) { fin = true; t += res[0]?.transcript ?? '' }
+      }
+      t = t.trim().replace(/[.,!?]+$/, '')
+      if (fin && t && !sent) { sent = true; cb.current(t) }
+    })
+    const done = live(() => { rec.current = null; stopFx(); setOn(false); setPhase('idle') })
     r.onend = done
     r.onerror = done
-    r.onaudiostart = () => setPhase('listen')
-    const talk = (v) => () => { if (fx.current) fx.current.talk = v }
+    r.onaudiostart = live(() => { setPhase('listen'); const f = fx.current; if (f) f.ping = performance.now() + 450 })
+    const talk = (v) => live(() => { const f = fx.current; if (f) { f.talk = v; if (v) heard() } })
     r.onsoundstart = talk(true)
     r.onspeechstart = talk(true)
     r.onspeechend = talk(false)
     r.onsoundend = talk(false)
     rec.current = r
-    try { r.start(); setOn(true); setPhase('wait'); startFx() } catch { done() }
+    setOn(true); setPhase('wait'); startFx()
+    try { r.start() } catch { done() }
   }
   return { supported: !!getSpeech(), on, phase, level, toggle }
 }

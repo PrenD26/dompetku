@@ -37,7 +37,8 @@ export function VoiceWave({ voice, className = '', onClick }) {
     const frame = (now) => {
       const t = (now - t0) / 1000
       const lv = vr.current.level.current
-      const amp = Math.pow(lv, 0.8)
+      /* Menunggu mikrofon siap: batang bergerak sangat pelan supaya tidak tampak membeku. */
+      const amp = Math.max(Math.pow(lv, 0.8), vr.current.phase === 'wait' ? 0.12 : 0)
       const max = Math.max(MIN_H, h * 0.78)
       for (let i = 0; i < BARS; i++) {
         const b = bars.current[i]

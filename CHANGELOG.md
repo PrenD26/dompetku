@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.3.3] — 2026-12-04
+
+### Perbaikan
+- Gelombang suara kini langsung bergerak begitu kamu mulai bicara, tidak lagi tertahan berupa titik-titik. Saat mikrofon siap, gelombang berkedip sekali sebagai tanda boleh mulai bicara, dan selama menunggu mikrofon siap batangnya bergerak pelan.
+- Menekan tombol mikrofon saat sedang mendengarkan kini langsung mematikannya, dan menekannya lagi langsung menyalakannya kembali. Sebelumnya mikrofon baru berhenti beberapa saat kemudian.
+
 ## [1.3.2] — 2026-12-04
 
 ### Perbaikan
