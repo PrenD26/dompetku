@@ -48,6 +48,16 @@ check('keluar: pil menyusut jadi tetesan lalu tertarik kembali ke lubang dan mem
   assert.match(css0, /\.anim-toast-out \{ animation: toast-drip-out \.44s[^}]*forwards/)
 })
 
+check('isi kartu disembunyikan selama fase tetesan (tidak ada huruf nyasar di tetesan)', () => {
+  const inK = keyframes('toast-kids-in')
+  assert.match(inK, /0%, 70% \{ opacity: 0; \}/, 'isi harus tersembunyi sampai tetesan mendarat')
+  assert.match(inK, /100% \{ opacity: 1; \}/)
+  assert.match(keyframes('toast-kids-out'), /28%, 100% \{ opacity: 0; \}/)
+  assert.match(css0, /\.anim-toast > \* \{ animation: toast-kids-in \.64s/)
+  assert.match(css0, /\.anim-toast-out > \* \{ animation: toast-kids-out \.44s[^}]*forwards/)
+  assert.match(css0, /\.anim-toast, \.anim-toast > \*, \.anim-toast-out > \* \{ animation: none; \}/, 'gerak dikurangi')
+})
+
 check('Toaster menahan kartu sampai animasi keluar selesai (EXIT_MS >= 440 ms)', () => {
   const m = read('src/components/ui/Toaster.jsx').match(/const EXIT_MS = (\d+)/)
   assert.ok(m && Number(m[1]) >= 440, 'EXIT_MS terlalu pendek')
@@ -61,7 +71,7 @@ check('bayangan lewat filter di host (box-shadow dipotong clip-path)', () => {
 
 check('gerak dikurangi: masuk tanpa animasi, keluar hanya memudar', () => {
   const rm = css0.slice(css0.lastIndexOf('@media (prefers-reduced-motion: reduce) {', css0.indexOf('.anim-toast-out { animation: toast-fade-out')))
-  assert.match(rm, /\.anim-toast \{ animation: none; \}/)
+  assert.match(rm, /\.anim-toast, \.anim-toast > \*, \.anim-toast-out > \* \{ animation: none; \}/)
   assert.match(rm, /\.anim-toast-out \{ animation: toast-fade-out/)
 })
 

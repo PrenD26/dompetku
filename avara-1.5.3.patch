@@ -1,0 +1,104 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 3493dd7..0e2cb3c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,11 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [1.5.3] — 2026-12-04
++
++### Perbaikan
++- Pada animasi pemberitahuan, sesekali satu huruf terlihat di dalam tetesan saat pemberitahuan mendekati kamera. Sekarang isi pemberitahuan baru muncul setelah tetesan mendarat dan sudah hilang sebelum pil menyusut jadi tetesan.
++
+ ## [1.5.2] — 2026-12-04
+ 
+ ### Peningkatan
+diff --git a/package-lock.json b/package-lock.json
+index d645cad..1f8ad3b 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.5.2",
++  "version": "1.5.3",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.5.2",
++      "version": "1.5.3",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index b7a1973..ad3dff2 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.5.2",
++  "version": "1.5.3",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff --git a/src/styles/index.css b/src/styles/index.css
+index 2c6f11e..59ac95d 100644
+--- a/src/styles/index.css
++++ b/src/styles/index.css
+@@ -607,12 +607,20 @@ input, select, textarea { font-size: max(16px, 1em); }
+   100% { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 2px) calc(50% - 2px) round 999px); opacity: 0; }
+ }
+ @keyframes toast-fade-out { to { opacity: 0; } }
++/* Isi kartu (titik, teks, aksi) disembunyikan selama fase tetesan. Titik tetesan selalu di TENGAH kartu,
++   tempat huruf teks berada, jadi tanpa ini satu huruf ikut terlihat di dalam tetesan. Masuk: isi baru
++   muncul setelah tetesan mendarat dan mulai melebar (70%). Keluar: isi sudah hilang sebelum pil
++   menyempit jadi tetesan (28%). */
++@keyframes toast-kids-in { 0%, 70% { opacity: 0; } 95%, 100% { opacity: 1; } }
++@keyframes toast-kids-out { 0% { opacity: 1; } 28%, 100% { opacity: 0; } }
+ .anim-toast { animation: toast-drip-in .64s linear; }
+ .anim-toast-out { animation: toast-drip-out .44s linear forwards; }
++.anim-toast > * { animation: toast-kids-in .64s linear; }
++.anim-toast-out > * { animation: toast-kids-out .44s linear forwards; }
+ @media (prefers-reduced-motion: reduce) {
+   .pfill { transition: none; }
+   .pfill::after { animation: none; opacity: 0; }
+-  .anim-toast { animation: none; }
++  .anim-toast, .anim-toast > *, .anim-toast-out > * { animation: none; }
+   .anim-toast-out { animation: toast-fade-out .12s linear forwards; }
+ }
+ 
+diff --git a/tests/test-snack.mjs b/tests/test-snack.mjs
+index 9ae3674..e3584df 100644
+--- a/tests/test-snack.mjs
++++ b/tests/test-snack.mjs
+@@ -48,6 +48,16 @@ check('keluar: pil menyusut jadi tetesan lalu tertarik kembali ke lubang dan mem
+   assert.match(css0, /\.anim-toast-out \{ animation: toast-drip-out \.44s[^}]*forwards/)
+ })
+ 
++check('isi kartu disembunyikan selama fase tetesan (tidak ada huruf nyasar di tetesan)', () => {
++  const inK = keyframes('toast-kids-in')
++  assert.match(inK, /0%, 70% \{ opacity: 0; \}/, 'isi harus tersembunyi sampai tetesan mendarat')
++  assert.match(inK, /100% \{ opacity: 1; \}/)
++  assert.match(keyframes('toast-kids-out'), /28%, 100% \{ opacity: 0; \}/)
++  assert.match(css0, /\.anim-toast > \* \{ animation: toast-kids-in \.64s/)
++  assert.match(css0, /\.anim-toast-out > \* \{ animation: toast-kids-out \.44s[^}]*forwards/)
++  assert.match(css0, /\.anim-toast, \.anim-toast > \*, \.anim-toast-out > \* \{ animation: none; \}/, 'gerak dikurangi')
++})
++
+ check('Toaster menahan kartu sampai animasi keluar selesai (EXIT_MS >= 440 ms)', () => {
+   const m = read('src/components/ui/Toaster.jsx').match(/const EXIT_MS = (\d+)/)
+   assert.ok(m && Number(m[1]) >= 440, 'EXIT_MS terlalu pendek')
+@@ -61,7 +71,7 @@ check('bayangan lewat filter di host (box-shadow dipotong clip-path)', () => {
+ 
+ check('gerak dikurangi: masuk tanpa animasi, keluar hanya memudar', () => {
+   const rm = css0.slice(css0.lastIndexOf('@media (prefers-reduced-motion: reduce) {', css0.indexOf('.anim-toast-out { animation: toast-fade-out')))
+-  assert.match(rm, /\.anim-toast \{ animation: none; \}/)
++  assert.match(rm, /\.anim-toast, \.anim-toast > \*, \.anim-toast-out > \* \{ animation: none; \}/)
+   assert.match(rm, /\.anim-toast-out \{ animation: toast-fade-out/)
+ })
+ 

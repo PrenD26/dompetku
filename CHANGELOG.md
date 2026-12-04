@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.5.3] — 2026-12-04
+
+### Perbaikan
+- Pada animasi pemberitahuan, sesekali satu huruf terlihat di dalam tetesan saat pemberitahuan mendekati kamera. Sekarang isi pemberitahuan baru muncul setelah tetesan mendarat dan sudah hilang sebelum pil menyusut jadi tetesan.
+
 ## [1.5.2] — 2026-12-04
 
 ### Peningkatan

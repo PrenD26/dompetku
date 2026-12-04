@@ -607,12 +607,20 @@ input, select, textarea { font-size: max(16px, 1em); }
   100% { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 2px) calc(50% - 2px) round 999px); opacity: 0; }
 }
 @keyframes toast-fade-out { to { opacity: 0; } }
+/* Isi kartu (titik, teks, aksi) disembunyikan selama fase tetesan. Titik tetesan selalu di TENGAH kartu,
+   tempat huruf teks berada, jadi tanpa ini satu huruf ikut terlihat di dalam tetesan. Masuk: isi baru
+   muncul setelah tetesan mendarat dan mulai melebar (70%). Keluar: isi sudah hilang sebelum pil
+   menyempit jadi tetesan (28%). */
+@keyframes toast-kids-in { 0%, 70% { opacity: 0; } 95%, 100% { opacity: 1; } }
+@keyframes toast-kids-out { 0% { opacity: 1; } 28%, 100% { opacity: 0; } }
 .anim-toast { animation: toast-drip-in .64s linear; }
 .anim-toast-out { animation: toast-drip-out .44s linear forwards; }
+.anim-toast > * { animation: toast-kids-in .64s linear; }
+.anim-toast-out > * { animation: toast-kids-out .44s linear forwards; }
 @media (prefers-reduced-motion: reduce) {
   .pfill { transition: none; }
   .pfill::after { animation: none; opacity: 0; }
-  .anim-toast { animation: none; }
+  .anim-toast, .anim-toast > *, .anim-toast-out > * { animation: none; }
   .anim-toast-out { animation: toast-fade-out .12s linear forwards; }
 }
 
