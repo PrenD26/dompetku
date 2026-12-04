@@ -1,0 +1,16 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 0c421b8..352ba70 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,11 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++### Perbaikan
++- Membuka Wallet & kategori dari Pengaturan selalu mulai dari atas dengan judul besar, tidak lagi tertutup bilah.
++- Kembali ke Pengaturan dari Wallet & kategori mengembalikan posisi gulir yang tadi tanpa judul melompat.
++- Total saldo yang sangat panjang di Wallet & kategori mengecil otomatis, tidak terpotong ke dua baris.
++
+ ## [1.6.5] — 2026-12-04
+ 
+ ### Peningkatan

@@ -11,6 +11,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.6.6] — 2026-12-05
+
+### Perbaikan
+- Membuka Wallet & kategori dari Pengaturan selalu mulai dari atas dengan judul besar, tidak lagi tertutup bilah.
+- Kembali ke Pengaturan dari Wallet & kategori mengembalikan posisi gulir yang tadi tanpa judul melompat.
+- Total saldo yang sangat panjang di Wallet & kategori mengecil otomatis, tidak terpotong ke dua baris.
+
 ## [1.6.5] — 2026-12-04
 
 ### Peningkatan
