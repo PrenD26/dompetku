@@ -1,50 +1,68 @@
-/* Snackbar (Toaster): letak di atas dock / tombol Simpan, dan warna terang-gelap.
+/* Snackbar (Toaster): letak di atas layar, animasi tetes air dari lubang kamera, dan warna terang-gelap.
    Jalankan: `node tests/test-snack.mjs` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { snackLift, SNACK_GAP } from '../src/lib/view/snackAnchor.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
-const A = (kind, top, height = 56, width = 360) => ({ kind, top, height, width })
 
-/* ── letak ────────────────────────────────────────────── */
-check('tanpa penanda → null (CSS yang menentukan)', () => {
-  assert.equal(snackLift([], 800), null)
-  assert.equal(snackLift(undefined, 800), null)
+/* ── letak + animasi ──────────────────────────────────── */
+const css0 = read('src/styles/index.css')
+const host = css0.slice(css0.indexOf('.snack-host {'), css0.indexOf('}', css0.indexOf('.snack-host {')))
+const keyframes = (name) => {
+  const at = css0.indexOf(`@keyframes ${name} {`)
+  assert.ok(at > -1, `@keyframes ${name} tidak ada`)
+  let depth = 0
+  for (let i = css0.indexOf('{', at); i < css0.length; i++) {
+    if (css0[i] === '{') depth += 1
+    if (css0[i] === '}' && --depth === 0) return css0.slice(at, i + 1)
+  }
+  return ''
+}
+
+check('host snackbar menempel di ATAS (tengah), tidak lagi di dasar layar', () => {
+  assert.match(host, /top: var\(--snack-top\)/)
+  assert.doesNotMatch(host, /bottom:/)
+  assert.match(host, /flex-direction: column;/)
+  assert.doesNotMatch(host, /column-reverse/)
+  assert.match(css0, /--snack-top: calc\(env\(safe-area-inset-top, 0px\) \+ 12px\)/)
 })
 
-check('panel Catat: 12 px di atas baris Simpan (contoh desain: Simpan di y=728 pada layar 800)', () => {
-  assert.equal(SNACK_GAP, 12)
-  assert.equal(snackLift([A('panel', 728)], 800), 84)
+check('posisi lubang kamera bisa disetel lewat --snack-cam', () => {
+  assert.match(css0, /--snack-cam: -?\d+px;/)
+  assert.match(css0, /--snack-hole: calc\(var\(--snack-cam\) - var\(--snack-top\) - 28px\)/)
 })
 
-check('Beranda: 12 px di atas pembungkus dock', () => {
-  assert.equal(snackLift([A('dock', 723)], 800), 89)
+check('masuk: mulai dari titik di lubang, jatuh, lalu melebar jadi pil penuh', () => {
+  const k = keyframes('toast-drip-in')
+  assert.match(k, /0%\s*\{[^}]*translateY\(var\(--snack-hole\)\)[^}]*clip-path: inset\(calc\(50% - 2px\)/)
+  assert.match(k, /100%\s*\{[^}]*transform: none[^}]*clip-path: inset\(0 round 28px\)/)
+  assert.match(css0, /\.anim-toast \{ animation: toast-drip-in \.64s/)
 })
 
-check('panel menang atas dock (dock tersembunyi di belakang panel)', () => {
-  assert.equal(snackLift([A('dock', 723), A('panel', 728)], 800), 84)
+check('keluar: pil menyusut jadi tetesan lalu tertarik kembali ke lubang dan memudar', () => {
+  const k = keyframes('toast-drip-out')
+  assert.match(k, /0%\s*\{[^}]*clip-path: inset\(0 round 28px\)/)
+  assert.match(k, /100%\s*\{[^}]*translateY\(var\(--snack-hole\)\)[^}]*opacity: 0/)
+  assert.match(css0, /\.anim-toast-out \{ animation: toast-drip-out \.44s[^}]*forwards/)
 })
 
-check('panel penuh tanpa penanda panel: dock diabaikan', () => {
-  assert.equal(snackLift([A('dock', 723)], 800, { fullPanel: true }), null)
+check('Toaster menahan kartu sampai animasi keluar selesai (EXIT_MS >= 440 ms)', () => {
+  const m = read('src/components/ui/Toaster.jsx').match(/const EXIT_MS = (\d+)/)
+  assert.ok(m && Number(m[1]) >= 440, 'EXIT_MS terlalu pendek')
 })
 
-check('dock tersembunyi (layar lebar, ukuran 0) diabaikan', () => {
-  assert.equal(snackLift([A('dock', 0, 0, 0)], 800), null)
-  assert.equal(snackLift([A('dock', 800, 56, 0)], 800), null)
+check('bayangan lewat filter di host (box-shadow dipotong clip-path)', () => {
+  assert.match(host, /filter: var\(--snack-drop\)/)
+  assert.match(css0, /--snack-drop: drop-shadow\(/g)
+  assert.doesNotMatch(css0, /--snack-shadow/)
 })
 
-check('penanda di luar layar (top >= tinggi layar) diabaikan', () => {
-  assert.equal(snackLift([A('panel', 900)], 800), null)
-})
-
-check('beberapa penanda sejenis: yang paling atas dipakai, tidak pernah negatif', () => {
-  assert.equal(snackLift([A('panel', 700), A('panel', 600)], 800), 212)
-  assert.equal(snackLift([A('panel', -50)], 800), 862)
-  assert.equal(snackLift([A('panel', 788.4)], 800), 24, 'dibulatkan')
+check('gerak dikurangi: masuk tanpa animasi, keluar hanya memudar', () => {
+  const rm = css0.slice(css0.lastIndexOf('@media (prefers-reduced-motion: reduce) {', css0.indexOf('.anim-toast-out { animation: toast-fade-out')))
+  assert.match(rm, /\.anim-toast \{ animation: none; \}/)
+  assert.match(rm, /\.anim-toast-out \{ animation: toast-fade-out/)
 })
 
 /* ── warna ────────────────────────────────────────────── */
@@ -93,10 +111,11 @@ check('kontras terbaca di kedua mode: teks >= 7, aksi >= 4.5, titik >= 3', () =>
 /* ── pemasangan ───────────────────────────────────────── */
 const toaster = read('src/components/ui/Toaster.jsx')
 
-check('dock dan baris Simpan menandai diri sebagai penanda letak', () => {
-  assert.match(read('src/components/layout/Dock.jsx'), /data-snack-anchor="dock"/)
-  assert.match(read('src/components/ui/AmountPad.jsx'), /data-snack-anchor="panel"/)
-  assert.match(read('src/components/debt/DebtForm.jsx'), /data-snack-anchor="panel"/)
+check('penanda letak lama (data-snack-anchor, snackAnchor.js) sudah dihapus', () => {
+  assert.doesNotMatch(toaster, /snackAnchor|readSnackBottom/)
+  for (const f of ['components/layout/Dock.jsx', 'components/ui/AmountPad.jsx', 'components/debt/DebtForm.jsx']) {
+    assert.doesNotMatch(read('src/' + f), /data-snack-anchor/, f)
+  }
 })
 
 check('Toaster: tanpa ikon, garis progres, dan tombol X; titik hanya galat + peringatan', () => {

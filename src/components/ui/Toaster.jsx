@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EVENT } from '../../lib/view/toast'
 import { playSfx } from '../../lib/view/sfx'
-import { readSnackBottom } from '../../lib/view/snackAnchor'
 
 /* Snackbar gaya Material 3 / One UI: pil gelap setinggi 56 px, satu baris teks,
    satu aksi teks di kanan (area ketuk 44 px). Tidak ada ikon per jenis, garis
@@ -12,15 +11,19 @@ import { readSnackBottom } from '../../lib/view/snackAnchor'
    Warna dari token `--snack-*` (index.css): gelap di mode terang, TERANG di mode
    gelap (permukaan terbalik, seperti Material 3).
 
-   Letaknya di bawah: 12 px di atas dock di Beranda, dan di atas baris tombol
-   Simpan di panel Catat. Lihat `lib/view/snackAnchor.js`. */
+   Letaknya di ATAS, tengah layar, tepat di bawah lubang kamera depan. Toast baru "menetes" dari
+   lubang itu (titik → tetesan menggantung → jatuh → melebar jadi pil) dan saat hilang menyusut
+   jadi tetesan lalu tertarik kembali ke lubang. Animasinya murni CSS (`.anim-toast`,
+   `.anim-toast-out`, `clip-path` + `translateY`); posisi lubang diatur token `--snack-cam` di
+   index.css. Kartu terbaru di paling atas, kartu lama turun satu tingkat. */
 const DOT = {
   error: { cls: 'snack-dot-bad', sr: 'Galat. ' },
   warning: { cls: 'snack-dot-warn', sr: 'Peringatan. ' },
 }
 
 const MAX = 2
-const EXIT_MS = 200
+/* Selaras dengan `toast-drip-out` (.44 s) di index.css, ditambah sedikit ekor. */
+const EXIT_MS = 460
 const MIN_MS = 1600
 const MAX_MS = 10000
 
@@ -157,56 +160,8 @@ export default function Toaster() {
     })
   }
 
-  /* Letak: `bottom` host diatur langsung ke DOM (bukan state), supaya mengukur
-     ulang tidak merender ulang kartu. Kartu pertama langsung duduk di tempatnya
-     (tanpa transisi); selama kartu masih tampil dan layar berubah (panel Catat
-     dibuka, keyboard naik, layar diputar) host meluncur ke tempat barunya. */
-  const host = useRef(null)
-  const shown = useRef(false)
-  const place = useCallback((glide) => {
-    const el = host.current
-    if (!el) return
-    const px = readSnackBottom()
-    el.style.transition = glide ? '' : 'none'
-    el.style.bottom = px == null ? '' : px + 'px'
-  }, [])
-
-  const hasItems = items.length > 0
-  useLayoutEffect(() => {
-    if (!hasItems) { shown.current = false; return }
-    place(shown.current)
-    shown.current = true
-  }, [hasItems, items.length, place])
-
-  /* Selama ada kartu: ukur ulang saat DOM berganti (panel dibuka/ditutup), layar
-     berubah ukuran, atau keyboard naik. Sekali lagi 320 ms setelah kartu datang,
-     karena panel yang sedang naik belum sampai di tempat akhirnya. */
-  useEffect(() => {
-    if (!hasItems) return undefined
-    let raf = 0
-    const again = () => {
-      if (raf) return
-      raf = requestAnimationFrame(() => { raf = 0; place(true) })
-    }
-    const mo = new MutationObserver(again)
-    mo.observe(document.body, { childList: true, subtree: true })
-    window.addEventListener('resize', again)
-    const vv = window.visualViewport
-    vv?.addEventListener('resize', again)
-    vv?.addEventListener('scroll', again)
-    const late = setTimeout(again, 320)
-    return () => {
-      mo.disconnect()
-      window.removeEventListener('resize', again)
-      vv?.removeEventListener('resize', again)
-      vv?.removeEventListener('scroll', again)
-      clearTimeout(late)
-      if (raf) cancelAnimationFrame(raf)
-    }
-  }, [hasItems, place])
-
   return (
-    <div ref={host} role="region" aria-label="Notifikasi" className="snack-host">
+    <div role="region" aria-label="Notifikasi" className="snack-host">
       {items.map((t) => (
         <Snack key={t.key + '#' + t.n} t={t} dismiss={dismiss} setHold={setHold} />
       ))}

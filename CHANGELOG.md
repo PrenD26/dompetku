@@ -11,6 +11,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.5.2] — 2026-12-04
+
+### Peningkatan
+- Pemberitahuan kini tampil di bagian atas layar, tepat di bawah kamera depan, tidak lagi di dasar layar di atas menu bawah. Jadi tidak pernah menutupi menu bawah atau tombol Simpan.
+- Pemberitahuan muncul seperti setetes air yang menetes dari lubang kamera: titik kecil membesar, menggantung, jatuh, lalu melebar menjadi pil. Saat hilang, geraknya dibalik: pil menyusut jadi tetesan dan tertarik kembali ke lubang kamera.
+- Bila ada dua pemberitahuan sekaligus, yang terbaru berada paling atas dan yang lama turun satu tingkat.
+- Bila di pengaturan HP gerak dikurangi, pemberitahuan muncul langsung dan hilang dengan memudar saja.
+
 ## [1.5.1] — 2026-12-04
 
 ### Peningkatan

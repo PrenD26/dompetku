@@ -164,7 +164,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
   }
 
   return (
-    <div data-snack-anchor="dock" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
       {menu.mounted && (
         <button type="button" aria-label="Tutup menu catat" tabIndex={-1} onClick={() => setOpen(false)}
                 className={'scrim touch-none fixed inset-0 z-10 cursor-default bg-black/35 '

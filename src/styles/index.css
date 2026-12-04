@@ -367,7 +367,6 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 /* ===== Animasi ===== */
 @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(28px) scale(.98) } to { opacity: 1; transform: none } }
-@keyframes toast-in { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
 .anim-fade { animation: fade-in .14s ease-out; }
 .anim-sheet { animation: sheet-in .2s cubic-bezier(.2, .8, .2, 1); }
 /* Geser naik/turun untuk yang datang dari bawah: sheet, dan panel penuh tanpa
@@ -531,7 +530,7 @@ input, select, textarea { font-size: max(16px, 1em); }
   --snack-action: #9BBFFF;
   --snack-bad: #FF9F96;
   --snack-warn: #F5C95C;
-  --snack-shadow: 0 6px 20px -6px rgba(15, 23, 42, .45), 0 2px 6px -2px rgba(15, 23, 42, .25);
+  --snack-drop: drop-shadow(0 6px 9px rgba(15, 23, 42, .30)) drop-shadow(0 1px 2px rgba(15, 23, 42, .25));
 }
 .dark {
   --snack-bg: #E7ECF6;
@@ -539,31 +538,45 @@ input, select, textarea { font-size: max(16px, 1em); }
   --snack-action: #2F5DB0;
   --snack-bad: #B4443C;
   --snack-warn: #B37A00;
-  --snack-shadow: 0 6px 22px -6px rgba(0, 0, 0, .6), 0 2px 6px -2px rgba(0, 0, 0, .35);
+  --snack-drop: drop-shadow(0 6px 11px rgba(0, 0, 0, .55)) drop-shadow(0 1px 2px rgba(0, 0, 0, .35));
 }
 
-/* Host: 12 px di atas dasar layar (di atas keyboard bila terbuka). Toaster.jsx
-   menimpa `bottom` lewat gaya langsung ketika ada dock atau tombol Simpan yang
-   harus dihindari (lib/view/snackAnchor.js). Kartu terbaru di paling bawah. */
+/* Host: di ATAS layar, tengah, tepat di bawah lubang kamera depan. Kartu terbaru di paling atas.
+
+   Animasi "tetes air": kartu digambar utuh di tempatnya, lalu `clip-path` memotongnya jadi titik di
+   tengahnya dan `translateY` menaruh titik itu di lubang kamera. Masuk: titik membesar di lubang,
+   menggantung dan memanjang, jatuh (makin cepat), memipih saat mendarat, lalu melebar jadi pil.
+   Keluar adalah kebalikannya: pil menyusut jadi tetesan, tetesan tertarik naik dan mengecil ke lubang.
+   Bayangan memakai `filter: drop-shadow` di host (bukan box-shadow di kartu) karena `clip-path`
+   memotong box-shadow; filter diterapkan SESUDAH pemotongan jadi bayangan ikut bentuk tetesan.
+
+   Menyetel lubang kamera: `--snack-cam` = jarak titik tengah lubang dari tepi atas area halaman.
+   Negatif bila lubang ada di atas halaman (HP Android dengan bilah status terpisah: sekitar -14px).
+   Bila halaman digambar sampai ke bawah lubang (layar penuh / safe-area di iPhone), isi positif,
+   mis. 18px. Titik tengah kartu 28 px di bawah tepi atasnya (kartu satu baris, tinggi 56 px). */
+:root {
+  --snack-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  --snack-cam: -14px;
+  --snack-hole: calc(var(--snack-cam) - var(--snack-top) - 28px);
+}
 .snack-host {
   position: fixed;
+  top: var(--snack-top);
   left: 16px;
   right: 16px;
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--vv-bottom, 0px));
   z-index: 60;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 8px;
   max-width: 416px;
   margin-inline: auto;
   pointer-events: none;
-  transition: bottom .22s cubic-bezier(.2, 0, 0, 1);
+  filter: var(--snack-drop);
 }
 
 .snack {
   background-color: var(--snack-bg);
   color: var(--snack-ink);
-  box-shadow: var(--snack-shadow);
 }
 .snack-dot-bad { background-color: var(--snack-bad); }
 .snack-dot-warn { background-color: var(--snack-warn); }
@@ -574,16 +587,33 @@ input, select, textarea { font-size: max(16px, 1em); }
 .snack :where(button):focus-visible,
 .dark .snack :where(button):focus-visible { outline: 2px solid var(--snack-action); outline-offset: -2px; }
 
-@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
-/* Masuk: naik sambil memudar dengan kurva dekselerasi Material 3 (emphasized
-   decelerate). Keluar lebih singkat dan memudar saja, supaya tidak mengganggu. */
-.anim-toast { animation: toast-in .24s cubic-bezier(.05, .7, .1, 1); }
-.anim-toast-out { animation: toast-out .2s cubic-bezier(.3, 0, .8, .15) forwards; }
+/* Masuk (.64 s): 0-14% titik membesar di lubang; 14-30% menggantung dan memanjang; 30-62% jatuh
+   (percepatan); 62-70% memipih saat mendarat; 70-100% melebar jadi pil dengan sedikit pantulan. */
+@keyframes toast-drip-in {
+  0%   { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 2px) calc(50% - 2px) round 999px); animation-timing-function: ease-out; }
+  14%  { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 6px) calc(50% - 6px) round 999px); animation-timing-function: ease-in-out; }
+  30%  { transform: translateY(calc(var(--snack-hole) + 6px)); clip-path: inset(calc(50% - 10px) calc(50% - 5px) round 999px); animation-timing-function: cubic-bezier(.5, 0, 1, .55); }
+  62%  { transform: none; clip-path: inset(calc(50% - 12px) calc(50% - 5px) round 999px); animation-timing-function: cubic-bezier(.2, 0, .2, 1); }
+  70%  { transform: none; clip-path: inset(calc(50% - 6px) calc(50% - 10px) round 999px); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  86%  { transform: scale(1.02, .98); clip-path: inset(0 round 28px); animation-timing-function: ease-out; }
+  100% { transform: none; clip-path: inset(0 round 28px); }
+}
+/* Keluar (.44 s): 0-42% pil menyusut jadi tetesan; 42-100% tetesan tertarik naik ke lubang sambil
+   mengecil dan memudar. `forwards` menahan keadaan akhir sampai kartu dilepas Toaster (EXIT_MS). */
+@keyframes toast-drip-out {
+  0%   { transform: none; clip-path: inset(0 round 28px); opacity: 1; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  42%  { transform: none; clip-path: inset(calc(50% - 10px) calc(50% - 5px) round 999px); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  88%  { opacity: 1; }
+  100% { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 2px) calc(50% - 2px) round 999px); opacity: 0; }
+}
+@keyframes toast-fade-out { to { opacity: 0; } }
+.anim-toast { animation: toast-drip-in .64s linear; }
+.anim-toast-out { animation: toast-drip-out .44s linear forwards; }
 @media (prefers-reduced-motion: reduce) {
   .pfill { transition: none; }
   .pfill::after { animation: none; opacity: 0; }
-  .anim-toast, .anim-toast-out { animation: none; }
-  .snack-host { transition: none; }
+  .anim-toast { animation: none; }
+  .anim-toast-out { animation: toast-fade-out .12s linear forwards; }
 }
 
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }

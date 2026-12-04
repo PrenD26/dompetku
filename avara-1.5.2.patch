@@ -1,0 +1,459 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 7e2b5f6..3493dd7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,14 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [1.5.2] — 2026-12-04
++
++### Peningkatan
++- Pemberitahuan kini tampil di bagian atas layar, tepat di bawah kamera depan, tidak lagi di dasar layar di atas menu bawah. Jadi tidak pernah menutupi menu bawah atau tombol Simpan.
++- Pemberitahuan muncul seperti setetes air yang menetes dari lubang kamera: titik kecil membesar, menggantung, jatuh, lalu melebar menjadi pil. Saat hilang, geraknya dibalik: pil menyusut jadi tetesan dan tertarik kembali ke lubang kamera.
++- Bila ada dua pemberitahuan sekaligus, yang terbaru berada paling atas dan yang lama turun satu tingkat.
++- Bila di pengaturan HP gerak dikurangi, pemberitahuan muncul langsung dan hilang dengan memudar saja.
++
+ ## [1.5.1] — 2026-12-04
+ 
+ ### Peningkatan
+diff --git a/package-lock.json b/package-lock.json
+index 142ba8a..d645cad 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.5.1",
++  "version": "1.5.2",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.5.1",
++      "version": "1.5.2",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index 7b4b169..b7a1973 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.5.1",
++  "version": "1.5.2",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff --git a/src/components/debt/DebtForm.jsx b/src/components/debt/DebtForm.jsx
+index 1145e06..b1f245e 100644
+--- a/src/components/debt/DebtForm.jsx
++++ b/src/components/debt/DebtForm.jsx
+@@ -64,7 +64,7 @@ function DueField({ value, onChange }) {
+ function SaveBar({ busy, disabled, label }) {
+   return (
+     <div className="sticky bottom-0 z-10 -mx-3 -mb-[max(1.75rem,env(safe-area-inset-bottom))] mt-0 bg-[var(--base)] px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3">
+-      <button type="submit" data-snack-anchor="panel" disabled={busy || disabled} className={pillBtn + ' w-full !min-h-14 !text-[17px]'}>
++      <button type="submit" disabled={busy || disabled} className={pillBtn + ' w-full !min-h-14 !text-[17px]'}>
+         {busy ? 'Menyimpan…' : label}
+       </button>
+     </div>
+diff --git a/src/components/layout/Dock.jsx b/src/components/layout/Dock.jsx
+index 98e95bb..ea3b5ad 100644
+--- a/src/components/layout/Dock.jsx
++++ b/src/components/layout/Dock.jsx
+@@ -164,7 +164,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
+   }
+ 
+   return (
+-    <div data-snack-anchor="dock" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
++    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
+       {menu.mounted && (
+         <button type="button" aria-label="Tutup menu catat" tabIndex={-1} onClick={() => setOpen(false)}
+                 className={'scrim touch-none fixed inset-0 z-10 cursor-default bg-black/35 '
+diff --git a/src/components/ui/AmountPad.jsx b/src/components/ui/AmountPad.jsx
+index 724b03d..b5cab70 100644
+--- a/src/components/ui/AmountPad.jsx
++++ b/src/components/ui/AmountPad.jsx
+@@ -90,7 +90,7 @@ export default function AmountPad({
+    dan panel kategori. Jarak atas dipegang pemanggil. */
+ export function SaveBar({ busy, quickLabel = 'Simpan cepat', quickDanger = false, onQuick, onSave }) {
+   return (
+-    <div data-snack-anchor="panel" className="flex gap-3">
++    <div className="flex gap-3">
+       <button type="button" onClick={onQuick} disabled={busy}
+               className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
+                 + (quickDanger ? 'text-neg' : 'text-brand-600')}>
+diff --git a/src/components/ui/Toaster.jsx b/src/components/ui/Toaster.jsx
+index 8d9f972..2963367 100644
+--- a/src/components/ui/Toaster.jsx
++++ b/src/components/ui/Toaster.jsx
+@@ -1,7 +1,6 @@
+-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
++import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+ import { EVENT } from '../../lib/view/toast'
+ import { playSfx } from '../../lib/view/sfx'
+-import { readSnackBottom } from '../../lib/view/snackAnchor'
+ 
+ /* Snackbar gaya Material 3 / One UI: pil gelap setinggi 56 px, satu baris teks,
+    satu aksi teks di kanan (area ketuk 44 px). Tidak ada ikon per jenis, garis
+@@ -12,15 +11,19 @@ import { readSnackBottom } from '../../lib/view/snackAnchor'
+    Warna dari token `--snack-*` (index.css): gelap di mode terang, TERANG di mode
+    gelap (permukaan terbalik, seperti Material 3).
+ 
+-   Letaknya di bawah: 12 px di atas dock di Beranda, dan di atas baris tombol
+-   Simpan di panel Catat. Lihat `lib/view/snackAnchor.js`. */
++   Letaknya di ATAS, tengah layar, tepat di bawah lubang kamera depan. Toast baru "menetes" dari
++   lubang itu (titik → tetesan menggantung → jatuh → melebar jadi pil) dan saat hilang menyusut
++   jadi tetesan lalu tertarik kembali ke lubang. Animasinya murni CSS (`.anim-toast`,
++   `.anim-toast-out`, `clip-path` + `translateY`); posisi lubang diatur token `--snack-cam` di
++   index.css. Kartu terbaru di paling atas, kartu lama turun satu tingkat. */
+ const DOT = {
+   error: { cls: 'snack-dot-bad', sr: 'Galat. ' },
+   warning: { cls: 'snack-dot-warn', sr: 'Peringatan. ' },
+ }
+ 
+ const MAX = 2
+-const EXIT_MS = 200
++/* Selaras dengan `toast-drip-out` (.44 s) di index.css, ditambah sedikit ekor. */
++const EXIT_MS = 460
+ const MIN_MS = 1600
+ const MAX_MS = 10000
+ 
+@@ -157,56 +160,8 @@ export default function Toaster() {
+     })
+   }
+ 
+-  /* Letak: `bottom` host diatur langsung ke DOM (bukan state), supaya mengukur
+-     ulang tidak merender ulang kartu. Kartu pertama langsung duduk di tempatnya
+-     (tanpa transisi); selama kartu masih tampil dan layar berubah (panel Catat
+-     dibuka, keyboard naik, layar diputar) host meluncur ke tempat barunya. */
+-  const host = useRef(null)
+-  const shown = useRef(false)
+-  const place = useCallback((glide) => {
+-    const el = host.current
+-    if (!el) return
+-    const px = readSnackBottom()
+-    el.style.transition = glide ? '' : 'none'
+-    el.style.bottom = px == null ? '' : px + 'px'
+-  }, [])
+-
+-  const hasItems = items.length > 0
+-  useLayoutEffect(() => {
+-    if (!hasItems) { shown.current = false; return }
+-    place(shown.current)
+-    shown.current = true
+-  }, [hasItems, items.length, place])
+-
+-  /* Selama ada kartu: ukur ulang saat DOM berganti (panel dibuka/ditutup), layar
+-     berubah ukuran, atau keyboard naik. Sekali lagi 320 ms setelah kartu datang,
+-     karena panel yang sedang naik belum sampai di tempat akhirnya. */
+-  useEffect(() => {
+-    if (!hasItems) return undefined
+-    let raf = 0
+-    const again = () => {
+-      if (raf) return
+-      raf = requestAnimationFrame(() => { raf = 0; place(true) })
+-    }
+-    const mo = new MutationObserver(again)
+-    mo.observe(document.body, { childList: true, subtree: true })
+-    window.addEventListener('resize', again)
+-    const vv = window.visualViewport
+-    vv?.addEventListener('resize', again)
+-    vv?.addEventListener('scroll', again)
+-    const late = setTimeout(again, 320)
+-    return () => {
+-      mo.disconnect()
+-      window.removeEventListener('resize', again)
+-      vv?.removeEventListener('resize', again)
+-      vv?.removeEventListener('scroll', again)
+-      clearTimeout(late)
+-      if (raf) cancelAnimationFrame(raf)
+-    }
+-  }, [hasItems, place])
+-
+   return (
+-    <div ref={host} role="region" aria-label="Notifikasi" className="snack-host">
++    <div role="region" aria-label="Notifikasi" className="snack-host">
+       {items.map((t) => (
+         <Snack key={t.key + '#' + t.n} t={t} dismiss={dismiss} setHold={setHold} />
+       ))}
+diff --git a/src/lib/view/snackAnchor.js b/src/lib/view/snackAnchor.js
+deleted file mode 100644
+index 7b9aefa..0000000
+--- a/src/lib/view/snackAnchor.js
++++ /dev/null
+@@ -1,38 +0,0 @@
+-/* Posisi snackbar: selalu 12 px di atas apa pun yang ada di dasar layar, supaya
+-   tidak menutupi tombol yang sedang dipakai.
+-
+-   Bagian layar yang perlu dihindari menandai dirinya dengan atribut
+-   `data-snack-anchor`:
+-   - "panel": baris tombol simpan di panel penuh (Catat, form hutang). Menang atas
+-     dock, karena panel penuh menutupi dock.
+-   - "dock":  pembungkus dock HP (termasuk tombol Catat yang melayang di atasnya).
+-              Diabaikan bila ada panel penuh terbuka tanpa penanda "panel", sebab
+-              dock itu tersembunyi di belakang panel, dan diabaikan di layar lebar
+-              (dock `display: none`, ukurannya 0).
+-   Tanpa penanda sama sekali, `snackLift` mengembalikan null dan Toaster memakai
+-   jarak bawaan dari CSS (`.snack-host`).
+-
+-   `snackLift` murni (tanpa DOM) supaya bisa diuji di Node; `readSnackBottom` yang
+-   membaca DOM. */
+-
+-export const SNACK_GAP = 12
+-
+-/** anchors: [{ kind, top, width, height }] dalam piksel layar. Mengembalikan jarak
+- *  dari tepi bawah layout viewport (px, bulat) atau null bila tak ada yang dihindari. */
+-export function snackLift(anchors, viewH, { gap = SNACK_GAP, fullPanel = false } = {}) {
+-  const seen = (anchors ?? []).filter((a) => a.width > 0 && a.height > 0 && a.top < viewH)
+-  const panel = seen.filter((a) => a.kind === 'panel')
+-  const pool = panel.length ? panel : fullPanel ? [] : seen.filter((a) => a.kind === 'dock')
+-  if (!pool.length) return null
+-  const top = Math.min(...pool.map((a) => a.top))
+-  return Math.max(0, Math.round(viewH - top + gap))
+-}
+-
+-export function readSnackBottom(doc = document) {
+-  const viewH = doc.documentElement.clientHeight
+-  const anchors = Array.from(doc.querySelectorAll('[data-snack-anchor]'), (el) => {
+-    const r = el.getBoundingClientRect()
+-    return { kind: el.getAttribute('data-snack-anchor'), top: r.top, width: r.width, height: r.height }
+-  })
+-  return snackLift(anchors, viewH, { fullPanel: Boolean(doc.querySelector('[data-panel-full]')) })
+-}
+diff --git a/src/styles/index.css b/src/styles/index.css
+index b47e421..2c6f11e 100644
+--- a/src/styles/index.css
++++ b/src/styles/index.css
+@@ -367,7 +367,6 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
+ /* ===== Animasi ===== */
+ @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+ @keyframes sheet-in { from { opacity: 0; transform: translateY(28px) scale(.98) } to { opacity: 1; transform: none } }
+-@keyframes toast-in { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
+ .anim-fade { animation: fade-in .14s ease-out; }
+ .anim-sheet { animation: sheet-in .2s cubic-bezier(.2, .8, .2, 1); }
+ /* Geser naik/turun untuk yang datang dari bawah: sheet, dan panel penuh tanpa
+@@ -531,7 +530,7 @@ input, select, textarea { font-size: max(16px, 1em); }
+   --snack-action: #9BBFFF;
+   --snack-bad: #FF9F96;
+   --snack-warn: #F5C95C;
+-  --snack-shadow: 0 6px 20px -6px rgba(15, 23, 42, .45), 0 2px 6px -2px rgba(15, 23, 42, .25);
++  --snack-drop: drop-shadow(0 6px 9px rgba(15, 23, 42, .30)) drop-shadow(0 1px 2px rgba(15, 23, 42, .25));
+ }
+ .dark {
+   --snack-bg: #E7ECF6;
+@@ -539,31 +538,45 @@ input, select, textarea { font-size: max(16px, 1em); }
+   --snack-action: #2F5DB0;
+   --snack-bad: #B4443C;
+   --snack-warn: #B37A00;
+-  --snack-shadow: 0 6px 22px -6px rgba(0, 0, 0, .6), 0 2px 6px -2px rgba(0, 0, 0, .35);
++  --snack-drop: drop-shadow(0 6px 11px rgba(0, 0, 0, .55)) drop-shadow(0 1px 2px rgba(0, 0, 0, .35));
+ }
+ 
+-/* Host: 12 px di atas dasar layar (di atas keyboard bila terbuka). Toaster.jsx
+-   menimpa `bottom` lewat gaya langsung ketika ada dock atau tombol Simpan yang
+-   harus dihindari (lib/view/snackAnchor.js). Kartu terbaru di paling bawah. */
++/* Host: di ATAS layar, tengah, tepat di bawah lubang kamera depan. Kartu terbaru di paling atas.
++
++   Animasi "tetes air": kartu digambar utuh di tempatnya, lalu `clip-path` memotongnya jadi titik di
++   tengahnya dan `translateY` menaruh titik itu di lubang kamera. Masuk: titik membesar di lubang,
++   menggantung dan memanjang, jatuh (makin cepat), memipih saat mendarat, lalu melebar jadi pil.
++   Keluar adalah kebalikannya: pil menyusut jadi tetesan, tetesan tertarik naik dan mengecil ke lubang.
++   Bayangan memakai `filter: drop-shadow` di host (bukan box-shadow di kartu) karena `clip-path`
++   memotong box-shadow; filter diterapkan SESUDAH pemotongan jadi bayangan ikut bentuk tetesan.
++
++   Menyetel lubang kamera: `--snack-cam` = jarak titik tengah lubang dari tepi atas area halaman.
++   Negatif bila lubang ada di atas halaman (HP Android dengan bilah status terpisah: sekitar -14px).
++   Bila halaman digambar sampai ke bawah lubang (layar penuh / safe-area di iPhone), isi positif,
++   mis. 18px. Titik tengah kartu 28 px di bawah tepi atasnya (kartu satu baris, tinggi 56 px). */
++:root {
++  --snack-top: calc(env(safe-area-inset-top, 0px) + 12px);
++  --snack-cam: -14px;
++  --snack-hole: calc(var(--snack-cam) - var(--snack-top) - 28px);
++}
+ .snack-host {
+   position: fixed;
++  top: var(--snack-top);
+   left: 16px;
+   right: 16px;
+-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--vv-bottom, 0px));
+   z-index: 60;
+   display: flex;
+-  flex-direction: column-reverse;
++  flex-direction: column;
+   gap: 8px;
+   max-width: 416px;
+   margin-inline: auto;
+   pointer-events: none;
+-  transition: bottom .22s cubic-bezier(.2, 0, 0, 1);
++  filter: var(--snack-drop);
+ }
+ 
+ .snack {
+   background-color: var(--snack-bg);
+   color: var(--snack-ink);
+-  box-shadow: var(--snack-shadow);
+ }
+ .snack-dot-bad { background-color: var(--snack-bad); }
+ .snack-dot-warn { background-color: var(--snack-warn); }
+@@ -574,16 +587,33 @@ input, select, textarea { font-size: max(16px, 1em); }
+ .snack :where(button):focus-visible,
+ .dark .snack :where(button):focus-visible { outline: 2px solid var(--snack-action); outline-offset: -2px; }
+ 
+-@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+-/* Masuk: naik sambil memudar dengan kurva dekselerasi Material 3 (emphasized
+-   decelerate). Keluar lebih singkat dan memudar saja, supaya tidak mengganggu. */
+-.anim-toast { animation: toast-in .24s cubic-bezier(.05, .7, .1, 1); }
+-.anim-toast-out { animation: toast-out .2s cubic-bezier(.3, 0, .8, .15) forwards; }
++/* Masuk (.64 s): 0-14% titik membesar di lubang; 14-30% menggantung dan memanjang; 30-62% jatuh
++   (percepatan); 62-70% memipih saat mendarat; 70-100% melebar jadi pil dengan sedikit pantulan. */
++@keyframes toast-drip-in {
++  0%   { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 2px) calc(50% - 2px) round 999px); animation-timing-function: ease-out; }
++  14%  { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 6px) calc(50% - 6px) round 999px); animation-timing-function: ease-in-out; }
++  30%  { transform: translateY(calc(var(--snack-hole) + 6px)); clip-path: inset(calc(50% - 10px) calc(50% - 5px) round 999px); animation-timing-function: cubic-bezier(.5, 0, 1, .55); }
++  62%  { transform: none; clip-path: inset(calc(50% - 12px) calc(50% - 5px) round 999px); animation-timing-function: cubic-bezier(.2, 0, .2, 1); }
++  70%  { transform: none; clip-path: inset(calc(50% - 6px) calc(50% - 10px) round 999px); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
++  86%  { transform: scale(1.02, .98); clip-path: inset(0 round 28px); animation-timing-function: ease-out; }
++  100% { transform: none; clip-path: inset(0 round 28px); }
++}
++/* Keluar (.44 s): 0-42% pil menyusut jadi tetesan; 42-100% tetesan tertarik naik ke lubang sambil
++   mengecil dan memudar. `forwards` menahan keadaan akhir sampai kartu dilepas Toaster (EXIT_MS). */
++@keyframes toast-drip-out {
++  0%   { transform: none; clip-path: inset(0 round 28px); opacity: 1; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
++  42%  { transform: none; clip-path: inset(calc(50% - 10px) calc(50% - 5px) round 999px); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
++  88%  { opacity: 1; }
++  100% { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 2px) calc(50% - 2px) round 999px); opacity: 0; }
++}
++@keyframes toast-fade-out { to { opacity: 0; } }
++.anim-toast { animation: toast-drip-in .64s linear; }
++.anim-toast-out { animation: toast-drip-out .44s linear forwards; }
+ @media (prefers-reduced-motion: reduce) {
+   .pfill { transition: none; }
+   .pfill::after { animation: none; opacity: 0; }
+-  .anim-toast, .anim-toast-out { animation: none; }
+-  .snack-host { transition: none; }
++  .anim-toast { animation: none; }
++  .anim-toast-out { animation: toast-fade-out .12s linear forwards; }
+ }
+ 
+ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+diff --git a/tests/test-snack.mjs b/tests/test-snack.mjs
+index 00fb07a..9ae3674 100644
+--- a/tests/test-snack.mjs
++++ b/tests/test-snack.mjs
+@@ -1,50 +1,68 @@
+-/* Snackbar (Toaster): letak di atas dock / tombol Simpan, dan warna terang-gelap.
++/* Snackbar (Toaster): letak di atas layar, animasi tetes air dari lubang kamera, dan warna terang-gelap.
+    Jalankan: `node tests/test-snack.mjs` */
+ import assert from 'node:assert/strict'
+ import { readFileSync } from 'node:fs'
+-import { snackLift, SNACK_GAP } from '../src/lib/view/snackAnchor.js'
+ 
+ let n = 0
+ const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
+ const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+-const A = (kind, top, height = 56, width = 360) => ({ kind, top, height, width })
+ 
+-/* ── letak ────────────────────────────────────────────── */
+-check('tanpa penanda → null (CSS yang menentukan)', () => {
+-  assert.equal(snackLift([], 800), null)
+-  assert.equal(snackLift(undefined, 800), null)
+-})
++/* ── letak + animasi ──────────────────────────────────── */
++const css0 = read('src/styles/index.css')
++const host = css0.slice(css0.indexOf('.snack-host {'), css0.indexOf('}', css0.indexOf('.snack-host {')))
++const keyframes = (name) => {
++  const at = css0.indexOf(`@keyframes ${name} {`)
++  assert.ok(at > -1, `@keyframes ${name} tidak ada`)
++  let depth = 0
++  for (let i = css0.indexOf('{', at); i < css0.length; i++) {
++    if (css0[i] === '{') depth += 1
++    if (css0[i] === '}' && --depth === 0) return css0.slice(at, i + 1)
++  }
++  return ''
++}
+ 
+-check('panel Catat: 12 px di atas baris Simpan (contoh desain: Simpan di y=728 pada layar 800)', () => {
+-  assert.equal(SNACK_GAP, 12)
+-  assert.equal(snackLift([A('panel', 728)], 800), 84)
++check('host snackbar menempel di ATAS (tengah), tidak lagi di dasar layar', () => {
++  assert.match(host, /top: var\(--snack-top\)/)
++  assert.doesNotMatch(host, /bottom:/)
++  assert.match(host, /flex-direction: column;/)
++  assert.doesNotMatch(host, /column-reverse/)
++  assert.match(css0, /--snack-top: calc\(env\(safe-area-inset-top, 0px\) \+ 12px\)/)
+ })
+ 
+-check('Beranda: 12 px di atas pembungkus dock', () => {
+-  assert.equal(snackLift([A('dock', 723)], 800), 89)
++check('posisi lubang kamera bisa disetel lewat --snack-cam', () => {
++  assert.match(css0, /--snack-cam: -?\d+px;/)
++  assert.match(css0, /--snack-hole: calc\(var\(--snack-cam\) - var\(--snack-top\) - 28px\)/)
+ })
+ 
+-check('panel menang atas dock (dock tersembunyi di belakang panel)', () => {
+-  assert.equal(snackLift([A('dock', 723), A('panel', 728)], 800), 84)
++check('masuk: mulai dari titik di lubang, jatuh, lalu melebar jadi pil penuh', () => {
++  const k = keyframes('toast-drip-in')
++  assert.match(k, /0%\s*\{[^}]*translateY\(var\(--snack-hole\)\)[^}]*clip-path: inset\(calc\(50% - 2px\)/)
++  assert.match(k, /100%\s*\{[^}]*transform: none[^}]*clip-path: inset\(0 round 28px\)/)
++  assert.match(css0, /\.anim-toast \{ animation: toast-drip-in \.64s/)
+ })
+ 
+-check('panel penuh tanpa penanda panel: dock diabaikan', () => {
+-  assert.equal(snackLift([A('dock', 723)], 800, { fullPanel: true }), null)
++check('keluar: pil menyusut jadi tetesan lalu tertarik kembali ke lubang dan memudar', () => {
++  const k = keyframes('toast-drip-out')
++  assert.match(k, /0%\s*\{[^}]*clip-path: inset\(0 round 28px\)/)
++  assert.match(k, /100%\s*\{[^}]*translateY\(var\(--snack-hole\)\)[^}]*opacity: 0/)
++  assert.match(css0, /\.anim-toast-out \{ animation: toast-drip-out \.44s[^}]*forwards/)
+ })
+ 
+-check('dock tersembunyi (layar lebar, ukuran 0) diabaikan', () => {
+-  assert.equal(snackLift([A('dock', 0, 0, 0)], 800), null)
+-  assert.equal(snackLift([A('dock', 800, 56, 0)], 800), null)
++check('Toaster menahan kartu sampai animasi keluar selesai (EXIT_MS >= 440 ms)', () => {
++  const m = read('src/components/ui/Toaster.jsx').match(/const EXIT_MS = (\d+)/)
++  assert.ok(m && Number(m[1]) >= 440, 'EXIT_MS terlalu pendek')
+ })
+ 
+-check('penanda di luar layar (top >= tinggi layar) diabaikan', () => {
+-  assert.equal(snackLift([A('panel', 900)], 800), null)
++check('bayangan lewat filter di host (box-shadow dipotong clip-path)', () => {
++  assert.match(host, /filter: var\(--snack-drop\)/)
++  assert.match(css0, /--snack-drop: drop-shadow\(/g)
++  assert.doesNotMatch(css0, /--snack-shadow/)
+ })
+ 
+-check('beberapa penanda sejenis: yang paling atas dipakai, tidak pernah negatif', () => {
+-  assert.equal(snackLift([A('panel', 700), A('panel', 600)], 800), 212)
+-  assert.equal(snackLift([A('panel', -50)], 800), 862)
+-  assert.equal(snackLift([A('panel', 788.4)], 800), 24, 'dibulatkan')
++check('gerak dikurangi: masuk tanpa animasi, keluar hanya memudar', () => {
++  const rm = css0.slice(css0.lastIndexOf('@media (prefers-reduced-motion: reduce) {', css0.indexOf('.anim-toast-out { animation: toast-fade-out')))
++  assert.match(rm, /\.anim-toast \{ animation: none; \}/)
++  assert.match(rm, /\.anim-toast-out \{ animation: toast-fade-out/)
+ })
+ 
+ /* ── warna ────────────────────────────────────────────── */
+@@ -93,10 +111,11 @@ check('kontras terbaca di kedua mode: teks >= 7, aksi >= 4.5, titik >= 3', () =>
+ /* ── pemasangan ───────────────────────────────────────── */
+ const toaster = read('src/components/ui/Toaster.jsx')
+ 
+-check('dock dan baris Simpan menandai diri sebagai penanda letak', () => {
+-  assert.match(read('src/components/layout/Dock.jsx'), /data-snack-anchor="dock"/)
+-  assert.match(read('src/components/ui/AmountPad.jsx'), /data-snack-anchor="panel"/)
+-  assert.match(read('src/components/debt/DebtForm.jsx'), /data-snack-anchor="panel"/)
++check('penanda letak lama (data-snack-anchor, snackAnchor.js) sudah dihapus', () => {
++  assert.doesNotMatch(toaster, /snackAnchor|readSnackBottom/)
++  for (const f of ['components/layout/Dock.jsx', 'components/ui/AmountPad.jsx', 'components/debt/DebtForm.jsx']) {
++    assert.doesNotMatch(read('src/' + f), /data-snack-anchor/, f)
++  }
+ })
+ 
+ check('Toaster: tanpa ikon, garis progres, dan tombol X; titik hanya galat + peringatan', () => {
