@@ -169,10 +169,9 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
     const sc = scrollParentOf(rootRef.current)
     if (sc) mainScroll.current = sc.scrollTop
   }
-  const restoreMainScroll = () => {
+  const setScrollerY = (y) => {
     const sc = scrollParentOf(rootRef.current)
     if (!sc) return
-    const y = mainScroll.current
     if (sc.scrollTop !== y) sc.scrollTop = y
   }
 
@@ -206,9 +205,13 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
     if (!st?.panel) { setPage(next); return }
     navTransition('back', () => setPage(next))
   })
-  /* Setelah isi main terpasang lagi, kembalikan gulir sebelum cat (hindari flash ke atas). */
+  /* Gulir scroller panel:
+     - sub-halaman selalu mulai dari 0 → header besar (bukan mewarisi mini dari main)
+     - kembali ke main: pulihkan posisi tersimpan sebelum cat, OneHeader di-key per
+       halaman supaya diukur ulang sesuai gulir (hindari geser "naik sedikit"). */
   useLayoutEffect(() => {
-    if (page === 'main') restoreMainScroll()
+    if (page === 'main') setScrollerY(mainScroll.current)
+    else setScrollerY(0)
   }, [page])
   /* Penampil foto: lapisan riwayatnya sendiri, jadi tombol back perangkat
      menutup foto dulu (bukan panel Profil). Menutup dari tombol kita cukup
@@ -325,7 +328,7 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   return (
     <div ref={rootRef} data-flat="" className="mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
       {/* Halaman utama: tombol tutup (X) di kiri; sub-halaman: panah kembali. */}
-      <OneHeader title={page === 'main' ? 'Pengaturan' : TITLES[page]}
+      <OneHeader key={page} title={page === 'main' ? 'Pengaturan' : TITLES[page]}
                  onBack={page === 'main' ? onClose : goBack}
                  backIcon={page === 'main' ? 'x' : 'chevron-left'}
                  backLabel={page === 'main' ? 'Tutup' : 'Kembali'} />

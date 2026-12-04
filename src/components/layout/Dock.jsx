@@ -253,7 +253,8 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
                   + (menu.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
       )}
       {/* Kelompok FAB: slide + fade ke bawah saat gulir turun; nav-bar di bawahnya tetap. */}
-      <div className={'dock-fabs relative z-20 mb-3 mr-4 flex flex-col items-end gap-2'
+      {/* FAB z lebih rendah dari nav (z-30) supaya slide-sembunyi lewat belakang bilah. */}
+      <div className={'dock-fabs relative z-10 mb-3 mr-4 flex flex-col items-end gap-2'
             + (fabHidden && !open && !menu.mounted ? ' is-hidden' : '')}>
         {menu.mounted && (
           <div role="menu" aria-label="Catat cepat" aria-hidden={menu.closing || undefined} className="flex flex-col items-end gap-2">
@@ -296,7 +297,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
         </div>
       </div>
       <nav aria-label="Menu utama"
-           className="nav-bar pointer-events-auto relative z-0 flex w-full px-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5">
+           className="nav-bar pointer-events-auto relative z-30 flex w-full px-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5">
         {NAV_ITEMS.map(([key, label, icon]) => (
           <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
         ))}

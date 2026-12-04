@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.6.4] — 2026-12-04
+
+### Perbaikan
+- Animasi sembunyi tombol AI dan Catat sekarang lewat di belakang bilah navigasi bawah, bukan di depannya.
+- Sub-menu Pengaturan (Preferensi, dll.) selalu membuka dengan judul besar dari atas; kembali ke Pengaturan mengembalikan posisi gulir semula tanpa bergeser naik.
+
 ## [1.6.3] — 2026-12-04
 
 ### Peningkatan

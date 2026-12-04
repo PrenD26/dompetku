@@ -1031,7 +1031,8 @@ html.input-locked #root { pointer-events: none; }
   will-change: transform, opacity;
 }
 .dock-fabs.is-hidden {
-  transform: translate3d(0, 4.5rem, 0);
+  /* Geser cukup jauh agar keluar di belakang nav-bar. */
+  transform: translate3d(0, 5.5rem, 0);
   opacity: 0;
   pointer-events: none;
 }
