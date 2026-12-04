@@ -5,7 +5,7 @@ import IconTile from '../ui/IconTile'
 import { KCARD } from '../layout/KelolaHead'
 import { dayLabel, groupByDay } from '../../lib/util/dates'
 import { useVoice } from '../../lib/view/voice'
-import { VoiceGlow, VoiceWave } from '../ui/VoiceWave'
+import { VoiceWave } from '../ui/VoiceWave'
 import { TYPE_LABEL } from '../../lib/finance/investasi'
 import {
   RECENT_SHOWN, addRecent, buildVocab, complete, loadRecent, norm, removeRecent, saveRecent,
@@ -135,9 +135,8 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
                  aria-label="Cari transaksi dan investasi" placeholder="Cari transaksi" hidden={voice.on}
                  className="min-w-0 flex-1 bg-transparent text-[19px] text-ink outline-none placeholder:text-muted" />
           {voice.on ? (
-            <div className="voice-shell relative h-12 min-w-0 flex-1 rounded-full">
-              <VoiceGlow on />
-              <div className="voice-glow-body flex h-[calc(100%-4px)] items-center rounded-full bg-white pr-1">
+            <div className="voice-shell h-12 min-w-0 flex-1 rounded-full">
+              <div className="flex h-full items-center rounded-full bg-white pr-1">
                 <VoiceWave voice={voice} />
                 {micBtn}
               </div>

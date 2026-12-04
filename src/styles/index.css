@@ -930,45 +930,24 @@ html.input-locked #root { pointer-events: none; }
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M98.7 50C98.7 52 98.71 54 98.69 56C98.67 58 98.67 60 98.6 62C98.53 63.99 98.45 66 98.27 67.98C98.09 69.97 97.88 71.97 97.51 73.93C97.14 75.89 96.7 77.87 96.05 79.74C95.39 81.62 94.61 83.51 93.6 85.21C92.58 86.91 91.35 88.55 89.95 89.95C88.55 91.35 86.91 92.58 85.21 93.6C83.51 94.61 81.62 95.39 79.74 96.05C77.87 96.7 75.89 97.14 73.93 97.51C71.97 97.88 69.97 98.09 67.98 98.27C66 98.45 63.99 98.53 62 98.6C60 98.67 58 98.67 56 98.69C54 98.71 52 98.7 50 98.7C48 98.7 46 98.71 44 98.69C42 98.67 40 98.67 38 98.6C36.01 98.53 34 98.45 32.02 98.27C30.03 98.09 28.03 97.88 26.07 97.51C24.11 97.14 22.13 96.7 20.26 96.05C18.38 95.39 16.49 94.61 14.79 93.6C13.09 92.58 11.45 91.35 10.05 89.95C8.65 88.55 7.42 86.91 6.4 85.21C5.39 83.51 4.61 81.62 3.95 79.74C3.3 77.87 2.86 75.89 2.49 73.93C2.12 71.97 1.91 69.97 1.73 67.98C1.55 66 1.47 63.99 1.4 62C1.33 60 1.33 58 1.31 56C1.29 54 1.3 52 1.3 50C1.3 48 1.29 46 1.31 44C1.33 42 1.33 40 1.4 38C1.47 36.01 1.55 34 1.73 32.02C1.91 30.03 2.12 28.03 2.49 26.07C2.86 24.11 3.3 22.13 3.95 20.26C4.61 18.38 5.39 16.49 6.4 14.79C7.42 13.09 8.65 11.45 10.05 10.05C11.45 8.65 13.09 7.42 14.79 6.4C16.49 5.39 18.38 4.61 20.26 3.95C22.13 3.3 24.11 2.86 26.07 2.49C28.03 2.12 30.03 1.91 32.02 1.73C34 1.55 36.01 1.47 38 1.4C40 1.33 42 1.33 44 1.31C46 1.29 48 1.3 50 1.3C52 1.3 54 1.29 56 1.31C58 1.33 60 1.33 62 1.4C63.99 1.47 66 1.55 67.98 1.73C69.97 1.91 71.97 2.12 73.93 2.49C75.89 2.86 77.87 3.3 79.74 3.95C81.62 4.61 83.51 5.39 85.21 6.4C86.91 7.42 88.55 8.65 89.95 10.05C91.35 11.45 92.58 13.09 93.6 14.79C94.61 16.49 95.39 18.38 96.05 20.26C96.7 22.13 97.14 24.11 97.51 26.07C97.88 28.03 98.09 30.03 98.27 32.02C98.45 34 98.53 36.01 98.6 38C98.67 40 98.67 42 98.69 44C98.71 46 98.7 48 98.7 50Z' fill='none' stroke='black' stroke-width='2.4' stroke-dasharray='7 5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
-/* ===== Mikrofon aktif di kolom cari: gelombang suara, tepi berwarna, tombol berdenyut ===== */
-/* Sudut putar tepi. @property membuat sudut bisa dianimasikan (tanpa ini gradasi melompat). */
-@property --vg-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-@keyframes vg-spin { to { --vg-angle: 360deg; } }
-@keyframes vg-in { from { opacity: 0; } to { opacity: 1; } }
+/* ===== Mikrofon aktif di kolom cari: gelombang suara dan tombol berdenyut ===== */
 @keyframes vm-ring {
   0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--a500) 55%, transparent); }
   100% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--a500) 0%, transparent); }
 }
 @keyframes vm-beat { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.09); } 60% { transform: scale(.98); } }
 
-/* Tepi: cincin warna tajam 2px yang berputar, ditutup oleh isi kolom (`voice-glow-body`). Pembungkus
-   fold di OneHeader memotong (overflow-hidden), jadi pendar luar tidak dipakai; pendar ada di dalam. */
-.voice-glow {
-  background: conic-gradient(from var(--vg-angle), #ff5fa2, #ffb15f, #ffe96b, #5fe0a0, #5fb4ff, #9a7bff, #ff5fa2);
-  animation: vg-spin 3.2s linear infinite, vg-in .25s ease-out both;
-  opacity: calc(.8 + var(--vl, 0) * .2);
-}
-.voice-glow-body { position: relative; margin: 2px; overflow: hidden; isolation: isolate; }
-/* Pendar tipis di dalam tepi; makin terang saat suara makin keras. */
-.voice-glow-body::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
-  background: conic-gradient(from var(--vg-angle), #ff5fa2, #ffb15f, #ffe96b, #5fe0a0, #5fb4ff, #9a7bff, #ff5fa2);
-  animation: vg-spin 3.2s linear infinite;
-  -webkit-mask-image: radial-gradient(ellipse closest-side at 50% 50%, transparent 62%, #000 118%);
-          mask-image: radial-gradient(ellipse closest-side at 50% 50%, transparent 62%, #000 118%);
-  opacity: calc(.22 + var(--vl, 0) * .5);
-}
 .voice-bar { background: var(--color-brand-500); transition: opacity .12s linear; }
 .dark .voice-bar { background: var(--atd); }
 
-/* Tombol mikrofon: cincin menyebar + denyut jantung, ditambah membesar sedikit mengikuti suara.
-   Selektor `button.voice-mic` mengalahkan `button:not(:disabled):active` di atas. */
+/* Tombol mikrofon: cincin menyebar + denyut jantung, ditambah membesar sedikit mengikuti suara (`--vl`,
+   diisi VoiceWave). Pakai properti `scale` supaya tidak bentrok dengan animasi `transform`. Selektor
+   `button.voice-mic` mengalahkan `button:not(:disabled):active` di atas. */
 button.voice-mic:not(:disabled) {
   animation: vm-ring 1.3s ease-out infinite, vm-beat 1.3s ease-in-out infinite;
   scale: calc(1 + var(--vl, 0) * .1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .voice-glow, .voice-glow-body::after { animation: none; }
   button.voice-mic:not(:disabled) { animation: vm-ring 2.2s ease-out infinite; }
 }

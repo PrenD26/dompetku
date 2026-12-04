@@ -3,8 +3,8 @@
    - `VoiceWave`: deretan batang tipis yang naik-turun mengikuti `voice.level` (lihat useVoice). Saat
      pengguna diam levelnya 0 dan batang mengecil jadi titik-titik; saat bicara batang membentuk
      gelombang yang bergeser. Digambar langsung ke DOM lewat requestAnimationFrame, tidak lewat state.
-   - `VoiceGlow`: tepi berwarna yang berputar mengelilingi kolom, ala Siri, hanya di kolom cari.
-     Pembungkusnya harus `relative`; isi kolom diberi kelas `voice-glow-body` agar menutup bagian tengah.
+   Pembungkus kolom diberi kelas `voice-shell`: `VoiceWave` menulis `--vl` (level suara) ke sana,
+   dipakai tombol mikrofon untuk membesar mengikuti suara.
 
    Gaya (`.voice-*`) ada di index.css. */
 import { useEffect, useRef } from 'react'
@@ -73,9 +73,4 @@ export function VoiceWave({ voice, className = '', onClick }) {
       <span role="status" className="sr-only">{voice.phase === 'listen' ? 'Bicara sekarang' : 'Menunggu mikrofon'}</span>
     </button>
   )
-}
-
-export function VoiceGlow({ on }) {
-  if (!on) return null
-  return <span aria-hidden="true" className="voice-glow pointer-events-none absolute inset-0 rounded-full" />
 }
