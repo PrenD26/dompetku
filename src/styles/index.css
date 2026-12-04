@@ -972,3 +972,19 @@ html.input-locked #root { pointer-events: none; }
 /* ===== Mikrofon aktif di kolom cari: gelombang suara (tombol mikrofon tidak berdenyut) ===== */
 .voice-bar { background: var(--color-brand-500); transition: opacity .12s linear; }
 .dark .voice-bar { background: var(--atd); }
+
+/* ===== Pil asisten suara (VoicePill): solid, melayang di dasar layar, menutupi menu bawah ===== */
+.voice-pill-dock { background: linear-gradient(to top, var(--base) 78%, transparent); }
+.voice-pill { isolation: isolate; box-shadow: 0 0 0 1px var(--line), var(--shadow); -webkit-tap-highlight-color: transparent; }
+.voice-pill-glow, .voice-pill::before {
+  position: absolute; border-radius: 9999px; opacity: 0; transition: opacity .25s ease;
+  background: linear-gradient(100deg, var(--a500), var(--a300), var(--atd), var(--a500)) 0 0 / 200% 100%;
+}
+.voice-pill-glow { inset: -2px; z-index: -1; }
+.voice-pill::before { content: ''; inset: -5px; z-index: -2; filter: blur(12px); }
+.voice-pill.is-live .voice-pill-glow { opacity: 1; animation: voice-pill-flow 2.6s linear infinite; }
+.voice-pill.is-live::before { opacity: .45; animation: voice-pill-flow 2.6s linear infinite; }
+@keyframes voice-pill-flow { to { background-position: 200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .voice-pill.is-live .voice-pill-glow, .voice-pill.is-live::before { animation: none; }
+}

@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.4.7",
+  "version": "1.4.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -25,6 +25,7 @@
     "test:notify": "node tests/test-notify.mjs",
     "test:catat": "node tests/test-quick-capture.mjs",
     "test:suara": "node tests/test-voice-capture.mjs",
+    "test:pil": "node tests/test-voice-pill.mjs",
     "test:tanya": "node tests/test-voice-ask.mjs",
     "test:klarifikasi": "node tests/test-voice-clarify.mjs",
     "test:batch": "node tests/test-voice-batch.mjs",

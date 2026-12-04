@@ -52,7 +52,7 @@ import { learnRules } from '../lib/finance/rules'
 import { pushLayer, strayViews, useLayerBack } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { useVoice } from '../lib/view/voice'
-import { VoiceWave } from '../components/ui/VoiceWave'
+import VoicePill from '../components/ui/VoicePill'
 import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
 import { parseDebtVoice } from '../lib/chat/voiceDebt'
 import { askNiat, needsNiat } from '../lib/chat/voiceNiat'
@@ -1406,7 +1406,7 @@ export default function Dashboard({ session, onReady }) {
             title={TITLES[tab] ?? ''}
             subtitle={tab === 'ringkasan' ? `${greet()}, ${name}` : null}
             right={(
-              <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
+              <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.toggle(); setPanel('cari') }} aria-label="Cari transaksi"
                       className={ICON_BTN + ' hdr-pop'}>
                 <Icon name="search" size={20} />
               </button>
@@ -1414,13 +1414,11 @@ export default function Dashboard({ session, onReady }) {
             fold={(
               <div className="voice-shell mb-3 h-14 rounded-full">
                 <div className="flex h-full items-center rounded-full bg-white pl-1 pr-1.5">
-                  {voice.on ? <VoiceWave voice={voice} /> : (
-                    <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
-                            className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
-                      <Icon name="search" size={20} />
-                      <span className="truncate">Cari transaksi</span>
-                    </button>
-                  )}
+                  <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.toggle(); setPanel('cari') }} aria-label="Cari transaksi"
+                          className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
+                    <Icon name="search" size={20} />
+                    <span className="truncate">Cari transaksi</span>
+                  </button>
                   {voice.supported && (
                     <button type="button" disabled={!loaded}
                             onClick={() => { stopSpeak(); setVoiceAnswer(null); voice.toggle() }}
@@ -1706,6 +1704,7 @@ export default function Dashboard({ session, onReady }) {
         </Modal>
       )}
 
+      {voice.on && !isDesktop && <VoicePill voice={voice} />}
       {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice}
                                        onClose={() => { niatSeq.current += 1; setVoiceAnswer(null) }} />}
     </div>

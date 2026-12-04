@@ -23,6 +23,8 @@ const getSpeech = () => (typeof window === 'undefined' ? null : window.SpeechRec
 export function useVoice(onText) {
   const [on, setOn] = useState(false)
   const [phase, setPhase] = useState('idle')
+  /* Teks yang sedang didengar (hasil sementara), ditampilkan pil suara selagi pengguna bicara. */
+  const [text, setText] = useState('')
   const rec = useRef(null)
   const level = useRef(0)
   const fx = useRef(null)
@@ -70,7 +72,7 @@ export function useVoice(onText) {
       cur.onresult = cur.onend = cur.onerror = cur.onaudiostart = null
       cur.onsoundstart = cur.onspeechstart = cur.onspeechend = cur.onsoundend = null
       try { cur.abort() } catch { /* sudah berhenti */ }
-      stopFx(); setOn(false); setPhase('idle')
+      stopFx(); setOn(false); setPhase('idle'); setText('')
       return
     }
     const R = getSpeech()
@@ -86,6 +88,9 @@ export function useVoice(onText) {
     const heard = () => { const f = fx.current; if (f) f.hold = performance.now() + 700 }
     r.onresult = live((e) => {
       heard()
+      let all = ''
+      for (let i = 0; i < (e.results?.length ?? 0); i++) all += e.results[i]?.[0]?.transcript ?? ''
+      setText(all.trim())
       let t = ''
       let fin = false
       for (let i = e.resultIndex ?? 0; i < (e.results?.length ?? 0); i++) {
@@ -95,7 +100,7 @@ export function useVoice(onText) {
       t = t.trim().replace(/[.,!?]+$/, '')
       if (fin && t && !sent) { sent = true; cb.current(t) }
     })
-    const done = live(() => { rec.current = null; stopFx(); setOn(false); setPhase('idle') })
+    const done = live(() => { rec.current = null; stopFx(); setOn(false); setPhase('idle'); setText('') })
     r.onend = done
     r.onerror = done
     r.onaudiostart = live(() => { setPhase('listen'); const f = fx.current; if (f) f.ping = performance.now() + 450 })
@@ -108,5 +113,5 @@ export function useVoice(onText) {
     setOn(true); setPhase('wait'); startFx()
     try { r.start() } catch { done() }
   }
-  return { supported: !!getSpeech(), on, phase, level, toggle }
+  return { supported: !!getSpeech(), on, phase, text, level, toggle }
 }

@@ -11,6 +11,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.4.8] — 2026-12-04
+
+### Fitur baru
+- Asisten suara kini tampil sebagai pil melayang di dasar layar, ala One UI. Ketuk mikrofon di kolom cari: pil muncul menggantikan menu bawah selama kamu bicara, dan tepinya menyala saat Avara mendengarkan.
+- Di kanan pil ada tiga batang bulat kecil yang bergerak mengikuti suaramu, menggantikan ikon mikrofon.
+- Kalimat yang kamu ucapkan tampil langsung di atas pil selagi kamu bicara, jadi kamu bisa memastikan Avara menangkapnya dengan benar.
+- Ketuk pil kapan saja untuk berhenti. Warnanya mengikuti mode terang atau gelap dan warna aksen pilihanmu.
+
+### Peningkatan
+- Kolom cari tidak lagi berubah menjadi gelombang saat mikrofon aktif; tampilannya tetap, dan animasi suara pindah ke pil.
+
 ## [1.4.7] — 2026-12-04
 
 ### Peningkatan
