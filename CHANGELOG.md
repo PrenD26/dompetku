@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.5.5] — 2026-12-04
+
+### Perbaikan
+- Saat pil asisten suara selesai membuka, cahaya halus di tepinya tidak lagi muncul mendadak di sisi kiri. Cahaya dan bayangan lembutnya kini ikut menyebar halus sampai ujung pil, jadi tidak ada lompatan di akhir gerakan.
+
 ## [1.5.4] — 2026-12-04
 
 ### Peningkatan
