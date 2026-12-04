@@ -1,0 +1,163 @@
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,11 @@
+ 
+ ## [Belum dirilis]
+ 
++## [1.6.1] — 2026-12-04
++
++### Peningkatan
++- Baris menu di Pengaturan lebih ringkas: status di kanan (Aman, Aktif/Mati, warna aksen, Telegram) dan teks bantuan di bawah judul dihapus. Yang tetap menampilkan nilai di kanan hanya Perbarui aplikasi dan Catatan perubahan.
++
+ ## [1.6.0] — 2026-12-04
+ 
+ ### Fitur baru
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.6.0",
++  "version": "1.6.1",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.6.0",
++  "version": "1.6.1",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.6.0",
++      "version": "1.6.1",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+--- a/src/components/settings/Settings.jsx
++++ b/src/components/settings/Settings.jsx
+@@ -8,7 +8,7 @@
+ import { aiOn, setAi, shareOn, setShare } from '../../lib/view/avaraAi'
+ import { forgetLessons, lessonStats, readLessons } from '../../lib/chat/voiceLearn'
+ import { forgetWords, readWords, wordCount } from '../../lib/chat/voiceWords'
+-import { lastBackupAt, autoEnabled, setAuto as saveAuto } from '../../lib/data/backup'
++import { autoEnabled, setAuto as saveAuto } from '../../lib/data/backup'
+ import { btn, btn2, input, label, pillBtn, pillBtn2 } from '../../lib/view/ui'
+ import { isGuest, linkGoogle, guestErrorMessage } from '../../lib/auth/guest'
+ import PhotoCrop from '../ui/PhotoCrop'
+@@ -87,17 +87,6 @@
+   unsupported: 'Tidak tersedia',
+ }
+ 
+-/* Ringkasan cadangan terakhir. Dibuat di luar render supaya tidak memanggil Date tiap render. */
+-function describeLast(uid) {
+-  const at = lastBackupAt(uid)
+-  if (!at) return { desc: 'Belum pernah dicadangkan', tone: 'none' }
+-  const d = new Date(at)
+-  const days = Math.floor((Date.now() - d.getTime()) / 86400000)
+-  const time = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+-  const day = days <= 0 ? 'hari ini' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+-  return { desc: `Terakhir ${day}, ${time}`, tone: days <= 7 ? 'ok' : 'warn' }
+-}
+-
+ /* Panel Pengaturan: gabungan Profil dan menu Kelola, dibuka dari foto profil di bilah bawah
+    (Dock) atau baris profil di Rail. Halaman utamanya (`main`) berisi kartu akun, menu Kelola
+    keuangan, dan bagian Aplikasi; kartu akun membuka halaman `profile` (foto, nama, email,
+@@ -151,7 +140,7 @@
+   /* Status kunci dibaca langsung dari localStorage tiap render supaya segar
+      setelah kembali dari sub-halaman Keamanan. */
+   const lock = lockInfo(user.id)
+-  const prefsValue = `${accentName}${payday && payday > 1 ? ` · Tgl ${payday}` : ''}`
++
+   const paydayValue = Number(newPayday)
+   const paydayOk = Number.isInteger(paydayValue) && paydayValue >= 1 && paydayValue <= 31
+ 
+@@ -203,7 +192,7 @@
+ 
+   /* Nilai cadangan dibaca saat render layar utama; sub-halaman yang mengubah cadangan
+      akan me-remount layar ini, jadi angkanya selalu segar tanpa effect. */
+-  const last = describeLast(user.id)
++
+ 
+   const stopPreview = () => { if (frame.current) cancelAnimationFrame(frame.current); frame.current = 0 }
+   const openPicker = () => { setDraft(accentHex(accent)); setPickerOpen(true) }
+@@ -303,12 +292,6 @@
+   /* Nilai di kanan baris Profil: dipotong dengan elipsis supaya nama/email panjang tidak mendorong judul. */
+   const clip = (text) => <span className="block max-w-[15rem] truncate">{text}</span>
+ 
+-  const driveValue = last.tone === 'none'
+-    ? <span className="font-semibold">Belum pernah</span>
+-    : last.tone === 'ok'
+-      ? <span className="font-bold text-pos">Aman</span>
+-      : <span className="font-bold text-[var(--amber)]">Perlu cadang</span>
+-
+   const nums = (n) => Number(n).toLocaleString('id-ID')
+ 
+   return (
+@@ -360,12 +343,10 @@
+           )}
+ 
+           {/* Di bawah foto profil, di atas Kelola: pintu masuk pengaturan Avara AI
+-              (sebelumnya tersembunyi di Preferensi). Ikon sama dengan tombol AI di beranda. */}
++              (sebelumnya tersembunyi di Preferensi). Ikon sama dengan tombol AI di beranda.
++              Tanpa status/deskripsi di kanan — hanya judul, seperti baris menu lain. */}
+           <Section>
+-            <Row icon="ai" tint="blue" title="Avara AI"
+-                 value={ai ? 'Aktif' : 'Mati'}
+-                 desc="Bantuan AI, kebiasaan suara, dan kosakata bersama"
+-                 onClick={() => go('avara')} />
++            <Row icon="ai" tint="blue" title="Avara AI" onClick={() => go('avara')} />
+           </Section>
+ 
+           <Section label="Kelola keuangan">
+@@ -380,18 +361,18 @@
+           </Section>
+ 
+           <Section label="Aplikasi">
+-            <Row icon="cloud" tint="blue" title="Cadangan & data" value={driveValue} onClick={() => go('data')} />
++            <Row icon="cloud" tint="blue" title="Cadangan & data" onClick={() => go('data')} />
+           </Section>
+ 
+           <Section>
+-            <Row icon="sliders" tint="pink" title="Preferensi" value={prefsValue} onClick={() => go('prefs')} />
+-            <Row icon="lock" tint="green" title="Keamanan" value={lock.enabled ? 'Aktif' : 'Mati'} onClick={() => go('lock')} />
++            <Row icon="sliders" tint="pink" title="Preferensi" onClick={() => go('prefs')} />
++            <Row icon="lock" tint="green" title="Keamanan" onClick={() => go('lock')} />
+             {/* Satu-satunya pintu masuk adalah bot Telegram. Jalur notifikasi
+                 dimatikan (`CAPTURE_ENABLED` di `lib/notify.js`) karena di Chrome
+                 Android ia berakhir di "buka aplikasi + ketik", sama seperti
+                 menekan tombol Catat — jadi tidak layak ditawarkan. */}
+             {telegramEnabled() && (
+-              <Row icon="chat" tint="purple" title="Catat lewat chat" value="Telegram" onClick={() => go('chat')} />
++              <Row icon="chat" tint="purple" title="Catat lewat chat" onClick={() => go('chat')} />
+             )}
+           </Section>
+ 
+@@ -470,13 +451,9 @@
+         <>
+           <Section>
+             <Row icon="ai" tint="blue" title="Avara AI"
+-                 desc={'Bantuan AI untuk ucapan yang berantakan. Awali dengan "Hai Avara", mis. "Hai Avara, kemarin beli kopi 9000 pakai BCA". Tanpa kata itu, suara diproses di HP tanpa AI.'}
+                  trailing={<Switch checked={ai} label="Avara AI"
+                                    onChange={(v) => { setAiState(v); setAi(v) }} />} />
+             <Row icon="mic" tint="teal" title="Kebiasaan suara"
+-                 desc={habits.patterns || habits.words
+-                   ? `Avara AI mengingat ${habits.patterns} pola kalimat dan ${habits.words} kata yang sudah kamu simpan, jadi kalimat serupa dipahami di HP tanpa AI. Sudah dipakai ${habits.hits} kali.`
+-                   : 'Belum ada. Kalimat yang dipahami Avara AI lalu kamu simpan akan diingat, sehingga lain kali tidak perlu AI lagi.'}
+                  trailing={habits.patterns || habits.words ? (
+                    <button type="button" className={pillBtn2}
+                            onClick={() => { forgetLessons(user.id); forgetWords(user.id); setHabits({ ...lessonStats(readLessons(user.id)), words: 0 }); setMsg('Kebiasaan suara dilupakan.') }}>
+@@ -484,7 +461,6 @@
+                    </button>
+                  ) : null} />
+             <Row icon="users" tint="green" title="Bagikan kosakata anonim"
+-                 desc={'Setelah kamu menyimpan transaksi hasil Avara AI, kata kuncinya (mis. "kopi") dan kategori umumnya (mis. Makan & Minum) dikirim tanpa nama, nominal, catatan, atau wallet, agar pengguna lain ikut terbantu. Baru dipakai bersama bila minimal 5 pengguna sepakat. Kamu tetap menerima kosakata bersama walau ini dimatikan.'}
+                  trailing={<Switch checked={share} label="Bagikan kosakata anonim"
+                                    onChange={(v) => { setShareState(v); setShare(v) }} />} />
+           </Section>

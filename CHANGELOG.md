@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.6.1] — 2026-12-04
+
+### Peningkatan
+- Baris menu di Pengaturan lebih ringkas: status di kanan (Aman, Aktif/Mati, warna aksen, Telegram) dan teks bantuan di bawah judul dihapus. Yang tetap menampilkan nilai di kanan hanya Perbarui aplikasi dan Catatan perubahan.
+
 ## [1.6.0] — 2026-12-04
 
 ### Fitur baru
