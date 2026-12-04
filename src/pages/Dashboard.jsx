@@ -53,6 +53,10 @@ import { useHeldPanel } from '../lib/view/panel'
 import { useVoice } from '../lib/view/voice'
 import { VoiceWave } from '../components/ui/VoiceWave'
 import { parseVoice } from '../lib/chat/voiceCapture'
+import { askVoice } from '../lib/chat/voiceAsk'
+import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
+import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
+import { stopSpeak } from '../lib/view/speak'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
 import NavDebug from '../components/layout/NavDebug'
 import WealthSources from '../components/wallet/WealthSources'
@@ -156,6 +160,10 @@ export default function Dashboard({ session, onReady }) {
      form Catat yang sudah terisi. Scan struk tetap ada di menu tahan tombol +. `onVoice` baru
      dideklarasikan setelah data akun siap; callback ini hanya dipanggil setelah render selesai. */
   const voice = useVoice((t) => onVoice(t))
+  /* Jawaban pertanyaan suara ("berapa saldo BCA"); null = tidak ada kartu. */
+  const [voiceAnswer, setVoiceAnswer] = useState(null)
+  /* Nama awal saat formulir kategori dibuka dari ucapan ("buat kategori kopi"). */
+  const [categoryName, setCategoryName] = useState('')
   /* Filter jenis panel Cari. Disimpan di sini (bersama `searchQuery`) karena
      panel Cari di-unmount saat sebuah hasil dibuka; tanpa ini kata kunci dan
      filter hilang ketika pengguna kembali dari layar ubah transaksi. */
@@ -489,7 +497,7 @@ export default function Dashboard({ session, onReady }) {
   /* Tutup form Catat: bila dibuka dari "Tambah dana", kembali ke Tujuan tabungan
      (satu langkah riwayat); selain itu menutup panel seperti biasa. */
   const leaveTransfer = () => { if (goalExtra.current) history.back(); else close() }
-  const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery('') }
+  const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryName('') }
   const goBack = () => {
     if (fromMenu.current && menuExtra.current) history.back() // popstate mengembalikan ke menu
     else if (fromMenu.current) navTransition('back', () => setPanel('menu'))
@@ -505,7 +513,7 @@ export default function Dashboard({ session, onReady }) {
    const saved = (flag) => {
     fromMenu.current = false
     fromSearch.current = false
-    setPanel(null); setConfirmItem(null); setScanPrefill(null); load()
+    setPanel(null); setConfirmItem(null); setScanPrefill(null); setCategoryName(''); load()
     toast.success(flag === 'queued' ? 'Disimpan di HP, dikirim saat internet kembali.' : 'Tersimpan', { id: 'saved', duration: 2500 })
   }
 
@@ -859,17 +867,53 @@ export default function Dashboard({ session, onReady }) {
     setPanel('transaksi')
   }
 
-  /* Hasil mikrofon. Perintah catat ("tambah pemasukan gaji tunai 2 juta") membuka form Catat lewat
-     jalur `prefill` yang sama dengan Duplikat dan Scan struk: tidak pernah langsung menyimpan,
-     karena pengenal suara sering keliru di angka. Teks yang terdengar ikut tampil di catatan form.
-     Bukan perintah catat → kata kunci Cari seperti semula. Perintah yang tak lengkap (tanpa jenis
-     atau nominal, wallet tak dikenal) tampil sebagai pesan, bukan ditebak. */
+  /* Hasil mikrofon. Pertanyaan yang dikenal dijawab dengan kartu kecil, perintah catat membuka
+     form Catat lewat jalur `prefill` yang sama dengan Duplikat dan Scan struk (tidak pernah
+     langsung menyimpan), dan ucapan biasa tetap menjadi kata kunci Cari.
+
+     Koreksi yang pernah diketuk pengguna diterapkan lebih dulu ("biri" → BRI), sehingga
+     ucapan berikutnya tidak perlu diklarifikasi lagi. Nama yang ambigu/tak terbaca
+     mengembalikan kartu berisi chip pilihan (`kind: 'clarify'`). */
   const onVoice = (t) => {
-    const r = parseVoice(t, { accounts, categories: base.categories, rules, lastAccountId: sortedTxs[0]?.account_id }, new Date().toLocaleDateString('en-CA'))
+    const said = applyAliases(t, readAliases(userId), { accounts, categories: base.categories }).text
+
+    const a = askVoice(said, {
+      accounts,
+      categories: base.categories,
+      txs: view.txs,
+      budgets: base.budgets,
+      payday: base.profile?.payday_day,
+    })
+    if (a?.kind === 'newCategory') {
+      setCategoryName(a.name)
+      setVoiceAnswer(null)
+      setPanel('kategori')
+      return
+    }
+    if (a) { setVoiceAnswer(a); return }
+
+    const r = parseVoice(said, { accounts, categories: base.categories, rules, lastAccountId: sortedTxs[0]?.account_id }, new Date().toLocaleDateString('en-CA'))
+    if (r.kind === 'clarify') { setVoiceAnswer(r); return }
     if (r.kind === 'search') { setSearchQuery(r.query); setPanel('cari'); return }
     if (r.kind === 'error') { setError(r.error); return }
     setScanPrefill(r.prefill)
     setPanel('transaksi')
+  }
+
+  /* Ketukan chip klarifikasi: koreksi diingat untuk ucapan berikutnya, lalu pilihan
+     itu langsung dipakai (jawabannya sudah dihitung / prefill-nya sudah siap).
+     "Tetap catat" pada klarifikasi catat membuka form apa adanya. */
+  const pickVoice = (opt) => {
+    const a = voiceAnswer
+    setVoiceAnswer(null)
+    if (!a) return
+    if (!opt) {
+      if (a.prefill) { setScanPrefill(a.prefill); setPanel('transaksi') }
+      return
+    }
+    saveAlias(userId, a.heard, opt.kind, opt.id)
+    if (opt.answer) { setVoiceAnswer(opt.answer); return }
+    if (opt.prefill) { setScanPrefill(opt.prefill); setPanel('transaksi') }
   }
 
   /* Panel impor dibuka dari menu Kelola, atau langsung dengan sebuah berkas
@@ -1253,7 +1297,8 @@ export default function Dashboard({ session, onReady }) {
                     </button>
                   )}
                   {voice.supported && (
-                    <button type="button" disabled={!loaded} onClick={voice.toggle}
+                    <button type="button" disabled={!loaded}
+                            onClick={() => { stopSpeak(); setVoiceAnswer(null); voice.toggle() }}
                             aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari atau catat dengan suara'} aria-pressed={voice.on}
                             className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
                               + (voice.on ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
@@ -1436,7 +1481,7 @@ export default function Dashboard({ session, onReady }) {
                       })()} />
           )}
           {panel === 'wallet' && <AddWallet accounts={everyWallet} onSaved={saved} onClose={close} />}
-          {panel === 'kategori' && <AddCategory categories={base.categories} onSaved={saved} onClose={close} />}
+          {panel === 'kategori' && <AddCategory categories={base.categories} defaultName={categoryName} onSaved={saved} onClose={close} />}
           {panel === 'scan' && (
             <ScanReceipt onClose={close}
               onDone={(r) => {
@@ -1522,6 +1567,8 @@ export default function Dashboard({ session, onReady }) {
           </KelolaFrame>
         </Modal>
       )}
+
+      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onClose={() => setVoiceAnswer(null)} />}
     </div>
   )
 }

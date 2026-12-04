@@ -29,9 +29,9 @@ const KINDS = [
 const SHOWN = 5
 const LABEL = Object.fromEntries(CATEGORY_ICONS.map((it) => [it.key, it.label]))
 
-export default function AddCategory({ categories, defaultKind = 'pengeluaran', lockKind = false, onSaved }) {
+export default function AddCategory({ categories, defaultKind = 'pengeluaran', lockKind = false, defaultName = '', onSaved }) {
   const [kind, setKind] = useState(defaultKind)
-  const [name, setName] = useState('')
+  const [name, setName] = useState(defaultName)
   const [picked, setPicked] = useState(null)
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState('')

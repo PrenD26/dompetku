@@ -11,6 +11,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.3.7] — 2026-12-04
+
+### Fitur baru
+- Asisten suara bisa menjawab pertanyaan soal keuangan tanpa membuka pencarian: "berapa saldo BCA", "kategori apa yang paling besar bulan ini", "bandingkan pengeluaran bulan ini dengan bulan lalu", "sisa anggaran makan berapa", dan "berapa pengeluaran bulan ini". Jawaban tampil di kartu kecil dan dibacakan.
+- Suara jawaban bisa dimatikan di Profil → Preferensi → Suara jawaban. Bawaannya menyala.
+- Kalau nama wallet atau kategori tidak jelas atau salah didengar, muncul pilihan untuk dikoreksi. Pilihan yang diketuk diingat, jadi ucapan berikutnya langsung dikenali.
+- Ucapkan "buat kategori kopi" untuk membuka formulir kategori dengan nama yang sudah terisi.
+
+### Peningkatan
+- Pada jawaban suara, "bulan ini" mengikuti siklus gajian — sama dengan kartu Anggaran — bukan selalu tanggal 1 sampai akhir bulan.
+
 ## [1.3.6] — 2026-12-04
 
 ### Perbaikan

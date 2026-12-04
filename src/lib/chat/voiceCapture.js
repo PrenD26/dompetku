@@ -20,6 +20,7 @@
 
 import { parseChat } from '../../../supabase/functions/_shared/chat/parse.js'
 import { cleanSearchSpeech } from '../finance/cariTanggal.js'
+import { nearCandidates } from './voicePick.js'
 
 export const VOICE_EXAMPLE = 'tambah pemasukan gaji tunai 2 juta'
 export const VOICE_TRANSFER_EXAMPLE = 'catat pindah 50 ribu dari tunai ke dana'
@@ -185,6 +186,42 @@ export function spokenCategory(note, kind, categories = []) {
   return { full: fullId, partial: !full.size && part.size === 1 ? [...part][0] : null }
 }
 
+/* Kata sederhana untuk mencocokkan nama; kata sambung tetap dihitung. */
+const wordsOf = (s) => String(s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+
+/* Chip klarifikasi saat nama wallet/kategori diucapkan tidak terbaca pasti.
+   Mengembalikan { slot, heard, pool } atau null. Kata yang mirip nama wallet
+   hanya dicek bila ucapan tidak menyebut wallet sama sekali, supaya kata catatan
+   biasa tidak memicu pertanyaan. */
+export function nameClarify({ kind, note, accountId, fallbackId, categoryId }, ctx = {}) {
+  const noteTokens = tokenize(note)
+  if (!noteTokens.length) return null
+  const cats = (ctx.categories ?? []).filter((c) => c.kind === kind && !c.archived_at)
+  const isCategoryWord = (t) => cats.some((c) => wordsOf(c.name).some((w) => sameWord(w, t)))
+
+  /* Dua kategori sebagian cocok dan tak ada yang utuh ("makan" ~ Makanan,
+     Makan & Minuman). Bila satu yang utuh, parser sudah memilihnya. */
+  if (!categoryId) {
+    const part = cats.filter((c) => wordsOf(c.name).some((w) => w.length >= 4 && noteTokens.some((t) => sameWord(w, t))))
+    if (part.length > 1) {
+      const heard = noteTokens.find((t) => part.some((c) => wordsOf(c.name).some((w) => sameWord(w, t)))) ?? note
+      return { slot: 'category', heard, pool: part }
+    }
+  }
+
+  if (kind !== 'transfer' && accountId === fallbackId) {
+    const live = (ctx.accounts ?? []).filter((a) => !a.archived_at)
+    let best = null
+    for (const t of noteTokens) {
+      if (isCategoryWord(t) || /^\d+$/.test(t)) continue
+      const cands = nearCandidates(t, live)
+      if (cands.length && (!best || cands.length > best.pool.length)) best = { token: t, pool: cands }
+    }
+    if (best) return { slot: 'account', heard: best.token, pool: best.pool }
+  }
+  return null
+}
+
 /** Nominal dari satu frasa ucapan, mis. "dua puluh lima ribu" → 25000. Null bila tak terbaca. */
 export const parseSpokenAmount = (text) => findAmount(tokenize(text))?.value ?? null
 
@@ -286,19 +323,49 @@ export function parseVoice(text, ctx = {}, today = '') {
   const guessed = (ctx.categories ?? []).some((c) => c.id === parsed.categoryId && !c.archived_at) ? parsed.categoryId : null
   const categoryId = cat.full ?? guessed ?? cat.partial ?? ''
 
-  return {
-    kind: 'catat',
-    heard,
-    parsed,
-    prefill: {
-      kind: parsed.kind,
-      accountId: parsed.accountId,
-      toId: parsed.toAccountId ?? '',
-      categoryId,
-      amount: parsed.amount,
-      note,
-      ...(date ? { date } : {}),
-      hint: `Dari ucapan: "${short(heard)}". Periksa nominal dan wallet sebelum menyimpan.`,
-    },
+  const prefill = {
+    kind: parsed.kind,
+    accountId: parsed.accountId,
+    toId: parsed.toAccountId ?? '',
+    categoryId,
+    amount: parsed.amount,
+    note,
+    ...(date ? { date } : {}),
+    hint: `Dari ucapan: "${short(heard)}". Periksa nominal dan wallet sebelum menyimpan.`,
   }
+
+  const clar = nameClarify({
+    kind: parsed.kind,
+    note,
+    accountId: parsed.accountId,
+    fallbackId,
+    categoryId,
+  }, { ...ctx, accounts: live })
+  if (clar) {
+    /* Kata yang salah didengar dibuang dari catatan hanya untuk pilihan wallet;
+       nama kategori justru bagian dari catatan. */
+    const dropped = new Set(tokenize(clar.heard))
+    const stripped = clar.slot === 'account'
+      ? tidyNote(note.split(' ').filter((w) => !dropped.has(w.toLowerCase())).join(' '))
+      : note
+    return {
+      kind: 'clarify',
+      heard: clar.heard,
+      title: clar.slot === 'account' ? 'Wallet mana?' : 'Kategori mana?',
+      value: 'Maksudmu?',
+      detail: `Terdengar "${clar.heard}".`,
+      speak: 'Maksudnya yang mana?',
+      prefill,
+      options: clar.pool.slice(0, 3).map((it) => ({
+        id: it.id,
+        kind: clar.slot,
+        label: it.name,
+        prefill: clar.slot === 'account'
+          ? { ...prefill, accountId: it.id, note: stripped, hint: `Dari ucapan: "${short(heard)}". Wallet dipilih: ${it.name}.` }
+          : { ...prefill, categoryId: it.id },
+      })),
+    }
+  }
+
+  return { kind: 'catat', heard, parsed, prefill }
 }
