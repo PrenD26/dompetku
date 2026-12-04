@@ -1,0 +1,226 @@
+/* Mikrofon Dashboard: satu tombol, dua fungsi. Ucapan yang diawali kata perintah
+   ("tambah", "catat", ...) dicatat sebagai transaksi; selain itu tetap jadi kata
+   kunci pencarian seperti sebelumnya.
+
+   Parser TIDAK diduplikasi: ucapan diterjemahkan dulu ke satu baris format bot
+   ("+2000000 gaji tunai"), lalu diserahkan ke `parseChat` — jadi pencocokan wallet,
+   kategori (nama utuh + aturan yang dipelajari), dan batas nominal sama persis dengan
+   bot dan sheet Catat cepat. Yang ditambahkan di sini hanya:
+   - mengenali niat (kata perintah + jenis: pemasukan / pengeluaran / pindah),
+   - membaca nominal sebagaimana pengenal suara menuliskannya: "2 juta", "2,5 juta",
+     "Rp2.000.000", "2jt", "25 ribu", atau kata ("dua puluh lima ribu", "setengah juta"),
+   - membuang kata sambung ("pakai", "lewat", ...) dan kata waktu ("kemarin").
+
+   Hasilnya SELALU `prefill` untuk form Catat, tidak pernah langsung disimpan: pengenal
+   suara sering keliru di angka ("2 juta" jadi "20 juta"), jadi pengguna memeriksa dulu.
+   Teks yang terdengar ikut ditampilkan di catatan form supaya salah dengar mudah terlihat.
+
+   Fungsi ini murni (tanpa jam, jaringan, atau DOM): tanggal hari ini dioper dari luar.
+   Diuji lewat `node tests/test-voice-capture.mjs`. */
+
+import { parseChat } from '../../../supabase/functions/_shared/chat/parse.js'
+
+export const VOICE_EXAMPLE = 'tambah pemasukan gaji tunai 2 juta'
+export const VOICE_TRANSFER_EXAMPLE = 'catat pindah 50 ribu dari tunai ke dana'
+
+/* Nominal di bawah ini dianggap bukan uang ("makan dua kali", "beli 2 kopi"). */
+const MIN_AMOUNT = 100
+const HEARD_MAX = 80
+
+/* Kata pembuka yang boleh mendahului perintah ("tolong catat ..."). */
+const LEAD = new Set(['tolong', 'coba', 'ayo', 'mau', 'saya', 'aku', 'dong', 'bisa'])
+const TRIGGER = new Set([
+  'tambah', 'tambahkan', 'tambahin', 'catat', 'catatkan', 'catatin', 'masukkan', 'masukin',
+  'input', 'inputkan', 'tulis', 'tuliskan', 'buat', 'buatkan', 'bikin',
+])
+/* Kata yang boleh menyelip tepat setelah perintah ("catat transaksi baru pengeluaran ..."). */
+const HEAD_FILLER = new Set(['transaksi', 'baru', 'data', 'sebuah', 'suatu'])
+/* Map, bukan objek biasa: ucapan "constructor" tidak boleh cocok dengan prototipe objek. */
+const KIND = new Map(Object.entries({
+  pemasukan: 'pemasukan', pendapatan: 'pemasukan', penghasilan: 'pemasukan', income: 'pemasukan',
+  pengeluaran: 'pengeluaran', expense: 'pengeluaran',
+  pindah: 'transfer', pindahkan: 'transfer', transfer: 'transfer',
+}))
+/* Kata sambung sebelum nama wallet; tidak berarti apa-apa di catatan. */
+const GLUE = new Set(['pakai', 'pake', 'memakai', 'menggunakan', 'lewat', 'via'])
+/* Kata sambung yang tersisa di ujung catatan setelah nama wallet dibuang ("gaji dari"). */
+const EDGE_GLUE = new Set(['untuk', 'buat', 'dari', 'di', 'ke', 'dengan', 'pada'])
+
+/* ---------- nominal ---------- */
+
+const DIGIT = new Map(Object.entries({ satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9 }))
+const FIXED = new Map(Object.entries({ sepuluh: 10, sebelas: 11, seratus: 100, setengah: 0.5 }))
+const FIXED_SCALE = new Map(Object.entries({ seribu: 1e3, sejuta: 1e6, semiliar: 1e9 }))
+const SCALE = new Map(Object.entries({ ribu: 1e3, rb: 1e3, k: 1e3, juta: 1e6, jt: 1e6, miliar: 1e9, milyar: 1e9 }))
+const MARK = new Set(['rp', 'rupiah'])
+
+const EDGE = /^[("'“”‘’[]+|[.,;:!?)"'“”‘’\]]+$/g
+const UNIT_SUFFIX = /^(\d[\d.,]*?)(rb|ribu|k|jt|juta|miliar|milyar)$/
+
+/** Pecah ucapan jadi kata huruf kecil. "Rp2.000.000" → rp, 2.000.000; "2jt" → 2, jt. */
+export function tokenize(text) {
+  const out = []
+  for (const raw of String(text ?? '').toLowerCase().split(/\s+/)) {
+    const w = raw.replace(EDGE, '')
+    if (!w) continue
+    const rp = /^rp\.?(\d.*)$/.exec(w)
+    for (const p of rp ? ['rp', rp[1]] : [w]) {
+      const u = UNIT_SUFFIX.exec(p)
+      if (u) out.push(u[1], u[2])
+      else out.push(p)
+    }
+  }
+  return out
+}
+
+/* "2.000.000" → 2000000, "2,5" → 2.5, "2.5" → 2.5 (titik dengan 1–2 angka = desimal). */
+function numOf(t) {
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return Number(t.replace(/\./g, '').replace(',', '.'))
+  if (/^\d+(,\d+)?$/.test(t)) return Number(t.replace(',', '.'))
+  if (/^\d+\.\d{1,2}$/.test(t)) return Number(t)
+  return null
+}
+
+const isNumTok = (t) => numOf(t) !== null || DIGIT.has(t) || FIXED.has(t) || FIXED_SCALE.has(t)
+  || SCALE.has(t) || MARK.has(t) || t === 'puluh' || t === 'ratus' || t === 'belas'
+
+/* Nilai satu deret kata bilangan. `last` = angka satuan terakhir, supaya "dua puluh"
+   jadi 20 dan "dua ratus" jadi 200 tanpa menggandakan bilangan di depannya
+   ("seratus dua puluh lima ribu" = 125000). Null bila tak ada angka sama sekali. */
+function valueOf(run) {
+  let total = 0
+  let cur = 0
+  let last = 0
+  let qty = false
+  for (const t of run) {
+    const n = numOf(t)
+    if (n !== null) { cur += n; last = 0; qty = true }
+    else if (DIGIT.has(t)) { last = DIGIT.get(t); cur += last; qty = true }
+    else if (FIXED.has(t)) { cur += FIXED.get(t); last = 0; qty = true }
+    else if (FIXED_SCALE.has(t)) { total += cur + FIXED_SCALE.get(t); cur = 0; last = 0; qty = true }
+    else if (t === 'belas') { cur += 10; last = 0 }
+    else if (t === 'puluh') { cur += last * 9; last = 0 }
+    else if (t === 'ratus') { cur += last * 99; last = 0 }
+    else if (SCALE.has(t)) { total += (cur || 1) * SCALE.get(t); cur = 0; last = 0 }
+  }
+  return qty ? Math.round(total + cur) : null
+}
+
+/** Cari nominal di antara kata: deret kata bilangan terbesar yang masuk akal sebagai uang.
+ *  → { start, end, value } (end eksklusif) atau null. */
+export function findAmount(tokens) {
+  let best = null
+  let i = 0
+  while (i < tokens.length) {
+    if (!isNumTok(tokens[i])) { i += 1; continue }
+    let j = i
+    while (j < tokens.length && isNumTok(tokens[j])) j += 1
+    const value = valueOf(tokens.slice(i, j))
+    if (value !== null && value >= MIN_AMOUNT && (!best || value > best.value)) best = { start: i, end: j, value }
+    i = j
+  }
+  return best
+}
+
+/** Nominal dari satu frasa ucapan, mis. "dua puluh lima ribu" → 25000. Null bila tak terbaca. */
+export const parseSpokenAmount = (text) => findAmount(tokenize(text))?.value ?? null
+
+/* ---------- niat + terjemahan ---------- */
+
+const short = (s) => (s.length > HEARD_MAX ? s.slice(0, HEARD_MAX - 1) + '…' : s)
+
+/* "2026-11-12" + n hari, murni aritmetika UTC supaya tidak terkena zona waktu/DST. */
+function shiftDay(ymd, n) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd ?? ''))
+  if (!m) return undefined
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + n)).toISOString().slice(0, 10)
+}
+
+function tidyNote(note) {
+  const w = String(note ?? '').split(' ').filter(Boolean)
+  while (w.length && EDGE_GLUE.has(w[0].toLowerCase())) w.shift()
+  while (w.length && EDGE_GLUE.has(w[w.length - 1].toLowerCase())) w.pop()
+  const s = w.join(' ')
+  return s ? s[0].toUpperCase() + s.slice(1) : ''
+}
+
+const failure = (code, error, heard) => ({ kind: 'error', code, error: `Terdengar: "${short(heard)}". ${error}`, heard })
+
+/**
+ * Satu ucapan → salah satu dari:
+ *   { kind: 'search', query }                    bukan perintah catat: pakai untuk mencari
+ *   { kind: 'catat', prefill, parsed, heard }    isi form Catat (belum disimpan)
+ *   { kind: 'error', code, error, heard }        perintah catat tapi tak lengkap/ditolak
+ *
+ * `ctx`: { accounts, categories, rules, lastAccountId } — sama dengan `parseQuick`.
+ * `today`: 'YYYY-MM-DD', hanya dipakai untuk kata "kemarin".
+ */
+export function parseVoice(text, ctx = {}, today = '') {
+  const heard = String(text ?? '').trim()
+  const words = tokenize(heard)
+
+  let i = 0
+  while (i < words.length && LEAD.has(words[i])) i += 1
+  if (!TRIGGER.has(words[i])) return { kind: 'search', query: heard }
+
+  let rest = words.slice(i + 1)
+  while (rest.length && HEAD_FILLER.has(rest[0])) rest.shift()
+  /* "catat satu pengeluaran ..." — tapi "catat satu juta ..." adalah nominal. */
+  if (rest[0] === 'satu' && KIND.has(rest[1])) rest.shift()
+
+  const k = rest.findIndex((w) => KIND.has(w))
+  if (k < 0) {
+    return failure('kind', `Sebut jenisnya: pemasukan, pengeluaran, atau pindah. Contoh: "${VOICE_EXAMPLE}".`, heard)
+  }
+  const kind = KIND.get(rest[k])
+  rest.splice(k, 1)
+
+  let date
+  const y = rest.indexOf('kemarin')
+  if (y >= 0) { rest.splice(y, 1); date = shiftDay(today, -1) }
+  const h = rest.findIndex((w, n) => w === 'hari' && rest[n + 1] === 'ini')
+  if (h >= 0) rest.splice(h, 2)
+  rest = rest.filter((w) => !GLUE.has(w))
+
+  const amount = findAmount(rest)
+  if (!amount) {
+    return failure('amount', `Nominalnya belum terdengar jelas. Contoh: "${VOICE_EXAMPLE}".`, heard)
+  }
+  rest.splice(amount.start, amount.end - amount.start)
+
+  const body = rest.join(' ')
+  const line = kind === 'transfer'
+    ? `pindah ${amount.value} ${body}`
+    : `${kind === 'pemasukan' ? '+' : '-'}${amount.value} ${body}`
+
+  /* Wallet tidak disebut → bukan error: pakai wallet terakhir, lalu Tunai, lalu yang pertama
+     (urutan yang sama dengan bawaan form Catat). Pengguna melihatnya di form sebelum menyimpan. */
+  const live = (ctx.accounts ?? []).filter((a) => !a.archived_at)
+  const fallbackId = live.find((a) => a.id === ctx.lastAccountId)?.id
+    ?? live.find((a) => a.kind === 'tunai')?.id
+    ?? live[0]?.id
+  const parsed = parseChat(line, { ...ctx, lastAccountId: fallbackId })
+
+  if (parsed.type !== 'transaction') {
+    const msg = parsed.code === 'transfer_format'
+      ? `Sebut wallet asal dan tujuan. Contoh: "${VOICE_TRANSFER_EXAMPLE}".`
+      : parsed.message
+    return failure(parsed.code ?? 'parse', msg, heard)
+  }
+
+  return {
+    kind: 'catat',
+    heard,
+    parsed,
+    prefill: {
+      kind: parsed.kind,
+      accountId: parsed.accountId,
+      toId: parsed.toAccountId ?? '',
+      categoryId: parsed.categoryId ?? '',
+      amount: parsed.amount,
+      note: tidyNote(parsed.note),
+      ...(date ? { date } : {}),
+      hint: `Dari ucapan: "${short(heard)}". Periksa nominal dan wallet sebelum menyimpan.`,
+    },
+  }
+}

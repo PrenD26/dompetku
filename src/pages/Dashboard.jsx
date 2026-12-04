@@ -51,6 +51,7 @@ import { learnRules } from '../lib/finance/rules'
 import { pushLayer, strayViews, useLayerBack } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { useVoice } from '../lib/view/voice'
+import { parseVoice } from '../lib/chat/voiceCapture'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
 import NavDebug from '../components/layout/NavDebug'
 import WealthSources from '../components/wallet/WealthSources'
@@ -149,9 +150,11 @@ export default function Dashboard({ session, onReady }) {
   const [hiddenInsights, setHiddenInsights] = useState(() => readHiddenInsights(userId))
   /* Kata kunci awal saat panel Cari dibuka dari sebuah saran. */
   const [searchQuery, setSearchQuery] = useState('')
-  /* Mikrofon di kolom cari (HP): ucapan jadi kata kunci, lalu panel Cari terbuka
-     langsung dengan hasilnya. Scan struk tetap ada di menu tahan tombol +. */
-  const voice = useVoice((t) => { setSearchQuery(t); setPanel('cari') })
+  /* Mikrofon di kolom cari (HP): satu tombol, dua fungsi (`onVoice`, di bawah). Ucapan biasa jadi
+     kata kunci dan panel Cari terbuka dengan hasilnya; ucapan berawalan "tambah"/"catat" membuka
+     form Catat yang sudah terisi. Scan struk tetap ada di menu tahan tombol +. `onVoice` baru
+     dideklarasikan setelah data akun siap; callback ini hanya dipanggil setelah render selesai. */
+  const voice = useVoice((t) => onVoice(t))
   /* Filter jenis panel Cari. Disimpan di sini (bersama `searchQuery`) karena
      panel Cari di-unmount saat sebuah hasil dibuka; tanpa ini kata kunci dan
      filter hilang ketika pengguna kembali dari layar ubah transaksi. */
@@ -855,6 +858,19 @@ export default function Dashboard({ session, onReady }) {
     setPanel('transaksi')
   }
 
+  /* Hasil mikrofon. Perintah catat ("tambah pemasukan gaji tunai 2 juta") membuka form Catat lewat
+     jalur `prefill` yang sama dengan Duplikat dan Scan struk: tidak pernah langsung menyimpan,
+     karena pengenal suara sering keliru di angka. Teks yang terdengar ikut tampil di catatan form.
+     Bukan perintah catat → kata kunci Cari seperti semula. Perintah yang tak lengkap (tanpa jenis
+     atau nominal, wallet tak dikenal) tampil sebagai pesan, bukan ditebak. */
+  const onVoice = (t) => {
+    const r = parseVoice(t, { accounts, categories: base.categories, rules, lastAccountId: sortedTxs[0]?.account_id }, new Date().toLocaleDateString('en-CA'))
+    if (r.kind === 'search') { setSearchQuery(r.query); setPanel('cari'); return }
+    if (r.kind === 'error') { setError(r.error); return }
+    setScanPrefill(r.prefill)
+    setPanel('transaksi')
+  }
+
   /* Panel impor dibuka dari menu Kelola, atau langsung dengan sebuah berkas
      kalau pengguna memilih file dari luar (mis. hasil unduhan bank). */
   const openImport = (file = null) => {
@@ -1234,7 +1250,7 @@ export default function Dashboard({ session, onReady }) {
                 </button>
                 {voice.supported && (
                   <button type="button" disabled={!loaded} onClick={voice.toggle}
-                          aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari dengan suara'} aria-pressed={voice.on}
+                          aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari atau catat dengan suara'} aria-pressed={voice.on}
                           className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
                             + (voice.on ? 'animate-pulse bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
                     <Icon name="mic" size={20} />

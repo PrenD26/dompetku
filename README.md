@@ -510,6 +510,32 @@ Aturan yang disengaja:
   pesan Telegram/WhatsApp hanya unik di dalam satu chat. Pesan mentah disimpan sebelum diproses
   untuk audit. Rate limit 30 pesan/jam per akun.
 
+### Catat dengan suara (mikrofon Dashboard)
+
+Mikrofon di kolom Cari Dashboard (Chrome Android) punya dua fungsi. Ucapan yang **diawali kata
+perintah** (`tambah`, `catat`, `masukkan`, `input`, `tulis`, `buat`, `bikin`, boleh didahului
+"tolong"/"coba") dicatat sebagai transaksi; ucapan lain tetap jadi kata kunci Cari seperti dulu.
+
+```
+tambah pemasukan gaji tunai 2 juta             pemasukan, wallet Tunai, kategori Gaji
+catat pengeluaran makan siang dua puluh ribu   wallet terakhir dipakai bila tidak disebut
+catat pindah 50 ribu dari tunai ke dana        transfer (asal harus disebut "dari ... ke ...")
+catat pengeluaran bensin 20 ribu kemarin       tanggal sehari sebelumnya
+```
+
+Penerjemahnya (`src/lib/chat/voiceCapture.js`, dites `npm run test:suara`) hanya mengenali niat dan
+nominal, lalu menyusun satu baris format bot dan menyerahkannya ke `parseChat`; wallet, kategori, dan
+batas nominal jadi sama persis dengan chat dan Catat cepat.
+
+- Jenis (`pemasukan`/`pengeluaran`/`pindah`) **wajib** disebut; tanpa itu muncul pesan, bukan tebakan.
+- Nominal terbaca dari `2 juta`, `2,5 juta`, `Rp2.000.000`, `2jt`, `25 ribu`, dan kata
+  (`dua puluh lima ribu`, `setengah juta`). Angka di bawah 100 dianggap bukan uang, jadi
+  "beli 2 kopi 50 ribu" bernominal 50.000.
+- Hasilnya **tidak pernah langsung disimpan**: form Catat terbuka dengan isian lewat `prefill`
+  (jalur yang sama dengan Duplikat) dan memuat teks yang terdengar, karena pengenal suara sering
+  keliru di angka. Pengguna memeriksa lalu menekan Simpan.
+- Wallet yang dikenal tetapi tidak ada di akun ditolak, sama seperti di chat.
+
 ### Menyiapkan Telegram
 
 1. Jalankan migrasi `supabase/migrations/20261111090000_chat.sql` (`supabase db push`).

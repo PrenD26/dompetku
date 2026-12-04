@@ -11,6 +11,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.3.0] — 2026-12-04
+
+### Fitur baru
+- Tombol mikrofon di kolom Cari kini bisa mencatat transaksi. Ucapkan misalnya "tambah pemasukan gaji tunai 2 juta", "catat pengeluaran makan siang 25 ribu", atau "catat pindah 50 ribu dari tunai ke dana", lalu formulir Catat terbuka dengan jenis, nominal, wallet, kategori, dan catatan sudah terisi. Periksa dulu, lalu tekan Simpan.
+- Bisa juga menyebut "kemarin" untuk mencatat di tanggal sehari sebelumnya.
+
+### Peningkatan
+- Ucapan yang tidak diawali "tambah" atau "catat" tetap dipakai untuk mencari, seperti sebelumnya.
+- Bila wallet tidak disebut, dipakai wallet yang terakhir kamu pakai. Bila ucapan kurang lengkap (misalnya tanpa jenis atau nominal), muncul pesan berisi contoh yang benar.
+
 ## [1.2.9] — 2026-12-04
 
 ### Perbaikan
