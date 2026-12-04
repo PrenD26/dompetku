@@ -101,10 +101,15 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
   const [returning, setReturning] = useState(false)
+  /* FAB (AI + Catat) disembunyikan saat gulir turun supaya konten penuh terbaca;
+     muncul lagi saat gulir naik atau di paling atas. Menu cepat yang terbuka
+     selalu menahan FAB tetap terlihat. */
+  const [fabHidden, setFabHidden] = useState(false)
   const voiceBtn = useRef(null)
   const voicePress = useRef(null)
   const voiceUp = useRef(null)
   const wasVoice = useRef(voiceOn)
+  const lastY = useRef(typeof window !== 'undefined' ? window.scrollY : 0)
   const menu = useHeldPanel(open || null, () => (reduced() ? 0 : EXIT_MS))
   const timer = useRef(0)
   const held = useRef(false)
@@ -116,6 +121,30 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
     window.removeEventListener('pointercancel', voiceUp.current)
     voiceUp.current = null
   }, [])
+
+  /* Arah gulir: turun ≥ 12 px → sembunyi; naik ≥ 12 px atau y≈0 → tampil.
+     rAF supaya tidak memicu setState di setiap pixel. */
+  useEffect(() => {
+    let ticking = false
+    const onScroll = () => {
+      if (ticking) return
+      ticking = true
+      requestAnimationFrame(() => {
+        ticking = false
+        const y = window.scrollY
+        const dy = y - lastY.current
+        lastY.current = y
+        if (y < 24) { setFabHidden(false); return }
+        if (dy > 12) setFabHidden(true)
+        else if (dy < -12) setFabHidden(false)
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  /* Ganti tab / buka menu: pastikan FAB terlihat lagi. */
+  useEffect(() => { setFabHidden(false); lastY.current = window.scrollY }, [tab])
+  useEffect(() => { if (open) setFabHidden(false) }, [open])
 
   /* Tahan tombol AI = mulai dengar lalu lepas = proses. Tap singkat = mode dengar terus.
      `pointerup` dipasang di window karena tombol AI langsung hilang saat pil terbuka. */
@@ -223,7 +252,9 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
                 className={'scrim touch-none fixed inset-0 z-10 cursor-default bg-black/35 '
                   + (menu.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
       )}
-      <div className="relative z-20 mb-3 mr-4 flex flex-col items-end gap-2">
+      {/* Kelompok FAB: slide + fade ke bawah saat gulir turun; nav-bar di bawahnya tetap. */}
+      <div className={'dock-fabs relative z-20 mb-3 mr-4 flex flex-col items-end gap-2'
+            + (fabHidden && !open && !menu.mounted ? ' is-hidden' : '')}>
         {menu.mounted && (
           <div role="menu" aria-label="Catat cepat" aria-hidden={menu.closing || undefined} className="flex flex-col items-end gap-2">
             {QUICK.map(([key, label, icon], i) => (

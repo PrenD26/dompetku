@@ -1019,6 +1019,27 @@ html.input-locked #root { pointer-events: none; }
 .ai-fab { background-color: var(--ink); color: var(--atd); }
 .dark .ai-fab { color: var(--a600); }
 
+/* FAB AI + Catat: sembunyi ke bawah saat gulir turun, muncul saat naik.
+   Transform + opacity (bukan display) supaya motion halus; pointer-events
+   dimatikan saat tersembunyi agar tidak menghalangi konten di bawahnya. */
+.dock-fabs {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition:
+    transform .22s cubic-bezier(.4, 0, .2, 1),
+    opacity .18s cubic-bezier(.4, 0, .2, 1);
+  will-change: transform, opacity;
+}
+.dock-fabs.is-hidden {
+  transform: translate3d(0, 4.5rem, 0);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-fabs { transition: opacity .12s ease; }
+  .dock-fabs.is-hidden { transform: none; }
+}
+
 /* ===== Pil asisten suara (VoicePill): solid, melayang di dasar layar, menutupi menu bawah ===== */
 /* Tanpa latar: di bawah pil kini ada latar gelap layar penuh (scrim) milik Dashboard, bukan lagi pita
    warna dasar yang menutupi menu bawah. */

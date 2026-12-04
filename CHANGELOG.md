@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.6.3] — 2026-12-04
+
+### Peningkatan
+- Tombol AI dan Catat (+) di beranda menghilang saat Anda menggulir ke bawah (slide + fade), lalu muncul lagi saat menggulir ke atas, supaya konten lebih lega. Menu bawah tetap tampil.
+
 ## [1.6.2] — 2026-12-04
 
 ### Perbaikan
