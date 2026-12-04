@@ -51,6 +51,7 @@ import { learnRules } from '../lib/finance/rules'
 import { pushLayer, strayViews, useLayerBack } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { useVoice } from '../lib/view/voice'
+import { VoiceGlow, VoiceWave } from '../components/ui/VoiceWave'
 import { parseVoice } from '../lib/chat/voiceCapture'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
 import NavDebug from '../components/layout/NavDebug'
@@ -1242,20 +1243,25 @@ export default function Dashboard({ session, onReady }) {
               </button>
             )}
             fold={(
-              <div className="mb-3 flex h-14 items-center rounded-full bg-white pl-1 pr-1.5">
-                <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
-                        className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
-                  <Icon name="search" size={20} />
-                  <span className="truncate">Cari transaksi</span>
-                </button>
-                {voice.supported && (
-                  <button type="button" disabled={!loaded} onClick={voice.toggle}
-                          aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari atau catat dengan suara'} aria-pressed={voice.on}
-                          className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
-                            + (voice.on ? 'animate-pulse bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
-                    <Icon name="mic" size={20} />
-                  </button>
-                )}
+              <div className="voice-shell relative mb-3 h-14 rounded-full">
+                <VoiceGlow on={voice.on} />
+                <div className={'flex items-center rounded-full bg-white pl-1 pr-1.5 ' + (voice.on ? 'voice-glow-body h-[calc(100%-4px)]' : 'h-full')}>
+                  {voice.on ? <VoiceWave voice={voice} /> : (
+                    <button type="button" disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi"
+                            className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
+                      <Icon name="search" size={20} />
+                      <span className="truncate">Cari transaksi</span>
+                    </button>
+                  )}
+                  {voice.supported && (
+                    <button type="button" disabled={!loaded} onClick={voice.toggle}
+                            aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari atau catat dengan suara'} aria-pressed={voice.on}
+                            className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60 '
+                              + (voice.on ? 'voice-mic bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
+                      <Icon name="mic" size={20} />
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           />

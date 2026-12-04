@@ -5,6 +5,7 @@ import IconTile from '../ui/IconTile'
 import { KCARD } from '../layout/KelolaHead'
 import { dayLabel, groupByDay } from '../../lib/util/dates'
 import { useVoice } from '../../lib/view/voice'
+import { VoiceGlow, VoiceWave } from '../ui/VoiceWave'
 import { TYPE_LABEL } from '../../lib/finance/investasi'
 import {
   RECENT_SHOWN, addRecent, buildVocab, complete, loadRecent, norm, removeRecent, saveRecent,
@@ -106,6 +107,13 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
   const open = (t) => { if (results?.list.length) commit(q); onOpen?.(t) }
   const voice = useVoice((t) => pick(t))
 
+  const micBtn = voice.supported && (
+    <button type="button" onClick={voice.toggle} aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari dengan suara'} aria-pressed={voice.on}
+            className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full ' + (voice.on ? 'voice-mic bg-brand-500 text-white' : 'text-ink')}>
+      <Icon name="mic" size={22} />
+    </button>
+  )
+
   const idle = q.trim() === ''
   const shown = allRecent ? recent : recent.slice(0, RECENT_SHOWN)
 
@@ -120,21 +128,30 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
                   className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink">
             <Icon name="chevron-left" size={22} />
           </button>
+          {/* Input tetap terpasang (hanya disembunyikan) selama merekam: kalau dilepas lalu dipasang lagi,
+              autoFocus memunculkan keyboard begitu rekaman selesai. */}
           <input value={q} onChange={(e) => setQ(e.target.value)} type="text" autoFocus={!initialQuery}
                  inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
-                 aria-label="Cari transaksi dan investasi" placeholder="Cari transaksi"
+                 aria-label="Cari transaksi dan investasi" placeholder="Cari transaksi" hidden={voice.on}
                  className="min-w-0 flex-1 bg-transparent text-[19px] text-ink outline-none placeholder:text-muted" />
-          {q !== '' && (
-            <button type="button" onClick={() => setQ('')} aria-label="Hapus kata kunci"
-                    className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted">
-              <Icon name="x" size={18} />
-            </button>
-          )}
-          {voice.supported && (
-            <button type="button" onClick={voice.toggle} aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari dengan suara'} aria-pressed={voice.on}
-                    className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full ' + (voice.on ? 'animate-pulse bg-brand-100 text-brand-600' : 'text-ink')}>
-              <Icon name="mic" size={22} />
-            </button>
+          {voice.on ? (
+            <div className="voice-shell relative h-12 min-w-0 flex-1 rounded-full">
+              <VoiceGlow on />
+              <div className="voice-glow-body flex h-[calc(100%-4px)] items-center rounded-full bg-white pr-1">
+                <VoiceWave voice={voice} />
+                {micBtn}
+              </div>
+            </div>
+          ) : (
+            <>
+              {q !== '' && (
+                <button type="button" onClick={() => setQ('')} aria-label="Hapus kata kunci"
+                        className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted">
+                  <Icon name="x" size={18} />
+                </button>
+              )}
+              {micBtn}
+            </>
           )}
         </form>
       </div>

@@ -1,0 +1,81 @@
+/* Animasi suara untuk kolom cari saat mikrofon aktif (Dashboard dan panel Cari).
+
+   - `VoiceWave`: deretan batang tipis yang naik-turun mengikuti `voice.level` (lihat useVoice). Saat
+     pengguna diam levelnya 0 dan batang mengecil jadi titik-titik; saat bicara batang membentuk
+     gelombang yang bergeser. Digambar langsung ke DOM lewat requestAnimationFrame, tidak lewat state.
+   - `VoiceGlow`: tepi berwarna yang berputar mengelilingi kolom, ala Siri, hanya di kolom cari.
+     Pembungkusnya harus `relative`; isi kolom diberi kelas `voice-glow-body` agar menutup bagian tengah.
+
+   Gaya (`.voice-*`) ada di index.css. */
+import { useEffect, useRef } from 'react'
+
+const BARS = 34
+const MIN_H = 3
+/* Bentuk dasar: tengah lebih tinggi dari tepi, supaya terbaca sebagai satu gelombang. */
+const ENVELOPE = Array.from({ length: BARS }, (_, i) => {
+  const x = (i / (BARS - 1)) * 2 - 1
+  return 0.25 + 0.75 * Math.pow(Math.cos((x * Math.PI) / 2), 1.4)
+})
+
+export function VoiceWave({ voice, className = '', onClick }) {
+  const box = useRef(null)
+  const bars = useRef([])
+  const live = voice.on
+  /* `voice` adalah objek baru tiap render; loop membaca yang terbaru lewat ref supaya tidak diulang dari awal. */
+  const vr = useRef(voice)
+  vr.current = voice
+
+  useEffect(() => {
+    if (!live || !box.current) return undefined
+    const el = box.current
+    const root = el.closest('.voice-shell')
+    let raf = 0
+    let h = el.clientHeight
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { h = el.clientHeight })
+    ro?.observe(el)
+    const t0 = performance.now()
+    const frame = (now) => {
+      const t = (now - t0) / 1000
+      const lv = vr.current.level.current
+      const amp = Math.pow(lv, 0.8)
+      const max = Math.max(MIN_H, h * 0.78)
+      for (let i = 0; i < BARS; i++) {
+        const b = bars.current[i]
+        if (!b) continue
+        /* Dua gelombang berjalan berbeda kecepatan: hasilnya tampak acak tapi tetap mulus. */
+        const w = 0.5 + 0.5 * Math.sin(i * 0.62 - t * 9) * Math.cos(i * 0.21 + t * 3.1)
+        const k = ENVELOPE[i] * (0.35 + 0.65 * Math.abs(w)) * amp
+        b.style.height = (MIN_H + (max - MIN_H) * k).toFixed(1) + 'px'
+        b.style.opacity = (0.45 + 0.55 * Math.min(1, k * 1.6 + (vr.current.phase === 'listen' ? 0.15 : 0))).toFixed(2)
+      }
+      /* Nilai untuk tepi dan tombol mikrofon ikut berdenyut sesuai suara. */
+      if (root) root.style.setProperty('--vl', lv.toFixed(3))
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(raf)
+      ro?.disconnect()
+      if (root) root.style.removeProperty('--vl')
+    }
+  }, [live])
+
+  if (!live) return null
+  return (
+    <button type="button" onClick={onClick ?? voice.toggle} aria-label="Berhenti mendengarkan"
+            className={'voice-wave flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-[3px] rounded-full px-4 ' + className}>
+      <span ref={box} aria-hidden="true" className="flex h-full w-full items-center justify-center gap-[3px]">
+        {Array.from({ length: BARS }, (_, i) => (
+          <i key={i} ref={(n) => { bars.current[i] = n }} className="voice-bar block w-[3px] shrink-0 rounded-full"
+             style={{ height: MIN_H + 'px' }} />
+        ))}
+      </span>
+      <span role="status" className="sr-only">{voice.phase === 'listen' ? 'Bicara sekarang' : 'Menunggu mikrofon'}</span>
+    </button>
+  )
+}
+
+export function VoiceGlow({ on }) {
+  if (!on) return null
+  return <span aria-hidden="true" className="voice-glow pointer-events-none absolute inset-0 rounded-full" />
+}

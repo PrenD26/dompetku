@@ -11,6 +11,9 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Peningkatan
+- Saat tombol mikrofon ditekan, kolom Cari berubah menjadi gelombang suara yang bergerak mengikuti suaramu dan diam saat kamu diam. Tombol mikrofon berdenyut, dan tepi kolom Cari bercahaya warna-warni yang berputar selama mendengarkan.
+
 ## [1.3.0] — 2026-12-04
 
 ### Fitur baru
