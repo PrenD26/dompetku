@@ -108,7 +108,10 @@ ok(!/ease\(clamp\(p \/ 0\.95\)\)/.test(src), 'rumus memudar mengikuti gulir suda
 
 /* snap menunggu jari lepas: tidak ada lagi pergantian di tengah gulir saat jari menempel */
 ok(/addEventListener\('touchend'/.test(src) && /addEventListener\('touchcancel'/.test(src), 'jari lepas/batal didengar')
-ok(!/const onTouchMove = [^]*?\r?\n    \}/.exec(src)?.[0].includes('toggle('), 'tarik ke bawah hanya menandai; tidak membesarkan header selama jari masih menempel')
+/* KECIL → BESAR seketika begitu sampai paling atas, walau jari masih menempel (dulu tertahan sampai jari lepas) */
+const touchMove = /const onTouchMove = [^]*?\r?\n    \}\r?\n/.exec(src)?.[0] ?? ''
+ok(/y - touchY >= 14 && sc\.scrollTop <= EXPAND_AT/.test(touchMove) && /collapsed && mode === 'snap'/.test(touchMove) && touchMove.includes('toggle(false, true)'), 'tarik ke bawah >= 14 px di paling atas membesarkan header seketika, tanpa menunggu jari lepas')
+ok(/if \(collapsed && !anim && sc\.scrollTop <= EXPAND_AT && !\(pinned && !pulled\)\)/.test(src), 'gulir naik sampai paling atas membesarkan header walau jari masih menempel (tanpa syarat !touching)')
 ok(/if \(!touching\) schedule\(\)/.test(src), 'gulir saat jari menempel tidak menjadwalkan snap')
 ok(/keptScroll\(/.test(src), 'snap menjaga isi tetap diam')
 ok(/fadeLevels\(/.test(src) && /follow\(\)/.test(src), 'pudar mengikuti gulir dipakai')

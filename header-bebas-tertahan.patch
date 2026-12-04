@@ -1,0 +1,116 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 42ada34..8492b57 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,11 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [1.2.9] — 2026-12-04
++
++### Perbaikan
++- Saat judul sudah kecil lalu halaman digulir ke atas sampai mentok, judul besar kini langsung terbuka, tidak lagi tertahan menunggu jari dilepas.
++
+ ## [1.2.8] — 2026-12-04
+ 
+ ### Perbaikan
+diff --git a/package-lock.json b/package-lock.json
+index baefb2c..7c48b65 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.2.8",
++  "version": "1.2.9",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.2.8",
++      "version": "1.2.9",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index 4b9e51b..892afbf 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.2.8",
++  "version": "1.2.9",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff --git a/src/components/layout/OneHeader.jsx b/src/components/layout/OneHeader.jsx
+index ed88605..12eef57 100644
+--- a/src/components/layout/OneHeader.jsx
++++ b/src/components/layout/OneHeader.jsx
+@@ -27,8 +27,9 @@ import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bez
+      besar memudar dulu, lalu judul kecil memudar masuk di samping tombol kembali/avatar.
+    - KECIL → BESAR: hanya setelah isi sampai paling atas lagi (gulir <= 1 px); tarik ke
+      bawah di paling atas juga membesarkannya. Gulir naik di tengah halaman
+-     tidak membesarkan header.
+-   Pergantian itu hanya terjadi SETELAH JARI DILEPAS dan gulir berhenti (`SETTLE_MS`, menunggu
++     tidak membesarkan header. Ini terjadi SEKETIKA begitu mencapai paling atas, tidak menunggu
++     jari dilepas (jari masih menempel pun header langsung membuka).
++   Menutup (BESAR → KECIL) hanya terjadi SETELAH JARI DILEPAS dan gulir berhenti (`SETTLE_MS`, menunggu
+    luncuran/momentum). Selama jari menempel, judul dan isi digulir biasa mengikuti jari (tinggi
+    area judul tidak berubah, jadi tidak ada lompatan), dan pudarnya ikut gulir: judul besar memudar
+    habis dulu, baru judul kecil + latar bilah masuk, lalu berbalik bila digulir naik lagi
+@@ -317,9 +318,10 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
+       if (pinned && sc.scrollTop > EXPAND_AT) pinned = false
+       if (mode !== 'snap' || performance.now() < lockUntil) return
+       if (!collapsed) follow()
+-      /* Header kecil dan gulir (luncuran) baru sampai paling atas: langsung membesar, tanpa jeda
+-         `SETTLE_MS`. Jeda itulah yang terasa seperti berhenti dulu baru membuka. */
+-      if (collapsed && !touching && !anim && sc.scrollTop <= EXPAND_AT && !(pinned && !pulled)) {
++      /* Header kecil dan gulir (jari masih menempel ATAU luncuran) baru sampai paling atas: langsung
++         membesar, tanpa menunggu jari lepas dan tanpa jeda `SETTLE_MS`. Dulu `!touching` menahannya:
++         digulir naik sampai mentok terasa tertahan, baru membuka setelah jari dilepas. */
++      if (collapsed && !anim && sc.scrollTop <= EXPAND_AT && !(pinned && !pulled)) {
+         clearTimeout(settleTimer)
+         if (win) winView.mini = false
+         toggle(false, true)
+@@ -418,10 +420,19 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
+       clearTimeout(settleTimer)
+       if (anim) { stopAnim(); lockUntil = 0 }
+     }
+-    /* Header kecil yang sengaja di paling atas hanya membesar bila ditarik ke bawah (lalu jari dilepas). */
++    /* Header kecil yang sengaja di paling atas hanya membesar bila ditarik ke bawah; begitu tarikan
++       mencapai 14 px ia membesar seketika, tanpa menunggu jari dilepas (di paling atas tak ada kejadian
++       gulir yang bisa memicunya). */
+     const onTouchMove = (e) => {
+       const y = e.touches?.[0]?.clientY
+-      if (touchY != null && y != null && y - touchY >= 14 && sc.scrollTop <= EXPAND_AT) pulled = true
++      if (touchY != null && y != null && y - touchY >= 14 && sc.scrollTop <= EXPAND_AT) {
++        pulled = true
++        if (collapsed && mode === 'snap' && !anim && !(win && isScrollLocked()) && performance.now() >= lockUntil) {
++          clearTimeout(settleTimer)
++          if (win) winView.mini = false
++          toggle(false, true)
++        }
++      }
+     }
+     /* Jari lepas di paling atas dengan header kecil: langsung membesar, tanpa jeda. */
+     const onTouchEnd = () => { touching = false; schedule(collapsed && sc.scrollTop <= EXPAND_AT ? 0 : SETTLE_MS) }
+diff --git a/tests/test-header.mjs b/tests/test-header.mjs
+index a41e083..601ca86 100644
+--- a/tests/test-header.mjs
++++ b/tests/test-header.mjs
+@@ -108,7 +108,10 @@ ok(!/ease\(clamp\(p \/ 0\.95\)\)/.test(src), 'rumus memudar mengikuti gulir suda
+ 
+ /* snap menunggu jari lepas: tidak ada lagi pergantian di tengah gulir saat jari menempel */
+ ok(/addEventListener\('touchend'/.test(src) && /addEventListener\('touchcancel'/.test(src), 'jari lepas/batal didengar')
+-ok(!/const onTouchMove = [^]*?\r?\n    \}/.exec(src)?.[0].includes('toggle('), 'tarik ke bawah hanya menandai; tidak membesarkan header selama jari masih menempel')
++/* KECIL → BESAR seketika begitu sampai paling atas, walau jari masih menempel (dulu tertahan sampai jari lepas) */
++const touchMove = /const onTouchMove = [^]*?\r?\n    \}\r?\n/.exec(src)?.[0] ?? ''
++ok(/y - touchY >= 14 && sc\.scrollTop <= EXPAND_AT/.test(touchMove) && /collapsed && mode === 'snap'/.test(touchMove) && touchMove.includes('toggle(false, true)'), 'tarik ke bawah >= 14 px di paling atas membesarkan header seketika, tanpa menunggu jari lepas')
++ok(/if \(collapsed && !anim && sc\.scrollTop <= EXPAND_AT && !\(pinned && !pulled\)\)/.test(src), 'gulir naik sampai paling atas membesarkan header walau jari masih menempel (tanpa syarat !touching)')
+ ok(/if \(!touching\) schedule\(\)/.test(src), 'gulir saat jari menempel tidak menjadwalkan snap')
+ ok(/keptScroll\(/.test(src), 'snap menjaga isi tetap diam')
+ ok(/fadeLevels\(/.test(src) && /follow\(\)/.test(src), 'pudar mengikuti gulir dipakai')

@@ -27,8 +27,9 @@ import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bez
      besar memudar dulu, lalu judul kecil memudar masuk di samping tombol kembali/avatar.
    - KECIL → BESAR: hanya setelah isi sampai paling atas lagi (gulir <= 1 px); tarik ke
      bawah di paling atas juga membesarkannya. Gulir naik di tengah halaman
-     tidak membesarkan header.
-   Pergantian itu hanya terjadi SETELAH JARI DILEPAS dan gulir berhenti (`SETTLE_MS`, menunggu
+     tidak membesarkan header. Ini terjadi SEKETIKA begitu mencapai paling atas, tidak menunggu
+     jari dilepas (jari masih menempel pun header langsung membuka).
+   Menutup (BESAR → KECIL) hanya terjadi SETELAH JARI DILEPAS dan gulir berhenti (`SETTLE_MS`, menunggu
    luncuran/momentum). Selama jari menempel, judul dan isi digulir biasa mengikuti jari (tinggi
    area judul tidak berubah, jadi tidak ada lompatan), dan pudarnya ikut gulir: judul besar memudar
    habis dulu, baru judul kecil + latar bilah masuk, lalu berbalik bila digulir naik lagi
@@ -317,9 +318,10 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       if (pinned && sc.scrollTop > EXPAND_AT) pinned = false
       if (mode !== 'snap' || performance.now() < lockUntil) return
       if (!collapsed) follow()
-      /* Header kecil dan gulir (luncuran) baru sampai paling atas: langsung membesar, tanpa jeda
-         `SETTLE_MS`. Jeda itulah yang terasa seperti berhenti dulu baru membuka. */
-      if (collapsed && !touching && !anim && sc.scrollTop <= EXPAND_AT && !(pinned && !pulled)) {
+      /* Header kecil dan gulir (jari masih menempel ATAU luncuran) baru sampai paling atas: langsung
+         membesar, tanpa menunggu jari lepas dan tanpa jeda `SETTLE_MS`. Dulu `!touching` menahannya:
+         digulir naik sampai mentok terasa tertahan, baru membuka setelah jari dilepas. */
+      if (collapsed && !anim && sc.scrollTop <= EXPAND_AT && !(pinned && !pulled)) {
         clearTimeout(settleTimer)
         if (win) winView.mini = false
         toggle(false, true)
@@ -418,10 +420,19 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       clearTimeout(settleTimer)
       if (anim) { stopAnim(); lockUntil = 0 }
     }
-    /* Header kecil yang sengaja di paling atas hanya membesar bila ditarik ke bawah (lalu jari dilepas). */
+    /* Header kecil yang sengaja di paling atas hanya membesar bila ditarik ke bawah; begitu tarikan
+       mencapai 14 px ia membesar seketika, tanpa menunggu jari dilepas (di paling atas tak ada kejadian
+       gulir yang bisa memicunya). */
     const onTouchMove = (e) => {
       const y = e.touches?.[0]?.clientY
-      if (touchY != null && y != null && y - touchY >= 14 && sc.scrollTop <= EXPAND_AT) pulled = true
+      if (touchY != null && y != null && y - touchY >= 14 && sc.scrollTop <= EXPAND_AT) {
+        pulled = true
+        if (collapsed && mode === 'snap' && !anim && !(win && isScrollLocked()) && performance.now() >= lockUntil) {
+          clearTimeout(settleTimer)
+          if (win) winView.mini = false
+          toggle(false, true)
+        }
+      }
     }
     /* Jari lepas di paling atas dengan header kecil: langsung membesar, tanpa jeda. */
     const onTouchEnd = () => { touching = false; schedule(collapsed && sc.scrollTop <= EXPAND_AT ? 0 : SETTLE_MS) }

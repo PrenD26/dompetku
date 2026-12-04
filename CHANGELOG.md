@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.2.9] — 2026-12-04
+
+### Perbaikan
+- Saat judul sudah kecil lalu halaman digulir ke atas sampai mentok, judul besar kini langsung terbuka, tidak lagi tertahan menunggu jari dilepas.
+
 ## [1.2.8] — 2026-12-04
 
 ### Perbaikan
