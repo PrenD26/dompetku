@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.5.4] — 2026-12-04
+
+### Peningkatan
+- Pil asisten suara kini tumbuh dari tombol AI: lingkaran bintangnya melebar ke kiri dan turun sampai menjadi pil selebar layar, tulisan "Mendengarkan…" memudar masuk di tengah gerakan, lalu tiga batang suara naik berurutan. Saat ditutup, pil menyusut kembali ke tombol AI dan tombolnya memantul kecil. Gerak buka sekitar 0,3 detik dan tutup sekitar 0,2 detik, dengan gerak yang melambat di akhir.
+- Bila gerak dikurangi di pengaturan HP, pil muncul dan hilang langsung tanpa animasi dan tombol AI tidak memantul.
+
 ## [1.5.3] — 2026-12-04
 
 ### Perbaikan

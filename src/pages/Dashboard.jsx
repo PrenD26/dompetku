@@ -51,6 +51,7 @@ import { netWorth } from '../lib/finance/networth'
 import { learnRules } from '../lib/finance/rules'
 import { afterBack, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
+import { reduced } from '../lib/view/smooth'
 import { lockScroll, unlockScroll } from '../lib/view/scrolllock'
 import { useVoice } from '../lib/view/voice'
 import VoicePill from '../components/ui/VoicePill'
@@ -179,8 +180,19 @@ export default function Dashboard({ session, onReady }) {
   })
   /* Jawaban pertanyaan suara ("berapa saldo BCA"); null = tidak ada kartu. */
   const [voiceAnswer, setVoiceAnswer] = useState(null)
-  /* Tombol asisten suara di Dock: menutup jawaban lama dan menghentikan bacaan sebelum mikrofon menyala. */
-  const startVoice = () => { stopSpeak(); setVoiceAnswer(null); voice.toggle() }
+  /* Asal animasi pil: ukuran lingkaran tombol AI saat ditekan (lihat `startVoice`). */
+  const pillOrigin = useRef(null)
+  /* Tombol asisten suara di Dock: menutup jawaban lama dan menghentikan bacaan sebelum mikrofon menyala.
+     Lingkaran tombol diukur SEBELUM `voice.toggle()` karena tombolnya langsung dilepas saat pil tampil;
+     ukuran itu jadi asal animasi pil (VoicePill). */
+  const startVoice = (originEl) => {
+    stopSpeak(); setVoiceAnswer(null)
+    const b = originEl?.getBoundingClientRect?.()
+    pillOrigin.current = b?.width && b?.height
+      ? { left: b.left, top: b.top, width: b.width, height: b.height }
+      : null
+    voice.toggle()
+  }
   /* Nama awal saat formulir kategori dibuka dari ucapan ("buat kategori kopi"). */
   const [categoryName, setCategoryName] = useState('')
   /* Beberapa transaksi dari satu ucapan, menunggu ditinjau/disimpan. */
@@ -212,9 +224,11 @@ export default function Dashboard({ session, onReady }) {
   useEffect(() => { desktopNow.current = isDesktop }, [isDesktop])
   /* Pil asisten AI (HP): halaman di belakangnya digelapkan (sama dengan menu tahan tombol Catat) dan
      dikunci supaya tidak bisa digulir. Ketuk bagian gelap, swipe/tombol back (entri riwayat `ai`),
-     atau ketuk pil = berhenti mendengarkan. Latar ditahan 180 ms agar bisa memudar saat pil hilang. */
+     atau ketuk pil = berhenti mendengarkan. Pil dan latar ditahan 240 ms agar animasi susut ke tombol
+     AI (220 ms + ekor) selesai sebelum keduanya dilepas. */
   const pillUp = voice.on && !isDesktop
-  const pillScrim = useHeldPanel(pillUp || null, 180)
+  const pill = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
+  const pillScrim = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
   useViewLayer(pillUp, () => { if (voice.on) voice.toggle() }, 'ai')
   useEffect(() => {
     if (!pillScrim.mounted) return undefined
@@ -1575,7 +1589,7 @@ export default function Dashboard({ session, onReady }) {
       {NAVDEBUG && <NavDebug />}
       <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onSettings={openSettings}
             avatar={avatar} name={name} hintReady={loaded && !panel}
-            onVoice={voice.supported ? startVoice : undefined} voiceDisabled={!loaded} voiceOn={voice.on} />
+            onVoice={voice.supported ? startVoice : undefined} voiceDisabled={!loaded} voiceOn={voice.on || pill.mounted} />
 
       {panel && loaded && (
         <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}
@@ -1722,7 +1736,9 @@ export default function Dashboard({ session, onReady }) {
                 className={'scrim touch-none fixed inset-0 z-[47] cursor-default bg-black/35 '
                   + (pillScrim.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
       )}
-      {voice.on && !isDesktop && <VoicePill voice={voice} />}
+      {pill.mounted && !isDesktop && (
+        <VoicePill voice={voice} closing={pill.closing} origin={pillOrigin.current} />
+      )}
       {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice}
                                        onClose={() => { niatSeq.current += 1; setVoiceAnswer(null) }} />}
     </div>

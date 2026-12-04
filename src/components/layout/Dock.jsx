@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
@@ -35,7 +35,8 @@ import { NAV_ITEMS } from './items'
    Tombol asisten AI (lingkaran 44 px, ikon bintang berkilau sama dengan pil suara, warna `.ai-fab`
    supaya tidak menyatu dengan latar) ada di kiri tombol Catat.
    Muncul hanya bila `onVoice` diberikan (pengenal suara didukung) dan hilang selama pil suara tampil
-   (`voiceOn`), karena pil itu sendiri yang dipakai untuk berhenti.
+   (`voiceOn`), karena pil itu sendiri yang dipakai untuk berhenti. Saat pil selesai menyusut,
+   `voiceOn` baru kembali false: tombol AI muncul dan memantul kecil di tempat asalnya.
 
    Props: { tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady, onVoice, voiceDisabled, voiceOn }. `onQuick` menerima
    'scan' | 'transfer' | 'pemasukan' | 'pengeluaran'. `onSettings` menerima ELEMEN lingkaran
@@ -96,11 +97,27 @@ function SettingsButton({ avatar, name, onClick }) {
 export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady = false, onVoice, voiceDisabled = false, voiceOn = false }) {
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
+  const [returning, setReturning] = useState(false)
+  const voiceBtn = useRef(null)
+  const wasVoice = useRef(voiceOn)
   const menu = useHeldPanel(open || null, () => (reduced() ? 0 : EXIT_MS))
   const timer = useRef(0)
   const held = useRef(false)
   const stop = () => { clearTimeout(timer.current); timer.current = 0 }
   useEffect(() => stop, [])
+
+  /* `voiceOn` baru turun setelah pil selesai menyusut (Dashboard menahannya selama animasi
+     tutup), jadi tombol AI yang muncul di sini sudah mendarat tepat di asalnya. Pantulan
+     dipasang di layout effect supaya frame pertama tombol tidak tampil tanpa animasi. */
+  useLayoutEffect(() => {
+    if (wasVoice.current && !voiceOn && !reduced()) setReturning(true)
+    wasVoice.current = voiceOn
+  }, [voiceOn])
+  useEffect(() => {
+    if (!returning) return undefined
+    const t = setTimeout(() => setReturning(false), 360)
+    return () => clearTimeout(t)
+  }, [returning])
   useViewLayer(open, () => setOpen(false), 'fab')
   /* Menu terbuka = halaman di belakang tidak boleh bergulir (terkunci sampai animasi tutup selesai). */
   useEffect(() => {
@@ -191,8 +208,9 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
         )}
         <div className="flex items-center gap-3">
           {onVoice && !voiceOn && (
-            <button type="button" onClick={() => { if (open) setOpen(false); else onVoice() }} disabled={voiceDisabled} aria-label="Asisten AI Avara"
-                    className="ai-fab pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full pop-shadow disabled:cursor-not-allowed disabled:opacity-60">
+            <button type="button" ref={voiceBtn} onClick={() => { if (open) setOpen(false); else onVoice(voiceBtn.current) }} disabled={voiceDisabled} aria-label="Asisten AI Avara"
+                    className={'ai-fab pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full pop-shadow disabled:cursor-not-allowed disabled:opacity-60'
+                      + (returning ? ' is-returning' : '')}>
               <Icon name="ai" size={22} />
             </button>
           )}
