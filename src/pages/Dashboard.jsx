@@ -49,8 +49,9 @@ import { groupShares } from '../lib/data/local'
 import { cycleFor, safeToSpend } from '../lib/finance/budget'
 import { netWorth } from '../lib/finance/networth'
 import { learnRules } from '../lib/finance/rules'
-import { pushLayer, strayViews, useLayerBack } from '../lib/view/history'
+import { afterBack, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
+import { lockScroll, unlockScroll } from '../lib/view/scrolllock'
 import { useVoice } from '../lib/view/voice'
 import VoicePill from '../components/ui/VoicePill'
 import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
@@ -168,7 +169,14 @@ export default function Dashboard({ session, onReady }) {
      kata kunci dan panel Cari terbuka dengan hasilnya; ucapan berawalan "tambah"/"catat" membuka
      form Catat yang sudah terisi. Scan struk tetap ada di menu tahan tombol +. `onVoice` baru
      dideklarasikan setelah data akun siap; callback ini hanya dipanggil setelah render selesai. */
-  const voice = useVoice((t) => onVoice(t))
+  const voice = useVoice((t) => {
+    /* Hasil akhir tiba selagi pil AI masih tampil. Pil ditutup dulu (entri riwayat `ai` dibuang lewat
+       back) dan `onVoice` menunggu back itu tiba: kalau `onVoice` langsung membuka panel/form, entri
+       panel itulah yang terbuang oleh back pil dan panelnya menutup sendiri. Di laptop tak ada pil. */
+    voice.toggle()
+    if (desktopNow.current) onVoice(t)
+    else afterBack(() => onVoice(t))
+  })
   /* Jawaban pertanyaan suara ("berapa saldo BCA"); null = tidak ada kartu. */
   const [voiceAnswer, setVoiceAnswer] = useState(null)
   /* Tombol asisten suara di Dock: menutup jawaban lama dan menghentikan bacaan sebelum mikrofon menyala. */
@@ -202,6 +210,17 @@ export default function Dashboard({ session, onReady }) {
   const isDesktop = useIsDesktop()
   const desktopNow = useRef(isDesktop)
   useEffect(() => { desktopNow.current = isDesktop }, [isDesktop])
+  /* Pil asisten AI (HP): halaman di belakangnya digelapkan (sama dengan menu tahan tombol Catat) dan
+     dikunci supaya tidak bisa digulir. Ketuk bagian gelap, swipe/tombol back (entri riwayat `ai`),
+     atau ketuk pil = berhenti mendengarkan. Latar ditahan 180 ms agar bisa memudar saat pil hilang. */
+  const pillUp = voice.on && !isDesktop
+  const pillScrim = useHeldPanel(pillUp || null, 180)
+  useViewLayer(pillUp, () => { if (voice.on) voice.toggle() }, 'ai')
+  useEffect(() => {
+    if (!pillScrim.mounted) return undefined
+    lockScroll()
+    return unlockScroll
+  }, [pillScrim.mounted])
   const changeTab = useCallback((k) => {
     if (k === tab) return
     /* Arah geser pindah menu = urutan di `nav/items.js` (sumber tunggal daftar
@@ -1698,6 +1717,11 @@ export default function Dashboard({ session, onReady }) {
         </Modal>
       )}
 
+      {pillScrim.mounted && !isDesktop && (
+        <button type="button" aria-label="Tutup asisten AI" tabIndex={-1} onClick={() => { if (voice.on) voice.toggle() }}
+                className={'scrim touch-none fixed inset-0 z-[47] cursor-default bg-black/35 '
+                  + (pillScrim.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
+      )}
       {voice.on && !isDesktop && <VoicePill voice={voice} />}
       {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice}
                                        onClose={() => { niatSeq.current += 1; setVoiceAnswer(null) }} />}

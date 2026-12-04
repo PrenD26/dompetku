@@ -31,6 +31,23 @@ function popLayer() {
   history.back()
 }
 
+/* Jalankan `fn` setelah back yang sedang berjalan (popstate) selesai. Dipakai bila lapisan baru
+   (panel, form) harus dibuka tepat setelah sebuah lapisan ditutup: kalau didorong saat back itu belum
+   tiba, back justru membuang lapisan yang baru dibuka. Cadangan `ms` bila popstate tidak pernah datang. */
+export function afterBack(fn, ms = 600) {
+  let done = false
+  let t = 0
+  const go = () => {
+    if (done) return
+    done = true
+    window.removeEventListener('popstate', go)
+    clearTimeout(t)
+    fn()
+  }
+  window.addEventListener('popstate', go)
+  t = window.setTimeout(go, ms)
+}
+
 /* Jumlah entri `view` (dan `grup`, detail tabungan di panel Tabungan bersama) yang masih
    tertinggal di puncak riwayat (0, 1, atau 2).
 
@@ -53,7 +70,7 @@ export function strayViews() {
    popstate selama state baru masih membawa kuncinya, jadi dua lapisan
    berkunci sama tidak akan pernah bisa ditutup (dulu: panel Investasi `view`
    + lembar wallet/kalender di dalamnya `view`). */
-const LAYER_KEYS = ['panel', 'profil', 'photo', 'view', 'sheet', 'grup', 'inv', 'cal', 'fab']
+const LAYER_KEYS = ['panel', 'profil', 'photo', 'view', 'sheet', 'grup', 'inv', 'cal', 'fab', 'ai']
 
 /* Dipanggil sekali saat aplikasi mulai (main.jsx).
 

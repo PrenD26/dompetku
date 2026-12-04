@@ -973,8 +973,17 @@ html.input-locked #root { pointer-events: none; }
 .voice-bar { background: var(--color-brand-500); transition: opacity .12s linear; }
 .dark .voice-bar { background: var(--atd); }
 
+/* ===== Tombol asisten AI di Dock (kiri tombol Catat) =====
+   Terang: lingkaran gelap (`--ink`) dengan bintang aksen terang (`--atd`, dibuat untuk latar gelap).
+   Gelap: `--ink` berbalik jadi terang, bintangnya aksen tua. Jadi di kedua mode tombol ini jelas
+   berbeda dari bilah bawah (putih/tint) dan dari tombol Catat (aksen penuh), apa pun aksennya. */
+.ai-fab { background-color: var(--ink); color: var(--atd); }
+.dark .ai-fab { color: var(--a600); }
+
 /* ===== Pil asisten suara (VoicePill): solid, melayang di dasar layar, menutupi menu bawah ===== */
-.voice-pill-dock { background: linear-gradient(to top, var(--base) 78%, transparent); }
+/* Tanpa latar: di bawah pil kini ada latar gelap layar penuh (scrim) milik Dashboard, bukan lagi pita
+   warna dasar yang menutupi menu bawah. */
+.voice-pill-dock { background: none; }
 .voice-pill { isolation: isolate; box-shadow: 0 0 0 1px var(--line), var(--shadow); -webkit-tap-highlight-color: transparent; }
 .voice-pill-glow, .voice-pill::before {
   position: absolute; border-radius: 30px; opacity: 0; transition: opacity .25s ease;

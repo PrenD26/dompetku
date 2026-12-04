@@ -152,6 +152,12 @@ import m_work from '@material-symbols/svg-500/rounded/work-fill.svg?raw'
 /* Ambil semua <path d="…"> dari berkas SVG mentah. */
 const G = (svg) => Array.from(svg.matchAll(/<path[^>]*\sd="([^"]+)"/g), (m) => m[1])
 
+/* Ikon asisten AI (satu bintang berkilau, ujung membulat, sisi cekung seperti bintang di logo).
+   Digambar sendiri di kanvas Material 960 yang sama, jadi bukan dari Material Symbols. */
+const AI_SPARKLE = [
+  'M490.8 -834.8Q565.2 -565.2 834.8 -490.8Q880.0 -480.0 834.8 -469.2Q565.2 -394.8 490.8 -125.2Q480.0 -80.0 469.2 -125.2Q394.8 -394.8 125.2 -469.2Q80.0 -480.0 125.2 -490.8Q394.8 -565.2 469.2 -834.8Q480.0 -880.0 490.8 -834.8Z',
+]
+
 const ICONS = {
   home: G(m_home),
   chart: G(m_bar_chart),
@@ -202,6 +208,7 @@ const ICONS = {
   'eye-off': G(m_visibility_off),
   wallet: G(m_account_balance_wallet),
   bolt: G(m_bolt),
+  ai: AI_SPARKLE,
   save: G(m_save),
   pause: G(m_pause),
   play: G(m_play_arrow),

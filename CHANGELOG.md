@@ -11,6 +11,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.5.1] — 2026-12-04
+
+### Peningkatan
+- Tombol asisten AI di sebelah kiri tombol Catat kini punya ikon sendiri: satu bintang berkilau, menggantikan ikon kilat. Ikon yang sama tampil di pil asisten saat Avara mendengarkan.
+- Warna tombol asisten AI dibuat berbeda dari latarnya, gelap di mode terang dan terang di mode gelap, jadi tidak lagi menyatu dengan menu bawah. Warna bintangnya mengikuti aksen pilihanmu.
+- Saat asisten AI mendengarkan, layar di belakang pil digelapkan seperti saat menahan tombol Catat, dan halaman tidak bisa digulir selama itu.
+- Ketuk bagian gelap di luar pil untuk berhenti mendengarkan. Gestur geser kembali (atau tombol kembali) juga menutup pil lebih dulu, tidak langsung keluar dari halaman.
+- Saat menu cepat tombol Catat terbuka (setelah ditahan), halaman di belakangnya kini tidak bisa digulir lagi.
+- Pita warna di dasar layar yang dulu menutupi menu bawah selama pil tampil diganti dengan latar gelap tadi, jadi tampilannya lebih rapi.
+
 ## [1.5.0] — 2026-12-04
 
 ### Peningkatan

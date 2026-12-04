@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
+import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
@@ -16,6 +17,8 @@ import { NAV_ITEMS } from './items'
    Pemasukan, Pengeluaran). Menu yang terbuka ditutup dengan ketuk bagian gelap,
    tombol silang, Esc, atau back sistem: menu mendorong satu entri riwayat
    (`useViewLayer`, kunci `fab`), jadi back menutup menu dulu, bukan halaman.
+   Selama menu terbuka halaman di belakang dikunci (`lockScroll`) dan latar gelapnya `touch-none`,
+   jadi tidak bisa digulir.
    Menutup juga beranimasi: `useHeldPanel` menahan menu ter-mount ±240 ms, selama itu
    keempat pilihan turun kembali ke tombol (yang terjauh lebih dulu, kebalikan urutan
    muncul) dan latar gelap memudar. `open` tetap sumber kebenaran untuk logika
@@ -29,7 +32,8 @@ import { NAV_ITEMS } from './items'
    hilang sendiri; hilang juga bila tombol disentuh. Ia dianggap sudah dilihat
    begitu tampil, atau begitu menu cepat pernah dibuka.
 
-   Tombol asisten suara (lingkaran 44 px, ikon kilat sama dengan pil suara) ada di kiri tombol Catat.
+   Tombol asisten AI (lingkaran 44 px, ikon bintang berkilau sama dengan pil suara, warna `.ai-fab`
+   supaya tidak menyatu dengan latar) ada di kiri tombol Catat.
    Muncul hanya bila `onVoice` diberikan (pengenal suara didukung) dan hilang selama pil suara tampil
    (`voiceOn`), karena pil itu sendiri yang dipakai untuk berhenti.
 
@@ -98,6 +102,12 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
   const stop = () => { clearTimeout(timer.current); timer.current = 0 }
   useEffect(() => stop, [])
   useViewLayer(open, () => setOpen(false), 'fab')
+  /* Menu terbuka = halaman di belakang tidak boleh bergulir (terkunci sampai animasi tutup selesai). */
+  useEffect(() => {
+    if (!menu.mounted) return undefined
+    lockScroll()
+    return unlockScroll
+  }, [menu.mounted])
   useEffect(() => {
     if (!open) return undefined
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
@@ -157,7 +167,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
     <div data-snack-anchor="dock" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
       {menu.mounted && (
         <button type="button" aria-label="Tutup menu catat" tabIndex={-1} onClick={() => setOpen(false)}
-                className={'scrim fixed inset-0 z-10 cursor-default bg-black/35 '
+                className={'scrim touch-none fixed inset-0 z-10 cursor-default bg-black/35 '
                   + (menu.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
       )}
       <div className="relative z-20 mb-3 mr-4 flex flex-col items-end gap-2">
@@ -181,9 +191,9 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
         )}
         <div className="flex items-center gap-3">
           {onVoice && !voiceOn && (
-            <button type="button" onClick={onVoice} disabled={voiceDisabled} aria-label="Asisten suara Avara"
-                    className="pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-brand-600 pop-shadow disabled:cursor-not-allowed disabled:opacity-60">
-              <Icon name="bolt" size={22} />
+            <button type="button" onClick={() => { if (open) setOpen(false); else onVoice() }} disabled={voiceDisabled} aria-label="Asisten AI Avara"
+                    className="ai-fab pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full pop-shadow disabled:cursor-not-allowed disabled:opacity-60">
+              <Icon name="ai" size={22} />
             </button>
           )}
           <button type="button" onPointerDown={down} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
