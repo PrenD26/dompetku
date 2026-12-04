@@ -11,6 +11,8 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.4.2] — 2026-12-04
+
 ### Fitur baru
 - AvaraAI kini dipanggil dengan kata pembuka. Awali ucapan dengan "Hai Avara", misalnya "Hai Avara, kemarin beli kopi 9000 di Ferosa pakai BCA", maka AvaraAI membantu memahami kalimat yang berantakan. Tanpa "Hai Avara", semua ucapan diproses di HP seperti biasa, tanpa AI dan tanpa internet.
 - Ada saklar AvaraAI di Profil → Pengaturan. Bila dimatikan, ucapan tidak pernah dikirim ke AI; kata "Hai Avara" tetap dibuang dari kalimat dan perintah yang dikenali tetap berjalan.
