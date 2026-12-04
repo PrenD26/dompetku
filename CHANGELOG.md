@@ -11,6 +11,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.6.7] — 2026-12-05
+
+### Perbaikan
+- Kembali ke Pengaturan dari Preferensi, Keamanan, atau Cadangan & data tetap di posisi gulir tadi, termasuk saat sudah mentok di bawah.
+
 ## [1.6.6] — 2026-12-05
 
 ### Perbaikan

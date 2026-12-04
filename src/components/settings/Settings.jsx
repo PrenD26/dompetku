@@ -31,6 +31,7 @@ import ChatLink from './ChatLink'
 import { telegramEnabled } from '../../lib/chat/chatLink'
 import { navTransition } from '../../lib/view/vt'
 import OneHeader from '../layout/OneHeader'
+import ScrollSeed from '../layout/ScrollSeed'
 import ChangelogSheet from './ChangelogSheet'
 import { useHeldPanel } from '../../lib/view/panel'
 
@@ -207,11 +208,13 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   })
   /* Gulir scroller panel:
      - sub-halaman selalu mulai dari 0 → header besar (bukan mewarisi mini dari main)
-     - kembali ke main: pulihkan posisi tersimpan sebelum cat, OneHeader di-key per
-       halaman supaya diukur ulang sesuai gulir (hindari geser "naik sedikit"). */
+     - kembali ke main: posisi tersimpan dipulihkan oleh `ScrollSeed` SEBELUM OneHeader
+       terpasang, jadi header langsung kecil (tanpa animasi) dan isi tetap di posisinya, termasuk
+       saat tersimpan di ujung bawah. Dulu dipulihkan di sini (setelah OneHeader terpasang di
+       gulir 0): header besar menutup dengan animasi `keep`, dan isi bergeser naik sebesar
+       selisih tinggi header besar dan kecil. */
   useLayoutEffect(() => {
-    if (page === 'main') setScrollerY(mainScroll.current)
-    else setScrollerY(0)
+    if (page !== 'main') setScrollerY(0)
   }, [page])
   /* Penampil foto: lapisan riwayatnya sendiri, jadi tombol back perangkat
      menutup foto dulu (bukan panel Profil). Menutup dari tombol kita cukup
@@ -328,6 +331,7 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   return (
     <div ref={rootRef} data-flat="" className="mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
       {/* Halaman utama: tombol tutup (X) di kiri; sub-halaman: panah kembali. */}
+      <ScrollSeed key={page} y={page === 'main' ? mainScroll.current : 0} />
       <OneHeader key={page} title={page === 'main' ? 'Pengaturan' : TITLES[page]}
                  onBack={page === 'main' ? onClose : goBack}
                  backIcon={page === 'main' ? 'x' : 'chevron-left'}
