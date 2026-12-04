@@ -11,6 +11,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.3.6] — 2026-12-04
+
+### Perbaikan
+- Perintah suara untuk memindahkan saldo kini dipahami. Ucapkan "transfer saldo BRI ke BCA 5 juta", "pindah saldo BRI ke BCA 5 juta", atau "pindahkan 5 juta dari BRI ke BCA" (tanpa harus diawali "catat"), lalu formulir Catat terbuka sebagai transfer dengan wallet asal, wallet tujuan, dan nominal sudah terisi. Kata "saldo" tidak lagi masuk ke catatan. Bila wallet tidak dikenal atau asal dan tujuan sama, muncul pesan yang menjelaskan, bukan ditebak.
+
+### Peningkatan
+- Pencarian kini mengerti batas nominal, baik diucapkan maupun diketik: "di atas 1 juta", "kurang dari 50 ribu", "minimal 500 rb", "maksimal 2 juta", atau "antara 100 ribu sampai 1 juta". Bisa digabung dengan kata lain, misalnya "pengeluaran di atas 1 juta bulan lalu".
+- Hasil pencarian kini menampilkan jumlah total pengeluaran dan pemasukan dari semua transaksi yang cocok, sehingga pertanyaan seperti "berapa pengeluaran bulan ini" langsung terjawab. Transfer dan investasi tidak ikut dihitung.
+
 ## [1.3.5] — 2026-12-04
 
 ### Peningkatan

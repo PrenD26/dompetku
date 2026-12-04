@@ -174,6 +174,7 @@ const FILLER = new Set([
   'tunjukin', 'lihat', 'lihatkan', 'lihatin', 'buka', 'bukakan', 'cek',
   'transaksi', 'transaksinya', 'riwayat',
   'apa', 'apakah', 'adakah', 'ada', 'kah', 'saja', 'aja', 'nggak', 'ngga', 'gak', 'enggak', 'tidak',
+  'berapa', 'total', 'jumlah', 'semua', 'semuanya', 'seluruh',
 ])
 /* Kata sambung yang hanya dibuang di awal/akhir ("pada tanggal 12", "tanggal 12 di"). */
 const GLUE = new Set(['pada', 'di', 'untuk', 'yang', 'dari', 'tentang', 'soal', 'saat', 'waktu', 'pas'])
@@ -181,7 +182,9 @@ const GLUE = new Set(['pada', 'di', 'untuk', 'yang', 'dari', 'tentang', 'soal', 
 /** Ucapan pencarian → kata kunci bersih (tanpa kata perintah/tanya dan sambung di tepinya). */
 export function cleanSearchSpeech(text) {
   const w = String(text ?? '').trim().split(/\s+/).filter(Boolean).filter((x) => !FILLER.has(edge(x.toLowerCase())))
-  while (w.length && GLUE.has(edge(w[0].toLowerCase()))) w.shift()
+  /* "di" di depan "atas/bawah" adalah bagian dari batas nominal ("di atas 1 juta"), bukan kata sambung. */
+  const lim = (k) => edge(w[k + 1] ?? '').toLowerCase() === 'atas' || edge(w[k + 1] ?? '').toLowerCase() === 'bawah'
+  while (w.length && GLUE.has(edge(w[0].toLowerCase())) && !(edge(w[0].toLowerCase()) === 'di' && lim(0))) w.shift()
   while (w.length && GLUE.has(edge(w[w.length - 1].toLowerCase()))) w.pop()
   return w.join(' ')
 }

@@ -6,6 +6,8 @@ import { KCARD } from '../layout/KelolaHead'
 import { dayLabel, groupByDay } from '../../lib/util/dates'
 import { useVoice } from '../../lib/view/voice'
 import { parseDateQuery } from '../../lib/finance/cariTanggal'
+import { parseAmountRange } from '../../lib/finance/cariNominal'
+import { rupiah } from '../../lib/util/format'
 import { VoiceWave } from '../ui/VoiceWave'
 import { TYPE_LABEL } from '../../lib/finance/investasi'
 import {
@@ -69,8 +71,11 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
   const results = useMemo(() => {
     /* Frasa tanggal ("tanggal 12", "kemarin", "bulan lalu") dibaca ARTINYA dan menyaring tanggal
        transaksi; kata sisanya dicocokkan seperti biasa. */
-    const { tokens, test } = parseDateQuery(q, new Date().toLocaleDateString('en-CA'))
-    if (!tokens.length && !test) return null
+    const dated = parseDateQuery(q, new Date().toLocaleDateString('en-CA'))
+    const { test } = dated
+    /* Batas nominal ("di atas 1 juta", "kurang dari 50 ribu") juga dibaca artinya. */
+    const { tokens, test: inRange } = parseAmountRange(dated.tokens)
+    if (!tokens.length && !test && !inRange) return null
     const items = [...txs.map((t) => ({ ...t, type: t.kind })), ...trades.map((t) => ({ ...t, type: 'investasi' }))]
     const hay = (x) => {
       const [y, m] = x.occurred_on.split('-')
@@ -83,11 +88,22 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
       return norm(parts.join(' '))
     }
     const byDate = (a, b) => b.occurred_on.localeCompare(a.occurred_on) || String(b.created_at).localeCompare(String(a.created_at))
-    const pool = items.filter((x) => (f === 'semua' || x.type === f) && (!test || test(x.occurred_on))).map((x) => [x, hay(x)])
-    const exact = pool.filter(([, h]) => tokens.every((t) => h.includes(t)))
-    if (exact.length) return { list: exact.map(([x]) => x).sort(byDate).slice(0, 100), similar: false }
-    const mirip = pool.filter(([, h]) => { const ws = words(h); return tokens.every((t) => h.includes(t) || similarWord(t, ws)) })
-    return { list: mirip.map(([x]) => x).sort(byDate).slice(0, 100), similar: mirip.length > 0 }
+    const pool = items.filter((x) => (f === 'semua' || x.type === f) && (!test || test(x.occurred_on)) && (!inRange || inRange(Number(x.amount)))).map((x) => [x, hay(x)])
+    /* Total dihitung dari SEMUA yang cocok (bukan hanya 100 yang ditampilkan). Transfer dan investasi
+       bukan pemasukan/pengeluaran, jadi tidak ikut. */
+    const sum = (rows) => {
+      let masuk = 0
+      let keluar = 0
+      for (const x of rows) {
+        if (x.type === 'pemasukan') masuk += Number(x.amount)
+        else if (x.type === 'pengeluaran') keluar += Number(x.amount)
+      }
+      return { masuk, keluar }
+    }
+    const exact = pool.filter(([, h]) => tokens.every((t) => h.includes(t))).map(([x]) => x)
+    if (exact.length) return { list: exact.sort(byDate).slice(0, 100), similar: false, ...sum(exact) }
+    const mirip = pool.filter(([, h]) => { const ws = words(h); return tokens.every((t) => h.includes(t) || similarWord(t, ws)) }).map(([x]) => x)
+    return { list: mirip.sort(byDate).slice(0, 100), similar: mirip.length > 0, ...sum(mirip) }
   }, [q, f, txs, trades, inv, accName, catName])
 
   /* Kata kunci disimpan ke "pencarian terakhir" hanya bila sudah berarti:
@@ -187,6 +203,12 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
           {results.similar
             ? `Tidak ada yang persis “${q.trim()}”. ${results.list.length === 100 ? '100 hasil teratas' : `${results.list.length} hasil`} yang mirip`
             : `${results.list.length === 100 ? '100 hasil teratas' : `${results.list.length} hasil`} untuk “${q.trim()}”`}
+        </p>
+      )}
+
+      {results && results.list.length > 0 && (results.masuk > 0 || results.keluar > 0) && (
+        <p className="m-0 mt-1 px-2 text-sm font-semibold text-ink">
+          {[results.keluar > 0 && `Keluar ${rupiah(results.keluar)}`, results.masuk > 0 && `Masuk ${rupiah(results.masuk)}`].filter(Boolean).join(' · ')}
         </p>
       )}
 

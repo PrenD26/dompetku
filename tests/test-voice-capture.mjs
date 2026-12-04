@@ -200,6 +200,29 @@ eq(v('hari ini ada transaksi apa saja').query, 'hari ini', 'kata tanya di tengah
 eq(v('cari transaksi bulan 12 2026').query, 'bulan 12 2026', 'bulan dan tahun tidak digabung jadi nominal')
 eq(v('cari transaksi tanggal 12').query, 'tanggal 12', 'tanggal polos tidak dikira nominal')
 
+// ---- pindah saldo tanpa kata "catat" ----
+{
+  const ctx = { accounts: [T, { id: 'a-bri', name: 'BRI', kind: 'bank' }, BCA, DANA], categories: CATS }
+  const t = (text) => parseVoice(text, ctx, DAY)
+  for (const q of ['transfer saldo bri ke bca 5 juta', 'pindah saldo bri ke bca 5 juta', 'pindahkan 5 juta dari bri ke bca', 'tf bri ke bca 5 juta',
+    'transfer dari bri ke bca 5 juta', 'Tolong pindahkan saldo dari BRI ke BCA 5 juta.', 'catat transfer saldo bri ke bca 5 juta']) {
+    const r = t(q)
+    check(r.kind === 'catat' && r.prefill.kind === 'transfer' && r.prefill.accountId === 'a-bri' && r.prefill.toId === 'a-bca' && r.prefill.amount === 5000000,
+      `pindah tanpa \"catat\": ${q}`, r)
+    check(r.kind !== 'catat' || r.prefill.note === '', `kata \"saldo\" tidak jadi catatan: ${q}`, r.prefill?.note)
+  }
+  const s1 = t('transfer ke dana'); check(s1.kind === 'search' && s1.query === 'transfer ke dana', 'tanpa nominal: tetap pencarian', s1)
+  const s2 = t('transfer bulan lalu'); check(s2.kind === 'search', 'tanpa "ke": tetap pencarian', s2)
+  const e = t('pindah saldo bri ke bni 5 juta'); check(e.kind === 'error' && e.code === 'wallet_unknown', 'wallet tujuan tak dikenal: error, bukan tebakan', e)
+  const e2 = t('pindah saldo bri ke bri 5 juta'); check(e2.kind === 'error' && e2.code === 'same_wallet', 'asal = tujuan: error', e2)
+}
+
+// ---- asisten suara: batas nominal dan pertanyaan total ----
+eq(v('di atas 1 juta').query, 'di atas 1000000', '\"di atas\" di awal tidak dibuang')
+eq(v('cari transaksi kurang dari 50 ribu').query, 'kurang dari 50000', 'kurang dari 50 ribu')
+eq(v('berapa pengeluaran bulan ini').query, 'pengeluaran bulan ini', '\"berapa\" dibuang, maksud tetap')
+eq(v('total pemasukan bulan lalu').query, 'pemasukan bulan lalu', '\"total\" dibuang')
+
 // ---- kategori dari nama yang diucapkan ----
 {
   const C = [...CATS, { id: 'c-mm', name: 'Makan & Minum', kind: 'pengeluaran' }, { id: 'c-tag', name: 'Tagihan & Utilitas', kind: 'pengeluaran' },

@@ -40,8 +40,10 @@ const HEAD_FILLER = new Set(['transaksi', 'baru', 'data', 'sebuah', 'suatu'])
 const KIND = new Map(Object.entries({
   pemasukan: 'pemasukan', pendapatan: 'pemasukan', penghasilan: 'pemasukan', income: 'pemasukan',
   pengeluaran: 'pengeluaran', expense: 'pengeluaran',
-  pindah: 'transfer', pindahkan: 'transfer', transfer: 'transfer',
+  pindah: 'transfer', pindahkan: 'transfer', pindahin: 'transfer', transfer: 'transfer', transferkan: 'transfer', tf: 'transfer',
 }))
+/* Kata yang menyertai perintah pindah tapi bukan bagian catatan ("pindah saldo bri ke bca"). */
+const TRANSFER_NOISE = new Set(['saldo', 'uang', 'duit'])
 /* Kata sambung sebelum nama wallet; tidak berarti apa-apa di catatan. */
 const GLUE = new Set(['pakai', 'pake', 'memakai', 'menggunakan', 'lewat', 'via'])
 /* Kata sambung yang tersisa di ujung catatan setelah nama wallet dibuang ("gaji dari"). */
@@ -225,9 +227,13 @@ export function parseVoice(text, ctx = {}, today = '') {
   /* Bukan perintah catat → kata kunci Cari. Kata perintah di awal ("cari transaksi tanggal 12")
      dibuang supaya yang tersisa adalah maksudnya ("tanggal 12"); frasa tanggalnya sendiri dibaca
      panel Cari berdasarkan artinya (lihat `parseDateQuery`). */
-  if (!TRIGGER.has(words[i])) return { kind: 'search', query: searchWithAmounts(cleanSearchSpeech(heard)) }
+  /* Perintah pindah boleh berdiri sendiri tanpa "catat" ("pindah saldo bri ke bca 5 juta"), asal ada
+     nominal dan kata "ke". Tanpa keduanya tetap pencarian, mis. "transfer ke dana". */
+  const bare = !TRIGGER.has(words[i]) && KIND.get(words[i]) === 'transfer'
+    && words.includes('ke') && findAmount(words.slice(i + 1)) !== null
+  if (!TRIGGER.has(words[i]) && !bare) return { kind: 'search', query: searchWithAmounts(cleanSearchSpeech(heard)) }
 
-  let rest = words.slice(i + 1)
+  let rest = bare ? words.slice(i) : words.slice(i + 1)
   while (rest.length && HEAD_FILLER.has(rest[0])) rest.shift()
   /* "catat satu pengeluaran ..." — tapi "catat satu juta ..." adalah nominal. */
   if (rest[0] === 'satu' && KIND.has(rest[1])) rest.shift()
@@ -238,6 +244,7 @@ export function parseVoice(text, ctx = {}, today = '') {
   }
   const kind = KIND.get(rest[k])
   rest.splice(k, 1)
+  if (kind === 'transfer') rest = rest.filter((w) => !TRANSFER_NOISE.has(w))
 
   let date
   const y = rest.indexOf('kemarin')
