@@ -98,7 +98,7 @@ export function bump() {
     writeFileSync('package-lock.json', setJsonVersion(readFileSync('package-lock.json', 'utf8'), version, { lock: true }))
   }
   /* Catatan ini dibaca pengguna di Profil → Catatan perubahan, jadi tanpa nama berkas/kode. */
-  const fallback = '### Peningkatan\n- Penyempurnaan dan perbaikan kecil.'
+  const fallback = '### Baru\n- Penyempurnaan dan perbaikan kecil.'
   writeFileSync('CHANGELOG.md', releaseChangelog(readFileSync('CHANGELOG.md', 'utf8'), version, today(), fallback))
   return { from: current, to: version }
 }

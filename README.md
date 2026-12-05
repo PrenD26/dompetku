@@ -32,8 +32,9 @@ Versi ada di `package.json` (tampil di Pengaturan sebagai "Build v…") dan naik
 
 Tulis catatan perubahan di `CHANGELOG.md` di bawah `## [Belum dirilis]` sebelum commit — hook memindahkannya
 ke judul versi baru. Kalau kosong, hook membuat catatan "Penyempurnaan dan perbaikan kecil". Catatan ini
-dibaca pengguna di Pengaturan → Catatan perubahan, jadi pakai bahasa awam (fitur baru, peningkatan, perbaikan,
-yang dihapus), tanpa nama berkas atau istilah kode. Lewati sekali dengan
+dibaca pengguna di Pengaturan → Catatan perubahan, jadi pakai bahasa awam tanpa nama berkas, istilah kode, atau
+analogi. Satu butir = satu kalimat pendek, dikelompokkan `### Baru`, `### Diperbaiki`, `### Dihapus` (judul lama
+"Fitur baru" dan "Peningkatan" dilebur ke Baru oleh `mergeGroups`; dites `npm run test:changelog`). Lewati sekali dengan
 `SKIP_BUMP=1 git commit …`; naikkan manual tanpa commit dengan `npm run versi`.
 
 ## Struktur folder
@@ -459,7 +460,7 @@ PWA memakai `registerType: 'prompt'` (bukan `autoUpdate`): service worker baru *
 halaman dimuat ulang, karena JS yang sedang berjalan tidak bisa diganti. Pembaruan dijalankan
 **atas persetujuan pengguna**: begitu service worker baru ditemukan menunggu (peramban memeriksanya tiap
 aplikasi dibuka, atau lewat baris "Perbarui aplikasi" di Pengaturan → Aplikasi), muncul **modal pembaruan**
-(`src/components/layout/UpdatePrompt.jsx`) berisi nomor build baru, catatan perubahannya, dan dua tombol:
+(`src/components/layout/UpdatePrompt.jsx`) berisi nomor build baru, catatan perubahannya, tautan **Lihat semua perubahan** (membuka Catatan perubahan di atasnya), dan dua tombol:
 **Perbarui sekarang** (memasang lalu memuat ulang) dan **Ingatkan nanti**. Tidak ada pill dan tidak ada
 pemeriksaan berkala.
 

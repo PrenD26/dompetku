@@ -1,7 +1,7 @@
 /* Pembaca CHANGELOG.md (modal "Catatan perubahan"). Jalankan: `node tests/test-changelog.mjs` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { parseChangelog, formatDate, inlineParts, compareVersions, releasesAfter } from '../src/lib/util/changelog.js'
+import { parseChangelog, formatDate, inlineParts, compareVersions, releasesAfter, mergeGroups } from '../src/lib/util/changelog.js'
 
 let n = 0
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
@@ -54,12 +54,24 @@ eq(releasesAfter(rels, '1.0.0', 2).map((x) => x.version), ['1.0.4', '1.0.3'], 'd
 eq(releasesAfter(rels, '1.0.4').map((x) => x.version), ['1.0.4'], 'tidak ada yang lebih baru → rilis teratas tetap tampil')
 eq(releasesAfter(undefined, '1.0.0'), []); eq(releasesAfter([], '1.0.0'), [])
 
+/* label seragam: Fitur baru + Peningkatan → Baru; urutan Baru, Diperbaiki, Dihapus */
+eq(mergeGroups([
+  { title: 'Dihapus', items: ['d'] }, { title: 'Perbaikan', items: ['p'] },
+  { title: 'Peningkatan', items: ['b2'] }, { title: 'Fitur baru', items: ['b1'] },
+]), [{ title: 'Baru', items: ['b2', 'b1'] }, { title: 'Diperbaiki', items: ['p'] }, { title: 'Dihapus', items: ['d'] }], 'label dilebur dan diurutkan')
+eq(mergeGroups([{ title: '', items: ['x'] }, { title: 'Baru', items: ['y'] }]).map((g) => g.title), ['Baru', ''], 'tanpa judul di belakang')
+eq(mergeGroups(undefined), [])
+
 /* CHANGELOG.md sungguhan: tiap versi punya tanggal dan minimal satu butir */
 const real = parseChangelog(readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8'))
 assert.ok(real.length >= 1, 'ada minimal satu rilis'); n += 1
 for (const rel of real) {
   assert.match(rel.date ?? '', /^\d{4}-\d{2}-\d{2}$/, `v${rel.version} bertanggal`); n += 1
   assert.ok(rel.groups.some((g) => g.items.length), `v${rel.version} punya butir`); n += 1
+  for (const g of rel.groups) {
+    assert.ok(['Baru', 'Diperbaiki', 'Dihapus'].includes(g.title), `v${rel.version}: judul kelompok "${g.title}" harus Baru, Diperbaiki, atau Dihapus`); n += 1
+    for (const it of g.items) { assert.ok(it.length <= 130, `v${rel.version}: butir terlalu panjang (${it.length}): ${it.slice(0, 40)}…`); n += 1 }
+  }
 }
 
 console.log(`OK — ${n} pemeriksaan`)

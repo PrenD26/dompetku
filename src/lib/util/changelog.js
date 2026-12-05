@@ -36,6 +36,23 @@ export function parseChangelog(text) {
   return out
 }
 
+/* Judul kelompok di CHANGELOG.md → label untuk pengguna. Judul lama ("Fitur baru",
+   "Peningkatan") dilebur ke "Baru" supaya hanya ada tiga label. */
+const LABEL = { 'fitur baru': 'Baru', peningkatan: 'Baru', baru: 'Baru', perbaikan: 'Diperbaiki', diperbaiki: 'Diperbaiki', dihapus: 'Dihapus' }
+const ORDER = ['Baru', 'Diperbaiki', 'Dihapus']
+
+/** Kelompok satu rilis → [{ title, items }] dengan label seragam, digabung bila labelnya sama, urutan Baru, Diperbaiki, Dihapus. */
+export function mergeGroups(groups) {
+  const by = new Map()
+  for (const g of groups ?? []) {
+    const title = g.title ? (LABEL[g.title.toLowerCase()] ?? g.title) : ''
+    if (!by.has(title)) by.set(title, [])
+    by.get(title).push(...g.items)
+  }
+  const rank = (t) => { const i = ORDER.indexOf(t); return i === -1 ? ORDER.length : i }
+  return [...by].map(([title, items]) => ({ title, items })).sort((a, b) => rank(a.title) - rank(b.title))
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
 /** '2026-12-03' → '3 Des 2026'. Tanpa Intl/zona waktu, jadi hasilnya sama di semua perangkat. */

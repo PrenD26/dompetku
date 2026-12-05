@@ -8,7 +8,7 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { compareVersions, releasesAfter } from '../../lib/util/changelog'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { BottomSheet } from '../wallet/WalletSheets'
-import { Release } from '../settings/ChangelogSheet'
+import ChangelogSheet, { Release } from '../settings/ChangelogSheet'
 import Icon from '../ui/Icon'
 
 /* Dua tugas:
@@ -20,6 +20,8 @@ import Icon from '../ui/Icon'
       "Nanti saja". Tidak ada pengecekan berkala; modal hanya muncul untuk
       pembaruan yang sudah ditemukan (saat aplikasi dibuka, atau lewat tombol di
       Profil → Aplikasi).
+
+   "Lihat semua perubahan" membuka Catatan perubahan di atas modal ini (z-[66]).
 
    Menunda = diam selama 6 jam (lihat `SNOOZE_MS`). Modal muncul lagi bila aplikasi
    kembali ke depan setelah jeda itu habis, atau bila ada build yang lebih baru lagi.
@@ -39,6 +41,8 @@ export default function PwaUpdate() {
   const [info, setInfo] = useState(null)
   const [want, setWant] = useState(false)
   const held = useHeldPanel(want || null)
+  const [all, setAll] = useState(false)
+  const heldAll = useHeldPanel(all || null)
   const asked = useRef(false)
 
   useEffect(() => {
@@ -78,7 +82,7 @@ export default function PwaUpdate() {
         releases: [{
           version: '9.9.9',
           date: '2026-12-04',
-          groups: [{ title: 'Fitur baru', items: ['Contoh catatan singkat untuk pengguna.'] }],
+          groups: [{ title: 'Baru', items: ['Contoh catatan singkat untuk pengguna.'] }],
         }],
       })
       setWant(true)
@@ -87,47 +91,62 @@ export default function PwaUpdate() {
   }, [])
 
   const busy = status === 'installing'
-  const later = () => { snoozeUpdate(info?.version); setWant(false) }
+  const later = () => { snoozeUpdate(info?.version); setAll(false); setWant(false) }
 
   if (!held.mounted) return null
 
   const notes = releasesAfter(info?.releases, __APP_VERSION__)
   const next = info?.version
   const newer = !!next && compareVersions(next, __APP_VERSION__) > 0
+  const pill = 'rounded-full bg-[var(--tile)] px-2.5 py-1 text-[12.5px] font-bold text-ink'
 
   return (
-    <BottomSheet label="Pembaruan tersedia" layer="z-[65]" closing={held.closing} onClose={busy ? undefined : later}>
-      <div className="text-center">
-        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-100 text-brand-600">
-          <Icon name="ai" size={22} />
-        </span>
-        <h2 className="m-0 mt-3 text-[18px] font-bold tracking-tight">Ada yang baru</h2>
-        <p className="m-0 mt-1 text-[13px] text-muted">
-          {newer
-            ? <>Dari <span className="font-semibold text-ink">v{__APP_VERSION__}</span> ke <span className="font-semibold text-ink">v{next}</span></>
-            : 'Versi terbaru siap dipasang'}
-        </p>
-      </div>
-
-      {notes.length > 0 && (
-        <div className="mt-4 rounded-2xl border border-line bg-[var(--chip2)] px-3.5">
-          <div className="hide-scroll max-h-[36vh] overflow-y-auto overscroll-contain">
-            {notes.map((r) => (
-              <Release key={r.version} release={r} current={false} compact />
-            ))}
-          </div>
+    <>
+      <BottomSheet label="Pembaruan tersedia" layer="z-[65]" closing={held.closing} onClose={busy ? undefined : later}>
+        <div className="text-center">
+          <span className="mx-auto grid h-[52px] w-[52px] place-items-center rounded-full bg-brand-100 text-brand-600">
+            <Icon name="download" size={26} />
+          </span>
+          <h2 className="m-0 mt-3.5 text-[20px] font-extrabold tracking-tight">Pembaruan tersedia</h2>
+          <p className="m-0 mt-2.5 flex items-center justify-center gap-2 text-[13px] text-muted">
+            {newer
+              ? (
+                <>
+                  <span className={pill}>v{__APP_VERSION__}</span>
+                  <Icon name="chevron-right" size={18} />
+                  <span className={pill + ' !bg-brand-100 !text-brand-600'}>v{next}</span>
+                </>
+              )
+              : 'Versi terbaru siap dipasang'}
+          </p>
         </div>
-      )}
 
-      <div className="mt-5 flex flex-col gap-2">
-        <button type="button" className={pillBtn + ' w-full'} onClick={installUpdate} disabled={busy} aria-busy={busy}>
-          {busy ? 'Memasang…' : 'Perbarui sekarang'}
+        {notes.length > 0 && (
+          <div className="mt-4 rounded-2xl border border-line bg-[var(--chip2)] px-3.5">
+            <div className="hide-scroll max-h-[36vh] overflow-y-auto overscroll-contain">
+              {notes.map((r) => (
+                <Release key={r.version} release={r} current={false} compact head={notes.length > 1} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        <button type="button" onClick={() => setAll(true)} disabled={busy}
+                className="mx-auto mt-2 flex min-h-11 cursor-pointer items-center border-0 bg-transparent px-3 text-[13.5px] font-bold text-brand-600 disabled:opacity-60">
+          Lihat semua perubahan
         </button>
-        <button type="button" className={pillBtn2 + ' w-full'} onClick={later} disabled={busy}>
-          Nanti saja
-        </button>
-      </div>
-   
-    </BottomSheet>
+
+        <div className="mt-1 flex flex-col gap-2">
+          <button type="button" className={pillBtn + ' w-full'} onClick={installUpdate} disabled={busy} aria-busy={busy}>
+            {busy ? 'Memasang…' : 'Perbarui sekarang'}
+          </button>
+          <button type="button" className={pillBtn2 + ' w-full'} onClick={later} disabled={busy}>
+            Nanti saja
+          </button>
+        </div>
+        <p className="m-0 mt-3 text-center text-[12px] text-muted">Aplikasi dimuat ulang sebentar saat memperbarui.</p>
+      </BottomSheet>
+      {heldAll.mounted && <ChangelogSheet layer="z-[66]" closing={heldAll.closing} onClose={() => setAll(false)} />}
+    </>
   )
 }
