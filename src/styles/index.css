@@ -401,25 +401,51 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 .anim-fade-out { animation: fade-out .16s ease-in forwards; }
 .anim-sheet-out { animation: sheet-out .16s ease-in forwards; }
 
-/* ===== Layar pembuka (BootScreen) ===== */
-/* Logo "pop" dengan sedikit lenting, wordmark & garis menyusul. `backwards`
-   (bukan `both`): setelah selesai tidak menyisakan transform, sesuai aturan
-   animasi tab di bawah. Garis berjalan = penanda memuat, bukan persentase.
-   `backwards` juga yang menahan garis di luar track selama jeda — tanpa itu ia
-   duduk diam di kiri sebagai potongan 32 px lalu melompat keluar, dan itu
-   terbaca sebagai "reset". Jeda 220 ms = saat track-nya mulai muncul. */
-@keyframes boot-pop { from { opacity: 0; transform: scale(.82) } to { opacity: 1; transform: none } }
-@keyframes boot-rise { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
-@keyframes boot-sweep { from { transform: translateX(-110%) } to { transform: translateX(330%) } }
-.anim-boot-pop { animation: boot-pop .62s cubic-bezier(.22, .9, .24, 1.02) backwards; }
-.anim-boot-rise { animation: boot-rise .5s cubic-bezier(.22, .61, .25, 1) 160ms backwards; }
-.anim-boot-line { animation: boot-sweep 2s linear 380ms infinite backwards; }
-/* Halo memuai di belakang logo; dasarnya transparan, jadi tidak menyisakan apa pun. */
-@keyframes boot-halo { 0% { opacity: 0; transform: scale(.8) } 25% { opacity: .45 } 100% { opacity: 0; transform: scale(1.9) } }
-.anim-boot-halo { opacity: 0; animation: boot-halo 1.3s ease-out 80ms backwards; }
-/* Keluar: isi mengecil sedikit selagi layar memudar (.anim-fade-out, 160 ms). */
-@keyframes boot-leave { to { opacity: 0; transform: scale(.94) } }
-.anim-boot-leave { animation: boot-leave .16s ease-in forwards; }
+/* ===== Layar pembuka (BootScreen) =====
+   Logo memantul masuk, kilau lewat di tile, cincin progres mengitari tile, huruf "Avara" naik satu per
+   satu, lalu insight keuangan bergantian. Saat siap: cincin menutup, tile berdenyut, isi membesar sambil
+   memudar. `backwards` (bukan `both`) supaya setelah selesai tidak menyisakan transform, sesuai aturan
+   animasi tab di bawah. Warna dari token aksen, jadi ikut tema dan mode gelap. */
+.boot-root { --bk: var(--a500); --bo: .75; --bz: cubic-bezier(.22, .9, .24, 1.02); }
+.dark .boot-root { --bk: var(--atd); --bo: .4; }
+@keyframes boot-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes boot-pop { 0% { opacity: 0; transform: scale(.7) translateY(8px) } 60% { opacity: 1; transform: scale(1.05) } 100% { opacity: 1; transform: none } }
+@keyframes boot-rise { from { opacity: 0; transform: translateY(10px); filter: blur(4px) } to { opacity: 1; transform: none; filter: none } }
+@keyframes boot-orb { to { stroke-dashoffset: -100 } }
+@keyframes boot-sw { to { transform: translateX(1600px) } }
+@keyframes boot-twinkle { 0%, 100% { transform: scale(1) rotate(0) } 45% { transform: scale(1.35) rotate(18deg) } }
+@keyframes boot-beat { 40% { transform: scale(1.09) } }
+@keyframes boot-ripple { 0% { opacity: .5; transform: scale(1) } 100% { opacity: 0; transform: scale(1.7) } }
+@keyframes boot-blobin { to { opacity: var(--bo) } }
+@keyframes boot-drift-a { to { transform: translate(46px, 38px) scale(1.12) } }
+@keyframes boot-drift-b { to { transform: translate(-40px, -46px) scale(1.1) } }
+@keyframes boot-out { to { opacity: 0 } }
+@keyframes boot-zoom { to { transform: scale(1.14) } }
+.boot-blob { position: absolute; border-radius: 9999px; filter: blur(44px); opacity: 0; will-change: transform; }
+.boot-b1 { width: 190px; height: 190px; left: -50px; top: 8%; background: var(--lb1); animation: boot-blobin 1.2s ease forwards, boot-drift-a 9s ease-in-out infinite alternate; }
+.boot-b2 { width: 210px; height: 210px; right: -70px; bottom: 8%; background: var(--lb2); animation: boot-blobin 1.2s ease forwards, boot-drift-b 11s ease-in-out infinite alternate; }
+.boot-b3 { width: 140px; height: 140px; right: 8%; top: 14%; background: var(--lb3); animation: boot-blobin 1.2s ease forwards, boot-drift-a 13s ease-in-out infinite alternate-reverse; }
+.dark .boot-b1 { background: var(--db1); }
+.dark .boot-b2 { background: var(--db2); }
+.dark .boot-b3 { background: var(--db3); }
+.boot-logo { animation: boot-pop .8s var(--bz) .05s backwards; }
+.boot-done .boot-logo { animation: boot-pop .8s var(--bz) .05s backwards, boot-beat .5s var(--bz) .45s; }
+.boot-star { transform-box: fill-box; transform-origin: center; animation: boot-twinkle 2.4s ease-in-out 1.2s infinite; }
+.boot-sweep { transform: translateX(-1500px); animation: boot-sw 1.1s cubic-bezier(.4, 0, .2, 1) .55s forwards; }
+.boot-ring { animation: boot-fade .5s ease .45s backwards; }
+.boot-ring rect { fill: none; stroke: var(--bk); stroke-width: 3; stroke-linecap: round; }
+.boot-ring .tr { opacity: .14; }
+.boot-ring .pg { stroke-dasharray: 26 74; animation: boot-orb 1.7s linear infinite; transition: stroke-dasharray .55s cubic-bezier(.4, 0, .2, 1); }
+.boot-done .boot-ring .pg { stroke-dasharray: 100 0; }
+.boot-ripple { position: absolute; inset: 14px; border-radius: 30px; border: 2px solid var(--bk); opacity: 0; }
+.boot-done .boot-ripple { animation: boot-ripple .9s ease-out .5s; }
+.boot-word span { display: inline-block; animation: boot-rise .55s cubic-bezier(.22, .61, .25, 1) calc(.5s + var(--i) * 55ms) backwards; }
+.boot-tag { animation: boot-fade .6s ease .95s backwards; }
+.boot-stat { animation: boot-fade .5s ease 1.2s backwards; }
+.boot-ins { opacity: 0; transform: translateY(6px); transition: opacity .35s ease, transform .35s ease; }
+.boot-ins[data-on] { opacity: 1; transform: none; }
+.boot-leave { animation: boot-out .48s cubic-bezier(.5, 0, .2, 1) forwards; }
+.boot-leave .boot-inner { animation: boot-zoom .48s cubic-bezier(.5, 0, .2, 1) forwards; }
 
 button:not(:disabled) { transition: transform .12s ease, filter .15s ease, background-color .15s ease; }
 button:not(:disabled):active { transform: scale(.97); }
@@ -429,7 +455,10 @@ button.scrim:not(:disabled), button.scrim:not(:disabled):active { transform: non
 @media (prefers-reduced-motion: reduce) {
   .anim-fade, .anim-sheet, .anim-toast, .anim-fade-out, .anim-sheet-out,
   .anim-swipe, .anim-swipe-out, .anim-sheet-body, .anim-sheet-body-back,
-  .anim-boot-pop, .anim-boot-rise, .anim-boot-line, .anim-boot-halo, .anim-boot-leave { animation: none; }
+  .boot-blob, .boot-logo, .boot-star, .boot-sweep, .boot-ring, .boot-ring .pg, .boot-ripple, .boot-word span,
+  .boot-tag, .boot-stat, .boot-leave, .boot-leave .boot-inner { animation: none; }
+  .boot-blob { opacity: var(--bo); }
+  .boot-ins { transition: none; }
   button:not(:disabled):active { transform: none; }
 }
 

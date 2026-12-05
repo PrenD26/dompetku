@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.6.9] — 2026-12-05
+
+### Peningkatan
+- Tampilan loading saat membuka aplikasi dibuat ulang: logo memantul masuk dengan kilau, cincin progres mengitari logo, dan saat siap layar membuka ke dasbor dengan halus.
+- Selama menunggu, loading menampilkan insight keuanganmu, misalnya perubahan pengeluaran dibanding bulan lalu, sisa anggaran, atau hitung mundur gajian. Ringkasannya disimpan di perangkat dari pemakaian terakhir, jadi tampil tanpa internet.
+
 ## [1.6.8] — 2026-12-05
 
 ### Peningkatan

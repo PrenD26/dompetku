@@ -30,6 +30,7 @@ import Icon from '../components/ui/Icon'
 import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
 import KelolaFrame from '../components/layout/KelolaFrame'
 import ScrollSeed from '../components/layout/ScrollSeed'
+import { computeBootFacts, saveBootInsight } from '../lib/view/bootInsight'
 import KelolaHead from '../components/layout/KelolaHead'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
@@ -583,6 +584,18 @@ export default function Dashboard({ session, onReady }) {
     return m
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.txs, cycle.start, cycle.end])
+
+  /* Ringkasan untuk insight di layar pembuka berikutnya (lib/view/bootInsight.js). Disimpan di perangkat
+     setelah data dimuat dan tiap berubah; ditunda supaya rentetan perubahan hanya menulis sekali. */
+  useEffect(() => {
+    if (!loaded) return
+    const id = setTimeout(() => {
+      saveBootInsight(userId, computeBootFacts({
+        txs: view.txs, budgets: base.budgets, categories: base.categories, paydayDay: base.profile?.payday_day,
+      }))
+    }, 1500)
+    return () => clearTimeout(id)
+  }, [loaded, userId, view.txs, base.budgets, base.categories, base.profile?.payday_day])
 
   /* Tutup form Catat: bila dibuka dari "Tambah dana", kembali ke Tujuan tabungan
      (satu langkah riwayat); selain itu menutup panel seperti biasa. */

@@ -1,0 +1,632 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -12,2 +12,6 @@
+ ## [Belum dirilis]
++
++### Peningkatan
++- Tampilan loading saat membuka aplikasi dibuat ulang: logo memantul masuk dengan kilau, cincin progres mengitari logo, dan saat siap layar membuka ke dasbor dengan halus.
++- Selama menunggu, loading menampilkan insight keuanganmu, misalnya perubahan pengeluaran dibanding bulan lalu, sisa anggaran, atau hitung mundur gajian. Ringkasannya disimpan di perangkat dari pemakaian terakhir, jadi tampil tanpa internet.
+ 
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -536,6 +536,27 @@
+   keliru di angka. Pengguna memeriksa lalu menekan Simpan.
+ - Wallet yang dikenal tetapi tidak ada di akun ditolak, sama seperti di chat.
+ 
++### Layar pembuka (BootScreen)
++
++Logo memantul masuk, kilau lewat di tile, cincin progres mengitari tile, huruf "Avara" naik satu per satu,
++lalu **insight keuangan** bergantian. Saat data siap: cincin menutup, tile berdenyut, isi membesar sambil
++memudar (±1,4 dtk total; durasi sengaja tidak dikejar). Gerak ada di `src/styles/index.css` (`.boot-*`),
++murni CSS/SVG, dan mati bila `prefers-reduced-motion`.
++
++Saat layar pembuka tampil, data server belum masuk, jadi insight **tidak dihitung saat itu**. Dashboard
++menyimpan ringkasan kecil di perangkat (`avara:boot-insight:<uid>`) setiap data dimuat atau berubah, dan
++layar pembuka berikutnya membacanya. Yang disimpan fakta mentah (kategori, persen, sisa, tanggal), bukan
++kalimat, supaya hitung mundur selalu dari hari ini. Tiga jenis, maksimal tiga kalimat:
++
++- **Tren**: kategori dengan selisih terbesar dibanding periode lalu (jendela hari yang sama; minimal 5 hari
++  berjalan, periode lalu ≥ Rp 100.000, selisih ≥ 15%).
++- **Anggaran**: yang paling terpakai tetapi belum habis (≥ 50%), dengan sisa hari siklus.
++- **Gajian**: hitung mundur bila tanggal gajian diatur dan tinggal ≤ 10 hari.
++
++Tren dan anggaran dibuang bila ringkasan lebih tua dari 3 hari atau siklus sudah berganti. Tanpa ringkasan
++(pengguna baru) blok insight tidak tampil; tidak pernah ada angka karangan. Nominal memakai `maskedRupiah`,
++jadi mengikuti "sembunyikan angka". Logika di `src/lib/view/bootInsight.js` (dites `npm run test:boot`).
++
+ ### AvaraAI (tanpa kata pemanggil)
+ 
+ Bantuan AI untuk ucapan yang tidak mengikuti contoh perintah. Pengguna **tidak perlu menyebut kata
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -51,6 +51,7 @@
+     "test:oneui": "node tests/test-oneui.mjs",
+     "test:header": "node tests/test-header.mjs",
+     "test:snack": "node tests/test-snack.mjs",
++    "test:boot": "node tests/test-boot-insight.mjs",
+     "preview": "vite preview"
+   },
+   "dependencies": {
+diff --git a/src/App.jsx b/src/App.jsx
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -224,7 +224,7 @@
+   return (
+     <>
+       {body}
+-      <BootScreen ready={!loading && (!session || dataReady)} />
++      <BootScreen ready={!loading && (!session || dataReady)} userId={uid} />
+     </>
+   )
+ }
+diff --git a/src/pages/Dashboard.jsx b/src/pages/Dashboard.jsx
+--- a/src/pages/Dashboard.jsx
++++ b/src/pages/Dashboard.jsx
+@@ -30,6 +30,7 @@
+ import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
+ import KelolaFrame from '../components/layout/KelolaFrame'
+ import ScrollSeed from '../components/layout/ScrollSeed'
++import { computeBootFacts, saveBootInsight } from '../lib/view/bootInsight'
+ import KelolaHead from '../components/layout/KelolaHead'
+ import Dock from '../components/layout/Dock'
+ import Rail from '../components/layout/Rail'
+@@ -584,6 +585,18 @@
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [view.txs, cycle.start, cycle.end])
+ 
++  /* Ringkasan untuk insight di layar pembuka berikutnya (lib/view/bootInsight.js). Disimpan di perangkat
++     setelah data dimuat dan tiap berubah; ditunda supaya rentetan perubahan hanya menulis sekali. */
++  useEffect(() => {
++    if (!loaded) return
++    const id = setTimeout(() => {
++      saveBootInsight(userId, computeBootFacts({
++        txs: view.txs, budgets: base.budgets, categories: base.categories, paydayDay: base.profile?.payday_day,
++      }))
++    }, 1500)
++    return () => clearTimeout(id)
++  }, [loaded, userId, view.txs, base.budgets, base.categories, base.profile?.payday_day])
++
+   /* Tutup form Catat: bila dibuka dari "Tambah dana", kembali ke Tujuan tabungan
+      (satu langkah riwayat); selain itu menutup panel seperti biasa. */
+   const leaveTransfer = () => { if (goalExtra.current) history.back(); else close() }
+diff --git a/src/components/layout/BootScreen.jsx b/src/components/layout/BootScreen.jsx
+--- a/src/components/layout/BootScreen.jsx
++++ b/src/components/layout/BootScreen.jsx
+@@ -1,26 +1,48 @@
+-import { useEffect, useState } from 'react'
++import { useEffect, useMemo, useState } from 'react'
+ import Logo from '../ui/Logo'
+ import { playSfx } from '../../lib/view/sfx'
+ import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
++import { readBootInsight, renderBootInsights } from '../../lib/view/bootInsight'
++import { maskedRupiah } from '../../lib/util/format'
+ 
+-/* Layar pembuka. Tugasnya cuma satu: menutup celah antara mount dan data
+-   pertama, supaya angka "Rp 0" tidak pernah sempat terlihat. Karena itu
+-   penutupnya ada di sini — Dashboard hanya memberi tahu kapan datanya siap
+-   lewat prop `onReady`.
++/* Layar pembuka. Tugasnya: menutup celah antara mount dan data pertama, supaya angka
++   "Rp 0" tidak pernah sempat terlihat, sambil memberi sesuatu yang berguna untuk dibaca.
++   Penutupnya ada di sini — Dashboard hanya memberi tahu kapan datanya siap lewat prop
++   `onReady` (diteruskan App sebagai `ready`).
++
++   Tiga fase: berjalan → `done` (data siap: cincin menutup, tile berdenyut, ±0,9 dtk) → `leaving`
++   (isi membesar sambil memudar, ±0,5 dtk) → lepas. Durasi sengaja tidak dikejar: lebih baik terasa
++   utuh daripada kedip. Gerak ada di index.css (.boot-*), dan mati bila `prefers-reduced-motion`.
++
++   Insight keuangan berasal dari ringkasan sesi terakhir di perangkat (lib/view/bootInsight.js),
++   bukan dari server, karena saat ini data belum masuk. Tanpa ringkasan blok insight tidak ada.
+ 
+    z-[80]: di atas dock/panel (50), toast (60), dan ConfirmHost (70); sengaja
+    DI BAWAH layar kunci (100) supaya PIN tetap muncul lebih dulu. */
+-const MIN_MS = 850   // intro ±800 ms (logo, nama, slogan) harus selesai; splash 120 ms terbaca sebagai kedip
+-const MAX_MS = 6000  // jaringan menggantung: aplikasi tetap dibuka
+-const FADE_MS = 160  // sama dengan durasi `.anim-fade-out`
++const MIN_MS = 1500          // intro (logo, nama, slogan) harus selesai
++const MIN_INSIGHT_MS = 2600  // bila ada insight: cukup lama untuk membaca yang pertama
++const MAX_MS = 6000          // jaringan menggantung: aplikasi tetap dibuka
++const SWAP_MS = 2200         // pergantian insight
++const CLOSE_MS = 900         // fase `done` (cincin menutup + denyut)
++const FADE_MS = 480          // sama dengan durasi .boot-leave
+ 
+ /* StrictMode me-mount efek dua kali di dev — suara pembuka tidak boleh dobel. */
+ let chimed = false
+ 
+-export default function BootScreen({ ready }) {
++export default function BootScreen({ ready, userId }) {
+   const [t0] = useState(() => performance.now())
++  const [calm] = useState(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
++  const [done, setDone] = useState(false)
+   const [leaving, setLeaving] = useState(false)
+   const [gone, setGone] = useState(false)
++  const [idx, setIdx] = useState(0)
++
++  /* Dibaca sekali per pengguna. `userId` baru ada setelah sesi terbaca (beberapa ms pertama). */
++  const insights = useMemo(
++    () => renderBootInsights(readBootInsight(userId), new Date(), maskedRupiah),
++    [userId],
++  )
++  const min = insights.length ? MIN_INSIGHT_MS : MIN_MS
+ 
+   /* Bunyi pembuka sekali per peluncuran. Ikut sakelar "Suara notifikasi" di
+      Profil (lib/sfx.js). Browser hanya mengizinkannya tanpa gestur kalau
+@@ -29,24 +51,36 @@
+   useEffect(() => {
+     if (chimed) return
+     chimed = true
+-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
++    if (calm) return
+     playSfx('boot')
+-  }, [])
++  }, [calm])
++
++  /* `ready` datang lebih awal dari `min` → tunggu sisanya; tidak pernah datang → MAX_MS. */
++  useEffect(() => {
++    if (done) return
++    const wait = ready ? Math.max(0, min - (performance.now() - t0)) : MAX_MS
++    const id = setTimeout(() => setDone(true), wait)
++    return () => clearTimeout(id)
++  }, [ready, done, min, t0])
+ 
+   useEffect(() => {
+-    if (leaving) return
+-    /* `ready` datang lebih awal dari MIN_MS → tunggu sisanya; tidak pernah
+-       datang → MAX_MS. */
+-    const wait = ready ? Math.max(0, MIN_MS - (performance.now() - t0)) : MAX_MS
+-    const id = setTimeout(() => setLeaving(true), wait)
++    if (!done || leaving) return
++    const id = setTimeout(() => setLeaving(true), calm ? 0 : CLOSE_MS)
+     return () => clearTimeout(id)
+-  }, [ready, leaving, t0])
++  }, [done, leaving, calm])
+ 
+   useEffect(() => {
+     if (!leaving) return
+-    const id = setTimeout(() => setGone(true), FADE_MS)
++    const id = setTimeout(() => setGone(true), calm ? 160 : FADE_MS)
+     return () => clearTimeout(id)
+-  }, [leaving])
++  }, [leaving, calm])
++
++  /* Insight bergantian selama menunggu; berhenti di yang sedang tampil saat data siap. */
++  useEffect(() => {
++    if (insights.length < 2 || done || calm) return
++    const id = setInterval(() => setIdx((i) => (i + 1) % insights.length), SWAP_MS)
++    return () => clearInterval(id)
++  }, [insights.length, done, calm])
+ 
+   /* Halaman di bawah overlay sudah ter-mount sejak awal (Dashboard atau
+      halaman masuk). Kalau tingginya melebihi layar, dokumen jadi bisa digulir
+@@ -64,27 +98,46 @@
+ 
+   if (gone) return null
+ 
++  const shown = insights.length ? idx % insights.length : 0
++
+   return (
+     <div role="status" aria-label="Membuka Avara" data-boot
+-         className={`fixed inset-0 z-[80] grid place-items-center ${leaving ? 'anim-fade-out' : ''}`}
++         className={`boot-root fixed inset-0 z-[80] grid place-items-center overflow-hidden ${done ? 'boot-done' : ''} ${leaving ? 'boot-leave' : ''}`}
+          style={{ background: 'var(--base)' }}>
+-      <div className={'flex flex-col items-center ' + (leaving ? 'anim-boot-leave' : '')}>
+-        {/* Halo: cincin aksen yang memuai lalu hilang di belakang logo. Warna
+-            dari token aksen, jadi ikut tema dan mode gelap. */}
+-        <div className="relative grid place-items-center">
+-          <span aria-hidden="true" className="anim-boot-halo absolute inset-[8%] rounded-card"
+-                style={{ background: 'var(--a200)' }} />
+-          <Logo size={88} className="anim-boot-pop relative drop-shadow-xl" />
++      {/* Gumpalan warna aksen yang melayang lambat di belakang. */}
++      <span aria-hidden="true" className="boot-blob boot-b1" />
++      <span aria-hidden="true" className="boot-blob boot-b2" />
++      <span aria-hidden="true" className="boot-blob boot-b3" />
++
++      <div className="boot-inner relative flex flex-col items-center">
++        <div className="relative grid h-[132px] w-[132px] place-items-center">
++          {/* Cincin progres mengitari tile: penanda memuat, bukan persentase. Penuh saat data siap. */}
++          <svg aria-hidden="true" viewBox="0 0 132 132" className="boot-ring absolute inset-0 h-full w-full overflow-visible">
++            <rect className="tr" x="2" y="2" width="128" height="128" rx="38" pathLength="100" />
++            <rect className="pg" x="2" y="2" width="128" height="128" rx="38" pathLength="100" />
++          </svg>
++          <span aria-hidden="true" className="boot-ripple" />
++          <Logo size={92} shine className="boot-logo relative drop-shadow-xl" />
+         </div>
+-        <span className="anim-boot-rise mt-5 text-[26px] font-extrabold tracking-tight">Avara</span>
+-        <span className="anim-boot-rise mt-1.5 text-sm font-medium text-muted" style={{ animationDelay: '300ms' }}>
+-          Keuangan rapi, tabungan jelas
+-        </span>
+-        <span aria-hidden="true" className="anim-boot-rise mt-8 h-1 w-[92px] overflow-hidden rounded-full"
+-              style={{ background: 'var(--chip)', animationDelay: '380ms' }}>
+-          <span className="anim-boot-line block h-full w-1/3 rounded-full"
+-                style={{ background: 'linear-gradient(90deg, transparent, var(--a500) 25%, var(--a500) 75%, transparent)' }} />
++
++        <span className="boot-word mt-[18px] flex text-[27px] font-extrabold tracking-tight" aria-hidden="true">
++          {[...'Avara'].map((ch, i) => <span key={i} style={{ '--i': i }}>{ch}</span>)}
+         </span>
++        <span className="boot-tag mt-1 text-[13px] font-medium text-muted">Keuangan rapi, tabungan jelas</span>
++
++        {insights.length > 0 && (
++          <div className="boot-stat relative mt-6 h-16 w-[240px] text-center">
++            <span className="block text-[10.5px] font-bold uppercase tracking-[.08em]" style={{ color: 'var(--bk)' }}>
++              Insight keuanganmu
++            </span>
++            {insights.map((text, i) => (
++              <span key={i} data-on={i === shown ? '' : undefined}
++                    className="boot-ins absolute inset-x-0 top-5 text-[13.5px] font-semibold leading-snug">
++                {text}
++              </span>
++            ))}
++          </div>
++        )}
+       </div>
+     </div>
+   )
+diff --git a/src/components/ui/Logo.jsx b/src/components/ui/Logo.jsx
+--- a/src/components/ui/Logo.jsx
++++ b/src/components/ui/Logo.jsx
+@@ -1,8 +1,10 @@
+ import { useId } from 'react'
+ 
+ /* Logo Avara: tile kaca + huruf A. Glow 28px dari file sumber dibuang karena
+-   tidak terlihat di ukuran 40-84px dan memaksa offscreen layer. */
+-export default function Logo({ size = 40, className = '' }) {
++   tidak terlihat di ukuran 40-84px dan memaksa offscreen layer.
++   `shine` (hanya layar pembuka): kilau diagonal lewat sekali di tile dan bintang berkedip pelan;
++   geraknya didefinisikan di index.css (.boot-sweep, .boot-star). */
++export default function Logo({ size = 40, className = '', shine = false }) {
+   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+   const g = (k) => `avara-${k}-${uid}`
+   const u = (k) => `url(#${g(k)})`
+@@ -35,6 +37,16 @@
+           <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.9" />
+           <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+         </linearGradient>
++        {shine && (
++          <>
++            <linearGradient id={g('sweep')} x1="0" y1="0" x2="1" y2="0">
++              <stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
++              <stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.85" />
++              <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
++            </linearGradient>
++            <clipPath id={g('clip')}><rect x="102" y="100" width="1050" height="1050" rx="280" /></clipPath>
++          </>
++        )}
+       </defs>
+ 
+       <rect x="102" y="100" width="1050" height="1050" rx="280" fill={u('tile')} />
+@@ -44,7 +56,12 @@
+ 
+       <path fill={u('up')} d="M525 358 C545 322 582 300 620 300 C662 300 697 323 712 355 L828 580 C770 575 715 595 665 612 L617 520 L527 690 C430 760 330 850 265 940 C245 912 244 880 260 852 Z" />
+       <path fill={u('low')} d="M280 960 C340 870 480 750 620 675 C700 635 780 625 830 640 C865 650 888 670 902 693 L985 860 C1005 900 990 950 950 975 C905 998 850 975 825 935 C805 900 790 870 768 832 C740 785 690 750 620 750 C570 750 520 770 488 795 C460 840 430 890 405 935 C380 970 330 988 295 972 Z" />
+-      <path fill={u('star')} d="M930 430 C940 480 960 500 1008 512 C960 525 940 545 925 597 C915 550 895 525 847 515 C895 505 918 480 930 430 Z" />
++      <path className={shine ? 'boot-star' : undefined} fill={u('star')} d="M930 430 C940 480 960 500 1008 512 C960 525 940 545 925 597 C915 550 895 525 847 515 C895 505 918 480 930 430 Z" />
++      {shine && (
++        <g clipPath={u('clip')}>
++          <g className="boot-sweep"><rect x="150" y="-200" width="260" height="1700" fill={u('sweep')} transform="skewX(-18)" /></g>
++        </g>
++      )}
+     </svg>
+   )
+ }
+diff --git a/src/styles/index.css b/src/styles/index.css
+--- a/src/styles/index.css
++++ b/src/styles/index.css
+@@ -401,25 +401,51 @@
+ .anim-fade-out { animation: fade-out .16s ease-in forwards; }
+ .anim-sheet-out { animation: sheet-out .16s ease-in forwards; }
+ 
+-/* ===== Layar pembuka (BootScreen) ===== */
+-/* Logo "pop" dengan sedikit lenting, wordmark & garis menyusul. `backwards`
+-   (bukan `both`): setelah selesai tidak menyisakan transform, sesuai aturan
+-   animasi tab di bawah. Garis berjalan = penanda memuat, bukan persentase.
+-   `backwards` juga yang menahan garis di luar track selama jeda — tanpa itu ia
+-   duduk diam di kiri sebagai potongan 32 px lalu melompat keluar, dan itu
+-   terbaca sebagai "reset". Jeda 220 ms = saat track-nya mulai muncul. */
+-@keyframes boot-pop { from { opacity: 0; transform: scale(.82) } to { opacity: 1; transform: none } }
+-@keyframes boot-rise { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+-@keyframes boot-sweep { from { transform: translateX(-110%) } to { transform: translateX(330%) } }
+-.anim-boot-pop { animation: boot-pop .62s cubic-bezier(.22, .9, .24, 1.02) backwards; }
+-.anim-boot-rise { animation: boot-rise .5s cubic-bezier(.22, .61, .25, 1) 160ms backwards; }
+-.anim-boot-line { animation: boot-sweep 2s linear 380ms infinite backwards; }
+-/* Halo memuai di belakang logo; dasarnya transparan, jadi tidak menyisakan apa pun. */
+-@keyframes boot-halo { 0% { opacity: 0; transform: scale(.8) } 25% { opacity: .45 } 100% { opacity: 0; transform: scale(1.9) } }
+-.anim-boot-halo { opacity: 0; animation: boot-halo 1.3s ease-out 80ms backwards; }
+-/* Keluar: isi mengecil sedikit selagi layar memudar (.anim-fade-out, 160 ms). */
+-@keyframes boot-leave { to { opacity: 0; transform: scale(.94) } }
+-.anim-boot-leave { animation: boot-leave .16s ease-in forwards; }
++/* ===== Layar pembuka (BootScreen) =====
++   Logo memantul masuk, kilau lewat di tile, cincin progres mengitari tile, huruf "Avara" naik satu per
++   satu, lalu insight keuangan bergantian. Saat siap: cincin menutup, tile berdenyut, isi membesar sambil
++   memudar. `backwards` (bukan `both`) supaya setelah selesai tidak menyisakan transform, sesuai aturan
++   animasi tab di bawah. Warna dari token aksen, jadi ikut tema dan mode gelap. */
++.boot-root { --bk: var(--a500); --bo: .75; --bz: cubic-bezier(.22, .9, .24, 1.02); }
++.dark .boot-root { --bk: var(--atd); --bo: .4; }
++@keyframes boot-fade { from { opacity: 0 } to { opacity: 1 } }
++@keyframes boot-pop { 0% { opacity: 0; transform: scale(.7) translateY(8px) } 60% { opacity: 1; transform: scale(1.05) } 100% { opacity: 1; transform: none } }
++@keyframes boot-rise { from { opacity: 0; transform: translateY(10px); filter: blur(4px) } to { opacity: 1; transform: none; filter: none } }
++@keyframes boot-orb { to { stroke-dashoffset: -100 } }
++@keyframes boot-sw { to { transform: translateX(1600px) } }
++@keyframes boot-twinkle { 0%, 100% { transform: scale(1) rotate(0) } 45% { transform: scale(1.35) rotate(18deg) } }
++@keyframes boot-beat { 40% { transform: scale(1.09) } }
++@keyframes boot-ripple { 0% { opacity: .5; transform: scale(1) } 100% { opacity: 0; transform: scale(1.7) } }
++@keyframes boot-blobin { to { opacity: var(--bo) } }
++@keyframes boot-drift-a { to { transform: translate(46px, 38px) scale(1.12) } }
++@keyframes boot-drift-b { to { transform: translate(-40px, -46px) scale(1.1) } }
++@keyframes boot-out { to { opacity: 0 } }
++@keyframes boot-zoom { to { transform: scale(1.14) } }
++.boot-blob { position: absolute; border-radius: 9999px; filter: blur(44px); opacity: 0; will-change: transform; }
++.boot-b1 { width: 190px; height: 190px; left: -50px; top: 8%; background: var(--lb1); animation: boot-blobin 1.2s ease forwards, boot-drift-a 9s ease-in-out infinite alternate; }
++.boot-b2 { width: 210px; height: 210px; right: -70px; bottom: 8%; background: var(--lb2); animation: boot-blobin 1.2s ease forwards, boot-drift-b 11s ease-in-out infinite alternate; }
++.boot-b3 { width: 140px; height: 140px; right: 8%; top: 14%; background: var(--lb3); animation: boot-blobin 1.2s ease forwards, boot-drift-a 13s ease-in-out infinite alternate-reverse; }
++.dark .boot-b1 { background: var(--db1); }
++.dark .boot-b2 { background: var(--db2); }
++.dark .boot-b3 { background: var(--db3); }
++.boot-logo { animation: boot-pop .8s var(--bz) .05s backwards; }
++.boot-done .boot-logo { animation: boot-pop .8s var(--bz) .05s backwards, boot-beat .5s var(--bz) .45s; }
++.boot-star { transform-box: fill-box; transform-origin: center; animation: boot-twinkle 2.4s ease-in-out 1.2s infinite; }
++.boot-sweep { transform: translateX(-1500px); animation: boot-sw 1.1s cubic-bezier(.4, 0, .2, 1) .55s forwards; }
++.boot-ring { animation: boot-fade .5s ease .45s backwards; }
++.boot-ring rect { fill: none; stroke: var(--bk); stroke-width: 3; stroke-linecap: round; }
++.boot-ring .tr { opacity: .14; }
++.boot-ring .pg { stroke-dasharray: 26 74; animation: boot-orb 1.7s linear infinite; transition: stroke-dasharray .55s cubic-bezier(.4, 0, .2, 1); }
++.boot-done .boot-ring .pg { stroke-dasharray: 100 0; }
++.boot-ripple { position: absolute; inset: 14px; border-radius: 30px; border: 2px solid var(--bk); opacity: 0; }
++.boot-done .boot-ripple { animation: boot-ripple .9s ease-out .5s; }
++.boot-word span { display: inline-block; animation: boot-rise .55s cubic-bezier(.22, .61, .25, 1) calc(.5s + var(--i) * 55ms) backwards; }
++.boot-tag { animation: boot-fade .6s ease .95s backwards; }
++.boot-stat { animation: boot-fade .5s ease 1.2s backwards; }
++.boot-ins { opacity: 0; transform: translateY(6px); transition: opacity .35s ease, transform .35s ease; }
++.boot-ins[data-on] { opacity: 1; transform: none; }
++.boot-leave { animation: boot-out .48s cubic-bezier(.5, 0, .2, 1) forwards; }
++.boot-leave .boot-inner { animation: boot-zoom .48s cubic-bezier(.5, 0, .2, 1) forwards; }
+ 
+ button:not(:disabled) { transition: transform .12s ease, filter .15s ease, background-color .15s ease; }
+ button:not(:disabled):active { transform: scale(.97); }
+@@ -429,7 +455,10 @@
+ @media (prefers-reduced-motion: reduce) {
+   .anim-fade, .anim-sheet, .anim-toast, .anim-fade-out, .anim-sheet-out,
+   .anim-swipe, .anim-swipe-out, .anim-sheet-body, .anim-sheet-body-back,
+-  .anim-boot-pop, .anim-boot-rise, .anim-boot-line, .anim-boot-halo, .anim-boot-leave { animation: none; }
++  .boot-blob, .boot-logo, .boot-star, .boot-sweep, .boot-ring, .boot-ring .pg, .boot-ripple, .boot-word span,
++  .boot-tag, .boot-stat, .boot-leave, .boot-leave .boot-inner { animation: none; }
++  .boot-blob { opacity: var(--bo); }
++  .boot-ins { transition: none; }
+   button:not(:disabled):active { transform: none; }
+ }
+ 
+diff --git a/src/lib/view/bootInsight.js b/src/lib/view/bootInsight.js
+new file mode 100644
+--- /dev/null
++++ b/src/lib/view/bootInsight.js
+@@ -0,0 +1,143 @@
++/* Insight keuangan di layar pembuka (BootScreen).
++
++   Saat aplikasi dibuka, data server belum masuk, jadi insight TIDAK dihitung saat itu. Dashboard
++   menyimpan ringkasan kecil di perangkat setiap kali data dimuat atau berubah (`computeBootFacts` →
++   `saveBootInsight`), dan layar pembuka berikutnya membacanya (`readBootInsight`) lalu menyusun
++   kalimatnya (`renderBootInsights`). Semua dihitung di HP: tanpa internet, tanpa token AI.
++
++   Yang disimpan hanya FAKTA mentah (kategori, persen, sisa, tanggal), bukan kalimat, supaya hitung
++   mundur ("9 hari lagi", "gajian 6 hari lagi") selalu dihitung dari hari ini. Fakta tren dan anggaran
++   dibuang bila ringkasannya lebih tua dari 3 hari atau siklusnya sudah berganti; hanya hitung mundur
++   gajian yang tetap berlaku. Tanpa ringkasan (pengguna baru, belum ada data) hasilnya kosong, dan
++   layar pembuka tidak menampilkan blok insight sama sekali; tidak pernah ada angka karangan.
++
++   Murni kecuali pembaca/penulis localStorage. Diuji lewat `node tests/test-boot-insight.mjs`. */
++
++import { cycleFor } from '../finance/budget.js'
++
++const KEY = (uid) => `avara:boot-insight:${uid}`
++const MAX_AGE_DAYS = 3 // tren/anggaran lebih tua dari ini tidak ditampilkan
++const MIN_ELAPSED = 5 // tren butuh minimal 5 hari berjalan di siklus ini
++const MIN_PREV = 100_000 // pengeluaran periode lalu minimal ini, supaya persen tidak menyesatkan
++const MIN_SHIFT = 0.15 // perubahan minimal 15%
++const MIN_USED = 0.5 // anggaran baru disebut bila sudah terpakai ≥ 50%
++const MAX_PAYDAY_WAIT = 10 // hitung mundur gajian hanya bila ≤ 10 hari
++const MAX_ITEMS = 3
++
++const DAY = 86400000
++const ymd = (d) => d.toLocaleDateString('en-CA')
++const parse = (s) => new Date(s + 'T00:00:00')
++const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / DAY)
++const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d) }
++const num = (v) => Number(v) || 0
++const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)
++
++/* Tanggal gajian berikutnya (YYYY-MM-DD) = sehari setelah siklus berjalan berakhir. */
++const nextPayday = (paydayDay, now) => addDays(cycleFor(paydayDay, now).end, 1)
++
++/** Fakta ringkasan dari data yang sedang dimuat. Selalu mengembalikan objek; `facts` bisa kosong. */
++export function computeBootFacts({ txs = [], budgets = [], categories = [], paydayDay = null } = {}, now = new Date()) {
++  const today = ymd(now)
++  const cycle = cycleFor(paydayDay, now)
++  const calendar = !(Number(paydayDay) > 1)
++  const name = Object.fromEntries((categories ?? []).map((c) => [c.id, String(c.name ?? '').trim()]))
++  const elapsed = diffDays(cycle.start, today)
++
++  /* Periode pembanding: siklus sebelumnya, dipotong selama jumlah hari yang sudah berjalan. */
++  const prevCycle = cycleFor(paydayDay, parse(addDays(cycle.start, -1)))
++  const prevTo = addDays(prevCycle.start, elapsed)
++  const prevLast = prevTo < prevCycle.end ? prevTo : prevCycle.end
++
++  const cur = {}
++  const prev = {}
++  for (const t of txs ?? []) {
++    if (t?.kind !== 'pengeluaran' || !t.category_id) continue
++    const d = t.occurred_on
++    if (!isDay(d)) continue
++    if (d >= cycle.start && d <= today) cur[t.category_id] = (cur[t.category_id] ?? 0) + num(t.amount)
++    else if (d >= prevCycle.start && d <= prevLast) prev[t.category_id] = (prev[t.category_id] ?? 0) + num(t.amount)
++  }
++
++  const facts = []
++
++  /* 1. Tren: kategori dengan selisih terbesar terhadap periode lalu. */
++  if (elapsed >= MIN_ELAPSED) {
++    let best = null
++    for (const [id, before] of Object.entries(prev)) {
++      if (!name[id] || before < MIN_PREV) continue
++      const spentNow = cur[id] ?? 0
++      const shift = (spentNow - before) / before
++      if (Math.abs(shift) < MIN_SHIFT) continue
++      if (!best || Math.abs(spentNow - before) > best.gap) best = { id, gap: Math.abs(spentNow - before), shift }
++    }
++    if (best) {
++      facts.push({
++        k: 'trend', cat: name[best.id], pct: Math.round(Math.abs(best.shift) * 100),
++        dir: best.shift < 0 ? 'turun' : 'naik', vs: calendar ? 'bulan lalu' : 'siklus lalu',
++      })
++    }
++  }
++
++  /* 2. Anggaran: yang paling terpakai tetapi belum habis. */
++  let hot = null
++  for (const b of budgets ?? []) {
++    const limit = num(b?.amount)
++    const used = num(cur[b?.category_id])
++    if (limit <= 0 || !name[b.category_id] || used >= limit || used / limit < MIN_USED) continue
++    if (!hot || used / limit > hot.ratio) hot = { id: b.category_id, ratio: used / limit, left: limit - used }
++  }
++  if (hot) facts.push({ k: 'budget', cat: name[hot.id], left: Math.round(hot.left) })
++
++  /* 3. Hitung mundur gajian (hanya bila tanggal gajian diatur). */
++  if (Number(paydayDay) > 1) facts.push({ k: 'payday' })
++
++  return { at: today, start: cycle.start, end: cycle.end, payday: Number(paydayDay) > 1 ? Number(paydayDay) : null, facts }
++}
++
++/** Kalimat yang layak ditampilkan hari ini dari ringkasan tersimpan; maksimal 3, bisa kosong.
++ *  `fmt` = pemformat rupiah (di aplikasi: `maskedRupiah`, jadi mengikuti "sembunyikan angka"). */
++export function renderBootInsights(snap, now = new Date(), fmt = (n) => `Rp ${n}`) {
++  if (!snap || typeof snap !== 'object' || !Array.isArray(snap.facts) || !isDay(snap.at)) return []
++  const today = ymd(now)
++  const age = diffDays(snap.at, today)
++  if (age < 0) return [] // jam perangkat mundur: jangan percaya
++  const live = age <= MAX_AGE_DAYS && cycleFor(snap.payday, now).start === snap.start
++
++  const out = []
++  for (const f of snap.facts) {
++    if (out.length >= MAX_ITEMS) break
++    if (f?.k === 'trend' && live && f.cat && f.pct > 0) {
++      out.push(`Pengeluaran ${f.cat} ${f.dir === 'turun' ? 'turun' : 'naik'} ${f.pct}% dibanding ${f.vs === 'siklus lalu' ? 'siklus lalu' : 'bulan lalu'}.`)
++    } else if (f?.k === 'budget' && live && f.cat && f.left > 0) {
++      const days = diffDays(today, snap.end) + 1
++      if (days >= 1) out.push(`Sisa anggaran ${f.cat} ${fmt(f.left)} untuk ${days} hari lagi.`)
++    } else if (f?.k === 'payday' && snap.payday) {
++      const n = diffDays(today, nextPayday(snap.payday, now))
++      if (n === 0) out.push('Hari ini gajian.')
++      else if (n === 1) out.push('Gajian besok.')
++      else if (n > 1 && n <= MAX_PAYDAY_WAIT) out.push(`Gajian ${n} hari lagi.`)
++    }
++  }
++  return out
++}
++
++/* ---------- penyimpanan perangkat ---------- */
++
++export function readBootInsight(uid) {
++  if (!uid) return null
++  try {
++    const v = JSON.parse(localStorage.getItem(KEY(uid)) || 'null')
++    return v && typeof v === 'object' && Array.isArray(v.facts) ? v : null
++  } catch {
++    return null
++  }
++}
++
++export function saveBootInsight(uid, snap) {
++  if (!uid || !snap) return
++  try { localStorage.setItem(KEY(uid), JSON.stringify(snap)) } catch { /* mode privat */ }
++}
++
++export function forgetBootInsight(uid) {
++  try { localStorage.removeItem(KEY(uid)) } catch { /* mode privat */ }
++}
+diff --git a/tests/test-boot-insight.mjs b/tests/test-boot-insight.mjs
+new file mode 100644
+--- /dev/null
++++ b/tests/test-boot-insight.mjs
+@@ -0,0 +1,81 @@
++/* Uji insight keuangan layar pembuka. `node tests/test-boot-insight.mjs`. Tanpa jaringan dan tanpa DOM. */
++
++import { computeBootFacts, renderBootInsights } from '../src/lib/view/bootInsight.js'
++
++let fails = 0
++const check = (ok, label, got) => {
++  if (ok) console.log(`ok   ${label}`)
++  else { fails++; console.log(`FAIL ${label}: ${JSON.stringify(got)}`) }
++}
++const eq = (a, b, label) => check(JSON.stringify(a) === JSON.stringify(b), label, a)
++const D = (s) => new Date(s + 'T12:00:00')
++const fmt = (n) => 'Rp ' + n.toLocaleString('id-ID')
++const tx = (day, cat, amount) => ({ kind: 'pengeluaran', occurred_on: day, category_id: cat, amount })
++
++const cats = [{ id: 'mk', name: 'Makan & Minum' }, { id: 'tr', name: 'Transportasi' }]
++
++// ---- tren: bulan kalender, tanggal 10 Desember (10 hari berjalan) ----
++const now = D('2026-12-10')
++const txs = [
++  tx('2026-11-03', 'mk', 400000), tx('2026-11-08', 'mk', 200000), tx('2026-11-20', 'mk', 900000), // 20 Nov di luar jendela
++  tx('2026-12-02', 'mk', 300000), tx('2026-12-09', 'mk', 200000),
++]
++const f = computeBootFacts({ txs, budgets: [], categories: cats, paydayDay: null }, now)
++eq(f.facts[0], { k: 'trend', cat: 'Makan & Minum', pct: 17, dir: 'turun', vs: 'bulan lalu' }, 'tren turun 600rb → 500rb = 17%, hanya jendela yang sama')
++eq(renderBootInsights(f, now, fmt), ['Pengeluaran Makan & Minum turun 17% dibanding bulan lalu.'], 'kalimat tren')
++
++const early = computeBootFacts({ txs, budgets: [], categories: cats, paydayDay: null }, D('2026-12-03'))
++check(!early.facts.some((x) => x.k === 'trend'), 'kurang dari 5 hari berjalan → tanpa tren', early.facts)
++
++const small = computeBootFacts({ txs: [tx('2026-11-03', 'mk', 50000), tx('2026-12-03', 'mk', 90000)], budgets: [], categories: cats }, now)
++check(!small.facts.some((x) => x.k === 'trend'), 'periode lalu < 100rb → tanpa tren (persen menyesatkan)', small.facts)
++
++const flat = computeBootFacts({ txs: [tx('2026-11-03', 'mk', 500000), tx('2026-12-03', 'mk', 520000)], budgets: [], categories: cats }, now)
++check(!flat.facts.some((x) => x.k === 'trend'), 'selisih < 15% → tanpa tren', flat.facts)
++
++const up = computeBootFacts({ txs: [tx('2026-11-03', 'tr', 200000), tx('2026-12-03', 'tr', 500000)], budgets: [], categories: cats }, now)
++eq(up.facts[0]?.dir + up.facts[0]?.pct, 'naik150', 'tren naik 150%')
++
++// ---- anggaran ----
++const b = computeBootFacts({
++  txs: [tx('2026-12-02', 'mk', 800000), tx('2026-12-03', 'tr', 100000)],
++  budgets: [{ category_id: 'mk', amount: 1000000 }, { category_id: 'tr', amount: 1000000 }],
++  categories: cats,
++}, now)
++eq(b.facts.find((x) => x.k === 'budget'), { k: 'budget', cat: 'Makan & Minum', left: 200000 }, 'anggaran paling terpakai (80%) yang dipilih')
++check(renderBootInsights(b, now, fmt).includes('Sisa anggaran Makan & Minum Rp 200.000 untuk 22 hari lagi.'), 'hari tersisa dari hari ini sampai akhir siklus (10–31 Des = 22)', renderBootInsights(b, now, fmt))
++
++const over = computeBootFacts({ txs: [tx('2026-12-02', 'mk', 1200000)], budgets: [{ category_id: 'mk', amount: 1000000 }], categories: cats }, now)
++check(!over.facts.some((x) => x.k === 'budget'), 'anggaran sudah lewat → tidak disebut', over.facts)
++const low = computeBootFacts({ txs: [tx('2026-12-02', 'mk', 100000)], budgets: [{ category_id: 'mk', amount: 1000000 }], categories: cats }, now)
++check(!low.facts.some((x) => x.k === 'budget'), 'terpakai < 50% → tidak disebut', low.facts)
++
++// ---- gajian ----
++const p = computeBootFacts({ txs: [], budgets: [], categories: cats, paydayDay: 25 }, now)
++check(p.facts.some((x) => x.k === 'payday'), 'gajian tanggal 25 → fakta gajian', p.facts)
++eq(renderBootInsights(p, now, fmt), [], 'lebih dari 10 hari → tidak ditampilkan')
++eq(renderBootInsights(p, D('2026-12-20'), fmt), ['Gajian 5 hari lagi.'], 'hitung mundur dari hari ini, bukan hari simpan')
++eq(renderBootInsights(p, D('2026-12-24'), fmt), ['Gajian besok.'], 'besok')
++eq(renderBootInsights(p, D('2026-12-25'), fmt), [], 'hari gajian: siklus baru, ringkasan lama dibuang bagian tren/anggaran; hitung mundur ke gajian berikutnya > 10 hari')
++check(!computeBootFacts({ txs: [], budgets: [], categories: cats, paydayDay: null }, now).facts.some((x) => x.k === 'payday'), 'bulan kalender → tanpa gajian')
++
++// ---- kesegaran ----
++eq(renderBootInsights(f, D('2026-12-12'), fmt).length, 1, '2 hari lalu masih dipakai')
++eq(renderBootInsights(f, D('2026-12-14'), fmt), [], '4 hari lalu → dibuang')
++eq(renderBootInsights(f, D('2027-01-02'), fmt), [], 'siklus berganti → dibuang')
++eq(renderBootInsights(f, D('2026-12-09'), fmt), [], 'jam perangkat mundur → dibuang')
++
++// ---- aman terhadap data rusak ----
++eq(renderBootInsights(null, now, fmt), [], 'null')
++eq(renderBootInsights({}, now, fmt), [], 'objek kosong')
++eq(renderBootInsights({ at: 'kemarin', facts: [] }, now, fmt), [], 'tanggal rusak')
++eq(renderBootInsights({ at: '2026-12-10', start: '2026-12-01', end: '2026-12-31', facts: [{ k: 'trend', cat: '', pct: 0 }, { k: 'aneh' }, null] }, now, fmt), [], 'fakta rusak dilewati')
++eq(computeBootFacts({}, now).facts, [], 'tanpa data → tanpa fakta')
++eq(computeBootFacts({ txs: [null, { kind: 'pengeluaran' }, tx('x', 'mk', 1)], categories: cats }, now).facts, [], 'transaksi rusak tidak menjatuhkan')
++
++// ---- nominal mengikuti pemformat (mode sembunyikan angka) ----
++const masked = renderBootInsights(b, now, (n) => 'Rp ' + String(n).replace(/\d/g, '*'))
++check(masked.some((s) => s.includes('Rp ******')), 'pemformat tersamar dipakai', masked)
++
++console.log(fails ? `\n${fails} gagal` : '\nsemua lulus')
++process.exit(fails ? 1 : 0)

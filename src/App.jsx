@@ -224,7 +224,7 @@ export default function App() {
   return (
     <>
       {body}
-      <BootScreen ready={!loading && (!session || dataReady)} />
+      <BootScreen ready={!loading && (!session || dataReady)} userId={uid} />
     </>
   )
 }

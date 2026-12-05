@@ -1,26 +1,48 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Logo from '../ui/Logo'
 import { playSfx } from '../../lib/view/sfx'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+import { readBootInsight, renderBootInsights } from '../../lib/view/bootInsight'
+import { maskedRupiah } from '../../lib/util/format'
 
-/* Layar pembuka. Tugasnya cuma satu: menutup celah antara mount dan data
-   pertama, supaya angka "Rp 0" tidak pernah sempat terlihat. Karena itu
-   penutupnya ada di sini — Dashboard hanya memberi tahu kapan datanya siap
-   lewat prop `onReady`.
+/* Layar pembuka. Tugasnya: menutup celah antara mount dan data pertama, supaya angka
+   "Rp 0" tidak pernah sempat terlihat, sambil memberi sesuatu yang berguna untuk dibaca.
+   Penutupnya ada di sini — Dashboard hanya memberi tahu kapan datanya siap lewat prop
+   `onReady` (diteruskan App sebagai `ready`).
+
+   Tiga fase: berjalan → `done` (data siap: cincin menutup, tile berdenyut, ±0,9 dtk) → `leaving`
+   (isi membesar sambil memudar, ±0,5 dtk) → lepas. Durasi sengaja tidak dikejar: lebih baik terasa
+   utuh daripada kedip. Gerak ada di index.css (.boot-*), dan mati bila `prefers-reduced-motion`.
+
+   Insight keuangan berasal dari ringkasan sesi terakhir di perangkat (lib/view/bootInsight.js),
+   bukan dari server, karena saat ini data belum masuk. Tanpa ringkasan blok insight tidak ada.
 
    z-[80]: di atas dock/panel (50), toast (60), dan ConfirmHost (70); sengaja
    DI BAWAH layar kunci (100) supaya PIN tetap muncul lebih dulu. */
-const MIN_MS = 850   // intro ±800 ms (logo, nama, slogan) harus selesai; splash 120 ms terbaca sebagai kedip
-const MAX_MS = 6000  // jaringan menggantung: aplikasi tetap dibuka
-const FADE_MS = 160  // sama dengan durasi `.anim-fade-out`
+const MIN_MS = 1500          // intro (logo, nama, slogan) harus selesai
+const MIN_INSIGHT_MS = 2600  // bila ada insight: cukup lama untuk membaca yang pertama
+const MAX_MS = 6000          // jaringan menggantung: aplikasi tetap dibuka
+const SWAP_MS = 2200         // pergantian insight
+const CLOSE_MS = 900         // fase `done` (cincin menutup + denyut)
+const FADE_MS = 480          // sama dengan durasi .boot-leave
 
 /* StrictMode me-mount efek dua kali di dev — suara pembuka tidak boleh dobel. */
 let chimed = false
 
-export default function BootScreen({ ready }) {
+export default function BootScreen({ ready, userId }) {
   const [t0] = useState(() => performance.now())
+  const [calm] = useState(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [done, setDone] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [gone, setGone] = useState(false)
+  const [idx, setIdx] = useState(0)
+
+  /* Dibaca sekali per pengguna. `userId` baru ada setelah sesi terbaca (beberapa ms pertama). */
+  const insights = useMemo(
+    () => renderBootInsights(readBootInsight(userId), new Date(), maskedRupiah),
+    [userId],
+  )
+  const min = insights.length ? MIN_INSIGHT_MS : MIN_MS
 
   /* Bunyi pembuka sekali per peluncuran. Ikut sakelar "Suara notifikasi" di
      Profil (lib/sfx.js). Browser hanya mengizinkannya tanpa gestur kalau
@@ -29,24 +51,36 @@ export default function BootScreen({ ready }) {
   useEffect(() => {
     if (chimed) return
     chimed = true
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (calm) return
     playSfx('boot')
-  }, [])
+  }, [calm])
+
+  /* `ready` datang lebih awal dari `min` → tunggu sisanya; tidak pernah datang → MAX_MS. */
+  useEffect(() => {
+    if (done) return
+    const wait = ready ? Math.max(0, min - (performance.now() - t0)) : MAX_MS
+    const id = setTimeout(() => setDone(true), wait)
+    return () => clearTimeout(id)
+  }, [ready, done, min, t0])
 
   useEffect(() => {
-    if (leaving) return
-    /* `ready` datang lebih awal dari MIN_MS → tunggu sisanya; tidak pernah
-       datang → MAX_MS. */
-    const wait = ready ? Math.max(0, MIN_MS - (performance.now() - t0)) : MAX_MS
-    const id = setTimeout(() => setLeaving(true), wait)
+    if (!done || leaving) return
+    const id = setTimeout(() => setLeaving(true), calm ? 0 : CLOSE_MS)
     return () => clearTimeout(id)
-  }, [ready, leaving, t0])
+  }, [done, leaving, calm])
 
   useEffect(() => {
     if (!leaving) return
-    const id = setTimeout(() => setGone(true), FADE_MS)
+    const id = setTimeout(() => setGone(true), calm ? 160 : FADE_MS)
     return () => clearTimeout(id)
-  }, [leaving])
+  }, [leaving, calm])
+
+  /* Insight bergantian selama menunggu; berhenti di yang sedang tampil saat data siap. */
+  useEffect(() => {
+    if (insights.length < 2 || done || calm) return
+    const id = setInterval(() => setIdx((i) => (i + 1) % insights.length), SWAP_MS)
+    return () => clearInterval(id)
+  }, [insights.length, done, calm])
 
   /* Halaman di bawah overlay sudah ter-mount sejak awal (Dashboard atau
      halaman masuk). Kalau tingginya melebihi layar, dokumen jadi bisa digulir
@@ -64,27 +98,46 @@ export default function BootScreen({ ready }) {
 
   if (gone) return null
 
+  const shown = insights.length ? idx % insights.length : 0
+
   return (
     <div role="status" aria-label="Membuka Avara" data-boot
-         className={`fixed inset-0 z-[80] grid place-items-center ${leaving ? 'anim-fade-out' : ''}`}
+         className={`boot-root fixed inset-0 z-[80] grid place-items-center overflow-hidden ${done ? 'boot-done' : ''} ${leaving ? 'boot-leave' : ''}`}
          style={{ background: 'var(--base)' }}>
-      <div className={'flex flex-col items-center ' + (leaving ? 'anim-boot-leave' : '')}>
-        {/* Halo: cincin aksen yang memuai lalu hilang di belakang logo. Warna
-            dari token aksen, jadi ikut tema dan mode gelap. */}
-        <div className="relative grid place-items-center">
-          <span aria-hidden="true" className="anim-boot-halo absolute inset-[8%] rounded-card"
-                style={{ background: 'var(--a200)' }} />
-          <Logo size={88} className="anim-boot-pop relative drop-shadow-xl" />
+      {/* Gumpalan warna aksen yang melayang lambat di belakang. */}
+      <span aria-hidden="true" className="boot-blob boot-b1" />
+      <span aria-hidden="true" className="boot-blob boot-b2" />
+      <span aria-hidden="true" className="boot-blob boot-b3" />
+
+      <div className="boot-inner relative flex flex-col items-center">
+        <div className="relative grid h-[132px] w-[132px] place-items-center">
+          {/* Cincin progres mengitari tile: penanda memuat, bukan persentase. Penuh saat data siap. */}
+          <svg aria-hidden="true" viewBox="0 0 132 132" className="boot-ring absolute inset-0 h-full w-full overflow-visible">
+            <rect className="tr" x="2" y="2" width="128" height="128" rx="38" pathLength="100" />
+            <rect className="pg" x="2" y="2" width="128" height="128" rx="38" pathLength="100" />
+          </svg>
+          <span aria-hidden="true" className="boot-ripple" />
+          <Logo size={92} shine className="boot-logo relative drop-shadow-xl" />
         </div>
-        <span className="anim-boot-rise mt-5 text-[26px] font-extrabold tracking-tight">Avara</span>
-        <span className="anim-boot-rise mt-1.5 text-sm font-medium text-muted" style={{ animationDelay: '300ms' }}>
-          Keuangan rapi, tabungan jelas
+
+        <span className="boot-word mt-[18px] flex text-[27px] font-extrabold tracking-tight" aria-hidden="true">
+          {[...'Avara'].map((ch, i) => <span key={i} style={{ '--i': i }}>{ch}</span>)}
         </span>
-        <span aria-hidden="true" className="anim-boot-rise mt-8 h-1 w-[92px] overflow-hidden rounded-full"
-              style={{ background: 'var(--chip)', animationDelay: '380ms' }}>
-          <span className="anim-boot-line block h-full w-1/3 rounded-full"
-                style={{ background: 'linear-gradient(90deg, transparent, var(--a500) 25%, var(--a500) 75%, transparent)' }} />
-        </span>
+        <span className="boot-tag mt-1 text-[13px] font-medium text-muted">Keuangan rapi, tabungan jelas</span>
+
+        {insights.length > 0 && (
+          <div className="boot-stat relative mt-6 h-16 w-[240px] text-center">
+            <span className="block text-[10.5px] font-bold uppercase tracking-[.08em]" style={{ color: 'var(--bk)' }}>
+              Insight keuanganmu
+            </span>
+            {insights.map((text, i) => (
+              <span key={i} data-on={i === shown ? '' : undefined}
+                    className="boot-ins absolute inset-x-0 top-5 text-[13.5px] font-semibold leading-snug">
+                {text}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )

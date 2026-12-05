@@ -536,6 +536,27 @@ batas nominal jadi sama persis dengan chat dan Catat cepat.
   keliru di angka. Pengguna memeriksa lalu menekan Simpan.
 - Wallet yang dikenal tetapi tidak ada di akun ditolak, sama seperti di chat.
 
+### Layar pembuka (BootScreen)
+
+Logo memantul masuk, kilau lewat di tile, cincin progres mengitari tile, huruf "Avara" naik satu per satu,
+lalu **insight keuangan** bergantian. Saat data siap: cincin menutup, tile berdenyut, isi membesar sambil
+memudar (±1,4 dtk total; durasi sengaja tidak dikejar). Gerak ada di `src/styles/index.css` (`.boot-*`),
+murni CSS/SVG, dan mati bila `prefers-reduced-motion`.
+
+Saat layar pembuka tampil, data server belum masuk, jadi insight **tidak dihitung saat itu**. Dashboard
+menyimpan ringkasan kecil di perangkat (`avara:boot-insight:<uid>`) setiap data dimuat atau berubah, dan
+layar pembuka berikutnya membacanya. Yang disimpan fakta mentah (kategori, persen, sisa, tanggal), bukan
+kalimat, supaya hitung mundur selalu dari hari ini. Tiga jenis, maksimal tiga kalimat:
+
+- **Tren**: kategori dengan selisih terbesar dibanding periode lalu (jendela hari yang sama; minimal 5 hari
+  berjalan, periode lalu ≥ Rp 100.000, selisih ≥ 15%).
+- **Anggaran**: yang paling terpakai tetapi belum habis (≥ 50%), dengan sisa hari siklus.
+- **Gajian**: hitung mundur bila tanggal gajian diatur dan tinggal ≤ 10 hari.
+
+Tren dan anggaran dibuang bila ringkasan lebih tua dari 3 hari atau siklus sudah berganti. Tanpa ringkasan
+(pengguna baru) blok insight tidak tampil; tidak pernah ada angka karangan. Nominal memakai `maskedRupiah`,
+jadi mengikuti "sembunyikan angka". Logika di `src/lib/view/bootInsight.js` (dites `npm run test:boot`).
+
 ### AvaraAI (tanpa kata pemanggil)
 
 Bantuan AI untuk ucapan yang tidak mengikuti contoh perintah. Pengguna **tidak perlu menyebut kata

@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.6.8",
+  "version": "1.6.9",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -51,6 +51,7 @@
     "test:oneui": "node tests/test-oneui.mjs",
     "test:header": "node tests/test-header.mjs",
     "test:snack": "node tests/test-snack.mjs",
+    "test:boot": "node tests/test-boot-insight.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
