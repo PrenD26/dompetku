@@ -1,6 +1,5 @@
 import Icon from './Icon'
 import IconTile from './IconTile'
-import { haptic } from '../../lib/view/haptic'
 
 /* Grup gaya daftar: satu permukaan membulat besar, label kecil di atas.
    `inset` dipakai di dalam sheet (Kelola); halaman penuh (Profil) tanpa `inset`.
@@ -78,7 +77,6 @@ export function SliderRow({ icon, tint = 'slate', title, value, current, min, ma
         <input type="range" aria-label={title} aria-valuetext={String(value)} min={min} max={max} step={step} value={current}
                onChange={(e) => {
                  const v = Number(e.target.value)
-                 if (v !== current) haptic('tick')
                  onChange(v)
                }}
                className="range-oneui min-w-0 flex-1" style={{ '--p': pct + '%' }} />
@@ -97,7 +95,7 @@ const SW = 56
 
 export function Switch({ checked, onChange, label }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => { onChange(!checked); haptic('select') }}
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => { onChange(!checked) }}
             className={'relative shrink-0 cursor-pointer rounded-full border border-line transition-colors '
               + (checked ? 'bg-brand-500' : 'bg-brand-100')}
             style={{ width: SW, height: H }}>

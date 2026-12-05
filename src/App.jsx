@@ -12,7 +12,6 @@ import GuestConflict from './components/auth/GuestConflict'
 import { bootAuthError, cleanAuthUrl, isGuest, takeLinking } from './lib/auth/guest'
 import { toast } from './lib/view/toast'
 import { pillBtn2 } from './lib/view/ui'
-import { watchAlerts } from './lib/view/hapticAlerts'
 
 /* Sparkline dekoratif di kartu pratinjau. Angkanya contoh, bukan data pengguna. */
 const SPARK = 'M0 42 L38 38 L76 44 L114 28 L152 33 L190 20 L228 25 L266 12 L300 17'
@@ -61,9 +60,6 @@ export default function App() {
 
   // Keluar akun membuang status "sudah dibuka" supaya masuk lagi tetap bertanya PIN
   useEffect(() => { if (!session) setUnlockedFor(null) }, [session])
-
-  /* Pesan galat inline (role="alert") di formulir mana pun ikut bergetar. */
-  useEffect(() => watchAlerts(), [])
 
   useEffect(() => {
     let active = true

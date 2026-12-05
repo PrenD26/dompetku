@@ -1,0 +1,839 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c00c776..a2d09a4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -15,6 +15,11 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [1.7.3] — 2026-12-05
++
++### Dihapus
++- Sakelar Getar dan getaran buatan aplikasi, karena bentrok dengan pengaturan getar Android.
++
+ ## [1.7.2] — 2026-12-05
+ 
+ ### Baru
+diff --git a/README.md b/README.md
+index ec232de..fd43faf 100644
+--- a/README.md
++++ b/README.md
+@@ -20,7 +20,6 @@ npm run test:cashflow   # prediksi saldo: jadwal, anggaran, kebiasaan belanja
+ npm run test:ikon       # pemilih ikon kategori: grup, pencarian, saran ikon dari nama
+ npm run test:version    # skema versi x.y.z + pemindahan changelog
+ npm run test:changelog  # pembaca CHANGELOG.md untuk modal Catatan perubahan
+-npm run test:getar      # kosakata getar, sakelar, jeda antar-getaran, deteksi pesan galat
+ npm run test:update     # modal pembaruan: penundaan, version.json, animasi tutup menu +
+ ```
+ 
+@@ -286,11 +285,11 @@ setelah ±1 menit di latar belakang. Baris **Hapus semua data** juga ada di hala
+   kunci langsung meminta PIN 4 angka baru sebelum aplikasi dibuka.
+ 
+ Kodenya di `src/lib/auth/lock.js`, `src/components/auth/LockScreen.jsx`, `LockSettings.jsx`, dan `PinPad.jsx`.
+-Pengaturan tampilan (mode, warna aksen, font beserta ukuran dan ketebalannya) serta suara sistem, suara AI, dan getar ada di Pengaturan → *Preferensi*.
++Pengaturan tampilan (mode, warna aksen, font beserta ukuran dan ketebalannya) serta suara sistem dan suara AI ada di Pengaturan → *Preferensi*.
+ Suara sistem berupa berkas MP3 di `public/sounds/` (`success`, `info`, `warning`, `error`, `confirm`, `confirm_danger`, `boot`) yang diputar `src/lib/view/sfx.js`; volumenya sudah disamakan (dites `npm run test:sfx`) dan ikut tersimpan untuk offline.
+ Pilihan font berupa lembar bawah (`FontSheet.jsx`). Ukuran dan ketebalan disimpan sebagai `--fs` dan `--fw` di `<html>` (`src/lib/view/typo.js`);
+ `scripts/postcss-font-scale.mjs` membungkus semua `font-size` hasil Tailwind dengan `--fs` saat build, dan bobot Tailwind digeser `--fw` lewat `@theme` di `index.css`.
+-Semua getaran aplikasi lewat `buzz()` di `src/lib/view/haptic.js`, yang menghormati sakelar Getar.
++Aplikasi tidak membuat getaran sendiri (sakelar Getar dihapus karena bentrok dengan pengaturan getar Android).
+ Satu gaya permukaan saja: kartu opak dengan aksen tipis. Tidak ada lagi pemilih Gaya.
+ 
+ ## Tema
+diff --git a/package-lock.json b/package-lock.json
+index b7fe0c2..aea375b 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.7.2",
++  "version": "1.7.3",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.7.2",
++      "version": "1.7.3",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index 2047e27..4650c49 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.7.2",
++  "version": "1.7.3",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+@@ -20,7 +20,6 @@
+     "saham:refresh": "node scripts/build-saham.mjs",
+     "test:kalkulator": "node tests/test-kalkulator.mjs",
+     "test:swipe": "node tests/test-swipe.mjs",
+-    "test:getar": "node tests/test-haptic.mjs",
+     "test:riwayat": "node tests/test-riwayat.mjs",
+     "test:chat": "node tests/test-chat-parse.mjs && node tests/test-chat-handle.mjs && node tests/test-chat-whatsapp.mjs",
+     "test:notify": "node tests/test-notify.mjs",
+diff --git a/src/App.jsx b/src/App.jsx
+index 2d0f425..d438b35 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -12,7 +12,6 @@ import GuestConflict from './components/auth/GuestConflict'
+ import { bootAuthError, cleanAuthUrl, isGuest, takeLinking } from './lib/auth/guest'
+ import { toast } from './lib/view/toast'
+ import { pillBtn2 } from './lib/view/ui'
+-import { watchAlerts } from './lib/view/hapticAlerts'
+ 
+ /* Sparkline dekoratif di kartu pratinjau. Angkanya contoh, bukan data pengguna. */
+ const SPARK = 'M0 42 L38 38 L76 44 L114 28 L152 33 L190 20 L228 25 L266 12 L300 17'
+@@ -62,9 +61,6 @@ export default function App() {
+   // Keluar akun membuang status "sudah dibuka" supaya masuk lagi tetap bertanya PIN
+   useEffect(() => { if (!session) setUnlockedFor(null) }, [session])
+ 
+-  /* Pesan galat inline (role="alert") di formulir mana pun ikut bergetar. */
+-  useEffect(() => watchAlerts(), [])
+-
+   useEffect(() => {
+     let active = true
+ 
+diff --git a/src/components/auth/LockScreen.jsx b/src/components/auth/LockScreen.jsx
+index 65e2a31..9d6365c 100644
+--- a/src/components/auth/LockScreen.jsx
++++ b/src/components/auth/LockScreen.jsx
+@@ -6,7 +6,6 @@ import { disableNotifications } from '../../lib/chat/notify'
+ import PinPad from './PinPad'
+ import Logo from '../ui/Logo'
+ import Icon from '../ui/Icon'
+-import { haptic } from '../../lib/view/haptic'
+ 
+ const MAX_TRIES = 5
+ const WAIT_S = 30
+@@ -49,7 +48,6 @@ export default function LockScreen({ user, onUnlock }) {
+   }, [wait])
+ 
+   const unlock = () => {
+-    haptic('success')
+     clearRecoveryIntent()
+     setError('')
+     onUnlock()
+@@ -66,7 +64,6 @@ export default function LockScreen({ user, onUnlock }) {
+         /* PIN baru (atau konfigurasi 4 angka) langsung membuka. PIN lama 6
+            angka diterima sekali, lalu diganti sebelum aplikasi dibuka. */
+         if (existingLen === PIN_LEN) return unlock()
+-        haptic('success')
+         clearRecoveryIntent()
+         setDraft('')
+         setError('')
+@@ -91,7 +88,6 @@ export default function LockScreen({ user, onUnlock }) {
+     if (stage === 'create') {
+       /* Jangan pakai helper yang mengosongkan draft: draft harus terisi
+          setelah papan direset. */
+-      haptic('tap')
+       setDraft(pin)
+       setError('')
+       setStage('confirm')
+@@ -142,7 +138,6 @@ export default function LockScreen({ user, onUnlock }) {
+         },
+       })
+       if (err) throw err
+-      haptic('success')
+       setRecover('sent')
+       setRecoverMsg(`Tautan pemulihan dikirim ke ${maskEmail(email)}.`)
+     } catch (e) {
+diff --git a/src/components/auth/PinPad.jsx b/src/components/auth/PinPad.jsx
+index d8a8594..9fcd75d 100644
+--- a/src/components/auth/PinPad.jsx
++++ b/src/components/auth/PinPad.jsx
+@@ -1,6 +1,5 @@
+ import { useEffect, useState } from 'react'
+ import Icon from '../ui/Icon'
+-import { haptic } from '../../lib/view/haptic'
+ 
+ const TOMBOL =
+   'h-14 w-full cursor-pointer select-none rounded-2xl border border-line bg-white '
+@@ -16,7 +15,6 @@ export default function PinPad({ length = 4, onComplete, disabled = false, error
+ 
+   const press = (d) => {
+     if (disabled || value.length >= length) return
+-    haptic('tick')
+     const next = value + d
+     setValue(next)
+     if (next.length === length) onComplete?.(next)
+@@ -24,7 +22,6 @@ export default function PinPad({ length = 4, onComplete, disabled = false, error
+ 
+   const del = () => {
+     if (disabled || !value) return
+-    haptic('tick')
+     setValue((v) => v.slice(0, -1))
+   }
+ 
+diff --git a/src/components/layout/Dock.jsx b/src/components/layout/Dock.jsx
+index f981cde..6b9b674 100644
+--- a/src/components/layout/Dock.jsx
++++ b/src/components/layout/Dock.jsx
+@@ -3,7 +3,6 @@ import Icon from '../ui/Icon'
+ import { useViewLayer } from '../../lib/view/history'
+ import { useHeldPanel } from '../../lib/view/panel'
+ import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+-import { haptic } from '../../lib/view/haptic'
+ import { NAV_ITEMS } from './items'
+ 
+ /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
+@@ -168,7 +167,6 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
+     voiceUp.current = up
+     window.addEventListener('pointerup', up)
+     window.addEventListener('pointercancel', up)
+-    haptic('tap')
+     onVoice(voiceBtn.current)
+   }
+ 
+@@ -217,14 +215,12 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
+       timer.current = 0
+       held.current = true
+       markHintSeen()
+-      haptic('press')
+       setOpen(true)
+     }, HOLD_MS)
+   }
+   const click = () => {
+     if (held.current) { held.current = false; return }
+-    if (open) { haptic('tick'); setOpen(false); return }
+-    haptic('tap')
++    if (open) { setOpen(false); return }
+     onAdd()
+   }
+ 
+@@ -233,7 +229,6 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
+      itu tiba; kalau tidak, back yang tertunda justru menutup panel yang baru dibuka.
+      Cadangan 600 ms bila popstate tidak pernah datang. */
+   const pick = (key) => {
+-    haptic('tap')
+     setOpen(false)
+     let done = false
+     let t = 0
+@@ -304,7 +299,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
+         {NAV_ITEMS.map(([key, label, icon]) => (
+           <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
+         ))}
+-        <SettingsButton avatar={avatar} name={name} onClick={(el) => { haptic('tap'); onSettings(el) }} />
++        <SettingsButton avatar={avatar} name={name} onClick={onSettings} />
+       </nav>
+     </div>
+   )
+diff --git a/src/components/settings/Settings.jsx b/src/components/settings/Settings.jsx
+index 638372a..9ff6c0c 100644
+--- a/src/components/settings/Settings.jsx
++++ b/src/components/settings/Settings.jsx
+@@ -4,7 +4,6 @@ import { supabase } from '../../lib/data/supabase'
+ import { useToastFrom } from '../../lib/view/toast'
+ import { saveProfile } from '../../lib/data/offline'
+ import { sfxOn, setSfx, playSfx } from '../../lib/view/sfx'
+-import { hapticOn, setHaptic } from '../../lib/view/haptic'
+ import { ttsOn, setTts, speak } from '../../lib/view/speak'
+ import { aiOn, setAi, shareOn, setShare } from '../../lib/view/avaraAi'
+ import { forgetLessons, lessonStats, readLessons } from '../../lib/chat/voiceLearn'
+@@ -113,7 +112,6 @@ export default function Settings({ user, name, avatar, payday, online, summary,
+   const heldLog = useHeldPanel(logOpen || null)
+   const photoBtnRef = useRef(null)
+   const [sound, setSound] = useState(sfxOn())
+-  const [haptic, setHapticState] = useState(hapticOn())
+   const [tts, setTtsState] = useState(ttsOn())
+   const [ai, setAiState] = useState(aiOn())
+   const [share, setShareState] = useState(shareOn())
+@@ -565,16 +563,13 @@ export default function Settings({ user, name, avatar, payday, online, summary,
+             <FontPreview />
+           </Section>
+ 
+-          <Section label="Suara & getar">
++          <Section label="Suara">
+             <Row icon="bell" tint="pink" title="Suara sistem"
+                  trailing={<Switch checked={sound} label="Suara sistem"
+                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />
+             <Row icon="headphones" tint="blue" title="Suara AI"
+                  trailing={<Switch checked={tts} label="Suara AI"
+                                    onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara AI aktif') }} />} />
+-            <Row icon="vibrate" tint="teal" title="Getar"
+-                 trailing={<Switch checked={haptic} label="Getar"
+-                                   onChange={(v) => { setHapticState(v); setHaptic(v) }} />} />
+           </Section>
+ 
+           <Section label="Siklus anggaran">
+diff --git a/src/components/transaction/AddTransaction.jsx b/src/components/transaction/AddTransaction.jsx
+index c3a0152..c716e15 100644
+--- a/src/components/transaction/AddTransaction.jsx
++++ b/src/components/transaction/AddTransaction.jsx
+@@ -1,7 +1,6 @@
+ import { useLayoutEffect, useRef, useState } from 'react'
+ import { initialsOf, rupiah } from '../../lib/util/format'
+ import { toast, useToastFrom } from '../../lib/view/toast'
+-import { haptic } from '../../lib/view/haptic'
+ import AddWallet from '../wallet/AddWallet'
+ import AddCategory from '../category/AddCategory'
+ import AmountPad, { SaveBar } from '../ui/AmountPad'
+@@ -61,12 +60,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
+   const startHold = () => {
+     holdFired.current = false
+     clearTimeout(holdTimer.current)
+-    holdTimer.current = setTimeout(() => { holdFired.current = true; haptic('heavy'); setPad(EMPTY); setError('') }, 500)
++    holdTimer.current = setTimeout(() => { holdFired.current = true; setPad(EMPTY); setError('') }, 500)
+   }
+   const endHold = () => clearTimeout(holdTimer.current)
+   const backspace = () => {
+     if (holdFired.current) { holdFired.current = false; return }
+-    haptic('tick')
+     setPad((p) => press(p, 'back'))
+     setError('')
+   }
+@@ -111,7 +109,6 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
+ 
+   const changeKind = (k) => {
+     if (edit || k === kind) return
+-    haptic('select')
+     setKind(k)
+     setCategoryId('')
+     setError('')
+diff --git a/src/components/transaction/DocCamera.jsx b/src/components/transaction/DocCamera.jsx
+index f7e3cc2..0c16adf 100644
+--- a/src/components/transaction/DocCamera.jsx
++++ b/src/components/transaction/DocCamera.jsx
+@@ -1,8 +1,7 @@
+-import { useEffect, useState } from 'react'
++import { useState } from 'react'
+ import Icon from '../ui/Icon'
+ import SegTabs from '../ui/SegTabs'
+ import { useDocCamera } from '../../lib/scan/camera'
+-import { haptic } from '../../lib/view/haptic'
+ 
+ const poly = (quad) => quad.map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(' ')
+ 
+@@ -31,12 +30,8 @@ export default function DocCamera({ onCapture, onClose, onFallback }) {
+   const [error, setError] = useState('')
+   const live = status === 'live'
+ 
+-  /* Bingkai berubah hijau (struk siap dijepret): satu ketukan halus sebagai penanda. */
+-  useEffect(() => { if (ready) haptic('tick') }, [ready])
+-
+   const shoot = async () => {
+     if (busy) return
+-    haptic('press')
+     setBusy(true)
+     setError('')
+     try {
+diff --git a/src/components/transaction/ScanReceipt.jsx b/src/components/transaction/ScanReceipt.jsx
+index f430837..3e5403b 100644
+--- a/src/components/transaction/ScanReceipt.jsx
++++ b/src/components/transaction/ScanReceipt.jsx
+@@ -9,7 +9,6 @@ import { readText, stopOcr } from '../../lib/scan/ocr'
+ import { SHARP_WARN, prepare } from '../../lib/scan/scan'
+ import { useViewLayer } from '../../lib/view/history'
+ import { navTransition } from '../../lib/view/vt'
+-import { haptic } from '../../lib/view/haptic'
+ import { KelolaTitle } from '../layout/KelolaFrame'
+ 
+ const fmtDate = (iso) => (iso
+@@ -356,7 +355,6 @@ export default function ScanReceipt({ onDone, onClose }) {
+       if (!alive()) return
+       setResult(out.parsed)
+       setPct(100)
+-      haptic('success')
+       setStep('done')
+     } catch (e) {
+       if (!alive()) return
+@@ -385,7 +383,6 @@ export default function ScanReceipt({ onDone, onClose }) {
+          lebih jujur ditolak di sini daripada menghasilkan angka salah. */
+       if (shot.sharp < SHARP_WARN) {
+         weakCanvas.current = shot.canvas
+-        haptic('warning')
+         setStep('weak')
+         return
+       }
+diff --git a/src/components/ui/AmountPad.jsx b/src/components/ui/AmountPad.jsx
+index 293c4d7..72d691d 100644
+--- a/src/components/ui/AmountPad.jsx
++++ b/src/components/ui/AmountPad.jsx
+@@ -1,6 +1,5 @@
+ import { OPS } from '../../lib/util/kalkulator'
+ import Icon from './Icon'
+-import { haptic } from '../../lib/view/haptic'
+ 
+ /* Papan angka panel Catat (One UI + Material 3) — SATU layar, tanpa scroll.
+ 
+@@ -53,11 +52,11 @@ export default function AmountPad({
+         <div inert={!showOps} className="min-h-0 overflow-hidden">
+           <div className="grid grid-cols-5 gap-2 pb-2 [@media(max-height:700px)]:pb-1.5">
+             {OPS.map((op) => (
+-              <button key={op} type="button" onClick={() => { haptic('tap'); onKey(op) }} aria-label={`Operator ${op}`} className={opCls}>
++              <button key={op} type="button" onClick={() => { onKey(op) }} aria-label={`Operator ${op}`} className={opCls}>
+                 {op}
+               </button>
+             ))}
+-            <button type="button" onClick={() => { haptic('tap'); onKey('=') }} disabled={!canEqual} aria-label="Hitung"
++            <button type="button" onClick={() => { onKey('=') }} disabled={!canEqual} aria-label="Hitung"
+                     className={opCls + 'disabled:cursor-not-allowed ' + (canEqual ? '!bg-brand-500 !text-white' : 'opacity-40')}>
+               =
+             </button>
+@@ -67,10 +66,10 @@ export default function AmountPad({
+ 
+       <div className="grid grid-cols-3 gap-2">
+         {ROWS.flat().map((k) => (
+-          <button key={k} type="button" className={digitCls} onClick={() => { haptic('tick'); onKey(k) }} aria-label={k}>{k}</button>
++          <button key={k} type="button" className={digitCls} onClick={() => { onKey(k) }} aria-label={k}>{k}</button>
+         ))}
+-        <button type="button" className={digitCls} onClick={() => { haptic('tick'); onKey('000') }} aria-label="000">000</button>
+-        <button type="button" className={digitCls} onClick={() => { haptic('tick'); onKey('0') }} aria-label="0">0</button>
++        <button type="button" className={digitCls} onClick={() => { onKey('000') }} aria-label="000">000</button>
++        <button type="button" className={digitCls} onClick={() => { onKey('0') }} aria-label="0">0</button>
+         <button type="button" onClick={onBackspace}
+                 onPointerDown={onHoldStart} onPointerUp={onHoldEnd} onPointerLeave={onHoldEnd} onPointerCancel={onHoldEnd}
+                 onContextMenu={(e) => e.preventDefault()}
+@@ -92,12 +91,12 @@ export default function AmountPad({
+ export function SaveBar({ busy, quickLabel = 'Simpan cepat', quickDanger = false, onQuick, onSave }) {
+   return (
+     <div className="flex gap-3">
+-      <button type="button" onClick={(e) => { haptic('tap'); onQuick?.(e) }} disabled={busy}
++      <button type="button" onClick={(e) => { onQuick?.(e) }} disabled={busy}
+               className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
+                 + (quickDanger ? 'text-neg' : 'text-brand-600')}>
+         {quickLabel}
+       </button>
+-      <button type="button" onClick={(e) => { haptic('press'); onSave?.(e) }} disabled={busy}
++      <button type="button" onClick={(e) => { onSave?.(e) }} disabled={busy}
+               className="inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-[1.4] cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand-500 px-4 text-[16px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+         Simpan
+       </button>
+diff --git a/src/components/ui/ConfirmHost.jsx b/src/components/ui/ConfirmHost.jsx
+index 0d228b9..d8c38b6 100644
+--- a/src/components/ui/ConfirmHost.jsx
++++ b/src/components/ui/ConfirmHost.jsx
+@@ -3,7 +3,6 @@ import { EVENT } from '../../lib/view/confirm'
+ import { btn2 } from '../../lib/view/ui'
+ import { lockInput } from '../../lib/view/inputlock'
+ import { useEscape } from '../../lib/util/escape'
+-import { haptic } from '../../lib/view/haptic'
+ import { playSfx } from '../../lib/view/sfx'
+ 
+ export default function ConfirmHost() {
+@@ -20,7 +19,6 @@ export default function ConfirmHost() {
+ 
+   const finish = (ok) => {
+     if (!cur || closing) return
+-    haptic(ok ? (cur.danger ? 'heavy' : 'tap') : 'tick')
+     setClosing(true)
+     /* Dialog memudar 150 ms; selama itu ketukan tidak boleh menembus ke tombol
+        di halaman bawah yang posisinya sama dengan "Batal"/"Ya". */
+@@ -31,7 +29,6 @@ export default function ConfirmHost() {
+   useEffect(() => {
+     if (cur) {
+       cancelRef.current?.focus()
+-      haptic(cur.danger ? 'warning' : 'tap')
+       playSfx(cur.danger ? 'confirm_danger' : 'confirm')
+     }
+   }, [cur])
+diff --git a/src/components/ui/Controls.jsx b/src/components/ui/Controls.jsx
+index 1e120d8..30da55c 100644
+--- a/src/components/ui/Controls.jsx
++++ b/src/components/ui/Controls.jsx
+@@ -1,6 +1,5 @@
+ import Icon from './Icon'
+ import IconTile from './IconTile'
+-import { haptic } from '../../lib/view/haptic'
+ 
+ /* Grup gaya daftar: satu permukaan membulat besar, label kecil di atas.
+    `inset` dipakai di dalam sheet (Kelola); halaman penuh (Profil) tanpa `inset`.
+@@ -78,7 +77,6 @@ export function SliderRow({ icon, tint = 'slate', title, value, current, min, ma
+         <input type="range" aria-label={title} aria-valuetext={String(value)} min={min} max={max} step={step} value={current}
+                onChange={(e) => {
+                  const v = Number(e.target.value)
+-                 if (v !== current) haptic('tick')
+                  onChange(v)
+                }}
+                className="range-oneui min-w-0 flex-1" style={{ '--p': pct + '%' }} />
+@@ -97,7 +95,7 @@ const SW = 56
+ 
+ export function Switch({ checked, onChange, label }) {
+   return (
+-    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => { onChange(!checked); haptic('select') }}
++    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => { onChange(!checked) }}
+             className={'relative shrink-0 cursor-pointer rounded-full border border-line transition-colors '
+               + (checked ? 'bg-brand-500' : 'bg-brand-100')}
+             style={{ width: SW, height: H }}>
+diff --git a/src/components/ui/Icon.jsx b/src/components/ui/Icon.jsx
+index 2fc3dc8..506e17e 100644
+--- a/src/components/ui/Icon.jsx
++++ b/src/components/ui/Icon.jsx
+@@ -140,7 +140,6 @@ import m_text_fields from '@material-symbols/svg-500/rounded/text_fields-fill.sv
+ import m_toll from '@material-symbols/svg-500/rounded/toll-fill.svg?raw'
+ import m_train from '@material-symbols/svg-500/rounded/train-fill.svg?raw'
+ import m_trending_up from '@material-symbols/svg-500/rounded/trending_up-fill.svg?raw'
+-import m_mobile_vibrate from '@material-symbols/svg-500/rounded/mobile_vibrate-fill.svg?raw'
+ import m_tune from '@material-symbols/svg-500/rounded/tune-fill.svg?raw'
+ import m_two_wheeler from '@material-symbols/svg-500/rounded/two_wheeler-fill.svg?raw'
+ import m_upload from '@material-symbols/svg-500/rounded/upload-fill.svg?raw'
+@@ -185,7 +184,6 @@ const ICONS = {
+   font: G(m_text_fields),
+   'text-size': G(m_format_size),
+   'text-bold': G(m_format_bold),
+-  vibrate: G(m_mobile_vibrate),
+   logout: G(m_logout),
+   trash: G(m_delete),
+   copy: G(m_content_copy),
+diff --git a/src/components/ui/SegTabs.jsx b/src/components/ui/SegTabs.jsx
+index e470f81..d067a43 100644
+--- a/src/components/ui/SegTabs.jsx
++++ b/src/components/ui/SegTabs.jsx
+@@ -1,5 +1,4 @@
+ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+-import { haptic } from '../../lib/view/haptic'
+ 
+ /* Segmen pilihan bergaya dock: pil aktif adalah SATU elemen absolut yang
+    diukur dari tombol aktif (bukan latar per tombol), lalu digeser dengan
+@@ -74,7 +73,7 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
+           ? { role: 'tab', 'aria-selected': on }
+           : { 'aria-pressed': on }
+         return (
+-          <button key={it.key} type="button" data-seg-item onClick={() => { if (!on) haptic('select'); onChange(it.key) }}
++          <button key={it.key} type="button" data-seg-item onClick={() => { onChange(it.key) }}
+                   {...aria}
+                   aria-current={on ? 'true' : undefined}
+                   className={'relative z-10 cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-full py-2 text-center font-bold ' + slot + ' '
+diff --git a/src/components/ui/Toaster.jsx b/src/components/ui/Toaster.jsx
+index 0946e5c..2963367 100644
+--- a/src/components/ui/Toaster.jsx
++++ b/src/components/ui/Toaster.jsx
+@@ -1,7 +1,6 @@
+ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+ import { EVENT } from '../../lib/view/toast'
+ import { playSfx } from '../../lib/view/sfx'
+-import { haptic } from '../../lib/view/haptic'
+ 
+ /* Snackbar gaya Material 3 / One UI: pil gelap setinggi 56 px, satu baris teks,
+    satu aksi teks di kanan (area ketuk 44 px). Tidak ada ikon per jenis, garis
+@@ -92,7 +91,6 @@ export default function Toaster() {
+       }
+       setItems((l) => [item, ...l.filter((x) => x.key !== key && !x.leaving)].slice(0, MAX))
+       playSfx(type)
+-      haptic(type)
+     }
+     window.addEventListener(EVENT, on)
+     return () => window.removeEventListener(EVENT, on)
+diff --git a/src/lib/view/haptic.js b/src/lib/view/haptic.js
+deleted file mode 100644
+index 31f63f0..0000000
+--- a/src/lib/view/haptic.js
++++ /dev/null
+@@ -1,54 +0,0 @@
+-/* Getar (haptik). Satu sakelar di Preferensi → Suara & getar yang berlaku untuk
+-   semua getaran aplikasi, supaya tidak ada pemanggil yang lupa memeriksanya.
+-
+-   Bawaan: nyala. Perangkat tanpa `navigator.vibrate` (mis. iPhone) diam saja. */
+-
+-const KEY = 'avara:haptic'
+-
+-export const hapticOn = () => {
+-  try { return localStorage.getItem(KEY) !== 'off' } catch { return true }
+-}
+-
+-export function setHaptic(on) {
+-  try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* mode privat */ }
+-}
+-
+-/** Getarkan `pattern` (ms atau pola) bila sakelar nyala. Mengembalikan true bila diminta. */
+-export function buzz(pattern = 10) {
+-  if (!hapticOn()) return false
+-  try { return typeof navigator !== 'undefined' && !!navigator.vibrate?.(pattern) } catch { return false }
+-}
+-
+-/* Kosakata getar aplikasi. Pemanggil menyebut MAKSUDNYA, bukan milidetik, supaya rasanya seragam
+-   dan bisa disetel di satu tempat. Pola = [getar, jeda, getar, …] dalam ms.
+-   - tick    : ketukan paling halus — tombol angka, hapus satu angka, geseran bertahap
+-   - tap     : ketukan biasa — tombol aksi, buka/tutup menu, pilihan di lembar
+-   - select  : berpindah pilihan — tab, segmen, sakelar
+-   - press   : tekanan mantap — Simpan, jepret kamera, menahan tombol Catat
+-   - heavy   : tindakan berat — hapus semua, konfirmasi tindakan berbahaya
+-   - success / warning / error / info : sama dengan jenis toast, jadi toast tinggal memanggil jenisnya */
+-export const PATTERNS = Object.freeze({
+-  tick: 6,
+-  tap: 10,
+-  select: 14,
+-  press: 20,
+-  heavy: 32,
+-  info: 8,
+-  success: [14, 40, 22],
+-  warning: [22, 50, 22],
+-  error: [32, 50, 32, 50, 48],
+-})
+-
+-/* Dua getaran yang datang berdekatan (mis. toast galat sekaligus pesan galat di formulir) menyatu
+-   jadi satu, bukan saling menimpa dan terasa seperti gagap. */
+-const MIN_GAP_MS = 30
+-let lastAt = 0
+-
+-/** Getarkan menurut maksud (`PATTERNS`). Jenis tak dikenal = `tap`. True bila getaran diminta. */
+-export function haptic(kind = 'tap') {
+-  const now = Date.now()
+-  if (now - lastAt < MIN_GAP_MS) return false
+-  const ok = buzz(Object.hasOwn(PATTERNS, kind) ? PATTERNS[kind] : PATTERNS.tap)
+-  if (ok) lastAt = now
+-  return ok
+-}
+diff --git a/src/lib/view/hapticAlerts.js b/src/lib/view/hapticAlerts.js
+deleted file mode 100644
+index 58f1cea..0000000
+--- a/src/lib/view/hapticAlerts.js
++++ /dev/null
+@@ -1,42 +0,0 @@
+-/* Pesan galat inline ikut bergetar.
+-
+-   Hampir semua formulir menampilkan galatnya di elemen `role="alert"` (atau lewat toast, yang sudah
+-   bergetar sendiri). Daripada memanggil getar di puluhan tempat `setError`, satu pengamat DOM
+-   di sini membunyikan getaran `error` setiap kali pesan galat BARU muncul atau teksnya berganti.
+-   Pesan yang dikosongkan (mis. papan PIN yang mereset galat) tidak bergetar.
+-
+-   `alertAppeared` murni (hanya membaca catatan mutasi), supaya bisa diuji di Node tanpa DOM. */
+-import { haptic } from './haptic.js'
+-
+-const SEL = '[role="alert"]'
+-const filled = (el) => Boolean(el?.textContent?.trim())
+-
+-function nodeHasAlert(n) {
+-  if (!n || n.nodeType !== 1) return false
+-  if (n.matches?.(SEL) && filled(n)) return true
+-  const inner = n.querySelectorAll?.(SEL)
+-  return inner ? Array.from(inner).some(filled) : false
+-}
+-
+-/** True bila salah satu catatan mutasi memunculkan atau mengubah isi pesan galat. */
+-export function alertAppeared(records) {
+-  for (const r of records) {
+-    if (r.type === 'childList') {
+-      if (Array.from(r.addedNodes).some(nodeHasAlert)) return true
+-      /* Teks diganti di dalam alert yang sudah ada. */
+-      if (r.addedNodes.length && filled(r.target?.closest?.(SEL))) return true
+-    } else if (r.type === 'characterData') {
+-      if (filled(r.target?.parentElement?.closest?.(SEL))) return true
+-    }
+-  }
+-  return false
+-}
+-
+-/** Mulai mengamati; mengembalikan fungsi penghenti (cocok langsung dipakai sebagai cleanup efek). */
+-export function watchAlerts(root) {
+-  const target = root ?? (typeof document !== 'undefined' ? document.body : null)
+-  if (!target || typeof MutationObserver === 'undefined') return () => {}
+-  const mo = new MutationObserver((records) => { if (alertAppeared(records)) haptic('error') })
+-  mo.observe(target, { childList: true, subtree: true, characterData: true })
+-  return () => mo.disconnect()
+-}
+diff --git a/src/pages/Dashboard.jsx b/src/pages/Dashboard.jsx
+index 0a61f68..011ba06 100644
+--- a/src/pages/Dashboard.jsx
++++ b/src/pages/Dashboard.jsx
+@@ -71,7 +71,6 @@ import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
+ import { stopSpeak } from '../lib/view/speak'
+ import { aiOn, shareOn } from '../lib/view/avaraAi'
+ import { attachSwipe, neighbor } from '../lib/view/swipe'
+-import { haptic } from '../lib/view/haptic'
+ import NavDebug from '../components/layout/NavDebug'
+ import WealthSources from '../components/wallet/WealthSources'
+ import WealthHero from '../components/wallet/WealthHero'
+@@ -178,7 +177,6 @@ export default function Dashboard({ session, onReady }) {
+     /* Hasil akhir tiba selagi pil AI masih tampil. Pil ditutup dulu (entri riwayat `ai` dibuang lewat
+        back) dan `onVoice` menunggu back itu tiba: kalau `onVoice` langsung membuka panel/form, entri
+        panel itulah yang terbuang oleh back pil dan panelnya menutup sendiri. Di laptop tak ada pil. */
+-    haptic('tap')
+     voice.cancel()
+     if (desktopNow.current) onVoice(t)
+     else afterBack(() => onVoice(t))
+@@ -214,7 +212,6 @@ export default function Dashboard({ session, onReady }) {
+   /* Ucapan diproses lewat jalur yang sama dengan hasil otomatis (`onVoice`), setelah entri
+      riwayat pil dibuang lewat back. */
+   const processVoice = (t) => {
+-    haptic('tap')
+     if (desktopNow.current) onVoice(t)
+     else afterBack(() => onVoice(t))
+   }
+@@ -278,7 +275,6 @@ export default function Dashboard({ session, onReady }) {
+   }, [pillScrim.mounted])
+   const changeTab = useCallback((k) => {
+     if (k === tab) return
+-    haptic('select')
+     /* Arah geser pindah menu = urutan di `nav/items.js` (sumber tunggal daftar
+        menu). Naik urutan → konten masuk dari kanan, turun → dari kiri. */
+     setDir(NAV_ITEMS.findIndex(([key]) => key === k) < NAV_ITEMS.findIndex(([key]) => key === tab) ? -1 : 1)
+diff --git a/tests/test-haptic.mjs b/tests/test-haptic.mjs
+deleted file mode 100644
+index 0bc61ad..0000000
+--- a/tests/test-haptic.mjs
++++ /dev/null
+@@ -1,87 +0,0 @@
+-/* Getar: kosakata pola, sakelar, jeda antar-getaran, dan deteksi pesan galat.
+-   Jalankan: `node tests/test-haptic.mjs` */
+-import assert from 'node:assert/strict'
+-
+-let n = 0
+-const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
+-
+-/* Penyimpanan palsu + navigator palsu (Node tidak punya keduanya yang bisa diatur). */
+-const store = new Map()
+-Object.defineProperty(globalThis, 'localStorage', {
+-  configurable: true,
+-  value: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
+-})
+-const calls = []
+-let supported = true
+-Object.defineProperty(globalThis, 'navigator', {
+-  configurable: true,
+-  get: () => (supported ? { vibrate: (p) => { calls.push(p); return true } } : {}),
+-})
+-let clock = 1000
+-Date.now = () => clock
+-
+-const { haptic, buzz, setHaptic, hapticOn, PATTERNS } = await import('../src/lib/view/haptic.js')
+-const { alertAppeared } = await import('../src/lib/view/hapticAlerts.js')
+-
+-/* kosakata */
+-for (const k of ['tick', 'tap', 'select', 'press', 'heavy', 'info', 'success', 'warning', 'error']) {
+-  assert.ok(Object.hasOwn(PATTERNS, k), `pola ${k} ada`); n += 1
+-}
+-assert.ok(PATTERNS.tick < PATTERNS.tap && PATTERNS.tap < PATTERNS.press && PATTERNS.press < PATTERNS.heavy, 'tingkat kekuatan naik'); n += 1
+-assert.ok(Array.isArray(PATTERNS.error) && PATTERNS.error.length > PATTERNS.success.length, 'galat terasa beda dari sukses'); n += 1
+-
+-/* memanggil pola sesuai maksud */
+-eq(haptic('success'), true); eq(calls.at(-1), PATTERNS.success)
+-clock += 100
+-haptic('error'); eq(calls.at(-1), PATTERNS.error)
+-clock += 100
+-haptic('tidak-ada'); eq(calls.at(-1), PATTERNS.tap, 'jenis tak dikenal jatuh ke tap')
+-clock += 100
+-haptic('toString'); eq(calls.at(-1), PATTERNS.tap, 'nama bawaan Object bukan pola')
+-clock += 100
+-haptic(); eq(calls.at(-1), PATTERNS.tap, 'tanpa argumen = tap')
+-
+-/* dua getaran berdekatan menyatu */
+-const before = calls.length
+-clock += 100
+-eq(haptic('tick'), true)
+-clock += 10
+-eq(haptic('tick'), false, 'terlalu dekat → dilewati')
+-clock += 40
+-eq(haptic('tick'), true, 'lewat jeda → jalan lagi')
+-eq(calls.length, before + 2)
+-
+-/* sakelar */
+-setHaptic(false)
+-eq(hapticOn(), false)
+-clock += 100
+-const off = calls.length
+-eq(haptic('success'), false); eq(buzz(20), false); eq(calls.length, off, 'sakelar mati = tidak bergetar')
+-setHaptic(true)
+-eq(hapticOn(), true)
+-clock += 100
+-eq(haptic('success'), true)
+-
+-/* perangkat tanpa vibrate (iPhone) diam tanpa galat */
+-supported = false
+-clock += 100
+-eq(haptic('success'), false)
+-supported = true
+-
+-/* deteksi pesan galat dari catatan mutasi */
+-const el = (over = {}) => ({
+-  nodeType: 1, textContent: '', matches: () => false, querySelectorAll: () => [], closest: () => null, ...over,
+-})
+-const alertBox = (text) => el({ matches: (s) => s === '[role="alert"]', textContent: text })
+-
+-eq(alertAppeared([{ type: 'childList', addedNodes: [alertBox('Nominal harus lebih dari 0')], target: el() }]), true, 'alert baru bergetar')
+-eq(alertAppeared([{ type: 'childList', addedNodes: [alertBox('  ')], target: el() }]), false, 'alert kosong tidak')
+-eq(alertAppeared([{ type: 'childList', addedNodes: [el({ querySelectorAll: () => [alertBox('Gagal')] })], target: el() }]), true, 'alert di dalam node baru')
+-eq(alertAppeared([{ type: 'childList', addedNodes: [el({ textContent: 'halo' })], target: el() }]), false, 'node biasa tidak')
+-eq(alertAppeared([{ type: 'childList', addedNodes: [{ nodeType: 3 }], target: el({ closest: () => alertBox('PIN salah') }) }]), true, 'teks baru di dalam alert')
+-eq(alertAppeared([{ type: 'characterData', target: { parentElement: el({ closest: () => alertBox('PIN salah. Sisa 3 percobaan.') }) } }]), true, 'teks alert berganti')
+-eq(alertAppeared([{ type: 'characterData', target: { parentElement: el({ closest: () => alertBox(' ') }) } }]), false, 'alert dikosongkan tidak bergetar')
+-eq(alertAppeared([{ type: 'childList', addedNodes: [], target: el() }]), false, 'tanpa node baru')
+-eq(alertAppeared([]), false)
+-
+-console.log(`OK — ${n} pemeriksaan`)
+diff --git a/tests/test-typo.mjs b/tests/test-typo.mjs
+index dca64af..0c44423 100644
+--- a/tests/test-typo.mjs
++++ b/tests/test-typo.mjs
+@@ -14,12 +14,9 @@ globalThis.localStorage = {
+ }
+ const props = new Map()
+ globalThis.document = { documentElement: { style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } } }
+-let buzzed = null
+-Object.defineProperty(globalThis, 'navigator', { value: { vibrate: (p) => { buzzed = p; return true } }, configurable: true })
+ 
+ const typo = await import('../src/lib/view/typo.js')
+ const { default: fontScale, scaleFontSize } = await import('../scripts/postcss-font-scale.mjs')
+-const haptic = await import('../src/lib/view/haptic.js')
+ 
+ check('ukuran font: kosong/asing → bawaan 100, dijepit 85–125, dibulatkan kelipatan 5', () => {
+   for (const bad of [null, undefined, '', 'besar', NaN, {}]) assert.equal(typo.normalizeFontSize(bad), 100, String(bad))
+@@ -86,31 +83,12 @@ check('postcss: hanya px/rem/var(--text-*) dibungkus --fs; sisanya dibiarkan', (
+   assert.equal(decl.value, 'calc(13px * var(--fs, 1))', 'dijalankan dua kali tidak membungkus ulang')
+ })
+ 
+-check('getar: nyala bawaan, mati menahan semua getaran', () => {
+-  buzzed = null
+-  assert.equal(haptic.hapticOn(), true)
+-  assert.equal(haptic.buzz(8), true)
+-  assert.equal(buzzed, 8)
+-  haptic.setHaptic(false)
+-  buzzed = null
+-  assert.equal(haptic.hapticOn(), false)
+-  assert.equal(haptic.buzz(8), false)
+-  assert.equal(buzzed, null)
+-  haptic.setHaptic(true)
+-  assert.equal(haptic.buzz([10, 20, 10]), true)
+-})
+-
+-check('kode: tidak ada getaran langsung di luar haptic.js, dan vite memasang plugin ukuran font', () => {
+-  const dock = read('../src/components/layout/Dock.jsx')
+-  assert.ok(!/navigator\.vibrate/.test(dock))
+-  assert.match(dock, /haptic\('tap'\)/)
+-  assert.match(dock, /haptic\('press'\)/)
+-  /* Tidak satu berkas pun di src (selain haptic.js) boleh memanggil navigator.vibrate sendiri:
+-     sakelar Getar di Preferensi hanya berlaku bila semua getaran lewat haptic.js. */
++check('kode: aplikasi tidak membuat getaran sendiri, dan vite memasang plugin ukuran font', () => {
++  /* Getar aplikasi dihapus (bentrok dengan pengaturan getar Android): jangan ada yang menambahkannya lagi. */
+   const root = new URL('../src/', import.meta.url)
+   const offenders = readdirSync(root, { recursive: true })
+-    .filter((f) => /\.(jsx?|mjs)$/.test(f) && !/(^|[\\/])haptic\.js$/.test(f))
+-    .filter((f) => /navigator\.vibrate/.test(readFileSync(new URL(f, root), 'utf8')))
++    .filter((f) => /\.(jsx?|mjs)$/.test(f))
++    .filter((f) => /navigator\.vibrate|lib\/view\/haptic/.test(readFileSync(new URL(f, root), 'utf8')))
+   assert.deepEqual(offenders, [])
+   const vite = read('../vite.config.js')
+   assert.match(vite, /postcss:\s*\{\s*plugins:\s*\[fontScale\(\)\]/)
+@@ -131,20 +109,21 @@ check('theme.js memanggil applyTypo di applyTheme', () => {
+   assert.match(theme, /applyTypo\(root\)/)
+ })
+ 
+-check('Settings: font = lembar (bukan halaman), dua geseran, Suara sistem/Suara AI, Getar, kalender gajian', () => {
++check('Settings: font = lembar (bukan halaman), dua geseran, Suara sistem/Suara AI, tanpa Getar, kalender gajian', () => {
+   const s = read('../src/components/settings/Settings.jsx')
+   assert.ok(!s.includes("go('font')") && !s.includes('FontPage') && !s.includes("page === 'font'"))
+   assert.ok(!s.includes('Suara notifikasi') && !s.includes('Suara jawaban'))
+   assert.ok(!s.includes('[1, 5, 10, 15, 20, 25, 30]'), 'deretan tombol tanggal harus hilang')
+-  for (const needle of ['<FontSheet', 'Ukuran font', 'Ketebalan font', 'title="Suara sistem"', 'title="Suara AI"', 'title="Getar"', '<PaydayField']) {
++  for (const needle of ['<FontSheet', 'Ukuran font', 'Ketebalan font', 'title="Suara sistem"', 'title="Suara AI"', '<PaydayField']) {
+     assert.ok(s.includes(needle), needle)
+   }
++  assert.ok(!s.includes('title="Getar"'), 'sakelar Getar sudah dihapus')
+   assert.match(s, /PAGE_ALIAS = \{[^}]*font: 'prefs'/)
+   /* Ukuran di atas Ketebalan, keduanya SETELAH tombol Font dan SEBELUM bagian Suara. */
+   const at = (t) => s.indexOf(t)
+   assert.ok(at('title="Font"') < at('title="Ukuran font"'))
+   assert.ok(at('title="Ukuran font"') < at('title="Ketebalan font"'))
+-  assert.ok(at('title="Ketebalan font"') < at('label="Suara & getar"'))
++  assert.ok(at('title="Ketebalan font"') < at('label="Suara"'))
+ })
+ 
+ check('PaydayField memilih 1–31 dan petunjuknya sesuai siklus', () => {

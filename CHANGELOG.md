@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.7.3] — 2026-12-05
+
+### Dihapus
+- Sakelar Getar dan getaran buatan aplikasi, karena bentrok dengan pengaturan getar Android.
+
 ## [1.7.2] — 2026-12-05
 
 ### Baru

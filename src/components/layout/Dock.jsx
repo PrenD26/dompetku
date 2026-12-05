@@ -3,7 +3,6 @@ import Icon from '../ui/Icon'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
-import { haptic } from '../../lib/view/haptic'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
@@ -168,7 +167,6 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
     voiceUp.current = up
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
-    haptic('tap')
     onVoice(voiceBtn.current)
   }
 
@@ -217,14 +215,12 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
       timer.current = 0
       held.current = true
       markHintSeen()
-      haptic('press')
       setOpen(true)
     }, HOLD_MS)
   }
   const click = () => {
     if (held.current) { held.current = false; return }
-    if (open) { haptic('tick'); setOpen(false); return }
-    haptic('tap')
+    if (open) { setOpen(false); return }
     onAdd()
   }
 
@@ -233,7 +229,6 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
      itu tiba; kalau tidak, back yang tertunda justru menutup panel yang baru dibuka.
      Cadangan 600 ms bila popstate tidak pernah datang. */
   const pick = (key) => {
-    haptic('tap')
     setOpen(false)
     let done = false
     let t = 0
@@ -304,7 +299,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
         {NAV_ITEMS.map(([key, label, icon]) => (
           <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
         ))}
-        <SettingsButton avatar={avatar} name={name} onClick={(el) => { haptic('tap'); onSettings(el) }} />
+        <SettingsButton avatar={avatar} name={name} onClick={onSettings} />
       </nav>
     </div>
   )

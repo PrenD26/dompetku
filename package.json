@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.7.2",
+  "version": "1.7.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,7 +20,6 @@
     "saham:refresh": "node scripts/build-saham.mjs",
     "test:kalkulator": "node tests/test-kalkulator.mjs",
     "test:swipe": "node tests/test-swipe.mjs",
-    "test:getar": "node tests/test-haptic.mjs",
     "test:riwayat": "node tests/test-riwayat.mjs",
     "test:chat": "node tests/test-chat-parse.mjs && node tests/test-chat-handle.mjs && node tests/test-chat-whatsapp.mjs",
     "test:notify": "node tests/test-notify.mjs",

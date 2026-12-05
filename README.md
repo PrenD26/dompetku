@@ -20,7 +20,6 @@ npm run test:cashflow   # prediksi saldo: jadwal, anggaran, kebiasaan belanja
 npm run test:ikon       # pemilih ikon kategori: grup, pencarian, saran ikon dari nama
 npm run test:version    # skema versi x.y.z + pemindahan changelog
 npm run test:changelog  # pembaca CHANGELOG.md untuk modal Catatan perubahan
-npm run test:getar      # kosakata getar, sakelar, jeda antar-getaran, deteksi pesan galat
 npm run test:update     # modal pembaruan: penundaan, version.json, animasi tutup menu +
 ```
 
@@ -286,11 +285,11 @@ setelah ±1 menit di latar belakang. Baris **Hapus semua data** juga ada di hala
   kunci langsung meminta PIN 4 angka baru sebelum aplikasi dibuka.
 
 Kodenya di `src/lib/auth/lock.js`, `src/components/auth/LockScreen.jsx`, `LockSettings.jsx`, dan `PinPad.jsx`.
-Pengaturan tampilan (mode, warna aksen, font beserta ukuran dan ketebalannya) serta suara sistem, suara AI, dan getar ada di Pengaturan → *Preferensi*.
+Pengaturan tampilan (mode, warna aksen, font beserta ukuran dan ketebalannya) serta suara sistem dan suara AI ada di Pengaturan → *Preferensi*.
 Suara sistem berupa berkas MP3 di `public/sounds/` (`success`, `info`, `warning`, `error`, `confirm`, `confirm_danger`, `boot`) yang diputar `src/lib/view/sfx.js`; volumenya sudah disamakan (dites `npm run test:sfx`) dan ikut tersimpan untuk offline.
 Pilihan font berupa lembar bawah (`FontSheet.jsx`). Ukuran dan ketebalan disimpan sebagai `--fs` dan `--fw` di `<html>` (`src/lib/view/typo.js`);
 `scripts/postcss-font-scale.mjs` membungkus semua `font-size` hasil Tailwind dengan `--fs` saat build, dan bobot Tailwind digeser `--fw` lewat `@theme` di `index.css`.
-Semua getaran aplikasi lewat `buzz()` di `src/lib/view/haptic.js`, yang menghormati sakelar Getar.
+Aplikasi tidak membuat getaran sendiri (sakelar Getar dihapus karena bentrok dengan pengaturan getar Android).
 Satu gaya permukaan saja: kartu opak dengan aksen tipis. Tidak ada lagi pemilih Gaya.
 
 ## Tema

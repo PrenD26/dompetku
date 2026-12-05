@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { haptic } from '../../lib/view/haptic'
 
 /* Segmen pilihan bergaya dock: pil aktif adalah SATU elemen absolut yang
    diukur dari tombol aktif (bukan latar per tombol), lalu digeser dengan
@@ -74,7 +73,7 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
           ? { role: 'tab', 'aria-selected': on }
           : { 'aria-pressed': on }
         return (
-          <button key={it.key} type="button" data-seg-item onClick={() => { if (!on) haptic('select'); onChange(it.key) }}
+          <button key={it.key} type="button" data-seg-item onClick={() => { onChange(it.key) }}
                   {...aria}
                   aria-current={on ? 'true' : undefined}
                   className={'relative z-10 cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-full py-2 text-center font-bold ' + slot + ' '

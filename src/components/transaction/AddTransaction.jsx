@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { initialsOf, rupiah } from '../../lib/util/format'
 import { toast, useToastFrom } from '../../lib/view/toast'
-import { haptic } from '../../lib/view/haptic'
 import AddWallet from '../wallet/AddWallet'
 import AddCategory from '../category/AddCategory'
 import AmountPad, { SaveBar } from '../ui/AmountPad'
@@ -61,12 +60,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   const startHold = () => {
     holdFired.current = false
     clearTimeout(holdTimer.current)
-    holdTimer.current = setTimeout(() => { holdFired.current = true; haptic('heavy'); setPad(EMPTY); setError('') }, 500)
+    holdTimer.current = setTimeout(() => { holdFired.current = true; setPad(EMPTY); setError('') }, 500)
   }
   const endHold = () => clearTimeout(holdTimer.current)
   const backspace = () => {
     if (holdFired.current) { holdFired.current = false; return }
-    haptic('tick')
     setPad((p) => press(p, 'back'))
     setError('')
   }
@@ -111,7 +109,6 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
 
   const changeKind = (k) => {
     if (edit || k === kind) return
-    haptic('select')
     setKind(k)
     setCategoryId('')
     setError('')

@@ -14,12 +14,9 @@ globalThis.localStorage = {
 }
 const props = new Map()
 globalThis.document = { documentElement: { style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } } }
-let buzzed = null
-Object.defineProperty(globalThis, 'navigator', { value: { vibrate: (p) => { buzzed = p; return true } }, configurable: true })
 
 const typo = await import('../src/lib/view/typo.js')
 const { default: fontScale, scaleFontSize } = await import('../scripts/postcss-font-scale.mjs')
-const haptic = await import('../src/lib/view/haptic.js')
 
 check('ukuran font: kosong/asing → bawaan 100, dijepit 85–125, dibulatkan kelipatan 5', () => {
   for (const bad of [null, undefined, '', 'besar', NaN, {}]) assert.equal(typo.normalizeFontSize(bad), 100, String(bad))
@@ -86,31 +83,12 @@ check('postcss: hanya px/rem/var(--text-*) dibungkus --fs; sisanya dibiarkan', (
   assert.equal(decl.value, 'calc(13px * var(--fs, 1))', 'dijalankan dua kali tidak membungkus ulang')
 })
 
-check('getar: nyala bawaan, mati menahan semua getaran', () => {
-  buzzed = null
-  assert.equal(haptic.hapticOn(), true)
-  assert.equal(haptic.buzz(8), true)
-  assert.equal(buzzed, 8)
-  haptic.setHaptic(false)
-  buzzed = null
-  assert.equal(haptic.hapticOn(), false)
-  assert.equal(haptic.buzz(8), false)
-  assert.equal(buzzed, null)
-  haptic.setHaptic(true)
-  assert.equal(haptic.buzz([10, 20, 10]), true)
-})
-
-check('kode: tidak ada getaran langsung di luar haptic.js, dan vite memasang plugin ukuran font', () => {
-  const dock = read('../src/components/layout/Dock.jsx')
-  assert.ok(!/navigator\.vibrate/.test(dock))
-  assert.match(dock, /haptic\('tap'\)/)
-  assert.match(dock, /haptic\('press'\)/)
-  /* Tidak satu berkas pun di src (selain haptic.js) boleh memanggil navigator.vibrate sendiri:
-     sakelar Getar di Preferensi hanya berlaku bila semua getaran lewat haptic.js. */
+check('kode: aplikasi tidak membuat getaran sendiri, dan vite memasang plugin ukuran font', () => {
+  /* Getar aplikasi dihapus (bentrok dengan pengaturan getar Android): jangan ada yang menambahkannya lagi. */
   const root = new URL('../src/', import.meta.url)
   const offenders = readdirSync(root, { recursive: true })
-    .filter((f) => /\.(jsx?|mjs)$/.test(f) && !/(^|[\\/])haptic\.js$/.test(f))
-    .filter((f) => /navigator\.vibrate/.test(readFileSync(new URL(f, root), 'utf8')))
+    .filter((f) => /\.(jsx?|mjs)$/.test(f))
+    .filter((f) => /navigator\.vibrate|lib\/view\/haptic/.test(readFileSync(new URL(f, root), 'utf8')))
   assert.deepEqual(offenders, [])
   const vite = read('../vite.config.js')
   assert.match(vite, /postcss:\s*\{\s*plugins:\s*\[fontScale\(\)\]/)
@@ -131,20 +109,21 @@ check('theme.js memanggil applyTypo di applyTheme', () => {
   assert.match(theme, /applyTypo\(root\)/)
 })
 
-check('Settings: font = lembar (bukan halaman), dua geseran, Suara sistem/Suara AI, Getar, kalender gajian', () => {
+check('Settings: font = lembar (bukan halaman), dua geseran, Suara sistem/Suara AI, tanpa Getar, kalender gajian', () => {
   const s = read('../src/components/settings/Settings.jsx')
   assert.ok(!s.includes("go('font')") && !s.includes('FontPage') && !s.includes("page === 'font'"))
   assert.ok(!s.includes('Suara notifikasi') && !s.includes('Suara jawaban'))
   assert.ok(!s.includes('[1, 5, 10, 15, 20, 25, 30]'), 'deretan tombol tanggal harus hilang')
-  for (const needle of ['<FontSheet', 'Ukuran font', 'Ketebalan font', 'title="Suara sistem"', 'title="Suara AI"', 'title="Getar"', '<PaydayField']) {
+  for (const needle of ['<FontSheet', 'Ukuran font', 'Ketebalan font', 'title="Suara sistem"', 'title="Suara AI"', '<PaydayField']) {
     assert.ok(s.includes(needle), needle)
   }
+  assert.ok(!s.includes('title="Getar"'), 'sakelar Getar sudah dihapus')
   assert.match(s, /PAGE_ALIAS = \{[^}]*font: 'prefs'/)
   /* Ukuran di atas Ketebalan, keduanya SETELAH tombol Font dan SEBELUM bagian Suara. */
   const at = (t) => s.indexOf(t)
   assert.ok(at('title="Font"') < at('title="Ukuran font"'))
   assert.ok(at('title="Ukuran font"') < at('title="Ketebalan font"'))
-  assert.ok(at('title="Ketebalan font"') < at('label="Suara & getar"'))
+  assert.ok(at('title="Ketebalan font"') < at('label="Suara"'))
 })
 
 check('PaydayField memilih 1–31 dan petunjuknya sesuai siklus', () => {

@@ -6,7 +6,6 @@ import { disableNotifications } from '../../lib/chat/notify'
 import PinPad from './PinPad'
 import Logo from '../ui/Logo'
 import Icon from '../ui/Icon'
-import { haptic } from '../../lib/view/haptic'
 
 const MAX_TRIES = 5
 const WAIT_S = 30
@@ -49,7 +48,6 @@ export default function LockScreen({ user, onUnlock }) {
   }, [wait])
 
   const unlock = () => {
-    haptic('success')
     clearRecoveryIntent()
     setError('')
     onUnlock()
@@ -66,7 +64,6 @@ export default function LockScreen({ user, onUnlock }) {
         /* PIN baru (atau konfigurasi 4 angka) langsung membuka. PIN lama 6
            angka diterima sekali, lalu diganti sebelum aplikasi dibuka. */
         if (existingLen === PIN_LEN) return unlock()
-        haptic('success')
         clearRecoveryIntent()
         setDraft('')
         setError('')
@@ -91,7 +88,6 @@ export default function LockScreen({ user, onUnlock }) {
     if (stage === 'create') {
       /* Jangan pakai helper yang mengosongkan draft: draft harus terisi
          setelah papan direset. */
-      haptic('tap')
       setDraft(pin)
       setError('')
       setStage('confirm')
@@ -142,7 +138,6 @@ export default function LockScreen({ user, onUnlock }) {
         },
       })
       if (err) throw err
-      haptic('success')
       setRecover('sent')
       setRecoverMsg(`Tautan pemulihan dikirim ke ${maskEmail(email)}.`)
     } catch (e) {

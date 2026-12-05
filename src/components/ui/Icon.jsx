@@ -140,7 +140,6 @@ import m_text_fields from '@material-symbols/svg-500/rounded/text_fields-fill.sv
 import m_toll from '@material-symbols/svg-500/rounded/toll-fill.svg?raw'
 import m_train from '@material-symbols/svg-500/rounded/train-fill.svg?raw'
 import m_trending_up from '@material-symbols/svg-500/rounded/trending_up-fill.svg?raw'
-import m_mobile_vibrate from '@material-symbols/svg-500/rounded/mobile_vibrate-fill.svg?raw'
 import m_tune from '@material-symbols/svg-500/rounded/tune-fill.svg?raw'
 import m_two_wheeler from '@material-symbols/svg-500/rounded/two_wheeler-fill.svg?raw'
 import m_upload from '@material-symbols/svg-500/rounded/upload-fill.svg?raw'
@@ -185,7 +184,6 @@ const ICONS = {
   font: G(m_text_fields),
   'text-size': G(m_format_size),
   'text-bold': G(m_format_bold),
-  vibrate: G(m_mobile_vibrate),
   logout: G(m_logout),
   trash: G(m_delete),
   copy: G(m_content_copy),

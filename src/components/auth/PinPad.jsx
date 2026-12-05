@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import Icon from '../ui/Icon'
-import { haptic } from '../../lib/view/haptic'
 
 const TOMBOL =
   'h-14 w-full cursor-pointer select-none rounded-2xl border border-line bg-white '
@@ -16,7 +15,6 @@ export default function PinPad({ length = 4, onComplete, disabled = false, error
 
   const press = (d) => {
     if (disabled || value.length >= length) return
-    haptic('tick')
     const next = value + d
     setValue(next)
     if (next.length === length) onComplete?.(next)
@@ -24,7 +22,6 @@ export default function PinPad({ length = 4, onComplete, disabled = false, error
 
   const del = () => {
     if (disabled || !value) return
-    haptic('tick')
     setValue((v) => v.slice(0, -1))
   }
 

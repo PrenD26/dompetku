@@ -4,7 +4,6 @@ import { supabase } from '../../lib/data/supabase'
 import { useToastFrom } from '../../lib/view/toast'
 import { saveProfile } from '../../lib/data/offline'
 import { sfxOn, setSfx, playSfx } from '../../lib/view/sfx'
-import { hapticOn, setHaptic } from '../../lib/view/haptic'
 import { ttsOn, setTts, speak } from '../../lib/view/speak'
 import { aiOn, setAi, shareOn, setShare } from '../../lib/view/avaraAi'
 import { forgetLessons, lessonStats, readLessons } from '../../lib/chat/voiceLearn'
@@ -113,7 +112,6 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   const heldLog = useHeldPanel(logOpen || null)
   const photoBtnRef = useRef(null)
   const [sound, setSound] = useState(sfxOn())
-  const [haptic, setHapticState] = useState(hapticOn())
   const [tts, setTtsState] = useState(ttsOn())
   const [ai, setAiState] = useState(aiOn())
   const [share, setShareState] = useState(shareOn())
@@ -565,16 +563,13 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
             <FontPreview />
           </Section>
 
-          <Section label="Suara & getar">
+          <Section label="Suara">
             <Row icon="bell" tint="pink" title="Suara sistem"
                  trailing={<Switch checked={sound} label="Suara sistem"
                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />
             <Row icon="headphones" tint="blue" title="Suara AI"
                  trailing={<Switch checked={tts} label="Suara AI"
                                    onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara AI aktif') }} />} />
-            <Row icon="vibrate" tint="teal" title="Getar"
-                 trailing={<Switch checked={haptic} label="Getar"
-                                   onChange={(v) => { setHapticState(v); setHaptic(v) }} />} />
           </Section>
 
           <Section label="Siklus anggaran">

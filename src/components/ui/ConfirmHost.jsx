@@ -3,7 +3,6 @@ import { EVENT } from '../../lib/view/confirm'
 import { btn2 } from '../../lib/view/ui'
 import { lockInput } from '../../lib/view/inputlock'
 import { useEscape } from '../../lib/util/escape'
-import { haptic } from '../../lib/view/haptic'
 import { playSfx } from '../../lib/view/sfx'
 
 export default function ConfirmHost() {
@@ -20,7 +19,6 @@ export default function ConfirmHost() {
 
   const finish = (ok) => {
     if (!cur || closing) return
-    haptic(ok ? (cur.danger ? 'heavy' : 'tap') : 'tick')
     setClosing(true)
     /* Dialog memudar 150 ms; selama itu ketukan tidak boleh menembus ke tombol
        di halaman bawah yang posisinya sama dengan "Batal"/"Ya". */
@@ -31,7 +29,6 @@ export default function ConfirmHost() {
   useEffect(() => {
     if (cur) {
       cancelRef.current?.focus()
-      haptic(cur.danger ? 'warning' : 'tap')
       playSfx(cur.danger ? 'confirm_danger' : 'confirm')
     }
   }, [cur])
