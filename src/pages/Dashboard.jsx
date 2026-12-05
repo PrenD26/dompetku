@@ -66,6 +66,7 @@ import { kamusStale, readKamus, refreshKamus, votePayload, withLearn } from '../
 import { guessLocal, readWords, saveWords } from '../lib/chat/voiceWords'
 import { aiRoute, splitWake, VOICE_EXAMPLE } from '../lib/chat/voiceWake'
 import { askVoice } from '../lib/chat/voiceAsk'
+import { parseMenuVoice } from '../lib/chat/voiceMenu'
 import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
 import { stopSpeak } from '../lib/view/speak'
@@ -327,6 +328,9 @@ export default function Dashboard({ session, onReady }) {
   const openCategories = () => { kelolaTab.current = 'kategori'; navTransition('push', () => setPanel('kelola')) }
   const [profileOrigin, setProfileOrigin] = useState(null)
   const [profileOriginEl, setProfileOriginEl] = useState(null)
+  /* Halaman awal Pengaturan saat dibuka lewat suara ("buka menu preferensi").
+     Dikosongkan lagi begitu panel ditutup supaya pembukaan biasa mulai dari menu. */
+  const [settingsPage, setSettingsPage] = useState(null)
   const [scanPrefill, setScanPrefill] = useState(null)
   const [importFile, setImportFile] = useState(null)
   const [saldoWallet, setSaldoWallet] = useState(null)
@@ -365,6 +369,10 @@ export default function Dashboard({ session, onReady }) {
     if (panelNow && !layerPushed.current) {
       pushLayer(panelNow, 'panel')
       layerPushed.current = true
+      /* Pengaturan dibuka langsung di sub-halaman lewat suara: entri `profil`
+         didorong SESUDAH entri panel, jadi back kembali ke menu Pengaturan
+         dulu (urutan efek anak-induk membuat Settings tidak bisa melakukannya). */
+      if (panelNow === 'menu' && settingsPage) pushLayer(settingsPage, 'profil')
     } else if (panelNow && layerPushed.current && (fromMenu.current || fromSearch.current)
                && panelNow !== 'menu' && panelNow !== 'cari' && !menuExtra.current) {
       /* Menu/Cari → sub-halaman: entri kedua, supaya back sistem kembali ke
@@ -380,7 +388,10 @@ export default function Dashboard({ session, onReady }) {
       goalExtra.current = false
       history.go(steps)
     }
-  }, [panelNow])
+  }, [panelNow, settingsPage])
+  useEffect(() => {
+    if (panelNow !== 'menu' && settingsPage !== null) setSettingsPage(null)
+  }, [panelNow, settingsPage])
   useLayerBack((st) => {
     if (st && st.panel) {
       if (goalExtra.current && st.panel === 'tujuan') {
@@ -970,6 +981,27 @@ export default function Dashboard({ session, onReady }) {
     setPanel('transaksi')
   }
 
+  /* Perintah "buka menu …": pindah tab, buka panel Kelola, atau buka Pengaturan
+     langsung di sub-halamannya. Membuka saja — tidak ada yang diubah. */
+  const openVoiceMenu = (m) => {
+    if (m.tab) { changeTab(m.tab); return }
+    if (m.panel === 'menu') {
+      menuY.current = 0
+      setProfileOrigin(null)
+      setProfileOriginEl(null)
+      fromMenu.current = false
+      setSettingsPage(m.page || null)
+      setPanel('menu')
+      return
+    }
+    if (m.panel === 'kelola') {
+      kelolaTab.current = m.kelolaTab || 'wallet'
+      setPanel('kelola')
+      return
+    }
+    setPanel(m.panel)
+  }
+
   /* Hasil mikrofon. Pertanyaan yang dikenal dijawab dengan kartu kecil, perintah catat membuka
      form Catat lewat jalur `prefill` yang sama dengan Duplikat dan Scan struk (tidak pernah
      langsung menyimpan), dan ucapan biasa tetap menjadi kata kunci Cari.
@@ -990,6 +1022,11 @@ export default function Dashboard({ session, onReady }) {
       return
     }
     const said = applyAliases(spoken, readAliases(userId), { accounts, categories: base.categories }).text
+
+    /* Perintah buka menu dikenali lokal (tanpa AI/token), sebelum pertanyaan dan
+       catatan — "buka menu anggaran" bukan pertanyaan anggaran. */
+    const menu = parseMenuVoice(said)
+    if (menu) { setVoiceAnswer(null); openVoiceMenu(menu); return }
 
     const a = askVoice(said, {
       accounts,
@@ -1261,6 +1298,7 @@ export default function Dashboard({ session, onReady }) {
   const openSettings = (el) => {
     if (!loaded) return
     menuY.current = 0
+    setSettingsPage(null)
     const r = el?.getBoundingClientRect?.()
     const ok = r && r.width > 0
     setProfileOrigin(ok
@@ -1708,6 +1746,7 @@ export default function Dashboard({ session, onReady }) {
             <Settings user={session.user} name={name} avatar={avatar} online={online}
                       payday={base.profile?.payday_day ?? null}
                       summary={profileSummary} closing={closing} initialScroll={menuY.current}
+                      initialPage={settingsPage || 'main'}
                       onChanged={load}
                       onDataChanged={async () => { clearQueue(userId); await load() }}
                       onSignOut={signOut} onClose={close}

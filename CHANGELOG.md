@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.7.5] — 2026-12-05
+
+### Baru
+- Asisten suara bisa membuka menu, halaman, dan panel lewat ucapan "buka menu …".
+
+## [1.7.4] — 2026-12-05
+
 ### Diperbaiki
 - Kembali dari catatan perubahan pembaruan kini kembali ke jendela pembaruan.
 - Kembali dari jendela pembaruan menutup jendelanya, bukan keluar dari aplikasi.

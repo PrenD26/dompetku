@@ -97,8 +97,8 @@ const UPDATE_VALUE = {
    satu lapisan riwayat berkunci `profil`. Baris Kelola membuka PANEL lain milik Dashboard lewat
    `onOpen`, jadi komponen ini terlepas saat itu dan kembali di halaman utama.
    Lingkaran avatar di kartu akun bertanda `data-profil-avatar`: sasaran animasi foto di Modal. */
-export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, closing, initialScroll = 0 }) {
-  const [page, setPage] = useState('main')
+export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, closing, initialScroll = 0, initialPage = 'main' }) {
+  const [page, setPage] = useState(() => (TITLES[initialPage] ? initialPage : 'main'))
   const [newName, setNewName] = useState(name)
   const [newPayday, setNewPayday] = useState(payday ?? 1)
   const [busy, setBusy] = useState('')

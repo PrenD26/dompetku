@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.7.3",
+  "version": "1.7.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -31,6 +31,7 @@
     "test:batch": "node tests/test-voice-batch.mjs",
     "test:hutang": "node tests/test-voice-debt.mjs",
     "test:niat": "node tests/test-voice-niat.mjs",
+    "test:menu": "node tests/test-voice-menu.mjs",
     "test:hai": "node tests/test-voice-wake.mjs",
     "test:belajar": "node tests/test-voice-learn.mjs",
     "test:kamus": "node tests/test-voice-kamus.mjs",
