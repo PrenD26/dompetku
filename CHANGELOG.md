@@ -11,6 +11,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.7.1] — 2026-12-05
+
+### Peningkatan
+- Semua suara aplikasi diganti dengan rekaman baru yang lebih halus: pembuka aplikasi, notifikasi sukses, info, peringatan, dan galat.
+- Dialog konfirmasi kini punya bunyi sendiri: bunyi singkat untuk konfirmasi biasa dan bunyi yang lebih tegas untuk tindakan berbahaya seperti hapus.
+- Volume semua suara disamakan, jadi tidak ada lagi yang terlalu pelan atau tiba-tiba keras. Suara pembuka sengaja sedikit lebih pelan dari yang lain.
+- Jeda sunyi di ujung tiap suara dipotong, sehingga bunyi terasa lebih sigap dan rapi.
+- Suara tersimpan di perangkat, jadi tetap terdengar saat offline.
+
 ## [1.7.0] — 2026-12-05
 
 ### Fitur baru

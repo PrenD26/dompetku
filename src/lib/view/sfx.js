@@ -3,34 +3,58 @@ let ctx
 export const sfxOn = () => localStorage.getItem(KEY) !== 'off'
 export const setSfx = (on) => localStorage.setItem(KEY, on ? 'on' : 'off')
 
-/* [frekuensi Hz, mulai detik, durasi detik, gain] — gain bawaan 0,40 hanya
-   untuk notifikasi; pembuka aplikasi berbunyi jauh lebih pelan karena tidak
-   ada yang memintanya. */
-const NOTES = {
-  success: [[660, 0, 0.09], [880, 0.09, 0.14]],
-  info: [[587, 0, 0.12]],
-  warning: [[494, 0, 0.1], [494, 0.14, 0.1]],
-  error: [[294, 0, 0.12], [220, 0.13, 0.18]],
-  boot: [[523.25, 0, 0.5, 0.16], [659.25, 0.11, 0.5, 0.13], [880, 0.23, 0.85, 0.1]],
+/* Berkas suara ada di public/sounds/<nama>.mp3. Semuanya sudah diseragamkan:
+   keheningan di ujung dipotong, notifikasi dan dialog sama keras (sekitar -20 dBFS
+   RMS, puncak di bawah -1,5 dBFS), sedangkan suara pembuka sengaja lebih pelan
+   (-24 dBFS) karena tidak ada yang memintanya. Kalau mengganti berkas, samakan
+   lagi volumenya supaya tidak ada suara yang tiba-tiba menyalak.
+   - success, info, warning, error → jenis notifikasi (Toaster)
+   - confirm, confirm_danger       → dialog konfirmasi biasa / hapus (ConfirmHost)
+   - boot                          → pembuka aplikasi (BootScreen) */
+export const SFX_KINDS = ['success', 'info', 'warning', 'error', 'confirm', 'confirm_danger', 'boot']
+
+const BASE = import.meta.env?.BASE_URL ?? '/'
+const urlOf = (kind) => `${BASE}sounds/${kind}.mp3`.replace(/\/{2,}/g, '/')
+const buffers = new Map()
+
+const context = () => {
+  ctx ??= new (window.AudioContext || window.webkitAudioContext)()
+  return ctx
+}
+
+/* Satu kali unduh + urai per jenis; yang gagal dibuang dari cache supaya dicoba lagi. */
+function load(kind) {
+  let p = buffers.get(kind)
+  if (!p) {
+    p = fetch(urlOf(kind))
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer() })
+      .then((b) => context().decodeAudioData(b))
+    p.catch(() => buffers.delete(kind))
+    buffers.set(kind, p)
+  }
+  return p
+}
+
+/** Siapkan semua suara di muka supaya bunyi pertama tidak tertunda. Aman dipanggil berulang. */
+export function preloadSfx() {
+  try { for (const k of SFX_KINDS) load(k).catch(() => {}) } catch { /* perangkat tidak mendukung audio */ }
+}
+
+/* Ketukan pertama dari pengguna = saat paling aman membuat AudioContext. */
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', preloadSfx, { once: true, passive: true })
 }
 
 export function playSfx(kind) {
   if (!sfxOn()) return
   try {
-    ctx ??= new (window.AudioContext || window.webkitAudioContext)()
-    if (ctx.state === 'suspended') ctx.resume()
-    const t0 = ctx.currentTime
-    for (const [f, at, dur, vol = 0.4] of NOTES[kind] ?? NOTES.info) {
-      const o = ctx.createOscillator()
-      const g = ctx.createGain()
-      o.type = kind === 'error' ? 'triangle' : 'sine'
-      o.frequency.value = f
-      g.gain.setValueAtTime(0.0001, t0 + at)
-      g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.015)
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur)
-      o.connect(g).connect(ctx.destination)
-      o.start(t0 + at)
-      o.stop(t0 + at + dur + 0.02)
-    }
+    const c = context()
+    if (c.state === 'suspended') c.resume()
+    load(SFX_KINDS.includes(kind) ? kind : 'info').then((buf) => {
+      const src = c.createBufferSource()
+      src.buffer = buf
+      src.connect(c.destination)
+      src.start()
+    }).catch(() => {})
   } catch { /* perangkat tidak mendukung audio */ }
 }

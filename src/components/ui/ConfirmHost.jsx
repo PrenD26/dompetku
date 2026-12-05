@@ -4,6 +4,7 @@ import { btn2 } from '../../lib/view/ui'
 import { lockInput } from '../../lib/view/inputlock'
 import { useEscape } from '../../lib/util/escape'
 import { haptic } from '../../lib/view/haptic'
+import { playSfx } from '../../lib/view/sfx'
 
 export default function ConfirmHost() {
   const [queue, setQueue] = useState([])
@@ -31,6 +32,7 @@ export default function ConfirmHost() {
     if (cur) {
       cancelRef.current?.focus()
       haptic(cur.danger ? 'warning' : 'tap')
+      playSfx(cur.danger ? 'confirm_danger' : 'confirm')
     }
   }, [cur])
 
