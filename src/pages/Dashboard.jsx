@@ -66,6 +66,7 @@ import { kamusStale, readKamus, refreshKamus, votePayload, withLearn } from '../
 import { guessLocal, readWords, saveWords } from '../lib/chat/voiceWords'
 import { aiRoute, splitWake, VOICE_EXAMPLE } from '../lib/chat/voiceWake'
 import { askVoice } from '../lib/chat/voiceAsk'
+import { cariAnswer } from '../lib/chat/voiceCari'
 import { parseMenuVoice } from '../lib/chat/voiceMenu'
 import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
@@ -1018,7 +1019,7 @@ export default function Dashboard({ session, onReady }) {
     const kamus = readKamus()
     if (kamusStale(kamus) && navigator.onLine) refreshKamus((fn) => supabase.rpc(fn))
     if (wake && !spoken) {
-      setVoiceAnswer({ title: 'AvaraAI', value: 'Aku mendengarkan', detail: `Lanjutkan kalimatnya, mis. "${VOICE_EXAMPLE}".` })
+      setVoiceAnswer({ title: 'Avara AI', value: 'Aku mendengarkan', detail: `Lanjutkan kalimatnya, mis. "${VOICE_EXAMPLE}".` })
       return
     }
     const said = applyAliases(spoken, readAliases(userId), { accounts, categories: base.categories }).text
@@ -1108,10 +1109,10 @@ export default function Dashboard({ session, onReady }) {
        Gagal/timeout/tak masuk akal → kembali ke pencarian; pesan hanya muncul bila pengguna
        memang menyapa AvaraAI, selebihnya diam-diam (ia tidak merasa memanggil AI). */
     const route = aiRoute({ wake, enabled: aiOn(), text: said, result: r })
-    if (route === 'local') { setSearchQuery(r.query); setPanel('cari'); return }
+    if (route === 'local') { showCari(r.query, spoken); return }
     if (route === 'off') {
       setVoiceAnswer({
-        title: 'AvaraAI mati',
+        title: 'Avara AI mati',
         value: 'Belum diaktifkan',
         detail: 'Nyalakan di Profil → Pengaturan → Avara AI, atau ucapkan perintah catat seperti biasa.',
       })
@@ -1161,9 +1162,9 @@ export default function Dashboard({ session, onReady }) {
     }
     if (n?.kind === 'error') { setError(n.error); return }
     if (n?.kind === 'unsupported') {
-      if (!wake) { setSearchQuery(r.query); setPanel('cari'); return }
+      if (!wake) { showCari(r.query, spoken); return }
       setVoiceAnswer({
-        title: 'AvaraAI',
+        title: 'Avara AI',
         value: 'Belum bisa membantu',
         detail: 'Aku membantu mencatat transaksi, hutang/piutang, serta membuat kategori, wallet, dan anggaran. Untuk transaksi sebutkan juga nominalnya.',
       })
@@ -1171,9 +1172,8 @@ export default function Dashboard({ session, onReady }) {
     }
     /* AvaraAI dipanggil tetapi tidak menghasilkan isian yang bisa dipakai (jaringan, kunci, atau
        keluaran tidak masuk akal): beri tahu, lalu tampilkan pencarian seperti biasa. */
-    if (wake) toast.info('AvaraAI belum bisa memahami kalimat ini, jadi ditampilkan sebagai pencarian.', { id: 'avaraai-fail', duration: 4000 })
-    setSearchQuery(r.query)
-    setPanel('cari')
+    if (wake) toast.info('Avara AI belum bisa memahami kalimat ini, jadi ditampilkan sebagai pencarian.', { id: 'avaraai-fail', duration: 4000 })
+    showCari(r.query, spoken)
   }
 
   /* Ketukan chip klarifikasi: koreksi diingat untuk ucapan berikutnya, lalu pilihan
@@ -1194,6 +1194,24 @@ export default function Dashboard({ session, onReady }) {
     saveAlias(userId, a.heard, opt.kind, opt.id)
     if (opt.answer) { setVoiceAnswer(opt.answer); return }
     if (opt.prefill) { setScanPrefill(opt.prefill); setPanel('transaksi') }
+  }
+
+  /* Pencarian suara: ada hasil → kartu ringkas (ucapan, filter, jumlah, tiga teratas); tanpa hasil
+     atau tanpa kata kunci → panel Cari seperti dulu, karena panel itulah yang menampilkan keadaan
+     kosong, saran, dan hasil yang mirip. */
+  const showCari = (query, heard) => {
+    const a = cariAnswer(query, { txs: sortedTxs, trades: view.trades, investments: view.investments, accName, catName, heard })
+    if (a) { setVoiceAnswer(a); return }
+    setSearchQuery(query)
+    setPanel('cari')
+  }
+  /* Tombol di kartu hasil pencarian: buka panel Cari penuh, atau dengarkan lagi (seperti ketuk singkat). */
+  const actVoice = (act) => {
+    const a = voiceAnswer
+    setVoiceAnswer(null)
+    if (!a) return
+    if (act.id === 'open') { setSearchQuery(a.query); setPanel('cari'); return }
+    if (act.id === 'again') { startVoice(null); tapVoice() }
   }
 
   /* Panel impor dibuka dari menu Kelola, atau langsung dengan sebuah berkas
@@ -1875,7 +1893,9 @@ export default function Dashboard({ session, onReady }) {
       {pill.mounted && !isDesktop && (
         <VoicePill voice={voice} closing={pill.closing} origin={pillOrigin.current} onFinish={finishVoice} />
       )}
-      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice}
+      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onAction={actVoice} onOpenTx={onEdit}
+                                       canAgain={voice.supported && !isDesktop}
+                                       accName={accName} catName={catName} catIcon={catIcon} invName={invName}
                                        onClose={() => { niatSeq.current += 1; setVoiceAnswer(null) }} />}
     </div>
   )

@@ -137,6 +137,7 @@ export function recallLesson(text, store, ctx = {}, today = '') {
       note: les.note,
       ...(date ? { date } : {}),
       hint: LEARN_HINT,
+      toast: 'Diingat dari kebiasaanmu. Cek dulu.',
       learn: { key },
     },
   }

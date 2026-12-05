@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.7.5",
+  "version": "1.7.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -27,6 +27,7 @@
     "test:suara": "node tests/test-voice-capture.mjs",
     "test:pil": "node tests/test-voice-pill.mjs",
     "test:tanya": "node tests/test-voice-ask.mjs",
+    "test:cari-suara": "node tests/test-voice-cari.mjs",
     "test:klarifikasi": "node tests/test-voice-clarify.mjs",
     "test:batch": "node tests/test-voice-batch.mjs",
     "test:hutang": "node tests/test-voice-debt.mjs",

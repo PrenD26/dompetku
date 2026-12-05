@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { initialsOf, rupiah } from '../../lib/util/format'
 import { toast, useToastFrom } from '../../lib/view/toast'
 import AddWallet from '../wallet/AddWallet'
@@ -49,6 +49,15 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   const [error, setError] = useState('')
   useToastFrom(error, setError)
   const [busy, setBusy] = useState(false)
+  /* Isian dari ucapan: pesan singkat lewat toast (satu baris); kutipan ucapan dan penandanya ada di
+     kartu nominal, supaya form tidak bergeser dan teks panjang tidak perlu dipaksa masuk toast. */
+  const fromVoice = !edit && Boolean(prefill?.heard)
+  const [walletSeen, setWalletSeen] = useState(false)
+  const voiceAmt = fromVoice && Number(prefill.amount) > 0 && Number(valueOf(pad)) === Number(prefill.amount)
+  useEffect(() => {
+    if (edit || !prefill || prefill.quiet) return
+    toast.info(prefill.toast || 'Diisi otomatis. Cek dulu sebelum simpan.', { id: 'prefill-note', duration: 4000 })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   /* Baris operator kalkulator: dibuka lewat tombol di samping nominal; terbuka
      sendiri selama ada operasi yang menunggu angka (lihat `showOps`). */
   const [ops, setOps] = useState(false)
@@ -137,7 +146,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       : await saveTransaction(userId, payload)
     setBusy(false)
     if (res.error) return setError(res.error.message)
-    /* Ucapan yang membawa pola (AvaraAI / kebiasaan suara) mengingat nilai AKHIR yang disimpan,
+    /* Ucapan yang membawa pola (Avara AI / kebiasaan suara) mengingat nilai AKHIR yang disimpan,
        termasuk koreksi pengguna di form ini. */
     if (!edit && prefill?.learn?.key) onLearn?.(prefill.learn, payload)
     /* Mengubah transaksi selalu menutup panel — tidak ada "simpan cepat" di
@@ -465,12 +474,6 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           tinggi; di layar sangat pendek seluruh isi boleh digulir, supaya papan
           angka tidak pernah terpotong. */}
       <div className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {prefill && !prefill.quiet && (
-          <p className="mb-1 text-[11px] leading-tight text-muted">
-            {prefill.hint || 'Diisi otomatis. Periksa dulu sebelum menyimpan.'}
-          </p>
-        )}
-
         {/* Jenis hanya bisa dipilih saat mencatat BARU. Saat mengubah transaksi,
             jenisnya sudah tetap (pindah jenis = transaksi lain), jadi segmen
             tidak dirender. Memakai SegTabs seperti kontrol segmen lain di app. */}
@@ -509,6 +512,9 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                 {amountText}
               </span>
             </div>
+            {voiceAmt && (
+              <span className="shrink-0 rounded-full bg-brand-100 px-2 py-1 text-[11px] font-bold text-brand-600">dari suara</span>
+            )}
             <button type="button" onClick={() => setOps((o) => !o)} aria-pressed={showOps} disabled={Boolean(pad.pending)}
                     aria-label="Kalkulator" title="Kalkulator"
                     className={'grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-[13px] font-semibold tracking-tighter transition-colors '
@@ -518,9 +524,10 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           </div>
           <div className="mt-3 flex gap-2">
             {kind !== 'transfer' && (
-              <button type="button" onClick={() => { setTarget('from'); setView('wallet') }}
-                      aria-label={`Wallet: ${wallet?.name ?? 'pilih'}`} title={wallet?.name}
-                      className="flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 pl-3 pr-2.5 text-[14px] font-medium text-brand-600">
+              <button type="button" onClick={() => { setWalletSeen(true); setTarget('from'); setView('wallet') }}
+                      aria-label={`Wallet: ${wallet?.name ?? 'pilih'}${fromVoice && !walletSeen ? ' (dari suara, cek dulu)' : ''}`} title={wallet?.name}
+                      className={'flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 pl-3 pr-2.5 text-[14px] font-medium text-brand-600'
+                        + (fromVoice && !walletSeen ? ' ring-2 ring-[var(--amber)]' : '')}>
                 <Icon name="wallet" size={16} className="shrink-0" />
                 <span className="truncate">{wallet?.name}</span>
                 <Icon name="chevron-down" size={12} className="shrink-0" />
@@ -537,6 +544,12 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
               <span className="truncate">{note.trim() || 'Catatan'}</span>
             </button>
           </div>
+          {fromVoice && (
+            <div className="mt-3 flex items-start gap-2 rounded-2xl bg-[var(--tile)] px-3 py-2.5">
+              <Icon name="mic" size={16} className="mt-px shrink-0 text-muted" />
+              <p className="m-0 text-[12px] leading-snug text-muted">Kamu bilang: “{prefill.heard}”</p>
+            </div>
+          )}
         </div>
 
         {/* Transfer: kartu dua wallet menggantikan baris kategori. Lainnya:

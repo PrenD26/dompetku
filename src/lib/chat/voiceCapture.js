@@ -353,6 +353,9 @@ export function parseVoice(text, ctx = {}, today = '') {
     note,
     ...(date ? { date } : {}),
     hint: `Dari ucapan: "${short(heard)}". Periksa nominal dan wallet sebelum menyimpan.`,
+    /* Form Catat menampilkan `toast` (satu baris) dan `heard` (kutipan di kartu nominal). */
+    heard: short(heard),
+    toast: 'Terisi dari suara. Cek nominal & wallet.',
   }
 
   const clar = nameClarify({
@@ -382,7 +385,7 @@ export function parseVoice(text, ctx = {}, today = '') {
         kind: clar.slot,
         label: it.name,
         prefill: clar.slot === 'account'
-          ? { ...prefill, accountId: it.id, note: stripped, hint: `Dari ucapan: "${short(heard)}". Wallet dipilih: ${it.name}.` }
+          ? { ...prefill, accountId: it.id, note: stripped, hint: `Dari ucapan: "${short(heard)}". Wallet dipilih: ${it.name}.`, toast: `Terisi dari suara. Wallet: ${it.name}.` }
           : { ...prefill, categoryId: it.id },
       })),
     }

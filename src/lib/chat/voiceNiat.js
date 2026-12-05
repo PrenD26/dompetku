@@ -153,6 +153,8 @@ export function validateNiat(out, ctx = {}, today = '', heard = '') {
         note,
         ...(date ? { date } : {}),
         hint: `Dari ucapan: "${String(heard).trim()}". ${NIAT_HINT}`,
+        heard: String(heard).trim().slice(0, 120),
+        toast: 'Dipahami Avara AI. Cek dulu.',
       },
     }
   }

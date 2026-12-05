@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.7.6] — 2026-12-05
+
+### Baru
+- Mencari lewat suara kini menampilkan ringkasan dan tiga hasil teratas.
+- Pesan "periksa dulu" di form Catat kini berupa notifikasi singkat.
+- Ucapanmu tampil di kartu nominal, dan wallet dari suara diberi tanda.
+
+### Diperbaiki
+- Penulisan nama asisten diseragamkan menjadi Avara AI.
+
 ## [1.7.5] — 2026-12-05
 
 ### Baru

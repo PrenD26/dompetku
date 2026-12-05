@@ -149,7 +149,7 @@ export function guessLocal(text, src = {}, ctx = {}, today = '') {
   const categoryId = personalCategory(rest, words, kind, ctx.categories)
     ?? sharedCategoryId(hits, kind, ctx.categories)
     ?? r.prefill.categoryId
-  return { prefill: { ...r.prefill, categoryId: categoryId ?? '', hint: WORDS_HINT } }
+  return { prefill: { ...r.prefill, categoryId: categoryId ?? '', hint: WORDS_HINT, toast: 'Ditebak dari katamu. Cek dulu.' } }
 }
 
 /* ---------- penyimpanan perangkat ---------- */

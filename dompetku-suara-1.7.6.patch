@@ -1,0 +1,740 @@
+diff -ruN a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md	2026-12-05 09:29:54.738116267 +0000
++++ b/CHANGELOG.md	2026-12-05 09:29:54.743256447 +0000
+@@ -15,6 +15,16 @@
+ 
+ ## [Belum dirilis]
+ 
++## [1.7.6] — 2026-12-05
++
++### Baru
++- Mencari lewat suara kini menampilkan ringkasan dan tiga hasil teratas.
++- Pesan "periksa dulu" di form Catat kini berupa notifikasi singkat.
++- Ucapanmu tampil di kartu nominal, dan wallet dari suara diberi tanda.
++
++### Diperbaiki
++- Penulisan nama asisten diseragamkan menjadi Avara AI.
++
+ ## [1.7.5] — 2026-12-05
+ 
+ ### Baru
+diff -ruN a/package-lock.json b/package-lock.json
+--- a/package-lock.json	2026-12-05 09:29:54.738175983 +0000
++++ b/package-lock.json	2026-12-05 09:29:54.743310052 +0000
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.7.5",
++  "version": "1.7.6",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.7.5",
++      "version": "1.7.6",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff -ruN a/package.json b/package.json
+--- a/package.json	2026-12-05 09:29:54.738244294 +0000
++++ b/package.json	2026-12-05 09:29:54.743417950 +0000
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.7.5",
++  "version": "1.7.6",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+@@ -27,6 +27,7 @@
+     "test:suara": "node tests/test-voice-capture.mjs",
+     "test:pil": "node tests/test-voice-pill.mjs",
+     "test:tanya": "node tests/test-voice-ask.mjs",
++    "test:cari-suara": "node tests/test-voice-cari.mjs",
+     "test:klarifikasi": "node tests/test-voice-clarify.mjs",
+     "test:batch": "node tests/test-voice-batch.mjs",
+     "test:hutang": "node tests/test-voice-debt.mjs",
+diff -ruN a/src/components/transaction/AddTransaction.jsx b/src/components/transaction/AddTransaction.jsx
+--- a/src/components/transaction/AddTransaction.jsx	2026-12-05 09:29:54.739306752 +0000
++++ b/src/components/transaction/AddTransaction.jsx	2026-12-05 09:29:54.744488635 +0000
+@@ -1,4 +1,4 @@
+-import { useLayoutEffect, useRef, useState } from 'react'
++import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+ import { initialsOf, rupiah } from '../../lib/util/format'
+ import { toast, useToastFrom } from '../../lib/view/toast'
+ import AddWallet from '../wallet/AddWallet'
+@@ -49,6 +49,15 @@
+   const [error, setError] = useState('')
+   useToastFrom(error, setError)
+   const [busy, setBusy] = useState(false)
++  /* Isian dari ucapan: pesan singkat lewat toast (satu baris); kutipan ucapan dan penandanya ada di
++     kartu nominal, supaya form tidak bergeser dan teks panjang tidak perlu dipaksa masuk toast. */
++  const fromVoice = !edit && Boolean(prefill?.heard)
++  const [walletSeen, setWalletSeen] = useState(false)
++  const voiceAmt = fromVoice && Number(prefill.amount) > 0 && Number(valueOf(pad)) === Number(prefill.amount)
++  useEffect(() => {
++    if (edit || !prefill || prefill.quiet) return
++    toast.info(prefill.toast || 'Diisi otomatis. Cek dulu sebelum simpan.', { id: 'prefill-note', duration: 4000 })
++  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+   /* Baris operator kalkulator: dibuka lewat tombol di samping nominal; terbuka
+      sendiri selama ada operasi yang menunggu angka (lihat `showOps`). */
+   const [ops, setOps] = useState(false)
+@@ -137,7 +146,7 @@
+       : await saveTransaction(userId, payload)
+     setBusy(false)
+     if (res.error) return setError(res.error.message)
+-    /* Ucapan yang membawa pola (AvaraAI / kebiasaan suara) mengingat nilai AKHIR yang disimpan,
++    /* Ucapan yang membawa pola (Avara AI / kebiasaan suara) mengingat nilai AKHIR yang disimpan,
+        termasuk koreksi pengguna di form ini. */
+     if (!edit && prefill?.learn?.key) onLearn?.(prefill.learn, payload)
+     /* Mengubah transaksi selalu menutup panel — tidak ada "simpan cepat" di
+@@ -465,12 +474,6 @@
+           tinggi; di layar sangat pendek seluruh isi boleh digulir, supaya papan
+           angka tidak pernah terpotong. */}
+       <div className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+-        {prefill && !prefill.quiet && (
+-          <p className="mb-1 text-[11px] leading-tight text-muted">
+-            {prefill.hint || 'Diisi otomatis. Periksa dulu sebelum menyimpan.'}
+-          </p>
+-        )}
+-
+         {/* Jenis hanya bisa dipilih saat mencatat BARU. Saat mengubah transaksi,
+             jenisnya sudah tetap (pindah jenis = transaksi lain), jadi segmen
+             tidak dirender. Memakai SegTabs seperti kontrol segmen lain di app. */}
+@@ -509,6 +512,9 @@
+                 {amountText}
+               </span>
+             </div>
++            {voiceAmt && (
++              <span className="shrink-0 rounded-full bg-brand-100 px-2 py-1 text-[11px] font-bold text-brand-600">dari suara</span>
++            )}
+             <button type="button" onClick={() => setOps((o) => !o)} aria-pressed={showOps} disabled={Boolean(pad.pending)}
+                     aria-label="Kalkulator" title="Kalkulator"
+                     className={'grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-[13px] font-semibold tracking-tighter transition-colors '
+@@ -518,9 +524,10 @@
+           </div>
+           <div className="mt-3 flex gap-2">
+             {kind !== 'transfer' && (
+-              <button type="button" onClick={() => { setTarget('from'); setView('wallet') }}
+-                      aria-label={`Wallet: ${wallet?.name ?? 'pilih'}`} title={wallet?.name}
+-                      className="flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 pl-3 pr-2.5 text-[14px] font-medium text-brand-600">
++              <button type="button" onClick={() => { setWalletSeen(true); setTarget('from'); setView('wallet') }}
++                      aria-label={`Wallet: ${wallet?.name ?? 'pilih'}${fromVoice && !walletSeen ? ' (dari suara, cek dulu)' : ''}`} title={wallet?.name}
++                      className={'flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 pl-3 pr-2.5 text-[14px] font-medium text-brand-600'
++                        + (fromVoice && !walletSeen ? ' ring-2 ring-[var(--amber)]' : '')}>
+                 <Icon name="wallet" size={16} className="shrink-0" />
+                 <span className="truncate">{wallet?.name}</span>
+                 <Icon name="chevron-down" size={12} className="shrink-0" />
+@@ -537,6 +544,12 @@
+               <span className="truncate">{note.trim() || 'Catatan'}</span>
+             </button>
+           </div>
++          {fromVoice && (
++            <div className="mt-3 flex items-start gap-2 rounded-2xl bg-[var(--tile)] px-3 py-2.5">
++              <Icon name="mic" size={16} className="mt-px shrink-0 text-muted" />
++              <p className="m-0 text-[12px] leading-snug text-muted">Kamu bilang: “{prefill.heard}”</p>
++            </div>
++          )}
+         </div>
+ 
+         {/* Transfer: kartu dua wallet menggantikan baris kategori. Lainnya:
+diff -ruN a/src/components/transaction/SearchPanel.jsx b/src/components/transaction/SearchPanel.jsx
+--- a/src/components/transaction/SearchPanel.jsx	2026-12-05 09:29:54.739455257 +0000
++++ b/src/components/transaction/SearchPanel.jsx	2026-12-05 09:29:54.744756402 +0000
+@@ -5,18 +5,13 @@
+ import { KCARD } from '../layout/KelolaHead'
+ import { dayLabel, groupByDay } from '../../lib/util/dates'
+ import { useVoice } from '../../lib/view/voice'
+-import { parseDateQuery } from '../../lib/finance/cariTanggal'
+-import { parseAmountRange } from '../../lib/finance/cariNominal'
++import { searchTxs } from '../../lib/finance/cariHasil'
+ import { rupiah } from '../../lib/util/format'
+ import { VoiceWave } from '../ui/VoiceWave'
+-import { TYPE_LABEL } from '../../lib/finance/investasi'
+ import {
+-  RECENT_SHOWN, addRecent, buildVocab, complete, loadRecent, norm, removeRecent, saveRecent,
+-  similarWord, topPhrases, words,
++  RECENT_SHOWN, addRecent, buildVocab, complete, loadRecent, removeRecent, saveRecent, topPhrases,
+ } from '../../lib/finance/cari'
+ 
+-const MONTHS = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember']
+-
+ const DAY = 'mb-2 mt-5 px-2 text-[13px] font-bold text-muted'
+ 
+ /* Filter jenis. Kuncinya sama dengan `type` pada item hasil: `kind` transaksi
+@@ -68,43 +63,10 @@
+ 
+   /* `list` = hasil; `similar` = true bila tidak ada yang persis cocok dan yang
+      ditampilkan adalah yang mirip (toleransi salah ketik). */
+-  const results = useMemo(() => {
+-    /* Frasa tanggal ("tanggal 12", "kemarin", "bulan lalu") dibaca ARTINYA dan menyaring tanggal
+-       transaksi; kata sisanya dicocokkan seperti biasa. */
+-    const dated = parseDateQuery(q, new Date().toLocaleDateString('en-CA'))
+-    const { test } = dated
+-    /* Batas nominal ("di atas 1 juta", "kurang dari 50 ribu") juga dibaca artinya. */
+-    const { tokens, test: inRange } = parseAmountRange(dated.tokens)
+-    if (!tokens.length && !test && !inRange) return null
+-    const items = [...txs.map((t) => ({ ...t, type: t.kind })), ...trades.map((t) => ({ ...t, type: 'investasi' }))]
+-    const hay = (x) => {
+-      const [y, m] = x.occurred_on.split('-')
+-      const parts = [x.occurred_on, MONTHS[Number(m) - 1], y, String(Number(x.amount)),
+-        new Intl.NumberFormat('id-ID').format(Number(x.amount)), accName[x.account_id], accName[x.to_account_id], x.kind]
+-      if (x.type === 'investasi') {
+-        const i = inv[x.investment_id]
+-        parts.push('investasi', i?.name, i?.venue, i?.provider, TYPE_LABEL[i?.type])
+-      } else parts.push(x.note, catName[x.category_id])
+-      return norm(parts.join(' '))
+-    }
+-    const byDate = (a, b) => b.occurred_on.localeCompare(a.occurred_on) || String(b.created_at).localeCompare(String(a.created_at))
+-    const pool = items.filter((x) => (f === 'semua' || x.type === f) && (!test || test(x.occurred_on)) && (!inRange || inRange(Number(x.amount)))).map((x) => [x, hay(x)])
+-    /* Total dihitung dari SEMUA yang cocok (bukan hanya 100 yang ditampilkan). Transfer dan investasi
+-       bukan pemasukan/pengeluaran, jadi tidak ikut. */
+-    const sum = (rows) => {
+-      let masuk = 0
+-      let keluar = 0
+-      for (const x of rows) {
+-        if (x.type === 'pemasukan') masuk += Number(x.amount)
+-        else if (x.type === 'pengeluaran') keluar += Number(x.amount)
+-      }
+-      return { masuk, keluar }
+-    }
+-    const exact = pool.filter(([, h]) => tokens.every((t) => h.includes(t))).map(([x]) => x)
+-    if (exact.length) return { list: exact.sort(byDate).slice(0, 100), similar: false, ...sum(exact) }
+-    const mirip = pool.filter(([, h]) => { const ws = words(h); return tokens.every((t) => h.includes(t) || similarWord(t, ws)) }).map(([x]) => x)
+-    return { list: mirip.sort(byDate).slice(0, 100), similar: mirip.length > 0, ...sum(mirip) }
+-  }, [q, f, txs, trades, inv, accName, catName])
++  const results = useMemo(
++    () => searchTxs(q, { txs, trades, inv, accName, catName, filter: f }),
++    [q, f, txs, trades, inv, accName, catName],
++  )
+ 
+   /* Kata kunci disimpan ke "pencarian terakhir" hanya bila sudah berarti:
+      ditekan Enter dan ada hasil, atau sebuah hasil dibuka, atau sebuah saran
+diff -ruN a/src/components/ui/VoiceAnswerCard.jsx b/src/components/ui/VoiceAnswerCard.jsx
+--- a/src/components/ui/VoiceAnswerCard.jsx	2026-12-05 09:29:54.740095366 +0000
++++ b/src/components/ui/VoiceAnswerCard.jsx	2026-12-05 09:29:54.745010654 +0000
+@@ -3,16 +3,22 @@
+ 
+    Tombol speaker memakai status yang sama dengan Preferensi ("Suara AI"),
+    jadi mematikannya di sini juga mematikannya di sana. Menutup kartu
+-   menghentikan kalimat yang sedang dibacakan. */
++   menghentikan kalimat yang sedang dibacakan.
++
++   Jawaban `kind: 'cari'` (hasil pencarian suara, lihat `voiceCari`) lebih tinggi: ada ucapan yang
++   terdengar, chip filter, jumlah/total, tiga baris hasil, dan tombol aksi. Latar digelapkan dan
++   mengetuknya menutup kartu. */
+ 
+ import { useEffect, useState } from 'react'
+ import Icon from './Icon'
++import TxRow from '../transaction/TxRow'
+ import { setTts, speak, stopSpeak, ttsOn } from '../../lib/view/speak'
+ 
+ const BTN = 'grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted'
+ 
+-export default function VoiceAnswerCard({ answer, onPick, onClose }) {
++export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, onClose, canAgain = false, accName = {}, catName = {}, catIcon = {}, invName = {} }) {
+   const [on, setOn] = useState(ttsOn)
++  const cari = answer.kind === 'cari'
+   /* Dibacakan setelah kartu tampil (bukan di event mikrofon) supaya kalimatnya
+      selalu ikut kartu yang sedang terlihat, dan berhenti saat kartu diganti
+      atau ditutup. */
+@@ -31,41 +37,82 @@
+   const close = () => { stopSpeak(); onClose?.() }
+ 
+   return (
+-    <div role="status" aria-live="polite"
+-         className="fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[46] mx-auto max-w-md">
+-      <div className="surface rounded-3xl border border-line bg-white p-4">
+-        <div className="flex items-start gap-1">
+-          <span className="min-w-0 flex-1 pt-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">
+-            {answer.title}
+-          </span>
+-          <button type="button" onClick={toggle} aria-pressed={on}
+-                  aria-label={on ? 'Matikan suara jawaban' : 'Nyalakan suara jawaban'}
+-                  className={BTN + (on ? '' : ' opacity-45')}>
+-            <Icon name="headphones" size={16} />
+-          </button>
+-          <button type="button" onClick={close} aria-label="Tutup jawaban" className={BTN}>
+-            <Icon name="x" size={14} />
+-          </button>
+-        </div>
+-        {answer.value && <div className="mt-0.5 text-[26px] font-extrabold leading-tight">{answer.value}</div>}
+-        {answer.detail && <p className="m-0 mt-1 text-[13px] leading-snug text-muted">{answer.detail}</p>}
+-        {answer.options?.length > 0 && (
+-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+-            {answer.options.map((o) => (
+-              <button key={o.id} type="button" onClick={() => onPick?.(o)}
+-                      className="min-h-9 cursor-pointer rounded-full bg-[var(--chip)] px-3.5 text-[13px] font-bold text-brand-600">
+-                {o.label}
+-              </button>
+-            ))}
+-            {answer.prefill && (
+-              <button type="button" onClick={() => onPick?.(null)}
+-                      className="min-h-9 cursor-pointer rounded-full px-3.5 text-[13px] font-semibold text-muted">
+-                Tetap catat
+-              </button>
+-            )}
++    <>
++      {cari && (
++        <button type="button" aria-label="Tutup hasil pencarian" tabIndex={-1} onClick={close}
++                className="anim-fade fixed inset-0 z-[45] cursor-default bg-black/35" />
++      )}
++      <div role={cari ? 'dialog' : 'status'} aria-label={cari ? 'Hasil pencarian suara' : undefined}
++           aria-live={cari ? undefined : 'polite'}
++           className={'fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[46] mx-auto max-w-md'
++             + (cari ? ' max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-3xl' : '')}>
++        <div className="surface rounded-3xl border border-line bg-white p-4">
++          <div className="flex items-start gap-1">
++            <span className="min-w-0 flex-1 pt-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">
++              {answer.title}
++            </span>
++            <button type="button" onClick={toggle} aria-pressed={on}
++                    aria-label={on ? 'Matikan suara jawaban' : 'Nyalakan suara jawaban'}
++                    className={BTN + (on ? '' : ' opacity-45')}>
++              <Icon name="headphones" size={16} />
++            </button>
++            <button type="button" onClick={close} aria-label="Tutup jawaban" className={BTN}>
++              <Icon name="x" size={14} />
++            </button>
+           </div>
+-        )}
++          {cari && answer.heard && (
++            <p className="m-0 mt-1 text-[13px] text-muted">
++              Kamu bilang <span className="font-semibold text-ink">“{answer.heard}”</span>
++            </p>
++          )}
++          {cari && answer.chips?.length > 0 && (
++            <div className="mt-2 flex flex-wrap gap-1.5">
++              {answer.chips.map((c) => (
++                <span key={c} className="rounded-full bg-[var(--chip)] px-3 py-1 text-[13px] font-bold text-brand-600">{c}</span>
++              ))}
++            </div>
++          )}
++          {answer.caption && <div className="mt-3 text-[12px] text-muted">{answer.caption}</div>}
++          {answer.value && <div className="mt-0.5 text-[26px] font-extrabold leading-tight">{answer.value}</div>}
++          {answer.detail && <p className="m-0 mt-1 text-[13px] leading-snug text-muted">{answer.detail}</p>}
++          {cari && answer.rows?.length > 0 && (
++            <div className="mt-3 border-t border-line pt-1">
++              {answer.rows.map((t) => (
++                <TxRow key={t.id} x={t} accName={accName} catName={catName} catIcon={catIcon} invName={invName}
++                       onOpen={(x) => { close(); onOpenTx?.(x) }} />
++              ))}
++              {answer.more > 0 && <p className="m-0 pt-1 text-[13px] text-muted">+ {answer.more} transaksi lainnya</p>}
++            </div>
++          )}
++          {cari && answer.actions?.length > 0 && (
++            <div className="mt-3 flex flex-col gap-2">
++              {answer.actions.filter((a) => a.id !== 'again' || canAgain).map((a) => (
++                <button key={a.id} type="button" onClick={() => onAction?.(a)}
++                        className={'min-h-11 cursor-pointer rounded-full px-4 text-[14px] font-bold '
++                          + (a.primary ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}>
++                  {a.label}
++                </button>
++              ))}
++            </div>
++          )}
++          {answer.options?.length > 0 && (
++            <div className="mt-2.5 flex flex-wrap gap-1.5">
++              {answer.options.map((o) => (
++                <button key={o.id} type="button" onClick={() => onPick?.(o)}
++                        className="min-h-9 cursor-pointer rounded-full bg-[var(--chip)] px-3.5 text-[13px] font-bold text-brand-600">
++                  {o.label}
++                </button>
++              ))}
++              {answer.prefill && (
++                <button type="button" onClick={() => onPick?.(null)}
++                        className="min-h-9 cursor-pointer rounded-full px-3.5 text-[13px] font-semibold text-muted">
++                  Tetap catat
++                </button>
++              )}
++            </div>
++          )}
++        </div>
+       </div>
+-    </div>
++    </>
+   )
+ }
+diff -ruN a/src/lib/chat/voiceCapture.js b/src/lib/chat/voiceCapture.js
+--- a/src/lib/chat/voiceCapture.js	2026-12-05 09:29:54.740410146 +0000
++++ b/src/lib/chat/voiceCapture.js	2026-12-05 09:29:54.745252901 +0000
+@@ -353,6 +353,9 @@
+     note,
+     ...(date ? { date } : {}),
+     hint: `Dari ucapan: "${short(heard)}". Periksa nominal dan wallet sebelum menyimpan.`,
++    /* Form Catat menampilkan `toast` (satu baris) dan `heard` (kutipan di kartu nominal). */
++    heard: short(heard),
++    toast: 'Terisi dari suara. Cek nominal & wallet.',
+   }
+ 
+   const clar = nameClarify({
+@@ -382,7 +385,7 @@
+         kind: clar.slot,
+         label: it.name,
+         prefill: clar.slot === 'account'
+-          ? { ...prefill, accountId: it.id, note: stripped, hint: `Dari ucapan: "${short(heard)}". Wallet dipilih: ${it.name}.` }
++          ? { ...prefill, accountId: it.id, note: stripped, hint: `Dari ucapan: "${short(heard)}". Wallet dipilih: ${it.name}.`, toast: `Terisi dari suara. Wallet: ${it.name}.` }
+           : { ...prefill, categoryId: it.id },
+       })),
+     }
+diff -ruN a/src/lib/chat/voiceCari.js b/src/lib/chat/voiceCari.js
+--- a/src/lib/chat/voiceCari.js	1970-01-01 00:00:00.000000000 +0000
++++ b/src/lib/chat/voiceCari.js	2026-12-05 09:29:54.745359250 +0000
+@@ -0,0 +1,94 @@
++/* Jawaban suara untuk pencarian: "carikan transaksi kopi bulan ini" tidak langsung membuka panel
++   Cari, tetapi menampilkan kartu ringkas (ucapan yang terdengar, filter yang dipahami, jumlah dan
++   total, tiga hasil teratas). Panel Cari penuh dibuka lewat tombol "Lihat semua".
++
++   Murni (tanpa React/DOM/jaringan): `node tests/test-voice-cari.mjs`. Pencocokan memakai
++   `searchTxs` yang sama dengan panel Cari, jadi angkanya selalu sama.
++
++   Mengembalikan null bila tidak ada kata kunci atau tidak ada hasil: pemanggil membuka panel Cari
++   seperti biasa (panel itulah yang menampilkan keadaan kosong dan saran). */
++
++import { findDatePhrase } from '../finance/cariTanggal.js'
++import { parseAmountRange } from '../finance/cariNominal.js'
++import { searchTxs } from '../finance/cariHasil.js'
++
++const nf = new Intl.NumberFormat('id-ID')
++const rp = (n) => 'Rp\u00A0' + nf.format(Math.round(Number(n) || 0))
++/* Angka tanpa "Rp" supaya dibaca wajar oleh TTS ("168.000 rupiah"). */
++const say = (n) => nf.format(Math.round(Number(n) || 0)) + ' rupiah'
++const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
++const dayShort = (ymd) => { const [, m, d] = String(ymd).split('-'); return `${Number(d)} ${MON[Number(m) - 1] ?? ''}`.trim() }
++
++const ROWS = 3
++const MAX_CHIPS = 4
++
++/** Token yang ada di `before` tetapi tidak di `after`, urutan `before` dijaga. */
++function gone(before, after) {
++  const rest = [...after]
++  return before.filter((t) => {
++    const k = rest.indexOf(t)
++    if (k < 0) return true
++    rest.splice(k, 1)
++    return false
++  })
++}
++
++/** Chip filter yang dipahami dari ucapan: frasa tanggal, batas nominal, lalu tiap kata kunci. */
++export function cariChips(query, today) {
++  const raw = String(query ?? '').toLowerCase().trim().split(/\s+/).filter(Boolean).filter((t) => t !== 'rp')
++  const hit = findDatePhrase(raw, today)
++  const afterDate = hit ? [...raw.slice(0, hit.i), ...raw.slice(hit.i + hit.len)] : raw
++  const amt = parseAmountRange(afterDate)
++  const chips = []
++  if (hit) chips.push(raw.slice(hit.i, hit.i + hit.len).join(' '))
++  const range = gone(afterDate, amt.tokens).join(' ')
++  if (range) chips.push(range)
++  chips.push(...amt.tokens)
++  return chips.slice(0, MAX_CHIPS)
++}
++
++/**
++ * @param {string} query kata kunci hasil `parseVoice` (sudah tanpa kata perintah)
++ * @param {object} ctx { txs, trades, investments, accName, catName, heard, today }
++ */
++export function cariAnswer(query, ctx = {}) {
++  const today = ctx.today ?? new Date().toLocaleDateString('en-CA')
++  const inv = Object.fromEntries((ctx.investments ?? []).map((i) => [i.id, i]))
++  const res = searchTxs(query, { txs: ctx.txs, trades: ctx.trades, inv, accName: ctx.accName, catName: ctx.catName, today })
++  if (!res || !res.count) return null
++
++  const { count, masuk, keluar, list, similar } = res
++  const catName = ctx.catName ?? {}
++  const hasOut = keluar > 0
++  const hasIn = masuk > 0
++  const total = hasOut ? keluar : hasIn ? masuk : 0
++  const label = hasOut ? 'total keluar' : 'total masuk'
++
++  /* Terbesar dari baris yang dimuat (paling banyak 100 teratas): cukup untuk ringkasan. */
++  const money = list.filter((x) => x.type === 'pengeluaran' || x.type === 'pemasukan')
++  const top = money.reduce((a, x) => (!a || Number(x.amount) > Number(a.amount) ? x : a), null)
++  const parts = []
++  if (hasOut && hasIn) parts.push(`Masuk ${rp(masuk)}`)
++  if (top && money.length > 1) parts.push(`Terbesar ${rp(top.amount)} · ${top.note || catName[top.category_id] || top.kind}, ${dayShort(top.occurred_on)}`)
++
++  const noun = similar ? 'transaksi mirip' : 'transaksi'
++  const said = `Ketemu ${count} ${noun}${total ? `, ${label} ${say(total)}` : ''}.`
++
++  return {
++    kind: 'cari',
++    title: 'Avara AI · Hasil pencarian',
++    heard: ctx.heard ? String(ctx.heard).trim() : '',
++    query,
++    chips: cariChips(query, today),
++    caption: total ? `${count} ${noun} · ${label}` : `${count} ${noun} ditemukan`,
++    value: total ? rp(total) : `${count} transaksi`,
++    detail: parts.join(' · '),
++    speak: said,
++    rows: list.slice(0, ROWS),
++    more: Math.max(0, count - ROWS),
++    actions: [
++      { id: 'open', label: `Lihat semua ${count} di Cari`, primary: true },
++      { id: 'again', label: 'Sebut lagi' },
++    ],
++  }
++}
+diff -ruN a/src/lib/chat/voiceLearn.js b/src/lib/chat/voiceLearn.js
+--- a/src/lib/chat/voiceLearn.js	2026-12-05 09:29:54.740439483 +0000
++++ b/src/lib/chat/voiceLearn.js	2026-12-05 09:29:54.745282069 +0000
+@@ -137,6 +137,7 @@
+       note: les.note,
+       ...(date ? { date } : {}),
+       hint: LEARN_HINT,
++      toast: 'Diingat dari kebiasaanmu. Cek dulu.',
+       learn: { key },
+     },
+   }
+diff -ruN a/src/lib/chat/voiceNiat.js b/src/lib/chat/voiceNiat.js
+--- a/src/lib/chat/voiceNiat.js	2026-12-05 09:29:54.740457208 +0000
++++ b/src/lib/chat/voiceNiat.js	2026-12-05 09:29:54.745299187 +0000
+@@ -153,6 +153,8 @@
+         note,
+         ...(date ? { date } : {}),
+         hint: `Dari ucapan: "${String(heard).trim()}". ${NIAT_HINT}`,
++        heard: String(heard).trim().slice(0, 120),
++        toast: 'Dipahami Avara AI. Cek dulu.',
+       },
+     }
+   }
+diff -ruN a/src/lib/chat/voiceWords.js b/src/lib/chat/voiceWords.js
+--- a/src/lib/chat/voiceWords.js	2026-12-05 09:29:54.740480503 +0000
++++ b/src/lib/chat/voiceWords.js	2026-12-05 09:29:54.745321200 +0000
+@@ -149,7 +149,7 @@
+   const categoryId = personalCategory(rest, words, kind, ctx.categories)
+     ?? sharedCategoryId(hits, kind, ctx.categories)
+     ?? r.prefill.categoryId
+-  return { prefill: { ...r.prefill, categoryId: categoryId ?? '', hint: WORDS_HINT } }
++  return { prefill: { ...r.prefill, categoryId: categoryId ?? '', hint: WORDS_HINT, toast: 'Ditebak dari katamu. Cek dulu.' } }
+ }
+ 
+ /* ---------- penyimpanan perangkat ---------- */
+diff -ruN a/src/lib/finance/cariHasil.js b/src/lib/finance/cariHasil.js
+--- a/src/lib/finance/cariHasil.js	1970-01-01 00:00:00.000000000 +0000
++++ b/src/lib/finance/cariHasil.js	2026-12-05 09:29:54.745570500 +0000
+@@ -0,0 +1,56 @@
++/* Pencocokan pencarian transaksi.
++
++   Dipakai panel Cari DAN kartu jawaban suara (`voiceCari`), supaya jumlah yang disebut asisten
++   selalu sama dengan yang tampil di panel. Murni (tanpa React/DOM), bisa diuji lewat Node. */
++import { parseDateQuery } from './cariTanggal.js'
++import { parseAmountRange } from './cariNominal.js'
++import { norm, words, similarWord } from './cari.js'
++import { TYPE_LABEL } from './investasi.js'
++
++const MONTHS = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember']
++
++/** Paling banyak baris yang dikembalikan di `list`; `count` tetap jumlah SEMUA yang cocok. */
++export const MAX_SHOWN = 100
++
++/**
++ * @param {string} q kata kunci (boleh memuat frasa tanggal dan batas nominal)
++ * @param {object} ctx { txs, trades, inv (id → investasi), accName, catName, filter, today }
++ * @returns {null | { list, count, similar, masuk, keluar }} null bila tidak ada yang bisa dicari
++ */
++export function searchTxs(q, { txs = [], trades = [], inv = {}, accName = {}, catName = {}, filter = 'semua', today = new Date().toLocaleDateString('en-CA') } = {}) {
++  /* Frasa tanggal ("tanggal 12", "kemarin", "bulan lalu") dibaca ARTINYA dan menyaring tanggal
++     transaksi; kata sisanya dicocokkan seperti biasa. */
++  const dated = parseDateQuery(q, today)
++  const { test } = dated
++  /* Batas nominal ("di atas 1 juta", "kurang dari 50 ribu") juga dibaca artinya. */
++  const { tokens, test: inRange } = parseAmountRange(dated.tokens)
++  if (!tokens.length && !test && !inRange) return null
++  const items = [...txs.map((t) => ({ ...t, type: t.kind })), ...trades.map((t) => ({ ...t, type: 'investasi' }))]
++  const hay = (x) => {
++    const [y, m] = x.occurred_on.split('-')
++    const parts = [x.occurred_on, MONTHS[Number(m) - 1], y, String(Number(x.amount)),
++      new Intl.NumberFormat('id-ID').format(Number(x.amount)), accName[x.account_id], accName[x.to_account_id], x.kind]
++    if (x.type === 'investasi') {
++      const i = inv[x.investment_id]
++      parts.push('investasi', i?.name, i?.venue, i?.provider, TYPE_LABEL[i?.type])
++    } else parts.push(x.note, catName[x.category_id])
++    return norm(parts.join(' '))
++  }
++  const byDate = (a, b) => b.occurred_on.localeCompare(a.occurred_on) || String(b.created_at).localeCompare(String(a.created_at))
++  const pool = items.filter((x) => (filter === 'semua' || x.type === filter) && (!test || test(x.occurred_on)) && (!inRange || inRange(Number(x.amount)))).map((x) => [x, hay(x)])
++  /* Total dihitung dari SEMUA yang cocok (bukan hanya 100 yang ditampilkan). Transfer dan investasi
++     bukan pemasukan/pengeluaran, jadi tidak ikut. */
++  const sum = (rows) => {
++    let masuk = 0
++    let keluar = 0
++    for (const x of rows) {
++      if (x.type === 'pemasukan') masuk += Number(x.amount)
++      else if (x.type === 'pengeluaran') keluar += Number(x.amount)
++    }
++    return { masuk, keluar }
++  }
++  const exact = pool.filter(([, h]) => tokens.every((t) => h.includes(t))).map(([x]) => x)
++  if (exact.length) return { list: exact.sort(byDate).slice(0, MAX_SHOWN), count: exact.length, similar: false, ...sum(exact) }
++  const mirip = pool.filter(([, h]) => { const ws = words(h); return tokens.every((t) => h.includes(t) || similarWord(t, ws)) }).map(([x]) => x)
++  return { list: mirip.sort(byDate).slice(0, MAX_SHOWN), count: mirip.length, similar: mirip.length > 0, ...sum(mirip) }
++}
+diff -ruN a/src/pages/Dashboard.jsx b/src/pages/Dashboard.jsx
+--- a/src/pages/Dashboard.jsx	2026-12-05 09:29:54.741175447 +0000
++++ b/src/pages/Dashboard.jsx	2026-12-05 09:29:54.745989087 +0000
+@@ -66,6 +66,7 @@
+ import { guessLocal, readWords, saveWords } from '../lib/chat/voiceWords'
+ import { aiRoute, splitWake, VOICE_EXAMPLE } from '../lib/chat/voiceWake'
+ import { askVoice } from '../lib/chat/voiceAsk'
++import { cariAnswer } from '../lib/chat/voiceCari'
+ import { parseMenuVoice } from '../lib/chat/voiceMenu'
+ import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
+ import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
+@@ -1018,7 +1019,7 @@
+     const kamus = readKamus()
+     if (kamusStale(kamus) && navigator.onLine) refreshKamus((fn) => supabase.rpc(fn))
+     if (wake && !spoken) {
+-      setVoiceAnswer({ title: 'AvaraAI', value: 'Aku mendengarkan', detail: `Lanjutkan kalimatnya, mis. "${VOICE_EXAMPLE}".` })
++      setVoiceAnswer({ title: 'Avara AI', value: 'Aku mendengarkan', detail: `Lanjutkan kalimatnya, mis. "${VOICE_EXAMPLE}".` })
+       return
+     }
+     const said = applyAliases(spoken, readAliases(userId), { accounts, categories: base.categories }).text
+@@ -1108,10 +1109,10 @@
+        Gagal/timeout/tak masuk akal → kembali ke pencarian; pesan hanya muncul bila pengguna
+        memang menyapa AvaraAI, selebihnya diam-diam (ia tidak merasa memanggil AI). */
+     const route = aiRoute({ wake, enabled: aiOn(), text: said, result: r })
+-    if (route === 'local') { setSearchQuery(r.query); setPanel('cari'); return }
++    if (route === 'local') { showCari(r.query, spoken); return }
+     if (route === 'off') {
+       setVoiceAnswer({
+-        title: 'AvaraAI mati',
++        title: 'Avara AI mati',
+         value: 'Belum diaktifkan',
+         detail: 'Nyalakan di Profil → Pengaturan → Avara AI, atau ucapkan perintah catat seperti biasa.',
+       })
+@@ -1161,9 +1162,9 @@
+     }
+     if (n?.kind === 'error') { setError(n.error); return }
+     if (n?.kind === 'unsupported') {
+-      if (!wake) { setSearchQuery(r.query); setPanel('cari'); return }
++      if (!wake) { showCari(r.query, spoken); return }
+       setVoiceAnswer({
+-        title: 'AvaraAI',
++        title: 'Avara AI',
+         value: 'Belum bisa membantu',
+         detail: 'Aku membantu mencatat transaksi, hutang/piutang, serta membuat kategori, wallet, dan anggaran. Untuk transaksi sebutkan juga nominalnya.',
+       })
+@@ -1171,9 +1172,8 @@
+     }
+     /* AvaraAI dipanggil tetapi tidak menghasilkan isian yang bisa dipakai (jaringan, kunci, atau
+        keluaran tidak masuk akal): beri tahu, lalu tampilkan pencarian seperti biasa. */
+-    if (wake) toast.info('AvaraAI belum bisa memahami kalimat ini, jadi ditampilkan sebagai pencarian.', { id: 'avaraai-fail', duration: 4000 })
+-    setSearchQuery(r.query)
+-    setPanel('cari')
++    if (wake) toast.info('Avara AI belum bisa memahami kalimat ini, jadi ditampilkan sebagai pencarian.', { id: 'avaraai-fail', duration: 4000 })
++    showCari(r.query, spoken)
+   }
+ 
+   /* Ketukan chip klarifikasi: koreksi diingat untuk ucapan berikutnya, lalu pilihan
+@@ -1196,6 +1196,24 @@
+     if (opt.prefill) { setScanPrefill(opt.prefill); setPanel('transaksi') }
+   }
+ 
++  /* Pencarian suara: ada hasil → kartu ringkas (ucapan, filter, jumlah, tiga teratas); tanpa hasil
++     atau tanpa kata kunci → panel Cari seperti dulu, karena panel itulah yang menampilkan keadaan
++     kosong, saran, dan hasil yang mirip. */
++  const showCari = (query, heard) => {
++    const a = cariAnswer(query, { txs: sortedTxs, trades: view.trades, investments: view.investments, accName, catName, heard })
++    if (a) { setVoiceAnswer(a); return }
++    setSearchQuery(query)
++    setPanel('cari')
++  }
++  /* Tombol di kartu hasil pencarian: buka panel Cari penuh, atau dengarkan lagi (seperti ketuk singkat). */
++  const actVoice = (act) => {
++    const a = voiceAnswer
++    setVoiceAnswer(null)
++    if (!a) return
++    if (act.id === 'open') { setSearchQuery(a.query); setPanel('cari'); return }
++    if (act.id === 'again') { startVoice(null); tapVoice() }
++  }
++
+   /* Panel impor dibuka dari menu Kelola, atau langsung dengan sebuah berkas
+      kalau pengguna memilih file dari luar (mis. hasil unduhan bank). */
+   const openImport = (file = null) => {
+@@ -1875,7 +1893,9 @@
+       {pill.mounted && !isDesktop && (
+         <VoicePill voice={voice} closing={pill.closing} origin={pillOrigin.current} onFinish={finishVoice} />
+       )}
+-      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice}
++      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onAction={actVoice} onOpenTx={onEdit}
++                                       canAgain={voice.supported && !isDesktop}
++                                       accName={accName} catName={catName} catIcon={catIcon} invName={invName}
+                                        onClose={() => { niatSeq.current += 1; setVoiceAnswer(null) }} />}
+     </div>
+   )
+diff -ruN a/tests/test-voice-cari.mjs b/tests/test-voice-cari.mjs
+--- a/tests/test-voice-cari.mjs	1970-01-01 00:00:00.000000000 +0000
++++ b/tests/test-voice-cari.mjs	2026-12-05 09:29:54.746866287 +0000
+@@ -0,0 +1,69 @@
++/* Uji jawaban suara untuk pencarian, tanpa browser dan tanpa Supabase:
++   `node tests/test-voice-cari.mjs`.
++
++   Yang dijaga:
++   - ada hasil → kartu `cari` berisi jumlah, total, tiga baris teratas, dan dua tombol aksi;
++   - tanpa kata kunci atau tanpa hasil → null (panel Cari yang menanganinya);
++   - frasa tanggal dan batas nominal terbaca sebagai chip, bukan kata kunci;
++   - jumlah di kartu sama dengan yang dihitung `searchTxs` (sumber panel Cari);
++   - judul memakai penulisan "Avara AI". */
++
++import { cariAnswer } from '../src/lib/chat/voiceCari.js'
++import { searchTxs } from '../src/lib/finance/cariHasil.js'
++
++let fails = 0
++const check = (ok, label, got) => {
++  if (ok) console.log(`ok   ${label}`)
++  else { fails++; console.log(`FAIL ${label}: ${JSON.stringify(got)}`) }
++}
++
++const TODAY = '2026-12-15'
++const tx = (id, kind, amount, day, note, cat = 'c-mm', acc = 'a-bca') => ({
++  id, kind, amount, occurred_on: `2026-${day}`, created_at: `2026-${day}T08:00:00Z`, note, category_id: cat, account_id: acc,
++})
++const CTX = {
++  today: TODAY,
++  txs: [
++    tx('1', 'pengeluaran', 38000, '12-12', 'Kopi Kenangan'),
++    tx('2', 'pengeluaran', 22000, '12-10', 'Kopi susu kantor'),
++    tx('3', 'pengeluaran', 35000, '12-07', 'Beli biji kopi'),
++    tx('4', 'pengeluaran', 28000, '12-03', 'Kopi pagi'),
++    tx('5', 'pengeluaran', 45000, '11-20', 'Kopi bulan lalu'),
++    tx('6', 'pemasukan', 5000000, '12-01', 'Gaji', 'c-gaji'),
++  ],
++  trades: [],
++  investments: [],
++  accName: { 'a-bca': 'BCA' },
++  catName: { 'c-mm': 'Makan & Minum', 'c-gaji': 'Gaji' },
++  heard: 'carikan transaksi kopi',
++}
++
++const a = cariAnswer('kopi', CTX)
++check(a?.kind === 'cari', 'kata kunci → kartu cari', a?.kind)
++check(a.title.includes('Avara AI') && !a.title.includes('AvaraAI'), 'judul "Avara AI"', a.title)
++check(a.rows.length === 3 && a.more === 2, 'tiga baris, sisanya dihitung', [a.rows.length, a.more])
++check(a.value === 'Rp\u00A0168.000' || a.value.endsWith('168.000'), 'total keluar dijumlah semua yang cocok', a.value)
++check(a.actions.map((x) => x.id).join() === 'open,again' && a.actions[0].label === 'Lihat semua 5 di Cari', 'aksi', a.actions)
++check(a.heard === 'carikan transaksi kopi', 'ucapan ikut terbawa', a.heard)
++check(a.speak.includes('5 transaksi') && a.speak.includes('168.000 rupiah'), 'kalimat TTS', a.speak)
++check(a.detail.includes('Terbesar') && a.detail.includes('45.000'), 'terbesar', a.detail)
++
++const direct = searchTxs('kopi', { txs: CTX.txs, trades: [], inv: {}, accName: CTX.accName, catName: CTX.catName, today: TODAY })
++check(direct.count === 5 && direct.count === a.rows.length + a.more, 'jumlah sama dengan panel Cari', direct.count)
++
++const b = cariAnswer('kopi bulan ini', CTX)
++check(b?.chips.includes('bulan ini') && b.chips.includes('kopi'), 'frasa tanggal jadi chip', b?.chips)
++check(b.rows.length === 3 && b.more === 1, 'bulan ini: 4 transaksi', [b.rows.length, b.more])
++
++const c = cariAnswer('kopi di atas 30000', CTX)
++check(c?.chips.some((x) => x.includes('di atas')) && c.chips.includes('kopi'), 'batas nominal jadi chip', c?.chips)
++check(c.rows.length === 3 && c.more === 0, 'hanya yang di atas 30 ribu (38, 35, 45 ribu)', [c.rows.length, c.more])
++
++const d = cariAnswer('gaji', CTX)
++check(d.caption.includes('total masuk') && d.value.endsWith('5.000.000'), 'hanya pemasukan → total masuk', [d.caption, d.value])
++
++check(cariAnswer('', CTX) === null, 'kosong → null')
++check(cariAnswer('zzzxqv', CTX) === null, 'tidak ada hasil → null')
++
++if (fails) { console.log(`\n${fails} gagal`); process.exit(1) }
++console.log('\nsemua lulus')

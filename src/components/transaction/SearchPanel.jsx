@@ -5,17 +5,12 @@ import IconTile from '../ui/IconTile'
 import { KCARD } from '../layout/KelolaHead'
 import { dayLabel, groupByDay } from '../../lib/util/dates'
 import { useVoice } from '../../lib/view/voice'
-import { parseDateQuery } from '../../lib/finance/cariTanggal'
-import { parseAmountRange } from '../../lib/finance/cariNominal'
+import { searchTxs } from '../../lib/finance/cariHasil'
 import { rupiah } from '../../lib/util/format'
 import { VoiceWave } from '../ui/VoiceWave'
-import { TYPE_LABEL } from '../../lib/finance/investasi'
 import {
-  RECENT_SHOWN, addRecent, buildVocab, complete, loadRecent, norm, removeRecent, saveRecent,
-  similarWord, topPhrases, words,
+  RECENT_SHOWN, addRecent, buildVocab, complete, loadRecent, removeRecent, saveRecent, topPhrases,
 } from '../../lib/finance/cari'
-
-const MONTHS = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember']
 
 const DAY = 'mb-2 mt-5 px-2 text-[13px] font-bold text-muted'
 
@@ -68,43 +63,10 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
 
   /* `list` = hasil; `similar` = true bila tidak ada yang persis cocok dan yang
      ditampilkan adalah yang mirip (toleransi salah ketik). */
-  const results = useMemo(() => {
-    /* Frasa tanggal ("tanggal 12", "kemarin", "bulan lalu") dibaca ARTINYA dan menyaring tanggal
-       transaksi; kata sisanya dicocokkan seperti biasa. */
-    const dated = parseDateQuery(q, new Date().toLocaleDateString('en-CA'))
-    const { test } = dated
-    /* Batas nominal ("di atas 1 juta", "kurang dari 50 ribu") juga dibaca artinya. */
-    const { tokens, test: inRange } = parseAmountRange(dated.tokens)
-    if (!tokens.length && !test && !inRange) return null
-    const items = [...txs.map((t) => ({ ...t, type: t.kind })), ...trades.map((t) => ({ ...t, type: 'investasi' }))]
-    const hay = (x) => {
-      const [y, m] = x.occurred_on.split('-')
-      const parts = [x.occurred_on, MONTHS[Number(m) - 1], y, String(Number(x.amount)),
-        new Intl.NumberFormat('id-ID').format(Number(x.amount)), accName[x.account_id], accName[x.to_account_id], x.kind]
-      if (x.type === 'investasi') {
-        const i = inv[x.investment_id]
-        parts.push('investasi', i?.name, i?.venue, i?.provider, TYPE_LABEL[i?.type])
-      } else parts.push(x.note, catName[x.category_id])
-      return norm(parts.join(' '))
-    }
-    const byDate = (a, b) => b.occurred_on.localeCompare(a.occurred_on) || String(b.created_at).localeCompare(String(a.created_at))
-    const pool = items.filter((x) => (f === 'semua' || x.type === f) && (!test || test(x.occurred_on)) && (!inRange || inRange(Number(x.amount)))).map((x) => [x, hay(x)])
-    /* Total dihitung dari SEMUA yang cocok (bukan hanya 100 yang ditampilkan). Transfer dan investasi
-       bukan pemasukan/pengeluaran, jadi tidak ikut. */
-    const sum = (rows) => {
-      let masuk = 0
-      let keluar = 0
-      for (const x of rows) {
-        if (x.type === 'pemasukan') masuk += Number(x.amount)
-        else if (x.type === 'pengeluaran') keluar += Number(x.amount)
-      }
-      return { masuk, keluar }
-    }
-    const exact = pool.filter(([, h]) => tokens.every((t) => h.includes(t))).map(([x]) => x)
-    if (exact.length) return { list: exact.sort(byDate).slice(0, 100), similar: false, ...sum(exact) }
-    const mirip = pool.filter(([, h]) => { const ws = words(h); return tokens.every((t) => h.includes(t) || similarWord(t, ws)) }).map(([x]) => x)
-    return { list: mirip.sort(byDate).slice(0, 100), similar: mirip.length > 0, ...sum(mirip) }
-  }, [q, f, txs, trades, inv, accName, catName])
+  const results = useMemo(
+    () => searchTxs(q, { txs, trades, inv, accName, catName, filter: f }),
+    [q, f, txs, trades, inv, accName, catName],
+  )
 
   /* Kata kunci disimpan ke "pencarian terakhir" hanya bila sudah berarti:
      ditekan Enter dan ada hasil, atau sebuah hasil dibuka, atau sebuah saran
