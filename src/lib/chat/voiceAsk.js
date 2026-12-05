@@ -330,6 +330,11 @@ function compareAnswer({ txs, payday, cycle }) {
     value: rp(cur.total),
     detail: `Bulan lalu ${rp(prev.total)}${sign} · ${cycle.label}`,
     speak: `Pengeluaran bulan ini ${say(cur.total)}, ${describeChange(p)}`,
+    /* Dua batang pembanding di kartu jawaban (lebar relatif terhadap yang terbesar). */
+    bars: [
+      { label: 'Bulan lalu', amount: prev.total, text: rp(prev.total) },
+      { label: 'Bulan ini', amount: cur.total, text: rp(cur.total), strong: true },
+    ],
     follow: { type: 'compare' },
   }
 }
@@ -795,6 +800,27 @@ function recurringAnswer(n, data) {
     detail: `${out.length} jadwal per bulan`,
     speak: `Total tagihan berulang ${say(total)} dari ${out.length} jadwal`,
   }
+}
+
+/* Saran pertanyaan lanjutan di kartu jawaban. Tiap `text` adalah kalimat utuh yang dijawab
+   `askVoice` (dijaga `tests/test-voice-ask.mjs`), jadi mengetuk chip selalu menghasilkan jawaban,
+   bukan pencarian kosong. `type` = `answer.follow.type`; tanpa itu dipakai saran umum. */
+const CHIP_COMPARE = { label: 'Bandingkan bulan lalu', text: 'pengeluaran bulan ini dibanding bulan lalu' }
+const CHIP_CATEGORY = { label: 'Kategori terbesar', text: 'kategori terbesar bulan ini' }
+const CHIP_TX = { label: 'Transaksi terbesar', text: 'transaksi terbesar bulan ini' }
+const CHIP_WEALTH = { label: 'Total kekayaan', text: 'total kekayaan' }
+const FOLLOW_CHIPS = {
+  compare: [CHIP_CATEGORY, CHIP_TX, CHIP_WEALTH],
+  category: [CHIP_COMPARE, { label: 'Bulan lalu', text: 'kategori terbesar bulan lalu' }, CHIP_TX],
+  balance: [CHIP_COMPARE, CHIP_CATEGORY, CHIP_WEALTH],
+  expense: [CHIP_COMPARE, CHIP_CATEGORY],
+  budget: [CHIP_CATEGORY, CHIP_COMPARE],
+  tx: [{ label: 'Transaksi terakhir', text: 'transaksi terakhir' }, CHIP_CATEGORY],
+}
+const DEFAULT_CHIPS = [CHIP_COMPARE, CHIP_CATEGORY, { label: 'Total saldo', text: 'berapa total saldo' }]
+
+export function followChips(type) {
+  return FOLLOW_CHIPS[type] ?? DEFAULT_CHIPS
 }
 
 /**

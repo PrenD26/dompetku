@@ -1900,7 +1900,7 @@ export default function Dashboard({ session, onReady }) {
       {pill.mounted && !isDesktop && (
         <VoicePill voice={voice} closing={pill.closing} origin={pillOrigin.current} onFinish={finishVoice} />
       )}
-      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onAction={actVoice} onOpenTx={onEdit}
+      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onAction={actVoice} onOpenTx={onEdit} onAsk={onVoice}
                                        canAgain={voice.supported && !isDesktop}
                                        accName={accName} catName={catName} catIcon={catIcon} invName={invName}
                                        onClose={() => { niatSeq.current += 1; setVoiceAnswer(null) }} />}

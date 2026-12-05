@@ -9,7 +9,7 @@
    - ucapan yang bukan pertanyaan mengembalikan null supaya jalur catat/cari
      yang lama tetap berjalan. */
 
-import { askVoice } from '../src/lib/chat/voiceAsk.js'
+import { askVoice, followChips } from '../src/lib/chat/voiceAsk.js'
 
 let fails = 0
 const check = (ok, label, got) => {
@@ -262,6 +262,19 @@ for (const t of ['makan siang', 'catat pengeluaran 25 ribu', 'pindah saldo bri k
   check(r?.kind === 'newBudget', 'buat anggaran tanpa nominal', r)
   check(r?.name === 'transport', 'nama tanpa nominal', r?.name)
   check(r?.amount == null, 'amount null', r?.amount)
+}
+
+// ---- kartu jawaban: batang pembanding dan saran lanjutan ----
+{
+  const r = ask('pengeluaran bulan ini dibanding bulan lalu')
+  check(r?.bars?.length === 2, 'perbandingan punya dua batang', r?.bars)
+  check(r?.bars?.[1]?.amount === 600000 && r?.bars?.[0]?.amount === 400000, 'batang: bulan lalu lalu bulan ini', r?.bars)
+  check(ask('kategori terbesar')?.bars === undefined, 'jawaban lain tanpa batang')
+}
+for (const type of ['compare', 'category', 'balance', 'expense', 'budget', 'tx', undefined]) {
+  const chips = followChips(type)
+  check(chips.length >= 2 && chips.length <= 3, `saran lanjutan ${type ?? 'umum'}: 2–3 chip`, chips.length)
+  for (const c of chips) check(ask(c.text)?.value, `chip "${c.label}" (${type ?? 'umum'}) dijawab`, ask(c.text))
 }
 
 if (fails) {

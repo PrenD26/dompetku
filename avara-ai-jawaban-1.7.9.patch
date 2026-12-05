@@ -1,0 +1,279 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index aa05af6..fb13994 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -15,6 +15,13 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [1.7.9] — 2026-12-05
++
++### Baru
++- Jawaban Avara AI tampil lebih rapi, dengan logo, tombol salin, dan batang perbandingan.
++- Jawaban Avara AI bisa dilanjutkan lewat saran pertanyaan atau kolom ketik di bawahnya.
++- Saat mengetik pertanyaan lanjutan, kartu jawaban naik di atas keyboard.
++
+ ## [1.7.8] — 2026-12-05
+ 
+ ### Baru
+diff --git a/package-lock.json b/package-lock.json
+index fb5b090..30fc3dd 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.7.8",
++  "version": "1.7.9",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.7.8",
++      "version": "1.7.9",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index c1cb9ca..2457394 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.7.8",
++  "version": "1.7.9",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff --git a/src/components/ui/VoiceAnswerCard.jsx b/src/components/ui/VoiceAnswerCard.jsx
+index 9449218..e4f81a6 100644
+--- a/src/components/ui/VoiceAnswerCard.jsx
++++ b/src/components/ui/VoiceAnswerCard.jsx
+@@ -7,18 +7,31 @@
+ 
+    Jawaban `kind: 'cari'` (hasil pencarian suara, lihat `voiceCari`) lebih tinggi: ada ucapan yang
+    terdengar, chip filter, jumlah/total, tiga baris hasil, dan tombol aksi. Latar digelapkan dan
+-   mengetuknya menutup kartu. */
++   mengetuknya menutup kartu.
++
++   Jawaban biasa kini bisa dilanjutkan: ada saran pertanyaan (chip) dan kolom ketik di bawah
++   jawaban. Isinya dikirim lewat `onAsk`, jalur yang sama dengan ucapan, sehingga \"kalau bulan
++   lalu\" tetap memakai jawaban yang sedang tampil. Saat mengetik, kartu naik di atas keyboard
++   (`--vv-bottom`, lihat `lib/view/viewport.js`). Jawaban `bars` (perbandingan) menampilkan dua batang. */
+ 
+ import { useEffect, useState } from 'react'
+ import Icon from './Icon'
++import Logo from './Logo'
+ import TxRow from '../transaction/TxRow'
+ import { setTts, speak, stopSpeak, ttsOn } from '../../lib/view/speak'
++import { followChips } from '../../lib/chat/voiceAsk'
+ 
+ const BTN = 'grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted'
+ 
+-export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, onClose, canAgain = false, accName = {}, catName = {}, catIcon = {}, invName = {} }) {
++export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, onAsk, onClose, canAgain = false, accName = {}, catName = {}, catIcon = {}, invName = {} }) {
+   const [on, setOn] = useState(ttsOn)
+   const cari = answer.kind === 'cari'
++  /* Kolom lanjutan hanya untuk jawaban utuh: bukan hasil cari, bukan klarifikasi (punya pilihan sendiri),
++     dan bukan kartu \"Aku mendengarkan\" (tanpa kalimat bacaan). */
++  const chat = !cari && !!onAsk && !!answer.speak && !answer.options?.length
++  const [text, setText] = useState('')
++  const [typing, setTyping] = useState(false)
++  const [copied, setCopied] = useState(false)
+   /* Dibacakan setelah kartu tampil (bukan di event mikrofon) supaya kalimatnya
+      selalu ikut kartu yang sedang terlihat, dan berhenti saat kartu diganti
+      atau ditutup. */
+@@ -36,6 +49,21 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
+ 
+   const close = () => { stopSpeak(); onClose?.() }
+ 
++  const ask = (q) => {
++    const t = String(q ?? '').trim()
++    if (!t) return
++    setText('')
++    setTyping(false)
++    onAsk?.(t)
++  }
++
++  const copy = async () => {
++    const parts = [answer.title, answer.value, answer.detail].filter(Boolean)
++    try { await navigator.clipboard.writeText(parts.join('\n')) } catch { return }
++    setCopied(true)
++    setTimeout(() => setCopied(false), 1400)
++  }
++
+   return (
+     <>
+       {cari && (
+@@ -44,13 +72,20 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
+       )}
+       <div role={cari ? 'dialog' : 'status'} aria-label={cari ? 'Hasil pencarian suara' : undefined}
+            aria-live={cari ? undefined : 'polite'}
+-           className={'fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[46] mx-auto max-w-md'
+-             + (cari ? ' max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-3xl' : '')}>
++           className={'fixed inset-x-3 z-[46] mx-auto max-w-md '
++             + (typing ? 'bottom-[calc(var(--vv-bottom,0px)+0.75rem)]' : 'bottom-[calc(6rem+env(safe-area-inset-bottom))]')
++             + (cari || chat ? ' max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-3xl' : '')}>
+         <div className="surface rounded-3xl border border-line bg-white p-4">
+-          <div className="flex items-start gap-1">
+-            <span className="min-w-0 flex-1 pt-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">
++          <div className="flex items-center gap-1">
++            {chat && <Logo size={24} className="mr-1.5 shrink-0" />}
++            <span className="min-w-0 flex-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">
+               {answer.title}
+             </span>
++            {chat && (
++              <button type="button" onClick={copy} aria-label={copied ? 'Jawaban tersalin' : 'Salin jawaban'} className={BTN}>
++                <Icon name={copied ? 'check' : 'copy'} size={16} />
++              </button>
++            )}
+             <button type="button" onClick={toggle} aria-pressed={on}
+                     aria-label={on ? 'Matikan suara jawaban' : 'Nyalakan suara jawaban'}
+                     className={BTN + (on ? '' : ' opacity-45')}>
+@@ -75,6 +110,22 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
+           {answer.caption && <div className="mt-3 text-[12px] text-muted">{answer.caption}</div>}
+           {answer.value && <div className="mt-0.5 text-[26px] font-extrabold leading-tight">{answer.value}</div>}
+           {answer.detail && <p className="m-0 mt-1 text-[13px] leading-snug text-muted">{answer.detail}</p>}
++          {answer.bars?.length > 0 && (
++            <div className="mt-3 flex flex-col gap-2" aria-hidden="true">
++              {answer.bars.map((b) => {
++                const top = Math.max(...answer.bars.map((x) => x.amount), 1)
++                return (
++                  <div key={b.label}>
++                    <div className="flex justify-between text-[12px] text-muted"><span>{b.label}</span><span>{b.text}</span></div>
++                    <div className="mt-1 h-2 rounded-full bg-[var(--chip)]">
++                      <div className={'h-2 rounded-full bg-brand-500' + (b.strong ? '' : ' opacity-40')}
++                           style={{ width: `${Math.max(b.amount > 0 ? 3 : 0, Math.round((b.amount / top) * 100))}%` }} />
++                    </div>
++                  </div>
++                )
++              })}
++            </div>
++          )}
+           {cari && answer.rows?.length > 0 && (
+             <div className="mt-3 border-t border-line pt-1">
+               {answer.rows.map((t) => (
+@@ -111,6 +162,30 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
+               )}
+             </div>
+           )}
++          {chat && (
++            <div className="mt-3 border-t border-line pt-3">
++              <div className="flex flex-wrap gap-1.5">
++                {followChips(answer.follow?.type).map((c) => (
++                  <button key={c.label} type="button" onClick={() => ask(c.text)}
++                          className="min-h-9 cursor-pointer rounded-full bg-[var(--chip)] px-3.5 text-[13px] font-bold text-brand-600">
++                    {c.label}
++                  </button>
++                ))}
++              </div>
++              <form className="mt-2.5 flex items-center gap-2 rounded-full bg-[var(--chip)] py-1 pl-4 pr-1"
++                    onSubmit={(e) => { e.preventDefault(); ask(text) }}>
++                <input value={text} onChange={(e) => setText(e.target.value)}
++                       onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
++                       aria-label="Pertanyaan lanjutan untuk Avara AI" placeholder="Tanya lanjutan…"
++                       enterKeyHint="send" autoComplete="off"
++                       className="min-h-9 min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-muted" />
++                <button type="submit" aria-label="Kirim pertanyaan" disabled={!text.trim()}
++                        className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-500 text-white disabled:cursor-default disabled:opacity-45">
++                  <Icon name="arrow-up" size={18} />
++                </button>
++              </form>
++            </div>
++          )}
+         </div>
+       </div>
+     </>
+diff --git a/src/lib/chat/voiceAsk.js b/src/lib/chat/voiceAsk.js
+index 4702bdc..1bf2aa2 100644
+--- a/src/lib/chat/voiceAsk.js
++++ b/src/lib/chat/voiceAsk.js
+@@ -330,6 +330,11 @@ function compareAnswer({ txs, payday, cycle }) {
+     value: rp(cur.total),
+     detail: `Bulan lalu ${rp(prev.total)}${sign} · ${cycle.label}`,
+     speak: `Pengeluaran bulan ini ${say(cur.total)}, ${describeChange(p)}`,
++    /* Dua batang pembanding di kartu jawaban (lebar relatif terhadap yang terbesar). */
++    bars: [
++      { label: 'Bulan lalu', amount: prev.total, text: rp(prev.total) },
++      { label: 'Bulan ini', amount: cur.total, text: rp(cur.total), strong: true },
++    ],
+     follow: { type: 'compare' },
+   }
+ }
+@@ -797,6 +802,27 @@ function recurringAnswer(n, data) {
+   }
+ }
+ 
++/* Saran pertanyaan lanjutan di kartu jawaban. Tiap `text` adalah kalimat utuh yang dijawab
++   `askVoice` (dijaga `tests/test-voice-ask.mjs`), jadi mengetuk chip selalu menghasilkan jawaban,
++   bukan pencarian kosong. `type` = `answer.follow.type`; tanpa itu dipakai saran umum. */
++const CHIP_COMPARE = { label: 'Bandingkan bulan lalu', text: 'pengeluaran bulan ini dibanding bulan lalu' }
++const CHIP_CATEGORY = { label: 'Kategori terbesar', text: 'kategori terbesar bulan ini' }
++const CHIP_TX = { label: 'Transaksi terbesar', text: 'transaksi terbesar bulan ini' }
++const CHIP_WEALTH = { label: 'Total kekayaan', text: 'total kekayaan' }
++const FOLLOW_CHIPS = {
++  compare: [CHIP_CATEGORY, CHIP_TX, CHIP_WEALTH],
++  category: [CHIP_COMPARE, { label: 'Bulan lalu', text: 'kategori terbesar bulan lalu' }, CHIP_TX],
++  balance: [CHIP_COMPARE, CHIP_CATEGORY, CHIP_WEALTH],
++  expense: [CHIP_COMPARE, CHIP_CATEGORY],
++  budget: [CHIP_CATEGORY, CHIP_COMPARE],
++  tx: [{ label: 'Transaksi terakhir', text: 'transaksi terakhir' }, CHIP_CATEGORY],
++}
++const DEFAULT_CHIPS = [CHIP_COMPARE, CHIP_CATEGORY, { label: 'Total saldo', text: 'berapa total saldo' }]
++
++export function followChips(type) {
++  return FOLLOW_CHIPS[type] ?? DEFAULT_CHIPS
++}
++
+ /**
+  * Ucapan → jawaban ringkas, `{ kind: 'clarify', … }`,
+  * `{ kind: 'newCategory' | 'newWallet' | 'newBudget', … }`,
+diff --git a/src/pages/Dashboard.jsx b/src/pages/Dashboard.jsx
+index 229c6f3..3dd7637 100644
+--- a/src/pages/Dashboard.jsx
++++ b/src/pages/Dashboard.jsx
+@@ -1900,7 +1900,7 @@ export default function Dashboard({ session, onReady }) {
+       {pill.mounted && !isDesktop && (
+         <VoicePill voice={voice} closing={pill.closing} origin={pillOrigin.current} onFinish={finishVoice} />
+       )}
+-      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onAction={actVoice} onOpenTx={onEdit}
++      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onAction={actVoice} onOpenTx={onEdit} onAsk={onVoice}
+                                        canAgain={voice.supported && !isDesktop}
+                                        accName={accName} catName={catName} catIcon={catIcon} invName={invName}
+                                        onClose={() => { niatSeq.current += 1; setVoiceAnswer(null) }} />}
+diff --git a/tests/test-voice-ask.mjs b/tests/test-voice-ask.mjs
+index 3e06171..aa5806c 100644
+--- a/tests/test-voice-ask.mjs
++++ b/tests/test-voice-ask.mjs
+@@ -9,7 +9,7 @@
+    - ucapan yang bukan pertanyaan mengembalikan null supaya jalur catat/cari
+      yang lama tetap berjalan. */
+ 
+-import { askVoice } from '../src/lib/chat/voiceAsk.js'
++import { askVoice, followChips } from '../src/lib/chat/voiceAsk.js'
+ 
+ let fails = 0
+ const check = (ok, label, got) => {
+@@ -264,6 +264,19 @@ for (const t of ['makan siang', 'catat pengeluaran 25 ribu', 'pindah saldo bri k
+   check(r?.amount == null, 'amount null', r?.amount)
+ }
+ 
++// ---- kartu jawaban: batang pembanding dan saran lanjutan ----
++{
++  const r = ask('pengeluaran bulan ini dibanding bulan lalu')
++  check(r?.bars?.length === 2, 'perbandingan punya dua batang', r?.bars)
++  check(r?.bars?.[1]?.amount === 600000 && r?.bars?.[0]?.amount === 400000, 'batang: bulan lalu lalu bulan ini', r?.bars)
++  check(ask('kategori terbesar')?.bars === undefined, 'jawaban lain tanpa batang')
++}
++for (const type of ['compare', 'category', 'balance', 'expense', 'budget', 'tx', undefined]) {
++  const chips = followChips(type)
++  check(chips.length >= 2 && chips.length <= 3, `saran lanjutan ${type ?? 'umum'}: 2–3 chip`, chips.length)
++  for (const c of chips) check(ask(c.text)?.value, `chip "${c.label}" (${type ?? 'umum'}) dijawab`, ask(c.text))
++}
++
+ if (fails) {
+   console.log(`\n${fails} gagal`)
+   process.exit(1)

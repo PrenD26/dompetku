@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.7.9] — 2026-12-05
+
+### Baru
+- Jawaban Avara AI tampil lebih rapi, dengan logo, tombol salin, dan batang perbandingan.
+- Jawaban Avara AI bisa dilanjutkan lewat saran pertanyaan atau kolom ketik di bawahnya.
+- Saat mengetik pertanyaan lanjutan, kartu jawaban naik di atas keyboard.
+
 ## [1.7.8] — 2026-12-05
 
 ### Baru
