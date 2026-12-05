@@ -64,6 +64,8 @@ import m_expand_less from '@material-symbols/svg-500/rounded/keyboard_arrow_up-f
 import m_expand_more from '@material-symbols/svg-500/rounded/keyboard_arrow_down-fill.svg?raw'
 import m_factory from '@material-symbols/svg-500/rounded/factory-fill.svg?raw'
 import m_family_restroom from '@material-symbols/svg-500/rounded/family_restroom-fill.svg?raw'
+import m_format_bold from '@material-symbols/svg-500/rounded/format_bold-fill.svg?raw'
+import m_format_size from '@material-symbols/svg-500/rounded/format_size-fill.svg?raw'
 import m_fingerprint from '@material-symbols/svg-500/rounded/fingerprint-fill.svg?raw'
 import m_fitness_center from '@material-symbols/svg-500/rounded/fitness_center-fill.svg?raw'
 import m_flight from '@material-symbols/svg-500/rounded/flight-fill.svg?raw'
@@ -138,6 +140,7 @@ import m_text_fields from '@material-symbols/svg-500/rounded/text_fields-fill.sv
 import m_toll from '@material-symbols/svg-500/rounded/toll-fill.svg?raw'
 import m_train from '@material-symbols/svg-500/rounded/train-fill.svg?raw'
 import m_trending_up from '@material-symbols/svg-500/rounded/trending_up-fill.svg?raw'
+import m_mobile_vibrate from '@material-symbols/svg-500/rounded/mobile_vibrate-fill.svg?raw'
 import m_tune from '@material-symbols/svg-500/rounded/tune-fill.svg?raw'
 import m_two_wheeler from '@material-symbols/svg-500/rounded/two_wheeler-fill.svg?raw'
 import m_upload from '@material-symbols/svg-500/rounded/upload-fill.svg?raw'
@@ -180,6 +183,9 @@ const ICONS = {
   sun: G(m_light_mode),
   moon: G(m_dark_mode),
   font: G(m_text_fields),
+  'text-size': G(m_format_size),
+  'text-bold': G(m_format_bold),
+  vibrate: G(m_mobile_vibrate),
   logout: G(m_logout),
   trash: G(m_delete),
   copy: G(m_content_copy),

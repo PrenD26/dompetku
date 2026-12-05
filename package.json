@@ -52,6 +52,7 @@
     "test:header": "node tests/test-header.mjs",
     "test:snack": "node tests/test-snack.mjs",
     "test:boot": "node tests/test-boot-insight.mjs",
+    "test:huruf": "node tests/test-typo.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

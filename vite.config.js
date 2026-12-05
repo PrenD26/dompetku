@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'node:fs'
 import { parseChangelog } from './src/lib/util/changelog.js'
+import fontScale from './scripts/postcss-font-scale.mjs'
 
 /* Versi aplikasi = `version` di package.json (dinaikkan otomatis tiap commit oleh
    scripts/bump-version.mjs). Tampil di Profil sebagai "Build v…". */
@@ -70,6 +71,8 @@ const proxy = { ...goldProxy, ...sahamProxy, ...indeksProxy }
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
+  /* Slider ukuran font (Preferensi → Font): membungkus semua `font-size` dengan `--fs`. */
+  css: { postcss: { plugins: [fontScale()] } },
   server: { proxy },
   preview: { proxy },
   plugins: [

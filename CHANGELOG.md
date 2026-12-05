@@ -11,6 +11,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Fitur baru
+- Sakelar Getar di Preferensi untuk menyalakan atau mematikan getaran aplikasi, misalnya saat menahan tombol AI atau tombol Catat.
+
+### Peningkatan
+- Pilihan font di Preferensi sekarang berupa lembar yang muncul dari bawah, tidak lagi membuka halaman baru. Beberapa font bisa dicoba berurutan sebelum ditutup.
+- Di bawah tombol Font ada dua geseran baru: Ukuran font dan Ketebalan font, lengkap dengan pratinjau yang langsung berubah saat digeser.
+- Tanggal gajian dipilih lewat kalender yang tampilannya sama dengan pemilih tanggal di tempat lain, bukan lagi deretan tombol 1, 5, 10, dan seterusnya.
+- "Suara notifikasi" diganti nama menjadi "Suara sistem" dan "Suara jawaban" menjadi "Suara AI".
+
 ## [1.6.9] — 2026-12-05
 
 ### Peningkatan

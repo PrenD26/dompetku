@@ -4,6 +4,7 @@ import { supabase } from '../../lib/data/supabase'
 import { useToastFrom } from '../../lib/view/toast'
 import { saveProfile } from '../../lib/data/offline'
 import { sfxOn, setSfx, playSfx } from '../../lib/view/sfx'
+import { hapticOn, setHaptic, buzz } from '../../lib/view/haptic'
 import { ttsOn, setTts, speak } from '../../lib/view/speak'
 import { aiOn, setAi, shareOn, setShare } from '../../lib/view/avaraAi'
 import { forgetLessons, lessonStats, readLessons } from '../../lib/chat/voiceLearn'
@@ -14,15 +15,17 @@ import { isGuest, linkGoogle, guestErrorMessage } from '../../lib/auth/guest'
 import PhotoCrop from '../ui/PhotoCrop'
 import PhotoViewer from '../ui/PhotoViewer'
 import SegTabs from '../ui/SegTabs'
-import { Section, Row, Switch } from '../ui/Controls'
+import { Section, Row, SliderRow, Switch } from '../ui/Controls'
 import { DriveBackup, FileBackup } from './BackupPages'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ColorPicker from '../ui/ColorPicker'
-import FontPage from './FontPage'
+import FontSheet, { FontPreview } from './FontSheet'
+import PaydayField from '../ui/PaydayField'
 import ThemeCards from './ThemeCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
 import { fontOf } from '../../lib/view/font'
+import { FS_MIN, FS_MAX, FS_STEP, FW_MIN, FW_MAX, FW_STEP, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
@@ -39,14 +42,12 @@ const ACCENTS = [['biru', 'Biru'], ['hijau', 'Hijau'], ['kuning', 'Kuning'], ['m
 /* 'oranye' sengaja tidak ada di daftar: 5 preset + roda warna = 6 chip × 36px
    (266px termasuk jarak), muat satu baris di layar ≥338px. */
 const RAINBOW = 'conic-gradient(#FF4D4D, #FFD84D, #5BE07A, #4DD8E6, #4D7BFF, #D45BFF, #FF4D4D)'
-const PAYDAY_CHIP = 'grid min-h-11 min-w-11 shrink-0 cursor-pointer place-items-center rounded-xl px-2 text-[13px] font-bold'
 
 const TITLES = {
   profile: 'Profil',
   edit: 'Nama',
   prefs: 'Preferensi',
   avara: 'Avara AI',
-  font: 'Font',
   data: 'Cadangan & data',
   wipe: 'Hapus data',
   lock: 'Keamanan',
@@ -75,7 +76,7 @@ const KELOLA = [
 
 /* Nama sub-halaman sebelum digabung → halaman penggantinya. Entri riwayat peramban
    yang dipulihkan setelah pembaruan aplikasi bisa masih membawa nama lama. */
-const PAGE_ALIAS = { look: 'prefs', gajian: 'prefs', drive: 'data', file: 'data' }
+const PAGE_ALIAS = { look: 'prefs', gajian: 'prefs', font: 'prefs', drive: 'data', file: 'data' }
 
 /* Nilai singkat di kanan baris "Perbarui aplikasi" — pembaruan manual, lihat lib/pwa.js. */
 const UPDATE_VALUE = {
@@ -93,7 +94,7 @@ const UPDATE_VALUE = {
    keuangan, dan bagian Aplikasi; kartu akun membuka halaman `profile` (foto, nama, email,
    ringkasan, Keluar) dan seterusnya `edit` (ganti nama).
 
-   Sub-halaman di dalam panel ini (profile, edit, prefs, font, data, wipe, lock, chat) memakai
+   Sub-halaman di dalam panel ini (profile, edit, prefs, data, wipe, lock, chat) memakai
    satu lapisan riwayat berkunci `profil`. Baris Kelola membuka PANEL lain milik Dashboard lewat
    `onOpen`, jadi komponen ini terlepas saat itu dan kembali di halaman utama.
    Lingkaran avatar di kartu akun bertanda `data-profil-avatar`: sasaran animasi foto di Modal. */
@@ -112,6 +113,7 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   const heldLog = useHeldPanel(logOpen || null)
   const photoBtnRef = useRef(null)
   const [sound, setSound] = useState(sfxOn())
+  const [haptic, setHapticState] = useState(hapticOn())
   const [tts, setTtsState] = useState(ttsOn())
   const [ai, setAiState] = useState(aiOn())
   const [share, setShareState] = useState(shareOn())
@@ -127,6 +129,11 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   const [mode, setModeState] = useState(getTheme)
   const [amoled, setAmoledState] = useState(getAmoled)
   const [font, setFontState] = useState(getFont)
+  const [fontSize, setFontSizeState] = useState(getFontSize)
+  const [fontWeight, setFontWeightState] = useState(getFontWeight)
+  const [fontOpen, setFontOpen] = useState(false)
+  /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
+  const heldFont = useHeldPanel(fontOpen || null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [draft, setDraft] = useState(() => accentHex(getAccent()))
   const frame = useRef(0)
@@ -223,6 +230,8 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   /* Catatan perubahan: lembar bawah dengan lapisan riwayat sendiri, jadi back perangkat
      menutup lembarnya dulu; `useHeldPanel` menahannya ter-mount selama animasi turun. */
   useViewLayer(logOpen, () => setLogOpen(false), 'changelog')
+  /* Pilihan font: lembar bawah dengan lapisan riwayat sendiri (pola yang sama). */
+  useViewLayer(fontOpen, () => setFontOpen(false), 'font')
 
   /* Nilai cadangan dibaca saat render layar utama; sub-halaman yang mengubah cadangan
      akan me-remount layar ini, jadi angkanya selalu segar tanpa effect. */
@@ -480,8 +489,6 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
         </>
       )}
 
-      {page === 'font' && <FontPage value={font} onPick={pickFont} />}
-
       {page === 'avara' && (
         <>
           <Section>
@@ -548,42 +555,31 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
                 </div>
               )}
             </Row>
-            <Row icon="font" tint="slate" title="Font" value={fontOf(font).label} onClick={() => go('font')} />
+            <Row icon="font" tint="slate" title="Font" value={fontOf(font).label} onClick={() => setFontOpen(true)} />
+            <SliderRow icon="text-size" tint="slate" title="Ukuran font" value={fontSizeLabel(fontSize)}
+                       current={fontSize} min={FS_MIN} max={FS_MAX} step={FS_STEP} minLabel="A" maxLabel="A"
+                       onChange={(v) => { setFontSizeState(v); setFontSize(v) }} />
+            <SliderRow icon="text-bold" tint="slate" title="Ketebalan font" value={fontWeightLabel(fontWeight)}
+                       current={fontWeight} min={FW_MIN} max={FW_MAX} step={FW_STEP} minLabel="A" maxLabel="A"
+                       onChange={(v) => { setFontWeightState(v); setFontWeight(v) }} />
+            <FontPreview />
           </Section>
 
-          <Section label="Suara">
-            <Row icon="bell" tint="pink" title="Suara notifikasi"
-                 trailing={<Switch checked={sound} label="Suara notifikasi"
+          <Section label="Suara & getar">
+            <Row icon="bell" tint="pink" title="Suara sistem"
+                 trailing={<Switch checked={sound} label="Suara sistem"
                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />
-            <Row icon="headphones" tint="blue" title="Suara jawaban"
-                 trailing={<Switch checked={tts} label="Suara jawaban"
-                                   onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara jawaban aktif') }} />} />
+            <Row icon="headphones" tint="blue" title="Suara AI"
+                 trailing={<Switch checked={tts} label="Suara AI"
+                                   onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara AI aktif') }} />} />
+            <Row icon="vibrate" tint="teal" title="Getar"
+                 trailing={<Switch checked={haptic} label="Getar"
+                                   onChange={(v) => { setHapticState(v); setHaptic(v); if (v) buzz(20) }} />} />
           </Section>
 
           <Section label="Siklus anggaran">
-            <Row icon="calendar" tint="orange" title="Tanggal gajian"
-                 trailing={(
-                   <span className="flex items-center gap-2">
-                     <input id="payday" type="number" min={1} max={31} inputMode="numeric" aria-label="Tanggal gajian"
-                            className="h-9 w-14 rounded-xl bg-brand-100 text-center text-[15px] font-bold text-brand-600 outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-                            value={newPayday}
-                            onChange={(e) => { setNewPayday(e.target.value === '' ? '' : Number(e.target.value)); setError('') }} />
-                     <span className="text-[12px] text-muted">tiap bulan</span>
-                   </span>
-                 )} />
-            <div className="flex flex-wrap gap-2 px-4 pb-4 pt-1" role="group" aria-label="Pilihan tanggal">
-              {[1, 5, 10, 15, 20, 25, 30].map((d) => (
-                <button key={d} type="button" aria-pressed={paydayValue === d}
-                        onClick={() => { setNewPayday(d); setError('') }}
-                        className={PAYDAY_CHIP + ' ' + (paydayValue === d
-                          ? 'bg-brand-500 text-white'
-                          : 'bg-brand-100 text-muted')}>
-                  {d}
-                </button>
-              ))}
-            </div>
+            <PaydayField value={newPayday} onChange={(d) => { setNewPayday(d); setError('') }} />
           </Section>
-         
           <button className={btn + ' mt-5 w-full'} disabled={!online || !!busy || !paydayOk} onClick={savePayday}>
             {busy === 'gajian' ? 'Menyimpan...' : 'Simpan tanggal gajian'}
           </button>
@@ -624,6 +620,7 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
       )}
 
       {heldLog.mounted && <ChangelogSheet closing={heldLog.closing} onClose={() => setLogOpen(false)} />}
+      {heldFont.mounted && <FontSheet closing={heldFont.closing} value={font} onPick={pickFont} onClose={() => setFontOpen(false)} />}
 
       {avatar && (
         <PhotoViewer open={photoOpen} avatar={avatar} fromRef={photoBtnRef} onClose={() => setPhotoOpen(false)} />

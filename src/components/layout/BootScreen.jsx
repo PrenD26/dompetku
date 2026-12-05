@@ -44,7 +44,7 @@ export default function BootScreen({ ready, userId }) {
   )
   const min = insights.length ? MIN_INSIGHT_MS : MIN_MS
 
-  /* Bunyi pembuka sekali per peluncuran. Ikut sakelar "Suara notifikasi" di
+  /* Bunyi pembuka sekali per peluncuran. Ikut sakelar "Suara sistem" di
      Profil (lib/sfx.js). Browser hanya mengizinkannya tanpa gestur kalau
      aplikasi terpasang di home screen; kalau diblokir, tetap senyap — tidak
      ada permintaan izin, tidak ada galat. */

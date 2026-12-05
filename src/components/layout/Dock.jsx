@@ -3,6 +3,7 @@ import Icon from '../ui/Icon'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+import { buzz } from '../../lib/view/haptic'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
@@ -167,7 +168,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
     voiceUp.current = up
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
-    navigator.vibrate?.(8)
+    buzz(8)
     onVoice(voiceBtn.current)
   }
 
@@ -216,7 +217,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
       timer.current = 0
       held.current = true
       markHintSeen()
-      navigator.vibrate?.(10)
+      buzz(10)
       setOpen(true)
     }, HOLD_MS)
   }

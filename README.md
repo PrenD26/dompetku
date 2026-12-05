@@ -52,7 +52,7 @@ src/
     debt/           hutang dan piutang
     invest/         pasar, saham, emas, transaksi investasi
     group/          tabungan bersama
-    settings/       Pengaturan (profil + menu Kelola), cadangan, font, tautan chat, wallet & kategori
+    settings/       Pengaturan (profil + menu Kelola), cadangan, pilihan font, tautan chat, wallet & kategori
   lib/              logika murni (tanpa React sedapat mungkin), dikelompokkan sama
     auth/ data/ finance/ impor/ scan/ pasar/ chat/ view/ util/
   data/             daftar emiten (saham.js)
@@ -213,7 +213,7 @@ jadi tidak ada saldo tujuan kedua yang bisa berbeda. Tombol **Sisihkan** membuka
 sudah ada dengan wallet asal dan tujuan terisi. Tujuan disimpan di tabel `savings_goals`
 (`unique(user_id, account_id)`) dan ikut dalam cadangan.
 
-**Siklus gajian** diatur di Pengaturan → Preferensi → Tanggal gajian (1–31; 1 berarti bulan kalender).
+**Siklus gajian** diatur di Pengaturan → Preferensi → Tanggal gajian lewat kalender mengambang bergaya date picker (pilih tanggal 1–31; 1 berarti bulan kalender).
 `src/lib/finance/budget.js` memotong siklus dari tanggal gajian terakhir sampai sehari sebelum gajian
 berikutnya, dengan tanggal 29–31 dijepit ke akhir bulan pendek. Kartu anggaran memakai siklus itu
 dan menambahkan **Aman sampai gajian**: sisa anggaran dibagi jumlah hari tersisa. Sumber datanya
@@ -284,7 +284,10 @@ setelah ±1 menit di latar belakang. Baris **Hapus semua data** juga ada di hala
   kunci langsung meminta PIN 4 angka baru sebelum aplikasi dibuka.
 
 Kodenya di `src/lib/auth/lock.js`, `src/components/auth/LockScreen.jsx`, `LockSettings.jsx`, dan `PinPad.jsx`.
-Pengaturan tampilan (mode dan warna aksen) serta suara ada di Pengaturan → *Preferensi*.
+Pengaturan tampilan (mode, warna aksen, font beserta ukuran dan ketebalannya) serta suara sistem, suara AI, dan getar ada di Pengaturan → *Preferensi*.
+Pilihan font berupa lembar bawah (`FontSheet.jsx`). Ukuran dan ketebalan disimpan sebagai `--fs` dan `--fw` di `<html>` (`src/lib/view/typo.js`);
+`scripts/postcss-font-scale.mjs` membungkus semua `font-size` hasil Tailwind dengan `--fs` saat build, dan bobot Tailwind digeser `--fw` lewat `@theme` di `index.css`.
+Semua getaran aplikasi lewat `buzz()` di `src/lib/view/haptic.js`, yang menghormati sakelar Getar.
 Satu gaya permukaan saja: kartu opak dengan aksen tipis. Tidak ada lagi pemilih Gaya.
 
 ## Tema
