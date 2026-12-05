@@ -32,6 +32,19 @@ const CTX = {
     { id: 'c-gaji', name: 'Gaji', kind: 'pemasukan' },
   ],
   budgets: [{ category_id: 'c-makan', amount: 600000 }],
+  debts: [
+    { id: 'd-1', type: 'piutang', contact_name: 'Budi', remaining: 200000, due_date: '2026-12-20', status: 'open', description: 'Pinjam modal' },
+    { id: 'd-2', type: 'hutang', contact_name: 'Sari', remaining: 300000, due_date: '2026-12-10', status: 'open', description: 'Bayar servis' },
+  ],
+  goals: [{ id: 'g-1', name: 'Motor', account_id: 'a-tunai', target_amount: 1000000 }],
+  recurring: [
+    { id: 'r-1', note: 'Netflix', kind: 'pengeluaran', amount: 54000, next_due: '2026-12-18', active: true },
+    { id: 'r-2', note: 'Gaji', kind: 'pemasukan', amount: 5000000, next_due: '2026-12-25', active: true },
+  ],
+  investments: [{ id: 'i-1', name: 'BBCA', type: 'saham', current_price: 9000 }],
+  trades: [{ investment_id: 'i-1', kind: 'beli', quantity: 100, amount: 800000, fee: 0, occurred_on: '2026-01-05' }],
+  gtx: [{ group_id: 'grp-1', kind: 'pemasukan', amount: 150000, occurred_on: '2026-11-01', ref_tx: 'x' }],
+  balances: { 'a-bca': 2500000, 'a-tunai': 300000 },
   txs: [
     { kind: 'pengeluaran', amount: 500000, category_id: 'c-makan', occurred_on: '2026-12-03' },
     { kind: 'pengeluaran', amount: 100000, category_id: 'c-bensin', occurred_on: '2026-12-04' },
@@ -120,6 +133,93 @@ const ask = (text) => askVoice(text, CTX, NOW)
   check(past?.value === '1 transaksi', 'hitung kopi bulan lalu', past?.value)
   const total = askVoice('total transaksi kopi bulan ini', kopi, NOW)
   has(total?.value, '60.000', 'total transaksi kopi bulan ini')
+}
+
+// ---- lanjutan percakapan ----
+{
+  const kopi = {
+    ...CTX,
+    txs: [
+      { kind: 'pengeluaran', amount: 38000, category_id: 'c-makan', occurred_on: '2026-12-12', note: 'Kopi Kenangan' },
+      { kind: 'pengeluaran', amount: 22000, category_id: 'c-makan', occurred_on: '2026-12-10', note: 'Kopi susu' },
+      { kind: 'pengeluaran', amount: 45000, category_id: 'c-makan', occurred_on: '2026-11-20', note: 'Kopi lama' },
+      { kind: 'pengeluaran', amount: 15000, category_id: 'c-bensin', occurred_on: '2026-12-08', note: 'Bensin' },
+    ],
+  }
+  const first = askVoice('transaksi kopi ada berapa bulan ini', kopi, NOW)
+  const last = askVoice('kalau bulan lalu', kopi, NOW, first.follow)
+  check(last?.value === '1 transaksi', 'lanjutan: ganti periode', last?.value)
+  const total = askVoice('totalnya', kopi, NOW, first.follow)
+  has(total?.value, '60.000', 'lanjutan: ganti metrik total')
+  const largest = askVoice('kalau yang terbesar', kopi, NOW, first.follow)
+  has(largest?.value, '38.000', 'lanjutan: ganti metrik terbesar')
+  const income = askVoice('kalau pemasukan', kopi, NOW, first.follow)
+  check(income?.value === 'Tidak ada', 'lanjutan: ganti jenis', income?.value)
+  const full = askVoice('pengeluaran bulan ini berapa', kopi, NOW, first.follow)
+  has(full?.value, '75.000', 'pertanyaan utuh tidak ikut kata kunci lama')
+}
+{
+  const b = ask('saldo BCA')
+  const tunai = askVoice('kalau tunai', CTX, NOW, b.follow)
+  has(tunai?.value, '300.000', 'lanjutan: ganti wallet')
+}
+{
+  const b = ask('sisa anggaran makan berapa')
+  const bensin = askVoice('kalau bensin', CTX, NOW, b.follow)
+  check(bensin?.value === 'Belum diatur', 'lanjutan: ganti kategori anggaran', bensin?.value)
+}
+{
+  const c = ask('kategori apa yang paling besar bulan ini')
+  const past = askVoice('kalau bulan lalu', CTX, NOW, c.follow)
+  has(past?.value, '400.000', 'lanjutan: kategori bulan lalu')
+}
+{
+  const b = ask('saldo BCA')
+  check(askVoice('berapa saldo Tunai', CTX, NOW, b.follow)?.title === 'Saldo Tunai', 'pertanyaan utuh tidak dianggap lanjutan', null)
+  check(askVoice('kopi', CTX, NOW, b.follow) === null, 'kata kunci polos bukan lanjutan', null)
+}
+
+// ---- kekayaan & investasi ----
+{
+  const r = ask('berapa total kekayaan')
+  has(r?.value, '3.850.000', 'total kekayaan = saldo + investasi + bersama')
+  const net = ask('kekayaan bersih')
+  has(net?.value, '3.750.000', 'kekayaan bersih = aset + piutang - hutang')
+  has(net?.detail, '200.000', 'detail menyebut piutang')
+  const inv = ask('nilai investasi')
+  has(inv?.value, '900.000', 'nilai investasi')
+  const gain = ask('untung investasi')
+  has(gain?.value, '100.000', 'untung investasi')
+  check(ask('nilai emas')?.value === 'Belum ada', 'jenis investasi kosong', null)
+}
+
+// ---- hutang & piutang ----
+{
+  has(ask('total hutang')?.value, '300.000', 'total hutang')
+  has(ask('total piutang')?.value, '200.000', 'total piutang')
+  const who = ask('hutang ke Sari')
+  has(who?.value, '300.000', 'hutang per kontak')
+  has(who?.title, 'Sari', 'judul menyebut kontak')
+  const due = ask('hutang jatuh tempo')
+  has(due?.value, '300.000', 'hutang jatuh tempo')
+  has(due?.title, 'telat', 'jatuh tempo lewat ditandai')
+}
+
+// ---- tujuan tabungan ----
+{
+  const r = ask('progres tujuan motor')
+  has(r?.value, '300.000', 'saldo tujuan')
+  has(r?.detail, '30%', 'persentase tujuan')
+  has(ask('total tabungan tujuan')?.value, '300.000', 'total tabungan tujuan')
+  check(ask('tabungan bersama') === null, 'tabungan bersama bukan tujuan', null)
+}
+
+// ---- transaksi berulang ----
+{
+  const r = ask('tagihan berikutnya')
+  has(r?.value, '54.000', 'tagihan berikutnya')
+  has(r?.detail, 'Netflix', 'detail tagihan')
+  has(ask('total langganan')?.value, '54.000', 'total langganan')
 }
 
 // ---- bukan pertanyaan: jalur lama ----

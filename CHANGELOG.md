@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.7.8] — 2026-12-05
+
+### Baru
+- Asisten suara memahami pertanyaan lanjutan seperti "kalau bulan lalu" atau "yang kopi berapa".
+- Asisten suara menjawab kekayaan, investasi, hutang-piutang, tujuan tabungan, dan tagihan berulang.
+
 ## [1.7.7] — 2026-12-05
 
 ### Baru

@@ -1035,7 +1035,14 @@ export default function Dashboard({ session, onReady }) {
       txs: view.txs,
       budgets: base.budgets,
       payday: base.profile?.payday_day,
-    })
+      debts: view.debts || [],
+      goals: base.goals || [],
+      recurring: base.recurring || [],
+      investments: view.investments || [],
+      trades: view.trades || [],
+      gtx: base.gtx || [],
+      balances,
+    }, undefined, voiceAnswer?.follow)
     if (a?.kind === 'newCategory') {
       setCategoryPrefill({ name: a.name, kind: a.categoryKind || 'pengeluaran' })
       setVoiceAnswer(null)

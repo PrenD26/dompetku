@@ -12,9 +12,12 @@
    pilihan; tiap chip sudah membawa jawabannya sendiri, jadi tidak perlu
    menebak ulang. Semua niat di sini hanya MEMBACA data — tidak ada yang disimpan. */
 
+import { groupShares } from '../data/local.js'
 import { cycleFor } from '../finance/budget.js'
-import { cleanSearchSpeech, parseDateQuery } from '../finance/cariTanggal.js'
+import { cleanSearchSpeech, findDatePhrase, parseDateQuery } from '../finance/cariTanggal.js'
 import { searchTxs } from '../finance/cariHasil.js'
+import { buildHoldings, totalOf, TYPE_LABEL } from '../finance/investasi.js'
+import { netWorth } from '../finance/networth.js'
 import { findAmount, tokenize } from './voiceCapture.js'
 import { fullMatches, nearCandidates, sameWord } from './voicePick.js'
 
@@ -25,6 +28,84 @@ const say = (n) => nf.format(Math.round(Number(n) || 0)) + ' rupiah'
 
 const words = (s) => String(s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
 const lower = (s) => String(s ?? '').toLowerCase()
+
+/* ---- lanjutan percakapan ----
+   "kalau bulan lalu?", "yang kopi berapa?", "totalnya?" memakai jawaban sebelumnya.
+   Hanya bentuk yang jelas lanjutan yang diambil; kalimat perintah/pertanyaan utuh
+   tetap jatuh ke parser biasa. */
+const FOLLOW_LEAD = new Set(['kalau', 'kalo', 'gimana', 'bagaimana', 'lalu', 'terus', 'nah', 'yang'])
+const FOLLOW_TAIL = new Set(['tadi', 'dong', 'ya', 'sih', 'deh', 'aja', 'saja', 'nya', 'kah', 'nih', 'please'])
+const FOLLOW_METRIC = new Map([
+  ['terbesar', 'largest'], ['besar', 'largest'], ['tertinggi', 'largest'], ['tinggi', 'largest'],
+  ['termahal', 'largest'], ['mahal', 'largest'],
+  ['terakhir', 'latest'], ['terbaru', 'latest'], ['baru', 'latest'],
+  ['total', 'total'], ['totalnya', 'total'], ['nominal', 'total'], ['sebesar', 'total'],
+  ['berapa', 'count'], ['banyak', 'count'], ['banyaknya', 'count'], ['jumlah', 'count'],
+  ['jumlahnya', 'count'], ['kali', 'count'],
+])
+const FOLLOW_KIND = new Map([
+  ['pemasukan', 'pemasukan'], ['pendapatan', 'pemasukan'], ['income', 'pemasukan'],
+  ['pengeluaran', 'pengeluaran'], ['belanja', 'pengeluaran'], ['spending', 'pengeluaran'],
+])
+/* Kata yang menandakan pertanyaan/perintah utuh, bukan lanjutan. */
+const FOLLOW_ABORT = new Set([
+  'transaksi', 'transaksinya', 'riwayat', 'catatan', 'saldo', 'anggaran', 'budget',
+  'kategori', 'kategorinya', 'catat', 'tambah', 'bayar', 'lunasi', 'pindah', 'transfer',
+])
+const METRIC_WORD = { largest: 'terbesar', latest: 'terakhir', total: 'total', count: 'berapa' }
+
+function followSpec(text, today) {
+  const raw = words(text)
+  if (!raw.length) return null
+  const lead = FOLLOW_LEAD.has(raw[0])
+  let w = [...raw]
+  while (w.length && FOLLOW_LEAD.has(w[0])) w.shift()
+  while (w.length && FOLLOW_TAIL.has(w[w.length - 1])) w.pop()
+  if (!w.length) return null
+
+  let period = null
+  const hit = findDatePhrase(w, today)
+  if (hit) {
+    const rest = [...w.slice(0, hit.i), ...w.slice(hit.i + hit.len)]
+    /* Sisa setelah frasa tanggal harus metrik/pengisi saja; kata lain berarti
+       kalimat itu pertanyaan utuh ("pengeluaran bulan ini berapa"). */
+    if (rest.some((t) => !FOLLOW_METRIC.has(t) && !FOLLOW_LEAD.has(t) && !FOLLOW_TAIL.has(t))) return null
+    period = w.slice(hit.i, hit.i + hit.len).join(' ')
+    w = rest
+  }
+
+  const rest = w.filter((t) => !FOLLOW_LEAD.has(t) && !FOLLOW_TAIL.has(t))
+  if (rest.some((t) => FOLLOW_ABORT.has(t))) return null
+  const kind = rest.map((t) => FOLLOW_KIND.get(t)).find(Boolean) ?? null
+  const metric = rest.map((t) => FOLLOW_METRIC.get(t)).find(Boolean) ?? null
+  const query = rest.filter((t) => !FOLLOW_KIND.has(t) && !FOLLOW_METRIC.has(t)).join(' ')
+  if (!period && !metric && !query && !kind) return null
+  /* Tanpa kata pembuka, hanya periode dan/atau metrik yang boleh berdiri sendiri;
+     kata kunci atau jenis polos tetap pertanyaan/pencarian biasa. */
+  if (!lead && (kind || query)) return null
+  return { period, metric, query: query || null, kind }
+}
+
+function followText(prev, spec) {
+  if (!prev || !spec) return null
+  const period = spec.period ?? prev.period
+  if (prev.type === 'tx') {
+    const parts = ['transaksi']
+    const query = spec.query ?? prev.query
+    const kind = spec.kind ?? prev.kind
+    const metric = spec.metric ?? prev.metric
+    if (query) parts.push(query)
+    if (kind) parts.push(kind)
+    if (metric) parts.push(METRIC_WORD[metric])
+    if (period) parts.push(period)
+    return parts.join(' ')
+  }
+  if (prev.type === 'expense') return spec.period ? `berapa ${prev.kind} ${spec.period}` : null
+  if (prev.type === 'category') return spec.period ? `kategori terbesar ${spec.period}` : null
+  if (prev.type === 'budget') return spec.query ? `sisa anggaran ${spec.query}` : null
+  if (prev.type === 'balance') return spec.query ? `saldo ${spec.query}` : null
+  return null
+}
 
 /* Ucapan yang diawali kata perintah adalah catatan, bukan pertanyaan. Termasuk
    "pindah"/"transfer": "pindah saldo bri ke bca" mengandung kata "saldo" tapi
@@ -165,6 +246,7 @@ function balanceFor(wallet) {
     value: rp(value),
     detail: WALLET_KIND[wallet.kind] ?? '',
     speak: `Saldo ${wallet.name} ${say(value)}`,
+    follow: { type: 'balance' },
   }
 }
 
@@ -196,6 +278,7 @@ function balanceAnswer(text, n, { accounts }) {
         value: 'Tidak ketemu',
         detail: `Tidak ada wallet "${rest.join(' ')}".${names.length ? ` Coba ${names.join(', ')}.` : ''}`,
         speak: `Wallet ${rest.join(' ')} tidak ada`,
+        follow: { type: 'balance' },
       }
     }
   }
@@ -206,6 +289,7 @@ function balanceAnswer(text, n, { accounts }) {
     value: rp(value),
     detail: `${accounts.length} dompet`,
     speak: `Total saldo ${say(value)}`,
+    follow: { type: 'balance' },
   }
 }
 
@@ -219,6 +303,7 @@ function largestAnswer(n, { txs, categories, payday, cycle }) {
       value: 'Belum ada',
       detail: `Belum ada pengeluaran · ${period.label}`,
       speak: 'Belum ada pengeluaran',
+      follow: { type: 'category' },
     }
   }
   const by = {}
@@ -231,6 +316,7 @@ function largestAnswer(n, { txs, categories, payday, cycle }) {
     value: rp(amount),
     detail: `${share}% dari ${rp(total)} · ${period.label}`,
     speak: `Kategori terbesar ${name}, ${say(amount)}, ${share} persen dari pengeluaran`,
+    follow: { type: 'category' },
   }
 }
 
@@ -244,6 +330,7 @@ function compareAnswer({ txs, payday, cycle }) {
     value: rp(cur.total),
     detail: `Bulan lalu ${rp(prev.total)}${sign} · ${cycle.label}`,
     speak: `Pengeluaran bulan ini ${say(cur.total)}, ${describeChange(p)}`,
+    follow: { type: 'compare' },
   }
 }
 
@@ -255,6 +342,7 @@ function budgetFor(cat, { txs, budgets, cycle }) {
       value: 'Belum diatur',
       detail: 'Atur di menu Anggaran.',
       speak: `Belum ada anggaran untuk ${cat.name}`,
+      follow: { type: 'budget' },
     }
   }
   const limit = Number(budget.amount) || 0
@@ -266,6 +354,7 @@ function budgetFor(cat, { txs, budgets, cycle }) {
       value: `Lewat ${rp(-left)}`,
       detail: `${rp(used)} dari ${rp(limit)} · ${cycle.label}`,
       speak: `Anggaran ${cat.name} lewat ${say(-left)}`,
+      follow: { type: 'budget' },
     }
   }
   return {
@@ -273,6 +362,7 @@ function budgetFor(cat, { txs, budgets, cycle }) {
     value: rp(left),
     detail: `${rp(used)} dari ${rp(limit)} · ${cycle.label}`,
     speak: `Sisa anggaran ${cat.name} ${say(left)}`,
+    follow: { type: 'budget' },
   }
 }
 
@@ -317,6 +407,7 @@ function expenseAnswer(n, { txs, payday, cycle }) {
     value: rp(total),
     detail: `${count} transaksi · ${period.label}`,
     speak: `${noun} ${label} ${say(total)} dari ${count} transaksi`,
+    follow: { type: 'expense', kind },
   }
 }
 
@@ -341,13 +432,15 @@ function specLabel(spec) {
    (kemarin, minggu ini, nama bulan) memakai pembaca tanggal yang sama dengan Cari. */
 function periodFor(raw, data, today) {
   const n = ' ' + words(raw).join(' ') + ' '
-  if (/\b(?:bulan|siklus)\s+ini\b/.test(n)) return { test: data.cycle.inCycle, label: data.cycle.label }
+  if (/\b(?:bulan|siklus)\s+ini\b/.test(n)) return { test: data.cycle.inCycle, label: data.cycle.label, phrase: 'bulan ini' }
   if (/\b(?:bulan|siklus)\s+(?:lalu|kemarin)\b/.test(n)) {
     const c = prevCycle(data.payday, data.cycle)
-    return { test: c.inCycle, label: c.label }
+    return { test: c.inCycle, label: c.label, phrase: 'bulan lalu' }
   }
   const q = parseDateQuery(raw, today)
-  return { test: q.test, label: specLabel(q.date) }
+  const w = words(raw)
+  const hit = findDatePhrase(w, today)
+  return { test: q.test, label: specLabel(q.date), phrase: hit ? w.slice(hit.i, hit.i + hit.len).join(' ') : null }
 }
 
 /* Kata yang menjelaskan pertanyaan, bukan isi transaksi. Dibuang sebelum sisa kata
@@ -392,6 +485,8 @@ function txAnswer(raw, n, data, today) {
   if (!txWord && kind && !query && !largest && !latest) return null
 
   const period = periodFor(raw, data, today)
+  const follow = { type: 'tx', kind, query, metric, period: period.phrase }
+  const withFollow = (answer) => ({ ...answer, follow })
   const accName = Object.fromEntries(data.accounts.map((a) => [a.id, a.name]))
   const catName = Object.fromEntries(data.categories.map((c) => [c.id, c.name]))
   const txLabel = (t) => t.note || catName[t.category_id] || (t.kind === 'pemasukan' ? 'Pemasukan' : t.kind === 'transfer' ? 'Transfer' : 'Pengeluaran')
@@ -430,31 +525,31 @@ function txAnswer(raw, n, data, today) {
 
   if (metric === 'largest') {
     const t = res.top
-    if (!t) return empty()
+    if (!t) return withFollow(empty())
     const amount = Number(t.amount) || 0
     const title = kind === 'pemasukan' ? 'Pemasukan terbesar' : kind === 'pengeluaran' ? 'Pengeluaran terbesar' : 'Transaksi terbesar'
-    return {
+    return withFollow({
       title,
       value: rp(amount),
       detail: `${txLabel(t)} · ${when(t)} · ${period.label}`,
       speak: `${title} ${txLabel(t)}, ${say(amount)}, ${dayLabel(t.occurred_on)}`,
-    }
+    })
   }
 
   if (metric === 'latest') {
     const t = res.list[0]
-    if (!t) return empty()
+    if (!t) return withFollow(empty())
     const amount = Number(t.amount) || 0
     const title = kind === 'pemasukan' ? 'Pemasukan terakhir' : kind === 'pengeluaran' ? 'Pengeluaran terakhir' : 'Transaksi terakhir'
-    return {
+    return withFollow({
       title,
       value: rp(amount),
       detail: `${txLabel(t)} · ${when(t)} · ${period.label}`,
       speak: `${title} ${txLabel(t)}, ${say(amount)}, ${dayLabel(t.occurred_on)}`,
-    }
+    })
   }
 
-  if (!res.count) return empty()
+  if (!res.count) return withFollow(empty())
   const bits = []
   if (res.keluar) bits.push(`Keluar ${rp(res.keluar)}`)
   if (res.masuk) bits.push(`Masuk ${rp(res.masuk)}`)
@@ -463,21 +558,242 @@ function txAnswer(raw, n, data, today) {
 
   if (metric === 'count') {
     const title = query ? `Transaksi ${query}` : kind === 'pemasukan' ? 'Pemasukan' : kind === 'pengeluaran' ? 'Pengeluaran' : 'Transaksi'
-    return {
+    return withFollow({
       title,
       value: `${res.count} transaksi`,
       detail: bits.join(' · '),
       speak: `Ada ${res.count} transaksi${query ? ` ${query}` : ''} ${period.label}, ${bits.slice(0, -1).join(', ')}`,
-    }
+    })
   }
 
   const amount = kind === 'pemasukan' ? res.masuk : kind === 'pengeluaran' ? res.keluar : (res.keluar || res.masuk)
   const title = query ? `Total ${query}` : kind === 'pemasukan' ? 'Total pemasukan' : kind === 'pengeluaran' ? 'Total pengeluaran' : 'Total transaksi'
-  return {
+  return withFollow({
     title,
     value: rp(amount),
     detail: [`${res.count} transaksi`, ...(kind ? [] : bits.slice(0, -1)), period.label].join(' · '),
     speak: `${title} ${say(amount)}, ${res.count} transaksi`,
+  })
+}
+
+/* ---- kekayaan & investasi ---- */
+const WORD_ASSET = /(^| )(investasi|saham|emas|deposito)( |$)/
+
+function wealthAnswer(n, data) {
+  const holdings = buildHoldings(data.investments, data.trades)
+  if (WORD_ASSET.test(n)) {
+    const type = /(^| )emas( |$)/.test(n) ? 'emas' : /(^| )saham( |$)/.test(n) ? 'saham' : /(^| )deposito( |$)/.test(n) ? 'deposito' : null
+    const list = holdings.filter((h) => h.qty > 0 && (!type || h.type === type))
+    const label = type ? TYPE_LABEL[type] : 'Investasi'
+    if (!list.length) {
+      return {
+        title: `Nilai ${label.toLowerCase()}`,
+        value: 'Belum ada',
+        detail: 'Belum ada aset investasi.',
+        speak: `Belum ada ${label.toLowerCase()}`,
+      }
+    }
+    const value = totalOf(holdings, type)
+    const cost = list.reduce((s, h) => s + Number(h.cost || 0), 0)
+    const gain = list.reduce((s, h) => s + Number(h.gain || 0), 0)
+    if (/(untung|rugi|profit|gain|hasil)/.test(n)) {
+      const word = gain >= 0 ? 'Untung' : 'Rugi'
+      return {
+        title: `Investasi ${word.toLowerCase()}`,
+        value: rp(Math.abs(gain)),
+        detail: `${list.length} aset · modal ${rp(cost)} · nilai ${rp(value)}`,
+        speak: `${word} investasi ${say(Math.abs(gain))}`,
+      }
+    }
+    return {
+      title: `Nilai ${label.toLowerCase()}`,
+      value: rp(value),
+      detail: `${list.length} aset · modal ${rp(cost)}`,
+      speak: `Nilai ${label.toLowerCase()} ${say(value)}`,
+    }
+  }
+
+  const saldo = data.accounts.reduce((s, a) => s + Number(a.balance || 0), 0)
+  const invest = totalOf(holdings)
+  const group = Object.values(groupShares(data.gtx)).reduce((s, v) => s + Math.max(0, v), 0)
+  const w = netWorth(saldo + invest + group, data.debts)
+  if (/(bersih|net|networth|aset|utang|hutang)/.test(n)) {
+    return {
+      title: 'Kekayaan bersih',
+      value: rp(w.net),
+      detail: `Aset ${rp(w.gross)} · piutang ${rp(w.receivable)} · hutang ${rp(w.payable)}`,
+      speak: `Kekayaan bersih ${say(w.net)}`,
+    }
+  }
+  return {
+    title: 'Total kekayaan',
+    value: rp(w.gross),
+    detail: `Saldo ${rp(saldo)} · investasi ${rp(invest)}${group ? ` · bersama ${rp(group)}` : ''}`,
+    speak: `Total kekayaan ${say(w.gross)}`,
+  }
+}
+
+/* ---- hutang & piutang ---- */
+const debtTitle = (d) => (d.type === 'piutang' ? 'Piutang' : 'Hutang')
+
+function debtFor(d) {
+  const left = Math.max(0, Number(d.remaining) || 0)
+  const due = d.due_date ? ` · ${dayLabel(d.due_date)}` : ''
+  return {
+    title: `${debtTitle(d)}${d.contact_name ? ` ${d.contact_name}` : ''}`,
+    value: rp(left),
+    detail: `${d.description || 'Sisa berjalan'}${due}`,
+    speak: `${debtTitle(d)}${d.contact_name ? ` ${d.contact_name}` : ''} ${say(left)}`,
+  }
+}
+
+const WORD_HUTANG = /(^| )hutang( |$)/
+const WORD_UTANG = /(^| )utang( |$)/
+const WORD_PIUTANG = /(^| )piutang( |$)/
+
+function debtAnswer(raw, n, data, today) {
+  if (/(catat|tambah|bayar|lunasi|pindah|transfer)/.test(n)) return null
+  const piutang = WORD_PIUTANG.test(n)
+  const hutang = WORD_HUTANG.test(n) || WORD_UTANG.test(n)
+  if (!hutang && !piutang) return null
+  const open = data.debts.filter((d) => d.status !== 'paid' && Number(d.remaining) > 0)
+  const wantPiutang = piutang && !hutang
+  const wantHutang = hutang && !piutang
+  const list = wantPiutang ? open.filter((d) => d.type === 'piutang') : wantHutang ? open.filter((d) => d.type === 'hutang') : open
+
+  const tw = words(raw)
+  const named = list.filter((d) => {
+    const cw = words(d.contact_name)
+    return cw.length > 0 && cw.every((w) => tw.includes(w))
+  })
+  if (named.length === 1) return debtFor(named[0])
+  if (named.length > 1) {
+    return {
+      title: 'Hutang & piutang',
+      value: 'Maksudmu?',
+      detail: named.slice(0, 3).map((d) => d.contact_name).join(' · '),
+      speak: 'Maksudnya yang mana?',
+    }
+  }
+
+  if (/(jatuh tempo|tempo|terdekat|telat|terlambat|lewat)/.test(n)) {
+    const due = list.filter((d) => d.due_date).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))
+    if (!due.length) {
+      return { title: 'Jatuh tempo', value: 'Tidak ada', detail: 'Tidak ada tenggat tercatat.', speak: 'Tidak ada jatuh tempo' }
+    }
+    const d = due[0]
+    const late = String(d.due_date) < today
+    return {
+      title: `${debtTitle(d)} ${late ? 'telat' : 'terdekat'}`,
+      value: rp(d.remaining),
+      detail: `${d.contact_name || 'Tanpa nama'} · ${dayLabel(d.due_date)}${late ? ' · lewat' : ''}`,
+      speak: `${debtTitle(d)} ${d.contact_name || ''} ${late ? 'sudah lewat' : 'jatuh tempo'} ${say(d.remaining)}`,
+    }
+  }
+
+  if (!list.length) {
+    return {
+      title: wantPiutang ? 'Piutang' : wantHutang ? 'Hutang' : 'Hutang & piutang',
+      value: 'Tidak ada',
+      detail: 'Tidak ada sisa berjalan.',
+      speak: 'Tidak ada',
+    }
+  }
+  const total = list.reduce((s, d) => s + (Number(d.remaining) || 0), 0)
+  if (!wantPiutang && !wantHutang) {
+    const t = netWorth(0, data.debts)
+    return {
+      title: 'Hutang & piutang',
+      value: rp(t.payable),
+      detail: `Piutang ${rp(t.receivable)} · hutang ${rp(t.payable)} · ${list.length} item`,
+      speak: `Piutang ${say(t.receivable)}, hutang ${say(t.payable)}`,
+    }
+  }
+  return {
+    title: wantPiutang ? 'Total piutang' : 'Total hutang',
+    value: rp(total),
+    detail: `${list.length} item berjalan`,
+    speak: `${wantPiutang ? 'Total piutang' : 'Total hutang'} ${say(total)}`,
+  }
+}
+
+/* ---- tujuan tabungan ---- */
+function goalAnswer(n, data) {
+  if (!/(tujuan|tabungan|goal)/.test(n) || /bersama/.test(n)) return null
+  if (!/(progres|berapa|sisa|target|terdekat|semua|total|tercapai)/.test(n)) return null
+  const goals = data.goals ?? []
+  if (!goals.length) {
+    return { title: 'Tujuan tabungan', value: 'Belum ada', detail: 'Belum ada tujuan tabungan.', speak: 'Belum ada tujuan tabungan' }
+  }
+  const wallet = Object.fromEntries(data.accounts.map((a) => [a.id, a]))
+  const bal = (g) => Number(data.balances?.[g.account_id] ?? wallet[g.account_id]?.balance ?? 0)
+  const info = (g) => {
+    const now = bal(g)
+    const target = Number(g.target_amount) || 0
+    return { now, target, pct: target > 0 ? Math.min(100, Math.round((now / target) * 100)) : 0, left: Math.max(0, target - now) }
+  }
+  const answerFor = (g) => {
+    const i = info(g)
+    return {
+      title: `Tujuan ${g.name}`,
+      value: rp(i.now),
+      detail: `${i.pct}% dari ${rp(i.target)} · sisa ${rp(i.left)}`,
+      speak: `Tujuan ${g.name} ${say(i.now)} dari ${say(i.target)}, ${i.pct} persen`,
+    }
+  }
+
+  const tw = words(n)
+  const named = goals.filter((g) => {
+    const gw = words(g.name)
+    return gw.length > 0 && gw.every((w) => tw.includes(w))
+  })
+  if (named.length === 1) return answerFor(named[0])
+  if (named.length > 1) {
+    return { title: 'Tujuan tabungan', value: 'Maksudmu?', detail: named.slice(0, 3).map((g) => g.name).join(' · '), speak: 'Maksudnya yang mana?' }
+  }
+  if (/(terdekat|tercapai|paling)/.test(n)) {
+    const best = [...goals].sort((a, b) => info(b).pct - info(a).pct)[0]
+    const i = info(best)
+    return {
+      title: `Tujuan terdekat · ${best.name}`,
+      value: `${i.pct}%`,
+      detail: `${rp(i.now)} dari ${rp(i.target)} · sisa ${rp(i.left)}`,
+      speak: `Tujuan terdekat ${best.name}, ${i.pct} persen`,
+    }
+  }
+  const total = goals.reduce((s, g) => s + info(g).now, 0)
+  return { title: 'Total tabungan tujuan', value: rp(total), detail: `${goals.length} tujuan`, speak: `Total tabungan tujuan ${say(total)}` }
+}
+
+/* ---- transaksi berulang ---- */
+function recurringAnswer(n, data) {
+  if (!/(berulang|langganan|tagihan|rutin|subscription)/.test(n)) return null
+  const active = (data.recurring ?? []).filter((r) => r.active)
+  if (!active.length) {
+    return { title: 'Transaksi berulang', value: 'Belum ada', detail: 'Belum ada jadwal berulang.', speak: 'Belum ada transaksi berulang' }
+  }
+  const catName = Object.fromEntries(data.categories.map((c) => [c.id, c.name]))
+  const label = (r) => r.note || catName[r.category_id] || (r.kind === 'pemasukan' ? 'Pemasukan' : 'Tagihan')
+  if (/(berikut|terdekat|kapan|jatuh tempo)/.test(n)) {
+    const next = active.filter((r) => r.next_due).sort((a, b) => String(a.next_due).localeCompare(String(b.next_due)))[0]
+    if (!next) {
+      return { title: 'Tagihan berikutnya', value: 'Tidak ada', detail: 'Tidak ada tanggal berikutnya.', speak: 'Tidak ada tagihan berikutnya' }
+    }
+    const income = next.kind === 'pemasukan'
+    return {
+      title: income ? 'Pemasukan berulang berikutnya' : 'Tagihan berikutnya',
+      value: rp(next.amount),
+      detail: `${label(next)} · ${dayLabel(next.next_due)}`,
+      speak: `${income ? 'Pemasukan' : 'Tagihan'} berikutnya ${label(next)} ${say(next.amount)}, ${dayLabel(next.next_due)}`,
+    }
+  }
+  const out = active.filter((r) => r.kind !== 'pemasukan')
+  const total = out.reduce((s, r) => s + Number(r.amount || 0), 0)
+  return {
+    title: 'Total tagihan berulang',
+    value: rp(total),
+    detail: `${out.length} jadwal per bulan`,
+    speak: `Total tagihan berulang ${say(total)} dari ${out.length} jadwal`,
   }
 }
 
@@ -486,10 +802,12 @@ function txAnswer(raw, n, data, today) {
  * `{ kind: 'newCategory' | 'newWallet' | 'newBudget', … }`,
  * atau null bila bukan pertanyaan/perintah buat yang dikenal.
  * Perintah buat membuka form (bukan pencarian mentah atas ucapan).
- * `ctx`: { accounts, categories, txs, budgets, payday }
+ * `ctx`: { accounts, categories, txs, budgets, payday, debts, goals, recurring,
+ *          investments, trades, gtx, balances }
  * `now` hanya dipakai untuk menentukan siklus berjalan.
+ * `prev` = `answer.follow` jawaban sebelumnya, untuk pertanyaan lanjutan.
  */
-export function askVoice(text, ctx = {}, now = new Date()) {
+export function askVoice(text, ctx = {}, now = new Date(), prev = null) {
   const raw = String(text ?? '').trim()
   if (!raw) return null
   const low = lower(raw)
@@ -549,15 +867,26 @@ export function askVoice(text, ctx = {}, now = new Date()) {
   const n = ' ' + words(raw).join(' ') + ' '
   if (!n.trim()) return null
 
-  const cycle = cycleFor(ctx.payday, now)
   const today = now instanceof Date && !Number.isNaN(now.getTime())
     ? now.toLocaleDateString('en-CA')
     : new Date().toLocaleDateString('en-CA')
+  if (prev) {
+    const synth = followText(prev, followSpec(raw, today))
+    if (synth) return askVoice(synth, ctx, now, null)
+  }
+  const cycle = cycleFor(ctx.payday, now)
   const data = {
     accounts: (ctx.accounts ?? []).filter((a) => !a.archived_at),
     categories: ctx.categories ?? [],
     txs: ctx.txs ?? [],
     budgets: ctx.budgets ?? [],
+    debts: ctx.debts ?? [],
+    goals: ctx.goals ?? [],
+    recurring: ctx.recurring ?? [],
+    investments: ctx.investments ?? [],
+    trades: ctx.trades ?? [],
+    gtx: ctx.gtx ?? [],
+    balances: ctx.balances ?? {},
     payday: ctx.payday,
     cycle,
   }
@@ -565,6 +894,15 @@ export function askVoice(text, ctx = {}, now = new Date()) {
   if (/banding/.test(n) && /(bulan|siklus)/.test(n)) return compareAnswer(data)
   if (/(anggaran|budget)/.test(n)) return budgetAnswer(raw, data)
   if (/(^| )saldo( |$)/.test(n)) return balanceAnswer(raw, n, data)
+  if (/(^| )(kekayaan|net worth|networth|aset|kaya)( |$)/.test(n)) return wealthAnswer(n, data)
+  if (WORD_ASSET.test(n) && /(nilai|total|berapa|untung|rugi|aset|kekayaan)/.test(n))
+    return wealthAnswer(n, data)
+  const debt = debtAnswer(raw, n, data, today)
+  if (debt) return debt
+  const goal = goalAnswer(n, data)
+  if (goal) return goal
+  const recurring = recurringAnswer(n, data)
+  if (recurring) return recurring
   const tx = txAnswer(raw, n, data, today)
   if (tx) return tx
   if (/(kategori|pengeluaran|belanja)/.test(n) && /(terbesar|paling besar|paling banyak|tertinggi)/.test(n))
