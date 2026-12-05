@@ -183,14 +183,28 @@ Alurnya:
    lintasan pertama tidak menemukan nominal. Baris disusun ulang dari TSV (label dan angka
    yang terpisah disatukan), lalu `parseReceipt` memilih `Jumlah Transfer` di atas `Total`,
    membuang biaya/admin/PPN, dan menolak NPWP/NIK/nomor rekening.
+4. Bila saklar **Profil → Pengaturan → Avara AI** menyala dan ada internet, `src/lib/scan/receiptAi.js`
+   mengirim **teks hasil OCR** (bukan foto) beserta daftar kategori ke Edge Function `baca-struk`
+   (model dan rahasia sama dengan `paham`). Hasilnya: pedagang yang rapi, daftar item (nama, jumlah,
+   harga), subtotal/pajak/layanan/diskon, metode bayar, dan usulan kategori. Hasil itu mengisi kartu
+   **Rincian** di layar hasil, dan catatan transaksi berisi pedagang + item.
 
 Hal yang disengaja:
+
+- Keluaran AI tidak dipercaya begitu saja (`validateReceipt`): angka (total, item, pajak) hanya dipakai
+  bila benar-benar tercetak di teks OCR, item berangka karangan dibuang, id kategori dicek ke daftar
+  pengguna, dan total lokal yang yakin tidak ditimpa kecuali rincian item cocok dengan total AI.
+  Jumlah item dicocokkan dengan total; bila berselisih, layar hasil memberi peringatan.
+- AI mati, offline, lambat (15 dtk), atau keluarannya ditolak → hasil baca di HP dipakai apa adanya,
+  tanpa pesan galat. Dites lewat `npm run test:struk`.
 
 - Foto yang kurang tajam (rasio Laplacian < `SHARP_WARN`) ditolak lebih dulu dengan
   tawaran "Foto ulang" — angka salah lebih berbahaya daripada tidak terbaca.
 - Nominal yang tidak yakin **tidak** diisikan otomatis. Angka lain ditampilkan sebagai chip
   untuk dipilih sendiri, dan form transaksi tetap menjadi tempat terakhir sebelum simpan.
 - Kamera hanya jalan di HTTPS (Vercel) atau `localhost`.
+- Edge Function `baca-struk` harus dideploy sekali: `supabase functions deploy baca-struk`. Tanpa itu scan
+  tetap jalan, hanya tanpa rincian AI.
 - Pemakaian pertama mengunduh mesin OCR ±4 MB; asetnya lalu di-cache service worker.
 
 Korpus sintetis untuk mengukur deteksi dan perbaikan cahaya tanpa foto asli:

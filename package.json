@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.7.9",
+  "version": "1.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -56,6 +56,7 @@
     "test:boot": "node tests/test-boot-insight.mjs",
     "test:huruf": "node tests/test-typo.mjs",
     "test:sfx": "node tests/test-sfx.mjs",
+    "test:struk": "node tests/test-receipt-ai.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

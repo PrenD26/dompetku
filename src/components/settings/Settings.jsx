@@ -491,6 +491,7 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
         <>
           <Section>
             <Row icon="ai" tint="blue" title="Avara AI"
+                 desc="Memahami ucapan dan merapikan teks hasil scan struk. Foto tidak pernah dikirim."
                  trailing={<Switch checked={ai} label="Avara AI"
                                    onChange={(v) => { setAiState(v); setAi(v) }} />} />
             <Row icon="mic" tint="teal" title="Kebiasaan suara"

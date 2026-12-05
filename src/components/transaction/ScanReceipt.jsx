@@ -6,6 +6,8 @@ import DocCamera from './DocCamera'
 import ProgressBar from '../ui/ProgressBar'
 import { Tint } from '../ui/PanelParts'
 import { readText, stopOcr } from '../../lib/scan/ocr'
+import { PAYMENT_LABEL, enrichReceipt } from '../../lib/scan/receiptAi'
+import { aiOn } from '../../lib/view/avaraAi'
 import { SHARP_WARN, prepare } from '../../lib/scan/scan'
 import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
@@ -21,6 +23,7 @@ const steps = {
   api: 'Menyiapkan pembaca…',
   text: 'Membaca teks struk…',
   retry: 'Membaca ulang dengan cara lain…',
+  ai: 'Merapikan rincian dengan Avara AI…',
 }
 
 /* Persen HANYA ditampilkan di kanan kartu (satu angka). Label tidak lagi memuat
@@ -89,17 +92,19 @@ function ScanArt() {
 /* Layar pilihan: ilustrasi, dua tombol pil besar di dasar halaman (`mt-auto`),
    info privasi sebagai dua chip. Tingginya diisi sampai dasar layar supaya
    tombol utama selalu dekat jempol. */
-function ScanIntro({ error = '', tipsOpen = false, onTips, onCamera, onGallery }) {
+function ScanIntro({ error = '', ai = false, tipsOpen = false, onTips, onCamera, onGallery }) {
   return (
     <div className="flex min-h-[calc(100dvh-8rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col">
       <div className="mt-5 grid h-[220px] place-items-center rounded-[32px] bg-brand-100">
         <ScanArt />
       </div>
       <p className="mb-0 mt-5 px-2 text-[15px] leading-6 text-muted">
-        Foto struk belanja, slip gaji, atau bukti transfer. Hasilnya dibaca langsung di HP ini.
+        Foto struk belanja, slip gaji, atau bukti transfer. Fotonya dibaca langsung di HP ini
+        {ai ? ', lalu teks hasil bacanya dirapikan Avara AI menjadi rincian item.' : '.'}
       </p>
       <div className="mt-4 flex flex-wrap gap-2 px-0.5">
-        <Pill icon="lock">Tidak diunggah</Pill>
+        <Pill icon="lock">Foto tidak diunggah</Pill>
+        {ai && <Pill icon="ai">Teks dirapikan AI</Pill>}
         <Pill icon="cloud">±4 MB pertama kali</Pill>
       </div>
       {error && (
@@ -196,10 +201,32 @@ function Row({ label, children }) {
   )
 }
 
+const EXTRA_ROWS = [['subtotal', 'Subtotal'], ['service', 'Layanan'], ['tax', 'Pajak'], ['discount', 'Diskon']]
+
+/* Catatan kecil tentang peran Avara AI di hasil ini, supaya pengguna tahu rincian itu dari mana. */
+function AiNote({ status }) {
+  const text = {
+    ok: 'Rincian disusun Avara AI dari teks struk. Angkanya dicocokkan dengan teks yang terbaca.',
+    failed: 'Avara AI belum bisa merapikan struk ini, jadi hanya hasil baca di HP yang dipakai.',
+    rejected: 'Avara AI belum bisa merapikan struk ini, jadi hanya hasil baca di HP yang dipakai.',
+    offline: 'Tidak ada internet, jadi rincian item tidak disusun Avara AI.',
+    off: 'Avara AI mati, jadi rincian item tidak disusun. Nyalakan di Profil → Pengaturan → Avara AI.',
+  }[status]
+  if (!text) return null
+  return (
+    <p className="mb-0 mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-muted">
+      <Icon name="ai" size={12} className="mt-0.5 shrink-0" />
+      <span>{text}</span>
+    </p>
+  )
+}
+
 function ScanResult({
-  result, amount = null, picked = null, preview = '', autoCrop = null,
+  result, amount = null, picked = null, preview = '', autoCrop = null, categories = [],
   onPick, onDone, onReset,
 }) {
+  const catLabel = categories.find((c) => c.id === result.categoryId)?.name || ''
+  const shown = result.items?.slice(0, 12) ?? []
   /* Status baca diwakili satu chip, bukan paragraf merah terpisah: nominal
      kosong = masalah, nominal ada tapi ragu = perlu dicek, sisanya yakin. */
   const tone = !amount
@@ -228,6 +255,16 @@ function ScanResult({
         <Row label="Pedagang">
           <b className="truncate text-right text-[13px]">{result.merchant || '—'}</b>
         </Row>
+        {catLabel && (
+          <Row label="Kategori">
+            <b className="truncate text-right text-[13px]">{catLabel}</b>
+          </Row>
+        )}
+        {result.payment && (
+          <Row label="Pembayaran">
+            <b className="truncate text-right text-[13px]">{PAYMENT_LABEL[result.payment]}</b>
+          </Row>
+        )}
         {autoCrop != null && (
           <div className="flex items-center gap-2.5 px-3.5 py-2.5">
             {preview && (
@@ -242,6 +279,46 @@ function ScanResult({
           </div>
         )}
       </div>
+
+      <AiNote status={result.ai?.status} />
+
+      {shown.length > 0 && (
+        <div className="mt-4">
+          <div className={EYEBROW}>Rincian</div>
+          <div className="mt-1.5 divide-y divide-line rounded-2xl border border-line bg-white">
+            {shown.map((it, i) => (
+              <div key={`${it.name}-${i}`} className="flex min-h-11 items-center justify-between gap-3 px-3.5 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate text-[13px]">{it.name}</span>
+                  {it.qty > 1 && it.amount % it.qty === 0 && (
+                    <span className="text-[11px] text-muted">{it.qty} × {rupiah(it.amount / it.qty)}</span>
+                  )}
+                </span>
+                <b className="shrink-0 text-[13px] tabular-nums">{rupiah(it.amount)}</b>
+              </div>
+            ))}
+            {result.items.length > shown.length && (
+              <p className="m-0 px-3.5 py-2 text-[11.5px] text-muted">+ {result.items.length - shown.length} item lainnya</p>
+            )}
+            {EXTRA_ROWS.filter(([k]) => result.extras?.[k]).map(([k, label]) => (
+              <div key={k} className="flex min-h-10 items-center justify-between gap-3 px-3.5 py-2">
+                <span className="text-[12.5px] text-muted">{label}</span>
+                <span className="text-[13px] tabular-nums">{k === 'discount' ? '− ' : ''}{rupiah(result.extras[k])}</span>
+              </div>
+            ))}
+          </div>
+          {result.check?.status === 'match' && (
+            <p className="mb-0 mt-2 rounded-xl bg-[var(--ok-bg)] px-3 py-2 text-[11.5px] font-semibold text-pos">
+              Rincian cocok dengan total.
+            </p>
+          )}
+          {result.check?.status === 'diff' && (
+            <p className="mb-0 mt-2 rounded-xl bg-[var(--warn-bg)] px-3 py-2 text-[11.5px] font-semibold text-[var(--amber)]">
+              Rincian berselisih {rupiah(result.check.diff)} dengan total. Cek lagi sebelum menyimpan.
+            </p>
+          )}
+        </div>
+      )}
 
       {!amount && (
         <p className="mb-0 mt-2 text-[11.5px] text-neg">
@@ -294,7 +371,9 @@ function ScanResult({
   )
 }
 
-export default function ScanReceipt({ onDone, onClose }) {
+/* `askAi(body)` memanggil Edge Function `baca-struk` (lihat `lib/scan/receiptAi.js`); `categories` dan
+   `accounts` dipakai untuk memvalidasi kategori/wallet hasil AI. Tanpa keduanya scan tetap berjalan lokal. */
+export default function ScanReceipt({ onDone, onClose, askAi, categories = [], accounts = [] }) {
   const [step, setStep] = useState('pick') // pick | camera | read | weak | done
   const [preview, setPreview] = useState('')
   const [pct, setPct] = useState(0)
@@ -353,7 +432,19 @@ export default function ScanReceipt({ onDone, onClose }) {
         setPct(Math.round((m.index || 1) > 1 ? 85 + frac * 14 : frac * 85))
       })
       if (!alive()) return
-      setResult(out.parsed)
+      /* Teks (bukan foto) dirapikan Avara AI bila saklarnya menyala; gagal apa pun → hasil lokal. */
+      const useAi = aiOn() && typeof askAi === 'function'
+      if (useAi) { setPct(96); setStatus(steps.ai) }
+      const rich = await enrichReceipt(out.parsed, {
+        text: out.text,
+        enabled: useAi,
+        online: navigator.onLine,
+        invoke: askAi,
+        ctx: { categories, accounts },
+        today: new Date().toLocaleDateString('en-CA'),
+      })
+      if (!alive()) return
+      setResult(rich)
       setPct(100)
       setStep('done')
     } catch (e) {
@@ -412,6 +503,7 @@ export default function ScanReceipt({ onDone, onClose }) {
       {step === 'pick' && (
         <ScanIntro
           error={error}
+          ai={aiOn() && typeof askAi === 'function'}
           tipsOpen={tips}
           onTips={() => setTips((v) => !v)}
           onCamera={() => { setError(''); navTransition('push', () => setStep('camera')) }}
@@ -451,6 +543,7 @@ export default function ScanReceipt({ onDone, onClose }) {
           picked={picked}
           preview={preview}
           autoCrop={autoCrop}
+          categories={categories}
           onPick={setPicked}
           onDone={() => onDone({ ...result, amount })}
           onReset={reset}

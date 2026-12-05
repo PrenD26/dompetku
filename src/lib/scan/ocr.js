@@ -1,5 +1,7 @@
 /* OCR struk: seluruh proses berjalan di perangkat. Foto hanya dipakai untuk
-   membaca teks, lalu dibuang — tidak diunggah dan tidak disimpan di mana pun. */
+   membaca teks, lalu dibuang — tidak diunggah dan tidak disimpan di mana pun.
+   Bila Avara AI menyala, TEKS hasil baca (bukan foto) boleh dikirim untuk dirapikan
+   menjadi rincian; lihat `receiptAi.js`. */
 
 /* ---------- OCR ---------- */
 
@@ -137,6 +139,16 @@ function numbersIn(line, conf = 100) {
     if (looksLikeId(token)) continue
     const value = toNumber(token)
     if (plausible(value)) out.push({ value, conf })
+  }
+  return out
+}
+
+/* Semua nominal yang masuk akal di seluruh teks (tanpa tanggal/jam/nomor identitas). Dipakai
+   `receiptAi.js` untuk menolak angka keluaran AI yang tidak benar-benar tercetak di struk. */
+export function allNumbers(text) {
+  const out = new Set()
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    for (const n of numbersIn(line)) out.add(n.value)
   }
   return out
 }

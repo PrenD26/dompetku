@@ -1793,20 +1793,29 @@ export default function Dashboard({ session, onReady }) {
                          onSaved={saved} onClose={close} />
           )}
           {panel === 'scan' && (
-            <ScanReceipt onClose={close}
+            <ScanReceipt onClose={close} categories={base.categories} accounts={accounts}
+              askAi={(body) => supabase.functions.invoke('baca-struk', { body }).then(({ data, error }) => {
+                if (error) throw error
+                return data
+              })}
               onDone={(r) => {
                 const text = `${r.merchant || ''} ${r.text || ''}`
                 const income = /(gaji|salary|take\s*home|penghasilan|tunjangan|upah)/i.test(text)
-                const kind = income ? 'pemasukan' : 'pengeluaran'
+                /* Hasil Avara AI (jenis, kategori, catatan rincian, wallet tunai) dipakai bila ada dan lolos
+                   validasi; selain itu tebakan lokal seperti sebelumnya. */
+                const kind = r.kind || (income ? 'pemasukan' : 'pengeluaran')
                 const guess = base.categories.find((c) => c.kind === kind && c.name
                   && text.toLowerCase().includes(c.name.toLowerCase()))
                 setScanPrefill({
                   kind,
                   amount: r.amount || '',
                   date: r.date || '',
-                  note: r.merchant || '',
-                  categoryId: guess?.id || '',
-                  hint: 'Diisi dari scan struk. Periksa dulu sebelum menyimpan.',
+                  note: r.note || r.merchant || '',
+                  categoryId: r.categoryId || guess?.id || '',
+                  ...(r.accountId ? { accountId: r.accountId } : {}),
+                  hint: r.ai?.status === 'ok'
+                    ? 'Diisi dari scan struk dan dirapikan Avara AI. Periksa dulu sebelum menyimpan.'
+                    : 'Diisi dari scan struk. Periksa dulu sebelum menyimpan.',
                 })
                 /* Scan bukan lingkaran: jangan warisi origin panel Catat yang
                    mungkin masih tersisa dari pembukaan sebelumnya. */

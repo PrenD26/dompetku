@@ -433,3 +433,7 @@ verify_jwt = false
 [functions.paham]
 verify_jwt = true
 
+# baca-struk merapikan teks OCR struk; dipanggil dari aplikasi dengan sesi pengguna.
+[functions.baca-struk]
+verify_jwt = true
+

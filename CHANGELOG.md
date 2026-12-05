@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.8.0] — 2026-12-05
+
+### Baru
+- Scan struk bisa menyusun rincian item, pajak, dan metode bayar lewat Avara AI.
+- Kategori dan catatan transaksi dari scan struk terisi otomatis bila Avara AI menyala.
+- Rincian item dicocokkan dengan total, dan selisihnya diberi peringatan.
+- Angka yang tidak tercetak di struk tidak pernah dipakai dari hasil AI.
+- Foto struk tetap tidak pernah dikirim, hanya teks hasil bacanya.
+
 ## [1.7.9] — 2026-12-05
 
 ### Baru
