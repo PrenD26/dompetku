@@ -15,6 +15,10 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Diperbaiki
+- Kembali dari catatan perubahan pembaruan kini kembali ke jendela pembaruan.
+- Kembali dari jendela pembaruan menutup jendelanya, bukan keluar dari aplikasi.
+
 ## [1.7.3] — 2026-12-05
 
 ### Dihapus

@@ -5,6 +5,7 @@ import {
   fetchUpdateInfo, isSnoozed, snoozeUpdate, onUpdateModalRequest,
 } from '../../lib/view/pwa'
 import { useHeldPanel } from '../../lib/view/panel'
+import { useViewLayer } from '../../lib/view/history'
 import { compareVersions, releasesAfter } from '../../lib/util/changelog'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { BottomSheet } from '../wallet/WalletSheets'
@@ -92,6 +93,12 @@ export default function PwaUpdate() {
 
   const busy = status === 'installing'
   const later = () => { snoozeUpdate(info?.version); setAll(false); setWant(false) }
+
+  /* Back perangkat menutup lembar catatan dulu, lalu modal. Tanpa lapisan ini
+     gestur back dari modal menutup aplikasi, dan service worker yang menunggu
+     langsung aktif begitu client terakhir hilang (pembaruan terpasang diam-diam). */
+  useViewLayer(want, busy ? undefined : later, 'upd')
+  useViewLayer(all, () => setAll(false), 'updcl')
 
   if (!held.mounted) return null
 

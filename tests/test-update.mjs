@@ -73,4 +73,11 @@ ok(/\.fab-item\.is-out\s*\{[^}]*fab-item-out/.test(css), 'CSS animasi keluar ada
 ok(/@keyframes fab-item-out/.test(css), 'keyframes keluar ada')
 ok(/prefers-reduced-motion: reduce\)\s*\{[^}]*\.fab-item\.is-out\s*\{\s*animation: none/.test(css.replace(/\r\n/g, '\n')) || /\.fab-item, \.fab-item\.is-out \{ animation: none/.test(css), 'gerak minim mematikan animasi keluar')
 
+/* ── back perangkat menutup lapisan, bukan aplikasi ── */
+const updatePrompt = read('src/components/layout/UpdatePrompt.jsx')
+const hist = read('src/lib/view/history.js')
+ok(updatePrompt.includes('useViewLayer(want'), 'modal pembaruan punya lapisan riwayat')
+ok(updatePrompt.includes('useViewLayer(all'), 'catatan perubahan punya lapisan riwayat')
+ok(hist.includes("'upd', 'updcl'"), 'kunci lapisan baru dibersihkan saat aplikasi mulai')
+
 console.log(`OK — ${n} pemeriksaan`)
