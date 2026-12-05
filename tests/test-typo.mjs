@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -103,8 +103,15 @@ check('getar: nyala bawaan, mati menahan semua getaran', () => {
 check('kode: tidak ada getaran langsung di luar haptic.js, dan vite memasang plugin ukuran font', () => {
   const dock = read('../src/components/layout/Dock.jsx')
   assert.ok(!/navigator\.vibrate/.test(dock))
-  assert.match(dock, /buzz\(8\)/)
-  assert.match(dock, /buzz\(10\)/)
+  assert.match(dock, /haptic\('tap'\)/)
+  assert.match(dock, /haptic\('press'\)/)
+  /* Tidak satu berkas pun di src (selain haptic.js) boleh memanggil navigator.vibrate sendiri:
+     sakelar Getar di Preferensi hanya berlaku bila semua getaran lewat haptic.js. */
+  const root = new URL('../src/', import.meta.url)
+  const offenders = readdirSync(root, { recursive: true })
+    .filter((f) => /\.(jsx?|mjs)$/.test(f) && !/(^|[\\/])haptic\.js$/.test(f))
+    .filter((f) => /navigator\.vibrate/.test(readFileSync(new URL(f, root), 'utf8')))
+  assert.deepEqual(offenders, [])
   const vite = read('../vite.config.js')
   assert.match(vite, /postcss:\s*\{\s*plugins:\s*\[fontScale\(\)\]/)
 })

@@ -11,14 +11,25 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.7.0] — 2026-12-05
+
 ### Fitur baru
 - Sakelar Getar di Preferensi untuk menyalakan atau mematikan getaran aplikasi, misalnya saat menahan tombol AI atau tombol Catat.
+- Getaran halus kini terasa di banyak bagian aplikasi, tidak hanya saat menahan tombol AI atau Catat: mengetik PIN, papan angka Catat, berpindah menu, pindai struk, dan konfirmasi hapus. Semuanya ikut sakelar Getar di Preferensi.
 
 ### Peningkatan
 - Pilihan font di Preferensi sekarang berupa lembar yang muncul dari bawah, tidak lagi membuka halaman baru. Beberapa font bisa dicoba berurutan sebelum ditutup.
 - Di bawah tombol Font ada dua geseran baru: Ukuran font dan Ketebalan font, lengkap dengan pratinjau yang langsung berubah saat digeser.
 - Tanggal gajian dipilih lewat kalender yang tampilannya sama dengan pemilih tanggal di tempat lain, bukan lagi deretan tombol 1, 5, 10, dan seterusnya.
 - "Suara notifikasi" diganti nama menjadi "Suara sistem" dan "Suara jawaban" menjadi "Suara AI".
+- Papan PIN memberi ketukan ringan di tiap angka, getar sukses saat aplikasi terbuka, dan getar berbeda saat PIN salah.
+- Notifikasi dan pesan galat di formulir bergetar sesuai jenisnya: sukses, peringatan, atau galat masing-masing punya pola sendiri, jadi kamu bisa merasakan hasilnya tanpa melihat layar.
+- Papan angka Catat bergetar halus di setiap tombol. Tombol Simpan terasa lebih mantap, dan menahan tombol hapus untuk mengosongkan nominal memberi getar kuat.
+- Dialog konfirmasi bergetar saat muncul; tindakan berbahaya seperti hapus memberi getar peringatan dan getar kuat saat dikonfirmasi.
+- Berpindah menu (ketuk atau geser), mengganti pilihan segmen, menyalakan sakelar, dan menggeser ukuran atau ketebalan font memberi ketukan halus.
+- Pindai struk bergetar saat jepret, saat bingkai berubah hijau tanda struk siap, dan saat hasil terbaca. Foto yang terlalu buram memberi getar peringatan.
+- Asisten suara bergetar saat ucapanmu ditangkap dan diproses.
+- Getaran hanya terasa di perangkat yang mendukungnya, umumnya HP Android. iPhone belum mendukung getar dari aplikasi web.
 
 ## [1.6.9] — 2026-12-05
 

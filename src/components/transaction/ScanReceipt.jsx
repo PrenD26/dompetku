@@ -9,6 +9,7 @@ import { readText, stopOcr } from '../../lib/scan/ocr'
 import { SHARP_WARN, prepare } from '../../lib/scan/scan'
 import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
+import { haptic } from '../../lib/view/haptic'
 import { KelolaTitle } from '../layout/KelolaFrame'
 
 const fmtDate = (iso) => (iso
@@ -355,6 +356,7 @@ export default function ScanReceipt({ onDone, onClose }) {
       if (!alive()) return
       setResult(out.parsed)
       setPct(100)
+      haptic('success')
       setStep('done')
     } catch (e) {
       if (!alive()) return
@@ -383,6 +385,7 @@ export default function ScanReceipt({ onDone, onClose }) {
          lebih jujur ditolak di sini daripada menghasilkan angka salah. */
       if (shot.sharp < SHARP_WARN) {
         weakCanvas.current = shot.canvas
+        haptic('warning')
         setStep('weak')
         return
       }

@@ -1,5 +1,6 @@
 import { OPS } from '../../lib/util/kalkulator'
 import Icon from './Icon'
+import { haptic } from '../../lib/view/haptic'
 
 /* Papan angka panel Catat (One UI + Material 3) — SATU layar, tanpa scroll.
 
@@ -52,11 +53,11 @@ export default function AmountPad({
         <div inert={!showOps} className="min-h-0 overflow-hidden">
           <div className="grid grid-cols-5 gap-2 pb-2 [@media(max-height:700px)]:pb-1.5">
             {OPS.map((op) => (
-              <button key={op} type="button" onClick={() => onKey(op)} aria-label={`Operator ${op}`} className={opCls}>
+              <button key={op} type="button" onClick={() => { haptic('tap'); onKey(op) }} aria-label={`Operator ${op}`} className={opCls}>
                 {op}
               </button>
             ))}
-            <button type="button" onClick={() => onKey('=')} disabled={!canEqual} aria-label="Hitung"
+            <button type="button" onClick={() => { haptic('tap'); onKey('=') }} disabled={!canEqual} aria-label="Hitung"
                     className={opCls + 'disabled:cursor-not-allowed ' + (canEqual ? '!bg-brand-500 !text-white' : 'opacity-40')}>
               =
             </button>
@@ -66,10 +67,10 @@ export default function AmountPad({
 
       <div className="grid grid-cols-3 gap-2">
         {ROWS.flat().map((k) => (
-          <button key={k} type="button" className={digitCls} onClick={() => onKey(k)} aria-label={k}>{k}</button>
+          <button key={k} type="button" className={digitCls} onClick={() => { haptic('tick'); onKey(k) }} aria-label={k}>{k}</button>
         ))}
-        <button type="button" className={digitCls} onClick={() => onKey('000')} aria-label="000">000</button>
-        <button type="button" className={digitCls} onClick={() => onKey('0')} aria-label="0">0</button>
+        <button type="button" className={digitCls} onClick={() => { haptic('tick'); onKey('000') }} aria-label="000">000</button>
+        <button type="button" className={digitCls} onClick={() => { haptic('tick'); onKey('0') }} aria-label="0">0</button>
         <button type="button" onClick={onBackspace}
                 onPointerDown={onHoldStart} onPointerUp={onHoldEnd} onPointerLeave={onHoldEnd} onPointerCancel={onHoldEnd}
                 onContextMenu={(e) => e.preventDefault()}
@@ -91,12 +92,12 @@ export default function AmountPad({
 export function SaveBar({ busy, quickLabel = 'Simpan cepat', quickDanger = false, onQuick, onSave }) {
   return (
     <div className="flex gap-3">
-      <button type="button" onClick={onQuick} disabled={busy}
+      <button type="button" onClick={(e) => { haptic('tap'); onQuick?.(e) }} disabled={busy}
               className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
                 + (quickDanger ? 'text-neg' : 'text-brand-600')}>
         {quickLabel}
       </button>
-      <button type="button" onClick={onSave} disabled={busy}
+      <button type="button" onClick={(e) => { haptic('press'); onSave?.(e) }} disabled={busy}
               className="inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-[1.4] cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand-500 px-4 text-[16px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
         Simpan
       </button>

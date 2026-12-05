@@ -3,6 +3,7 @@ import { EVENT } from '../../lib/view/confirm'
 import { btn2 } from '../../lib/view/ui'
 import { lockInput } from '../../lib/view/inputlock'
 import { useEscape } from '../../lib/util/escape'
+import { haptic } from '../../lib/view/haptic'
 
 export default function ConfirmHost() {
   const [queue, setQueue] = useState([])
@@ -18,6 +19,7 @@ export default function ConfirmHost() {
 
   const finish = (ok) => {
     if (!cur || closing) return
+    haptic(ok ? (cur.danger ? 'heavy' : 'tap') : 'tick')
     setClosing(true)
     /* Dialog memudar 150 ms; selama itu ketukan tidak boleh menembus ke tombol
        di halaman bawah yang posisinya sama dengan "Batal"/"Ya". */
@@ -26,7 +28,10 @@ export default function ConfirmHost() {
   }
 
   useEffect(() => {
-    if (cur) cancelRef.current?.focus()
+    if (cur) {
+      cancelRef.current?.focus()
+      haptic(cur.danger ? 'warning' : 'tap')
+    }
   }, [cur])
 
   /* Prioritas 30: dialog konfirmasi selalu lapisan teratas. `active` dijaga

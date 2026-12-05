@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EVENT } from '../../lib/view/toast'
 import { playSfx } from '../../lib/view/sfx'
+import { haptic } from '../../lib/view/haptic'
 
 /* Snackbar gaya Material 3 / One UI: pil gelap setinggi 56 px, satu baris teks,
    satu aksi teks di kanan (area ketuk 44 px). Tidak ada ikon per jenis, garis
@@ -91,6 +92,7 @@ export default function Toaster() {
       }
       setItems((l) => [item, ...l.filter((x) => x.key !== key && !x.leaving)].slice(0, MAX))
       playSfx(type)
+      haptic(type)
     }
     window.addEventListener(EVENT, on)
     return () => window.removeEventListener(EVENT, on)

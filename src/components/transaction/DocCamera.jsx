@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Icon from '../ui/Icon'
 import SegTabs from '../ui/SegTabs'
 import { useDocCamera } from '../../lib/scan/camera'
+import { haptic } from '../../lib/view/haptic'
 
 const poly = (quad) => quad.map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(' ')
 
@@ -30,8 +31,12 @@ export default function DocCamera({ onCapture, onClose, onFallback }) {
   const [error, setError] = useState('')
   const live = status === 'live'
 
+  /* Bingkai berubah hijau (struk siap dijepret): satu ketukan halus sebagai penanda. */
+  useEffect(() => { if (ready) haptic('tick') }, [ready])
+
   const shoot = async () => {
     if (busy) return
+    haptic('press')
     setBusy(true)
     setError('')
     try {

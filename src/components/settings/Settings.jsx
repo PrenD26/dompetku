@@ -4,7 +4,7 @@ import { supabase } from '../../lib/data/supabase'
 import { useToastFrom } from '../../lib/view/toast'
 import { saveProfile } from '../../lib/data/offline'
 import { sfxOn, setSfx, playSfx } from '../../lib/view/sfx'
-import { hapticOn, setHaptic, buzz } from '../../lib/view/haptic'
+import { hapticOn, setHaptic } from '../../lib/view/haptic'
 import { ttsOn, setTts, speak } from '../../lib/view/speak'
 import { aiOn, setAi, shareOn, setShare } from '../../lib/view/avaraAi'
 import { forgetLessons, lessonStats, readLessons } from '../../lib/chat/voiceLearn'
@@ -574,7 +574,7 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
                                    onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara AI aktif') }} />} />
             <Row icon="vibrate" tint="teal" title="Getar"
                  trailing={<Switch checked={haptic} label="Getar"
-                                   onChange={(v) => { setHapticState(v); setHaptic(v); if (v) buzz(20) }} />} />
+                                   onChange={(v) => { setHapticState(v); setHaptic(v) }} />} />
           </Section>
 
           <Section label="Siklus anggaran">

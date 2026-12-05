@@ -71,6 +71,7 @@ import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
 import { stopSpeak } from '../lib/view/speak'
 import { aiOn, shareOn } from '../lib/view/avaraAi'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
+import { haptic } from '../lib/view/haptic'
 import NavDebug from '../components/layout/NavDebug'
 import WealthSources from '../components/wallet/WealthSources'
 import WealthHero from '../components/wallet/WealthHero'
@@ -177,6 +178,7 @@ export default function Dashboard({ session, onReady }) {
     /* Hasil akhir tiba selagi pil AI masih tampil. Pil ditutup dulu (entri riwayat `ai` dibuang lewat
        back) dan `onVoice` menunggu back itu tiba: kalau `onVoice` langsung membuka panel/form, entri
        panel itulah yang terbuang oleh back pil dan panelnya menutup sendiri. Di laptop tak ada pil. */
+    haptic('tap')
     voice.cancel()
     if (desktopNow.current) onVoice(t)
     else afterBack(() => onVoice(t))
@@ -212,6 +214,7 @@ export default function Dashboard({ session, onReady }) {
   /* Ucapan diproses lewat jalur yang sama dengan hasil otomatis (`onVoice`), setelah entri
      riwayat pil dibuang lewat back. */
   const processVoice = (t) => {
+    haptic('tap')
     if (desktopNow.current) onVoice(t)
     else afterBack(() => onVoice(t))
   }
@@ -275,6 +278,7 @@ export default function Dashboard({ session, onReady }) {
   }, [pillScrim.mounted])
   const changeTab = useCallback((k) => {
     if (k === tab) return
+    haptic('select')
     /* Arah geser pindah menu = urutan di `nav/items.js` (sumber tunggal daftar
        menu). Naik urutan → konten masuk dari kanan, turun → dari kiri. */
     setDir(NAV_ITEMS.findIndex(([key]) => key === k) < NAV_ITEMS.findIndex(([key]) => key === tab) ? -1 : 1)

@@ -20,6 +20,7 @@ npm run test:cashflow   # prediksi saldo: jadwal, anggaran, kebiasaan belanja
 npm run test:ikon       # pemilih ikon kategori: grup, pencarian, saran ikon dari nama
 npm run test:version    # skema versi x.y.z + pemindahan changelog
 npm run test:changelog  # pembaca CHANGELOG.md untuk modal Catatan perubahan
+npm run test:getar      # kosakata getar, sakelar, jeda antar-getaran, deteksi pesan galat
 npm run test:update     # modal pembaruan: penundaan, version.json, animasi tutup menu +
 ```
 
