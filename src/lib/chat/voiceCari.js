@@ -64,12 +64,11 @@ export function cariAnswer(query, ctx = {}) {
   const total = hasOut ? keluar : hasIn ? masuk : 0
   const label = hasOut ? 'total keluar' : 'total masuk'
 
-  /* Terbesar dari baris yang dimuat (paling banyak 100 teratas): cukup untuk ringkasan. */
-  const money = list.filter((x) => x.type === 'pengeluaran' || x.type === 'pemasukan')
-  const top = money.reduce((a, x) => (!a || Number(x.amount) > Number(a.amount) ? x : a), null)
+  /* Terbesar dari SEMUA yang cocok (bukan hanya 100 baris yang dimuat). */
+  const top = res.top
   const parts = []
   if (hasOut && hasIn) parts.push(`Masuk ${rp(masuk)}`)
-  if (top && money.length > 1) parts.push(`Terbesar ${rp(top.amount)} · ${top.note || catName[top.category_id] || top.kind}, ${dayShort(top.occurred_on)}`)
+  if (top && count > 1) parts.push(`Terbesar ${rp(top.amount)} · ${top.note || catName[top.category_id] || top.kind}, ${dayShort(top.occurred_on)}`)
 
   const noun = similar ? 'transaksi mirip' : 'transaksi'
   const said = `Ketemu ${count} ${noun}${total ? `, ${label} ${say(total)}` : ''}.`

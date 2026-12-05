@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.7.7] — 2026-12-05
+
+### Baru
+- Asisten suara menjawab pertanyaan transaksi: yang terbesar, jumlah, dan total per kata kunci.
+
+### Diperbaiki
+- Ringkasan hasil pencarian suara memakai nominal terbesar dari semua yang cocok.
+
 ## [1.7.6] — 2026-12-05
 
 ### Baru

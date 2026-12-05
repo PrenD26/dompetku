@@ -93,8 +93,37 @@ const ask = (text) => askVoice(text, CTX, NOW)
   has(past?.value, '400.000', 'bulan lalu memakai siklus sebelumnya')
 }
 
+// ---- transaksi terbesar ----
+{
+  const r = ask('transaksi terbesar kita bulan lalu apa sih')
+  check(r?.title === 'Transaksi terbesar', 'judul transaksi terbesar', r?.title)
+  has(r?.value, '400.000', 'transaksi terbesar bulan lalu')
+  has(r?.detail, 'Makanan', 'detail terbesar menyebut kategori')
+  const now = ask('transaksi terbesar bulan ini')
+  has(now?.value, '1.000.000', 'transaksi terbesar bulan ini (pemasukan ikut)')
+}
+
+// ---- jumlah transaksi dengan kata kunci ----
+{
+  const kopi = {
+    ...CTX,
+    txs: [
+      { kind: 'pengeluaran', amount: 38000, category_id: 'c-makan', occurred_on: '2026-12-12', note: 'Kopi Kenangan' },
+      { kind: 'pengeluaran', amount: 22000, category_id: 'c-makan', occurred_on: '2026-12-10', note: 'Kopi susu' },
+      { kind: 'pengeluaran', amount: 45000, category_id: 'c-makan', occurred_on: '2026-11-20', note: 'Kopi lama' },
+    ],
+  }
+  const r = askVoice('transaksi kopi ada berapa ya bulan ini', kopi, NOW)
+  check(r?.value === '2 transaksi', 'hitung transaksi kopi bulan ini', r?.value)
+  has(r?.detail, '60.000', 'total kopi bulan ini')
+  const past = askVoice('transaksi kopi ada berapa ya bulan lalu', kopi, NOW)
+  check(past?.value === '1 transaksi', 'hitung kopi bulan lalu', past?.value)
+  const total = askVoice('total transaksi kopi bulan ini', kopi, NOW)
+  has(total?.value, '60.000', 'total transaksi kopi bulan ini')
+}
+
 // ---- bukan pertanyaan: jalur lama ----
-for (const t of ['makan siang', 'catat pengeluaran 25 ribu', 'pindah saldo bri ke bca 5 juta', 'transfer 50 ribu dari tunai ke dana', 'berapa lama']) {
+for (const t of ['makan siang', 'catat pengeluaran 25 ribu', 'pindah saldo bri ke bca 5 juta', 'transfer 50 ribu dari tunai ke dana', 'berapa lama', 'kopi bulan ini']) {
   check(ask(t) === null, `bukan pertanyaan: "${t}"`, ask(t))
 }
 
