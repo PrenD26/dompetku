@@ -536,18 +536,24 @@ batas nominal jadi sama persis dengan chat dan Catat cepat.
   keliru di angka. Pengguna memeriksa lalu menekan Simpan.
 - Wallet yang dikenal tetapi tidak ada di akun ditolak, sama seperti di chat.
 
-### AvaraAI ("Hai Avara")
+### AvaraAI (tanpa kata pemanggil)
 
-Bantuan AI untuk ucapan yang tidak mengikuti contoh perintah. Alurnya:
+Bantuan AI untuk ucapan yang tidak mengikuti contoh perintah. Pengguna **tidak perlu menyebut kata
+pemanggil**: semua ucapan diproses di HP lebih dulu, AI hanya cadangan. Alurnya:
 
-1. Kata pemanggil `Hai Avara` (juga `hi`/`halo`; nama yang selisih satu huruf seperti `apara`, `afara`,
-   `avarra`, atau terpecah `a vara` ikut diterima) dibuang dari awal ucapan, selalu, termasuk saat
-   AvaraAI mati.
-2. Parser di HP berjalan lebih dulu (perintah catat, pertanyaan, hutang, pencarian). Yang dikenali
-   tidak pernah menyentuh AI.
-3. Hanya bila **tidak dikenali**, ada kata pemanggil, dan saklar **Profil → Pengaturan → AvaraAI**
-   menyala, ucapan dikirim ke Edge Function `paham`. Tanpa kata pemanggil: tidak ada panggilan AI,
-   tidak ada token terpakai. Saklar disimpan per perangkat (`avara:ai`, bawaan nyala).
+1. Bila ucapan diawali `Hai Avara` (juga `hi`/`halo`; nama yang selisih satu huruf seperti `apara`,
+   `afara`, `avarra`, atau terpecah `a vara` ikut diterima), kata itu dibuang, selalu, termasuk saat
+   AvaraAI mati. Menyebutnya opsional: hanya membuat nominal tak wajib dan memunculkan pesan bila
+   AvaraAI mati atau AI tidak bisa membantu.
+2. Parser di HP berjalan lebih dulu (perintah catat, pertanyaan, hutang, pencarian), lalu pelajaran
+   yang tersimpan, kebiasaan suara (`guessLocal` mode longgar: kata jenis di mana pun cukup bila ada
+   nominal), dan kosakata bersama. Yang dikenali tidak pernah menyentuh AI.
+3. Hanya bila **tidak dikenali**, ucapannya layak (`needsNiat`: ada nominal, perintah buat
+   kategori/wallet/anggaran, atau kalimat hutang minimal 3 kata), dan saklar **Profil → Pengaturan →
+   AvaraAI** menyala, ucapan dikirim ke Edge Function `paham`. Pencarian biasa tanpa nominal ("kopi")
+   tidak memakai token. Saklar disimpan per perangkat (`avara:ai`, bawaan nyala).
+4. AI gagal, mati, atau menjawab "belum bisa" → kembali ke pencarian. Tanpa "Hai Avara" ini diam-diam
+   (pengguna tidak merasa memanggil AI); dengan "Hai Avara" tetap ada pesan.
 
 Hasil AI tetap divalidasi ulang dan hanya mengisi form konfirmasi. Logika gerbang ada di
 `src/lib/chat/voiceWake.js` (dites `npm run test:hai`).
@@ -583,8 +589,10 @@ kata. Yang membuat kalimat bebas butuh AI hanyalah penentuan **jenis** (pengelua
   bertentangan atau tak ada → AI.
 - **Kategori**: kata → kategori milik pengguna sejak simpanan pertama (`avara:voice-words:<uid>`, maks
   500 kata), lalu kosakata bersama, lalu aturan merchant yang sudah ada. Seri → dikosongkan.
-- **Tanpa "Hai Avara"** hanya menebak bila ada bukti yang diajarkan pengguna/kosakata bersama, atau kata
-  jenisnya di awal kalimat, supaya pencarian suara biasa tidak membuka form.
+- **Mode ketat** (bawaan modul) hanya menebak bila ada bukti yang diajarkan pengguna/kosakata bersama,
+  atau kata jenisnya di awal kalimat. **Mode longgar** (`anywhere`) dipakai Dashboard untuk semua ucapan
+  suara karena "Hai Avara" tidak lagi diperlukan: kata jenis di mana pun cukup, asalkan ada nominal dan
+  tepat satu jenis. Form tetap hanya terbuka untuk diperiksa, tidak pernah langsung menyimpan.
 - **Tetap ke AI** bila: tanpa nominal, ada kata pindah/transfer, tanggal bukan satu hari, atau parser menolak
   (mis. dua wallet disebut). Belajar hanya dari transaksi yang berasal dari ucapan (AI, tebakan, atau pola); yang diketik manual tidak ikut melatih.
 

@@ -1,6 +1,6 @@
 /* Saklar AvaraAI (bantuan AI untuk ucapan berantakan). Disimpan di localStorage
-   per perangkat, bawaan: nyala. Dimatikan = ucapan "Hai Avara" tetap dipahami
-   parser di HP, tetapi tidak pernah dikirim ke AI (tidak ada token terpakai). */
+   per perangkat, bawaan: nyala. Dimatikan = ucapan tetap dipahami parser di HP
+   (perintah, kebiasaan suara, pelajaran), tetapi tidak pernah dikirim ke AI (tidak ada token terpakai). */
 
 const KEY = 'avara:ai'
 

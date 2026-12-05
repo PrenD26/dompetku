@@ -28,16 +28,23 @@ const SEARCH_LEAD = /^(cari|carikan|cariin|lihat|lihatkan|tampilkan|tampilin|tun
 /* Perintah buat data (kategori/wallet/anggaran) — AI boleh dipanggil tanpa nominal. */
 const CREATE_LEAD = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa)\s+)*(?:buat|buatkan|bikin|tambah|tambahkan|tambahin|atur|pasang|isi)\s+(?:kategori|label|wallet|dompet|rekening|akun|anggaran|batas|budget)\b/i
 
-/** Ucapan layak dicoba ke AI: hasil lokal berupa pencarian, ada nominal, dan
- *  bukan perintah cari yang jelas. Pencarian tanpa nominal tetap lokal.
- *  Perintah buat kategori/wallet/anggaran juga layak (tanpa nominal).
- *  `wake` (pengguna mengucapkan "Hai Avara") melonggarkan syarat nominal saja. */
+/* Kata hutang/piutang: pelunasan atau catatan hutang boleh tanpa nominal ("lunasi hutang budi"). */
+const DEBT_CUE = /\b(?:hutang|utang|piutang|ngutang|minjam|pinjam|pinjem|pinjamin|lunas|lunasi|melunasi|cicil)/i
+
+/** Ucapan layak dicoba ke AI (dipanggil SETELAH semua jalur lokal gagal): hasil lokal berupa
+ *  pencarian dan bukan perintah cari yang jelas, lalu salah satu:
+ *   - ada nominal,
+ *   - perintah buat kategori/wallet/anggaran (tanpa nominal),
+ *   - kalimat hutang/piutang minimal 3 kata (tanpa nominal, mis. pelunasan penuh).
+ *  Selain itu tetap pencarian biasa, jadi ucapan seperti "kopi" tidak memakai token.
+ *  `wake` (pengguna menyebut "Hai Avara") melonggarkan semuanya: nominal tak wajib. */
 export function needsNiat(text, result, { wake = false } = {}) {
   const raw = String(text ?? '').trim()
   if (!raw || raw.length > MAX_TEXT || result?.kind !== 'search') return false
   if (SEARCH_LEAD.test(raw) || !/[a-z]/i.test(raw)) return false
   if (CREATE_LEAD.test(raw)) return true
-  return wake || findAmount(tokenize(raw)) !== null
+  if (wake || findAmount(tokenize(raw)) !== null) return true
+  return DEBT_CUE.test(raw) && raw.split(/\s+/).length >= 3
 }
 
 /** Titik pemisah ribuan ("9.000", "1.500.000") ditulis tanpa titik sebelum dikirim, supaya model

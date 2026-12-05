@@ -19,9 +19,10 @@
    nominal, ada kata pindah/transfer, tanggal bukan satu hari, atau parser menolak kalimatnya
    (mis. dua wallet disebut sekaligus).
 
-   Tebakan tanpa "Hai Avara" hanya dilakukan bila ada bukti yang kamu ajarkan sendiri (atau
-   kosakata bersama), atau kata kunci jenisnya berada di awal kalimat; supaya ucapan pencarian
-   biasa tidak tiba-tiba membuka form. Dengan "Hai Avara", kata kunci di mana pun cukup.
+   Mode ketat (bawaan modul ini): tebakan hanya bila ada bukti yang kamu ajarkan sendiri (atau
+   kosakata bersama), atau kata kunci jenisnya berada di awal kalimat. Mode longgar (`anywhere`,
+   dipakai Dashboard untuk SEMUA ucapan suara; "Hai Avara" tidak lagi diperlukan): kata kunci di mana
+   pun cukup, asalkan ada nominal dan tepat satu jenis.
 
    Murni kecuali pembaca/penulis localStorage. Diuji lewat `node tests/test-voice-words.mjs`. */
 
@@ -112,10 +113,11 @@ function sharedCategoryId(hits, kind, categories) {
 
 /**
  * Ucapan → { prefill, why } atau null (pemanggil lanjut ke AI).
- * `src` = { words: kebiasaan pribadi, kamus: kosakata bersama, wake: pakai "Hai Avara" }.
+ * `src` = { words: kebiasaan pribadi, kamus: kosakata bersama, anywhere: kata jenis di mana pun cukup,
+ *   wake: pengguna menyebut "Hai Avara" (setara `anywhere`) }.
  */
 export function guessLocal(text, src = {}, ctx = {}, today = '') {
-  const { words, kamus, wake = false } = src
+  const { words, kamus, wake = false, anywhere = wake } = src
   const { words: rest, amount, bad } = split(text, today)
   if (bad || !amount || amount.value < MIN_AMOUNT || amount.value > MAX_AMOUNT) return null
   if (rest.some((w) => TRANSFER.has(w))) return null
@@ -136,7 +138,7 @@ export function guessLocal(text, src = {}, ctx = {}, today = '') {
 
   const first = rest.find((w) => !LEAD.has(w))
   const cueFirst = EXPENSE.has(first) || INCOME.has(first)
-  if (!wake && !taught && !cueFirst) return null
+  if (!anywhere && !taught && !cueFirst) return null
 
   const clean = String(text ?? '').split(/\s+/)
     .filter((w) => !NOTE_NOISE.has(w.toLowerCase().replace(/[^a-z]/g, '')))

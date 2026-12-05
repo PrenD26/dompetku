@@ -44,7 +44,9 @@ check(g('beli eskrim 25 ribu pake qris bca', { wake: true }, { ...CTX, accounts:
 
 // ---- tanpa "Hai Avara": hanya bila aman ----
 check(P(g('beli kopi di ferosa 9000 pake bca')) !== undefined && g('beli kopi di ferosa 9000 pake bca') !== null, 'kata jenis di awal kalimat → boleh tanpa Hai Avara')
-check(g('transaksi saya beli kopi kemarin 9000') === null, 'kata jenis bukan di awal, tanpa pelajaran → tetap pencarian')
+check(g('transaksi saya beli kopi kemarin 9000') === null, 'kata jenis bukan di awal, tanpa pelajaran → tetap pencarian (mode ketat)')
+check(g('transaksi saya beli kopi kemarin 9000', { anywhere: true }) !== null, 'mode longgar (Dashboard, tanpa Hai Avara): kata jenis di mana pun cukup')
+check(g('transaksi kopi kemarin 9000', { anywhere: true }) === null, 'mode longgar tetap butuh kata jenis')
 
 // ---- belajar dari kalimat yang disimpan ----
 const said1 = 'beli kopi di ferosa pakai bca 12 ribu'

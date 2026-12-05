@@ -1,4 +1,4 @@
-/* Uji kata pemanggil "Hai Avara" dan gerbang AvaraAI.
+/* Uji kata pemanggil "Hai Avara" (opsional) dan gerbang AvaraAI.
    `node tests/test-voice-wake.mjs`. Tanpa jaringan dan tanpa AI. */
 
 import { aiRoute, splitWake } from '../src/lib/chat/voiceWake.js'
@@ -43,11 +43,16 @@ eq(splitWake(null), { wake: false, text: '' }, 'null aman')
 // ---- gerbang AI ----
 const search = { kind: 'search', query: 'kopi' }
 const HEARD = 'kemarin beli kopi 9000 di ferosa pake bca'
-eq(aiRoute({ wake: false, enabled: true, text: HEARD, result: search }), 'local', 'tanpa Hai Avara → tidak pernah ke AI')
+eq(aiRoute({ wake: false, enabled: true, text: HEARD, result: search }), 'ask', 'tanpa Hai Avara tetap ke AI bila tak dipahami lokal')
+eq(aiRoute({ enabled: true, text: HEARD, result: search }), 'ask', 'wake boleh dihilangkan')
 eq(aiRoute({ wake: true, enabled: true, text: HEARD, result: search }), 'ask', 'Hai Avara + AI nyala → AI')
 eq(aiRoute({ wake: true, enabled: false, text: HEARD, result: search }), 'off', 'Hai Avara + AI mati → pemberitahuan')
-eq(aiRoute({ wake: false, enabled: false, text: HEARD, result: search }), 'local', 'tanpa Hai Avara + AI mati → lokal')
-eq(aiRoute({ wake: true, enabled: true, text: 'lunasi hutang budi', result: search }), 'ask', 'Hai Avara: nominal tidak wajib')
+eq(aiRoute({ wake: false, enabled: false, text: HEARD, result: search }), 'local', 'tanpa Hai Avara + AI mati → lokal, diam-diam')
+eq(aiRoute({ wake: false, enabled: true, text: 'kopi', result: search }), 'local', 'pencarian biasa tanpa nominal tidak memakai token')
+eq(aiRoute({ wake: false, enabled: true, text: 'buat kategori hobi gaming', result: search }), 'ask', 'perintah buat data tanpa Hai Avara → AI')
+eq(aiRoute({ wake: false, enabled: true, text: 'lunasi hutang budi', result: search }), 'ask', 'kalimat hutang: nominal tidak wajib')
+eq(aiRoute({ wake: false, enabled: true, text: 'hutang budi', result: search }), 'local', 'dua kata saja tetap pencarian')
+eq(aiRoute({ wake: true, enabled: true, text: 'kopi enak', result: search }), 'ask', 'Hai Avara: nominal tidak wajib')
 eq(aiRoute({ wake: true, enabled: true, text: 'cari kopi', result: search }), 'local', 'perintah cari tidak ke AI')
 eq(aiRoute({ wake: true, enabled: true, text: HEARD, result: { kind: 'catat' } }), 'local', 'sudah dikenali parser lokal → tanpa AI')
 eq(aiRoute({ wake: true, enabled: true, text: '', result: search }), 'local', 'teks kosong tidak ke AI')

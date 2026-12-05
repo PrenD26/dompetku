@@ -179,6 +179,9 @@ eq(v(null), null, 'keluaran kosong ditolak')
 check(needsNiat('buat kategori hobi gaming', search), 'perintah buat kategori → AI tanpa nominal')
 check(needsNiat('tambah wallet OVO', search), 'perintah buat wallet → AI tanpa nominal')
 check(needsNiat('atur anggaran makan', search), 'perintah anggaran → AI tanpa nominal')
+check(needsNiat('lunasi hutang budi', search), 'kalimat hutang ≥ 3 kata → AI tanpa nominal')
+check(!needsNiat('hutang budi', search), 'hutang dua kata tetap pencarian')
+check(!needsNiat('cari hutang budi bulan ini', search), 'perintah cari tidak ke AI walau ada kata hutang')
 
 if (fails) {
   console.log(`\n${fails} gagal`)

@@ -11,6 +11,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.6.8] — 2026-12-05
+
+### Peningkatan
+- Asisten suara tidak lagi perlu dipanggil dengan "Hai Avara". Cukup ucapkan langsung, misalnya "beli kopi 9000 pakai BCA": semua ucapan dipahami dulu di HP lewat perintah dan kebiasaan suaramu, dan AI baru membantu bila ucapannya belum dikenali.
+- Bila AI dimatikan atau tidak bisa membantu, ucapan yang tidak dikenali langsung ditampilkan sebagai pencarian tanpa pesan tambahan.
+
 ## [1.6.7] — 2026-12-05
 
 ### Perbaikan

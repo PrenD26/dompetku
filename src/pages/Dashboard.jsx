@@ -63,7 +63,7 @@ import { askNiat, needsNiat } from '../lib/chat/voiceNiat'
 import { noteHit, readLessons, recallLesson, saveLesson } from '../lib/chat/voiceLearn'
 import { kamusStale, readKamus, refreshKamus, votePayload, withLearn } from '../lib/chat/voiceKamus'
 import { guessLocal, readWords, saveWords } from '../lib/chat/voiceWords'
-import { aiRoute, splitWake, WAKE_EXAMPLE } from '../lib/chat/voiceWake'
+import { aiRoute, splitWake, VOICE_EXAMPLE } from '../lib/chat/voiceWake'
 import { askVoice } from '../lib/chat/voiceAsk'
 import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
@@ -965,14 +965,15 @@ export default function Dashboard({ session, onReady }) {
      ucapan berikutnya tidak perlu diklarifikasi lagi. Nama yang ambigu/tak terbaca
      mengembalikan kartu berisi chip pilihan (`kind: 'clarify'`). */
   const onVoice = async (t) => {
-    /* "Hai Avara" = izin memakai AvaraAI untuk ucapan ini. Kata pemanggil selalu dibuang
-       lebih dulu supaya tidak ikut masuk ke catatan atau kata kunci Cari. */
+    /* Pengguna TIDAK wajib menyebut "Hai Avara": semua ucapan lewat jalur lokal dulu, dan AI hanya
+       dipanggil bila tak ada yang memahaminya (lihat `aiRoute`). Kalaupun disebut, kata pemanggil
+       dibuang lebih dulu supaya tidak ikut masuk ke catatan atau kata kunci Cari. */
     const { wake, text: spoken } = splitWake(t)
     /* Kosakata bersama diperbarui di latar belakang (maksimal sehari sekali, tanpa menunggu). */
     const kamus = readKamus()
     if (kamusStale(kamus) && navigator.onLine) refreshKamus((fn) => supabase.rpc(fn))
     if (wake && !spoken) {
-      setVoiceAnswer({ title: 'AvaraAI', value: 'Aku mendengarkan', detail: `Lanjutkan kalimatnya, mis. "${WAKE_EXAMPLE}".` })
+      setVoiceAnswer({ title: 'AvaraAI', value: 'Aku mendengarkan', detail: `Lanjutkan kalimatnya, mis. "${VOICE_EXAMPLE}".` })
       return
     }
     const said = applyAliases(spoken, readAliases(userId), { accounts, categories: base.categories }).text
@@ -1040,7 +1041,7 @@ export default function Dashboard({ session, onReady }) {
        Form tetap terbuka untuk diperiksa; koreksimu di form memperbarui pelajarannya. */
     if (needsNiat(said, r, { wake: true })) {
       const memo = recallLesson(said, readLessons(userId), vctx, today)
-      const guess = memo ? null : guessLocal(said, { words: readWords(userId), kamus, wake }, vctx, today)
+      const guess = memo ? null : guessLocal(said, { words: readWords(userId), kamus, wake, anywhere: true }, vctx, today)
       const hit = memo?.prefill ?? (guess && withLearn(guess.prefill, said, vctxWithDebts(vctx), today))
       if (hit) {
         noteHit(userId)
@@ -1051,16 +1052,18 @@ export default function Dashboard({ session, onReady }) {
       }
     }
 
-    /* Tidak dikenali parser lokal. AI hanya dilibatkan bila pengguna mengucapkan "Hai Avara"
-       dan AvaraAI menyala; selain itu pencarian berjalan seperti biasa (tanpa token).
-       Gagal/timeout/tak masuk akal → kembali ke pencarian. */
+    /* Tidak dikenali parser lokal, pelajaran, maupun kebiasaan suara: baru sekarang AI dilibatkan,
+       bila ucapannya layak (`needsNiat`: ada nominal, perintah buat data, atau kalimat hutang) dan
+       AvaraAI menyala. Selain itu pencarian berjalan seperti biasa (tanpa token).
+       Gagal/timeout/tak masuk akal → kembali ke pencarian; pesan hanya muncul bila pengguna
+       memang menyapa AvaraAI, selebihnya diam-diam (ia tidak merasa memanggil AI). */
     const route = aiRoute({ wake, enabled: aiOn(), text: said, result: r })
     if (route === 'local') { setSearchQuery(r.query); setPanel('cari'); return }
     if (route === 'off') {
       setVoiceAnswer({
         title: 'AvaraAI mati',
         value: 'Belum diaktifkan',
-        detail: 'Nyalakan di Profil → Pengaturan → AvaraAI, atau ucapkan perintah catat tanpa "Hai Avara".',
+        detail: 'Nyalakan di Profil → Pengaturan → Avara AI, atau ucapkan perintah catat seperti biasa.',
       })
       return
     }
@@ -1108,6 +1111,7 @@ export default function Dashboard({ session, onReady }) {
     }
     if (n?.kind === 'error') { setError(n.error); return }
     if (n?.kind === 'unsupported') {
+      if (!wake) { setSearchQuery(r.query); setPanel('cari'); return }
       setVoiceAnswer({
         title: 'AvaraAI',
         value: 'Belum bisa membantu',
@@ -1117,7 +1121,7 @@ export default function Dashboard({ session, onReady }) {
     }
     /* AvaraAI dipanggil tetapi tidak menghasilkan isian yang bisa dipakai (jaringan, kunci, atau
        keluaran tidak masuk akal): beri tahu, lalu tampilkan pencarian seperti biasa. */
-    toast.info('AvaraAI belum bisa memahami kalimat ini, jadi ditampilkan sebagai pencarian.', { id: 'avaraai-fail', duration: 4000 })
+    if (wake) toast.info('AvaraAI belum bisa memahami kalimat ini, jadi ditampilkan sebagai pencarian.', { id: 'avaraai-fail', duration: 4000 })
     setSearchQuery(r.query)
     setPanel('cari')
   }

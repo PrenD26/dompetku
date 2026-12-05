@@ -1,8 +1,12 @@
-/* Kata pemanggil AvaraAI. AI hanya boleh dipanggil bila ucapan diawali
-   "Hai Avara"; tanpa itu semua ucapan diproses parser di HP (gratis, tanpa token).
+/* Gerbang AvaraAI. Pengguna TIDAK perlu menyebut "Hai Avara": semua ucapan diproses lebih dulu
+   di HP (parser perintah, kebiasaan suara, pelajaran yang tersimpan, kosakata bersama; gratis,
+   tanpa token), dan AI baru dipanggil bila ucapan tidak dipahami tetapi jelas berupa perintah
+   (lihat `needsNiat`).
 
-   Kata pemanggil SELALU dibuang dari ucapan sebelum diproses, bahkan saat AvaraAI
-   dimatikan, supaya "hai avara" tidak ikut masuk ke catatan atau kata kunci Cari.
+   "Hai Avara" masih boleh diucapkan (kebiasaan lama atau sekadar sopan): kata itu SELALU dibuang
+   dari ucapan sebelum diproses, bahkan saat AvaraAI dimatikan, supaya tidak ikut masuk ke catatan
+   atau kata kunci Cari. Menyebutnya hanya melonggarkan syarat (nominal tak wajib) dan memunculkan
+   pesan bila AvaraAI dimatikan atau AI tidak bisa membantu.
 
    Pengenal suara sering salah dengar nama ("apara", "avarra", "a vara"), jadi ejaan
    yang selisih satu huruf dari "avara" ikut diterima. Murni (tanpa React/DOM/jaringan); diuji lewat
@@ -31,7 +35,7 @@ function distance(a, b) {
    dari "avara" dianggap sama. Dua huruf tidak, supaya kata biasa ("kara", "para") tidak ikut terpicu. */
 const isName = (w) => w.length >= 4 && w.length <= 6 && distance(w.toLowerCase(), NAME) <= 1
 
-export const WAKE_EXAMPLE = 'Hai Avara, kemarin beli kopi 9000 di Ferosa pakai BCA'
+export const VOICE_EXAMPLE = 'Kemarin beli kopi 9000 di Ferosa pakai BCA'
 
 /** "Hai Avara, catat ..." → { wake: true, text: 'catat ...' }. Tanpa kata pemanggil: wake false, teks apa adanya.
  *  Nama boleh terpecah dua kata ("a vara", "a para") atau menempel pada sapaan ("haiavara"). */
@@ -52,12 +56,12 @@ export function splitWake(text) {
 
 /** Siapa yang menangani ucapan yang TIDAK dikenali parser lokal:
  *   'local' → lanjut seperti biasa (pencarian); AI tidak disentuh
- *   'off'   → pengguna memanggil AI tetapi AvaraAI dimatikan di Pengaturan
+ *   'off'   → pengguna menyebut "Hai Avara" tetapi AvaraAI dimatikan di Pengaturan
  *   'ask'   → kirim ke AvaraAI
- *  Tanpa "Hai Avara", jawabannya selalu 'local'. Dengan "Hai Avara", nominal tidak
- *  lagi wajib (pelunasan hutang boleh tanpa nominal); sisanya aturan `needsNiat`. */
-export function aiRoute({ wake, enabled, text, result }) {
-  if (!wake) return 'local'
-  if (!needsNiat(text, result, { wake: true })) return 'local'
-  return enabled ? 'ask' : 'off'
+ *  Yang menentukan hanya `needsNiat` (ucapan tak dikenali tetapi jelas perintah) dan saklar AvaraAI.
+ *  Saklar mati tanpa "Hai Avara" → 'local' diam-diam (pengguna tidak minta AI, jadi tak perlu ditegur). */
+export function aiRoute({ wake = false, enabled, text, result }) {
+  if (!needsNiat(text, result, { wake })) return 'local'
+  if (enabled) return 'ask'
+  return wake ? 'off' : 'local'
 }
