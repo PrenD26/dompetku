@@ -14,19 +14,24 @@ export const FS_KEY = 'avara:fs'
 export const FW_KEY = 'avara:fw'
 
 /* Ukuran dalam persen. Batas atas 125 supaya baris yang sengaja dipotong (`truncate`)
-   dan kartu bertinggi tetap terbaca; batas bawah 85 supaya teks kecil tidak lenyap. */
+   dan kartu bertinggi tetap terbaca; batas bawah 85 supaya teks kecil tidak lenyap.
+   Langkah 1% (bukan 5%) supaya thumb dan teks bergerak mulus, bukan melompat. */
 export const FS_MIN = 85
 export const FS_MAX = 125
-export const FS_STEP = 5
+export const FS_STEP = 1
 export const FS_DEFAULT = 100
 
-/* Ketebalan: geseran bobot. Font dibundel hanya 400–800 (lihat @import di index.css),
-   jadi hasil akhirnya dijepit ke rentang itu di CSS. */
+/* Ketebalan: geseran bobot. Font variabel (lihat @import di index.css) merender
+   nilai antara, jadi langkah 5 cukup halus; hasil akhirnya tetap dijepit ke
+   400–800 di CSS. Poppins masih statis, jadi di font itu nilainya membulat. */
 export const FW_MIN = -100
 export const FW_MAX = 100
-export const FW_STEP = 50
+export const FW_STEP = 5
 export const FW_DEFAULT = 0
 
+/* Lima nama untuk posisi yang mudah dikenali; nilai di antaranya memakai nama
+   terdekat. */
+const FW_STOPS = [-100, -50, 0, 50, 100]
 const FW_LABELS = { '-100': 'Tipis', '-50': 'Agak tipis', 0: 'Normal', 50: 'Agak tebal', 100: 'Tebal' }
 
 /* Nilai tak dikenal (kosong, bukan angka, di luar batas) jatuh ke bawaan atau dijepit
@@ -44,7 +49,11 @@ export const normalizeFontSize = (v) => snap(v, { min: FS_MIN, max: FS_MAX, step
 export const normalizeFontWeight = (v) => snap(v, { min: FW_MIN, max: FW_MAX, step: FW_STEP, def: FW_DEFAULT })
 
 export const fontSizeLabel = (v) => `${normalizeFontSize(v)}%`
-export const fontWeightLabel = (v) => FW_LABELS[normalizeFontWeight(v)]
+export const fontWeightLabel = (v) => {
+  const n = normalizeFontWeight(v)
+  const near = FW_STOPS.reduce((best, x) => (Math.abs(x - n) < Math.abs(best - n) ? x : best), FW_STOPS[0])
+  return FW_LABELS[near]
+}
 
 const read = (key) => { try { return localStorage.getItem(key) } catch { return null } }
 const write = (key, value) => { try { localStorage.setItem(key, String(value)) } catch { /* mode privat */ } }

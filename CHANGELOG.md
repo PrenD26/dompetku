@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.8.7] — 2026-12-06
+
+### Baru
+- Ukuran dan ketebalan font kini bergeser lebih halus saat diatur.
+- Area geser ukuran dan ketebalan font dibuat lebih nyaman disentuh.
+
+### Dihapus
+- Pratinjau teks di pengaturan font dihapus.
+
 ## [1.8.6] — 2026-12-06
 
 ### Baru

@@ -39,20 +39,3 @@ export default function FontSheet({ value, onPick, onClose, closing }) {
     </BottomSheet>
   )
 }
-
-/* Pratinjau di bawah kedua kontrol geser. Memakai font, ukuran, dan ketebalan yang
-   SEDANG aktif (mewarisi dari <html>), jadi langsung terlihat saat digeser. */
-export function FontPreview() {
-  return (
-    <div aria-label="Pratinjau"
-         className="relative px-4 pb-4 pt-3 [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line">
-      <p className="m-0 text-[11px] font-extrabold uppercase tracking-[0.09em] text-muted">Pratinjau</p>
-      <p className="mb-0 mt-2 text-[13px] text-muted">Saldo bulan ini</p>
-      <p className="m-0 text-[28px] font-extrabold leading-tight tracking-[-0.02em] tabular-nums">Rp 12.450.000</p>
-      <p className="mb-0 mt-2 text-[15px] leading-snug">
-        Makan siang di warung <span className="font-bold tabular-nums">Rp 38.500</span>.
-        Catat sekarang, rapikan nanti.
-      </p>
-    </div>
-  )
-}

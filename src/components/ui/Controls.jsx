@@ -58,12 +58,13 @@ export function Row({ icon, tint = 'slate', title, desc, value, badge, onClick, 
 
 /* Baris dengan kontrol geser (rentang) di bawah judul. `value` = teks nilai di kanan judul,
    `minLabel`/`maxLabel` = penanda di ujung geseran (mis. "A" kecil dan besar).
-   Mengubah nilai dipanggil terus selagi digeser, jadi pemakai bisa langsung melihat hasilnya.
-   Gaya geseran ada di index.css (`.range-oneui`); `--p` = persen isi untuk trek WebKit. */
+   `onChange` dipanggil terus selagi digeser (pratinjau di panel), `onCommit` sekali
+   saat jari/ tombol dilepas untuk menyimpan nilainya. Gaya geseran ada di index.css
+   (`.range-oneui`); `--p` = persen isi untuk trek WebKit. */
 const SLIDER_SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 '
   + '[&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line [&:not(:first-child)]:before:left-4'
 
-export function SliderRow({ icon, tint = 'slate', title, value, current, min, max, step = 1, onChange, minLabel, maxLabel }) {
+export function SliderRow({ icon, tint = 'slate', title, value, current, min, max, step = 1, onChange, onCommit, minLabel, maxLabel }) {
   const pct = ((current - min) / (max - min)) * 100
   return (
     <div className={'relative px-4 py-3 ' + SLIDER_SEP}>
@@ -79,6 +80,10 @@ export function SliderRow({ icon, tint = 'slate', title, value, current, min, ma
                  const v = Number(e.target.value)
                  onChange(v)
                }}
+               onPointerUp={onCommit}
+               onPointerCancel={onCommit}
+               onKeyUp={onCommit}
+               onBlur={onCommit}
                className="range-oneui min-w-0 flex-1" style={{ '--p': pct + '%' }} />
         <span aria-hidden="true" className="w-5 shrink-0 text-center text-[20px] font-bold leading-none text-muted">{maxLabel}</span>
       </div>

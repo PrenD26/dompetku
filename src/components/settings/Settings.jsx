@@ -19,12 +19,12 @@ import { DriveBackup, FileBackup } from './BackupPages'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ColorPicker from '../ui/ColorPicker'
-import FontSheet, { FontPreview } from './FontSheet'
+import FontSheet from './FontSheet'
 import PaydayField from '../ui/PaydayField'
 import ThemeCards from './ThemeCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
 import { fontOf } from '../../lib/view/font'
-import { FS_MIN, FS_MAX, FS_STEP, FW_MIN, FW_MAX, FW_STEP, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
+import { FS_MIN, FS_MAX, FS_STEP, FS_DEFAULT, FW_MIN, FW_MAX, FW_STEP, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
@@ -164,6 +164,45 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
      saat kembali — tanpa ini, back selalu mendarat di paling atas (judul besar). */
   const rootRef = useRef(null)
   const mainScroll = useRef(initialScroll)
+  /* Pratinjau ukuran/ketebalan dipasang hanya di panel ini selagi digeser,
+     supaya tiap langkah tidak menghitung ulang seluruh teks aplikasi. Nilai
+     baru disimpan dan dipasang global saat jari/tombol dilepas. */
+  const fsDraft = useRef(fontSize)
+  const fwDraft = useRef(fontWeight)
+  /* Cadangan bila `onCommit` tidak sempat terpanggil (mis. jari dilepas di luar
+     kontrol): simpan juga setelah geseran berhenti sejenak. */
+  const fsTimer = useRef(0)
+  const fwTimer = useRef(0)
+  const previewTypo = (prop, v, fallback) => {
+    const el = rootRef.current
+    if (!el) return
+    if (v === fallback) el.style.removeProperty(prop)
+    else el.style.setProperty(prop, prop === '--fs' ? String(v / 100) : String(v))
+  }
+  const changeFontSize = (v) => {
+    fsDraft.current = v
+    setFontSizeState(v)
+    previewTypo('--fs', v, FS_DEFAULT)
+    clearTimeout(fsTimer.current)
+    fsTimer.current = setTimeout(commitFontSize, 350)
+  }
+  const commitFontSize = () => {
+    clearTimeout(fsTimer.current)
+    rootRef.current?.style.removeProperty('--fs')
+    setFontSize(fsDraft.current)
+  }
+  const changeFontWeight = (v) => {
+    fwDraft.current = v
+    setFontWeightState(v)
+    previewTypo('--fw', v, FW_DEFAULT)
+    clearTimeout(fwTimer.current)
+    fwTimer.current = setTimeout(commitFontWeight, 350)
+  }
+  const commitFontWeight = () => {
+    clearTimeout(fwTimer.current)
+    rootRef.current?.style.removeProperty('--fw')
+    setFontWeight(fwDraft.current)
+  }
   const scrollParentOf = (el) => {
     for (let p = el?.parentElement; p; p = p.parentElement) {
       const o = getComputedStyle(p).overflowY
@@ -557,11 +596,10 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
             <Row icon="font" tint="slate" title="Font" value={fontOf(font).label} onClick={() => setFontOpen(true)} />
             <SliderRow icon="text-size" tint="slate" title="Ukuran font" value={fontSizeLabel(fontSize)}
                        current={fontSize} min={FS_MIN} max={FS_MAX} step={FS_STEP} minLabel="A" maxLabel="A"
-                       onChange={(v) => { setFontSizeState(v); setFontSize(v) }} />
+                       onChange={changeFontSize} onCommit={commitFontSize} />
             <SliderRow icon="text-bold" tint="slate" title="Ketebalan font" value={fontWeightLabel(fontWeight)}
                        current={fontWeight} min={FW_MIN} max={FW_MAX} step={FW_STEP} minLabel="A" maxLabel="A"
-                       onChange={(v) => { setFontWeightState(v); setFontWeight(v) }} />
-            <FontPreview />
+                       onChange={changeFontWeight} onCommit={commitFontWeight} />
           </Section>
 
           <Section label="Suara">

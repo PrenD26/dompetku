@@ -18,28 +18,32 @@ globalThis.document = { documentElement: { style: { setProperty: (k, v) => props
 const typo = await import('../src/lib/view/typo.js')
 const { default: fontScale, scaleFontSize } = await import('../scripts/postcss-font-scale.mjs')
 
-check('ukuran font: kosong/asing → bawaan 100, dijepit 85–125, dibulatkan kelipatan 5', () => {
+check('ukuran font: kosong/asing → bawaan 100, dijepit 85–125, langkah 1%', () => {
   for (const bad of [null, undefined, '', 'besar', NaN, {}]) assert.equal(typo.normalizeFontSize(bad), 100, String(bad))
   assert.equal(typo.normalizeFontSize(10), 85)
   assert.equal(typo.normalizeFontSize(999), 125)
-  assert.equal(typo.normalizeFontSize('112'), 110)
+  assert.equal(typo.normalizeFontSize('112'), 112)
   assert.equal(typo.normalizeFontSize(115), 115)
+  assert.equal(typo.normalizeFontSize(112.4), 112)
   assert.equal(typo.normalizeFontSize(0), 85)
 })
 
-check('ketebalan: kosong/asing → 0, dijepit −100…+100, kelipatan 50', () => {
+check('ketebalan: kosong/asing → 0, dijepit −100…+100, langkah 5', () => {
   for (const bad of [null, undefined, '', 'tebal', NaN]) assert.equal(typo.normalizeFontWeight(bad), 0, String(bad))
   assert.equal(typo.normalizeFontWeight(-500), -100)
   assert.equal(typo.normalizeFontWeight(500), 100)
-  assert.equal(typo.normalizeFontWeight(30), 50)
+  assert.equal(typo.normalizeFontWeight(30), 30)
+  assert.equal(typo.normalizeFontWeight(33), 35)
   assert.equal(typo.normalizeFontWeight('-50'), -50)
   assert.equal(typo.normalizeFontWeight(0), 0)
 })
 
-check('label: persen untuk ukuran, kata untuk ketebalan', () => {
+check('label: persen untuk ukuran, kata terdekat untuk ketebalan', () => {
   assert.equal(typo.fontSizeLabel(100), '100%')
   assert.equal(typo.fontSizeLabel(500), '125%')
   assert.deepEqual([-100, -50, 0, 50, 100].map(typo.fontWeightLabel), ['Tipis', 'Agak tipis', 'Normal', 'Agak tebal', 'Tebal'])
+  assert.equal(typo.fontWeightLabel(10), 'Normal')
+  assert.equal(typo.fontWeightLabel(-30), 'Agak tipis')
 })
 
 check('simpan & baca lewat localStorage; nilai rusak jatuh ke bawaan', () => {

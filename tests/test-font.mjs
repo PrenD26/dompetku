@@ -12,7 +12,7 @@ check('kunci unik, bawaan ada di daftar, dan hanya satu font tanpa unduhan ("sis
   assert.equal(new Set(keys).size, keys.length)
   assert.ok(keys.includes(DEFAULT_FONT))
   assert.deepEqual(FONTS.filter((f) => f.family === null).map((f) => f.key), ['sistem'])
-  for (const f of FONTS) assert.ok(f.label && f.desc && f.stack, f.key)
+  for (const f of FONTS) assert.ok(f.label && f.stack, f.key)
 })
 
 check('normalizeFont: nilai asing/kosong/prototipe jatuh ke bawaan', () => {
@@ -42,19 +42,30 @@ check('tiap font non-bawaan punya aturan html[data-font] dengan stack yang sama'
 check('@import Google Fonts memuat semua family (bobot 400–800, display=swap) dan tidak ada yang lain', () => {
   const url = css.match(/@import url\('(https:\/\/fonts\.googleapis\.com\/css2\?[^']+)'\)/)?.[1]
   assert.ok(url, '@import Google Fonts tidak ditemukan')
-  const fams = [...url.matchAll(/family=([^:&]+):wght@([\d;]+)/g)]
+  const fams = [...url.matchAll(/family=([^:&]+):wght@([\d;.]+)/g)]
   assert.deepEqual(
     fams.map((m) => decodeURIComponent(m[1].replace(/\+/g, ' '))).sort(),
     FONTS.map((f) => f.family).filter(Boolean).sort(),
   )
-  for (const m of fams) assert.equal(m[2], '400;500;600;700;800')
+  /* Font variabel memakai rentang (mis. 200..800) supaya geseran ketebalan
+     bertahap; Poppins belum variabel jadi tetap daftar bobot statis. */
+  for (const m of fams) {
+    const name = decodeURIComponent(m[1].replace(/\+/g, ' '))
+    if (name === 'Poppins') { assert.equal(m[2], '400;500;600;700;800', name); continue }
+    const [lo, hi] = m[2].split('..').map(Number)
+    assert.ok(Number.isFinite(lo) && Number.isFinite(hi), `${name}: ${m[2]}`)
+    assert.ok(lo <= 400 && hi >= 800, `${name}: rentang ${m[2]} harus mencakup 400–800`)
+  }
   assert.ok(url.endsWith('&display=swap'))
 })
 
 check('ikon "font" tersedia untuk baris Preferensi', () => {
   const icon = read('../src/components/ui/Icon.jsx')
-  assert.match(icon, /\bfont: faFont,/)
-  assert.match(icon, /\bfaFont,\n\} from/)
+  /* Ikon kini dari Material Symbols (bukan Font Awesome): kunci `font` harus
+     memetakan ke satu SVG yang diimpor di berkas yang sama. */
+  const m = icon.match(/\bfont: G\((m_\w+)\),/)
+  assert.ok(m, 'kunci font tidak ada di ICONS')
+  assert.match(icon, new RegExp(`import ${m[1]} from '@material-symbols/`))
 })
 
 console.log(`\n${n} tes lulus`)
