@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { MotionConfig } from 'motion/react'
 import './styles/index.css'
 import './styles/depth.css'
 import App from './App.jsx'
@@ -28,11 +29,15 @@ clearLayers()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <SquircleDefs />
-    <App />
-    <Toaster />
-    <UpdatePrompt />
-    <ConfirmHost />
+    {/* Satu pengaturan gerak untuk semua animasi Motion: "user" mengikuti `prefers-reduced-motion`
+        (gerak transform dimatikan, perubahan opasitas tetap), sama seperti aturan CSS yang sudah ada. */}
+    <MotionConfig reducedMotion="user">
+      <SquircleDefs />
+      <App />
+      <Toaster />
+      <UpdatePrompt />
+      <ConfirmHost />
+    </MotionConfig>
   </StrictMode>
 )
 

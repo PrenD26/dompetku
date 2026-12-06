@@ -1,0 +1,68 @@
+/* Aturan murni gerak (lib/view/motion.js): kapan sheet ditarik tutup, gelap latar, kecepatan.
+   Rasa geraknya sendiri tetap harus dinilai pemilik di HP; di sini yang dijaga hanya batas-batasnya.
+   Jalankan: `npm run test:motion` */
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { DISMISS, SPRING_BACK, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, shouldDismiss, velocityOf } from '../src/lib/view/motion.js'
+
+let n = 0
+const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
+
+check('shouldDismiss: tarikan jauh menutup, tarikan pendek lambat tidak', () => {
+  assert.equal(shouldDismiss(DISMISS.dist, 0), true)
+  assert.equal(shouldDismiss(DISMISS.dist + 40, 0), true)
+  assert.equal(shouldDismiss(DISMISS.dist - 1, 0), false)
+  assert.equal(shouldDismiss(60, 100), false)
+})
+
+check('shouldDismiss: lemparan cepat menutup hanya setelah bergeser sedikit', () => {
+  assert.equal(shouldDismiss(DISMISS.min, DISMISS.speed), true)
+  assert.equal(shouldDismiss(DISMISS.min - 1, DISMISS.speed * 3), false, 'sentuhan tak sengaja di pegangan')
+  assert.equal(shouldDismiss(60, DISMISS.speed - 1), false)
+})
+
+check('shouldDismiss: ke atas atau nilai rusak tidak pernah menutup', () => {
+  assert.equal(shouldDismiss(-50, 5000), false)
+  assert.equal(shouldDismiss(NaN, 0), false)
+  assert.equal(shouldDismiss(100, Infinity), false)
+})
+
+check('pullY: ke bawah 1:1, ke atas ditahan keras', () => {
+  assert.equal(pullY(80), 80)
+  assert.equal(pullY(0), 0)
+  assert.ok(pullY(-100) < 0 && pullY(-100) > -20)
+})
+
+check('dimFor: nol saat tersembunyi, penuh saat diam, tak pernah di luar 0..1', () => {
+  assert.equal(dimFor(800, 800), 0)
+  assert.equal(dimFor(0, 800), 1)
+  assert.equal(dimFor(-30, 800), 1)
+  assert.equal(dimFor(5000, 800), 0)
+  assert.equal(dimFor(300, 800) > dimFor(500, 800), true, 'makin dekat makin gelap')
+  assert.equal(dimFor(10, 0), 1, 'tinggi layar tak valid: jangan NaN')
+})
+
+check('velocityOf: px/detik dari sampel, aman untuk data pendek', () => {
+  assert.equal(velocityOf([{ y: 0, t: 0 }, { y: 30, t: 50 }]), 600)
+  assert.equal(velocityOf([{ y: 0, t: 0 }]), 0)
+  assert.equal(velocityOf([]), 0)
+  assert.equal(velocityOf([{ y: 0, t: 10 }, { y: 30, t: 10 }]), 0)
+})
+
+check('preset: buka tidak melonjak, tutup 240 ms (≤ jeda tahan 260 ms useHeldPanel)', () => {
+  /* Rasio redaman >= 0,97: hampir kritis. Lonjakan di dasar layar memperlihatkan celah di bawah sheet. */
+  const zeta = (p) => p.damping / (2 * Math.sqrt(p.stiffness * p.mass))
+  assert.ok(zeta(SPRING_OPEN) >= 0.97, 'SPRING_OPEN terlalu memantul')
+  assert.ok(zeta(SPRING_BACK) >= 0.8)
+  assert.ok(TWEEN_CLOSE.duration * 1000 <= 240)
+  const hold = readFileSync(new URL('../src/lib/view/panel.js', import.meta.url), 'utf8')
+  assert.match(hold, /hold = 260/, 'jeda tahan bawaan berubah: sesuaikan TWEEN_CLOSE')
+})
+
+check('Modal memakai preset bersama, bukan angka sendiri', () => {
+  const src = readFileSync(new URL('../src/components/ui/Modal.jsx', import.meta.url), 'utf8')
+  for (const k of ['SPRING_OPEN', 'TWEEN_CLOSE', 'SPRING_BACK', 'shouldDismiss', 'dimFor']) assert.ok(src.includes(k), k)
+  assert.ok(!/stiffness|damping/.test(src), 'angka spring harus di lib/view/motion.js')
+})
+
+console.log(`OK — ${n} pemeriksaan`)

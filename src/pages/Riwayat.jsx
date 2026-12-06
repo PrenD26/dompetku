@@ -374,9 +374,10 @@ const [pdfBusy, setPdfBusy] = useState(false)
   /* Kalender, rincian kategori, lembar filter, unduhan PDF, dan pemilih
      kategori massal adalah modal di halaman ini: back menutupnya, bukan keluar
      dari tab Riwayat. */
-  useViewLayer(calOpen || !!catDetail || !!monthDetail || filterOpen || pdfOpen || !!catPick, () => {
+  const closeOverlay = () => {
     setCalOpen(false); setCatDetail(null); setMonthDetail(null); setFilterOpen(false); setPdfOpen(false); setCatPick(null)
-  })
+  }
+  useViewLayer(calOpen || !!catDetail || !!monthDetail || filterOpen || pdfOpen || !!catPick, closeOverlay)
 
   /* Modal di halaman ini ditahan sebentar saat ditutup supaya
      `anim-swipe-out` sempat tergambar (lihat lib/panel.js). Nilainya digabung
@@ -911,7 +912,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </section>
       </div>
             {sheet.data?.type === 'cal' && (
-        <Modal closing={sheet.closing}>
+        <Modal closing={sheet.closing} onClose={closeOverlay}>
           <CalendarPicker month={month} counts={dayCount} selected={dayFilter}
                           onPick={(d) => { setMonth(d.slice(0, 7) + '-01'); setDayFilter(d); setSec('transaksi'); setCalOpen(false) }}
                           onMonth={(m) => { setMonth(m); setDayFilter(null); setCalOpen(false) }}
@@ -919,7 +920,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </Modal>
       )}
       {sheet.data?.type === 'filter' && (
-        <Modal closing={sheet.closing}>
+        <Modal closing={sheet.closing} onClose={closeOverlay}>
           <div className="max-h-[85vh] w-full max-w-md overflow-auto rounded-card bg-white">
             <SheetHead title="Filter transaksi" sub={label(month)} onClose={() => setFilterOpen(false)} />
             <div className="p-4">
@@ -1010,7 +1011,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </Modal>
       )}
       {sheet.data?.type === 'pdf' && (
-        <Modal closing={sheet.closing}>
+        <Modal closing={sheet.closing} onClose={closeOverlay}>
           <div className="w-full max-w-sm overflow-hidden rounded-card bg-white">
             <SheetHead title="Unduh laporan" onClose={() => setPdfOpen(false)} />
             <div className="px-4 pb-4">
@@ -1045,7 +1046,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </Modal>
       )}
       {sheet.data?.type === 'cat' && (
-        <Modal closing={sheet.closing}>
+        <Modal closing={sheet.closing} onClose={closeOverlay}>
           <div className="max-h-[80vh] w-full max-w-md overflow-auto rounded-2xl bg-white">
             <SheetHead title={sheet.data.detail.name} sub={(sheet.data.detail.kind === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran') + ' · ' + label(month)}
                        onClose={() => setCatDetail(null)} />
@@ -1100,7 +1101,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </Modal>
       )}
       {sheet.data?.type === 'month' && (
-        <Modal closing={sheet.closing}>
+        <Modal closing={sheet.closing} onClose={closeOverlay}>
           <div className="max-h-[80vh] w-full max-w-md overflow-auto rounded-card bg-white">
             {(() => {
               const m = sheet.data.month
@@ -1156,7 +1157,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </Modal>
       )}
       {sheet.data?.type === 'catpick' && (
-        <Modal closing={sheet.closing}>
+        <Modal closing={sheet.closing} onClose={closeOverlay}>
           <div className="max-h-[80vh] w-full max-w-md overflow-auto rounded-card bg-white">
             <SheetHead title={'Ubah kategori · ' + sheet.data.n + ' transaksi'} sub={sheet.data.kind === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'}
                        onClose={() => setCatPick(null)} />

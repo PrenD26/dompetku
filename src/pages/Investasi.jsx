@@ -347,7 +347,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
       )}
     </Modal>
   ) : (
-    <Modal closing={sheet.closing}>
+    <Modal closing={sheet.closing} onClose={close}>
       {(sheet.data.type === 'beli' || sheet.data.type === 'jual') && (
         <TradeForm userId={userId} holding={sheet.data.h} mode={sheet.data.type} wallets={wallets} onSaved={saved} onClose={close} />
       )}

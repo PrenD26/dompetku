@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.9.9",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -62,6 +62,7 @@
     "test:huruf": "node tests/test-typo.mjs",
     "test:sfx": "node tests/test-sfx.mjs",
     "test:struk": "node tests/test-receipt-ai.mjs",
+    "test:motion": "node tests/test-motion.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -70,6 +71,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
+    "motion": "^15.0.1",
     "pdfjs-dist": "^5.7.284",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

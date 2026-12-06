@@ -1,0 +1,58 @@
+/* Fondasi gerak berbasis Motion (paket `motion`) — preset dan aturan murni.
+
+   Modul ini SENGAJA tidak mengimpor `motion/react`: isinya hanya angka dan fungsi murni, supaya
+   bisa dites lewat Node (`npm run test:motion`) tanpa browser dan tanpa memasang paket. Komponen
+   yang menganimasikan sesuatu mengimpor Motion sendiri lalu memakai preset di sini, jadi rasa
+   geraknya seragam di seluruh aplikasi dan cukup diubah di satu tempat.
+
+   Pembagian tugas dengan CSS: gerak yang hanya "muncul/hilang/berubah warna" tetap CSS (ringan,
+   jalan di compositor). Motion dipakai untuk yang butuh fisika: sheet yang naik dengan spring dan
+   bisa ditarik turun mengikuti jari. */
+
+/* Sheet dan panel naik dari bawah. Hampir kritis (tanpa lonjakan): sheet menempel di dasar layar,
+   jadi melonjak melewati tujuan akan memperlihatkan celah di bawahnya. `restDelta`/`restSpeed`
+   (px) menghentikan ekor spring yang tak terlihat. */
+export const SPRING_OPEN = { type: 'spring', stiffness: 220, damping: 30, mass: 1, restDelta: 0.5, restSpeed: 5 }
+
+/* Sheet yang batal ditutup kembali ke tempatnya setelah ditarik: sedikit lebih tegas dari buka. */
+export const SPRING_BACK = { type: 'spring', stiffness: 420, damping: 34, mass: 1, restDelta: 0.5, restSpeed: 5 }
+
+/* Tutup: durasi tetap 240 ms, SENGAJA tidak spring. `useHeldPanel` (lib/view/panel.js) menahan modal
+   ter-mount 260 ms lalu melepasnya; spring tidak punya durasi pasti, jadi bisa terpotong atau
+   menyisakan sheet diam. Kurvanya sama dengan `anim-swipe-out` di index.css. */
+export const TWEEN_CLOSE = { duration: 0.24, ease: [0.4, 0, 0.2, 1] }
+
+/* Kapan tarikan sheet dianggap niat menutup: ditarik cukup jauh (`dist` px), atau dilempar ke bawah
+   cukup cepat (`speed` px/detik) setelah bergeser sedikit (`min` px) — supaya sentuhan tak sengaja
+   di pegangan tidak menutup sheet. */
+export const DISMISS = { dist: 120, min: 24, speed: 650 }
+
+export function shouldDismiss(offset, velocity, t = DISMISS) {
+  if (!Number.isFinite(offset) || !Number.isFinite(velocity)) return false
+  if (offset >= t.dist) return true
+  return offset >= t.min && velocity >= t.speed
+}
+
+/* Posisi sheet saat ditarik: ke bawah mengikuti jari 1:1; ke atas (melewati posisi diam) ditahan
+   keras, seperti karet. */
+export function pullY(v) {
+  return v >= 0 ? v : v * 0.12
+}
+
+/* Gelap latar menurut posisi sheet `y` (px dari posisi diam). `far` = jarak sheet tersembunyi
+   (tinggi layar). Latar mulai menggelap saat sheet sudah masuk ±75% tinggi layar, dan penuh saat
+   diam. Dipakai buka, tutup, dan tarikan, jadi latar selalu seirama dengan sheet. */
+export function dimFor(y, far, reach = 0.75) {
+  if (!(far > 0)) return 1
+  const p = 1 - y / (far * reach)
+  return p < 0 ? 0 : p > 1 ? 1 : p
+}
+
+/* Kecepatan (px/detik) dari beberapa sampel `{ y, t }` (t dalam ms) yang terakhir. */
+export function velocityOf(samples) {
+  if (!Array.isArray(samples) || samples.length < 2) return 0
+  const a = samples[0]
+  const b = samples[samples.length - 1]
+  const dt = b.t - a.t
+  return dt > 0 ? ((b.y - a.y) / dt) * 1000 : 0
+}

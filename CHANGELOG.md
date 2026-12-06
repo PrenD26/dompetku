@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.0.0] — 2026-12-06
+
+### Baru
+- Lembar dari bawah kini naik dengan gerak pegas yang lebih halus.
+- Lembar bisa ditarik turun lewat pegangannya untuk menutup, latar ikut menyesuaikan.
+- Judul besar di header ikut bergerak halus saat halaman digulir.
+
 ## [1.9.9] — 2026-12-06
 
 ### Diperbaiki

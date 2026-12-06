@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { animate, m, useMotionValue, useTransform } from 'motion/react'
+import { SPRING_BACK, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, shouldDismiss, velocityOf } from '../../lib/view/motion'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { useFocusTrap } from '../../lib/view/focus'
@@ -42,9 +44,32 @@ export default function Modal({ children, closing = false, full = false, origin 
     : <SheetModal closing={closing} label={label} onClose={onClose}>{children}</SheetModal>
 }
 
-/* Panel lembar: naik dari bawah di HP, kartu di tengah layar desktop. */
+/* Posisi awal/akhir sembunyi untuk gerak naik/turun: setinggi layar, jadi sheet (juga kartu di
+   tengah layar desktop) pasti sepenuhnya di luar layar. */
+const farY = () => (typeof window === 'undefined' ? 800 : window.innerHeight)
+
+/* Panel lembar: naik dari bawah di HP, kartu di tengah layar desktop.
+
+   Gerak (Motion): posisi vertikal `y` adalah satu MotionValue yang menggerakkan tiga hal sekaligus —
+   lembar, gelap latar (`dimFor`), dan tarikan jari — jadi semuanya selalu seirama.
+   - Buka: spring hampir kritis dari luar layar (tanpa lonjakan di dasar layar).
+   - Tutup (prop `closing`, ditahan 260 ms oleh `useHeldPanel`): tween 240 ms dari posisi SAAT ITU, jadi
+     lembar yang sedang ditarik langsung melanjutkan turun, bukan melompat ke awal.
+   - Tarik pegangan ke bawah (HP): lembar mengikuti jari; dilepas cukup jauh atau cukup cepat memanggil
+     `onClose`, kalau tidak lembar kembali dengan spring. Gestur hanya dari pegangan, bukan seluruh
+     lembar, supaya gulir isi lembar dan pengetikan tidak terganggu. Tanpa `onClose` lembar tidak bisa
+     ditarik (tidak ada cara menutupnya). Pemanggil yang menolak menutup (tidak mengubah `closing`)
+     membuat lembar kembali sendiri. Pointer events ditulis langsung, bukan `drag` Motion, supaya
+     `touch-action` dan seleksi teks di isi lembar tidak ikut berubah.
+   - `prefers-reduced-motion`: lembar langsung di tempat, seperti aturan CSS lain. */
 function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
   const box = useRef(null)
+  const y = useMotionValue(reducedMotion() ? 0 : farY())
+  const dim = useTransform(y, (v) => dimFor(v, farY()))
+  const grab = useRef(null)
+  const closingRef = useRef(closing)
+  closingRef.current = closing
+  const backTimer = useRef(0)
 
   useEscape(onClose, { active: !!onClose })
   useFocusTrap(box)
@@ -55,37 +80,83 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
     return unlockScroll
   }, [])
 
+  /* Buka saat mount, tutup saat `closing` jadi true (atau kembali buka bila dibuka lagi selama ditahan).
+     Cleanup menghentikan animasi sebelumnya, jadi yang baru mulai dari posisi terakhir. */
+  useLayoutEffect(() => {
+    if (reducedMotion()) { y.set(0); return undefined }
+    const a = closing ? animate(y, farY(), TWEEN_CLOSE) : animate(y, 0, SPRING_OPEN)
+    return () => a.stop()
+  }, [closing, y])
+
+  useEffect(() => () => clearTimeout(backTimer.current), [])
+
   /* Penanda global selama animasi BUKA sheet. Navigasi di dalam lapisan
      (`navTransition`) melewati View Transition bila penanda ini masih ada:
      mengganti isi di tengah animasi buka menghasilkan snapshot setengah jadi.
-     Sheet memakai `anim-swipe` 300 ms → 340 ms. (Panel penuh punya penanda
-     sendiri di `FullModal`.) */
+     Spring buka selesai terlihat ±300 ms; penanda dilepas 480 ms. (Panel penuh
+     punya penanda sendiri di `FullModal`.) */
   useEffect(() => {
     const el = document.documentElement
     el.classList.add('panel-opening')
-    const t = setTimeout(() => el.classList.remove('panel-opening'), 340)
+    const t = setTimeout(() => el.classList.remove('panel-opening'), 480)
     return () => { clearTimeout(t); el.classList.remove('panel-opening') }
   }, [])
+
+  /* Tarikan pegangan. `setPointerCapture` menjaga gestur tetap milik pegangan walau jari keluar darinya. */
+  const onGrabDown = (e) => {
+    if (!onClose || closingRef.current) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    clearTimeout(backTimer.current)
+    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* tak didukung: gestur tetap jalan */ }
+    y.stop()
+    grab.current = { id: e.pointerId, y0: e.clientY, base: y.get(), samples: [{ y: e.clientY, t: e.timeStamp }] }
+  }
+  const onGrabMove = (e) => {
+    const g = grab.current
+    if (!g || g.id !== e.pointerId) return
+    y.set(pullY(g.base + (e.clientY - g.y0)))
+    g.samples.push({ y: e.clientY, t: e.timeStamp })
+    if (g.samples.length > 6) g.samples.shift()
+  }
+  const onGrabUp = (e) => {
+    const g = grab.current
+    if (!g || g.id !== e.pointerId) return
+    grab.current = null
+    if (e.type !== 'pointercancel' && onClose && shouldDismiss(y.get(), velocityOf(g.samples))) {
+      onClose()
+      /* Bila pemanggil menolak menutup, `closing` tetap false: kembalikan lembar. */
+      backTimer.current = setTimeout(() => { if (!closingRef.current) animate(y, 0, SPRING_BACK) }, 120)
+    } else {
+      animate(y, 0, SPRING_BACK)
+    }
+  }
 
   /* Tinggi dan posisi lembar mengikuti area yang terlihat di atas keyboard lewat
      --vv-top/--vv-bottom (lihat lib/viewport.js). Dulu: `height` dari
      visualViewport.height di `top: 0`, yang meleset begitu visual viewport
-     tergeser — lembar turun ke bawah keyboard dan tombol Simpan terpotong. */
+     tergeser — lembar turun ke bawah keyboard dan tombol Simpan terpotong.
 
+     Latar gelap adalah anak tersendiri (bukan latar pembungkus) supaya opasitasnya bisa mengikuti
+     `y` tanpa ikut memudarkan lembar. Lembar diberi `relative`: tanpa transform (saat diam Motion
+     menulis `transform: none`) elemen tak berposisi tergambar DI BAWAH latar yang berposisi. */
   return (
-    <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain scrim-sheet sm:items-center '
-      + (closing ? 'anim-fade-out pointer-events-none' : 'anim-fade')}
+    <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain sm:items-center '
+      + (closing ? 'pointer-events-none' : '')}
          style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-           className={'surface hide-scroll w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-white p-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:pb-5 overlay-flat sm:max-w-md sm:rounded-card focus:outline-none '
-             + (closing ? 'anim-swipe-out' : 'anim-swipe')}
-           style={{ maxHeight: '92%' }}>
-        {/* Pegangan sheet (iOS/One UI); hanya HP, di desktop sheet jadi kartu tengah. */}
-        <div aria-hidden="true" className="-mt-2 mb-3 flex justify-center sm:hidden">
+      <m.div aria-hidden="true" className="scrim-sheet absolute inset-0" style={{ opacity: dim }} />
+      <m.div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+             className="surface hide-scroll relative w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-white p-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:pb-5 overlay-flat sm:max-w-md sm:rounded-card focus:outline-none"
+             style={{ y, maxHeight: '92%' }}>
+        {/* Pegangan sheet (iOS/One UI); hanya HP, di desktop sheet jadi kartu tengah. Area sentuhnya
+            selebar lembar dan ±38 px tinggi (jauh lebih besar dari batang 6 px); tata letak isi
+            di bawahnya tetap sama seperti sebelumnya. `touch-none`: gestur tarik tidak diambil
+            gulir browser. */}
+        <div aria-hidden="true" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} onPointerCancel={onGrabUp}
+             className={'-mx-5 -mt-5 mb-[-0.5rem] flex touch-none justify-center pb-5 pt-3 sm:hidden ' + (onClose ? 'cursor-grab' : '')}>
           <span className="h-1.5 w-10 rounded-full bg-muted/30" />
         </div>
         {children}
-      </div>
+      </m.div>
     </div>
   )
 }
@@ -128,8 +199,8 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
   useFocusTrap(innerRef)
   useRevealFocus(innerRef)
 
-  /* Penanda animasi buka untuk panel penuh: lingkaran 460 ms (atau swipe
-     300 ms) → 520 ms. */
+  /* Penanda animasi buka untuk panel penuh: lingkaran 460 ms (atau spring
+     naik ±300 ms) → 520 ms. */
   useEffect(() => {
     const el = document.documentElement
     el.classList.add('panel-opening')
@@ -141,6 +212,18 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
   // - 'swipe' (panel naik dari bawah layar) untuk sisanya — panel Catat dan
   //   panel ubah transaksi tidak punya elemen asal.
   const [mode] = useState(() => (origin && !reducedMotion() ? 'circle' : 'swipe'))
+
+  /* Mode `swipe`: panel naik dengan spring dan turun dengan tween 240 ms (sama dengan sheet; lihat
+     `SheetModal`). Mode `circle` memakai WAAPI di bawah dan tidak menyentuh nilai ini. Saat diam
+     Motion menulis `transform: none`, jadi tidak ada transform identitas yang tertinggal (itu
+     mematikan `position: fixed` keturunan — lihat catatan `swipe-in` di index.css). */
+  const y = useMotionValue(mode === 'swipe' && !reducedMotion() ? farY() : 0)
+  useLayoutEffect(() => {
+    if (mode !== 'swipe') return undefined
+    if (reducedMotion()) { y.set(0); return undefined }
+    const a = closing ? animate(y, farY(), TWEEN_CLOSE) : animate(y, 0, SPRING_OPEN)
+    return () => a.stop()
+  }, [mode, closing, y])
 
   /* Mode `circle` mengunci scroll di layout effect (lebih awal, sebelum mengukur
      avatar). Mode `swipe` tidak punya layout effect itu, jadi kuncinya dipasang
@@ -452,10 +535,10 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
      meraster sebagian — seluruh panel sudah diraster karena bergeser utuh (lihat
      catatan di `src/styles/index.css`). Jangan dikembalikan ke `clip-path`. */
   return (
-    <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-         data-panel-full="" data-no-swipe="" className={'fixed inset-x-0 z-50 bg-[var(--base)] outline-none ' + (closing ? 'anim-swipe-out' : 'anim-swipe')}
-         style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
+    <m.div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+           data-panel-full="" data-no-swipe="" className="fixed inset-x-0 z-50 bg-[var(--base)] outline-none"
+           style={{ y, top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
       <div ref={innerRef} className="hide-scroll h-full overflow-y-auto overscroll-contain">{children}</div>
-    </div>
+    </m.div>
   )
 }

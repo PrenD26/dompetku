@@ -74,6 +74,10 @@ import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bez
      kecil kurang dari `MIN_ROOM`, ujung bawah halaman diberi ruang kosong sebesar
      kekurangannya, supaya posisi isi tidak terjepit di 0 dan header bisa dibesarkan lagi.
 
+   Gerak judul ikut gulir: selain memudar, judul besar naik 10 px dan mengecil sampai 94% saat memudar,
+   dan judul kecil naik dari 8 px di bawah tempatnya. Semuanya diturunkan dari `--bt`/`--tp` lewat CSS (tanpa
+   JS tambahan di jalur gulir), jadi ikut jari saat menggulir dan ikut transisi saat snap (`both`).
+
    Variabel CSS (`--hh` tinggi area judul, `--bt` opasitas judul besar, `--tp` opasitas judul
    kecil, `--bb` latar bilah, serta `--bt-t`/`--tp-t`/`--bb-t` untuk transisinya) ditulis langsung ke DOM, tanpa state.
    Pembungkusnya `display: contents` agar `sticky` menempel terhadap seluruh
@@ -154,6 +158,13 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     const scTop = () => (win ? 0 : sc.getBoundingClientRect().top)
     const padTop = () => parseFloat(getComputedStyle(region).paddingTop) || 0
     const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    /* `--hm` = pengali gerak geser/skala judul (lihat `render`): 0 bila pengguna meminta gerak minim, jadi
+       yang tersisa hanya pudar opasitas seperti sebelumnya. */
+    root.style.setProperty('--hm', reduce ? '0' : '1')
+    /* Transisi opasitas DAN transform dengan waktu yang sama: transform judul diturunkan dari `--bt`/`--tp`
+       (yang berganti seketika saat snap), jadi tanpa ikut bertransisi ia akan melompat sementara
+       opasitasnya masih memudar. */
+    const both = (t) => (t === 'none' ? t : `${t}, ${t.replace('opacity', 'transform')}`)
 
     /* Tinggi area judul berubah di atas isi: tanpa ini browser menggeser posisi gulir
        supaya isi "diam", dan header tidak terlihat menutup. */
@@ -227,8 +238,8 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
          Membesar (c = false): kecil keluar 90 ms, besar masuk 210 ms setelah jeda 90 ms. Dulu besar masuk
          tanpa jeda sementara kecil masih pudar, sehingga terlihat seperti satu judul yang pindah dari
          kiri atas ke tengah. Kolom `fold` tidak memakai pudar ini: ia bergerak lewat tinggi (`--ph`). */
-      setVar('--bt-t', a ? (c ? 'opacity 140ms cubic-bezier(.3,0,.8,.15)' : 'opacity 210ms cubic-bezier(.05,.7,.1,1) 90ms') : 'none')
-      setVar('--tp-t', a ? (c ? 'opacity 260ms cubic-bezier(.05,.7,.1,1) 170ms' : 'opacity 90ms cubic-bezier(.3,0,1,1)') : 'none')
+      setVar('--bt-t', both(a ? (c ? 'opacity 140ms cubic-bezier(.3,0,.8,.15)' : 'opacity 210ms cubic-bezier(.05,.7,.1,1) 90ms') : 'none'))
+      setVar('--tp-t', both(a ? (c ? 'opacity 260ms cubic-bezier(.05,.7,.1,1) 170ms' : 'opacity 90ms cubic-bezier(.3,0,1,1)') : 'none'))
       setVar('--bb-t', a ? (c ? 'opacity 280ms cubic-bezier(.2,0,0,1) 40ms' : 'opacity 200ms cubic-bezier(.2,0,0,1)') : 'none')
       if (barRef.current) barRef.current.style.pointerEvents = c ? 'auto' : 'none'
     }
@@ -512,7 +523,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
                 }} />
           <div className="relative mt-[env(safe-area-inset-top)] flex h-14 items-center gap-1 px-2">
             <span aria-hidden="true" className={'min-w-0 flex-1 truncate pr-[var(--rw,0px)] text-left text-[19px] font-bold ' + (left ? 'pl-[72px]' : onBack ? 'pl-[60px]' : 'pl-2')}
-                  style={{ opacity: 'var(--tp, 0)', transition: 'var(--tp-t, none)' }}>
+                  style={{ opacity: 'var(--tp, 0)', transform: 'translateY(calc((1 - var(--tp, 0)) * 8px * var(--hm, 1)))', transition: 'var(--tp-t, none)' }}>
               {flat}
             </span>
           </div>
@@ -525,7 +536,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       <div ref={regionRef} className="relative shrink-0 px-4 pt-[env(safe-area-inset-top)]" style={{ height: 'var(--hh, 196px)' }}>
         <div className="pointer-events-none absolute inset-x-4 top-0 flex items-center justify-center pt-[env(safe-area-inset-top)]"
              style={{ height: 'var(--hf, 196px)' }}>
-          <div ref={h1Ref} className="relative flex w-full min-w-0 flex-col items-center" style={{ opacity: 'var(--bt, 1)', transition: 'var(--bt-t, none)' }}>
+          <div ref={h1Ref} className="relative flex w-full min-w-0 flex-col items-center" style={{ opacity: 'var(--bt, 1)', transform: 'translateY(calc((1 - var(--bt, 1)) * -10px * var(--hm, 1))) scale(calc(1 - .06 * (1 - var(--bt, 1)) * var(--hm, 1)))', transition: 'var(--bt-t, none)' }}>
             <h1 className="m-0 min-w-0 max-w-full whitespace-pre-line break-words text-center text-[36px] font-bold leading-[1.15] tracking-tight">
               {title}
             </h1>

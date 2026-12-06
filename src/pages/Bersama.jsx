@@ -367,7 +367,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
              </div>
 
         {sheet.data && (
-          <Modal closing={sheet.closing}>
+          <Modal closing={sheet.closing} onClose={close}>
             {sheet.data.type === 'tx' && (
               <GroupTxForm wallets={wallets} onDelete={sheet.data.item ? () => removeTx(sheet.data.item) : undefined} group={group} cats={cats} balance={balance} item={sheet.data.item}
                            onSaved={() => { close(); reloadAll() }} onClose={close} />
@@ -519,7 +519,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
       )}
 
       {sheet.data && (
-        <Modal closing={sheet.closing}>
+        <Modal closing={sheet.closing} onClose={close}>
           {(sheet.data.type === 'create' || sheet.data.type === 'join') && (
             <GroupStart mode={sheet.data.type} onSaved={async (id) => { close(); await load(); open(id) }} onClose={close} />
           )}
