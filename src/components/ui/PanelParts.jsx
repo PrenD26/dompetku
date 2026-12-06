@@ -4,6 +4,7 @@ import { btn2 } from '../../lib/view/ui'
 import { today } from '../../lib/finance/investasi'
 import CalendarView from './CalendarView'
 import Icon, { hasIcon } from './Icon'
+import WalletMark from '../wallet/WalletMark'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 
@@ -162,7 +163,7 @@ export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onCl
             <button type="button" key={w.id} aria-pressed={on}
                     onClick={() => onPick(w.id)}
                     className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left">
-              <Monogram name={w.name} on={on} size="h-[26px] w-[26px]" />
+              <WalletMark name={w.name} kind={w.kind} size={30} />
               <span className="min-w-0 flex-1">
                 <span className={'block truncate text-[13px] font-bold ' + (on ? 'text-brand-600' : 'text-ink')}>{w.name}</span>
                 <span className="block text-[10.5px] text-muted">{rupiah(w.balance)}</span>

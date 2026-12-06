@@ -8,6 +8,7 @@ import CalendarView from '../ui/CalendarView'
 import Icon, { hasIcon } from '../ui/Icon'
 import IconTile, { glyphSize } from '../ui/IconTile'
 import { Monogram, Sheet } from '../ui/PanelParts'
+import WalletMark from '../wallet/WalletMark'
 import SegTabs from '../ui/SegTabs'
 import TimeWheel from '../ui/TimeWheel'
 import { editTransaction, saveTransaction } from '../../lib/data/offline'
@@ -344,7 +345,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
         <button type="button" onClick={() => { setTarget(targetKey); setView('wallet') }}
                 aria-label={`${label}: ${a?.name ?? 'belum dipilih'}`}
                 className="flex min-h-0 w-full flex-1 cursor-pointer items-center gap-3.5 px-5 text-left">
-          {mono(a?.name ?? '?', false, 'h-12 w-12')}
+          {a ? <WalletMark name={a.name} kind={a.kind} size={48} /> : mono('?', false, 'h-12 w-12')}
           <span className="min-w-0 flex-1">
             <span className={'block ' + LABEL}>{label}</span>
             <span className={'block truncate text-[17px] font-bold ' + (a ? 'text-ink' : 'text-muted')}>
@@ -425,7 +426,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   )
 
   /* Daftar wallet gaya One UI: satu kartu, pemisah hairline mulai setelah
-     monogram, baris terpilih bertanda centang beraksen. */
+     logo wallet, baris terpilih bertanda centang beraksen. */
   const walletRow = 'relative flex min-h-16 w-full cursor-pointer items-center gap-3.5 px-4 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-[70px] [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line '
   const walletSheet = (
     <Sheet centered title="Pilih wallet" onClose={() => setView('form')}>
@@ -442,7 +443,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                       setView('form')
                     }}
                     className={walletRow}>
-              {mono(a.name, on, 'h-10 w-10')}
+              <WalletMark name={a.name} kind={a.kind} size={40} />
               <span className="min-w-0 flex-1">
                 <span className={'block truncate text-[16px] ' + (on ? 'font-semibold text-brand-600' : 'font-medium text-ink')}>{a.name}</span>
                 <span className="block text-[13px] tabular-nums text-muted">{rupiah(a.balance)}</span>

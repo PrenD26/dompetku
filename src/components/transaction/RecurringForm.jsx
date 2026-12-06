@@ -9,7 +9,8 @@ import SegTabs from '../ui/SegTabs'
 import Icon, { hasIcon } from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { CatTile, KCARD, KLABEL, KROW, KTile } from '../layout/KelolaHead'
-import { Sheet, Monogram } from '../ui/PanelParts'
+import { Sheet } from '../ui/PanelParts'
+import WalletMark from '../wallet/WalletMark'
 import OneHeader from '../layout/OneHeader'
 
 /* Gaya One UI: tombol bulat di kepala, nominal besar di kartu sendiri, lalu
@@ -178,7 +179,7 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
             {accounts.filter((a) => has(a.name, q)).map((a) => (
               <button key={a.id} type="button" className={KROW + ' cursor-pointer'}
                       onClick={() => { setAccountId(a.id); setSheet(null); setError('') }}>
-                <Monogram name={a.name} on={accountId === a.id} size="h-9 w-9" />
+                <WalletMark name={a.name} kind={a.kind} size={36} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[16px] font-semibold">{a.name}</span>
                   {a.balance != null && <span className="block text-[13px] text-muted">{rupiah(a.balance)}</span>}
