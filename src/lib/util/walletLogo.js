@@ -290,3 +290,14 @@ export function walletLogoSlug(name) {
   if (!cache.has(k)) cache.set(k, resolve(k))
   return cache.get(k)
 }
+
+/* SVG idn-finlogos 2.5.0 tidak memuat `xmlns`. Tanpa itu browser menganggapnya XML biasa:
+   dibuka langsung muncul "This XML file does not appear to have any style information",
+   dan sebagai <img src> gagal dirender (onerror). Jadi teks SVG diunduh, `xmlns`
+   ditambahkan bila belum ada, lalu ditampilkan lewat blob URL (lihat WalletMark). */
+export function withSvgNamespace(svg) {
+  const text = String(svg ?? '')
+  return /<svg\b[^>]*\sxmlns\s*=/.test(text)
+    ? text
+    : text.replace(/<svg\b/, '<svg xmlns="http://www.w3.org/2000/svg"')
+}

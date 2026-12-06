@@ -12,7 +12,7 @@ Pastikan kamu berhak memakai logonya. Kode tanpa berkas otomatis memakai monogra
 
 Tidak disimpan di sini. `WalletMark` memuatnya dari CDN jsDelivr (paket npm
 `idn-finlogos`, versi dikunci di `LOGO_VERSION` pada `src/lib/util/walletLogo.js`)
-dan service worker menyimpannya untuk offline (cache `wallet-logos`).
+dan service worker menyimpannya untuk offline (cache `wallet-logos-v2`).
 
 Nama wallet yang diketik pengguna dicocokkan dengan indeks `CATALOG` di
 `walletLogo.js` (bank + e-wallet, tanpa varian -alt/-old): nama utuh, tanpa kata

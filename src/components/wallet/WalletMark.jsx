@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Icon from '../ui/Icon'
 import IconTile, { glyphSize } from '../ui/IconTile'
 import { walletMono } from '../../lib/util/format'
-import { walletLogoSlug, walletLogoUrl } from '../../lib/util/walletLogo'
+import { walletLogoSlug, walletLogoUrl, withSvgNamespace } from '../../lib/util/walletLogo'
 
 /* Penanda wallet gaya One UI: ubin squircle.
    - bank / e-wallet yang namanya cocok dengan katalog idn-finlogos memakai
@@ -16,9 +16,12 @@ import { walletLogoSlug, walletLogoUrl } from '../../lib/util/walletLogo'
 const TONE = { tunai: 'green', bank: 'accent', ewallet: 'purple' }
 
 /* Status unduhan dibagi semua penanda: logo yang sama di daftar tidak
-   ditunggu berulang. Yang gagal dicoba lagi setelah RETRY_MS, jadi sinyal
+   ditunggu berulang. SVG diunduh sebagai teks lalu ditampilkan lewat blob URL
+   (SVG idn-finlogos tanpa `xmlns` gagal dimuat langsung lewat <img src>; lihat
+   `withSvgNamespace`). Yang gagal dicoba lagi setelah RETRY_MS, jadi sinyal
    yang sempat putus tidak membuat monogram menetap sepanjang sesi. */
-const LOADED = new Set()
+const BLOBS = new Map()
+const PENDING = new Map()
 const FAILED = new Map()
 const RETRY_MS = 60_000
 
@@ -30,29 +33,44 @@ const failedRecently = (slug) => {
   return false
 }
 
+function loadLogo(slug) {
+  if (!PENDING.has(slug)) {
+    const job = fetch(walletLogoUrl(slug))
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status))
+        return res.text()
+      })
+      .then((svg) => {
+        BLOBS.set(slug, URL.createObjectURL(new Blob([withSvgNamespace(svg)], { type: 'image/svg+xml' })))
+      })
+      .catch(() => { FAILED.set(slug, Date.now()) })
+      .finally(() => { PENDING.delete(slug) })
+    PENDING.set(slug, job)
+  }
+  return PENDING.get(slug)
+}
+
 export default function WalletMark({ name, kind = 'bank', size = 44 }) {
   const slug = kind === 'tunai' ? null : walletLogoSlug(name)
   const [, bump] = useState(0)
 
   useEffect(() => {
-    if (!slug || LOADED.has(slug) || failedRecently(slug)) return undefined
+    if (!slug || BLOBS.has(slug) || failedRecently(slug)) return undefined
     let live = true
-    const img = new Image()
-    img.onload = () => { LOADED.add(slug); if (live) bump((n) => n + 1) }
-    img.onerror = () => { FAILED.set(slug, Date.now()); if (live) bump((n) => n + 1) }
-    img.src = walletLogoUrl(slug)
+    loadLogo(slug).then(() => { if (live) bump((n) => n + 1) })
     return () => { live = false }
   }, [slug])
 
-  if (slug && LOADED.has(slug)) {
+  const src = slug ? BLOBS.get(slug) : undefined
+  if (src) {
     /* Gambar diberi ukuran piksel pasti (bukan h-full di dalam grid): logo
        potret seperti i.saku kalau tidak akan meluber keluar ubin. */
     const pad = Math.round(size * 0.08)
     const box = size - pad * 2
     return (
       <IconTile tint={null} size={size} className="oui-logo">
-        <img src={walletLogoUrl(slug)} alt="" draggable="false" decoding="async"
-             onError={() => { LOADED.delete(slug); FAILED.set(slug, Date.now()); bump((n) => n + 1) }}
+        <img src={src} alt="" draggable="false" decoding="async"
+             onError={() => { BLOBS.delete(slug); FAILED.set(slug, Date.now()); bump((n) => n + 1) }}
              className="object-contain"
              style={{ position: 'absolute', left: pad, top: pad, width: box, height: box }} />
       </IconTile>

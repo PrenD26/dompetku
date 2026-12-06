@@ -1,7 +1,7 @@
 /* Logo bank/e-wallet dari idn-finlogos (CDN). Jalankan: `node tests/test-wallet-logo.mjs` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { walletLogoSlug, walletLogoUrl, LOGO_VERSION, SLUGS } from '../src/lib/util/walletLogo.js'
+import { walletLogoSlug, walletLogoUrl, withSvgNamespace, LOGO_VERSION, SLUGS } from '../src/lib/util/walletLogo.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -70,11 +70,19 @@ check('DANA dan Danamon tidak tertukar; nama pendek tidak dikira salah ketik', (
 
 check('aturan cache logo di vite.config.js ada dan mendahului aturan OCR', () => {
   const t = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8')
-  const logo = t.indexOf("cacheName: 'wallet-logos'")
+  const logo = t.indexOf("cacheName: 'wallet-logos-v2'")
   const ocr = t.indexOf("cacheName: 'ocr-assets'")
   assert.ok(logo > 0 && ocr > 0, 'kedua aturan harus ada')
   assert.ok(logo < ocr, 'logo harus di atas OCR (rute pertama yang cocok yang dipakai)')
   assert.ok(t.includes('idn-finlogos@'), 'pola URL logo')
+})
+
+check('SVG tanpa xmlns diberi xmlns supaya bisa dirender sebagai gambar', () => {
+  const ns = 'xmlns="http://www.w3.org/2000/svg"'
+  assert.equal(withSvgNamespace('<svg fill="none" viewBox="0 0 80 26"><g/></svg>'),
+    `<svg ${ns} fill="none" viewBox="0 0 80 26"><g/></svg>`)
+  const ada = `<svg ${ns} viewBox="0 0 1 1"/>`
+  assert.equal(withSvgNamespace(ada), ada)
 })
 
 console.log(`\n${n} pemeriksaan lolos`)

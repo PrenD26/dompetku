@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.9.1] — 2026-12-06
+
+### Diperbaiki
+- Logo bank dan e-wallet kini benar-benar tampil, tidak lagi dua huruf.
+
 ## [1.9.0] — 2026-12-06
 
 ### Baru

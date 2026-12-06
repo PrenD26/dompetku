@@ -139,7 +139,7 @@ export default defineConfig({
             urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/npm\/idn-finlogos@.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'wallet-logos',
+              cacheName: 'wallet-logos-v2',
               expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [0, 200] },
             },
