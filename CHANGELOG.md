@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.9.8] — 2026-12-06
+
+### Baru
+- Saat mengetik nama wallet, muncul saran nama bank atau e-wallet yang cocok.
+- Wallet yang sudah ada tetap muncul di saran, bertanda "Sudah ada".
+
+### Diperbaiki
+- Daftar wallet yang panjang kini menggulir sendiri, tidak lagi tertutup keyboard.
+- Tombol tambah wallet tetap terlihat saat banyak wallet diketik sekaligus.
+
 ## [1.9.7] — 2026-12-06
 
 ### Baru

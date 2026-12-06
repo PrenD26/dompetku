@@ -1,0 +1,379 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8d870a5..fffa507 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -15,6 +15,16 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [1.9.8] — 2026-12-06
++
++### Baru
++- Saat mengetik nama wallet, muncul saran nama bank atau e-wallet yang cocok.
++- Wallet yang sudah ada tetap muncul di saran, bertanda "Sudah ada".
++
++### Diperbaiki
++- Daftar wallet yang panjang kini menggulir sendiri, tidak lagi tertutup keyboard.
++- Tombol tambah wallet tetap terlihat saat banyak wallet diketik sekaligus.
++
+ ## [1.9.7] — 2026-12-06
+ 
+ ### Baru
+diff --git a/package-lock.json b/package-lock.json
+index 511c0b9..4383f3f 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.9.7",
++  "version": "1.9.8",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.9.7",
++      "version": "1.9.8",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index c8c97ef..0fb4871 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.9.7",
++  "version": "1.9.8",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff --git a/src/components/wallet/AddWallet.jsx b/src/components/wallet/AddWallet.jsx
+index 2a9c385..4207283 100644
+--- a/src/components/wallet/AddWallet.jsx
++++ b/src/components/wallet/AddWallet.jsx
+@@ -1,7 +1,7 @@
+-import { useState } from 'react'
++import { useRef, useState } from 'react'
+ import { supabase } from '../../lib/data/supabase'
+ import { rupiah } from '../../lib/util/format'
+-import { MAX_WALLETS, parseWalletDraft, removePart, splitParts, toggleName, walletKey } from '../../lib/util/walletDraft'
++import { MAX_WALLETS, applySuggestion, parseWalletDraft, removePart, splitParts, suggestWallets, toggleName, walletKey } from '../../lib/util/walletDraft'
+ import { pillBtn } from '../../lib/view/ui'
+ import MoneyInput from '../ui/MoneyInput'
+ import Icon from '../ui/Icon'
+@@ -14,6 +14,11 @@ import WalletMark from './WalletMark'
+    - "BCA, OVO 150rb, GoPay" langsung jadi tiga wallet; angka di belakang nama = saldo awal
+      ("150rb", "2jt", "2.500.000"). Aturan lengkapnya ada di `lib/util/walletDraft.js`.
+    - Chip "Populer" bisa diketuk berkali-kali: tiap ketukan menambah/mencabut nama itu dari kolom.
++   - Saat mengetik, potongan terakhir (setelah koma) dicarikan saran nama dari katalog ("sea" → SeaBank).
++     Saran dan Populer berbagi SATU baris geser di bawah kolom, jadi tingginya tetap. Nama yang sudah
++     ada tetap muncul tapi bertanda "Sudah ada" dan tidak bisa diketuk.
++   - Daftar wallet punya tinggi maksimum yang mengikuti area di atas keyboard (`--vv-bottom`) dan
++     menggulir sendiri, supaya kolom di atas dan tombol di bawah tidak terdorong keluar layar.
+    - Satu wallet saja: kolom Saldo awal ditampilkan. Banyak wallet: saldo ditulis di belakang nama.
+    - Nama yang sudah ada (termasuk arsip) atau dobel di isian dilewati dan diberi tanda, tidak diam-diam.
+    - Semua wallet disimpan dalam SATU permintaan, jadi hasilnya semua atau tidak sama sekali.
+@@ -27,6 +32,11 @@ const POPULAR = [
+ ]
+ const KIND_TEXT = { tunai: 'Tunai', bank: 'Bank', ewallet: 'E-wallet' }
+ const DUP_TEXT = { ada: 'Sudah ada, dilewati', dobel: 'Dobel, dilewati' }
++/* Tinggi daftar: 92% area di atas keyboard (setinggi maksimum lembar) dikurangi isi lain di lembar
++   (pegangan, judul, kolom, baris saran, tombol, bantalan ≈ 21 rem). Minimal 8 rem; di bawah itu
++   lembar sendiri yang menggulir. */
++const LIST_MAX = 'max(8rem, calc((100dvh - var(--vv-bottom, 0px)) * 0.92 - 21rem))'
++const chipBase = 'flex min-h-11 shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-left text-[15px] font-bold '
+ 
+ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'bank', onSaved, onClose }) {
+   const [text, setText] = useState(defaultName)
+@@ -39,6 +49,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
+   const [opening, setOpening] = useState('')
+   const [error, setError] = useState('')
+   const [busy, setBusy] = useState(false)
++  const field = useRef(null)
+ 
+   /* Wallet arsip ikut dihitung (`accounts` dari pemanggil sudah memuatnya): namanya masih dipakai
+      dan bisa dipulihkan, jadi tidak boleh dibuat lagi. */
+@@ -49,8 +60,18 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
+   const overflow = splitParts(text).length > MAX_WALLETS
+   const chosen = new Set(entries.map((e) => e.key))
+   const free = POPULAR.filter((n) => !accounts.some((a) => walletKey(a.name) === walletKey(n)))
++  const hints = suggestWallets(text, { taken })
++  const firstHint = hints.findIndex((h) => !h.ada)
+ 
+   const change = (v) => { setText(v); setError('') }
++  /* Chip tidak mencuri fokus (`onMouseDown`), jadi keyboard tetap terbuka dan pengguna langsung bisa
++     mengetik wallet berikutnya. */
++  const keepFocus = (e) => e.preventDefault()
++  const pick = (h) => {
++    if (h.ada) return
++    change(applySuggestion(text, h.name))
++    field.current?.focus()
++  }
+   const flip = (e) => {
+     const next = e.kind === 'ewallet' ? 'bank' : 'ewallet'
+     setOver((o) => ({ ...o, [e.key]: { kind: next } }))
+@@ -89,20 +110,58 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
+ 
+       <label className="block rounded-2xl border-2 border-brand-500 bg-[var(--inset)] px-4 py-2.5">
+         <span className="block text-[13px] font-medium text-muted">Nama wallet · banyak sekaligus? pisahkan koma</span>
+-        <input value={text} onChange={(e) => change(e.target.value)} autoComplete="off" enterKeyHint="done"
++        <input ref={field} value={text} onChange={(e) => change(e.target.value)} autoComplete="off" enterKeyHint="done"
+                placeholder="BCA, OVO, GoPay"
+                className="block w-full bg-transparent p-0 text-[17px] font-bold text-ink placeholder:font-semibold placeholder:text-muted focus:outline-none" />
+       </label>
+ 
++      {/* Satu baris geser: saran saat mengetik, Populer saat tidak ada saran. */}
++      {(hints.length > 0 || free.length > 0) && (
++        <div className="hide-scroll -mx-1 mt-2 flex min-h-[3.25rem] items-center gap-2 overflow-x-auto overscroll-x-contain px-1"
++             role="group" aria-label={hints.length > 0 ? 'Saran nama wallet' : 'Wallet populer'}>
++          {hints.length > 0 ? hints.map((h, i) => (
++            <button key={h.slug} type="button" onMouseDown={keepFocus} onClick={() => pick(h)}
++                    aria-disabled={h.ada || undefined}
++                    className={chipBase + (h.ada ? 'cursor-default bg-[var(--inset)] opacity-60 ' : 'cursor-pointer ')
++                      + (i === firstHint ? 'bg-brand-100 text-brand-600' : h.ada ? '' : 'bg-[var(--inset)]')}>
++              <WalletMark name={h.name} kind={h.kind} size={32} />
++              <span className="min-w-0">
++                <span className="block whitespace-nowrap leading-tight">{h.name}</span>
++                {h.ada && <span className="block whitespace-nowrap text-[12px] font-semibold leading-tight text-neg">Sudah ada</span>}
++              </span>
++            </button>
++          )) : (
++            <>
++              <span className="shrink-0 pl-1 text-[13px] font-semibold text-muted">Populer</span>
++              {free.map((n) => {
++                const on = chosen.has(walletKey(n))
++                return (
++                  <button key={n} type="button" aria-pressed={on} onMouseDown={keepFocus} onClick={() => change(toggleName(text, n))}
++                          className={chipBase + 'cursor-pointer ' + (on ? 'bg-brand-100 text-brand-600' : 'bg-[var(--inset)]')}>
++                    <WalletMark name={n} kind={parseWalletDraft(n)[0]?.kind} size={32} />
++                    <span className="whitespace-nowrap">{n}</span>
++                    {on && <Icon name="check" size={14} />}
++                  </button>
++                )
++              })}
++            </>
++          )}
++        </div>
++      )}
++
++      {entries.length > 1 && (
++        <div className="mb-1 mt-1 px-1 text-[13px] font-semibold text-muted">{entries.length} wallet</div>
++      )}
+       {entries.length > 0 && (
+-        <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
++        <ul className="hide-scroll m-0 flex list-none flex-col gap-1.5 overflow-y-auto overscroll-contain p-0"
++            style={{ maxHeight: LIST_MAX }}>
+           {entries.map((e) => (
+             <li key={`${e.index}-${e.key}`}
+-                className={'flex min-h-14 items-center gap-3 rounded-2xl bg-[var(--inset)] py-2 pl-3 pr-2 ' + (e.dup ? 'opacity-60' : '')}>
+-              <WalletMark name={e.name} kind={e.kind} size={40} />
++                className={'flex min-h-12 shrink-0 items-center gap-3 rounded-2xl bg-[var(--inset)] py-1.5 pl-3 pr-2 ' + (e.dup ? 'opacity-60' : '')}>
++              <WalletMark name={e.name} kind={e.kind} size={32} />
+               <span className="min-w-0 flex-1">
+                 <span className="block truncate text-[16px] font-bold leading-tight">{e.name}</span>
+-                <span className={'block truncate text-[13px] ' + (e.dup ? 'font-semibold text-neg' : 'text-muted')}>
++                <span className={'block truncate text-[13px] leading-tight ' + (e.dup ? 'font-semibold text-neg' : 'text-muted')}>
+                   {e.dup ? DUP_TEXT[e.dup] : e.opening > 0 ? `Saldo awal ${rupiah(e.opening)}` : 'Otomatis dikenali'}
+                 </span>
+               </span>
+@@ -124,26 +183,6 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
+       )}
+       {overflow && <p className="m-0 mt-2 px-1 text-[13px] text-muted">Maksimal {MAX_WALLETS} wallet sekali tambah. Sisanya diabaikan.</p>}
+ 
+-      {free.length > 0 && (
+-        <div className="mt-4">
+-          <div className="mb-2 px-1 text-[14px] font-semibold text-muted">Populer</div>
+-          <div className="flex flex-wrap gap-2">
+-            {free.map((n) => {
+-              const on = chosen.has(walletKey(n))
+-              return (
+-                <button key={n} type="button" aria-pressed={on} onClick={() => change(toggleName(text, n))}
+-                        className={'flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-left text-[15px] font-bold '
+-                          + (on ? 'bg-brand-100 text-brand-600' : 'bg-[var(--inset)]')}>
+-                  <WalletMark name={n} kind={parseWalletDraft(n)[0]?.kind} size={32} />
+-                  <span className="min-w-0 truncate">{n}</span>
+-                  {on && <Icon name="check" size={14} />}
+-                </button>
+-              )
+-            })}
+-          </div>
+-        </div>
+-      )}
+-
+       {single && (
+         <div className="mt-4 rounded-card bg-[var(--inset)] px-5">
+           <div className="flex min-h-16 items-center justify-between gap-3">
+diff --git a/src/lib/util/walletDraft.js b/src/lib/util/walletDraft.js
+index b506452..58bf0f5 100644
+--- a/src/lib/util/walletDraft.js
++++ b/src/lib/util/walletDraft.js
+@@ -9,7 +9,7 @@
+ 
+    Murni (tanpa DOM/jaringan): diuji lewat `node tests/test-wallet-draft.mjs`. */
+ 
+-import { walletKind, walletLabel } from './walletLogo.js'
++import { walletKind, walletLabel, walletSuggest } from './walletLogo.js'
+ 
+ export const MAX_WALLETS = 20
+ 
+@@ -88,3 +88,37 @@ export function toggleName(text, name) {
+ 
+ /** Cabut potongan ke-`index` dari isian. */
+ export const removePart = (text, index) => splitParts(text).filter((_, i) => i !== index).join(', ')
++
++/** Potongan yang sedang diketik (setelah pemisah terakhir). '' bila isian kosong atau berakhir di pemisah. */
++export function activePart(text) {
++  const s = String(text ?? '')
++  if (/[,;\n]\s*$/.test(s)) return ''
++  return s.split(/[,;\n]/).pop().trim()
++}
++
++/** Ganti potongan yang sedang diketik dengan `name`, lalu tutup dengan ", " supaya pengguna bisa langsung
++ *  mengetik wallet berikutnya. */
++export function applySuggestion(text, name) {
++  const parts = splitParts(text)
++  if (activePart(text)) parts.pop()
++  return `${[...parts, name].join(', ')}, `
++}
++
++export const SUGGEST_MAX = 5
++
++/**
++ * Saran untuk potongan yang sedang diketik: [{ slug, name, kind, ada }].
++ *   taken  nama wallet yang sudah ada (termasuk arsip): tetap diusulkan tapi bertanda ada = true
++ * Tidak ada saran bila potongan itu sudah memuat saldo (\"OVO 150rb\") atau namanya sudah tertulis
++ * di potongan sebelumnya.
++ */
++export function suggestWallets(text, { taken = [] } = {}) {
++  const active = parsePart(activePart(text))
++  if (!active || active.opening > 0) return []
++  const chosen = new Set(splitParts(text).slice(0, -1).map((p) => walletKey(parsePart(p)?.name)))
++  const have = new Set(taken.map(walletKey))
++  return walletSuggest(active.name, 20)
++    .filter((s) => !chosen.has(walletKey(s.name)))
++    .slice(0, SUGGEST_MAX)
++    .map((s) => ({ ...s, ada: have.has(walletKey(s.name)) }))
++}
+diff --git a/src/lib/util/walletLogo.js b/src/lib/util/walletLogo.js
+index 8c69930..c9511b8 100644
+--- a/src/lib/util/walletLogo.js
++++ b/src/lib/util/walletLogo.js
+@@ -313,6 +313,39 @@ export function walletKind(name) {
+ /** Nama tampil resmi dari katalog bila `name` persis nama/slug-nya (mis. "bca" → "BCA", "gopay" → "GoPay"), selain itu null. */
+ export const walletLabel = (name) => CANON.get(squash(name)) ?? null
+ 
++/* Sebutan lain per slug, dibalik dari ALIASES, dipakai pencarian saran. */
++const ALIAS_KEYS = new Map()
++for (const [key, slug] of Object.entries(ALIASES)) {
++  if (!SLUGS.has(slug)) continue
++  if (!ALIAS_KEYS.has(slug)) ALIAS_KEYS.set(slug, [])
++  ALIAS_KEYS.get(slug).push(key)
++}
++
++/** Saran nama saat pengguna mengetik: "sea" → [{ slug, name: 'SeaBank', kind: 'bank' }].
++ *  Urutan: sama persis, awalan nama, awalan sebutan lain (\"brimo\"), awalan salah satu kata
++ *  (\"jatim\" → Bank BPD Jatim), lalu mengandung (mulai 3 huruf). Seri: nama lebih pendek dulu,
++ *  lalu urutan katalog. Kurang dari 2 huruf atau kata umum (\"bank\") tidak diberi saran. */
++export function walletSuggest(query, limit = 5) {
++  const q = squash(query)
++  if (q.length < 2 || GENERIC.has(q)) return []
++  const hits = []
++  let order = 0
++  for (const slug of SLUGS) {
++    const name = NAME_OF.get(slug)
++    const key = squash(name)
++    let rank = null
++    if (key === q) rank = 0
++    else if (key.startsWith(q)) rank = 1
++    else if ((ALIAS_KEYS.get(slug) ?? []).some((a) => a.startsWith(q))) rank = 2
++    else if (wordsOf(name).some((w) => w.startsWith(q))) rank = 3
++    else if (q.length >= 3 && key.includes(q)) rank = 4
++    if (rank !== null) hits.push({ slug, name, kind: KIND_OF.get(slug) ?? 'bank', rank, order })
++    order += 1
++  }
++  hits.sort((a, b) => a.rank - b.rank || a.name.length - b.name.length || a.order - b.order)
++  return hits.slice(0, limit).map(({ slug, name, kind }) => ({ slug, name, kind }))
++}
++
+ /** Slug logo di idn-finlogos untuk nama wallet, atau null bila tak ada yang cocok. */
+ export function walletLogoSlug(name) {
+   const k = String(name ?? '')
+diff --git a/tests/test-wallet-draft.mjs b/tests/test-wallet-draft.mjs
+index 01e714b..5e733b6 100644
+--- a/tests/test-wallet-draft.mjs
++++ b/tests/test-wallet-draft.mjs
+@@ -1,5 +1,5 @@
+ /* Uji isian "Tambah wallet" banyak sekaligus: `node tests/test-wallet-draft.mjs`. */
+-import { MAX_WALLETS, parsePart, parseSaldo, parseWalletDraft, removePart, splitParts, toggleName } from '../src/lib/util/walletDraft.js'
++import { MAX_WALLETS, SUGGEST_MAX, activePart, applySuggestion, parsePart, parseSaldo, parseWalletDraft, removePart, splitParts, suggestWallets, toggleName } from '../src/lib/util/walletDraft.js'
+ import { walletKind, walletLabel } from '../src/lib/util/walletLogo.js'
+ 
+ let fails = 0
+@@ -59,5 +59,31 @@ for (const [raw, want] of [['150rb', 150000], ['2jt', 2000000], ['1,5jt', 150000
+   check(splitParts(' a ,, b;\n c ').join('|') === 'a|b|c', 'pemisah campur dan kosong dibuang')
+ }
+ 
++// ---- saran saat mengetik ----
++{
++  const names = (text, taken) => suggestWallets(text, { taken }).map((s) => s.name)
++  check(activePart('BCA, se') === 'se' && activePart('BCA, ') === '' && activePart('') === '' && activePart('a;b\nc') === 'c', 'potongan aktif = setelah pemisah terakhir')
++  check(names('sea').join() === 'SeaBank', '\"sea\" → SeaBank', names('sea'))
++  check(names('BCA, sea').join() === 'SeaBank', 'hanya potongan terakhir yang dicari', names('BCA, sea'))
++  check(names('s').length === 0 && names('').length === 0 && names('BCA, ').length === 0, 'kurang dari 2 huruf atau habis koma: tanpa saran')
++  check(names('bank').length === 0, 'kata umum tidak diberi saran')
++  check(names('brimo').join() === 'BRI', 'sebutan lain (BRImo) → BRI', names('brimo'))
++  check(names('shop').includes('Shopee Pay'), 'awalan nama e-wallet', names('shop'))
++  check(names('OVO 150rb').length === 0, 'potongan bersaldo tidak diberi saran')
++  check(names('mand')[0] === 'Mandiri', 'yang cocok persis di awal paling atas', names('mand'))
++  check(names('BCA, BCA').every((n) => n !== 'BCA'), 'nama yang sudah tertulis di potongan lain tidak diusulkan lagi', names('BCA, BCA'))
++  check(names('mand').length <= SUGGEST_MAX && names('bca').length <= SUGGEST_MAX, `maksimal ${SUGGEST_MAX} saran`)
++  {
++    const r = suggestWallets('gopay', { taken: ['GoPay'] })
++    check(r.length === 1 && r[0].ada === true, 'wallet yang sudah ada tetap muncul, bertanda ada', r)
++    check(suggestWallets('sea', { taken: ['x'] })[0].ada === false, 'yang belum ada tidak bertanda')
++    check(suggestWallets('gopay', { taken: ['go pay'] })[0].ada === true, 'tanda ada memakai kunci nama (spasi diabaikan)')
++  }
++  check(applySuggestion('BCA, sea', 'SeaBank') === 'BCA, SeaBank, ', 'saran mengganti potongan aktif dan menutup dengan koma')
++  check(applySuggestion('sea', 'SeaBank') === 'SeaBank, ' && applySuggestion('', 'OVO') === 'OVO, ', 'isian satu potongan / kosong')
++  check(applySuggestion('BCA, ', 'OVO') === 'BCA, OVO, ', 'setelah koma: ditambahkan, bukan menimpa')
++  check(parseWalletDraft(applySuggestion('BCA, sea', 'SeaBank')).map((e) => e.name).join() === 'BCA,SeaBank', 'hasilnya terbaca benar oleh parser')
++}
++
+ if (fails) { console.log(`\n${fails} gagal`); process.exit(1) }
+ console.log('\nsemua lulus')
+diff --git a/tests/test-wallet-logo.mjs b/tests/test-wallet-logo.mjs
+index 371cf5f..4c09512 100644
+--- a/tests/test-wallet-logo.mjs
++++ b/tests/test-wallet-logo.mjs
+@@ -1,7 +1,7 @@
+ /* Logo bank/e-wallet dari idn-finlogos (CDN). Jalankan: `node tests/test-wallet-logo.mjs` */
+ import assert from 'node:assert/strict'
+ import { readFileSync } from 'node:fs'
+-import { walletLogoSlug, walletLogoUrl, withSvgNamespace, LOGO_VERSION, SLUGS } from '../src/lib/util/walletLogo.js'
++import { walletLogoSlug, walletLogoUrl, walletSuggest, withSvgNamespace, LOGO_VERSION, SLUGS } from '../src/lib/util/walletLogo.js'
+ 
+ let n = 0
+ const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
+@@ -85,4 +85,18 @@ check('SVG tanpa xmlns diberi xmlns supaya bisa dirender sebagai gambar', () =>
+   assert.equal(withSvgNamespace(ada), ada)
+ })
+ 
++check('saran nama: urutan, batas, dan kata umum', () => {
++  const names = (q, n) => walletSuggest(q, n).map((s) => s.name)
++  assert.deepEqual(names('sea'), ['SeaBank'])
++  assert.deepEqual(walletSuggest('sea')[0], { slug: 'seabank', name: 'SeaBank', kind: 'bank' })
++  assert.equal(walletSuggest('gopay')[0].kind, 'ewallet')
++  assert.equal(names('bca')[0], 'BCA', 'sama persis di paling atas')
++  assert.equal(names('brimo')[0], 'BRI', 'sebutan lain')
++  assert.ok(names('jatim').includes('Bank BPD Jatim'), 'awalan salah satu kata')
++  assert.equal(names('b').length, 0, 'satu huruf: tanpa saran')
++  assert.equal(names('bank').length, 0, 'kata umum: tanpa saran')
++  assert.equal(names('zzzz').length, 0)
++  assert.ok(names('ba', 3).length <= 3, 'batas jumlah')
++})
++
+ console.log(`\n${n} pemeriksaan lolos`)

@@ -1,5 +1,5 @@
 /* Uji isian "Tambah wallet" banyak sekaligus: `node tests/test-wallet-draft.mjs`. */
-import { MAX_WALLETS, parsePart, parseSaldo, parseWalletDraft, removePart, splitParts, toggleName } from '../src/lib/util/walletDraft.js'
+import { MAX_WALLETS, SUGGEST_MAX, activePart, applySuggestion, parsePart, parseSaldo, parseWalletDraft, removePart, splitParts, suggestWallets, toggleName } from '../src/lib/util/walletDraft.js'
 import { walletKind, walletLabel } from '../src/lib/util/walletLogo.js'
 
 let fails = 0
@@ -57,6 +57,32 @@ for (const [raw, want] of [['150rb', 150000], ['2jt', 2000000], ['1,5jt', 150000
   check(toggleName('bca', 'BCA') === '', 'nama sama beda huruf dianggap sama')
   check(removePart('BCA, OVO, DANA', 1) === 'BCA, DANA', 'hapus potongan ke-n')
   check(splitParts(' a ,, b;\n c ').join('|') === 'a|b|c', 'pemisah campur dan kosong dibuang')
+}
+
+// ---- saran saat mengetik ----
+{
+  const names = (text, taken) => suggestWallets(text, { taken }).map((s) => s.name)
+  check(activePart('BCA, se') === 'se' && activePart('BCA, ') === '' && activePart('') === '' && activePart('a;b\nc') === 'c', 'potongan aktif = setelah pemisah terakhir')
+  check(names('sea').join() === 'SeaBank', '\"sea\" → SeaBank', names('sea'))
+  check(names('BCA, sea').join() === 'SeaBank', 'hanya potongan terakhir yang dicari', names('BCA, sea'))
+  check(names('s').length === 0 && names('').length === 0 && names('BCA, ').length === 0, 'kurang dari 2 huruf atau habis koma: tanpa saran')
+  check(names('bank').length === 0, 'kata umum tidak diberi saran')
+  check(names('brimo').join() === 'BRI', 'sebutan lain (BRImo) → BRI', names('brimo'))
+  check(names('shop').includes('Shopee Pay'), 'awalan nama e-wallet', names('shop'))
+  check(names('OVO 150rb').length === 0, 'potongan bersaldo tidak diberi saran')
+  check(names('mand')[0] === 'Mandiri', 'yang cocok persis di awal paling atas', names('mand'))
+  check(names('BCA, BCA').every((n) => n !== 'BCA'), 'nama yang sudah tertulis di potongan lain tidak diusulkan lagi', names('BCA, BCA'))
+  check(names('mand').length <= SUGGEST_MAX && names('bca').length <= SUGGEST_MAX, `maksimal ${SUGGEST_MAX} saran`)
+  {
+    const r = suggestWallets('gopay', { taken: ['GoPay'] })
+    check(r.length === 1 && r[0].ada === true, 'wallet yang sudah ada tetap muncul, bertanda ada', r)
+    check(suggestWallets('sea', { taken: ['x'] })[0].ada === false, 'yang belum ada tidak bertanda')
+    check(suggestWallets('gopay', { taken: ['go pay'] })[0].ada === true, 'tanda ada memakai kunci nama (spasi diabaikan)')
+  }
+  check(applySuggestion('BCA, sea', 'SeaBank') === 'BCA, SeaBank, ', 'saran mengganti potongan aktif dan menutup dengan koma')
+  check(applySuggestion('sea', 'SeaBank') === 'SeaBank, ' && applySuggestion('', 'OVO') === 'OVO, ', 'isian satu potongan / kosong')
+  check(applySuggestion('BCA, ', 'OVO') === 'BCA, OVO, ', 'setelah koma: ditambahkan, bukan menimpa')
+  check(parseWalletDraft(applySuggestion('BCA, sea', 'SeaBank')).map((e) => e.name).join() === 'BCA,SeaBank', 'hasilnya terbaca benar oleh parser')
 }
 
 if (fails) { console.log(`\n${fails} gagal`); process.exit(1) }

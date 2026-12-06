@@ -9,7 +9,7 @@
 
    Murni (tanpa DOM/jaringan): diuji lewat `node tests/test-wallet-draft.mjs`. */
 
-import { walletKind, walletLabel } from './walletLogo.js'
+import { walletKind, walletLabel, walletSuggest } from './walletLogo.js'
 
 export const MAX_WALLETS = 20
 
@@ -88,3 +88,37 @@ export function toggleName(text, name) {
 
 /** Cabut potongan ke-`index` dari isian. */
 export const removePart = (text, index) => splitParts(text).filter((_, i) => i !== index).join(', ')
+
+/** Potongan yang sedang diketik (setelah pemisah terakhir). '' bila isian kosong atau berakhir di pemisah. */
+export function activePart(text) {
+  const s = String(text ?? '')
+  if (/[,;\n]\s*$/.test(s)) return ''
+  return s.split(/[,;\n]/).pop().trim()
+}
+
+/** Ganti potongan yang sedang diketik dengan `name`, lalu tutup dengan ", " supaya pengguna bisa langsung
+ *  mengetik wallet berikutnya. */
+export function applySuggestion(text, name) {
+  const parts = splitParts(text)
+  if (activePart(text)) parts.pop()
+  return `${[...parts, name].join(', ')}, `
+}
+
+export const SUGGEST_MAX = 5
+
+/**
+ * Saran untuk potongan yang sedang diketik: [{ slug, name, kind, ada }].
+ *   taken  nama wallet yang sudah ada (termasuk arsip): tetap diusulkan tapi bertanda ada = true
+ * Tidak ada saran bila potongan itu sudah memuat saldo (\"OVO 150rb\") atau namanya sudah tertulis
+ * di potongan sebelumnya.
+ */
+export function suggestWallets(text, { taken = [] } = {}) {
+  const active = parsePart(activePart(text))
+  if (!active || active.opening > 0) return []
+  const chosen = new Set(splitParts(text).slice(0, -1).map((p) => walletKey(parsePart(p)?.name)))
+  const have = new Set(taken.map(walletKey))
+  return walletSuggest(active.name, 20)
+    .filter((s) => !chosen.has(walletKey(s.name)))
+    .slice(0, SUGGEST_MAX)
+    .map((s) => ({ ...s, ada: have.has(walletKey(s.name)) }))
+}

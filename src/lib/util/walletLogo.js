@@ -313,6 +313,39 @@ export function walletKind(name) {
 /** Nama tampil resmi dari katalog bila `name` persis nama/slug-nya (mis. "bca" → "BCA", "gopay" → "GoPay"), selain itu null. */
 export const walletLabel = (name) => CANON.get(squash(name)) ?? null
 
+/* Sebutan lain per slug, dibalik dari ALIASES, dipakai pencarian saran. */
+const ALIAS_KEYS = new Map()
+for (const [key, slug] of Object.entries(ALIASES)) {
+  if (!SLUGS.has(slug)) continue
+  if (!ALIAS_KEYS.has(slug)) ALIAS_KEYS.set(slug, [])
+  ALIAS_KEYS.get(slug).push(key)
+}
+
+/** Saran nama saat pengguna mengetik: "sea" → [{ slug, name: 'SeaBank', kind: 'bank' }].
+ *  Urutan: sama persis, awalan nama, awalan sebutan lain (\"brimo\"), awalan salah satu kata
+ *  (\"jatim\" → Bank BPD Jatim), lalu mengandung (mulai 3 huruf). Seri: nama lebih pendek dulu,
+ *  lalu urutan katalog. Kurang dari 2 huruf atau kata umum (\"bank\") tidak diberi saran. */
+export function walletSuggest(query, limit = 5) {
+  const q = squash(query)
+  if (q.length < 2 || GENERIC.has(q)) return []
+  const hits = []
+  let order = 0
+  for (const slug of SLUGS) {
+    const name = NAME_OF.get(slug)
+    const key = squash(name)
+    let rank = null
+    if (key === q) rank = 0
+    else if (key.startsWith(q)) rank = 1
+    else if ((ALIAS_KEYS.get(slug) ?? []).some((a) => a.startsWith(q))) rank = 2
+    else if (wordsOf(name).some((w) => w.startsWith(q))) rank = 3
+    else if (q.length >= 3 && key.includes(q)) rank = 4
+    if (rank !== null) hits.push({ slug, name, kind: KIND_OF.get(slug) ?? 'bank', rank, order })
+    order += 1
+  }
+  hits.sort((a, b) => a.rank - b.rank || a.name.length - b.name.length || a.order - b.order)
+  return hits.slice(0, limit).map(({ slug, name, kind }) => ({ slug, name, kind }))
+}
+
 /** Slug logo di idn-finlogos untuk nama wallet, atau null bila tak ada yang cocok. */
 export function walletLogoSlug(name) {
   const k = String(name ?? '')

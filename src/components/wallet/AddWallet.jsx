@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
-import { MAX_WALLETS, parseWalletDraft, removePart, splitParts, toggleName, walletKey } from '../../lib/util/walletDraft'
+import { MAX_WALLETS, applySuggestion, parseWalletDraft, removePart, splitParts, suggestWallets, toggleName, walletKey } from '../../lib/util/walletDraft'
 import { pillBtn } from '../../lib/view/ui'
 import MoneyInput from '../ui/MoneyInput'
 import Icon from '../ui/Icon'
@@ -14,6 +14,11 @@ import WalletMark from './WalletMark'
    - "BCA, OVO 150rb, GoPay" langsung jadi tiga wallet; angka di belakang nama = saldo awal
      ("150rb", "2jt", "2.500.000"). Aturan lengkapnya ada di `lib/util/walletDraft.js`.
    - Chip "Populer" bisa diketuk berkali-kali: tiap ketukan menambah/mencabut nama itu dari kolom.
+   - Saat mengetik, potongan terakhir (setelah koma) dicarikan saran nama dari katalog ("sea" → SeaBank).
+     Saran dan Populer berbagi SATU baris geser di bawah kolom, jadi tingginya tetap. Nama yang sudah
+     ada tetap muncul tapi bertanda "Sudah ada" dan tidak bisa diketuk.
+   - Daftar wallet punya tinggi maksimum yang mengikuti area di atas keyboard (`--vv-bottom`) dan
+     menggulir sendiri, supaya kolom di atas dan tombol di bawah tidak terdorong keluar layar.
    - Satu wallet saja: kolom Saldo awal ditampilkan. Banyak wallet: saldo ditulis di belakang nama.
    - Nama yang sudah ada (termasuk arsip) atau dobel di isian dilewati dan diberi tanda, tidak diam-diam.
    - Semua wallet disimpan dalam SATU permintaan, jadi hasilnya semua atau tidak sama sekali.
@@ -27,6 +32,11 @@ const POPULAR = [
 ]
 const KIND_TEXT = { tunai: 'Tunai', bank: 'Bank', ewallet: 'E-wallet' }
 const DUP_TEXT = { ada: 'Sudah ada, dilewati', dobel: 'Dobel, dilewati' }
+/* Tinggi daftar: 92% area di atas keyboard (setinggi maksimum lembar) dikurangi isi lain di lembar
+   (pegangan, judul, kolom, baris saran, tombol, bantalan ≈ 21 rem). Minimal 8 rem; di bawah itu
+   lembar sendiri yang menggulir. */
+const LIST_MAX = 'max(8rem, calc((100dvh - var(--vv-bottom, 0px)) * 0.92 - 21rem))'
+const chipBase = 'flex min-h-11 shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-left text-[15px] font-bold '
 
 export default function AddWallet({ accounts, defaultName = '', defaultKind = 'bank', onSaved, onClose }) {
   const [text, setText] = useState(defaultName)
@@ -39,6 +49,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
   const [opening, setOpening] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const field = useRef(null)
 
   /* Wallet arsip ikut dihitung (`accounts` dari pemanggil sudah memuatnya): namanya masih dipakai
      dan bisa dipulihkan, jadi tidak boleh dibuat lagi. */
@@ -49,8 +60,18 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
   const overflow = splitParts(text).length > MAX_WALLETS
   const chosen = new Set(entries.map((e) => e.key))
   const free = POPULAR.filter((n) => !accounts.some((a) => walletKey(a.name) === walletKey(n)))
+  const hints = suggestWallets(text, { taken })
+  const firstHint = hints.findIndex((h) => !h.ada)
 
   const change = (v) => { setText(v); setError('') }
+  /* Chip tidak mencuri fokus (`onMouseDown`), jadi keyboard tetap terbuka dan pengguna langsung bisa
+     mengetik wallet berikutnya. */
+  const keepFocus = (e) => e.preventDefault()
+  const pick = (h) => {
+    if (h.ada) return
+    change(applySuggestion(text, h.name))
+    field.current?.focus()
+  }
   const flip = (e) => {
     const next = e.kind === 'ewallet' ? 'bank' : 'ewallet'
     setOver((o) => ({ ...o, [e.key]: { kind: next } }))
@@ -89,20 +110,58 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
 
       <label className="block rounded-2xl border-2 border-brand-500 bg-[var(--inset)] px-4 py-2.5">
         <span className="block text-[13px] font-medium text-muted">Nama wallet · banyak sekaligus? pisahkan koma</span>
-        <input value={text} onChange={(e) => change(e.target.value)} autoComplete="off" enterKeyHint="done"
+        <input ref={field} value={text} onChange={(e) => change(e.target.value)} autoComplete="off" enterKeyHint="done"
                placeholder="BCA, OVO, GoPay"
                className="block w-full bg-transparent p-0 text-[17px] font-bold text-ink placeholder:font-semibold placeholder:text-muted focus:outline-none" />
       </label>
 
+      {/* Satu baris geser: saran saat mengetik, Populer saat tidak ada saran. */}
+      {(hints.length > 0 || free.length > 0) && (
+        <div className="hide-scroll -mx-1 mt-2 flex min-h-[3.25rem] items-center gap-2 overflow-x-auto overscroll-x-contain px-1"
+             role="group" aria-label={hints.length > 0 ? 'Saran nama wallet' : 'Wallet populer'}>
+          {hints.length > 0 ? hints.map((h, i) => (
+            <button key={h.slug} type="button" onMouseDown={keepFocus} onClick={() => pick(h)}
+                    aria-disabled={h.ada || undefined}
+                    className={chipBase + (h.ada ? 'cursor-default bg-[var(--inset)] opacity-60 ' : 'cursor-pointer ')
+                      + (i === firstHint ? 'bg-brand-100 text-brand-600' : h.ada ? '' : 'bg-[var(--inset)]')}>
+              <WalletMark name={h.name} kind={h.kind} size={32} />
+              <span className="min-w-0">
+                <span className="block whitespace-nowrap leading-tight">{h.name}</span>
+                {h.ada && <span className="block whitespace-nowrap text-[12px] font-semibold leading-tight text-neg">Sudah ada</span>}
+              </span>
+            </button>
+          )) : (
+            <>
+              <span className="shrink-0 pl-1 text-[13px] font-semibold text-muted">Populer</span>
+              {free.map((n) => {
+                const on = chosen.has(walletKey(n))
+                return (
+                  <button key={n} type="button" aria-pressed={on} onMouseDown={keepFocus} onClick={() => change(toggleName(text, n))}
+                          className={chipBase + 'cursor-pointer ' + (on ? 'bg-brand-100 text-brand-600' : 'bg-[var(--inset)]')}>
+                    <WalletMark name={n} kind={parseWalletDraft(n)[0]?.kind} size={32} />
+                    <span className="whitespace-nowrap">{n}</span>
+                    {on && <Icon name="check" size={14} />}
+                  </button>
+                )
+              })}
+            </>
+          )}
+        </div>
+      )}
+
+      {entries.length > 1 && (
+        <div className="mb-1 mt-1 px-1 text-[13px] font-semibold text-muted">{entries.length} wallet</div>
+      )}
       {entries.length > 0 && (
-        <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
+        <ul className="hide-scroll m-0 flex list-none flex-col gap-1.5 overflow-y-auto overscroll-contain p-0"
+            style={{ maxHeight: LIST_MAX }}>
           {entries.map((e) => (
             <li key={`${e.index}-${e.key}`}
-                className={'flex min-h-14 items-center gap-3 rounded-2xl bg-[var(--inset)] py-2 pl-3 pr-2 ' + (e.dup ? 'opacity-60' : '')}>
-              <WalletMark name={e.name} kind={e.kind} size={40} />
+                className={'flex min-h-12 shrink-0 items-center gap-3 rounded-2xl bg-[var(--inset)] py-1.5 pl-3 pr-2 ' + (e.dup ? 'opacity-60' : '')}>
+              <WalletMark name={e.name} kind={e.kind} size={32} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[16px] font-bold leading-tight">{e.name}</span>
-                <span className={'block truncate text-[13px] ' + (e.dup ? 'font-semibold text-neg' : 'text-muted')}>
+                <span className={'block truncate text-[13px] leading-tight ' + (e.dup ? 'font-semibold text-neg' : 'text-muted')}>
                   {e.dup ? DUP_TEXT[e.dup] : e.opening > 0 ? `Saldo awal ${rupiah(e.opening)}` : 'Otomatis dikenali'}
                 </span>
               </span>
@@ -123,26 +182,6 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
         </ul>
       )}
       {overflow && <p className="m-0 mt-2 px-1 text-[13px] text-muted">Maksimal {MAX_WALLETS} wallet sekali tambah. Sisanya diabaikan.</p>}
-
-      {free.length > 0 && (
-        <div className="mt-4">
-          <div className="mb-2 px-1 text-[14px] font-semibold text-muted">Populer</div>
-          <div className="flex flex-wrap gap-2">
-            {free.map((n) => {
-              const on = chosen.has(walletKey(n))
-              return (
-                <button key={n} type="button" aria-pressed={on} onClick={() => change(toggleName(text, n))}
-                        className={'flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-left text-[15px] font-bold '
-                          + (on ? 'bg-brand-100 text-brand-600' : 'bg-[var(--inset)]')}>
-                  <WalletMark name={n} kind={parseWalletDraft(n)[0]?.kind} size={32} />
-                  <span className="min-w-0 truncate">{n}</span>
-                  {on && <Icon name="check" size={14} />}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
 
       {single && (
         <div className="mt-4 rounded-card bg-[var(--inset)] px-5">

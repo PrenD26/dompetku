@@ -1,7 +1,7 @@
 /* Logo bank/e-wallet dari idn-finlogos (CDN). Jalankan: `node tests/test-wallet-logo.mjs` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { walletLogoSlug, walletLogoUrl, withSvgNamespace, LOGO_VERSION, SLUGS } from '../src/lib/util/walletLogo.js'
+import { walletLogoSlug, walletLogoUrl, walletSuggest, withSvgNamespace, LOGO_VERSION, SLUGS } from '../src/lib/util/walletLogo.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -83,6 +83,20 @@ check('SVG tanpa xmlns diberi xmlns supaya bisa dirender sebagai gambar', () => 
     `<svg ${ns} fill="none" viewBox="0 0 80 26"><g/></svg>`)
   const ada = `<svg ${ns} viewBox="0 0 1 1"/>`
   assert.equal(withSvgNamespace(ada), ada)
+})
+
+check('saran nama: urutan, batas, dan kata umum', () => {
+  const names = (q, n) => walletSuggest(q, n).map((s) => s.name)
+  assert.deepEqual(names('sea'), ['SeaBank'])
+  assert.deepEqual(walletSuggest('sea')[0], { slug: 'seabank', name: 'SeaBank', kind: 'bank' })
+  assert.equal(walletSuggest('gopay')[0].kind, 'ewallet')
+  assert.equal(names('bca')[0], 'BCA', 'sama persis di paling atas')
+  assert.equal(names('brimo')[0], 'BRI', 'sebutan lain')
+  assert.ok(names('jatim').includes('Bank BPD Jatim'), 'awalan salah satu kata')
+  assert.equal(names('b').length, 0, 'satu huruf: tanpa saran')
+  assert.equal(names('bank').length, 0, 'kata umum: tanpa saran')
+  assert.equal(names('zzzz').length, 0)
+  assert.ok(names('ba', 3).length <= 3, 'batas jumlah')
 })
 
 console.log(`\n${n} pemeriksaan lolos`)
