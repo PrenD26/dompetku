@@ -354,9 +354,8 @@ export default function Dashboard({ session, onReady }) {
   const [online, setOnline] = useState(navigator.onLine)
   const [cachedAt, setCachedAt] = useState(null)
   const [error, setError] = useState('')
-  /* Sembunyikan angka — hanya tiga kartu di halaman ini (Total Kekayaan,
-     Total Saldo, Total Investasi) plus lembar Rinciannya, bukan seluruh
-     aplikasi. Sakelarnya tinggal di lib/format.js dan `maskedRupiah()` yang
+  /* Sembunyikan angka — hanya kartu Total Kekayaan di halaman ini plus
+     lembar Rinciannya, bukan seluruh aplikasi. Sakelarnya tinggal di lib/format.js dan `maskedRupiah()` yang
      menyamarkan; `useMasked()` di sini hanya untuk memicu render ulang pohon
      supaya kartu lain ikut berubah saat sakelar di hero ditekan. */
   /* Nilainya dipakai sebagai dependensi mesin saran: saat angka disembunyikan,
@@ -1374,7 +1373,7 @@ export default function Dashboard({ session, onReady }) {
      mode atur. */
   const hasDebtCard = (view.debts || []).some((d) => (d.type === 'piutang' || d.type === 'hutang') && d.status !== 'paid')
   const avail = new Set([
-    'kekayaan', 'saldo', 'investasi', 'terbaru',
+    'kekayaan', 'terbaru',
     ...(hasCycle ? ['siklus'] : []),
     ...(hasDebtCard ? ['hutang'] : []),
     ...(base.goals.length > 0 ? ['tujuan'] : []),
@@ -1477,26 +1476,11 @@ export default function Dashboard({ session, onReady }) {
         /* Tanpa judul zona: kartunya sudah menulis "Total Kekayaan" sendiri. */
         return (
           <WealthHero series={wealthSeries} total={wealthTotal} net={wealthNet.net}
+                      saldo={total} investTotal={investTotal} groupNow={groupNow}
                       compact={size === 'compact'} onDetail={() => setPanel('kekayaan')} />
         )
       case 'hutang':
         return renderDebts()
-      case 'saldo':
-        return (
-          <button type="button" onClick={() => setPanel('wallets')}
-                  className="w-full cursor-pointer rounded-card border border-line bg-white p-4 text-left">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">Total Saldo</div>
-            <div className="mt-1 text-lg font-extrabold lg:text-2xl">{maskedRupiah(total)}</div>
-          </button>
-        )
-      case 'investasi':
-        return (
-          <button type="button" onClick={() => changeTab('investasi')}
-                  className="w-full cursor-pointer rounded-card border border-line bg-white p-4 text-left">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">Total Investasi</div>
-            <div className="mt-1 text-lg font-extrabold lg:text-2xl">{maskedRupiah(investTotal)}</div>
-          </button>
-        )
       case 'tujuan':
         return (
           <GoalCard goals={base.goals} balances={balances} wallets={accounts}

@@ -15,6 +15,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.0.3] — 2026-12-07
+
+### Baru
+- Kartu Total Kekayaan kini menjabarkan saldo, investasi, dan tabungan bersama.
+- Rincian Total Kekayaan lebih ringkas: wallet dan investasi dikelompokkan, bisa dibuka-tutup.
+- Rincian Total Kekayaan menampilkan logo wallet dan aset, bukan lagi inisial.
+
+### Diperbaiki
+- Nominal panjang di Total Kekayaan mengecil, tidak lagi keluar dari kartu.
+
+### Dihapus
+- Kartu Total Saldo dan Total Investasi di Ringkasan, sudah tercakup Total Kekayaan.
+
 ## [2.0.2] — 2026-12-06
 
 ### Baru

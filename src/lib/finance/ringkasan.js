@@ -11,21 +11,22 @@
 
 /* `sizes`: [nilai, label] — yang pertama bukan otomatis default, lihat `def`.
    `stackable`: boleh masuk tumpukan geser. Hanya kartu yang tingginya hampir
-   sama (Siklus, Hutang, Tujuan): kartu setengah lebar seperti Saldo/Investasi
-   jauh lebih pendek, jadi tumpukannya akan terus berubah tinggi saat digeser. */
+   sama (Siklus, Hutang, Tujuan); kartu yang jauh lebih pendek atau lebih tinggi
+   (mis. Total kekayaan) membuat tumpukannya terus berubah tinggi saat digeser. */
 export const WIDGETS = {
   siklus: { label: 'Siklus ini', desc: 'Anggaran dan aman dibelanjakan', stackable: true },
-  kekayaan: { label: 'Total kekayaan', desc: 'Nilai bersih dan grafiknya', def: 'full', sizes: [['full', 'Grafik'], ['compact', 'Ringkas']] },
+  kekayaan: { label: 'Total kekayaan', desc: 'Saldo, investasi, dan kekayaan bersih', def: 'full', sizes: [['full', 'Grafik'], ['compact', 'Ringkas']] },
   hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', stackable: true },
-  saldo: { label: 'Total saldo', desc: 'Saldo semua dompet', def: 'half', sizes: [['half', 'Setengah'], ['full', 'Penuh']] },
-  investasi: { label: 'Total investasi', desc: 'Nilai portofolio', def: 'half', sizes: [['half', 'Setengah'], ['full', 'Penuh']] },
   tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', stackable: true },
   bersama: { label: 'Tabungan bersama', desc: 'Bagianmu di tabungan bersama' },
   terbaru: { label: 'Transaksi terbaru', desc: 'Catatan terakhir', def: '5', sizes: [['3', '3 baris'], ['5', '5 baris'], ['10', '10 baris']] },
 }
 
-/* Urutan bawaan = urutan Ringkasan sebelum fitur ini ada. */
-export const DEFAULT_ORDER = ['siklus', 'kekayaan', 'hutang', 'saldo', 'investasi', 'tujuan', 'bersama', 'terbaru']
+/* Urutan bawaan = urutan Ringkasan sebelum fitur ini ada, tanpa kartu Total Saldo
+   dan Total Investasi (sudah dijabarkan di kartu Total Kekayaan). Tata letak
+   tersimpan yang masih memuat id lama dibersihkan `sanitize` (id asing dibuang),
+   jadi pengguna lama tidak perlu migrasi. */
+export const DEFAULT_ORDER = ['siklus', 'kekayaan', 'hutang', 'tujuan', 'bersama', 'terbaru']
 export const STACKABLE = DEFAULT_ORDER.filter((id) => WIDGETS[id].stackable)
 
 export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stack: false })
@@ -137,7 +138,8 @@ export function plan(layout, avail, editing = false) {
 }
 
 /* Dua kartu `half` berurutan berbagi satu baris; `half` yang sendirian (atau
-   bertetangga dengan kartu penuh) tampil selebar baris. */
+   bertetangga dengan kartu penuh) tampil selebar baris. Saat ini belum ada kartu
+   berukuran `half`; aturannya dibiarkan untuk kartu setengah lebar berikutnya. */
 export function toRows(items) {
   const rows = []
   for (const it of items) {

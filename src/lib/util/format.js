@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
 /* Satu-satunya tempat nilai uang diformat, dan `rupiah()` SELALU mengembalikan
-   angka asli. Tombol mata di Ringkasan hanya menyamarkan tiga kartu di halaman
-   itu (Total Kekayaan, Total Saldo, Total Investasi) plus lembar Rinciannya,
+   angka asli. Tombol mata di Ringkasan hanya menyamarkan kartu di halaman
+   itu (Total Kekayaan) plus lembar Rinciannya,
    jadi penyamaran dipisah ke `maskedRupiah()` — kalau sakelarnya ditaruh di
    `rupiah()` seperti dulu, 25 komponen lain (Riwayat, Investasi, Bersama,
    wallet, anggaran) ikut tersamar tanpa diminta.
