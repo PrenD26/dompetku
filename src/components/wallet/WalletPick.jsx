@@ -1,19 +1,64 @@
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { rupiah } from '../../lib/util/format'
 import { input, label } from '../../lib/view/ui'
+import { useFocusTrap } from '../../lib/view/focus'
+import { useViewLayer } from '../../lib/view/history'
+import { useHeldPanel } from '../../lib/view/panel'
+import Icon from '../ui/Icon'
+import IconTile from '../ui/IconTile'
+import { BottomSheet } from './WalletSheets'
+import WalletMark from './WalletMark'
+
+/* Pemilih wallet untuk form di dalam Modal (tabungan bersama, jual-beli investasi).
+
+   Dulu `<select>` bawaan browser: tidak bisa menampilkan logo, jadi wallet berlogo (OVO, BCA, …) tampil
+   sebagai teks polos. Sekarang kolomnya memperlihatkan logo + nama + saldo wallet terpilih, dan
+   mengetuknya membuka lembar daftar berlogo yang sama dengan form Hutang (`BottomSheet`).
+
+   Lembar dirender lewat portal ke <body> di atas Modal (z-[55], sama dengan kalender `DateField`):
+   Modal memakai transform, jadi lapisan `fixed` di dalamnya tidak akan menutupi layar penuh.
+   `useViewLayer` membuat tombol back perangkat menutup lembar ini dulu, bukan seluruh Modal. */
+function PickerLayer({ children }) {
+  const box = useRef(null)
+  useFocusTrap(box)
+  return createPortal(
+    <div ref={box} data-no-swipe="" tabIndex={-1} className="focus:outline-none">{children}</div>,
+    document.body,
+  )
+}
+
+const ROW = 'relative flex min-h-[68px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left '
+  + '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 '
+  + '[&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
 
 export default function WalletPick({ wallets, value, onChange, title, need = 0, allowNone = true }) {
+  const [open, setOpen] = useState(false)
+  /* `|| null`: useHeldPanel menganggap `false` sebagai nilai (bukan kosong). */
+  const held = useHeldPanel(open || null)
+  useViewLayer(open, () => setOpen(false), 'wal')
+
   const w = wallets.find((x) => x.id === value)
   const short = need > 0 && w && need > Number(w.balance)
+  const none = value === 'none'
+  const pick = (id) => { onChange(id); setOpen(false) }
+
   return (
     <>
       <label className={label}>{title}</label>
-      <select className={input} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Pilih wallet</option>
-              {wallets.map((x) => <option key={x.id} value={x.id}>{x.name} · {rupiah(x.balance)}</option>)}
-                {allowNone && <option value="none">Tidak dari wallet</option>}
-      </select>
-      {w && <p className="mt-1 text-xs text-muted">Saldo: {rupiah(w.balance)}</p>}
-      {value === 'none' && (
+      <button type="button" onClick={() => setOpen(true)} disabled={wallets.length === 0} aria-haspopup="dialog"
+              aria-label={`${title}: ${w?.name ?? (none ? 'Tidak dari wallet' : 'belum dipilih')}`}
+              className={input + ' flex !min-h-14 cursor-pointer items-center gap-3 text-left disabled:cursor-not-allowed disabled:opacity-60'}>
+        {w ? <WalletMark name={w.name} kind={w.kind} size={34} /> : <IconTile icon="wallet" tint="slate" size={34} />}
+        <span className="min-w-0 flex-1">
+          <span className={'block truncate text-[15px] font-bold leading-tight ' + (w || none ? 'text-ink' : 'text-muted')}>
+            {w?.name ?? (none ? 'Tidak dari wallet' : wallets.length === 0 ? 'Belum ada wallet' : 'Pilih wallet')}
+          </span>
+          {w && <span className="block text-[12.5px] tabular-nums text-muted">Saldo {rupiah(w.balance)}</span>}
+        </span>
+        <Icon name="chevron-down" size={14} className="shrink-0 text-muted" />
+      </button>
+      {none && (
         <p className="mt-1 text-xs text-muted">
           Saldo wallet tidak berubah, jadi Total Kekayaan bisa tidak sesuai.
         </p>
@@ -22,6 +67,39 @@ export default function WalletPick({ wallets, value, onChange, title, need = 0, 
         <p role="alert" className="mt-3 rounded-xl bg-[#FBEAE8] px-3 py-2 text-sm text-neg">
           Saldo tidak mencukupi. Saldo wallet ini {rupiah(w.balance)}.
         </p>
+      )}
+
+      {held.mounted && (
+        <PickerLayer>
+          <BottomSheet label={title} layer="z-[55]" onClose={() => setOpen(false)} closing={held.closing}>
+            <h3 className="m-0 text-[22px] font-extrabold tracking-tight">{title}</h3>
+            <div className="mt-4 overflow-hidden rounded-card bg-[var(--inset)]">
+              {wallets.map((a) => {
+                const on = a.id === value
+                return (
+                  <button key={a.id} type="button" aria-pressed={on} onClick={() => pick(a.id)} className={ROW}>
+                    <WalletMark name={a.name} kind={a.kind} size={40} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[16px] font-bold leading-tight">{a.name}</span>
+                      <span className="block text-[13.5px] tabular-nums text-muted">{rupiah(a.balance)}</span>
+                    </span>
+                    {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                  </button>
+                )
+              })}
+              {allowNone && (
+                <button type="button" aria-pressed={none} onClick={() => pick('none')} className={ROW}>
+                  <IconTile icon="wallet" tint="slate" size={40} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[16px] font-bold leading-tight">Tidak dari wallet</span>
+                    <span className="block text-[13.5px] text-muted">Saldo wallet tidak berubah</span>
+                  </span>
+                  {none && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                </button>
+              )}
+            </div>
+          </BottomSheet>
+        </PickerLayer>
       )}
     </>
   )

@@ -136,8 +136,9 @@ export const dateLabel = (d) =>
   new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /* Baris ringkas berisi nilai yang sedang dipakai (wallet / tanggal). Mengetuk
-   baris membuka lembarnya; bentuknya kolom isian, bukan ubin pilihan. */
-export function RowField({ label, value, icon, onClick }) {
+   baris membuka lembarnya; bentuknya kolom isian, bukan ubin pilihan. `lead` (opsional) menggantikan
+   ikon di ujung kanan, mis. logo wallet. */
+export function RowField({ label, value, icon, lead = null, onClick }) {
   return (
     <button type="button" onClick={onClick}
             className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-1.5 rounded-2xl border border-line bg-white px-3 py-2 text-left">
@@ -145,7 +146,7 @@ export function RowField({ label, value, icon, onClick }) {
         <span className={EYEBROW + ' block'}>{label}</span>
         <span className="block truncate text-[13px] font-bold text-ink">{value}</span>
       </span>
-      <Icon name={icon} size={13} className="shrink-0 text-brand-600" />
+      {lead ?? <Icon name={icon} size={13} className="shrink-0 text-brand-600" />}
     </button>
   )
 }

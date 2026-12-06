@@ -228,6 +228,7 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
                     className="flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 py-3 text-left">
               <span className="text-[16px] text-muted">Wallet</span>
               <span className="flex min-w-0 items-center gap-2">
+                {wallet && <WalletMark name={wallet.name} kind={wallet.kind} size={28} />}
                 <b className="truncate text-[17px] font-extrabold">{wallet?.name ?? 'Pilih wallet'}</b>
                 <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
               </span>

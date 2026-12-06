@@ -6,6 +6,7 @@ import { btn, btn2, input } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
 import MoneyInput from '../ui/MoneyInput'
 import Icon from '../ui/Icon'
+import WalletMark from '../wallet/WalletMark'
 import { DateSheet, FL, FL1, PanelHead, RowField, WalletSheet, dateLabel } from '../ui/PanelParts'
 
 const toNum = (s) => Number(String(s).trim().replace(',', '.'))
@@ -118,6 +119,7 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
 
         <div className="mt-4 grid grid-cols-2 gap-2">
           <RowField label="Wallet" value={wal?.name ?? 'Tanpa wallet'} icon="wallet"
+                    lead={wal ? <WalletMark name={wal.name} kind={wal.kind} size={24} /> : null}
                     onClick={() => setView('wallet')} />
           <RowField label="Tanggal" value={dateLabel(date)} icon="calendar"
                     onClick={() => setView('date')} />

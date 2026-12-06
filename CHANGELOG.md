@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.9.7] — 2026-12-06
+
+### Baru
+- Pilihan wallet di tabungan bersama kini berupa daftar berlogo.
+- Pilihan wallet saat beli atau jual investasi juga berlogo.
+
+### Diperbaiki
+- Logo wallet kini tampil di form hutang dan piutang.
+- Logo wallet kini tampil saat mengubah catatan beli atau jual investasi.
+
 ## [1.9.6] — 2026-12-06
 
 ### Baru
