@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.9.2] — 2026-12-06
+
+### Baru
+- Pilihan wallet saat mencatat kini menampilkan logo bank dan e-wallet.
+
 ## [1.9.1] — 2026-12-06
 
 ### Diperbaiki
