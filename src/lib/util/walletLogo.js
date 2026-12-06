@@ -20,7 +20,8 @@ export const LOGO_VERSION = '2.5.0'
 export const walletLogoUrl = (slug) =>
   `https://cdn.jsdelivr.net/npm/idn-finlogos@${LOGO_VERSION}/dist/icons/${slug}.svg`
 
-/* slug|Nama tampil. Hanya versi terbaru tiap merek (tanpa -alt/-old). */
+/* slug|Nama tampil. Hanya versi terbaru tiap merek (tanpa -alt/-old). Baris `--ewallet--` memisahkan
+   bank (di atasnya) dari e-wallet (di bawahnya): dari situ `walletKind` tahu jenis wallet. */
 const CATALOG = `
 allo|Allo
 aladin|Aladin
@@ -147,6 +148,7 @@ standard-chartered|Standard Chartered
 superbank|Superbank
 uob|UOB
 welab-bank|Welab Bank
+--ewallet--
 astra-pay|Astra Pay
 bluepay|Bluepay
 dana|DANA
@@ -230,13 +232,23 @@ const wordsOf = (s) => String(s ?? '').toLowerCase().split(/[^\p{L}\p{N}]+/u).fi
    sebutan lain dari ALIASES menyusul. Yang lebih dulu menang. */
 const KEYS = new Map()
 export const SLUGS = new Set()
+const KIND_OF = new Map()
+const NAME_OF = new Map()
+const CANON = new Map()
 const put = (key, slug) => { if (key && !KEYS.has(key)) KEYS.set(key, slug) }
+let section = 'bank'
 for (const line of CATALOG.split('\n')) {
+  if (line.trim() === '--ewallet--') { section = 'ewallet'; continue }
   const [slug, name] = line.trim().split('|')
   if (!slug || !name) continue
   SLUGS.add(slug)
+  KIND_OF.set(slug, section)
+  NAME_OF.set(slug, name)
   put(squash(slug), slug)
   put(squash(name), slug)
+  /* Hanya nama dan slug (bukan sebutan lain) yang boleh merapikan huruf: "bca" → "BCA". */
+  if (!CANON.has(squash(name))) CANON.set(squash(name), name)
+  if (!CANON.has(squash(slug))) CANON.set(squash(slug), name)
   /* "Bank BPD Jatim" juga dikenal sebagai "Bank Jatim" dan "BPD Jatim". */
   const bpd = /^bank-bpd-(.+)$/.exec(slug)
   if (bpd) { put(squash(`bank ${bpd[1]}`), slug); put(squash(`bpd ${bpd[1]}`), slug) }
@@ -283,6 +295,23 @@ function resolve(name) {
   }
   return null
 }
+
+/* E-wallet yang belum punya logo di katalog tetap dikenali jenisnya. */
+const EXTRA_EWALLET = new Set(['sakuku', 'bcasakuku', 'isaku', 'paylater', 'dompetdigital', 'ewallet'])
+
+/** Jenis wallet dari namanya: 'bank' atau 'ewallet'. Katalog dulu; lalu kata kunci (…pay, wallet,
+ *  saku); nama yang tak dikenal dianggap bank (jenis paling umum). Pengguna tetap bisa mengubahnya. */
+export function walletKind(name) {
+  const slug = walletLogoSlug(name)
+  if (slug) return KIND_OF.get(slug) ?? 'bank'
+  if (EXTRA_EWALLET.has(squash(name))) return 'ewallet'
+  const words = wordsOf(name)
+  if (words.some((w) => (w.length > 3 && w.endsWith('pay')) || w === 'wallet' || w === 'ewallet' || w === 'emoney')) return 'ewallet'
+  return 'bank'
+}
+
+/** Nama tampil resmi dari katalog bila `name` persis nama/slug-nya (mis. "bca" → "BCA", "gopay" → "GoPay"), selain itu null. */
+export const walletLabel = (name) => CANON.get(squash(name)) ?? null
 
 /** Slug logo di idn-finlogos untuk nama wallet, atau null bila tak ada yang cocok. */
 export function walletLogoSlug(name) {

@@ -557,9 +557,9 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             {kind !== 'transfer' && (
               <button type="button" onClick={() => { setWalletSeen(true); setTarget('from'); setView('wallet') }}
                       aria-label={`Wallet: ${wallet?.name ?? 'pilih'}${fromVoice && !walletSeen ? ' (dari suara, cek dulu)' : ''}`} title={wallet?.name}
-                      className={'flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 pl-3 pr-2.5 text-[14px] font-medium text-brand-600'
+                      className={'flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 pl-1.5 pr-2.5 text-[14px] font-medium text-brand-600'
                         + (fromVoice && !walletSeen ? ' ring-2 ring-[var(--amber)]' : '')}>
-                <Icon name="wallet" size={16} className="shrink-0" />
+                {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={22} /> : <Icon name="wallet" size={16} className="shrink-0" />}
                 <span className="truncate">{wallet?.name}</span>
                 <Icon name="chevron-down" size={12} className="shrink-0" />
               </button>

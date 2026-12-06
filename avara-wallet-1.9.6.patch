@@ -1,0 +1,719 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 796b8f2..305eefb 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -15,6 +15,17 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [1.9.6] — 2026-12-06
++
++### Baru
++- Beberapa wallet bisa ditambah sekaligus, cukup tulis namanya dipisah koma.
++- Jenis wallet, bank atau e-wallet, kini dikenali otomatis dari namanya.
++- Saldo awal bisa ditulis di belakang nama, misalnya OVO 150rb.
++
++### Diperbaiki
++- Logo bank dan e-wallet kini tampil di pilihan wallet pada layar Catat.
++- Logo wallet juga tampil di form transaksi berulang.
++
+ ## [1.9.5] — 2026-12-06
+ 
+ ### Baru
+diff --git a/package-lock.json b/package-lock.json
+index d5e9bdf..54a030b 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.9.5",
++  "version": "1.9.6",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.9.5",
++      "version": "1.9.6",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index fbfc32e..303d482 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.9.5",
++  "version": "1.9.6",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+@@ -47,6 +47,7 @@
+     "test:kategori": "node tests/test-kategori.mjs",
+     "test:ikon": "node tests/test-ikon.mjs",
+     "test:logo": "node tests/test-wallet-logo.mjs",
++    "test:dompet": "node tests/test-wallet-draft.mjs",
+     "test:escape": "node tests/test-escape.mjs",
+     "test:guest": "node tests/test-guest.mjs",
+     "test:ringkasan": "node tests/test-ringkasan.mjs",
+diff --git a/src/components/transaction/AddTransaction.jsx b/src/components/transaction/AddTransaction.jsx
+index c484fa9..cc89622 100644
+--- a/src/components/transaction/AddTransaction.jsx
++++ b/src/components/transaction/AddTransaction.jsx
+@@ -557,9 +557,9 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
+             {kind !== 'transfer' && (
+               <button type="button" onClick={() => { setWalletSeen(true); setTarget('from'); setView('wallet') }}
+                       aria-label={`Wallet: ${wallet?.name ?? 'pilih'}${fromVoice && !walletSeen ? ' (dari suara, cek dulu)' : ''}`} title={wallet?.name}
+-                      className={'flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 pl-3 pr-2.5 text-[14px] font-medium text-brand-600'
++                      className={'flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 pl-1.5 pr-2.5 text-[14px] font-medium text-brand-600'
+                         + (fromVoice && !walletSeen ? ' ring-2 ring-[var(--amber)]' : '')}>
+-                <Icon name="wallet" size={16} className="shrink-0" />
++                {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={22} /> : <Icon name="wallet" size={16} className="shrink-0" />}
+                 <span className="truncate">{wallet?.name}</span>
+                 <Icon name="chevron-down" size={12} className="shrink-0" />
+               </button>
+diff --git a/src/components/transaction/ConfirmRecurring.jsx b/src/components/transaction/ConfirmRecurring.jsx
+index 23f2c8f..d3593a1 100644
+--- a/src/components/transaction/ConfirmRecurring.jsx
++++ b/src/components/transaction/ConfirmRecurring.jsx
+@@ -7,6 +7,7 @@ import DateField from '../ui/DateField'
+ import Icon from '../ui/Icon'
+ import { EYEBROW, dateLabel } from '../ui/PanelParts'
+ import { KROW, KTile } from '../layout/KelolaHead'
++import WalletMark from '../wallet/WalletMark'
+ 
+ /* Panel konfirmasi satu jadwal jatuh tempo. Dulu memakai useToastFrom dan
+    menaruh "Batal" di samping Simpan; sekarang galat tampil inline dan tombol
+@@ -67,7 +68,7 @@ export default function ConfirmRecurring({ item, wallet, title, onSaved, onClose
+ 
+       <div className="mt-3.5 overflow-hidden rounded-card bg-[var(--inset)]">
+         <div className={KROW}>
+-          <KTile icon="wallet" tint="slate" />
++          {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={42} /> : <KTile icon="wallet" tint="slate" />}
+           <span className="min-w-0 flex-1 text-[16px] font-semibold">Wallet</span>
+           <span className="min-w-0 truncate text-[15px] text-muted">{wallet?.name ?? 'Wallet tidak ditemukan'}</span>
+         </div>
+diff --git a/src/components/transaction/RecurringForm.jsx b/src/components/transaction/RecurringForm.jsx
+index 7406798..095f052 100644
+--- a/src/components/transaction/RecurringForm.jsx
++++ b/src/components/transaction/RecurringForm.jsx
+@@ -109,7 +109,7 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
+ 
+         <div className={KCARD + ' mt-3.5'}>
+           <button type="button" className={KROW + ' cursor-pointer'} onClick={() => openSheet('wallet')}>
+-            <KTile icon="wallet" tint="slate" />
++            {account ? <WalletMark name={account.name} kind={account.kind} size={42} /> : <KTile icon="wallet" tint="slate" />}
+             <span className="min-w-0 flex-1 text-[16px] font-semibold">Wallet</span>
+             <span className={val}>
+               <span className={'truncate ' + (account ? '' : 'opacity-70')}>{account?.name ?? 'Pilih'}</span>
+diff --git a/src/components/wallet/AddWallet.jsx b/src/components/wallet/AddWallet.jsx
+index 2d7cf01..abf3c88 100644
+--- a/src/components/wallet/AddWallet.jsx
++++ b/src/components/wallet/AddWallet.jsx
+@@ -1,195 +1,172 @@
+-import { useState } from 'react'
+-import { supabase } from '../../lib/data/supabase'
+-import { pillBtn } from '../../lib/view/ui'
+-import MoneyInput from '../ui/MoneyInput'
+-import Icon from '../ui/Icon'
+-import SegTabs from '../ui/SegTabs'
+-import WalletMark from './WalletMark'
+-
+-/* Satu lembar, satu alur: ketik nama ATAU ketuk wallet populer, atur jenis dan
+-   saldo awal, lalu satu tombol di kaki. Dulu ada dua mode (`pick` dengan 12+
+-   ubin multi-pilih, dan `new`) sehingga pengguna harus menebak mana yang dipakai.
+-
+-   - Nama kosong: tampil chip "Populer" (yang belum dimiliki). Mengetuk chip
+-     mengisi nama dan jenisnya.
+-   - Nama terisi: chip diganti saran yang cocok + baris "Buat “…”" untuk nama
+-     bebas. Baris yang sama persis dengan isi kolom langsung menyimpan.
+-
+-   Wadah pemakainya beda-beda (panel Kelola, sheet `Modal` Dashboard, dan `Sheet`
+-   di dalam panel Catat); pegangan lembar milik wadahnya, jadi di sini tidak ada.
+-   Jangan memakai `PanelHead`: latarnya `--base` dan akan jadi pita warna di
+-   dalam sheet putih. */
+-const QUICK = [
+-  ['BCA', 'bank'], ['BRI', 'bank'], ['BNI', 'bank'], ['Mandiri', 'bank'], ['BSI', 'bank'],
+-  ['BTN', 'bank'], ['CIMB Niaga', 'bank'], ['Permata', 'bank'], ['Danamon', 'bank'],
+-  ['OCBC', 'bank'], ['Maybank', 'bank'], ['Panin', 'bank'], ['Mega', 'bank'],
+-  ['BTPN', 'bank'], ['Jenius', 'bank'], ['Jago', 'bank'], ['blu', 'bank'],
+-  ['SeaBank', 'bank'], ['Superbank', 'bank'], ['Bank Neo', 'bank'], ['Allo Bank', 'bank'],
+-  ['GoPay', 'ewallet'], ['OVO', 'ewallet'], ['DANA', 'ewallet'], ['ShopeePay', 'ewallet'],
+-  ['LinkAja', 'ewallet'], ['Sakuku', 'ewallet'], ['i.saku', 'ewallet'], ['DOKU', 'ewallet'],
+-]
+-
+-/* Urutan chip "Populer". Sisanya di QUICK tetap bisa dicari lewat kolom nama. */
+-const POPULAR = [
+-  'BCA', 'BRI', 'Mandiri', 'BNI', 'BSI', 'Jago', 'SeaBank', 'Jenius',
+-  'GoPay', 'OVO', 'DANA', 'ShopeePay', 'LinkAja',
+-]
+-const MAX_CHIPS = 8
+-
+-const KINDS = [
+-  { key: 'bank', label: 'Bank' },
+-  { key: 'ewallet', label: 'E-wallet' },
+-]
+-const KIND_TEXT = { bank: 'Bank', ewallet: 'E-wallet' }
+-
+-const norm = (s) => s.trim().toLowerCase()
+-
+-export default function AddWallet({ accounts, defaultName = '', defaultKind = 'bank', onSaved, onClose }) {
+-  const [name, setName] = useState(defaultName)
+-  const [kind, setKind] = useState(
+-    defaultKind === 'tunai' || defaultKind === 'ewallet' || defaultKind === 'bank' ? defaultKind : 'bank',
+-  )
+-  const [opening, setOpening] = useState('')
+-  const [error, setError] = useState('')
+-  const [busy, setBusy] = useState(false)
+-
+-  /* Wallet arsip ikut dihitung (`accounts` dari pemanggil sudah memuatnya):
+-     namanya masih dipakai dan bisa dipulihkan, jadi tidak boleh dibuat lagi. */
+-  const taken = (n) => accounts.some((a) => norm(a.name) === norm(n))
+-  const free = QUICK.filter(([n]) => !taken(n))
+-
+-  const q = norm(name)
+-  const chips = POPULAR.map((p) => free.find(([n]) => n === p)).filter(Boolean).slice(0, MAX_CHIPS)
+-  const matches = q ? free.filter(([n]) => norm(n).includes(q)).slice(0, 4) : []
+-  const clash = q !== '' && taken(name)
+-  const canCreate = q !== '' && !clash && !matches.some(([n]) => norm(n) === q)
+-
+-  const fill = (n, k) => { setName(n); setKind(k); setError('') }
+-
+-  const change = (e) => {
+-    const v = e.target.value
+-    setName(v)
+-    setError('')
+-    /* Nama yang diketik sama dengan wallet siap pakai → jenisnya ikut. */
+-    const hit = QUICK.find(([n]) => norm(n) === norm(v))
+-    if (hit) setKind(hit[1])
+-  }
+-
+-  const submit = async (e) => {
+-    e?.preventDefault?.()
+-    const n = name.trim()
+-    if (!n) return setError('Nama wallet wajib diisi')
+-    if (taken(n)) return setError('Nama wallet itu sudah dipakai')
+-    setBusy(true)
+-    const { data, error } = await supabase
+-      .from('accounts')
+-      .insert({ name: n, kind, opening_balance: Number(opening) || 0 })
+-      .select('id')
+-      .single()
+-    setBusy(false)
+-    if (error) return setError(error.message)
+-    onSaved(data.id)
+-  }
+-
+-  const row = 'flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-left'
+-
+-  return (
+-    <form onSubmit={submit}>
+-      <header className="mb-4 flex items-center justify-between gap-2">
+-        <h3 className="m-0 min-w-0 flex-1 truncate text-[22px] font-extrabold tracking-tight">Tambah wallet</h3>
+-        <button type="button" onClick={onClose} aria-label="Tutup"
+-                className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-muted">
+-          <Icon name="x" size={14} />
+-        </button>
+-      </header>
+-
+-      <label className="block rounded-2xl border-2 border-brand-500 bg-[var(--inset)] px-4 py-2.5">
+-        <span className="block text-[13px] font-medium text-muted">Nama wallet</span>
+-        <input value={name} onChange={change} autoComplete="off" enterKeyHint="done"
+-               placeholder="Ketik nama atau pilih di bawah"
+-               className="block w-full bg-transparent p-0 text-[17px] font-bold text-ink placeholder:font-semibold placeholder:text-muted focus:outline-none" />
+-      </label>
+-
+-      {/* Tinggi area saran dijaga supaya lembar tidak melompat saat mengetik.
+-          `pb-4` memberi jarak ke kartu Jenis/Saldo di bawahnya. */}
+-      <div className="min-h-[236px] pb-4 pt-4">
+-        {q === '' ? (
+-          chips.length > 0 && (
+-            <>
+-              <div className="mb-2 px-1 text-[14px] font-semibold text-muted">Populer</div>
+-              <div className="grid grid-cols-2 gap-2">
+-                {chips.map(([n, k]) => (
+-                  <button key={n} type="button" onClick={() => fill(n, k)}
+-                          className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-full bg-[var(--inset)] py-1.5 pl-1.5 pr-3 text-left text-[15px] font-bold">
+-                    <WalletMark name={n} kind={k} size={32} />
+-                    <span className="min-w-0 truncate">{n}</span>
+-                  </button>
+-                ))}
+-              </div>
+-            </>
+-          )
+-        ) : (
+-          <div className="flex flex-col gap-1.5">
+-            {matches.map(([n, k]) => {
+-              const same = norm(n) === q
+-              return (
+-                <button key={n} type="button" className={row + ' bg-[var(--inset)]'}
+-                        onClick={() => (same ? submit() : fill(n, k))}>
+-                  <WalletMark name={n} kind={k} size={40} />
+-                  <span className="min-w-0 flex-1">
+-                    <span className="block truncate text-[16px] font-bold leading-tight">{n}</span>
+-                    <span className="block text-[13px] text-muted">{KIND_TEXT[k]}</span>
+-                  </span>
+-                </button>
+-              )
+-            })}
+-            {canCreate && (
+-              <button type="button" className={row + ' bg-[var(--chip)]'} onClick={() => submit()}>
+-                <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-500 text-white">
+-                  <Icon name="plus" size={16} />
+-                </span>
+-                <span className="min-w-0 flex-1">
+-                  <span className="block truncate text-[16px] font-bold leading-tight text-brand-600">Buat “{name.trim()}”</span>
+-                  <span className="block text-[13px] text-muted">Wallet baru · {KIND_TEXT[kind]}</span>
+-                </span>
+-              </button>
+-            )}
+-            {clash && (
+-              <p className="m-0 px-2 py-1 text-[14px] font-semibold text-neg">
+-                Nama wallet itu sudah dipakai{accounts.some((a) => norm(a.name) === q && a.archived_at) ? ' (ada di arsip).' : '.'}
+-              </p>
+-            )}
+-          </div>
+-        )}
+-      </div>
+-
+-      <div className="rounded-card bg-[var(--inset)] px-5">
+-        <div className="flex min-h-16 items-center justify-between gap-3">
+-          <span className="text-[16px] font-bold">Jenis</span>
+-          <SegTabs className="w-[200px] shrink-0" items={KINDS} value={kind}
+-                   onChange={(k) => { setKind(k); setError('') }} label="Jenis wallet"
+-                   itemClass="min-h-10 text-[14px]" />
+-        </div>
+-        <div aria-hidden="true" className="h-px bg-line" />
+-        <div className="flex min-h-16 items-center justify-between gap-3">
+-          <span className="shrink-0">
+-            <span className="block text-[16px] font-bold leading-tight">Saldo awal</span>
+-            <span className="block text-[13px] text-muted">Opsional</span>
+-          </span>
+-          {/* Rp + angka rata kanan sebagai satu kesatuan (field-sizing: lebar input
+-              mengikuti isinya). Browser tanpa field-sizing jatuh ke tampilan lama. */}
+-          <div className="min-w-0 flex-1 [&>div]:justify-end [&_input]:w-auto [&_input]:min-w-0 [&_input]:text-right [&_input]:[field-sizing:content]">
+-            <MoneyInput bare value={opening} onChange={setOpening} />
+-          </div>
+-        </div>
+-      </div>
+-
+-      {error && <p role="alert" className="mb-0 mt-3 text-[13px] font-semibold text-neg">{error}</p>}
+-      <button className={pillBtn + ' mt-4 w-full !min-h-[52px] !text-[17px]'} disabled={busy || q === ''}>
+-        <span className="min-w-0 truncate">
+-          {busy ? 'Menyimpan…' : q === '' ? 'Tambah wallet' : `Tambah “${name.trim()}”`}
+-        </span>
+-      </button>
+-    </form>
+-  )
+-}
++import { useState } from 'react'
++import { supabase } from '../../lib/data/supabase'
++import { rupiah } from '../../lib/util/format'
++import { MAX_WALLETS, parseWalletDraft, removePart, splitParts, toggleName, walletKey } from '../../lib/util/walletDraft'
++import { pillBtn } from '../../lib/view/ui'
++import MoneyInput from '../ui/MoneyInput'
++import Icon from '../ui/Icon'
++import WalletMark from './WalletMark'
++
++/* Satu lembar, satu kolom: ketik nama wallet (satu ATAU banyak, dipisah koma) atau ketuk wallet populer.
++   Jenis (Bank / E-wallet) dan logo dicari otomatis dari namanya (`walletKind`, katalog idn-finlogos), jadi
++   tidak ada lagi pilihan jenis yang harus diisi dulu. Salah tebak? Ketuk label jenis di barisnya.
++
++   - "BCA, OVO 150rb, GoPay" langsung jadi tiga wallet; angka di belakang nama = saldo awal
++     ("150rb", "2jt", "2.500.000"). Aturan lengkapnya ada di `lib/util/walletDraft.js`.
++   - Chip "Populer" bisa diketuk berkali-kali: tiap ketukan menambah/mencabut nama itu dari kolom.
++   - Satu wallet saja: kolom Saldo awal ditampilkan. Banyak wallet: saldo ditulis di belakang nama.
++   - Nama yang sudah ada (termasuk arsip) atau dobel di isian dilewati dan diberi tanda, tidak diam-diam.
++   - Semua wallet disimpan dalam SATU permintaan, jadi hasilnya semua atau tidak sama sekali.
++
++   Wadah pemakainya beda-beda (panel Kelola, sheet `Modal` Dashboard, dan `Sheet` di dalam panel Catat);
++   pegangan lembar milik wadahnya, jadi di sini tidak ada. Jangan memakai `PanelHead`: latarnya `--base`
++   dan akan jadi pita warna di dalam sheet putih. `onSaved(idPertama, semuaId)`. */
++const POPULAR = [
++  'BCA', 'BRI', 'Mandiri', 'BNI', 'BSI', 'Jago', 'SeaBank', 'Jenius',
++  'GoPay', 'OVO', 'DANA', 'ShopeePay', 'LinkAja',
++]
++const KIND_TEXT = { tunai: 'Tunai', bank: 'Bank', ewallet: 'E-wallet' }
++const DUP_TEXT = { ada: 'Sudah ada, dilewati', dobel: 'Dobel, dilewati' }
++
++export default function AddWallet({ accounts, defaultName = '', defaultKind = 'bank', onSaved, onClose }) {
++  const [text, setText] = useState(defaultName)
++  /* Jenis dari pemanggil hanya dipakai bila bukan bank biasa (mis. dari ucapan "jenis e-wallet"). */
++  const [over, setOver] = useState(() => (
++    defaultName && (defaultKind === 'ewallet' || defaultKind === 'tunai')
++      ? { [walletKey(defaultName)]: { kind: defaultKind } }
++      : {}
++  ))
++  const [opening, setOpening] = useState('')
++  const [error, setError] = useState('')
++  const [busy, setBusy] = useState(false)
++
++  /* Wallet arsip ikut dihitung (`accounts` dari pemanggil sudah memuatnya): namanya masih dipakai
++     dan bisa dipulihkan, jadi tidak boleh dibuat lagi. */
++  const taken = accounts.map((a) => a.name)
++  const entries = parseWalletDraft(text, { taken, over })
++  const todo = entries.filter((e) => !e.dup)
++  const single = todo.length === 1 && entries.length === 1
++  const overflow = splitParts(text).length > MAX_WALLETS
++  const chosen = new Set(entries.map((e) => e.key))
++  const free = POPULAR.filter((n) => !accounts.some((a) => walletKey(a.name) === walletKey(n)))
++
++  const change = (v) => { setText(v); setError('') }
++  const flip = (e) => {
++    const next = e.kind === 'ewallet' ? 'bank' : 'ewallet'
++    setOver((o) => ({ ...o, [e.key]: { kind: next } }))
++  }
++
++  const submit = async (ev) => {
++    ev?.preventDefault?.()
++    if (todo.length === 0) return setError(entries.length ? 'Semua nama itu sudah dipakai' : 'Nama wallet wajib diisi')
++    setBusy(true)
++    const rows = todo.map((e) => ({
++      name: e.name,
++      kind: e.kind,
++      opening_balance: e.opening || (single ? Number(opening) || 0 : 0),
++    }))
++    const { data, error: err } = await supabase.from('accounts').insert(rows).select('id')
++    setBusy(false)
++    if (err) return setError(err.message)
++    const ids = (data ?? []).map((r) => r.id)
++    onSaved(ids[0], ids)
++  }
++
++  const label = busy
++    ? 'Menyimpan…'
++    : todo.length === 0 ? 'Tambah wallet'
++      : todo.length === 1 ? `Tambah “${todo[0].name}”` : `Tambah ${todo.length} wallet`
++
++  return (
++    <form onSubmit={submit}>
++      <header className="mb-4 flex items-center justify-between gap-2">
++        <h3 className="m-0 min-w-0 flex-1 truncate text-[22px] font-extrabold tracking-tight">Tambah wallet</h3>
++        <button type="button" onClick={onClose} aria-label="Tutup"
++                className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-muted">
++          <Icon name="x" size={14} />
++        </button>
++      </header>
++
++      <label className="block rounded-2xl border-2 border-brand-500 bg-[var(--inset)] px-4 py-2.5">
++        <span className="block text-[13px] font-medium text-muted">Nama wallet · banyak sekaligus? pisahkan koma</span>
++        <input value={text} onChange={(e) => change(e.target.value)} autoComplete="off" enterKeyHint="done"
++               placeholder="BCA, OVO, GoPay"
++               className="block w-full bg-transparent p-0 text-[17px] font-bold text-ink placeholder:font-semibold placeholder:text-muted focus:outline-none" />
++      </label>
++
++      {entries.length > 0 && (
++        <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
++          {entries.map((e) => (
++            <li key={`${e.index}-${e.key}`}
++                className={'flex min-h-14 items-center gap-3 rounded-2xl bg-[var(--inset)] py-2 pl-3 pr-2 ' + (e.dup ? 'opacity-60' : '')}>
++              <WalletMark name={e.name} kind={e.kind} size={40} />
++              <span className="min-w-0 flex-1">
++                <span className="block truncate text-[16px] font-bold leading-tight">{e.name}</span>
++                <span className={'block truncate text-[13px] ' + (e.dup ? 'font-semibold text-neg' : 'text-muted')}>
++                  {e.dup ? DUP_TEXT[e.dup] : e.opening > 0 ? `Saldo awal ${rupiah(e.opening)}` : 'Otomatis dikenali'}
++                </span>
++              </span>
++              {!e.dup && (
++                <button type="button" onClick={() => flip(e)}
++                        aria-label={`Jenis ${KIND_TEXT[e.kind]}. Ketuk untuk ubah ke ${e.kind === 'ewallet' ? 'Bank' : 'E-wallet'}`}
++                        className="flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--chip)] px-3 text-[13px] font-bold text-brand-600">
++                  {KIND_TEXT[e.kind]}
++                  <Icon name="swap" size={12} />
++                </button>
++              )}
++              <button type="button" onClick={() => change(removePart(text, e.index))} aria-label={`Hapus ${e.name} dari daftar`}
++                      className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted">
++                <Icon name="x" size={14} />
++              </button>
++            </li>
++          ))}
++        </ul>
++      )}
++      {overflow && <p className="m-0 mt-2 px-1 text-[13px] text-muted">Maksimal {MAX_WALLETS} wallet sekali tambah. Sisanya diabaikan.</p>}
++
++      {free.length > 0 && (
++        <div className="mt-4">
++          <div className="mb-2 px-1 text-[14px] font-semibold text-muted">Populer</div>
++          <div className="flex flex-wrap gap-2">
++            {free.map((n) => {
++              const on = chosen.has(walletKey(n))
++              return (
++                <button key={n} type="button" aria-pressed={on} onClick={() => change(toggleName(text, n))}
++                        className={'flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-left text-[15px] font-bold '
++                          + (on ? 'bg-brand-100 text-brand-600' : 'bg-[var(--inset)]')}>
++                  <WalletMark name={n} kind={parseWalletDraft(n)[0]?.kind} size={32} />
++                  <span className="min-w-0 truncate">{n}</span>
++                  {on && <Icon name="check" size={14} />}
++                </button>
++              )
++            })}
++          </div>
++        </div>
++      )}
++
++      {single && (
++        <div className="mt-4 rounded-card bg-[var(--inset)] px-5">
++          <div className="flex min-h-16 items-center justify-between gap-3">
++            <span className="shrink-0">
++              <span className="block text-[16px] font-bold leading-tight">Saldo awal</span>
++              <span className="block text-[13px] text-muted">Opsional</span>
++            </span>
++            {/* Rp + angka rata kanan sebagai satu kesatuan (field-sizing: lebar input
++                mengikuti isinya). Browser tanpa field-sizing jatuh ke tampilan lama. */}
++            <div className="min-w-0 flex-1 [&>div]:justify-end [&_input]:w-auto [&_input]:min-w-0 [&_input]:text-right [&_input]:[field-sizing:content]">
++              <MoneyInput bare value={opening} onChange={setOpening} />
++            </div>
++          </div>
++        </div>
++      )}
++      {entries.length > 1 && (
++        <p className="m-0 mt-3 px-1 text-[13px] text-muted">Saldo awal: tulis di belakang nama, contoh “OVO 150rb” atau “Jago 2jt”.</p>
++      )}
++
++      {error && <p role="alert" className="mb-0 mt-3 text-[13px] font-semibold text-neg">{error}</p>}
++      <button className={pillBtn + ' mt-4 w-full !min-h-[52px] !text-[17px]'} disabled={busy || todo.length === 0}>
++        <span className="min-w-0 truncate">{label}</span>
++      </button>
++    </form>
++  )
++}
+diff --git a/src/lib/util/walletDraft.js b/src/lib/util/walletDraft.js
+new file mode 100644
+index 0000000..b506452
+--- /dev/null
++++ b/src/lib/util/walletDraft.js
+@@ -0,0 +1,90 @@
++/* Membaca isian "Tambah wallet" menjadi daftar wallet: satu kolom teks bisa memuat BANYAK wallet.
++
++   "BCA, OVO 150rb, GoPay; Jago 2jt" → BCA (bank), OVO (e-wallet, saldo 150.000), GoPay (e-wallet),
++   Jago (bank, saldo 2.000.000). Pemisah: koma, titik koma, atau baris baru. Jenis dicari otomatis dari
++   nama (`walletKind`); pengguna tetap bisa menimpanya per wallet lewat `over`.
++
++   Aturan angka di belakang nama (saldo awal): "150rb", "2jt", "1,5jt", "2.500.000". Angka polos
++   baru dianggap saldo bila ≥ 1.000, jadi nama seperti "Tabungan 2" tidak salah baca.
++
++   Murni (tanpa DOM/jaringan): diuji lewat `node tests/test-wallet-draft.mjs`. */
++
++import { walletKind, walletLabel } from './walletLogo.js'
++
++export const MAX_WALLETS = 20
++
++const UNITS = { rb: 1e3, ribu: 1e3, k: 1e3, jt: 1e6, juta: 1e6 }
++
++/** Kunci perbandingan nama: huruf kecil tanpa spasi/tanda baca ("Shopee Pay" = "ShopeePay"). */
++export const walletKey = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
++
++/** "150rb" → 150000, "1,5jt" → 1500000, "2.500.000" → 2500000; selain itu null. */
++export function parseSaldo(raw) {
++  const m = /^(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta)?$/i.exec(String(raw ?? '').trim())
++  if (!m) return null
++  const unit = m[2]?.toLowerCase()
++  if (unit) {
++    const n = Number(m[1].replace(',', '.'))
++    return Number.isFinite(n) && n > 0 ? Math.round(n * UNITS[unit]) : null
++  }
++  const n = Number(m[1].replace(/[.,]/g, ''))
++  return Number.isFinite(n) && n >= 1000 ? n : null
++}
++
++/** Pecah teks menjadi potongan mentah (tanpa yang kosong). */
++export const splitParts = (text) => String(text ?? '').split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)
++
++const AMOUNT_TAIL = /^(.*?\S)\s+(?:rp\.?\s*)?(\d[\d.,]*(?:\s*(?:rb|ribu|k|jt|juta))?)$/i
++
++/* "bca" / "OVO" yang diketik seadanya dirapikan ke nama katalog; campuran huruf besar-kecil dibiarkan. */
++const tidy = (name) => {
++  const label = walletLabel(name)
++  return label && (name === name.toLowerCase() || name === name.toUpperCase()) ? label : name
++}
++
++/** Satu potongan → { name, opening } atau null bila tak ada huruf sama sekali. */
++export function parsePart(part) {
++  const text = String(part ?? '').trim()
++  let name = text
++  let opening = 0
++  const m = AMOUNT_TAIL.exec(text)
++  if (m) {
++    const saldo = parseSaldo(m[2])
++    if (saldo != null) { name = m[1].trim(); opening = saldo }
++  }
++  if (!/\p{L}/u.test(name)) return null
++  return { name: tidy(name.replace(/\s+/g, ' ')), opening }
++}
++
++/**
++ * Teks → daftar wallet yang akan dibuat.
++ *   taken  nama wallet yang sudah ada (termasuk arsip)
++ *   over   { [kunci]: { kind } } — jenis yang diubah pengguna
++ * Tiap entri: { index, raw, name, key, kind, opening, dup } dengan dup = 'ada' (sudah ada),
++ * 'dobel' (muncul dua kali di isian ini), atau null. Entri dup tidak dibuat.
++ */
++export function parseWalletDraft(text, { taken = [], over = {} } = {}) {
++  const have = new Set(taken.map(walletKey))
++  const seen = new Set()
++  const out = []
++  splitParts(text).slice(0, MAX_WALLETS).forEach((raw, index) => {
++    const p = parsePart(raw)
++    if (!p) return
++    const key = walletKey(p.name)
++    const dup = have.has(key) ? 'ada' : seen.has(key) ? 'dobel' : null
++    seen.add(key)
++    out.push({ index, raw, name: p.name, key, kind: over[key]?.kind ?? walletKind(p.name), opening: p.opening, dup })
++  })
++  return out
++}
++
++/** Tambah `name` ke isian, atau cabut bila sudah ada (untuk chip populer yang bisa dipilih berkali-kali). */
++export function toggleName(text, name) {
++  const parts = splitParts(text)
++  const key = walletKey(name)
++  const at = parts.findIndex((p) => walletKey(parsePart(p)?.name) === key)
++  return (at >= 0 ? parts.filter((_, i) => i !== at) : [...parts, name]).join(', ')
++}
++
++/** Cabut potongan ke-`index` dari isian. */
++export const removePart = (text, index) => splitParts(text).filter((_, i) => i !== index).join(', ')
+diff --git a/src/lib/util/walletLogo.js b/src/lib/util/walletLogo.js
+index f225ac3..8c69930 100644
+--- a/src/lib/util/walletLogo.js
++++ b/src/lib/util/walletLogo.js
+@@ -20,7 +20,8 @@ export const LOGO_VERSION = '2.5.0'
+ export const walletLogoUrl = (slug) =>
+   `https://cdn.jsdelivr.net/npm/idn-finlogos@${LOGO_VERSION}/dist/icons/${slug}.svg`
+ 
+-/* slug|Nama tampil. Hanya versi terbaru tiap merek (tanpa -alt/-old). */
++/* slug|Nama tampil. Hanya versi terbaru tiap merek (tanpa -alt/-old). Baris `--ewallet--` memisahkan
++   bank (di atasnya) dari e-wallet (di bawahnya): dari situ `walletKind` tahu jenis wallet. */
+ const CATALOG = `
+ allo|Allo
+ aladin|Aladin
+@@ -147,6 +148,7 @@ standard-chartered|Standard Chartered
+ superbank|Superbank
+ uob|UOB
+ welab-bank|Welab Bank
++--ewallet--
+ astra-pay|Astra Pay
+ bluepay|Bluepay
+ dana|DANA
+@@ -230,13 +232,23 @@ const wordsOf = (s) => String(s ?? '').toLowerCase().split(/[^\p{L}\p{N}]+/u).fi
+    sebutan lain dari ALIASES menyusul. Yang lebih dulu menang. */
+ const KEYS = new Map()
+ export const SLUGS = new Set()
++const KIND_OF = new Map()
++const NAME_OF = new Map()
++const CANON = new Map()
+ const put = (key, slug) => { if (key && !KEYS.has(key)) KEYS.set(key, slug) }
++let section = 'bank'
+ for (const line of CATALOG.split('\n')) {
++  if (line.trim() === '--ewallet--') { section = 'ewallet'; continue }
+   const [slug, name] = line.trim().split('|')
+   if (!slug || !name) continue
+   SLUGS.add(slug)
++  KIND_OF.set(slug, section)
++  NAME_OF.set(slug, name)
+   put(squash(slug), slug)
+   put(squash(name), slug)
++  /* Hanya nama dan slug (bukan sebutan lain) yang boleh merapikan huruf: "bca" → "BCA". */
++  if (!CANON.has(squash(name))) CANON.set(squash(name), name)
++  if (!CANON.has(squash(slug))) CANON.set(squash(slug), name)
+   /* "Bank BPD Jatim" juga dikenal sebagai "Bank Jatim" dan "BPD Jatim". */
+   const bpd = /^bank-bpd-(.+)$/.exec(slug)
+   if (bpd) { put(squash(`bank ${bpd[1]}`), slug); put(squash(`bpd ${bpd[1]}`), slug) }
+@@ -284,6 +296,23 @@ function resolve(name) {
+   return null
+ }
+ 
++/* E-wallet yang belum punya logo di katalog tetap dikenali jenisnya. */
++const EXTRA_EWALLET = new Set(['sakuku', 'bcasakuku', 'isaku', 'paylater', 'dompetdigital', 'ewallet'])
++
++/** Jenis wallet dari namanya: 'bank' atau 'ewallet'. Katalog dulu; lalu kata kunci (…pay, wallet,
++ *  saku); nama yang tak dikenal dianggap bank (jenis paling umum). Pengguna tetap bisa mengubahnya. */
++export function walletKind(name) {
++  const slug = walletLogoSlug(name)
++  if (slug) return KIND_OF.get(slug) ?? 'bank'
++  if (EXTRA_EWALLET.has(squash(name))) return 'ewallet'
++  const words = wordsOf(name)
++  if (words.some((w) => (w.length > 3 && w.endsWith('pay')) || w === 'wallet' || w === 'ewallet' || w === 'emoney')) return 'ewallet'
++  return 'bank'
++}
++
++/** Nama tampil resmi dari katalog bila `name` persis nama/slug-nya (mis. "bca" → "BCA", "gopay" → "GoPay"), selain itu null. */
++export const walletLabel = (name) => CANON.get(squash(name)) ?? null
++
+ /** Slug logo di idn-finlogos untuk nama wallet, atau null bila tak ada yang cocok. */
+ export function walletLogoSlug(name) {
+   const k = String(name ?? '')
+diff --git a/tests/test-wallet-draft.mjs b/tests/test-wallet-draft.mjs
+new file mode 100644
+index 0000000..01e714b
+--- /dev/null
++++ b/tests/test-wallet-draft.mjs
+@@ -0,0 +1,63 @@
++/* Uji isian "Tambah wallet" banyak sekaligus: `node tests/test-wallet-draft.mjs`. */
++import { MAX_WALLETS, parsePart, parseSaldo, parseWalletDraft, removePart, splitParts, toggleName } from '../src/lib/util/walletDraft.js'
++import { walletKind, walletLabel } from '../src/lib/util/walletLogo.js'
++
++let fails = 0
++const check = (ok, label, got) => {
++  if (ok) console.log(`ok   ${label}`)
++  else { fails++; console.log(`FAIL ${label}: ${JSON.stringify(got)}`) }
++}
++
++// ---- jenis otomatis ----
++for (const [name, kind] of [['OVO', 'ewallet'], ['gopay', 'ewallet'], ['DANA', 'ewallet'], ['ShopeePay', 'ewallet'], ['LinkAja', 'ewallet'],
++  ['Sakuku', 'ewallet'], ['XYZPay', 'ewallet'], ['BCA', 'bank'], ['Bank BCA', 'bank'], ['Mandiri', 'bank'], ['Jago', 'bank'],
++  ['SeaBank', 'bank'], ['Tabungan Nikah', 'bank'], ['Dana Darurat', 'bank']]) {
++  check(walletKind(name) === kind, `jenis "${name}" → ${kind}`, walletKind(name))
++}
++check(walletLabel('bca') === 'BCA' && walletLabel('gopay') === 'GoPay', 'nama katalog dirapikan')
++check(walletLabel('Tabungan Nikah') === null, 'nama bebas tidak punya label')
++
++// ---- saldo ----
++for (const [raw, want] of [['150rb', 150000], ['2jt', 2000000], ['1,5jt', 1500000], ['2.5jt', 2500000], ['2.500.000', 2500000], ['2500000', 2500000],
++  ['999', null], ['2', null], ['abc', null], ['1.2.3jt', null], ['500 ribu', 500000]]) {
++  check(parseSaldo(raw) === want, `saldo "${raw}" → ${want}`, parseSaldo(raw))
++}
++
++// ---- satu potongan ----
++{
++  check(parsePart('BCA 2jt')?.opening === 2000000 && parsePart('BCA 2jt')?.name === 'BCA', 'nama + saldo disatukan')
++  check(parsePart('ovo Rp 150.000')?.name === 'OVO' && parsePart('ovo Rp 150.000')?.opening === 150000, '"Rp" dibuang, nama dirapikan')
++  check(parsePart('Tabungan 2')?.name === 'Tabungan 2' && parsePart('Tabungan 2')?.opening === 0, 'angka kecil tetap bagian nama')
++  check(parsePart('12345') === null, 'tanpa huruf diabaikan')
++  check(parsePart('Dana Darurat')?.name === 'Dana Darurat', 'nama bebas utuh')
++}
++
++// ---- banyak sekaligus ----
++{
++  const list = parseWalletDraft('BCA, ovo 150rb; GoPay\nJago 2jt, Tabungan Nikah')
++  check(list.length === 5, 'lima wallet dari satu isian', list.map((e) => e.name))
++  check(list.map((e) => e.kind).join() === 'bank,ewallet,ewallet,bank,bank', 'jenis otomatis per wallet', list.map((e) => e.kind))
++  check(list[1].opening === 150000 && list[3].opening === 2000000 && list[0].opening === 0, 'saldo per wallet', list.map((e) => e.opening))
++  check(list.every((e) => e.dup === null), 'tidak ada yang bentrok')
++}
++{
++  const list = parseWalletDraft('BCA, bca, OVO, shopee pay', { taken: ['ovo', 'ShopeePay'] })
++  check(list[0].dup === null && list[1].dup === 'dobel', 'nama dobel di isian ditandai', list.map((e) => e.dup))
++  check(list[2].dup === 'ada' && list[3].dup === 'ada', 'sudah ada (huruf/spasi beda) ditandai', list.map((e) => e.dup))
++  const key = parseWalletDraft('Tabungan Nikah')[0].key
++  check(parseWalletDraft('Tabungan Nikah', { over: { [key]: { kind: 'ewallet' } } })[0].kind === 'ewallet', 'jenis bisa ditimpa pengguna')
++  check(parseWalletDraft(Array.from({ length: 40 }, (_, i) => `Bank ${i}x`).join(',')).length === MAX_WALLETS, `maksimal ${MAX_WALLETS}`)
++}
++
++// ---- chip & hapus ----
++{
++  check(toggleName('', 'BCA') === 'BCA', 'chip pertama mengisi')
++  check(toggleName('BCA', 'OVO') === 'BCA, OVO', 'chip berikutnya menambah')
++  check(toggleName('BCA, OVO 150rb', 'ovo') === 'BCA', 'chip yang sama mencabut (saldo ikut)')
++  check(toggleName('bca', 'BCA') === '', 'nama sama beda huruf dianggap sama')
++  check(removePart('BCA, OVO, DANA', 1) === 'BCA, DANA', 'hapus potongan ke-n')
++  check(splitParts(' a ,, b;\n c ').join('|') === 'a|b|c', 'pemisah campur dan kosong dibuang')
++}
++
++if (fails) { console.log(`\n${fails} gagal`); process.exit(1) }
++console.log('\nsemua lulus')

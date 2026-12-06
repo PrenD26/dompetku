@@ -7,6 +7,7 @@ import DateField from '../ui/DateField'
 import Icon from '../ui/Icon'
 import { EYEBROW, dateLabel } from '../ui/PanelParts'
 import { KROW, KTile } from '../layout/KelolaHead'
+import WalletMark from '../wallet/WalletMark'
 
 /* Panel konfirmasi satu jadwal jatuh tempo. Dulu memakai useToastFrom dan
    menaruh "Batal" di samping Simpan; sekarang galat tampil inline dan tombol
@@ -67,7 +68,7 @@ export default function ConfirmRecurring({ item, wallet, title, onSaved, onClose
 
       <div className="mt-3.5 overflow-hidden rounded-card bg-[var(--inset)]">
         <div className={KROW}>
-          <KTile icon="wallet" tint="slate" />
+          {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={42} /> : <KTile icon="wallet" tint="slate" />}
           <span className="min-w-0 flex-1 text-[16px] font-semibold">Wallet</span>
           <span className="min-w-0 truncate text-[15px] text-muted">{wallet?.name ?? 'Wallet tidak ditemukan'}</span>
         </div>

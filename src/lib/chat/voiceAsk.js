@@ -51,9 +51,13 @@ const FOLLOW_KIND = new Map([
 ])
 /* Kata yang menandakan pertanyaan/perintah utuh, bukan lanjutan. */
 const FOLLOW_ABORT = new Set([
-  'transaksi', 'transaksinya', 'riwayat', 'catatan', 'saldo', 'anggaran', 'budget',
+  'riwayat', 'catatan', 'saldo', 'anggaran', 'budget',
   'kategori', 'kategorinya', 'catat', 'tambah', 'bayar', 'lunasi', 'pindah', 'transfer',
 ])
+/* "transaksi" hanya mengingatkan topik yang sedang dibahas. `followText` sudah
+   menambahkannya sendiri untuk jawaban transaksi, jadi kata ini bukan kata kunci
+   dan bukan tanda pertanyaan baru. */
+const FOLLOW_FILLER = new Set(['transaksi', 'transaksinya'])
 const METRIC_WORD = { largest: 'terbesar', latest: 'terakhir', total: 'total', count: 'berapa' }
 
 function followSpec(text, today) {

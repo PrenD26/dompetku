@@ -109,7 +109,7 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
 
         <div className={KCARD + ' mt-3.5'}>
           <button type="button" className={KROW + ' cursor-pointer'} onClick={() => openSheet('wallet')}>
-            <KTile icon="wallet" tint="slate" />
+            {account ? <WalletMark name={account.name} kind={account.kind} size={42} /> : <KTile icon="wallet" tint="slate" />}
             <span className="min-w-0 flex-1 text-[16px] font-semibold">Wallet</span>
             <span className={val}>
               <span className={'truncate ' + (account ? '' : 'opacity-70')}>{account?.name ?? 'Pilih'}</span>

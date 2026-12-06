@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.9.6] — 2026-12-06
+
+### Baru
+- Beberapa wallet bisa ditambah sekaligus, cukup tulis namanya dipisah koma.
+- Jenis wallet, bank atau e-wallet, kini dikenali otomatis dari namanya.
+- Saldo awal bisa ditulis di belakang nama, misalnya OVO 150rb.
+
+### Diperbaiki
+- Logo bank dan e-wallet kini tampil di pilihan wallet pada layar Catat.
+- Logo wallet juga tampil di form transaksi berulang.
+
 ## [1.9.5] — 2026-12-06
 
 ### Baru
