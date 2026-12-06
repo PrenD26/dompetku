@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.0.6] — 2026-12-07
+
+### Baru
+- Tab Kategori dan Tren digabung jadi satu tab Analisis.
+- Grafik garis menunjukkan tiap kategori dari bulan ke bulan.
+- Ketuk kategori untuk menyorot garisnya, ketuk lagi untuk melihat rinciannya.
+- Menggeser grafik kategori ikut memindah bulan di seluruh tab Analisis.
+
+### Dihapus
+- Grafik donat di kartu kategori diganti grafik garis.
+
 ## [2.0.5] — 2026-12-07
 
 ### Diperbaiki

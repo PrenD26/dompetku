@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  activeFilterCount, applyFilters, categoryTrend, csvRows, deleteEffects, detailItems,
+  activeFilterCount, applyFilters, categoryLines, categoryTrend, csvRows, deleteEffects, detailItems,
   flowAmount, groupWithTotals, isSelectable, totalsOf,
 } from '../src/lib/finance/riwayat.js'
 import { clock, newestFirst } from '../src/lib/util/dates.js'
@@ -217,6 +217,42 @@ check('urutan: tanggal tetap lebih dulu daripada jam', () => {
 check('clock: selalu dua digit, tengah malam 00:00', () => {
   assert.equal(clock(new Date(2026, 0, 1, 0, 5)), '00:05')
   assert.equal(clock(new Date(2026, 0, 1, 23, 59)), '23:59')
+})
+
+check('categoryLines: top kategori jadi garis, sisanya digabung "Lainnya"', () => {
+  const rows = [
+    tx('a', 'pengeluaran', 100, '2026-10-05', { category_id: 'c1' }),
+    tx('b', 'pengeluaran', 300, '2026-11-05', { category_id: 'c1' }),
+    tx('c', 'pengeluaran', 50, '2026-11-06', { category_id: 'c2' }),
+    tx('d', 'pengeluaran', 20, '2026-11-07', { category_id: 'c3' }),
+    tx('e', 'pengeluaran', 30, '2026-10-07'),
+    tx('f', 'pemasukan', 999, '2026-11-01', { category_id: 'c9' }),
+    tx('g', 'pengeluaran', 777, '2026-08-01', { category_id: 'c1' }),
+  ]
+  const r = categoryLines({ txs: rows, kind: 'pengeluaran', endMonth: '2026-11-01', n: 2, top: 2 })
+  assert.deepEqual(r.months, ['2026-10-01', '2026-11-01'])
+  assert.deepEqual(r.series.map((s) => s.key), ['c1', 'c2', '__lainnya'])
+  assert.deepEqual(r.series[0].values, [100, 300], 'bulan di luar rentang tidak ikut')
+  const rest = r.series[2]
+  assert.equal(rest.rest, true)
+  assert.equal(rest.count, 2)
+  assert.deepEqual(rest.values, [30, 20], 'tanpa kategori + c3')
+  assert.equal(categoryLines({ txs: rows, kind: 'pemasukan', endMonth: '2026-11-01', n: 2 }).series.length, 1)
+  assert.equal(r.series.find((s) => s.key === 'c2').category_id, 'c2')
+})
+
+check('categoryLines: investasi hanya ikut bila diminta, beli = keluar, jual = masuk', () => {
+  const trades = [
+    trade('t1', 'beli', 1000, '2026-11-02', { fee: 10 }),
+    trade('t2', 'jual', 500, '2026-11-03', { fee: 5 }),
+    trade('t3', 'beli', 777, '2026-11-04', { account_id: null }),
+  ]
+  const off = categoryLines({ txs: [], trades, kind: 'pengeluaran', endMonth: '2026-11-01', n: 1 })
+  assert.equal(off.series.length, 0)
+  const keluar = categoryLines({ txs: [], trades, kind: 'pengeluaran', endMonth: '2026-11-01', n: 1, includeInv: true })
+  assert.deepEqual(keluar.series.map((s) => [s.key, s.values[0]]), [['__inv_beli', 1010]])
+  const masuk = categoryLines({ txs: [], trades, kind: 'pemasukan', endMonth: '2026-11-01', n: 1, includeInv: true })
+  assert.deepEqual(masuk.series.map((s) => [s.key, s.values[0]]), [['__inv_jual', 495]])
 })
 
 console.log(`\n${n} tes lolos`)

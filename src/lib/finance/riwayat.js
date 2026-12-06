@@ -145,6 +145,52 @@ export function categoryTrend({ txs, trades, cd, endMonth, n = 6 }) {
   return months.map((k) => ({ month: k + '-01', total: totals[k] }))
 }
 
+/* Garis per kategori untuk grafik multi-garis di tab Analisis: total tiap
+   kategori per bulan, `n` bulan berakhir di `endMonth` (YYYY-MM-01), terlama
+   dulu. Hanya `top` kategori terbesar (menurut total seluruh rentang) yang
+   jadi garis sendiri; sisanya dijumlah jadi satu garis "Lainnya" (`rest`).
+   Perhitungannya sama dengan `categorySummary`: beli/jual investasi hanya ikut
+   bila `includeInv`. `key` = id kategori sebagai teks ('' = tanpa kategori),
+   untuk kunci React dan sorotan; `category_id` dipakai untuk membuka rincian. */
+export function categoryLines({ txs, trades = [], kind, endMonth, n = 6, includeInv = false, top = 5 }) {
+  const [y, m] = endMonth.split('-').map(Number)
+  const keys = []
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(y, m - 1 - i, 1)
+    keys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
+  }
+  const at = Object.fromEntries(keys.map((k, i) => [k, i]))
+  const by = new Map()
+  const add = (id, month, v) => {
+    const i = at[month.slice(0, 7)]
+    if (i == null) return
+    if (!by.has(id)) by.set(id, Array(n).fill(0))
+    by.get(id)[i] += v
+  }
+  for (const t of txs) if (t.kind === kind) add(String(t.category_id ?? ''), t.occurred_on, num(t.amount))
+  if (includeInv) {
+    for (const t of trades) {
+      if (!t.account_id) continue
+      const buy = t.kind === 'beli'
+      if ((buy ? 'pengeluaran' : 'pemasukan') !== kind) continue
+      add(buy ? '__inv_beli' : '__inv_jual', t.occurred_on, buy ? num(t.amount) + num(t.fee) : num(t.amount) - num(t.fee))
+    }
+  }
+  const rows = [...by].map(([key, values]) => ({
+    key, category_id: key === '' ? null : key, values, total: values.reduce((a, b) => a + b, 0),
+  })).filter((r) => r.total > 0).sort((a, b) => b.total - a.total)
+  const series = rows.slice(0, top)
+  const rest = rows.slice(top)
+  if (rest.length) {
+    series.push({
+      key: '__lainnya', category_id: null, rest: true, count: rest.length,
+      values: keys.map((_, i) => rest.reduce((a, r) => a + r.values[i], 0)),
+      total: rest.reduce((a, r) => a + r.total, 0),
+    })
+  }
+  return { months: keys.map((k) => k + '-01'), series }
+}
+
 const JENIS = { pemasukan: 'Pemasukan', pengeluaran: 'Pengeluaran', transfer: 'Transfer', investasi: 'Investasi' }
 export const CSV_HEADER = ['Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Wallet', 'Wallet tujuan', 'Nominal']
 

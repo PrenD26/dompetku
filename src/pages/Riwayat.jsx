@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
-import { initialsOf, rupiah } from '../lib/util/format'
+import { rupiah } from '../lib/util/format'
 import { btn, btn2, card, input } from '../lib/view/ui'
 import { toast } from '../lib/view/toast'
 import { ask } from '../lib/view/confirm'
 import { downloadCsv } from '../lib/impor/csv'
 import {
-  CSV_HEADER, activeFilterCount, applyFilters, categoryTrend, csvRows, detailItems,
+  CSV_HEADER, activeFilterCount, applyFilters, categoryLines, categoryTrend, csvRows, detailItems,
   groupWithTotals, isSelectable, totalsOf,
 } from '../lib/finance/riwayat'
 import MoneyInput from '../components/ui/MoneyInput'
@@ -20,7 +20,8 @@ import SegTabs from '../components/ui/SegTabs'
 import { Switch } from '../components/ui/Controls'
 import Reveal from '../components/ui/Reveal'
 import { useViewLayer } from '../lib/view/history'
-import { describeSegments, segments, topMover, withChange } from '../lib/finance/kategori'
+import { topMover, withChange } from '../lib/finance/kategori'
+import CategoryLines, { LINE_REST, LINE_STYLES } from '../components/budget/CategoryLines'
 import { useHeldPanel } from '../lib/view/panel'
 import { newestFirst } from '../lib/util/dates'
 const ymd = (d) => d.toLocaleDateString('en-CA')
@@ -47,17 +48,7 @@ const short = (n) => {
     : a >= 1e3 ? Math.round(a / 1e3) + ' rb' : String(a)
   return (n < 0 ? '-' : '') + s
 }
-/* Donat di kartu kategori: satu warna (mengikuti jenis), dibedakan lewat
-   opasitas supaya aman di mode terang/gelap dan semua warna aksen. Urutan
-   opasitas = urutan potongan (terbesar paling pekat); teks persen di tiap
-   baris yang membawa informasi, bukan warnanya. Panjang array ini juga batas
-   potongan donat: sisanya digabung jadi satu potongan "Lainnya". */
-const SEG_OPACITY = [1, 0.78, 0.62, 0.5, 0.4, 0.31, 0.24, 0.18]
-const TONE = {
-  pengeluaran: { bg: 'bg-neg', text: 'text-neg' },
-  pemasukan: { bg: 'bg-brand-500', text: 'text-brand-500' },
-}
-/* Angka ringkas untuk lubang donat: 4,26 jt / 1,2 M / 850 rb. */
+/* Angka ringkas: 4,26 jt / 1,2 M / 850 rb. */
 const compact = (n) => {
   const a = Math.abs(n)
   const f = (v) => v.toFixed(2).replace('.', ',').replace(/,?0+$/, '')
@@ -208,131 +199,109 @@ function ChangeChip({ change, k }) {
   )
 }
 
-/* Donat proporsi. Satu lingkaran per potongan (`stroke-dasharray`), dimulai
-   dari jam 12 searah jarum jam; jeda kecil antar potongan dikurangkan dari
-   panjang busur supaya tetap rapi tanpa path manual. Angka total ringkas ada
-   di lubang tengah; nilai penuhnya lewat `title` dan teks pembaca layar. */
-const DONUT_R = 43.75
-const DONUT_SW = 12.5
-const DONUT_GAP = 1.2
-function Donut({ segs, tone, total, ariaLabel }) {
-  const C = 2 * Math.PI * DONUT_R
-  const gap = segs.length > 1 ? DONUT_GAP : 0
-  let acc = 0
-  return (
-    <div className="relative mx-auto mt-5 h-40 w-40">
-      <svg role="img" aria-label={ariaLabel} viewBox="0 0 100 100" className={'h-full w-full -rotate-90 ' + tone.text}>
-        {segs.map((sg, i) => {
-          const len = sg.share * C
-          const dash = Math.max(len - gap, 0.5)
-          const el = (
-            <circle key={sg.key} cx="50" cy="50" r={DONUT_R} fill="none" stroke="currentColor"
-                    strokeWidth={DONUT_SW} strokeDasharray={`${dash} ${C - dash}`} strokeDashoffset={-acc}
-                    style={{ opacity: SEG_OPACITY[i] ?? SEG_OPACITY[SEG_OPACITY.length - 1] }} />
-          )
-          acc += len
-          return el
-        })}
-      </svg>
-      <div className="absolute inset-0 grid place-content-center text-center">
-        <span className="text-[13px] leading-tight text-muted">Total</span>
-        <b className="text-[24px] font-extrabold leading-tight tabular-nums" title={rupiah(total)}>{compact(total)}</b>
-        <span className="sr-only">{rupiah(total)}</span>
-      </div>
-    </div>
-  )
-}
-
-/* Rincian kategori untuk satu jenis (pengeluaran/pemasukan).
+/* Kartu "Per kategori" di tab Analisis: grafik multi-garis (lima kategori
+   terbesar + "Lainnya") dan daftar bulan terpilih yang sekaligus jadi legenda
+   garisnya. Ketuk baris = sorot garisnya; ketuk lagi = buka rincian kategori.
    Di scope modul, BUKAN di dalam `Riwayat`: komponen yang dideklarasikan di
-   dalam render punya identitas baru setiap render, jadi setiap ganti jenis/
-   bulan/filter React menganggapnya tipe lain dan me-remount seluruh kartu.
-   Data, pembanding bulan lalu, dan pembuka rincian masuk lewat prop. */
-function Breakdown({ title, k, rows: rawRows, total, prev, prevMap = {}, onPick, catIcon = {} }) {
-  const rows = withChange(rawRows, prevMap, prev ?? 0)
-  const segs = segments(rows, total, SEG_OPACITY.length)
-  const mover = topMover(rows)
-  const tone = TONE[k] ?? TONE.pengeluaran
-  const pct = (v) => (total > 0 ? Math.round((v / total) * 100) : 0)
-  const delta = prev === null ? null : total - prev
-  const up = delta !== null && delta > 0
-  /* Warnanya mengikuti makna, bukan arah panah: pengeluaran naik = perlu
-     perhatian (merah), pemasukan naik = kabar baik (hijau). */
-  const good = k === 'pengeluaran' ? delta < 0 : delta > 0
-  const deltaTone = !delta ? 'text-muted' : good ? 'text-pos' : 'text-neg'
-  const showDelta = delta !== null && total + prev > 0
+   dalam render punya identitas baru setiap render, jadi React me-remount
+   seluruh kartu tiap ganti bulan/filter. Pemanggil memberi `key={kind}` agar
+   sorotan ikut reset saat ganti jenis. */
+const CAT_KIND_ITEMS = [{ key: 'pengeluaran', label: 'Keluar' }, { key: 'pemasukan', label: 'Masuk' }]
+function CategoryCard({ kind, onKind, lines, month, total, prev, prevMap = {}, catName = {}, onPick, onMonth }) {
+  const [focus, setFocus] = useState(null)
+  const { months, series } = lines
+  const sel = months.indexOf(month)
+  const at = sel >= 0 ? sel : months.length - 1
+  const fmtMonth = (m) => label(m, months.length > 12 ? { month: 'short', year: '2-digit' } : { month: 'short' })
+  const styled = series.map((sr, i) => ({
+    ...sr,
+    name: sr.rest ? 'Lainnya' : (catName[sr.key] ?? 'Tanpa kategori'),
+    style: sr.rest ? LINE_REST : LINE_STYLES[i % LINE_STYLES.length],
+  }))
+  const cur = styled.map((sr) => ({ ...sr, total: sr.values[at] ?? 0 }))
+  /* Penanda naik/turun hanya untuk kategori sungguhan; "Lainnya" gabungan
+     beberapa kategori, jadi tidak punya pembanding sendiri. */
+  const main = withChange(cur.filter((r) => !r.rest).sort((a, b) => b.total - a.total), prevMap, prev ?? 0)
+  const rows = [...main, ...cur.filter((r) => r.rest)]
+  const mover = topMover(main)
+  const delta = total - (prev ?? 0)
+  const up = delta > 0
+  /* Warna mengikuti makna, bukan arah panah: pengeluaran naik = merah. */
+  const good = kind === 'pengeluaran' ? delta < 0 : delta > 0
+  const noun = kind === 'pengeluaran' ? 'keluar' : 'masuk'
   return (
     <section className={card}>
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="m-0 text-[22px] font-extrabold leading-tight">{title}</h2>
-        {rows.length > 0 && <span className="shrink-0 text-[13px] text-muted">{rows.length} kategori</span>}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h2 className="m-0 text-[22px] font-extrabold leading-tight">Per kategori</h2>
+        <SegTabs fill={false} className="shrink-0" role="group" label="Jenis kategori" value={kind}
+                 onChange={onKind} itemClass="h-8 text-[13px]" items={CAT_KIND_ITEMS} />
       </div>
-      {rows.length === 0 && <p className="mt-2 text-sm text-muted">Belum ada data bulan ini.</p>}
-      {segs.length >= 1 && (
-        <Donut segs={segs} tone={tone} total={total}
-               ariaLabel={'Proporsi ' + title.toLowerCase() + ': ' + describeSegments(segs)} />
-      )}
-      <div className="mt-5">
-        {rows.map((r, i) => {
-          const inv = r.category_id === '__inv_beli' || r.category_id === '__inv_jual'
-          const none = !r.category_id
-          const icon = inv ? 'trend' : none ? 'question' : catIcon[r.category_id]
-          const shade = SEG_OPACITY[Math.max(0, Math.min(i, segs.length - 1))] ?? SEG_OPACITY[0]
-          return (
-            <button
-              key={r.category_id + r.name}
-              onClick={() => onPick({ kind: k, category_id: r.category_id, name: r.name })}
-              className={'flex w-full cursor-pointer items-center gap-3.5 py-3.5 text-left ' + (i > 0 ? 'border-t border-line' : '')}
-            >
-              {/* Lingkaran ikon 44 px: ikon kategori, inisial dua kata bila tak
-                  ada ikon, atau ikon khusus (investasi & tanpa kategori).
-                  Murni hiasan, jadi aria-hidden. */}
-              <span aria-hidden="true"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--chip2)] text-[13px] font-extrabold text-ink">
-                {icon ? <Icon name={icon} size={18} /> : initialsOf(r.name)}
+      {series.length === 0 ? (
+        <p className="mt-3 text-sm text-muted">Belum ada data untuk ditampilkan.</p>
+      ) : (
+        <>
+          <CategoryLines months={months} series={styled} focus={focus} pick={sel >= 0 ? sel : null}
+                         onPick={(i) => onMonth(months[i])} fmtMonth={fmtMonth} fmtAxis={short}
+                         ariaLabel={`Total ${noun} per kategori, ${fmtMonth(months[0])} sampai ${fmtMonth(months[months.length - 1])}. ${label(months[at])}: `
+                           + cur.map((r) => `${r.name} ${rupiah(r.total)}`).join(', ')} />
+          <div className="mt-1 flex items-baseline justify-between gap-2 text-[11.5px] text-muted">
+            <span>Geser grafik untuk pindah bulan · ketuk baris untuk menyorot</span>
+            {focus != null && (
+              <button type="button" onClick={() => setFocus(null)}
+                      className="shrink-0 cursor-pointer rounded-full border border-line px-2.5 py-1 text-[11px] font-bold text-brand-600">
+                Semua
+              </button>
+            )}
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-[var(--chip2)] p-3.5" data-cat-total>
+            <div className="min-w-0">
+              <div className="text-[13px] text-muted">{label(month)} · total {noun}</div>
+              <b className="block truncate text-[20px] tabular-nums">{rupiah(total)}</b>
+            </div>
+            {prev > 0 && (delta === 0 ? (
+              <span className="shrink-0 text-[12px] text-muted">Sama dengan bulan lalu</span>
+            ) : (
+              <span className={'inline-flex shrink-0 items-center gap-1 text-[12.5px] font-bold ' + (good ? 'text-pos' : 'text-neg')}>
+                <Icon name={up ? 'arrow-up' : 'arrow-down'} size={11} />
+                {Math.abs((delta / prev) * 100).toFixed(1).replace('.', ',')}% dari bulan lalu
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[16px] font-semibold leading-tight">{r.name}</span>
-                <span className="mt-1 flex items-center gap-1.5 text-[13.5px] text-muted">
-                  {/* Titik warna = warna potongan di donat. */}
-                  <span aria-hidden="true" className={'h-2.5 w-2.5 shrink-0 rounded-full ' + tone.bg}
-                        style={{ opacity: shade }} />
-                  <span className="tabular-nums">{pct(r.total)}%</span>
-                  <ChangeChip change={r.change} k={k} />
-                </span>
-              </span>
-              <b className="shrink-0 text-[16px] tabular-nums">{rupiah(r.total)}</b>
-            </button>
-          )
-        })}
-      </div>
-      {/* Satu blok pembanding bulan lalu di dasar kartu: kategori yang paling
-          berubah + total kartu dan arah perubahannya. */}
-      {(mover || showDelta) && (
-        <div className="mt-1 border-t border-line pt-3">
+            ))}
+          </div>
+          <div className="mt-2">
+            {rows.map((r, i) => {
+              const on = focus === r.key
+              const pct = total > 0 ? Math.round((r.total / total) * 100) : 0
+              return (
+                <button key={r.key} type="button" aria-pressed={on}
+                        onClick={() => (r.rest || !on
+                          ? setFocus(on ? null : r.key)
+                          : onPick({ kind, category_id: r.category_id, name: r.name }))}
+                        className={'flex w-full cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-3 text-left '
+                          + (on ? 'bg-[var(--chip)]' : i > 0 ? 'border-t border-line' : '')}>
+                  <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true" className="shrink-0">
+                    <line x1="1.5" y1="4" x2="20.5" y2="4" stroke={r.style.color} strokeWidth={on ? 3.4 : 2}
+                          strokeLinecap="round" strokeDasharray={r.style.dash ?? undefined} />
+                  </svg>
+                  <span className="min-w-0 flex-1">
+                    <span className={'block truncate text-[16px] leading-tight ' + (on ? 'font-bold' : 'font-semibold')}>{r.name}</span>
+                    <span className="mt-1 flex items-center gap-1.5 text-[13.5px] text-muted">
+                      <span className="tabular-nums">{pct}%</span>
+                      {r.rest ? <span>· {r.count} kategori</span> : <ChangeChip change={r.change} k={kind} />}
+                    </span>
+                  </span>
+                  <b className="shrink-0 text-[16px] tabular-nums">{rupiah(r.total)}</b>
+                </button>
+              )
+            })}
+          </div>
           {mover && (
-            <p className="m-0 mb-2 text-[12px] leading-snug text-muted">
+            <p className="m-0 mt-1.5 border-t border-line pt-3 text-[12px] leading-snug text-muted">
               {mover.change.type === 'new'
                 ? <>Baru bulan ini: <b className="text-ink">{mover.name}</b> {rupiah(mover.total)}</>
                 : <><b className="text-ink">{mover.name}</b> paling berubah: {mover.change.type === 'up' ? 'naik' : 'turun'} {rupiah(Math.abs(mover.change.diff))} dari bulan lalu</>}
             </p>
           )}
-          {showDelta && (prev === 0 ? (
-            <div className="text-[12px] text-muted">Belum ada data bulan lalu</div>
-          ) : delta === 0 ? (
-            <div className="text-[12px] text-muted">Sama dengan bulan lalu</div>
-          ) : (
-            <>
-              <div className={'inline-flex items-center gap-1 text-[12px] font-bold ' + deltaTone}>
-                <Icon name={up ? 'arrow-up' : 'arrow-down'} size={11} />
-                {up ? 'Naik ' : 'Turun '}{rupiah(Math.abs(delta))}
-              </div>
-              <div className="text-[11.5px] text-muted">
-                {Math.abs((delta / prev) * 100).toFixed(1).replace('.', ',')}% dari bulan lalu
-              </div>
-            </>
-          ))}
-        </div>
+        </>
       )}
     </section>
   )
@@ -355,6 +324,7 @@ export default function Riwayat({
 const [pdfBusy, setPdfBusy] = useState(false)
    const [countInv, setCountInv] = useState(() => localStorage.getItem('avara:inv:count') !== 'off')
    const [catDetail, setCatDetail] = useState(null) // { kind, category_id, name }
+   const [akind, setAkind] = useState('pengeluaran') // jenis di kartu "Per kategori" (tab Analisis)
    const [monthDetail, setMonthDetail] = useState(null) // 'YYYY-MM-01' saat rincian bulan dari grafik Tren terbuka
    /* Filter lanjutan (lembar filter) + pencarian di daftar. `scopeAll` melebarkan
       daftar ke semua bulan; rentang tanggal juga melebarkannya. */
@@ -407,6 +377,14 @@ const [pdfBusy, setPdfBusy] = useState(false)
     [openings, txs, trades, snapshots, n, gtx]
   )
    const cats = useMemo(() => categorySummary(txs, month, trades, countInv), [txs, month, trades, countInv])
+  /* Garis per kategori memakai rentang yang sama dengan grafik lain, tapi
+     diperlebar bila bulan terpilih lebih lama darinya, supaya penandanya
+     selalu ada dan angka di daftar sama dengan yang digambar. */
+  const lineN = Math.min(60, Math.max(n, monthsBetween(month, current) + 1))
+  const lines = useMemo(
+    () => categoryLines({ txs, trades, kind: akind, endMonth: current, n: lineN, includeInv: countInv }),
+    [txs, trades, akind, current, lineN, countInv]
+  )
   const monthEnd = shift(month, 1)
   const monthTxs = useMemo(
     () => txs.filter((t) => t.occurred_on >= month && t.occurred_on < monthEnd),
@@ -624,16 +602,15 @@ const [pdfBusy, setPdfBusy] = useState(false)
 
       <SegTabs className="mt-3 lg:hidden" role="tablist" label="Bagian riwayat"
                value={sec} onChange={setSec}
-               items={[['transaksi', 'Transaksi'], ['kategori', 'Kategori'], ['tren', 'Tren']].map(([key, label]) => ({ key, label }))} />
+               items={[['transaksi', 'Transaksi'], ['analisis', 'Analisis']].map(([key, label]) => ({ key, label }))} />
 
       {/* Mobile: satu bagian per tab. Desktop: daftar transaksi di kolom kiri,
-          Tren + Kategori di kolom kanan (urutan lama `lg:order` digantikan
-          penempatan grid). `grid-cols-1` wajib: tanpa `minmax(0,1fr)` track
+          Analisis (masuk-keluar, kategori, kekayaan) di kolom kanan. `grid-cols-1` wajib: tanpa `minmax(0,1fr)` track
           auto melebar mengikuti min-content kartu (grafik & baris chip), jadi
           kartu bisa lebih lebar dari layar 390 px. */}
       <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
-        {/* ===== Tren ===== */}
-        <section className={vis('tren') + ' min-w-0 lg:col-start-2 lg:row-start-1'}>
+        {/* ===== Analisis ===== */}
+        <section className={vis('analisis') + ' min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1'}>
           <div className="flex flex-col gap-4">
             <section className={card}>
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -714,6 +691,11 @@ const [pdfBusy, setPdfBusy] = useState(false)
               )}
             </section>
 
+            <CategoryCard key={akind} kind={akind} onKind={setAkind} lines={lines} month={month}
+                          total={akind === 'pengeluaran' ? expense : income}
+                          prev={prevSum(akind)} prevMap={prevMap(akind)} catName={catName}
+                          onPick={setCatDetail} onMonth={(m) => { setMonth(m); setDayFilter(null) }} />
+
             <section className={card}>
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="m-0 text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-muted">Total Kekayaan</h2>
@@ -756,18 +738,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 </>
               )}
             </section>
-          </div>
-        </section>
-
-        {/* ===== Kategori ===== */}
-        {/* Tanpa toggle jenis: dua kartu ditumpuk, pengeluaran dulu. Satu kontrol
-            lebih sedikit, dan di kolom kanan desktop ruangnya memang sempit. */}
-        <section className={vis('kategori') + ' min-w-0 lg:col-start-2 lg:row-start-2'}>
-          <div className="flex flex-col gap-4">
-            <Breakdown title="Pengeluaran" k="pengeluaran" rows={breakdown('pengeluaran')}
-                       total={expense} prev={prevSum('pengeluaran')} prevMap={prevMap('pengeluaran')} onPick={setCatDetail} catIcon={catIcon} />
-            <Breakdown title="Pemasukan" k="pemasukan" rows={breakdown('pemasukan')}
-                       total={income} prev={prevSum('pemasukan')} prevMap={prevMap('pemasukan')} onPick={setCatDetail} catIcon={catIcon} />
           </div>
         </section>
 
