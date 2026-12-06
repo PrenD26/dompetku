@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.8.8] — 2026-12-06
+
+### Baru
+- Pilihan font ditambah enam gaya teks dan tiga gaya skrip.
+
 ## [1.8.7] — 2026-12-06
 
 ### Baru

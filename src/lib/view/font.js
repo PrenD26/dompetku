@@ -15,7 +15,10 @@ export const DEFAULT_FONT = 'jakarta'
 
 const FALLBACK = 'system-ui, sans-serif'
 
-/* `family`: nama di Google Fonts (null = tidak ada yang diunduh). */
+/* `family`: nama di Google Fonts (null = tidak ada yang diunduh).
+   `script: true` = font tulis tangan; dikelompokkan terpisah di lembar pilihan
+   dan memakai `cursive` sebagai cadangan. Sebagian font skrip hanya punya satu
+   bobot, jadi penggeser Ketebalan tidak mengubahnya. */
 export const FONTS = [
   { key: 'jakarta', label: 'Plus Jakarta Sans', family: 'Plus Jakarta Sans', stack: `"Plus Jakarta Sans", ${FALLBACK}` },
   { key: 'inter', label: 'Inter', family: 'Inter', stack: `"Inter", ${FALLBACK}` },
@@ -27,7 +30,16 @@ export const FONTS = [
   { key: 'poppins', label: 'Poppins', family: 'Poppins', stack: `"Poppins", ${FALLBACK}` },
   { key: 'outfit', label: 'Outfit', family: 'Outfit', stack: `"Outfit", ${FALLBACK}` },
   { key: 'sora', label: 'Sora', family: 'Sora', stack: `"Sora", ${FALLBACK}` },
+  { key: 'rubik', label: 'Rubik', family: 'Rubik', stack: `"Rubik", ${FALLBACK}` },
+  { key: 'worksans', label: 'Work Sans', family: 'Work Sans', stack: `"Work Sans", ${FALLBACK}` },
+  { key: 'spacegrotesk', label: 'Space Grotesk', family: 'Space Grotesk', stack: `"Space Grotesk", ${FALLBACK}` },
+  { key: 'urbanist', label: 'Urbanist', family: 'Urbanist', stack: `"Urbanist", ${FALLBACK}` },
+  { key: 'karla', label: 'Karla', family: 'Karla', stack: `"Karla", ${FALLBACK}` },
+  { key: 'onest', label: 'Onest', family: 'Onest', stack: `"Onest", ${FALLBACK}` },
   { key: 'sistem', label: 'Sistem', family: null, stack: FALLBACK },
+  { key: 'pacifico', label: 'Pacifico', family: 'Pacifico', stack: '"Pacifico", cursive', script: true },
+  { key: 'dancing', label: 'Dancing Script', family: 'Dancing Script', stack: '"Dancing Script", cursive', script: true },
+  { key: 'caveat', label: 'Caveat', family: 'Caveat', stack: '"Caveat", cursive', script: true },
 ]
 
 /* Nilai tersimpan yang tak dikenal (mis. font yang kelak dihapus dari daftar)

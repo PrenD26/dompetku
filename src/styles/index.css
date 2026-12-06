@@ -1,7 +1,8 @@
 /* Rentang bobot (bukan daftar bobot) supaya penggeser Ketebalan bisa berubah
-   bertahap di font variabel. Poppins belum punya versi variabel, jadi tetap
-   memakai bobot statis; geserannya di font itu membulat ke bobot terdekat. */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&family=Inter:wght@100..900&family=Figtree:wght@300..900&family=Lexend:wght@100..900&family=DM+Sans:wght@100..1000&family=Manrope:wght@200..800&family=Nunito:wght@200..1000&family=Poppins:wght@400;500;600;700;800&family=Outfit:wght@100..900&family=Sora:wght@100..800&display=swap');
+   bertahap di font variabel. Poppins dan Pacifico belum punya versi variabel,
+   jadi tetap memakai bobot statis; geserannya di font itu membulat ke bobot
+   terdekat. Font skrip lain hanya sampai 700, jadi di atas itu pun membulat. */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&family=Inter:wght@100..900&family=Figtree:wght@300..900&family=Lexend:wght@100..900&family=DM+Sans:wght@100..1000&family=Manrope:wght@200..800&family=Nunito:wght@200..1000&family=Poppins:wght@400;500;600;700;800&family=Outfit:wght@100..900&family=Sora:wght@100..800&family=Rubik:wght@300..900&family=Work+Sans:wght@100..900&family=Space+Grotesk:wght@300..700&family=Urbanist:wght@100..900&family=Karla:wght@200..800&family=Onest:wght@100..900&family=Pacifico:wght@400&family=Dancing+Script:wght@400..700&family=Caveat:wght@400..700&display=swap');
 @import "tailwindcss";
 
 @theme { --font-sans: "Plus Jakarta Sans", system-ui, sans-serif; }
@@ -23,7 +24,16 @@ html[data-font='nunito'] { --font-sans: "Nunito", system-ui, sans-serif; }
 html[data-font='poppins'] { --font-sans: "Poppins", system-ui, sans-serif; }
 html[data-font='outfit'] { --font-sans: "Outfit", system-ui, sans-serif; }
 html[data-font='sora'] { --font-sans: "Sora", system-ui, sans-serif; }
+html[data-font='rubik'] { --font-sans: "Rubik", system-ui, sans-serif; }
+html[data-font='worksans'] { --font-sans: "Work Sans", system-ui, sans-serif; }
+html[data-font='spacegrotesk'] { --font-sans: "Space Grotesk", system-ui, sans-serif; }
+html[data-font='urbanist'] { --font-sans: "Urbanist", system-ui, sans-serif; }
+html[data-font='karla'] { --font-sans: "Karla", system-ui, sans-serif; }
+html[data-font='onest'] { --font-sans: "Onest", system-ui, sans-serif; }
 html[data-font='sistem'] { --font-sans: system-ui, sans-serif; }
+html[data-font='pacifico'] { --font-sans: "Pacifico", cursive; }
+html[data-font='dancing'] { --font-sans: "Dancing Script", cursive; }
+html[data-font='caveat'] { --font-sans: "Caveat", cursive; }
 
 /* Ketebalan huruf pilihan pengguna (Preferensi → Font → Ketebalan). `--fw` (geseran
    −100…+100, lib/view/typo.js) ditambahkan ke tiap bobot Tailwind; hasilnya dijepit ke

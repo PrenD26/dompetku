@@ -39,7 +39,7 @@ check('tiap font non-bawaan punya aturan html[data-font] dengan stack yang sama'
   for (const k of ruled) assert.ok(FONTS.some((f) => f.key === k), `aturan yatim: ${k}`)
 })
 
-check('@import Google Fonts memuat semua family (bobot 400–800, display=swap) dan tidak ada yang lain', () => {
+check('@import Google Fonts memuat semua family dengan bobot yang tersedia', () => {
   const url = css.match(/@import url\('(https:\/\/fonts\.googleapis\.com\/css2\?[^']+)'\)/)?.[1]
   assert.ok(url, '@import Google Fonts tidak ditemukan')
   const fams = [...url.matchAll(/family=([^:&]+):wght@([\d;.]+)/g)]
@@ -47,16 +47,29 @@ check('@import Google Fonts memuat semua family (bobot 400–800, display=swap) 
     fams.map((m) => decodeURIComponent(m[1].replace(/\+/g, ' '))).sort(),
     FONTS.map((f) => f.family).filter(Boolean).sort(),
   )
-  /* Font variabel memakai rentang (mis. 200..800) supaya geseran ketebalan
-     bertahap; Poppins belum variabel jadi tetap daftar bobot statis. */
+  /* Font statis ditulis sebagai daftar bobot: Poppins punya lima, Pacifico
+     hanya satu. Sisanya rentang variabel; normal (400) harus tersedia dan
+     ketebalan harus bisa naik sampai 700. */
+  const STATIC = { Poppins: '400;500;600;700;800', Pacifico: '400' }
   for (const m of fams) {
     const name = decodeURIComponent(m[1].replace(/\+/g, ' '))
-    if (name === 'Poppins') { assert.equal(m[2], '400;500;600;700;800', name); continue }
+    if (STATIC[name]) { assert.equal(m[2], STATIC[name], name); continue }
     const [lo, hi] = m[2].split('..').map(Number)
     assert.ok(Number.isFinite(lo) && Number.isFinite(hi), `${name}: ${m[2]}`)
-    assert.ok(lo <= 400 && hi >= 800, `${name}: rentang ${m[2]} harus mencakup 400–800`)
+    assert.ok(lo <= 400, `${name}: rentang ${m[2]} harus memuat 400`)
+    assert.ok(hi >= 700, `${name}: rentang ${m[2]} harus mencapai 700`)
   }
   assert.ok(url.endsWith('&display=swap'))
+})
+
+check('font skrip ditandai dan memakai cadangan cursive', () => {
+  const scripts = FONTS.filter((f) => f.script)
+  assert.ok(scripts.length >= 3, 'perlu beberapa pilihan font skrip')
+  for (const f of scripts) {
+    assert.equal(f.family, f.label, f.key)
+    assert.ok(f.stack.endsWith(', cursive'), f.key)
+  }
+  for (const f of FONTS.filter((x) => !x.script)) assert.ok(f.stack.endsWith(', sans-serif'), f.key)
 })
 
 check('ikon "font" tersedia untuk baris Preferensi', () => {
