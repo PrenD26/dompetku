@@ -7,6 +7,16 @@
    angka yang paling menjelaskan total langsung terlihat. */
 import { TYPE_LABEL, SUBTYPE_LABEL, qtyText } from './investasi.js'
 
+/* Kelompok berisi satu baris tidak perlu dropdown: membukanya hanya menampilkan
+   satu baris yang sudah bisa ditulis langsung. Ubah di sini bila ambangnya mau
+   dinaikkan (mis. 3 supaya dua isi pun tampil terbuka). */
+export const MIN_COLLAPSIBLE = 2
+export const isCollapsible = (g) => g.items.length >= MIN_COLLAPSIBLE
+
+/* Kunci kelompok yang dibuka bawaan: yang terbesar di antara yang bisa
+   dibuka-tutup (kelompok sudah urut dari terbesar). */
+export const defaultOpenKey = (groups) => groups.find(isCollapsible)?.key ?? null
+
 export const WALLET_KIND_LABEL = { bank: 'Bank', ewallet: 'E-wallet', tunai: 'Tunai' }
 
 const byAmount = (a, b) => b.amount - a.amount

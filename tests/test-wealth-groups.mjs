@@ -1,6 +1,6 @@
 /* Pengelompokan rincian Total Kekayaan. Jalankan: `node tests/test-wealth-groups.mjs` */
 import assert from 'node:assert/strict'
-import { groupHoldings, groupWallets } from '../src/lib/finance/wealthGroups.js'
+import { MIN_COLLAPSIBLE, defaultOpenKey, groupHoldings, groupWallets, isCollapsible } from '../src/lib/finance/wealthGroups.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -57,6 +57,21 @@ check('keterangan baris: subjenis dan jumlah kepemilikan', () => {
 check('data kosong aman', () => {
   assert.deepEqual(groupHoldings([]), [])
   assert.deepEqual(groupHoldings(), [])
+})
+
+check('kelompok berisi satu tidak jadi dropdown; dua ke atas ya', () => {
+  assert.equal(MIN_COLLAPSIBLE, 2)
+  const g = groupWallets(accounts)
+  assert.deepEqual(g.map(isCollapsible), [true, true, false])
+  assert.deepEqual(groupHoldings(holdings).map(isCollapsible), [false, true])
+})
+
+check('yang dibuka bawaan: kelompok terbesar yang bisa dibuka-tutup, melewati yang tunggal', () => {
+  assert.equal(defaultOpenKey(groupWallets(accounts)), 'bank')
+  /* Emas (9 jt) lebih besar tapi tunggal, jadi Saham yang terbuka. */
+  assert.equal(defaultOpenKey(groupHoldings(holdings)), 'saham')
+  assert.equal(defaultOpenKey(groupWallets([{ id: 1, name: 'Tunai', kind: 'tunai', balance: 1 }])), null)
+  assert.equal(defaultOpenKey([]), null)
 })
 
 console.log(`\n${n} pemeriksaan lulus`)

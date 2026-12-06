@@ -118,6 +118,28 @@ check('Font Awesome sudah tidak diimpor di mana pun', () => {
   for (const f of SRC) assert.ok(!/from '@fortawesome/.test(readFileSync(f, 'utf8')), f)
 })
 
+check('ikon garis menu utama: kuncinya ada di ICONS, setiap import dipakai, berkasnya ada', () => {
+  const outImports = [...iconSrc.matchAll(/^import (o_\w+) from '@material-symbols\/svg-500\/rounded\/(\w+)\.svg\?raw'/gm)]
+  const from = iconSrc.indexOf('const OUTLINE = {')
+  const outMapped = [...iconSrc.slice(from, iconSrc.indexOf('\n}\n', from)).matchAll(/^  '?([\w-]+)'?: G\((o_\w+)\),$/gm)]
+  assert.ok(from > 0 && outMapped.length >= 3)
+  const keys = new Set(mapped.map((m) => m[1]))
+  for (const [, key] of outMapped) assert.ok(keys.has(key), `${key}: ada di OUTLINE tapi tak ada di ICONS`)
+  const have = new Set(outImports.map((m) => m[1]))
+  const used = new Set(outMapped.map((m) => m[2]))
+  for (const v of used) assert.ok(have.has(v), `${v} dipakai tapi tak diimpor`)
+  for (const v of have) assert.ok(used.has(v), `${v} diimpor tapi tak dipakai`)
+  const root = new URL('../node_modules/@material-symbols/svg-500/rounded/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+  if (!existsSync(root)) { console.log('   (berkas SVG dilewati: belum npm install)'); return }
+  for (const m of outImports) assert.match(readFileSync(join(root, `${m[2]}.svg`), 'utf8'), /<path[^>]*\sd="/, `${m[2]}: tidak ada <path d>`)
+})
+
+check('menu utama memakai ikon garis untuk tab yang tidak aktif', () => {
+  for (const f of ['src/components/layout/Dock.jsx', 'src/components/layout/Rail.jsx']) {
+    assert.match(read(f), /<Icon name=\{icon\} size=\{\d+\} outline=\{/, f)
+  }
+})
+
 check('berkas SVG Material Symbols ada di node_modules (dilewati bila belum npm install)', () => {
   const dir = new URL('../node_modules/@material-symbols/svg-500/rounded/', import.meta.url)
   const root = dir.pathname.replace(/^\/([A-Za-z]:)/, '$1')

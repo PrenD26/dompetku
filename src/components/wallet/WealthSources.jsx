@@ -4,7 +4,7 @@ import WalletMark from './WalletMark'
 import WealthGroup, { WealthRow } from './WealthGroup'
 import AssetLogo from '../invest/AssetLogo'
 import { initialsOf, maskedRupiah, useMasked } from '../../lib/util/format'
-import { groupHoldings, groupWallets } from '../../lib/finance/wealthGroups'
+import { defaultOpenKey, groupHoldings, groupWallets, isCollapsible } from '../../lib/finance/wealthGroups'
 import { KelolaTitle } from '../layout/KelolaFrame'
 import { EmptyNote, GroupCard, ListRow, ShareBar, StatRow, SummaryCard } from '../ui/DetailParts'
 
@@ -16,6 +16,8 @@ import { EmptyNote, GroupCard, ListRow, ShareBar, StatRow, SummaryCard } from '.
    lalu satu kartu per sumber. Di dalam kartu, wallet dikelompokkan per jenis dan
    investasi per tipe; tiap kelompok bisa dibuka-tutup supaya halaman tidak
    panjang saat wallet-nya banyak. Hanya kelompok terbesar yang terbuka bawaan.
+   Kelompok yang isinya cuma satu (mis. satu dompet tunai) tampil langsung sebagai
+   baris biasa, tanpa dropdown.
 
    Nominal memakai `maskedRupiah()`: halaman ini pecahan angka hero, jadi ikut
    tersamar saat tombol mata di hero ditekan — kalau tidak, mengetuk hero justru
@@ -31,8 +33,8 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
   const wallets = groupWallets(accounts)
   const invest = groupHoldings(holdings)
   const [open, setOpen] = useState(() => new Set([
-    wallets[0] && 'w:' + wallets[0].key,
-    invest[0] && 'i:' + invest[0].key,
+    defaultOpenKey(wallets) && 'w:' + defaultOpenKey(wallets),
+    defaultOpenKey(invest) && 'i:' + defaultOpenKey(invest),
   ].filter(Boolean)))
   const toggle = (k) => setOpen((s) => {
     const next = new Set(s)
@@ -64,7 +66,10 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
 
       <GroupCard title="Saldo wallet" total={saldo}>
         {wallets.length === 0 && <EmptyNote>Belum ada wallet.</EmptyNote>}
-        {wallets.map((g) => (
+        {wallets.map((g) => (!isCollapsible(g) ? (
+          <WealthRow key={g.key} name={g.items[0].name} sub={g.items[0].name === g.label ? undefined : g.label}
+                     amount={g.total} mark={<WalletMark name={g.items[0].name} kind={g.items[0].kind} size={36} />} />
+        ) : (
           <WealthGroup key={g.key} id={'wealth-w-' + g.key} label={g.label} count={g.items.length + ' wallet'} total={g.total}
                        previews={g.items.map((a) => <WalletMark key={a.id} name={a.name} kind={a.kind} size={24} />)}
                        open={open.has('w:' + g.key)} onToggle={() => toggle('w:' + g.key)}>
@@ -73,18 +78,21 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
                          mark={<WalletMark name={a.name} kind={a.kind} size={36} />} />
             ))}
           </WealthGroup>
-        ))}
+        )))}
       </GroupCard>
 
       <GroupCard title="Investasi" total={investTotal}>
         {invest.length === 0 && <EmptyNote>Belum ada aset yang dimiliki.</EmptyNote>}
-        {invest.map((g) => (
+        {invest.map((g) => (!isCollapsible(g) ? (
+          <WealthRow key={g.key} name={g.items[0].name} sub={[g.label, g.items[0].sub].filter(Boolean).join(' \u00B7 ')}
+                     amount={g.total} mark={assetLogo(g.items[0], 36)} />
+        ) : (
           <WealthGroup key={g.key} id={'wealth-i-' + g.key} label={g.label} count={g.items.length + ' aset'} total={g.total}
                        previews={g.items.map((h) => assetLogo(h, 24))}
                        open={open.has('i:' + g.key)} onToggle={() => toggle('i:' + g.key)}>
             {g.items.map((h) => <WealthRow key={h.id} name={h.name} sub={h.sub} amount={h.amount} mark={assetLogo(h, 36)} />)}
           </WealthGroup>
-        ))}
+        )))}
       </GroupCard>
 
       {/* Grup yang sudah cair seluruhnya tidak punya bagian lagi, jadi kartunya

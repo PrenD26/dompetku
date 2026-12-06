@@ -1,0 +1,275 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e2c950f..2b54d15 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -15,6 +15,14 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [2.0.4] — 2026-12-07
++
++### Baru
++- Ikon menu bawah berisi saat aktif dan hanya garis saat tidak aktif.
++
++### Diperbaiki
++- Wallet atau aset yang sendirian di rincian Total Kekayaan tampil langsung, tanpa dropdown.
++
+ ## [2.0.3] — 2026-12-07
+ 
+ ### Baru
+diff --git a/package-lock.json b/package-lock.json
+index 3aef5a7..2ceff2e 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "2.0.3",
++  "version": "2.0.4",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "2.0.3",
++      "version": "2.0.4",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index 24770ba..cffbdf9 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "2.0.3",
++  "version": "2.0.4",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff --git a/src/components/layout/Dock.jsx b/src/components/layout/Dock.jsx
+index 6b9b674..55319e0 100644
+--- a/src/components/layout/Dock.jsx
++++ b/src/components/layout/Dock.jsx
+@@ -68,7 +68,7 @@ function NavButton({ icon, label, active = false, onClick, itemKey }) {
+     <button type="button" onClick={onClick} data-nav-item={itemKey}
+             aria-current={active ? 'page' : undefined}
+             className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 text-[12px] leading-none">
+-      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} /></span>
++      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} outline={!active} /></span>
+       <span className={'max-w-full truncate leading-4 ' + (active ? 'font-bold text-ink' : 'font-medium text-muted')}>{label}</span>
+     </button>
+   )
+diff --git a/src/components/layout/Rail.jsx b/src/components/layout/Rail.jsx
+index 1331db7..035e253 100644
+--- a/src/components/layout/Rail.jsx
++++ b/src/components/layout/Rail.jsx
+@@ -53,7 +53,7 @@ export default function Rail({ tab, onTab, name, avatar, onSettings }) {
+                   aria-current={tab === key ? 'page' : undefined}
+                   className={'dock-row relative z-10 flex h-[46px] cursor-pointer items-center gap-3 rounded-[16px] px-3.5 text-left text-sm font-bold '
+                     + (tab === key ? 'text-brand-600' : 'text-muted hover:text-ink')}>
+-            <Icon name={icon} size={20} />
++            <Icon name={icon} size={20} outline={tab !== key} />
+             {label}
+           </button>
+         ))}
+diff --git a/src/components/ui/Icon.jsx b/src/components/ui/Icon.jsx
+index 506e17e..33c6ca7 100644
+--- a/src/components/ui/Icon.jsx
++++ b/src/components/ui/Icon.jsx
+@@ -151,6 +151,13 @@ import m_warning from '@material-symbols/svg-500/rounded/warning-fill.svg?raw'
+ import m_water_drop from '@material-symbols/svg-500/rounded/water_drop-fill.svg?raw'
+ import m_work from '@material-symbols/svg-500/rounded/work-fill.svg?raw'
+ 
++/* Varian garis (outline) khusus menu utama: Material 3 menandai tab aktif dengan
++   ikon berisi dan tab lain dengan ikon garis. Hanya ikon menu yang punya varian ini;
++   `<Icon outline />` untuk nama lain jatuh ke ikon berisi. */
++import o_bar_chart from '@material-symbols/svg-500/rounded/bar_chart.svg?raw'
++import o_candlestick_chart from '@material-symbols/svg-500/rounded/candlestick_chart.svg?raw'
++import o_home from '@material-symbols/svg-500/rounded/home.svg?raw'
++
+ /* Ambil semua <path d="…"> dari berkas SVG mentah. */
+ const G = (svg) => Array.from(svg.matchAll(/<path[^>]*\sd="([^"]+)"/g), (m) => m[1])
+ 
+@@ -304,6 +311,12 @@ const ICONS = {
+ 
+ export const hasIcon = (name) => Boolean(name && ICONS[name])
+ 
++const OUTLINE = {
++  home: G(o_home),
++  chart: G(o_bar_chart),
++  invest: G(o_candlestick_chart),
++}
++
+ /* Pilihan ikon untuk kategori buatan sendiri (banyak pilihan). Kuncinya = nilai
+    `categories.icon` di database. Urutan sengaja dikelompokkan agar mudah
+    discan; label hanya untuk aksesibilitas/petunjuk. */
+@@ -393,8 +406,8 @@ export const CATEGORY_ICONS = [
+   { key: 'question', label: 'Lainnya' },
+ ]
+ 
+-export default function Icon({ name, size = 22, className = '' }) {
+-  const paths = ICONS[name]
++export default function Icon({ name, size = 22, className = '', outline = false }) {
++  const paths = (outline && OUTLINE[name]) || ICONS[name]
+   if (!paths) return null
+   return (
+     <svg
+diff --git a/src/components/wallet/WealthSources.jsx b/src/components/wallet/WealthSources.jsx
+index 46f13a4..f208d80 100644
+--- a/src/components/wallet/WealthSources.jsx
++++ b/src/components/wallet/WealthSources.jsx
+@@ -4,7 +4,7 @@ import WalletMark from './WalletMark'
+ import WealthGroup, { WealthRow } from './WealthGroup'
+ import AssetLogo from '../invest/AssetLogo'
+ import { initialsOf, maskedRupiah, useMasked } from '../../lib/util/format'
+-import { groupHoldings, groupWallets } from '../../lib/finance/wealthGroups'
++import { defaultOpenKey, groupHoldings, groupWallets, isCollapsible } from '../../lib/finance/wealthGroups'
+ import { KelolaTitle } from '../layout/KelolaFrame'
+ import { EmptyNote, GroupCard, ListRow, ShareBar, StatRow, SummaryCard } from '../ui/DetailParts'
+ 
+@@ -16,6 +16,8 @@ import { EmptyNote, GroupCard, ListRow, ShareBar, StatRow, SummaryCard } from '.
+    lalu satu kartu per sumber. Di dalam kartu, wallet dikelompokkan per jenis dan
+    investasi per tipe; tiap kelompok bisa dibuka-tutup supaya halaman tidak
+    panjang saat wallet-nya banyak. Hanya kelompok terbesar yang terbuka bawaan.
++   Kelompok yang isinya cuma satu (mis. satu dompet tunai) tampil langsung sebagai
++   baris biasa, tanpa dropdown.
+ 
+    Nominal memakai `maskedRupiah()`: halaman ini pecahan angka hero, jadi ikut
+    tersamar saat tombol mata di hero ditekan — kalau tidak, mengetuk hero justru
+@@ -31,8 +33,8 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
+   const wallets = groupWallets(accounts)
+   const invest = groupHoldings(holdings)
+   const [open, setOpen] = useState(() => new Set([
+-    wallets[0] && 'w:' + wallets[0].key,
+-    invest[0] && 'i:' + invest[0].key,
++    defaultOpenKey(wallets) && 'w:' + defaultOpenKey(wallets),
++    defaultOpenKey(invest) && 'i:' + defaultOpenKey(invest),
+   ].filter(Boolean)))
+   const toggle = (k) => setOpen((s) => {
+     const next = new Set(s)
+@@ -64,7 +66,10 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
+ 
+       <GroupCard title="Saldo wallet" total={saldo}>
+         {wallets.length === 0 && <EmptyNote>Belum ada wallet.</EmptyNote>}
+-        {wallets.map((g) => (
++        {wallets.map((g) => (!isCollapsible(g) ? (
++          <WealthRow key={g.key} name={g.items[0].name} sub={g.items[0].name === g.label ? undefined : g.label}
++                     amount={g.total} mark={<WalletMark name={g.items[0].name} kind={g.items[0].kind} size={36} />} />
++        ) : (
+           <WealthGroup key={g.key} id={'wealth-w-' + g.key} label={g.label} count={g.items.length + ' wallet'} total={g.total}
+                        previews={g.items.map((a) => <WalletMark key={a.id} name={a.name} kind={a.kind} size={24} />)}
+                        open={open.has('w:' + g.key)} onToggle={() => toggle('w:' + g.key)}>
+@@ -73,18 +78,21 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
+                          mark={<WalletMark name={a.name} kind={a.kind} size={36} />} />
+             ))}
+           </WealthGroup>
+-        ))}
++        )))}
+       </GroupCard>
+ 
+       <GroupCard title="Investasi" total={investTotal}>
+         {invest.length === 0 && <EmptyNote>Belum ada aset yang dimiliki.</EmptyNote>}
+-        {invest.map((g) => (
++        {invest.map((g) => (!isCollapsible(g) ? (
++          <WealthRow key={g.key} name={g.items[0].name} sub={[g.label, g.items[0].sub].filter(Boolean).join(' \u00B7 ')}
++                     amount={g.total} mark={assetLogo(g.items[0], 36)} />
++        ) : (
+           <WealthGroup key={g.key} id={'wealth-i-' + g.key} label={g.label} count={g.items.length + ' aset'} total={g.total}
+                        previews={g.items.map((h) => assetLogo(h, 24))}
+                        open={open.has('i:' + g.key)} onToggle={() => toggle('i:' + g.key)}>
+             {g.items.map((h) => <WealthRow key={h.id} name={h.name} sub={h.sub} amount={h.amount} mark={assetLogo(h, 36)} />)}
+           </WealthGroup>
+-        ))}
++        )))}
+       </GroupCard>
+ 
+       {/* Grup yang sudah cair seluruhnya tidak punya bagian lagi, jadi kartunya
+diff --git a/src/lib/finance/wealthGroups.js b/src/lib/finance/wealthGroups.js
+index c4df09a..15316af 100644
+--- a/src/lib/finance/wealthGroups.js
++++ b/src/lib/finance/wealthGroups.js
+@@ -7,6 +7,16 @@
+    angka yang paling menjelaskan total langsung terlihat. */
+ import { TYPE_LABEL, SUBTYPE_LABEL, qtyText } from './investasi.js'
+ 
++/* Kelompok berisi satu baris tidak perlu dropdown: membukanya hanya menampilkan
++   satu baris yang sudah bisa ditulis langsung. Ubah di sini bila ambangnya mau
++   dinaikkan (mis. 3 supaya dua isi pun tampil terbuka). */
++export const MIN_COLLAPSIBLE = 2
++export const isCollapsible = (g) => g.items.length >= MIN_COLLAPSIBLE
++
++/* Kunci kelompok yang dibuka bawaan: yang terbesar di antara yang bisa
++   dibuka-tutup (kelompok sudah urut dari terbesar). */
++export const defaultOpenKey = (groups) => groups.find(isCollapsible)?.key ?? null
++
+ export const WALLET_KIND_LABEL = { bank: 'Bank', ewallet: 'E-wallet', tunai: 'Tunai' }
+ 
+ const byAmount = (a, b) => b.amount - a.amount
+diff --git a/tests/test-oneui.mjs b/tests/test-oneui.mjs
+index 10cb25d..4c0ef1c 100644
+--- a/tests/test-oneui.mjs
++++ b/tests/test-oneui.mjs
+@@ -118,6 +118,28 @@ check('Font Awesome sudah tidak diimpor di mana pun', () => {
+   for (const f of SRC) assert.ok(!/from '@fortawesome/.test(readFileSync(f, 'utf8')), f)
+ })
+ 
++check('ikon garis menu utama: kuncinya ada di ICONS, setiap import dipakai, berkasnya ada', () => {
++  const outImports = [...iconSrc.matchAll(/^import (o_\w+) from '@material-symbols\/svg-500\/rounded\/(\w+)\.svg\?raw'/gm)]
++  const from = iconSrc.indexOf('const OUTLINE = {')
++  const outMapped = [...iconSrc.slice(from, iconSrc.indexOf('\n}\n', from)).matchAll(/^  '?([\w-]+)'?: G\((o_\w+)\),$/gm)]
++  assert.ok(from > 0 && outMapped.length >= 3)
++  const keys = new Set(mapped.map((m) => m[1]))
++  for (const [, key] of outMapped) assert.ok(keys.has(key), `${key}: ada di OUTLINE tapi tak ada di ICONS`)
++  const have = new Set(outImports.map((m) => m[1]))
++  const used = new Set(outMapped.map((m) => m[2]))
++  for (const v of used) assert.ok(have.has(v), `${v} dipakai tapi tak diimpor`)
++  for (const v of have) assert.ok(used.has(v), `${v} diimpor tapi tak dipakai`)
++  const root = new URL('../node_modules/@material-symbols/svg-500/rounded/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
++  if (!existsSync(root)) { console.log('   (berkas SVG dilewati: belum npm install)'); return }
++  for (const m of outImports) assert.match(readFileSync(join(root, `${m[2]}.svg`), 'utf8'), /<path[^>]*\sd="/, `${m[2]}: tidak ada <path d>`)
++})
++
++check('menu utama memakai ikon garis untuk tab yang tidak aktif', () => {
++  for (const f of ['src/components/layout/Dock.jsx', 'src/components/layout/Rail.jsx']) {
++    assert.match(read(f), /<Icon name=\{icon\} size=\{\d+\} outline=\{/, f)
++  }
++})
++
+ check('berkas SVG Material Symbols ada di node_modules (dilewati bila belum npm install)', () => {
+   const dir = new URL('../node_modules/@material-symbols/svg-500/rounded/', import.meta.url)
+   const root = dir.pathname.replace(/^\/([A-Za-z]:)/, '$1')
+diff --git a/tests/test-wealth-groups.mjs b/tests/test-wealth-groups.mjs
+index b05497b..01c7ba7 100644
+--- a/tests/test-wealth-groups.mjs
++++ b/tests/test-wealth-groups.mjs
+@@ -1,6 +1,6 @@
+ /* Pengelompokan rincian Total Kekayaan. Jalankan: `node tests/test-wealth-groups.mjs` */
+ import assert from 'node:assert/strict'
+-import { groupHoldings, groupWallets } from '../src/lib/finance/wealthGroups.js'
++import { MIN_COLLAPSIBLE, defaultOpenKey, groupHoldings, groupWallets, isCollapsible } from '../src/lib/finance/wealthGroups.js'
+ 
+ let n = 0
+ const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
+@@ -59,4 +59,19 @@ check('data kosong aman', () => {
+   assert.deepEqual(groupHoldings(), [])
+ })
+ 
++check('kelompok berisi satu tidak jadi dropdown; dua ke atas ya', () => {
++  assert.equal(MIN_COLLAPSIBLE, 2)
++  const g = groupWallets(accounts)
++  assert.deepEqual(g.map(isCollapsible), [true, true, false])
++  assert.deepEqual(groupHoldings(holdings).map(isCollapsible), [false, true])
++})
++
++check('yang dibuka bawaan: kelompok terbesar yang bisa dibuka-tutup, melewati yang tunggal', () => {
++  assert.equal(defaultOpenKey(groupWallets(accounts)), 'bank')
++  /* Emas (9 jt) lebih besar tapi tunggal, jadi Saham yang terbuka. */
++  assert.equal(defaultOpenKey(groupHoldings(holdings)), 'saham')
++  assert.equal(defaultOpenKey(groupWallets([{ id: 1, name: 'Tunai', kind: 'tunai', balance: 1 }])), null)
++  assert.equal(defaultOpenKey([]), null)
++})
++
+ console.log(`\n${n} pemeriksaan lulus`)

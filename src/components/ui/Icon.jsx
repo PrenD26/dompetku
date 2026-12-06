@@ -151,6 +151,13 @@ import m_warning from '@material-symbols/svg-500/rounded/warning-fill.svg?raw'
 import m_water_drop from '@material-symbols/svg-500/rounded/water_drop-fill.svg?raw'
 import m_work from '@material-symbols/svg-500/rounded/work-fill.svg?raw'
 
+/* Varian garis (outline) khusus menu utama: Material 3 menandai tab aktif dengan
+   ikon berisi dan tab lain dengan ikon garis. Hanya ikon menu yang punya varian ini;
+   `<Icon outline />` untuk nama lain jatuh ke ikon berisi. */
+import o_bar_chart from '@material-symbols/svg-500/rounded/bar_chart.svg?raw'
+import o_candlestick_chart from '@material-symbols/svg-500/rounded/candlestick_chart.svg?raw'
+import o_home from '@material-symbols/svg-500/rounded/home.svg?raw'
+
 /* Ambil semua <path d="…"> dari berkas SVG mentah. */
 const G = (svg) => Array.from(svg.matchAll(/<path[^>]*\sd="([^"]+)"/g), (m) => m[1])
 
@@ -304,6 +311,12 @@ const ICONS = {
 
 export const hasIcon = (name) => Boolean(name && ICONS[name])
 
+const OUTLINE = {
+  home: G(o_home),
+  chart: G(o_bar_chart),
+  invest: G(o_candlestick_chart),
+}
+
 /* Pilihan ikon untuk kategori buatan sendiri (banyak pilihan). Kuncinya = nilai
    `categories.icon` di database. Urutan sengaja dikelompokkan agar mudah
    discan; label hanya untuk aksesibilitas/petunjuk. */
@@ -393,8 +406,8 @@ export const CATEGORY_ICONS = [
   { key: 'question', label: 'Lainnya' },
 ]
 
-export default function Icon({ name, size = 22, className = '' }) {
-  const paths = ICONS[name]
+export default function Icon({ name, size = 22, className = '', outline = false }) {
+  const paths = (outline && OUTLINE[name]) || ICONS[name]
   if (!paths) return null
   return (
     <svg

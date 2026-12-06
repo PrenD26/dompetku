@@ -53,7 +53,7 @@ export default function Rail({ tab, onTab, name, avatar, onSettings }) {
                   aria-current={tab === key ? 'page' : undefined}
                   className={'dock-row relative z-10 flex h-[46px] cursor-pointer items-center gap-3 rounded-[16px] px-3.5 text-left text-sm font-bold '
                     + (tab === key ? 'text-brand-600' : 'text-muted hover:text-ink')}>
-            <Icon name={icon} size={20} />
+            <Icon name={icon} size={20} outline={tab !== key} />
             {label}
           </button>
         ))}

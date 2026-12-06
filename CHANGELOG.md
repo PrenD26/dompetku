@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.0.4] — 2026-12-07
+
+### Baru
+- Ikon menu bawah berisi saat aktif dan hanya garis saat tidak aktif.
+
+### Diperbaiki
+- Wallet atau aset yang sendirian di rincian Total Kekayaan tampil langsung, tanpa dropdown.
+
 ## [2.0.3] — 2026-12-07
 
 ### Baru

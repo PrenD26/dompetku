@@ -68,7 +68,7 @@ function NavButton({ icon, label, active = false, onClick, itemKey }) {
     <button type="button" onClick={onClick} data-nav-item={itemKey}
             aria-current={active ? 'page' : undefined}
             className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 text-[12px] leading-none">
-      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} /></span>
+      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} outline={!active} /></span>
       <span className={'max-w-full truncate leading-4 ' + (active ? 'font-bold text-ink' : 'font-medium text-muted')}>{label}</span>
     </button>
   )
