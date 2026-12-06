@@ -15,6 +15,24 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.8.3] — 2026-12-06
+
+### Baru
+- Catatan dan keterangan kini bisa diisi beberapa baris.
+- Catatan transaksi dibuka lewat jendela di tengah layar agar lebih lega.
+
+## [1.8.2] — 2026-12-06
+
+### Baru
+- Transaksi dari suara bisa diketuk dan diperbaiki sebelum disimpan, tidak hanya dibuang.
+- Baris yang salah dengar bisa diucapkan ulang, tanpa mengulang semua transaksi.
+- Nominal yang terlalu besar diberi tanda, lengkap dengan usulan nilai yang mungkin dimaksud.
+- Catatan yang salah dengar diberi usulan perbaikan satu ketukan.
+- Baris yang terhapus bisa diurungkan, dan transaksi baru bisa ditambah dari daftar.
+
+### Diperbaiki
+- Saldo kurang kini menyebut wallet, selisih, dan baris penyebabnya.
+
 ## [1.8.1] — 2026-12-05
 
 ### Baru

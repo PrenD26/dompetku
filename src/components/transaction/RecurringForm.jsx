@@ -130,11 +130,14 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
                    onChange={(e) => { setDay(e.target.value.replace(/\D/g, '').slice(0, 2)); setError('') }}
                    className="w-14 rounded-xl bg-[var(--chip)] px-2 py-1.5 text-center text-[15px] font-bold text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400" />
           </label>
-          <label className={KROW}>
-            <KTile icon="file" tint="teal" />
-            <span className="shrink-0 text-[16px] font-semibold">Keterangan</span>
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Gaji, Internet rumah"
-                   className="min-w-0 flex-1 bg-transparent text-right text-[15px] text-ink placeholder:text-muted focus:outline-none" />
+          <label htmlFor="rec-note" className={KROW + ' !items-start'}>
+            <span className="shrink-0 pt-0.5"><KTile icon="file" tint="teal" /></span>
+            <span className="min-w-0 flex-1 py-1">
+              <span className="block text-[16px] font-semibold">Keterangan</span>
+              <textarea id="rec-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)}
+                        placeholder="Gaji, Internet rumah"
+                        className="mt-1 min-h-[64px] w-full resize-none rounded-xl bg-[var(--inset)] px-3 py-2 text-[15px] leading-snug text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-400" />
+            </span>
           </label>
         </div>
         <p className="mx-2 mt-2 text-[12.5px] text-muted">

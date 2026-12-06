@@ -50,7 +50,8 @@ export default function GroupWithdrawForm({ group, wallets, share, balance, onSa
       {over && <p role="alert" className="mt-2 text-xs text-neg">Melebihi bagianmu ({rupiah(max)}).</p>}
 
       <label className={label}>Keterangan (opsional)</label>
-      <input className={input} value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea className={input + ' min-h-[88px] resize-none'} rows={3} value={note}
+                onChange={(e) => setNote(e.target.value)} />
       <label className={label}>Tanggal</label>
       <DateField value={date} onChange={setDate} />
 

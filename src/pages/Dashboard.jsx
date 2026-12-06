@@ -1843,6 +1843,7 @@ export default function Dashboard({ session, onReady }) {
           {panel === 'batch' && batch && (
             <BatchReview userId={userId} items={batch.items} heard={batch.heard}
                          accounts={accounts} categories={base.categories}
+                         rules={rules} lastAccountId={sortedTxs[0]?.account_id}
                          onSaved={saved} onClose={close} />
           )}
           {panel === 'impor' && (

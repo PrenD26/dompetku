@@ -758,8 +758,8 @@ export default function ImportTransactions({
                     </div>
                     <div className="sm:col-span-2">
                       <label className={label}>Keterangan</label>
-                      <input className={input} value={r.note || ''}
-                             onChange={(e) => patch(idx, { note: e.target.value, categoryGuessed: false })} />
+                      <textarea className={input + ' min-h-[76px] resize-none'} rows={2} value={r.note || ''}
+                                onChange={(e) => patch(idx, { note: e.target.value, categoryGuessed: false })} />
                     </div>
                     <div>
                       <label className={label}>Wallet</label>

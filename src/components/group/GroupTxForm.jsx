@@ -78,7 +78,8 @@ export default function GroupTxForm({ group, balance, wallets = [], item, onSave
       {short && <p role="alert" className="mt-2 text-xs text-neg">Saldo tidak mencukupi.</p>}
 
       <label className={label}>Keterangan</label>
-      <input className={input} value={note} onChange={(e) => setNote(e.target.value)} placeholder="misal: tiket pesawat" />
+      <textarea className={input + ' min-h-[88px] resize-none'} rows={3} value={note}
+                onChange={(e) => setNote(e.target.value)} placeholder="misal: tiket pesawat" />
       <label className={label}>Tanggal</label>
       <DateField value={date} onChange={setDate} />
 

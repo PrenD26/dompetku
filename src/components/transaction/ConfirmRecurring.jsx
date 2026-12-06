@@ -76,11 +76,14 @@ export default function ConfirmRecurring({ item, wallet, title, onSaved, onClose
           <span className="min-w-0 flex-1 text-[16px] font-semibold">Jatuh tempo</span>
           <span className="shrink-0 text-[15px] text-muted">{dateLabel(item.next_due)}</span>
         </div>
-        <label className={KROW}>
-          <KTile icon="file" tint="teal" />
-          <span className="shrink-0 text-[16px] font-semibold">Keterangan</span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Internet rumah November"
-                 className="min-w-0 flex-1 bg-transparent text-right text-[15px] text-ink placeholder:text-muted focus:outline-none" />
+        <label htmlFor="conf-note" className={KROW + ' !items-start'}>
+          <span className="shrink-0 pt-0.5"><KTile icon="file" tint="teal" /></span>
+          <span className="min-w-0 flex-1 py-1">
+            <span className="block text-[16px] font-semibold">Keterangan</span>
+            <textarea id="conf-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)}
+                      placeholder="Internet rumah November"
+                      className="mt-1 min-h-[64px] w-full resize-none rounded-xl bg-[var(--surface)] px-3 py-2 text-[15px] leading-snug text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-400" />
+          </span>
         </label>
       </div>
 

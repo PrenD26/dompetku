@@ -362,12 +362,10 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      perangkat cukup menutup lembar (useViewLayer), bukan panel. */
   const sheetBtn = 'inline-flex h-12 min-w-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-[15px] disabled:opacity-60 '
   const noteSheet = (
-    <Sheet centered title="Catatan" onClose={() => setView('form')}>
-      <div className="rounded-card bg-white px-5 py-3">
-        <input autoFocus value={note} aria-label="Catatan" maxLength={120}
-               onChange={(e) => setNote(e.target.value)} placeholder="misal: makan mie ayam 2 porsi"
-               className="min-h-12 w-full bg-transparent text-[17px] text-ink outline-none placeholder:text-muted" />
-      </div>
+    <Sheet dialog title="Catatan" onClose={() => setView('form')}>
+      <textarea autoFocus value={note} aria-label="Catatan" maxLength={120} rows={4}
+                onChange={(e) => setNote(e.target.value)} placeholder="misal: makan mie ayam 2 porsi"
+                className="mt-3 min-h-[112px] w-full resize-none rounded-2xl bg-[var(--inset)] px-4 py-3 text-[16px] leading-relaxed text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-brand-400" />
       <div className="mt-4 flex gap-3">
         <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => setNote('')}>Kosongkan</button>
         <button type="button" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'} onClick={() => setView('form')}>Selesai</button>

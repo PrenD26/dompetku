@@ -23,6 +23,7 @@ import { TINTS } from '../../lib/view/tints'
 
 const ROW = 'flex min-h-14 items-center gap-3 border-b border-line px-5 last:border-b-0 focus-within:bg-[var(--chip2)]'
 const BARE = 'w-full bg-transparent p-0 text-[17px] font-semibold text-ink placeholder:font-medium placeholder:text-muted focus:outline-none'
+const BARE_AREA = 'w-full resize-none bg-transparent p-0 text-[15px] font-semibold leading-snug text-ink placeholder:font-medium placeholder:text-muted focus:outline-none'
 const SHORTCUTS = [[3, '3 bulan'], [6, '6 bulan'], [12, '1 tahun']]
 
 function FieldRow({ id, label, children }) {
@@ -151,8 +152,8 @@ function GoalForm({ editing, patch, options, wallets, balances, error, busy, can
       <div className={KLABEL}>Catatan</div>
       <div className={KCARD}>
         <FieldRow id="goal-note" label="Catatan (opsional)">
-          <input id="goal-note" className={BARE} value={editing.note} maxLength={200} placeholder="misal: tiket + hotel 5 malam"
-                 onChange={(e) => patch({ note: e.target.value })} />
+          <textarea id="goal-note" className={BARE_AREA} rows={3} value={editing.note} maxLength={200} placeholder="misal: tiket + hotel 5 malam"
+                    onChange={(e) => patch({ note: e.target.value })} />
         </FieldRow>
       </div>
 

@@ -29,6 +29,7 @@ import { BottomSheet } from '../wallet/WalletSheets'
 const BOX = 'rounded-box bg-[var(--inset)] px-4 py-3'
 const LABEL = 'block text-[13px] font-semibold text-muted'
 const BARE = 'mt-0.5 block w-full bg-transparent p-0 text-[20px] font-bold text-ink placeholder:font-semibold placeholder:text-muted focus:outline-none'
+const BARE_AREA = 'mt-0.5 block min-h-[76px] w-full resize-none bg-transparent p-0 text-[17px] font-semibold leading-snug text-ink placeholder:font-medium placeholder:text-muted focus:outline-none'
 
 function Field({ id, label, children }) {
   return (
@@ -203,8 +204,8 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
         </Field>
         <DueField value={dueDate} onChange={setDueDate} />
         <Field id="debt-note" label="Catatan (opsional)">
-          <input id="debt-note" className={BARE} value={description} maxLength={120} autoComplete="off"
-                 placeholder="Keterangan tambahan" onChange={(e) => setDescription(e.target.value)} />
+          <textarea id="debt-note" className={BARE_AREA} rows={3} value={description} maxLength={120} autoComplete="off"
+                    placeholder="Keterangan tambahan" onChange={(e) => setDescription(e.target.value)} />
         </Field>
       </div>
 
@@ -379,8 +380,8 @@ export function DebtEdit({ debt, accounts = [], locked = false, onSaved, onBack 
         </Field>
         <DueField value={dueDate} onChange={setDueDate} />
         <Field id="debt-note" label="Catatan (opsional)">
-          <input id="debt-note" className={BARE} value={description} maxLength={120} autoComplete="off"
-                 placeholder="Keterangan tambahan" onChange={(e) => setDescription(e.target.value)} />
+          <textarea id="debt-note" className={BARE_AREA} rows={3} value={description} maxLength={120} autoComplete="off"
+                    placeholder="Keterangan tambahan" onChange={(e) => setDescription(e.target.value)} />
         </Field>
       </div>
 
