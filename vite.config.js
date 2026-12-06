@@ -132,6 +132,19 @@ export default defineConfig({
             },
           },
           {
+            /* Logo bank/e-wallet (idn-finlogos, versi dikunci di walletLogo.js): disimpan
+               supaya tetap tampil offline. WAJIB di atas aturan OCR di bawah — rute pertama
+               yang cocok yang dipakai, dan aturan OCR juga cocok ke jsdelivr dengan batas
+               16 berkas, jadi logo akan mendepak aset OCR bila ikut masuk ke sana. */
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/npm\/idn-finlogos@.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'wallet-logos',
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             /* Aset OCR (worker, core wasm, data bahasa): diunduh sekali, lalu tersedia offline */
             urlPattern: /^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)\/.*/i,
             handler: 'CacheFirst',

@@ -17,13 +17,13 @@ Cara kerjanya:
 
 ## [1.9.0] — 2026-12-06
 
-### Diperbaiki
-- Logo bank dan e-wallet kini logo resmi mereknya, bukan ikon aplikasi.
+### Baru
+- Bank atau e-wallet yang kamu tambahkan kini otomatis dapat logonya.
 
 ## [1.8.9] — 2026-12-06
 
 ### Baru
-- Ikon bank dan e-wallet kini memakai logo aslinya, bukan lagi dua huruf.
+- Ikon bank dan e-wallet kini memakai logo resmi mereknya, bukan lagi dua huruf.
 
 ## [1.8.8] — 2026-12-06
 

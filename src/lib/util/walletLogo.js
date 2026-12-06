@@ -1,69 +1,292 @@
-/* Mencocokkan nama wallet dengan berkas logo di `src/assets/logos/wallet/`.
+/* Logo bank dan e-wallet dari katalog `idn-finlogos`, dimuat lewat CDN.
 
-   Nama wallet bebas diketik pengguna, jadi pencocokan dibuat longgar tapi tetap
-   hati-hati agar "Dana Darurat" tidak salah mengambil logo DANA:
-   1. nama utuh (huruf kecil tanpa spasi/tanda baca) dicocokkan dengan tabel
-      `LOGOS` (nama resmi + sebutan lain, mis. "cimbniaga", "livin");
-   2. kalau belum cocok, kata pertama dicocokkan dengan syarat kata sisanya
-      hanya kata umum (tabungan, rekening, bank, ...), jadi "BCA Tabungan"
-      memakai logo BCA, sedangkan "Dana Darurat" tidak.
-   Hasilnya nama berkas tanpa ekstensi (mis. "ovo"), atau null bila tak ada. */
+   Dua bagian:
+   1. `walletLogoSlug(nama)` mencocokkan nama wallet yang diketik pengguna
+      dengan slug di katalog (indeks `CATALOG` di bawah: bank + e-wallet saja,
+      bukan seluruh 572 logo). Pencocokan dibuat longgar tapi hati-hati supaya
+      "Dana Darurat" tidak memakai logo DANA:
+        a. nama utuh (huruf kecil tanpa spasi/tanda baca) = nama/slug/sebutan lain;
+        b. tanpa kata umum (bank, tabungan, rekening, ...): "Bank BCA", "BCA Tabungan";
+           sisanya hanya boleh satu merek (dua kata untuk "CIMB Niaga");
+        c. salah ketik satu huruf pada nama yang cukup panjang ("Mandri"),
+           hanya bila cocok ke tepat satu logo.
+   2. `walletLogoUrl(slug)` = alamat SVG di jsDelivr, dikunci ke versi paket
+      supaya slug di indeks ini dan gambarnya selalu sepaham.
 
-/* kunci pencarian → nama berkas di assets/logos/wallet */
-const LOGOS = {
-  allo: 'allo', allobank: 'allo',
-  bca: 'bca', bcamobile: 'bca', mbca: 'bca',
-  blu: 'blu', blubybcadigital: 'blu', bcadigital: 'blu',
-  bni: 'bni', wondr: 'bni', wondrbybni: 'bni',
-  bri: 'bri', brimo: 'bri',
-  bsi: 'bsi', byond: 'bsi', byondbybsi: 'bsi',
-  btn: 'btn', bale: 'btn', balebybtn: 'btn',
-  btpn: 'btpn', btpnsyariah: 'btpn',
-  cimb: 'cimb', cimbniaga: 'cimb', octo: 'cimb',
-  dana: 'dana',
-  danamon: 'danamon', dbankpro: 'danamon',
-  doku: 'doku',
-  gopay: 'gopay',
-  isaku: 'isaku',
-  jago: 'jago',
-  jenius: 'jenius',
-  linkaja: 'linkaja',
-  mandiri: 'mandiri', livin: 'mandiri', livinbymandiri: 'mandiri',
-  maybank: 'maybank', maybankid: 'maybank',
-  mega: 'mega', megasmile: 'mega', smile: 'mega',
-  neo: 'neo', neocommerce: 'neo', bankneo: 'neo',
-  ocbc: 'ocbc', ocbcnisp: 'ocbc',
-  ovo: 'ovo',
-  panin: 'panin', paninbank: 'panin',
-  permata: 'permata', permatabank: 'permata', permatame: 'permata',
-  sakuku: 'sakuku',
-  seabank: 'seabank',
-  shopeepay: 'shopeepay', spay: 'shopeepay',
-  superbank: 'superbank',
+   Menambah sebutan lain: tambahkan ke `ALIASES`. Menaikkan versi paket:
+   perbarui `LOGO_VERSION` dan cek slug baru di README idn-finlogos. */
+
+export const LOGO_VERSION = '2.5.0'
+export const walletLogoUrl = (slug) =>
+  `https://cdn.jsdelivr.net/npm/idn-finlogos@${LOGO_VERSION}/dist/icons/${slug}.svg`
+
+/* slug|Nama tampil. Hanya versi terbaru tiap merek (tanpa -alt/-old). */
+const CATALOG = `
+allo|Allo
+aladin|Aladin
+amar-bank|Amar Bank
+anz|ANZ
+bangkok-bank|Bangkok Bank
+bank-artha-graha-internasional|Bank Artha Graha Internasional
+bank-bengkulu|Bank Bengkulu
+bank-bjb|Bank BJB
+bank-bjb-syariah|Bank BJB Syariah
+bank-bpd-aceh|Bank BPD Aceh
+bank-bpd-bali|Bank BPD Bali
+bank-bpd-banten|Bank BPD Banten
+bank-bpd-diy|Bank BPD DIY
+bank-bpd-jambi|Bank BPD Jambi
+bank-bpd-jateng|Bank BPD Jateng
+bank-bpd-jatim|Bank BPD Jatim
+bank-bpd-kalbar|Bank BPD Kalbar
+bank-bpd-kalimantan-timur|Bank BPD Kalimantan Timur
+bank-bpd-kalsel|Bank BPD Kalsel
+bank-bpd-kalteng|Bank BPD Kalteng
+bank-bpd-lampung|Bank BPD Lampung
+bank-bpd-maluku-malut|Bank BPD Maluku Malut
+bank-bpd-ntb-syariah|Bank BPD NTB Syariah
+bank-bpd-ntt|Bank BPD NTT
+bank-bpd-papua|Bank BPD Papua
+bank-bpd-riau-kepri|Bank BPD Riau Kepri
+bank-bpd-riau-kepri-syariah|Bank BPD Riau Kepri Syariah
+bank-bpd-sulselbar|Bank BPD Sulselbar
+bank-bpd-sulteng|Bank BPD Sulteng
+bank-bpd-sultra|Bank BPD Sultra
+bank-bpd-sulutgo|Bank BPD Sulutgo
+bank-bpd-sumsel-babel|Bank BPD Sumsel Babel
+bank-bpd-sumut|Bank BPD Sumut
+bank-bumi-artha|Bank Bumi Artha
+bank-capital|Bank Capital
+bank-ganesha|Bank Ganesha
+bank-ina|Bank INA
+bank-index-selindo|Bank Index Selindo
+bank-jakarta|Bank Jakarta
+bank-jasa-jakarta|Bank Jasa Jakarta
+bank-lampung|Bank Lampung
+bank-mas|Bank MAS
+bank-maspion|Bank Maspion
+bank-mayapada|Bank Mayapada
+bank-mayora|Bank Mayora
+bank-mestika-dharma|Bank Mestika Dharma
+bank-nagari|Bank Nagari
+bank-of-america|Bank of America
+bank-of-china|Bank of China
+bank-of-india|Bank of India
+bank-of-india-indonesia|Bank of India Indonesia
+bank-raya|Bank Raya
+bank-resona-perdania|Bank Resona Perdania
+bank-sahabat-sampoerna|Bank Sahabat Sampoerna
+bank-saqu|Bank Saqu
+bank-smbc-indonesia|Bank SMBC Indonesia
+bank-victoria|Bank Victoria
+bank-victoria-syariah|Bank Victoria Syariah
+bank-woori-saudara|Bank Woori Saudara
+bca|BCA
+bca-digital|BCA Digital
+bca-syariah|BCA Syariah
+blu-bca|blu by BCA Digital
+bnc|BNC
+bni|BNI
+bnp-paribas|BNP Paribas
+bri|BRI
+bsi|BSI
+bsn|BSN
+btn|BTN
+btn-syariah|BTN Syariah
+btpn|BTPN
+btpn-syariah|BTPN Syariah
+ccb-indonesia|CCB Indonesia
+cimb-niaga|CIMB Niaga
+cimb-niaga-syariah|CIMB Niaga Syariah
+citibank|Citibank
+commonwealth|Commonwealth
+credit-suisse|Credit Suisse
+ctbc-bank|CTBC Bank
+danamon|Danamon
+danamon-syariah|Danamon Syariah
+dbs|DBS
+deutsche-bank|Deutsche Bank
+hibank|hibank
+hsbc|HSBC
+ibk-bank|IBK Bank
+icbc|ICBC
+ing-bank|ING Bank
+j-trust-bank|J Trust Bank
+jago|Jago
+jenius|Jenius
+jp-morgan-chase|JP Morgan Chase
+kb-bukopin|KB Bukopin
+kb-bukopin-syariah|KB Bukopin Syariah
+keb-hana-bank|KEB Hana Bank
+krom|Krom
+line-bank|LINE Bank
+mandiri|Mandiri
+mandiri-taspen|Mandiri Taspen
+maybank|Maybank
+mega|Mega
+mega-syariah|Mega Syariah
+mizuho-bank|Mizuho Bank
+mnc-bank|MNC Bank
+muamalat|Bank Muamalat
+mufg|MUFG
+nanobank-syariah|Nanobank Syariah
+nobu|NOBU
+ocbc-nisp|OCBC NISP
+ok-bank|OK Bank
+panin-dubai-syariah|Panin Dubai Syariah
+paninbank|PaninBank
+permata|Permata Bank
+prima-bank|PRIMA Bank
+qnb|QNB
+sbi-indonesia|SBI Indonesia
+seabank|SeaBank
+shinhan-bank|Shinhan Bank
+sinarmas|Sinarmas
+sinarmas-syariah|Sinarmas Syariah
+standard-chartered|Standard Chartered
+superbank|Superbank
+uob|UOB
+welab-bank|Welab Bank
+astra-pay|Astra Pay
+bluepay|Bluepay
+dana|DANA
+dipay|Dipay
+doku|DOKU
+dutamoney|Dutamoney
+gopay|GoPay
+i-saku|i.saku
+jakone-pay|JakOne Pay
+kaspro|Kaspro
+linkaja|LinkAja
+motion-pay|Motion Pay
+netzme|Netzme
+otto-pay|OTTO Pay
+ovo|OVO
+paydia|Paydia
+paytren|Paytren
+pospay|Pospay
+shopee-pay|Shopee Pay
+speedcash|SpeedCash
+truemoney|TrueMoney
+uangku|Uangku
+yukk|Yukk
+grab-pay|Grab Pay
+alipay|Alipay
+apple-pay|Apple Pay
+google-pay|Google Pay
+samsung-pay|Samsung Pay
+line-pay|LINE Pay
+wechat-pay|WeChat Pay
+paypal|PayPal
+wise|Wise
+flip|Flip
+bca-flazz|BCA Flazz
+mandiri-e-money|Mandiri e-money
+bri-brizzi|BRI BRIZZI
+bni-tapcash|BNI TapCash
+`
+
+/* Sebutan lain → slug: singkatan, nama aplikasi (BRImo → logo BRI, bukan ikon
+   aplikasinya), dan nama lama. Kunci ditulis tanpa spasi/tanda baca. */
+const ALIASES = {
+  mbca: 'bca', bcamobile: 'bca', klikbca: 'bca',
+  brimo: 'bri', bnimobile: 'bni', wondr: 'bni', wondrbybni: 'bni',
+  livin: 'mandiri', livinbymandiri: 'mandiri', mandirilivin: 'mandiri',
+  byond: 'bsi', byondbybsi: 'bsi', bsimobile: 'bsi',
+  bale: 'btn', balebybtn: 'btn',
+  cimb: 'cimb-niaga', octo: 'cimb-niaga', octomobile: 'cimb-niaga',
+  neo: 'bnc', neocommerce: 'bnc', bankneo: 'bnc', bankneocommerce: 'bnc',
+  blu: 'blu-bca', blubybca: 'blu-bca',
+  ocbc: 'ocbc-nisp', nisp: 'ocbc-nisp',
+  panin: 'paninbank',
+  permatabank: 'permata', permatame: 'permata', permatamobilex: 'permata',
+  dbankpro: 'danamon', bankdanamon: 'danamon',
+  bankmega: 'mega', megasmile: 'mega',
+  bankjago: 'jago', banksea: 'seabank',
+  bjb: 'bank-bjb', bjbsyariah: 'bank-bjb-syariah',
+  dki: 'bank-jakarta', bankdki: 'bank-jakarta',
+  bukopin: 'kb-bukopin', kbbank: 'kb-bukopin',
+  amar: 'amar-bank', saqu: 'bank-saqu',
+  maspion: 'bank-maspion', mayapada: 'bank-mayapada', nagari: 'bank-nagari',
+  ganesha: 'bank-ganesha', mestika: 'bank-mestika-dharma',
+  sampoerna: 'bank-sahabat-sampoerna', bumiartha: 'bank-bumi-artha',
+  arthagraha: 'bank-artha-graha-internasional', woori: 'bank-woori-saudara',
+  citi: 'citibank', stanchart: 'standard-chartered', scb: 'standard-chartered',
+  jpmorgan: 'jp-morgan-chase', hana: 'keb-hana-bank', kebhana: 'keb-hana-bank',
+  spay: 'shopee-pay', ottopay: 'otto-pay', otto: 'otto-pay', ottocash: 'otto-pay',
+  grabpay: 'grab-pay', flazz: 'bca-flazz', emoney: 'mandiri-e-money', brizzi: 'bri-brizzi', tapcash: 'bni-tapcash',
 }
 
-/* Kata yang boleh menyertai nama bank/e-wallet tanpa mengubah artinya. */
+/* Kata yang boleh menyertai nama tanpa mengubah artinya. */
 const GENERIC = new Set([
   'bank', 'tabungan', 'rekening', 'giro', 'utama', 'pribadi', 'gaji', 'payroll',
-  'mobile', 'digital', 'app', 'kartu', 'card', 'debit', 'kredit', 'wallet', 'dompet', 'syariah',
+  'mobile', 'digital', 'app', 'kartu', 'card', 'debit', 'kredit', 'wallet', 'dompet',
 ])
 
 const squash = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+const wordsOf = (s) => String(s ?? '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 
-export function walletLogoKey(name) {
+/* kunci (tanpa spasi/tanda baca) → slug. Nama utuh dan slug mendapat kunci;
+   sebutan lain dari ALIASES menyusul. Yang lebih dulu menang. */
+const KEYS = new Map()
+export const SLUGS = new Set()
+const put = (key, slug) => { if (key && !KEYS.has(key)) KEYS.set(key, slug) }
+for (const line of CATALOG.split('\n')) {
+  const [slug, name] = line.trim().split('|')
+  if (!slug || !name) continue
+  SLUGS.add(slug)
+  put(squash(slug), slug)
+  put(squash(name), slug)
+  /* "Bank BPD Jatim" juga dikenal sebagai "Bank Jatim" dan "BPD Jatim". */
+  const bpd = /^bank-bpd-(.+)$/.exec(slug)
+  if (bpd) { put(squash(`bank ${bpd[1]}`), slug); put(squash(`bpd ${bpd[1]}`), slug) }
+}
+for (const [key, slug] of Object.entries(ALIASES)) {
+  if (SLUGS.has(slug)) put(key, slug)
+}
+
+/* Jarak sunting ≤ 1 (satu huruf berbeda, tambah, atau hilang). */
+function oneEdit(a, b) {
+  if (a === b) return true
+  if (Math.abs(a.length - b.length) > 1) return false
+  let i = 0
+  while (i < a.length && i < b.length && a[i] === b[i]) i += 1
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1)
+  const [s, l] = a.length < b.length ? [a, b] : [b, a]
+  return s.slice(i) === l.slice(i + 1)
+}
+
+const MIN_FUZZY = 6
+const cache = new Map()
+
+function resolve(name) {
   const whole = squash(name)
   if (!whole) return null
-  if (LOGOS[whole]) return LOGOS[whole]
+  if (KEYS.has(whole)) return KEYS.get(whole)
 
-  const words = String(name).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  const words = wordsOf(name)
   const rest = words.filter((w) => !GENERIC.has(w))
-  /* Tanpa kata umum ("Bank BCA", "BCA Tabungan") sisanya satu kata kunci. */
-  if (rest.length >= 1 && rest.length < words.length) {
-    const hit = LOGOS[rest.join('')] ?? (rest.length === 1 ? LOGOS[rest[0]] : undefined)
-    if (hit) return hit
+  if (rest.length === 0) return null
+  const joined = rest.join('')
+  if (rest.length <= 2) {
+    if (KEYS.has(joined)) return KEYS.get(joined)
+    if (rest.length === 2 && KEYS.has(rest[0] + rest[1])) return KEYS.get(rest[0] + rest[1])
   }
-  /* "Bank Neo", "CIMB Niaga Mobile": gabungan dua kata pertama. */
-  const pair = LOGOS[squash(rest.slice(0, 2).join(''))]
-  if (pair && rest.length <= 2) return pair
+
+  /* Salah ketik satu huruf: harus cukup panjang dan tepat satu logo yang cocok. */
+  if (rest.length <= 2 && joined.length >= MIN_FUZZY) {
+    const hits = new Set()
+    for (const [key, slug] of KEYS) {
+      if (key.length >= MIN_FUZZY && oneEdit(joined, key)) hits.add(slug)
+    }
+    if (hits.size === 1) return [...hits][0]
+  }
   return null
+}
+
+/** Slug logo di idn-finlogos untuk nama wallet, atau null bila tak ada yang cocok. */
+export function walletLogoSlug(name) {
+  const k = String(name ?? '')
+  if (!cache.has(k)) cache.set(k, resolve(k))
+  return cache.get(k)
 }

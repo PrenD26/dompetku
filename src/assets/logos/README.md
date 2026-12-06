@@ -8,16 +8,24 @@ jadi logo ditaruh di sini secara manual. Nama berkas = kode, huruf besar/kecil b
 Format: png, jpg, webp, svg. Disarankan persegi atau bulat, min. 96x96 px.
 Pastikan kamu berhak memakai logonya. Kode tanpa berkas otomatis memakai monogram.
 
-## Logo bank dan e-wallet (`wallet/`)
+## Logo bank dan e-wallet
 
-Dipakai `WalletMark`. Nama berkas = kunci di `src/lib/util/walletLogo.js`
-(mis. `bca.svg`, `shopeepay.svg`); format SVG disarankan karena tajam di semua
-ukuran. Yang dipakai adalah logo merek, BUKAN ikon aplikasi (BRImo, BCA Mobile,
-Livin', ...). Wallet tanpa berkas (saat ini Sakuku memakai gambar lama) tampil
-sebagai monogram.
+Tidak disimpan di sini. `WalletMark` memuatnya dari CDN jsDelivr (paket npm
+`idn-finlogos`, versi dikunci di `LOGO_VERSION` pada `src/lib/util/walletLogo.js`)
+dan service worker menyimpannya untuk offline (cache `wallet-logos`).
 
-Sumber: paket `idn-finlogos` (kategori `bank-logo` dan `e-wallet`), diunduh
-dengan `npx idn-finlogos download <slug>` lalu diberi nama sesuai kunci.
-Lisensi gambarnya CC BY-NC 4.0 (nonkomersial, wajib mencantumkan sumber); merek
-dagang tetap milik masing-masing pemegangnya, jadi pemakaian komersial perlu
-izin dari merek yang bersangkutan.
+Nama wallet yang diketik pengguna dicocokkan dengan indeks `CATALOG` di
+`walletLogo.js` (bank + e-wallet, tanpa varian -alt/-old): nama utuh, tanpa kata
+umum seperti "Bank"/"Tabungan", sebutan lain (`ALIASES`, mis. BRImo → BRI), atau
+salah ketik satu huruf. Tanpa kecocokan, atau selama logo belum terunduh,
+tampil monogram.
+
+- Menambah sebutan lain: tambahkan ke `ALIASES`, lalu jalankan `npm run test:logo`.
+- Menaikkan versi paket: ubah `LOGO_VERSION`, cek slug baru di README
+  idn-finlogos, dan perbarui `CATALOG` bila ada bank/e-wallet baru.
+- Pakai slug kategori `bank-logo` dan `e-wallet`, jangan `bank-app` (itu ikon
+  aplikasi: BRImo, BCA Mobile, ...).
+
+Lisensi gambar CC BY-NC 4.0 (nonkomersial, wajib mencantumkan sumber: paket
+`idn-finlogos`). Merek dagang milik masing-masing pemegangnya, jadi pemakaian
+komersial perlu izin dari merek yang bersangkutan.

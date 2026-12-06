@@ -1,75 +1,80 @@
+/* Logo bank/e-wallet dari idn-finlogos (CDN). Jalankan: `node tests/test-wallet-logo.mjs` */
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
-import { walletLogoKey } from '../src/lib/util/walletLogo.js'
+import { readFileSync } from 'node:fs'
+import { walletLogoSlug, walletLogoUrl, LOGO_VERSION, SLUGS } from '../src/lib/util/walletLogo.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
+const is = (name, slug) => assert.equal(walletLogoSlug(name), slug, `"${name}"`)
 
-const dir = new URL('../src/assets/logos/wallet/', import.meta.url)
-const FILES = new Map(readdirSync(dir).map((f) => [f.replace(/\.[^.]+$/, ''), f]))
+check('alamat CDN dikunci ke versi paket dan memakai slug', () => {
+  assert.match(LOGO_VERSION, /^\d+\.\d+\.\d+$/)
+  assert.equal(walletLogoUrl('bca'), `https://cdn.jsdelivr.net/npm/idn-finlogos@${LOGO_VERSION}/dist/icons/bca.svg`)
+})
 
-/* Daftar "Populer"/pencarian di AddWallet.jsx (nama persis seperti di sana). */
-const QUICK = [
-  'BCA', 'BRI', 'BNI', 'Mandiri', 'BSI', 'BTN', 'CIMB Niaga', 'Permata', 'Danamon',
-  'OCBC', 'Maybank', 'Panin', 'Mega', 'BTPN', 'Jenius', 'Jago', 'blu', 'SeaBank',
-  'Superbank', 'Bank Neo', 'Allo Bank', 'GoPay', 'OVO', 'DANA', 'ShopeePay',
-  'LinkAja', 'Sakuku', 'i.saku', 'DOKU',
-]
-
-check('semua wallet siap pakai punya logo dan berkasnya ada', () => {
-  for (const name of QUICK) {
-    const key = walletLogoKey(name)
-    assert.ok(key, `tidak ada logo untuk ${name}`)
-    assert.ok(FILES.has(key), `berkas ${key} untuk ${name} tidak ada`)
+check('slug indeks unik, huruf kecil, tanpa varian -alt/-old', () => {
+  for (const s of SLUGS) {
+    assert.match(s, /^[a-z0-9]+(-[a-z0-9]+)*$/, s)
+    assert.ok(!/-(alt|old|vertical)(-\d)?$/.test(s), `varian: ${s}`)
   }
+  assert.ok(SLUGS.size > 150)
 })
 
-check('tiap berkas logo dipakai minimal satu nama wallet siap pakai', () => {
-  const used = new Set(QUICK.map(walletLogoKey))
-  for (const k of FILES.keys()) assert.ok(used.has(k), `berkas ${k} tidak terjangkau`)
+/* Daftar "Populer"/pencarian di AddWallet.jsx, nama persis seperti di sana. */
+const QUICK = {
+  BCA: 'bca', BRI: 'bri', BNI: 'bni', Mandiri: 'mandiri', BSI: 'bsi', BTN: 'btn',
+  'CIMB Niaga': 'cimb-niaga', Permata: 'permata', Danamon: 'danamon', OCBC: 'ocbc-nisp',
+  Maybank: 'maybank', Panin: 'paninbank', Mega: 'mega', BTPN: 'btpn', Jenius: 'jenius',
+  Jago: 'jago', blu: 'blu-bca', SeaBank: 'seabank', Superbank: 'superbank',
+  'Bank Neo': 'bnc', 'Allo Bank': 'allo', GoPay: 'gopay', OVO: 'ovo', DANA: 'dana',
+  ShopeePay: 'shopee-pay', LinkAja: 'linkaja', 'i.saku': 'i-saku', DOKU: 'doku',
+}
+check('semua wallet siap pakai di AddWallet punya logo yang benar', () => {
+  for (const [name, slug] of Object.entries(QUICK)) { is(name, slug); assert.ok(SLUGS.has(slug), slug) }
 })
+
+check('Sakuku tidak ada di katalog → tanpa logo (monogram)', () => is('Sakuku', null))
 
 check('huruf besar/kecil, spasi, dan tanda baca tidak berpengaruh', () => {
-  assert.equal(walletLogoKey('ovo'), 'ovo')
-  assert.equal(walletLogoKey('  OVO '), 'ovo')
-  assert.equal(walletLogoKey('Go-Pay'), 'gopay')
-  assert.equal(walletLogoKey('Shopee Pay'), 'shopeepay')
-  assert.equal(walletLogoKey('cimb niaga'), 'cimb')
-  assert.equal(walletLogoKey('I.Saku'), 'isaku')
+  is('  OVO ', 'ovo'); is('Go-Pay', 'gopay'); is('Shopee Pay', 'shopee-pay')
+  is('cimb niaga', 'cimb-niaga'); is('I.Saku', 'i-saku'); is('LinkAja!', 'linkaja')
 })
 
-check('sebutan lain dan awalan "Bank" ikut dikenali', () => {
-  assert.equal(walletLogoKey('Bank BCA'), 'bca')
-  assert.equal(walletLogoKey('Bank Mandiri'), 'mandiri')
-  assert.equal(walletLogoKey('Livin'), 'mandiri')
-  assert.equal(walletLogoKey('Bank Jago'), 'jago')
-  assert.equal(walletLogoKey('BCA Tabungan'), 'bca')
-  assert.equal(walletLogoKey('BRImo'), 'bri')
-  assert.equal(walletLogoKey('wondr'), 'bni')
+check('bank dan e-wallet di luar daftar siap pakai ikut dikenali', () => {
+  is('Muamalat', 'muamalat'); is('Bank Muamalat', 'muamalat'); is('UOB', 'uob'); is('DBS', 'dbs')
+  is('Bank Jatim', 'bank-bpd-jatim'); is('BPD Bali', 'bank-bpd-bali'); is('BJB', 'bank-bjb')
+  is('Bank DKI', 'bank-jakarta'); is('Sinarmas', 'sinarmas'); is('Bukopin', 'kb-bukopin')
+  is('Kaspro', 'kaspro'); is('Netzme', 'netzme'); is('Astra Pay', 'astra-pay'); is('Grab Pay', 'grab-pay')
+  is('PayPal', 'paypal'); is('Flazz', 'bca-flazz'); is('BCA Syariah', 'bca-syariah'); is('BCA Digital', 'bca-digital')
+})
+
+check('awalan/akhiran umum dan sebutan lain', () => {
+  is('Bank BCA', 'bca'); is('Bank Mandiri', 'mandiri'); is('BCA Tabungan', 'bca')
+  is('Rekening BRI', 'bri'); is('BCA Mobile', 'bca'); is('Livin', 'mandiri'); is('BRImo', 'bri')
+  is('wondr', 'bni'); is('Bank Jago', 'jago'); is('CIMB Niaga Mobile', 'cimb-niaga')
+})
+
+check('salah ketik satu huruf pada nama yang cukup panjang', () => {
+  is('Mandri', 'mandiri'); is('Shoppepay', 'shopee-pay'); is('Permta', 'permata')
+  is('Linkaja', 'linkaja'); is('Superbnk', 'superbank'); is('Jeniuss', 'jenius')
 })
 
 check('nama bebas tidak salah mengambil logo', () => {
-  assert.equal(walletLogoKey('Dana Darurat'), null)
-  assert.equal(walletLogoKey('Dompet Harian'), null)
-  assert.equal(walletLogoKey('Tabungan Liburan'), null)
-  assert.equal(walletLogoKey('Tunai'), null)
-  assert.equal(walletLogoKey(''), null)
-  assert.equal(walletLogoKey(null), null)
-  assert.equal(walletLogoKey('Mega Hemat'), null)
+  for (const x of ['Dana Darurat', 'Dompet Harian', 'Tabungan Liburan', 'Tunai', 'Uang Saku',
+    'Belanja Bulanan', 'Jakarta', 'Raya', 'Tabungan Bank', '', '   ', null, undefined, '???']) is(x, null)
 })
 
-check('DANA dan Danamon tidak tertukar', () => {
-  assert.equal(walletLogoKey('DANA'), 'dana')
-  assert.equal(walletLogoKey('Danamon'), 'danamon')
+check('DANA dan Danamon tidak tertukar; nama pendek tidak dikira salah ketik', () => {
+  is('DANA', 'dana'); is('Danamon', 'danamon'); is('Dena', null); is('Mgea', null); is('Dan', null)
 })
 
-check('logo SVG berisi gambar yang valid (xmlns + viewBox)', () => {
-  for (const [k, f] of FILES) {
-    if (!f.endsWith('.svg')) continue
-    const t = readFileSync(new URL(f, dir), 'utf8')
-    assert.ok(t.includes('xmlns="http://www.w3.org/2000/svg"'), `${k}: tanpa xmlns`)
-    assert.ok(/viewBox="[\d.\s-]+"/.test(t), `${k}: tanpa viewBox`)
-  }
+check('aturan cache logo di vite.config.js ada dan mendahului aturan OCR', () => {
+  const t = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8')
+  const logo = t.indexOf("cacheName: 'wallet-logos'")
+  const ocr = t.indexOf("cacheName: 'ocr-assets'")
+  assert.ok(logo > 0 && ocr > 0, 'kedua aturan harus ada')
+  assert.ok(logo < ocr, 'logo harus di atas OCR (rute pertama yang cocok yang dipakai)')
+  assert.ok(t.includes('idn-finlogos@'), 'pola URL logo')
 })
 
 console.log(`\n${n} pemeriksaan lolos`)
