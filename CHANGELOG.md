@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.8.9] — 2026-12-06
+
+### Baru
+- Ikon bank dan e-wallet kini memakai logo aslinya, bukan lagi dua huruf.
+
 ## [1.8.8] — 2026-12-06
 
 ### Baru

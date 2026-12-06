@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.8.8",
+  "version": "1.8.9",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -44,6 +44,7 @@
     "test:cashflow": "node tests/test-cashflow.mjs",
     "test:kategori": "node tests/test-kategori.mjs",
     "test:ikon": "node tests/test-ikon.mjs",
+    "test:logo": "node tests/test-wallet-logo.mjs",
     "test:escape": "node tests/test-escape.mjs",
     "test:guest": "node tests/test-guest.mjs",
     "test:ringkasan": "node tests/test-ringkasan.mjs",
