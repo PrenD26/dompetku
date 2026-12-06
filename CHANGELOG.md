@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.8.4] — 2026-12-06
+
+### Baru
+- Transaksi kini bisa diberi jam dengan pilihan format 24 jam.
+- Tanpa memilih jam, transaksi memakai jam perangkat saat disimpan.
+- Riwayat menampilkan jam transaksi dan mengurutkannya dalam hari yang sama.
+
 ## [1.8.3] — 2026-12-06
 
 ### Baru

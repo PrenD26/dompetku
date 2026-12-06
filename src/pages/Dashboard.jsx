@@ -42,7 +42,7 @@ import Bersama from './Bersama'
 import { toast, useToastFrom } from '../lib/view/toast'
 import { isGuest } from '../lib/auth/guest'
 import TxRow from '../components/transaction/TxRow'
-import { dayLabel, groupByDay } from '../lib/util/dates'
+import { dayLabel, groupByDay, newestFirst } from '../lib/util/dates'
 import SearchPanel from '../components/transaction/SearchPanel'
 import { ask } from '../lib/view/confirm'
 import { deleteEffects } from '../lib/finance/riwayat'
@@ -576,12 +576,7 @@ export default function Dashboard({ session, onReady }) {
      yang identitasnya berubah tiap render membuat daftar panjangnya ikut di-render. */
   const everyWallet = useMemo(() => [...accounts, ...archived], [sortedAccounts])
 
-  const sortedTxs = useMemo(
-    () => [...view.txs].sort(
-      (x, y) => y.occurred_on.localeCompare(x.occurred_on) || String(y.created_at).localeCompare(String(x.created_at))
-    ),
-    [view.txs]
-  )
+  const sortedTxs = useMemo(() => [...view.txs].sort(newestFirst), [view.txs])
 
   /* Siklus anggaran mengikuti tanggal gajian (`profiles.payday_day`).
      NULL/1 = bulan kalender, jadi pengguna lama tidak berubah perilaku.

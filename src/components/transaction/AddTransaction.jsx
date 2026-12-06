@@ -9,9 +9,11 @@ import Icon, { hasIcon } from '../ui/Icon'
 import IconTile, { glyphSize } from '../ui/IconTile'
 import { Monogram, Sheet } from '../ui/PanelParts'
 import SegTabs from '../ui/SegTabs'
+import TimeWheel from '../ui/TimeWheel'
 import { editTransaction, saveTransaction } from '../../lib/data/offline'
 import { useViewLayer } from '../../lib/view/history'
 import { EMPTY, press, valueOf } from '../../lib/util/kalkulator'
+import { clock, timeLabel } from '../../lib/util/dates'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 /* Label chip tanggal di bawah nominal: "Hari ini" atau "12 Nov". */
@@ -19,6 +21,9 @@ const dateChip = (v) => {
   if (!v || v === today()) return 'Hari ini'
   return new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
 }
+/* Chip tanggal: tambahkan jam hanya bila pengguna sudah memilihnya. Saat masih
+   otomatis, chip tetap ringkas — keterangan "otomatis" ada di lembarnya. */
+const dateTimeChip = (d, t) => dateChip(d) + (t ? ` · ${t}` : '')
 /* Sub-judul kecil di dalam kartu (Jumlah, Kategori, Dari, Ke). */
 const LABEL = 'text-[13px] font-medium text-muted'
 const KINDS = [
@@ -45,6 +50,9 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   })
   const [note, setNote] = useState(tx?.note ?? prefill?.note ?? '')
   const [date, setDate] = useState(tx?.occurred_on || prefill?.date || today())
+  /* Jam "HH:MM"; kosong = otomatis. Transaksi baru tanpa pilihan jam memakai
+     jam perangkat saat disimpan; transaksi lama tanpa jam tetap kosong. */
+  const [time, setTime] = useState(timeLabel(tx?.occurred_time))
   const [cur, setCur] = useState((tx?.occurred_on || prefill?.date || today()).slice(0, 7) + '-01')
   const [error, setError] = useState('')
   useToastFrom(error, setError)
@@ -140,6 +148,10 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       amount: nominal,
       note: note.trim() || null,
       occurred_on: date,
+      /* Transaksi baru selalu punya jam: pilihan pengguna, atau jam perangkat
+         saat tombol simpan ditekan. Saat mengubah transaksi lama yang belum
+         punya jam, biarkan tetap kosong supaya tidak berubah diam-diam. */
+      occurred_time: time || (edit ? null : clock()),
     }
     const res = edit
       ? await editTransaction(userId, tx, payload)
@@ -153,9 +165,12 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
        sana (tombolnya dipakai untuk Hapus Data). */
     if (edit || !stay) return onSaved(res.queued ? 'queued' : undefined)
     /* Simpan cepat: jenis, wallet, dan tanggal dipertahankan supaya mencatat
-       beberapa transaksi berturut-turut tidak perlu mengatur ulang. */
+       beberapa transaksi berturut-turut tidak perlu mengatur ulang. Jam
+       dikembalikan ke otomatis: tiap transaksi baru memakai jam saat disimpan,
+       bukan jam transaksi sebelumnya. */
     setPad(EMPTY)
     setNote('')
+    setTime('')
     setCategoryId('')
     setError('')
     toast.success(res.queued ? 'Disimpan di HP, dikirim saat internet kembali.' : 'Tersimpan', { id: 'saved', duration: 2000 })
@@ -283,7 +298,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       <>
         <div className="mt-3 flex shrink-0 items-center gap-3 rounded-card bg-white py-3 pl-5 pr-3">
           <div className="min-w-0 flex-1">
-            <p className="m-0 truncate text-xs font-medium text-muted">Jumlah · {wallet?.name} · {dateChip(date)}</p>
+            <p className="m-0 truncate text-xs font-medium text-muted">Jumlah · {wallet?.name} · {dateTimeChip(date, time)}</p>
             <p className="m-0 mt-0.5 truncate text-[26px] font-extrabold tabular-nums tracking-tight">Rp {amountText}</p>
           </div>
           <button type="button" onClick={() => setView('form')} aria-label="Ubah nominal"
@@ -373,22 +388,43 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     </Sheet>
   )
 
+  /* Jam yang ditampilkan di pemilih: pilihan pengguna, atau jam perangkat saat
+     ini selama masih otomatis. Mengetuk "Sekarang" membuatnya eksplisit. */
+  const shownTime = time || clock()
   const dateSheet = (
-    <Sheet centered title="Tanggal" onClose={() => setView('form')}>
+    <Sheet centered title="Tanggal & waktu" onClose={() => setView('form')}>
       <div className="mb-3 flex gap-2">
         <button type="button" className={sheetBtn + 'h-10 flex-1 bg-[var(--chip)] !text-[14px] font-medium text-brand-600'}
-                onClick={() => { setDate(today()); setView('form') }}>
+                onClick={() => setDate(today())}>
           Hari ini
         </button>
         <button type="button" className={sheetBtn + 'h-10 flex-1 bg-[var(--chip)] !text-[14px] font-medium text-brand-600'}
-                onClick={() => { setDate(new Date(Date.now() - 86400000).toLocaleDateString('en-CA')); setView('form') }}>
+                onClick={() => setDate(new Date(Date.now() - 86400000).toLocaleDateString('en-CA'))}>
           Kemarin
         </button>
       </div>
-      <div className="rounded-card bg-white p-3">
-        <CalendarView cur={cur} setCur={setCur} selected={date}
-                      onPick={(d) => { setDate(d); setView('form') }} />
+      <div className="rounded-card bg-white px-2 pb-2 pt-3">
+        <div className="flex items-center justify-between px-3">
+          <span className={LABEL}>Waktu</span>
+          <button type="button" onClick={() => setTime(time ? '' : clock())}
+                  className="cursor-pointer text-[13px] font-semibold text-brand-600">
+            {time ? (edit ? 'Hapus jam' : 'Pakai otomatis') : 'Sekarang'}
+          </button>
+        </div>
+        <TimeWheel value={shownTime} onChange={setTime} />
+        {!time && (
+          <p className="m-0 px-3 pt-1 text-center text-[12px] leading-snug text-muted">
+            {edit ? 'Transaksi ini belum punya jam. Pilih bila perlu.' : 'Otomatis mengikuti jam saat disimpan.'}
+          </p>
+        )}
       </div>
+      <div className="mt-3 rounded-card bg-white p-3">
+        <CalendarView cur={cur} setCur={setCur} selected={date} onPick={setDate} />
+      </div>
+      <button type="button" className={sheetBtn + 'mt-4 w-full bg-brand-500 font-semibold text-white'}
+              onClick={() => setView('form')}>
+        Selesai
+      </button>
     </Sheet>
   )
 
@@ -531,9 +567,9 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                 <Icon name="chevron-down" size={12} className="shrink-0" />
               </button>
             )}
-            <button type="button" onClick={() => setView('date')} aria-label={`Tanggal: ${dateChip(date)}`}
-                    className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--tile)] px-3 text-[14px] font-medium text-ink">
-              <Icon name="calendar" size={16} className="text-muted" />{dateChip(date)}
+            <button type="button" onClick={() => setView('date')} aria-label={`Tanggal dan waktu: ${dateTimeChip(date, time)}`}
+                    className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--tile)] px-3 text-[14px] font-medium text-ink">
+              <Icon name="calendar" size={16} className="text-muted" />{dateTimeChip(date, time)}
             </button>
             <button type="button" onClick={() => setView('note')} aria-label={note.trim() ? `Catatan: ${note.trim()}` : 'Tambah catatan'}
                     className={'flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-start gap-1.5 rounded-full px-3 text-[14px] font-medium '

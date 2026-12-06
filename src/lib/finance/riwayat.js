@@ -2,6 +2,7 @@
    (`npm run test:riwayat`). Semua fungsi menerima "item" yang sama dengan yang
    dirender daftar: transaksi dengan `type` = `kind` ('pemasukan' | 'pengeluaran'
    | 'transfer'), atau trade dengan `type` = 'investasi'. */
+import { newestFirst } from '../util/dates.js'
 
 const norm = (s) => String(s ?? '').toLowerCase()
 const num = (v) => Number(v) || 0
@@ -124,8 +125,7 @@ export function detailItems({ txs, trades, cd }) {
     : txs
         .filter((t) => t.kind === cd.kind && (t.category_id ?? null) === (key ?? null))
         .map((t) => ({ ...t, type: t.kind }))
-  return list.sort((a, b) =>
-    b.occurred_on.localeCompare(a.occurred_on) || String(b.created_at).localeCompare(String(a.created_at)))
+  return list.sort(newestFirst)
 }
 
 /* Total satu kategori per bulan, `n` bulan berakhir di `endMonth` (YYYY-MM-01).
@@ -153,7 +153,7 @@ export const CSV_HEADER = ['Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Wallet
    dibawa kolom Jenis. Urutan tanggal naik, seperti buku besar. */
 export function csvRows(items, names = {}) {
   return [...items]
-    .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on) || String(a.created_at).localeCompare(String(b.created_at)))
+    .sort((a, b) => -newestFirst(a, b))
     .map((x) => {
       const trade = x.type === 'investasi'
       const jenis = trade ? `Investasi (${x.kind})` : JENIS[x.type] ?? x.type

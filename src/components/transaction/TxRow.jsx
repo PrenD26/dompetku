@@ -1,5 +1,6 @@
 import Icon, { hasIcon } from '../ui/Icon'
 import { rupiah } from '../../lib/util/format'
+import { timeLabel } from '../../lib/util/dates'
 import { CatTile } from '../layout/KelolaHead'
 
 /* Warna ikon mengikuti arah, bukan kategori: masuk hijau, keluar merah,
@@ -46,6 +47,10 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
     icon = ci && hasIcon(ci) ? ci : (isIn ? 'arrow-down' : 'arrow-up')
     tint = isIn ? 'green' : 'red'
   }
+  /* Jam transaksi (bila ada) di depan keterangan: "14:30 · Makan · Tunai".
+     Transaksi lama dan trade investasi tidak punya jam, jadi tampil seperti dulu. */
+  const hm = timeLabel(x.occurred_time)
+  if (hm) sub = sub ? `${hm} · ${sub}` : hm
   if (x.pending) sub += ' · menunggu dikirim'
 
   const inner = (

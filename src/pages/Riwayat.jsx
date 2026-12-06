@@ -21,6 +21,7 @@ import { Switch } from '../components/ui/Controls'
 import { useViewLayer } from '../lib/view/history'
 import { describeSegments, segments, topMover, withChange } from '../lib/finance/kategori'
 import { useHeldPanel } from '../lib/view/panel'
+import { newestFirst } from '../lib/util/dates'
 const ymd = (d) => d.toLocaleDateString('en-CA')
 const monthOf = (d) => ymd(d).slice(0, 7) + '-01'
 const shift = (m, n) => {
@@ -36,8 +37,6 @@ const label = (m, opts = { month: 'long', year: 'numeric' }) => {
   const [y, mo] = m.split('-').map(Number)
   return new Date(y, mo - 1, 1).toLocaleDateString('id-ID', opts)
 }
-const byNewest = (a, b) =>
-  b.occurred_on.localeCompare(a.occurred_on) || String(b.created_at).localeCompare(String(a.created_at))
 const signed = (n) => (n > 0 ? '+ ' : n < 0 ? '- ' : '') + rupiah(Math.abs(n))
 const tone = (n) => (n > 0 ? 'text-pos' : n < 0 ? 'text-neg' : 'text-muted')
 const short = (n) => {
@@ -469,9 +468,9 @@ const [pdfBusy, setPdfBusy] = useState(false)
   const items = [
     ...monthTxs.map((t) => ({ ...t, type: t.kind })),
     ...monthTrades.map((t) => ({ ...t, type: 'investasi' })),
-  ].sort(byNewest)
+  ].sort(newestFirst)
   const allItems = useMemo(
-    () => [...txs.map((t) => ({ ...t, type: t.kind })), ...trades.map((t) => ({ ...t, type: 'investasi' }))].sort(byNewest),
+    () => [...txs.map((t) => ({ ...t, type: t.kind })), ...trades.map((t) => ({ ...t, type: 'investasi' }))].sort(newestFirst),
     [txs, trades]
   )
   /* Daftar memakai bulan terpilih, kecuali rentang tanggal kustom atau "semua

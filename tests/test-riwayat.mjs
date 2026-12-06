@@ -3,6 +3,7 @@ import {
   activeFilterCount, applyFilters, categoryTrend, csvRows, deleteEffects, detailItems,
   flowAmount, groupWithTotals, isSelectable, totalsOf,
 } from '../src/lib/finance/riwayat.js'
+import { clock, newestFirst } from '../src/lib/util/dates.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -194,6 +195,28 @@ check('isSelectable: transaksi biasa saja', () => {
   assert.equal(isSelectable({ ...items[2], to_account_id: null }), false)
   assert.equal(isSelectable({ ...items[2], group_id: 'g' }), false)
   assert.equal(isSelectable({ ...items[0], pending: true }), false)
+})
+
+check('urutan: jam terbaru dulu, transaksi tanpa jam di bawahnya', () => {
+  const rows = [
+    tx('a', 'pengeluaran', 1, '2026-11-05', { occurred_time: '09:00:00', created_at: '2026-11-05T09:00:00Z' }),
+    tx('b', 'pengeluaran', 1, '2026-11-05', { occurred_time: '15:30:00', created_at: '2026-11-05T08:00:00Z' }),
+    tx('c', 'pengeluaran', 1, '2026-11-05', { created_at: '2026-11-05T16:00:00Z' }),
+  ]
+  assert.equal(ids([...rows].sort(newestFirst)), 'bac')
+})
+
+check('urutan: tanggal tetap lebih dulu daripada jam', () => {
+  const rows = [
+    tx('a', 'pengeluaran', 1, '2026-11-04', { occurred_time: '23:00:00' }),
+    tx('b', 'pengeluaran', 1, '2026-11-05', { occurred_time: '01:00:00' }),
+  ]
+  assert.equal(ids(rows.sort(newestFirst)), 'ba')
+})
+
+check('clock: selalu dua digit, tengah malam 00:00', () => {
+  assert.equal(clock(new Date(2026, 0, 1, 0, 5)), '00:05')
+  assert.equal(clock(new Date(2026, 0, 1, 23, 59)), '23:59')
 })
 
 console.log(`\n${n} tes lolos`)
