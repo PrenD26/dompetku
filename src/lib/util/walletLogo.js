@@ -67,7 +67,3 @@ export function walletLogoKey(name) {
   if (pair && rest.length <= 2) return pair
   return null
 }
-
-/* Berkas yang berbentuk lanskap/transparan: ditampilkan utuh dengan ruang
-   di sekelilingnya, bukan dipotong memenuhi ubin. */
-export const LOGO_CONTAIN = new Set(['btpn'])

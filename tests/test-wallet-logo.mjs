@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync } from 'node:fs'
-import { walletLogoKey, LOGO_CONTAIN } from '../src/lib/util/walletLogo.js'
+import { readdirSync, readFileSync } from 'node:fs'
+import { walletLogoKey } from '../src/lib/util/walletLogo.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -63,8 +63,13 @@ check('DANA dan Danamon tidak tertukar', () => {
   assert.equal(walletLogoKey('Danamon'), 'danamon')
 })
 
-check('LOGO_CONTAIN hanya berisi berkas yang ada', () => {
-  for (const k of LOGO_CONTAIN) assert.ok(FILES.has(k), k)
+check('logo SVG berisi gambar yang valid (xmlns + viewBox)', () => {
+  for (const [k, f] of FILES) {
+    if (!f.endsWith('.svg')) continue
+    const t = readFileSync(new URL(f, dir), 'utf8')
+    assert.ok(t.includes('xmlns="http://www.w3.org/2000/svg"'), `${k}: tanpa xmlns`)
+    assert.ok(/viewBox="[\d.\s-]+"/.test(t), `${k}: tanpa viewBox`)
+  }
 })
 
 console.log(`\n${n} pemeriksaan lolos`)

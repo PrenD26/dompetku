@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.9.0] — 2026-12-06
+
+### Diperbaiki
+- Logo bank dan e-wallet kini logo resmi mereknya, bukan ikon aplikasi.
+
 ## [1.8.9] — 2026-12-06
 
 ### Baru
