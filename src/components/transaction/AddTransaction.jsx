@@ -392,39 +392,35 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      ini selama masih otomatis. Mengetuk "Sekarang" membuatnya eksplisit. */
   const shownTime = time || clock()
   const dateSheet = (
-    <Sheet centered title="Tanggal & waktu" onClose={() => setView('form')}>
-      <div className="mb-3 flex gap-2">
-        <button type="button" className={sheetBtn + 'h-10 flex-1 bg-[var(--chip)] !text-[14px] font-medium text-brand-600'}
-                onClick={() => setDate(today())}>
-          Hari ini
-        </button>
-        <button type="button" className={sheetBtn + 'h-10 flex-1 bg-[var(--chip)] !text-[14px] font-medium text-brand-600'}
-                onClick={() => setDate(new Date(Date.now() - 86400000).toLocaleDateString('en-CA'))}>
-          Kemarin
-        </button>
-      </div>
-      <div className="rounded-card bg-white px-2 pb-2 pt-3">
-        <div className="flex items-center justify-between px-3">
-          <span className={LABEL}>Waktu</span>
-          <button type="button" onClick={() => setTime(time ? '' : clock())}
-                  className="cursor-pointer text-[13px] font-semibold text-brand-600">
-            {time ? (edit ? 'Hapus jam' : 'Pakai otomatis') : 'Sekarang'}
-          </button>
+    <Sheet centered fill title="Tanggal & waktu" onClose={() => setView('form')}>
+      {/* Kalender mengisi sisa tinggi; kartu waktu dan Selesai tetap di bawah
+          tanpa ikut mengecil, jadi tidak ada gulir dan Selesai selalu terlihat. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-2">
+        <div className="min-h-0 flex-1 rounded-card bg-white p-2">
+          <CalendarView fill cur={cur} setCur={setCur} selected={date} onPick={setDate} />
         </div>
-        <TimeWheel value={shownTime} onChange={setTime} />
-        {!time && (
-          <p className="m-0 px-3 pt-1 text-center text-[12px] leading-snug text-muted">
-            {edit ? 'Transaksi ini belum punya jam. Pilih bila perlu.' : 'Otomatis mengikuti jam saat disimpan.'}
-          </p>
-        )}
+        <div className="shrink-0 rounded-card bg-white px-2 pb-1.5 pt-2">
+          <div className="flex items-center justify-between px-3">
+            <span className={LABEL}>
+              Waktu
+              {!time && (
+                <span className="ml-1.5 text-[12px] font-medium text-muted">
+                  {edit ? 'belum diisi' : 'otomatis'}
+                </span>
+              )}
+            </span>
+            <button type="button" onClick={() => setTime(time ? '' : clock())}
+                    className="cursor-pointer text-[13px] font-semibold text-brand-600">
+              {time ? (edit ? 'Hapus jam' : 'Pakai otomatis') : 'Sekarang'}
+            </button>
+          </div>
+          <TimeWheel compact value={shownTime} onChange={setTime} />
+        </div>
+        <button type="button" className={sheetBtn + 'w-full shrink-0 bg-brand-500 font-semibold text-white'}
+                onClick={() => setView('form')}>
+          Selesai
+        </button>
       </div>
-      <div className="mt-3 rounded-card bg-white p-3">
-        <CalendarView cur={cur} setCur={setCur} selected={date} onPick={setDate} />
-      </div>
-      <button type="button" className={sheetBtn + 'mt-4 w-full bg-brand-500 font-semibold text-white'}
-              onClick={() => setView('form')}>
-        Selesai
-      </button>
     </Sheet>
   )
 

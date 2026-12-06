@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.8.5] — 2026-12-06
+
+### Baru
+- Tanggal dan jam kini dipilih dalam satu lembar: kalender di atas, jam di bawah.
+- Tanggal di kalender tampil lebih besar dan semua pilihan muat satu layar.
+
+### Dihapus
+- Tombol Hari ini dan Kemarin dihapus dari pemilih tanggal.
+
 ## [1.8.4] — 2026-12-06
 
 ### Baru

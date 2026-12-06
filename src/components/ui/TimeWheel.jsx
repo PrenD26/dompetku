@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef } from 'react'
    atas/bawah setengah tinggi kotak membuat angka pertama dan terakhir tetap
    bisa berhenti tepat di tengah. */
 const ITEM = 44
-const VIEW = 176
+const VIEW = 132
 const PAD = (VIEW - ITEM) / 2
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
@@ -73,17 +73,22 @@ function Wheel({ label, values, value, onChange }) {
   )
 }
 
-export default function TimeWheel({ value, onChange }) {
+/* `compact` menyembunyikan baris label JAM/MENIT. Lembar Tanggal & waktu
+   memakai judul "Waktu" sendiri di atas kolom, jadi label itu hanya memakan
+   tinggi yang dibutuhkan kalender. */
+export default function TimeWheel({ value, onChange, compact = false }) {
   const safe = /^\d{2}:\d{2}$/.test(value) ? value : '00:00'
   const [hour, minute] = safe.split(':')
 
   return (
     <div>
-      <div aria-hidden="true" className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pb-1">
-        <span className="text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Jam</span>
-        <span className="w-3" />
-        <span className="text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Menit</span>
-      </div>
+      {!compact && (
+        <div aria-hidden="true" className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pb-1">
+          <span className="text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Jam</span>
+          <span className="w-3" />
+          <span className="text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Menit</span>
+        </div>
+      )}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <Wheel label="Jam" values={HOURS} value={hour} onChange={(v) => onChange(`${v}:${minute}`)} />
         <span aria-hidden="true" className="pb-0.5 text-[24px] font-bold text-muted">:</span>

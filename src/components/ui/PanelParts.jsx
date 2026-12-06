@@ -64,7 +64,7 @@ export function PanelHead({ title, onBack, backLabel = 'Tutup' }) {
    mulai di area gelap tidak pernah menggulir halaman, dan `lockScroll`
    (`src/lib/view/scrolllock.js`) menahan roda mouse/scrollbar, termasuk sentuhan di
    iOS yang tidak terpengaruh `overflow: hidden` saja. */
-export function Sheet({ title, onClose, children, centered = false, dialog = false }) {
+export function Sheet({ title, onClose, children, centered = false, dialog = false, fill = false }) {
   useEffect(() => {
     lockScroll()
     return unlockScroll
@@ -78,7 +78,9 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
 
    `centered` = gaya One UI: pegangan, judul di tengah 18 px, latar `--base`
    (kartu putih di dalamnya), sudut atas 32 px, tanpa tombol X.
-   `dialog` = kartu kecil di TENGAH layar, seperti dialog konfirmasi. */
+   `dialog` = kartu kecil di TENGAH layar, seperti dialog konfirmasi.
+   `fill` = tinggi pasti 94% layar + isi flex tanpa gulir. Dipakai lembar
+   Tanggal & waktu supaya kalender dan tombol Selesai muat satu layar. */
   useEscape(onClose, { active: !!onClose, priority: 10 })
   /* `dialog`: kartu di TENGAH layar seperti dialog konfirmasi (bukan lembar
      yang naik dari bawah). `--vv-top`/`--vv-bottom` menjaga kartu tetap di atas
@@ -90,18 +92,21 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
          style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : undefined}>
       <button type="button" aria-label="Tutup" onClick={onClose}
               className="absolute inset-0 touch-none cursor-default" />
-      <div className={'relative w-full touch-auto overflow-y-auto overscroll-contain overlay-flat '
+      <div className={'relative w-full touch-auto overscroll-contain overlay-flat '
+        + (fill ? 'flex h-[94%] min-h-0 flex-col overflow-hidden ' : 'overflow-y-auto ')
         + (dialog
           ? 'anim-sheet surface max-h-full rounded-card border border-line bg-white p-5 sm:max-w-sm'
-          : 'anim-swipe max-h-[92%] sm:max-w-md sm:rounded-card '
+          : 'anim-swipe sm:max-w-md sm:rounded-card '
+            + (fill ? '' : 'max-h-[92%] ')
             + (centered
               ? 'hide-scroll rounded-t-[32px] bg-[var(--base)] px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.5rem))] pt-2.5'
               : 'surface rounded-t-3xl border border-line bg-white p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))]'))}>
         {dialog && title && <h2 className="m-0 text-lg font-extrabold">{title}</h2>}
         {!dialog && centered && (
           <>
-            <div aria-hidden="true" className="mx-auto h-1 w-9 rounded-full bg-muted/30" />
-            {title && <h2 className="m-0 flex h-14 items-center justify-center text-[18px] font-semibold">{title}</h2>}
+            <div aria-hidden="true" className="mx-auto h-1 w-9 shrink-0 rounded-full bg-muted/30" />
+            {title && <h2 className={'m-0 flex shrink-0 items-center justify-center text-[18px] font-semibold '
+              + (fill ? 'h-12' : 'h-14')}>{title}</h2>}
           </>
         )}
         {!dialog && !centered && title && (
