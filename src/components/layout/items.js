@@ -8,6 +8,6 @@
    jangan menyalin ulang daftarnya di komponen. */
 export const NAV_ITEMS = [
   ['ringkasan', 'Ringkasan', 'home'],
-  ['riwayat', 'Riwayat', 'chart'],
+  ['riwayat', 'Riwayat', 'receipt'],
   ['investasi', 'Investasi', 'invest'],
 ]

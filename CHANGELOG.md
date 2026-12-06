@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.0.5] — 2026-12-07
+
+### Diperbaiki
+- Ikon Riwayat di menu bawah kini hanya garis saat tidak aktif.
+
 ## [2.0.4] — 2026-12-07
 
 ### Baru
