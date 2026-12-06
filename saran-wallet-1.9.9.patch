@@ -1,0 +1,74 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fffa507..8d45af5 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -15,6 +15,11 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [1.9.9] — 2026-12-06
++
++### Diperbaiki
++- Pil saran wallet tidak lagi menempel dengan daftar di bawahnya.
++
+ ## [1.9.8] — 2026-12-06
+ 
+ ### Baru
+diff --git a/package-lock.json b/package-lock.json
+index 4383f3f..405030d 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "1.9.8",
++  "version": "1.9.9",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "1.9.8",
++      "version": "1.9.9",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index 0fb4871..f6a2565 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "1.9.8",
++  "version": "1.9.9",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff --git a/src/components/wallet/AddWallet.jsx b/src/components/wallet/AddWallet.jsx
+index 4207283..63df65d 100644
+--- a/src/components/wallet/AddWallet.jsx
++++ b/src/components/wallet/AddWallet.jsx
+@@ -117,7 +117,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
+ 
+       {/* Satu baris geser: saran saat mengetik, Populer saat tidak ada saran. */}
+       {(hints.length > 0 || free.length > 0) && (
+-        <div className="hide-scroll -mx-1 mt-2 flex min-h-[3.25rem] items-center gap-2 overflow-x-auto overscroll-x-contain px-1"
++        <div className="hide-scroll -mx-1 mt-2 flex min-h-14 items-center gap-2 overflow-x-auto overscroll-x-contain px-1 py-1"
+              role="group" aria-label={hints.length > 0 ? 'Saran nama wallet' : 'Wallet populer'}>
+           {hints.length > 0 ? hints.map((h, i) => (
+             <button key={h.slug} type="button" onMouseDown={keepFocus} onClick={() => pick(h)}
+@@ -150,10 +150,10 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
+       )}
+ 
+       {entries.length > 1 && (
+-        <div className="mb-1 mt-1 px-1 text-[13px] font-semibold text-muted">{entries.length} wallet</div>
++        <div className="mb-1 mt-2 px-1 text-[13px] font-semibold text-muted">{entries.length} wallet</div>
+       )}
+       {entries.length > 0 && (
+-        <ul className="hide-scroll m-0 flex list-none flex-col gap-1.5 overflow-y-auto overscroll-contain p-0"
++        <ul className={'hide-scroll m-0 flex list-none flex-col gap-1.5 overflow-y-auto overscroll-contain p-0 ' + (entries.length > 1 ? '' : 'mt-2')}
+             style={{ maxHeight: LIST_MAX }}>
+           {entries.map((e) => (
+             <li key={`${e.index}-${e.key}`}

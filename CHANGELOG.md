@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.9.9] — 2026-12-06
+
+### Diperbaiki
+- Pil saran wallet tidak lagi menempel dengan daftar di bawahnya.
+
 ## [1.9.8] — 2026-12-06
 
 ### Baru

@@ -117,7 +117,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
 
       {/* Satu baris geser: saran saat mengetik, Populer saat tidak ada saran. */}
       {(hints.length > 0 || free.length > 0) && (
-        <div className="hide-scroll -mx-1 mt-2 flex min-h-[3.25rem] items-center gap-2 overflow-x-auto overscroll-x-contain px-1"
+        <div className="hide-scroll -mx-1 mt-2 flex min-h-14 items-center gap-2 overflow-x-auto overscroll-x-contain px-1 py-1"
              role="group" aria-label={hints.length > 0 ? 'Saran nama wallet' : 'Wallet populer'}>
           {hints.length > 0 ? hints.map((h, i) => (
             <button key={h.slug} type="button" onMouseDown={keepFocus} onClick={() => pick(h)}
@@ -150,10 +150,10 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
       )}
 
       {entries.length > 1 && (
-        <div className="mb-1 mt-1 px-1 text-[13px] font-semibold text-muted">{entries.length} wallet</div>
+        <div className="mb-1 mt-2 px-1 text-[13px] font-semibold text-muted">{entries.length} wallet</div>
       )}
       {entries.length > 0 && (
-        <ul className="hide-scroll m-0 flex list-none flex-col gap-1.5 overflow-y-auto overscroll-contain p-0"
+        <ul className={'hide-scroll m-0 flex list-none flex-col gap-1.5 overflow-y-auto overscroll-contain p-0 ' + (entries.length > 1 ? '' : 'mt-2')}
             style={{ maxHeight: LIST_MAX }}>
           {entries.map((e) => (
             <li key={`${e.index}-${e.key}`}
