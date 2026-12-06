@@ -1,0 +1,252 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 3a4c7a7..9aada3c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -15,6 +15,11 @@ Cara kerjanya:
+ 
+ ## [Belum dirilis]
+ 
++## [2.0.2] — 2026-12-06
++
++### Baru
++- Daftar transaksi di Riwayat dan Bersama muncul dengan gerak halus saat digulir.
++
+ ## [2.0.1] — 2026-12-06
+ 
+ ### Diperbaiki
+diff --git a/package-lock.json b/package-lock.json
+index 3f2344e..bb0308a 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "2.0.1",
++  "version": "2.0.2",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "2.0.1",
++      "version": "2.0.2",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff --git a/package.json b/package.json
+index f4c361e..1fa2f2a 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "2.0.1",
++  "version": "2.0.2",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff --git a/src/components/ui/Reveal.jsx b/src/components/ui/Reveal.jsx
+new file mode 100644
+index 0000000..4ae72f0
+--- /dev/null
++++ b/src/components/ui/Reveal.jsx
+@@ -0,0 +1,10 @@
++import { useLayoutEffect, useRef } from 'react'
++import { watchReveal } from '../../lib/view/reveal'
++
++/* Pembungkus: isinya naik dan muncul saat pertama kali digulir ke layar (lihat lib/view/reveal.js).
++   Yang sudah terlihat saat dipasang tidak dianimasikan. `as` mengganti tag (bawaan div). */
++export default function Reveal({ as: Tag = 'div', className = '', children, ...rest }) {
++  const ref = useRef(null)
++  useLayoutEffect(() => watchReveal(ref.current), [])
++  return <Tag ref={ref} className={className} {...rest}>{children}</Tag>
++}
+diff --git a/src/lib/view/motion.js b/src/lib/view/motion.js
+index dd7d099..ef60a05 100644
+--- a/src/lib/view/motion.js
++++ b/src/lib/view/motion.js
+@@ -56,3 +56,22 @@ export function velocityOf(samples) {
+   const dt = b.t - a.t
+   return dt > 0 ? ((b.y - a.y) / dt) * 1000 : 0
+ }
++
++/* ===== Muncul saat digulir (Reveal) =====
++   Elemen yang saat dipasang masih di bawah layar disembunyikan sedikit (turun `dy` px, transparan) lalu
++   naik dan muncul begitu masuk layar. Elemen yang sudah terlihat TIDAK disentuh sama sekali, jadi
++   layar pertama tidak berkedip. Tween, bukan spring: gerak ini tidak interaktif dan hasil akhirnya
++   harus pasti. */
++export const REVEAL = { dy: 18, duration: 0.45, ease: [0.22, 1, 0.36, 1], margin: '0px 0px -6% 0px', stagger: 0.05, maxDelay: 0.2 }
++
++/* Perlu disembunyikan? Hanya bila ukurannya nyata (bukan display:none, yang rect-nya 0) dan tepi
++   atasnya sudah di bawah tepi bawah layar. */
++export function shouldHide(rect, viewportH) {
++  if (!rect || !(viewportH > 0)) return false
++  return rect.width > 0 && rect.height > 0 && rect.top > viewportH
++}
++
++/* Jeda berurutan untuk elemen yang masuk layar bersamaan (urutan ke-`i` dalam satu putaran). */
++export function revealDelay(i, t = REVEAL) {
++  return Math.min(t.maxDelay, Math.max(0, i) * t.stagger)
++}
+diff --git a/src/lib/view/reveal.js b/src/lib/view/reveal.js
+new file mode 100644
+index 0000000..0c41c4d
+--- /dev/null
++++ b/src/lib/view/reveal.js
+@@ -0,0 +1,53 @@
++import { animate } from 'motion/react'
++import { REVEAL, revealDelay, shouldHide } from './motion'
++import { reduced } from './smooth'
++
++/* Sisi DOM dari "muncul saat digulir" (aturannya murni di lib/view/motion.js, dites di
++   tests/test-motion.mjs). Satu IntersectionObserver dipakai bersama semua elemen.
++
++   Aman bila gagal: tanpa IntersectionObserver atau dengan gerak dikurangi, tidak ada yang disembunyikan.
++   Gaya sementara (opacity/transform) selalu dibersihkan setelah animasi, jadi tidak ada transform
++   tertinggal (transform pada leluhur mematikan `position: fixed` keturunan). */
++
++const pending = new Map() /* elemen -> fungsi yang menjalankan animasinya */
++let io = null
++
++function observer() {
++  if (io) return io
++  io = new IntersectionObserver((entries) => {
++    let i = 0
++    for (const e of entries) {
++      if (!e.isIntersecting) continue
++      const run = pending.get(e.target)
++      if (!run) continue
++      pending.delete(e.target)
++      io.unobserve(e.target)
++      run(revealDelay(i))
++      i += 1
++    }
++  }, { rootMargin: REVEAL.margin, threshold: 0 })
++  return io
++}
++
++/* Pasang pada satu elemen (di layout effect, sebelum frame pertama). Mengembalikan fungsi pelepas. */
++export function watchReveal(el) {
++  if (!el || typeof IntersectionObserver === 'undefined' || reduced()) return undefined
++  if (!shouldHide(el.getBoundingClientRect(), window.innerHeight)) return undefined
++  const from = `translateY(${REVEAL.dy}px)`
++  const clear = () => { el.style.opacity = ''; el.style.transform = '' }
++  let anim = null
++  el.style.opacity = '0'
++  el.style.transform = from
++  pending.set(el, (delay) => {
++    anim = animate(el, { opacity: [0, 1], transform: [from, 'translateY(0px)'] },
++      { duration: REVEAL.duration, delay, ease: REVEAL.ease })
++    anim.then(clear, clear)
++  })
++  observer().observe(el)
++  return () => {
++    pending.delete(el)
++    io?.unobserve(el)
++    try { anim?.stop() } catch { /* sudah selesai */ }
++    clear()
++  }
++}
+diff --git a/src/pages/Bersama.jsx b/src/pages/Bersama.jsx
+index 4224911..23d63de 100644
+--- a/src/pages/Bersama.jsx
++++ b/src/pages/Bersama.jsx
+@@ -21,6 +21,7 @@ import GroupWithdrawForm from '../components/group/GroupWithdrawForm'
+ import { useViewLayer } from '../lib/view/history'
+ import { useHeldPanel } from '../lib/view/panel'
+ import { navTransition } from '../lib/view/vt'
++import Reveal from '../components/ui/Reveal'
+ import { ListSkeleton, TxSkeleton } from '../components/group/BersamaSkeleton'
+ const EMPTY = { groups: [], members: [], invites: [], cats: [], profiles: {}, stats: {} }
+ 
+@@ -314,7 +315,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
+                  ) : (
+                    <div className="anim-fade">
+                      {groupByDay(txs).map((g) => (
+-                       <div key={g.date} className="mt-3">
++                       <Reveal key={g.date} className="mt-3">
+                          <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
+                          <div className="[&>*:first-child]:border-t-0">
+                            {g.rows.map((t) => (
+@@ -323,7 +324,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
+                                            ? (x) => setPanel({ type: 'tx', item: x }) : undefined} />
+                            ))}
+                          </div>
+-                       </div>
++                       </Reveal>
+                      ))}
+                    </div>
+                  )}
+diff --git a/src/pages/Riwayat.jsx b/src/pages/Riwayat.jsx
+index 38b8e3a..31a6ee4 100644
+--- a/src/pages/Riwayat.jsx
++++ b/src/pages/Riwayat.jsx
+@@ -18,6 +18,7 @@ import DateField from '../components/ui/DateField'
+ import PriceLine from '../components/invest/PriceLine'
+ import SegTabs from '../components/ui/SegTabs'
+ import { Switch } from '../components/ui/Controls'
++import Reveal from '../components/ui/Reveal'
+ import { useViewLayer } from '../lib/view/history'
+ import { describeSegments, segments, topMover, withChange } from '../lib/finance/kategori'
+ import { useHeldPanel } from '../lib/view/panel'
+@@ -872,7 +873,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
+               </div>
+             )}
+             {groups.map((g) => (
+-              <div key={g.date} className="mt-4">
++              <Reveal key={g.date} className="mt-4">
+                 <div className="mb-1.5 flex items-baseline justify-between gap-2 px-2">
+                   <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
+                   {(g.totals.masuk > 0 || g.totals.keluar > 0) && (
+@@ -887,7 +888,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
+                            select={selecting ? { can: isSelectable(x), checked: picked.has(x.id), toggle: () => togglePick(x.id) } : null} />
+                   ))}
+                 </div>
+-              </div>
++              </Reveal>
+             ))}
+             {selecting && (
+               <div className="sticky bottom-[calc(7.75rem+env(safe-area-inset-bottom))] z-10 mt-4 lg:bottom-4" data-bulkbar>
+diff --git a/tests/test-motion.mjs b/tests/test-motion.mjs
+index 76a579b..4832e32 100644
+--- a/tests/test-motion.mjs
++++ b/tests/test-motion.mjs
+@@ -3,7 +3,7 @@
+    Jalankan: `npm run test:motion` */
+ import assert from 'node:assert/strict'
+ import { readFileSync } from 'node:fs'
+-import { DISMISS, SPRING_BACK, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, shouldDismiss, velocityOf } from '../src/lib/view/motion.js'
++import { DISMISS, REVEAL, SPRING_BACK, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
+ 
+ let n = 0
+ const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
+@@ -71,4 +71,28 @@ check('Modal memakai motion.div, bukan m.div (m tanpa LazyMotion tidak pernah me
+   assert.ok(/<motion\.div/.test(src))
+ })
+ 
++check('shouldHide: hanya elemen nyata yang seluruhnya di bawah layar', () => {
++  assert.equal(shouldHide({ top: 900, width: 300, height: 120 }, 800), true)
++  assert.equal(shouldHide({ top: 800, width: 300, height: 120 }, 800), false, 'tepat di batas: sudah terlihat')
++  assert.equal(shouldHide({ top: 200, width: 300, height: 120 }, 800), false, 'sudah di layar: jangan disentuh')
++  assert.equal(shouldHide({ top: -400, width: 300, height: 120 }, 800), false, 'di atas layar')
++  assert.equal(shouldHide({ top: 0, width: 0, height: 0 }, 800), false, 'display:none (rect nol)')
++  assert.equal(shouldHide(null, 800), false)
++  assert.equal(shouldHide({ top: 900, width: 300, height: 120 }, 0), false)
++})
++
++check('revealDelay: berurutan tapi dibatasi, tidak pernah negatif', () => {
++  assert.equal(revealDelay(0), 0)
++  assert.ok(revealDelay(1) > 0)
++  assert.equal(revealDelay(99), REVEAL.maxDelay)
++  assert.equal(revealDelay(-3), 0)
++})
++
++check('Reveal dipakai di daftar, dan reveal.js membersihkan gaya sementara', () => {
++  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
++  assert.ok(/<Reveal /.test(read('src/pages/Riwayat.jsx')) && /<Reveal /.test(read('src/pages/Bersama.jsx')))
++  const r = read('src/lib/view/reveal.js')
++  assert.ok(/style\.opacity = ''/.test(r) && /style\.transform = ''/.test(r), 'transform tertinggal mematikan position: fixed keturunan')
++})
++
+ console.log(`OK — ${n} pemeriksaan`)

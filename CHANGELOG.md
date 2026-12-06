@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.0.2] — 2026-12-06
+
+### Baru
+- Daftar transaksi di Riwayat dan Bersama muncul dengan gerak halus saat digulir.
+
 ## [2.0.1] — 2026-12-06
 
 ### Diperbaiki

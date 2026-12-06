@@ -56,3 +56,22 @@ export function velocityOf(samples) {
   const dt = b.t - a.t
   return dt > 0 ? ((b.y - a.y) / dt) * 1000 : 0
 }
+
+/* ===== Muncul saat digulir (Reveal) =====
+   Elemen yang saat dipasang masih di bawah layar disembunyikan sedikit (turun `dy` px, transparan) lalu
+   naik dan muncul begitu masuk layar. Elemen yang sudah terlihat TIDAK disentuh sama sekali, jadi
+   layar pertama tidak berkedip. Tween, bukan spring: gerak ini tidak interaktif dan hasil akhirnya
+   harus pasti. */
+export const REVEAL = { dy: 18, duration: 0.45, ease: [0.22, 1, 0.36, 1], margin: '0px 0px -6% 0px', stagger: 0.05, maxDelay: 0.2 }
+
+/* Perlu disembunyikan? Hanya bila ukurannya nyata (bukan display:none, yang rect-nya 0) dan tepi
+   atasnya sudah di bawah tepi bawah layar. */
+export function shouldHide(rect, viewportH) {
+  if (!rect || !(viewportH > 0)) return false
+  return rect.width > 0 && rect.height > 0 && rect.top > viewportH
+}
+
+/* Jeda berurutan untuk elemen yang masuk layar bersamaan (urutan ke-`i` dalam satu putaran). */
+export function revealDelay(i, t = REVEAL) {
+  return Math.min(t.maxDelay, Math.max(0, i) * t.stagger)
+}

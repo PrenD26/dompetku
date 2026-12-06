@@ -18,6 +18,7 @@ import DateField from '../components/ui/DateField'
 import PriceLine from '../components/invest/PriceLine'
 import SegTabs from '../components/ui/SegTabs'
 import { Switch } from '../components/ui/Controls'
+import Reveal from '../components/ui/Reveal'
 import { useViewLayer } from '../lib/view/history'
 import { describeSegments, segments, topMover, withChange } from '../lib/finance/kategori'
 import { useHeldPanel } from '../lib/view/panel'
@@ -872,7 +873,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
               </div>
             )}
             {groups.map((g) => (
-              <div key={g.date} className="mt-4">
+              <Reveal key={g.date} className="mt-4">
                 <div className="mb-1.5 flex items-baseline justify-between gap-2 px-2">
                   <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
                   {(g.totals.masuk > 0 || g.totals.keluar > 0) && (
@@ -887,7 +888,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                            select={selecting ? { can: isSelectable(x), checked: picked.has(x.id), toggle: () => togglePick(x.id) } : null} />
                   ))}
                 </div>
-              </div>
+              </Reveal>
             ))}
             {selecting && (
               <div className="sticky bottom-[calc(7.75rem+env(safe-area-inset-bottom))] z-10 mt-4 lg:bottom-4" data-bulkbar>

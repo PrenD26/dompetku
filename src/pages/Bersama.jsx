@@ -21,6 +21,7 @@ import GroupWithdrawForm from '../components/group/GroupWithdrawForm'
 import { useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { navTransition } from '../lib/view/vt'
+import Reveal from '../components/ui/Reveal'
 import { ListSkeleton, TxSkeleton } from '../components/group/BersamaSkeleton'
 const EMPTY = { groups: [], members: [], invites: [], cats: [], profiles: {}, stats: {} }
 
@@ -314,7 +315,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
                  ) : (
                    <div className="anim-fade">
                      {groupByDay(txs).map((g) => (
-                       <div key={g.date} className="mt-3">
+                       <Reveal key={g.date} className="mt-3">
                          <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
                          <div className="[&>*:first-child]:border-t-0">
                            {g.rows.map((t) => (
@@ -323,7 +324,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
                                            ? (x) => setPanel({ type: 'tx', item: x }) : undefined} />
                            ))}
                          </div>
-                       </div>
+                       </Reveal>
                      ))}
                    </div>
                  )}
