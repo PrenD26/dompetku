@@ -1056,6 +1056,11 @@ export default function Dashboard({ session, onReady }) {
       setPanel('anggaran')
       return
     }
+    if (a?.kind === 'editTx') {
+      setVoiceAnswer(null)
+      onEdit(a.tx)
+      return
+    }
     if (a) { setVoiceAnswer(a); return }
 
     const d = parseDebtVoice(said, { accounts, debts: view.debts || [] })
@@ -1185,6 +1190,14 @@ export default function Dashboard({ session, onReady }) {
     const a = voiceAnswer
     setVoiceAnswer(null)
     if (!a) return
+    if (a.kind === 'deleteTx') {
+      if (opt?.id === 'hapus') remove(a.tx)
+      return
+    }
+    if (a.kind === 'txPick') {
+      if (opt?.answer) setVoiceAnswer(opt.answer)
+      return
+    }
     if (a.batch) {
       if (opt) { saveAlias(userId, a.heard, opt.kind, opt.id); onVoice(a.text) }
       return
@@ -1194,6 +1207,7 @@ export default function Dashboard({ session, onReady }) {
       return
     }
     saveAlias(userId, a.heard, opt.kind, opt.id)
+    if (opt.answer?.kind === 'editTx') { onEdit(opt.answer.tx); return }
     if (opt.answer) { setVoiceAnswer(opt.answer); return }
     if (opt.prefill) { setScanPrefill(opt.prefill); setPanel('transaksi') }
   }

@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "1.9.3",
+  "version": "1.9.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -30,6 +30,7 @@
     "test:tanya": "node tests/test-voice-ask.mjs",
     "test:cari-suara": "node tests/test-voice-cari.mjs",
     "test:klarifikasi": "node tests/test-voice-clarify.mjs",
+    "test:edit": "node tests/test-voice-edit.mjs",
     "test:batch": "node tests/test-voice-batch.mjs",
     "test:batch-edit": "node tests/test-voice-batch-edit.mjs",
     "test:hutang": "node tests/test-voice-debt.mjs",

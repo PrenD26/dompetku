@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.9.4] — 2026-12-06
+
+### Baru
+- Transaksi bisa dihapus lewat suara dengan konfirmasi dan pembatalan.
+- Nominal, kategori, dompet, tanggal, dan catatan bisa diubah lewat suara.
+
 ## [1.9.3] — 2026-12-06
 
 ### Baru
