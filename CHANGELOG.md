@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.9.3] — 2026-12-06
+
+### Baru
+- Avara kini memahami rentang waktu seperti tiga bulan terakhir dan kuartal ini.
+- Rincian pengeluaran bisa ditanyakan per kategori atau per dompet.
+- Pemasukan dan pengeluaran bisa ditanyakan sekaligus beserta selisihnya.
+- Tren pengeluaran beberapa bulan terakhir tampil dalam satu jawaban.
+
+### Diperbaiki
+- Ucapan "kopi" yang salah dikenali sebagai "copy" kini dipahami dengan benar.
+
 ## [1.9.2] — 2026-12-06
 
 ### Baru

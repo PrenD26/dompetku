@@ -195,11 +195,12 @@ const spendIn = (txs, cycle, categoryId = null) => {
   return { total, count }
 }
 
-const sumKind = (txs, cycle, kind) => {
+const sumKind = (txs, period, kind) => {
+  const test = period.test ?? period.inCycle
   let total = 0
   let count = 0
   for (const t of txs) {
-    if (t.kind !== kind || !cycle.inCycle(t.occurred_on)) continue
+    if (t.kind !== kind || !test(t.occurred_on)) continue
     total += Number(t.amount)
     count += 1
   }
@@ -293,9 +294,10 @@ function balanceAnswer(text, n, { accounts }) {
   }
 }
 
-function largestAnswer(n, { txs, categories, payday, cycle }) {
-  const period = /(bulan lalu|siklus lalu)/.test(n) ? prevCycle(payday, cycle) : cycle
-  const inPeriod = txs.filter((t) => t.kind === 'pengeluaran' && period.inCycle(t.occurred_on))
+function largestAnswer(raw, n, data, today) {
+  const { txs, categories } = data
+  const period = spanFor(raw, data, today)
+  const inPeriod = txs.filter((t) => t.kind === 'pengeluaran' && period.test(t.occurred_on))
   const total = inPeriod.reduce((s, t) => s + Number(t.amount), 0)
   if (!total) {
     return {
@@ -315,8 +317,155 @@ function largestAnswer(n, { txs, categories, payday, cycle }) {
     title: `Kategori terbesar · ${name}`,
     value: rp(amount),
     detail: `${share}% dari ${rp(total)} · ${period.label}`,
-    speak: `Kategori terbesar ${name}, ${say(amount)}, ${share} persen dari pengeluaran`,
+    speak: `Kategori terbesar ${name}, ${say(amount)}, ${share} persen dari pengeluaran ${period.phrase ?? period.label}`,
     follow: { type: 'category' },
+  }
+}
+
+const pad2 = (n) => String(n).padStart(2, '0')
+
+/* Jumlah baris rincian: "3 kategori", "top 5 dompet", atau bawaan 3. */
+function topLimit(n) {
+  const m = /(?:top|teratas)\s+(\d{1,2})/.exec(n) || /(\d{1,2})\s+(?:kategori|dompet|wallet)/.exec(n)
+  return m ? Math.max(2, Math.min(10, Number(m[1]))) : 3
+}
+
+function categoryBreakdown(raw, n, data, today) {
+  const listCue = /(rincian|breakdown|top|teratas|peringkat|per kategori|tiap kategori|\d{1,2} kategori)/.test(n)
+  if (!listCue) return null
+  if (!/(kategori|pengeluaran|belanja|spending|pemasukan|pendapatan|income)/.test(n)) return null
+  if (/(^| )(dompet|wallet|rekening|akun)( |$)/.test(n)) return null
+
+  const income = /(pemasukan|pendapatan|income)/.test(n)
+  const kind = income ? 'pemasukan' : 'pengeluaran'
+  const noun = income ? 'pemasukan' : 'pengeluaran'
+  const period = spanFor(raw, data, today)
+  const rows = data.txs.filter((t) => t.kind === kind && period.test(t.occurred_on))
+  const total = rows.reduce((s, t) => s + (Number(t.amount) || 0), 0)
+  if (!total) {
+    return {
+      title: 'Rincian kategori',
+      value: 'Belum ada',
+      detail: `Belum ada ${noun} · ${period.label}`,
+      speak: `Belum ada ${noun}`,
+      follow: { type: 'category' },
+    }
+  }
+  const catName = Object.fromEntries(data.categories.map((c) => [c.id, c.name]))
+  const by = {}
+  for (const t of rows) by[t.category_id] = (by[t.category_id] ?? 0) + (Number(t.amount) || 0)
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, topLimit(n))
+  const label = (id) => catName[id] ?? 'Tanpa kategori'
+  return {
+    title: `Rincian kategori ${noun}`,
+    value: rp(total),
+    detail: `${top.map(([id, amount]) => `${label(id)} ${rp(amount)}`).join(' · ')} · ${period.label}`,
+    speak: `${noun[0].toUpperCase() + noun.slice(1)} ${period.phrase ?? period.label}: ${top.map(([id, amount]) => `${label(id)} ${say(amount)}`).join(', ')}`,
+    follow: { type: 'category' },
+  }
+}
+
+function walletBreakdown(raw, n, data, today) {
+  if (!/(^| )(dompet|wallet|rekening|akun)( |$)/.test(n)) return null
+  if (!/(rincian|breakdown|per|tiap|terbesar|paling banyak|top|teratas)/.test(n)) return null
+
+  const income = /(pemasukan|pendapatan|income)/.test(n)
+  const kind = income ? 'pemasukan' : 'pengeluaran'
+  const noun = income ? 'pemasukan' : 'pengeluaran'
+  const period = spanFor(raw, data, today)
+  const rows = data.txs.filter((t) => t.kind === kind && period.test(t.occurred_on))
+  const total = rows.reduce((s, t) => s + (Number(t.amount) || 0), 0)
+  if (!total) {
+    return {
+      title: 'Rincian dompet',
+      value: 'Belum ada',
+      detail: `Belum ada ${noun} · ${period.label}`,
+      speak: `Belum ada ${noun}`,
+      follow: { type: 'expense', kind },
+    }
+  }
+  const accName = Object.fromEntries(data.accounts.map((a) => [a.id, a.name]))
+  const by = {}
+  for (const t of rows) by[t.account_id] = (by[t.account_id] ?? 0) + (Number(t.amount) || 0)
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, topLimit(n))
+  const label = (id) => accName[id] ?? 'Dompet lain'
+  return {
+    title: `Rincian dompet ${noun}`,
+    value: rp(total),
+    detail: `${top.map(([id, amount]) => `${label(id)} ${rp(amount)}`).join(' · ')} · ${period.label}`,
+    speak: `${noun[0].toUpperCase() + noun.slice(1)} ${period.phrase ?? period.label}: ${top.map(([id, amount]) => `${label(id)} ${say(amount)}`).join(', ')}`,
+    follow: { type: 'expense', kind },
+  }
+}
+
+function flowAnswer(raw, n, data, today) {
+  const period = spanFor(raw, data, today)
+  let masuk = 0
+  let keluar = 0
+  for (const t of data.txs) {
+    if (!period.test(t.occurred_on)) continue
+    if (t.kind === 'pemasukan') masuk += Number(t.amount) || 0
+    else if (t.kind === 'pengeluaran') keluar += Number(t.amount) || 0
+  }
+  const net = masuk - keluar
+  return {
+    title: 'Pemasukan & pengeluaran',
+    caption: net === 0 ? 'Seimbang' : net > 0 ? 'Surplus' : 'Defisit',
+    value: rp(Math.abs(net)),
+    detail: `Masuk ${rp(masuk)} · Keluar ${rp(keluar)} · ${period.label}`,
+    speak: `Pemasukan ${say(masuk)}, pengeluaran ${say(keluar)}, ${net >= 0 ? 'surplus' : 'defisit'} ${say(Math.abs(net))}`,
+    bars: [
+      { label: 'Masuk', amount: masuk, text: rp(masuk) },
+      { label: 'Keluar', amount: keluar, text: rp(keluar), strong: true },
+    ],
+    follow: { type: 'compare' },
+  }
+}
+
+function startOfMonth(ymd, delta) {
+  return new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1 + delta, 1)).toISOString().slice(0, 10)
+}
+
+function monthKeys(from, to) {
+  const out = []
+  let y = +from.slice(0, 4)
+  let m = +from.slice(5, 7)
+  const ey = +to.slice(0, 4)
+  const em = +to.slice(5, 7)
+  while ((y < ey || (y === ey && m <= em)) && out.length < 12) {
+    out.push(`${y}-${pad2(m)}`)
+    m += 1
+    if (m === 13) { m = 1; y += 1 }
+  }
+  return out
+}
+
+function trendAnswer(raw, n, data, today) {
+  const income = /(pemasukan|pendapatan|income)/.test(n)
+  const kind = income ? 'pemasukan' : 'pengeluaran'
+  const noun = income ? 'pemasukan' : 'pengeluaran'
+  const p = periodFor(raw, data, today)
+  const from = p.test ? p.from : startOfMonth(today, -2)
+  const to = p.test ? p.to : today
+  const label = p.test ? (p.phrase ?? p.label) : '3 bulan terakhir'
+  const keys = from && to ? monthKeys(from, to) : []
+  const by = Object.fromEntries(keys.map((k) => [k, 0]))
+  for (const t of data.txs) {
+    if (t.kind !== kind) continue
+    const k = String(t.occurred_on).slice(0, 7)
+    if (k in by) by[k] += Number(t.amount) || 0
+  }
+  const total = Object.values(by).reduce((s, v) => s + v, 0)
+  const shown = keys.slice(-6)
+  const last = keys.length ? by[keys[keys.length - 1]] : 0
+  const prev = keys.length > 1 ? by[keys[keys.length - 2]] : 0
+  const dir = keys.length > 1 ? (last > prev ? 'naik' : last < prev ? 'turun' : 'stabil') : ''
+  return {
+    title: `Tren ${noun}`,
+    value: rp(total),
+    detail: `${shown.map((k) => `${MONTHS[+k.slice(5, 7) - 1]} ${rp(by[k])}`).join(' · ')} · ${label}`,
+    speak: `Tren ${noun} ${label}, total ${say(total)}${dir ? `, bulan terakhir ${dir}` : ''}`,
+    follow: { type: 'expense', kind },
   }
 }
 
@@ -399,14 +548,13 @@ function budgetAnswer(text, data) {
   return clarify('Anggaran kategori', heard, cands.slice(0, 3).map((c) => categoryOption(c, data)))
 }
 
-function expenseAnswer(n, { txs, payday, cycle }) {
+function expenseAnswer(raw, n, data, today) {
   const income = /(pemasukan|pendapatan|income)/.test(n)
   const kind = income ? 'pemasukan' : 'pengeluaran'
   const noun = income ? 'Pemasukan' : 'Pengeluaran'
-  const past = /(bulan lalu|siklus lalu)/.test(n)
-  const period = past ? prevCycle(payday, cycle) : cycle
-  const { total, count } = sumKind(txs, period, kind)
-  const label = past ? 'bulan lalu' : 'bulan ini'
+  const period = spanFor(raw, data, today)
+  const { total, count } = sumKind(data.txs, period, kind)
+  const label = period.phrase ?? period.label
   return {
     title: `${noun} ${label}`,
     value: rp(total),
@@ -425,6 +573,7 @@ const dayLabel = (ymd) => {
 
 function specLabel(spec) {
   if (!spec) return 'semua waktu'
+  if (spec.label) return spec.label
   if (spec.from) return `${dayLabel(spec.from)} – ${dayLabel(spec.to)}`
   const month = spec.m ? MONTHS[spec.m - 1] : ''
   if (spec.d) return `${spec.d} ${month}${spec.y ? ` ${spec.y}` : ''}`.trim()
@@ -437,15 +586,57 @@ function specLabel(spec) {
    (kemarin, minggu ini, nama bulan) memakai pembaca tanggal yang sama dengan Cari. */
 function periodFor(raw, data, today) {
   const n = ' ' + words(raw).join(' ') + ' '
-  if (/\b(?:bulan|siklus)\s+ini\b/.test(n)) return { test: data.cycle.inCycle, label: data.cycle.label, phrase: 'bulan ini' }
+  if (/\b(?:bulan|siklus)\s+ini\b/.test(n)) {
+    return { test: data.cycle.inCycle, label: data.cycle.label, phrase: 'bulan ini', from: data.cycle.start, to: data.cycle.end }
+  }
   if (/\b(?:bulan|siklus)\s+(?:lalu|kemarin)\b/.test(n)) {
     const c = prevCycle(data.payday, data.cycle)
-    return { test: c.inCycle, label: c.label, phrase: 'bulan lalu' }
+    return { test: c.inCycle, label: c.label, phrase: 'bulan lalu', from: c.start, to: c.end }
   }
   const q = parseDateQuery(raw, today)
   const w = words(raw)
   const hit = findDatePhrase(w, today)
-  return { test: q.test, label: specLabel(q.date), phrase: hit ? w.slice(hit.i, hit.i + hit.len).join(' ') : null }
+  const b = boundsOf(q.date, today)
+  return {
+    test: q.test,
+    label: specLabel(q.date),
+    phrase: hit ? w.slice(hit.i, hit.i + hit.len).join(' ') : null,
+    from: b?.from,
+    to: b?.to,
+  }
+}
+
+/* Batas tanggal untuk pengelompokan bulanan (tren). */
+function boundsOf(spec, today) {
+  if (!spec) return null
+  if (spec.from) return { from: spec.from, to: spec.to }
+  const [ty, tm] = today.split('-').map(Number)
+  const y = spec.y ?? ty
+  const pad = (n) => String(n).padStart(2, '0')
+  if (spec.d != null) {
+    const m = spec.m ?? tm
+    const day = `${y}-${pad(m)}-${pad(spec.d)}`
+    return { from: day, to: day }
+  }
+  if (spec.m != null) {
+    const end = new Date(Date.UTC(y, spec.m, 0)).getUTCDate()
+    return { from: `${y}-${pad(spec.m)}-01`, to: `${y}-${pad(spec.m)}-${pad(end)}` }
+  }
+  if (spec.y != null) return { from: `${spec.y}-01-01`, to: `${spec.y}-12-31` }
+  return null
+}
+
+/* Periode untuk jawaban total/rincian: tanggal yang disebut, atau siklus berjalan. */
+function spanFor(raw, data, today) {
+  const p = periodFor(raw, data, today)
+  if (p.test) return p
+  return {
+    test: data.cycle.inCycle,
+    label: data.cycle.label,
+    phrase: 'bulan ini',
+    from: data.cycle.start,
+    to: data.cycle.end,
+  }
 }
 
 /* Kata yang menjelaskan pertanyaan, bukan isi transaksi. Dibuang sebelum sisa kata
@@ -477,10 +668,14 @@ function txAnswer(raw, n, data, today) {
   const kind = income ? 'pemasukan' : expense ? 'pengeluaran' : null
   if (!txWord && !kind) return null
 
-  const largest = /(terbesar|paling besar|tertinggi|paling tinggi|termahal|paling mahal)/.test(n)
-  const latest = /(terakhir|terbaru|paling baru)/.test(n)
-  const total = /(total|totalnya|nominal|sebesar)/.test(n)
-  const count = /(berapa|banyak|banyaknya|jumlah|jumlahnya|kali)/.test(n)
+  /* "3 bulan terakhir" bukan berarti "transaksi terakhir": buang frasa tanggal dulu. */
+  const w = words(raw)
+  const hit = findDatePhrase(w, today)
+  const metricN = ' ' + (hit ? [...w.slice(0, hit.i), ...w.slice(hit.i + hit.len)] : w).join(' ') + ' '
+  const largest = /(terbesar|paling besar|tertinggi|paling tinggi|termahal|paling mahal)/.test(metricN)
+  const latest = /(terakhir|terbaru|paling baru)/.test(metricN)
+  const total = /(total|totalnya|nominal|sebesar)/.test(metricN)
+  const count = /(berapa|banyak|banyaknya|jumlah|jumlahnya|kali)/.test(metricN)
   const metric = largest ? 'largest' : latest ? 'latest' : total ? 'total' : count ? 'count' : null
   if (!metric) return null
 
@@ -917,6 +1112,11 @@ export function askVoice(text, ctx = {}, now = new Date(), prev = null) {
     cycle,
   }
 
+  const incomeWord = /(pemasukan|pendapatan|income)/.test(n)
+  const expenseWord = /(pengeluaran|belanja|spending)/.test(n)
+  if (/(tren|trend|per bulan|tiap bulan|bulanan)/.test(n) && (incomeWord || expenseWord) && !(incomeWord && expenseWord))
+    return trendAnswer(raw, n, data, today)
+  if (incomeWord && expenseWord) return flowAnswer(raw, n, data, today)
   if (/banding/.test(n) && /(bulan|siklus)/.test(n)) return compareAnswer(data)
   if (/(anggaran|budget)/.test(n)) return budgetAnswer(raw, data)
   if (/(^| )saldo( |$)/.test(n)) return balanceAnswer(raw, n, data)
@@ -931,8 +1131,13 @@ export function askVoice(text, ctx = {}, now = new Date(), prev = null) {
   if (recurring) return recurring
   const tx = txAnswer(raw, n, data, today)
   if (tx) return tx
+  const wallet = walletBreakdown(raw, n, data, today)
+  if (wallet) return wallet
+  const cat = categoryBreakdown(raw, n, data, today)
+  if (cat) return cat
   if (/(kategori|pengeluaran|belanja)/.test(n) && /(terbesar|paling besar|paling banyak|tertinggi)/.test(n))
-    return largestAnswer(n, data)
-  if (/(pengeluaran|belanja|pemasukan|pendapatan|income)/.test(n) && /(berapa|total|jumlah)/.test(n)) return expenseAnswer(n, data)
+    return largestAnswer(raw, n, data, today)
+  if (/(pengeluaran|belanja|pemasukan|pendapatan|income)/.test(n) && /(berapa|total|jumlah)/.test(n))
+    return expenseAnswer(raw, n, data, today)
   return null
 }

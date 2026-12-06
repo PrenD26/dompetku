@@ -83,6 +83,38 @@ check('tanggal 29 Februari hanya di tahun kabisat bila tahunnya disebut', () => 
   assert.ok(hit('29 februari', '2028-02-29'))
 })
 
+check('rentang bulan: N bulan terakhir dan N bulan lalu', () => {
+  const r = P('3 bulan terakhir')
+  assert.deepEqual(r.date, { from: '2026-10-01', to: '2026-12-04', label: '3 bulan terakhir' })
+  assert.deepEqual(r.tokens, [])
+  assert.ok(hit('3 bulan terakhir', '2026-10-01') && hit('3 bulan terakhir', '2026-12-04'))
+  assert.ok(!hit('3 bulan terakhir', '2026-09-30') && !hit('3 bulan terakhir', '2026-12-05'))
+  assert.deepEqual(P('kopi 3 bulan terakhir').tokens, ['kopi'])
+  assert.deepEqual(P('3 bulan lalu').date, { from: '2026-09-01', to: '2026-09-30', label: '3 bulan lalu' })
+  assert.equal(P('3 bulan').test, null, 'tanpa "terakhir/lalu" bukan frasa tanggal')
+})
+
+check('sejak bulan: mulai awal bulan sampai hari ini', () => {
+  const r = P('sejak januari')
+  assert.deepEqual(r.date, { from: '2026-01-01', to: '2026-12-04', label: 'sejak Januari' })
+  assert.ok(hit('sejak januari', '2026-01-01') && !hit('sejak januari', '2025-12-31'))
+  const old = parseDateQuery('sejak desember', '2027-01-10')
+  assert.deepEqual(old.date, { from: '2026-12-01', to: '2027-01-10', label: 'sejak Desember 2026' })
+})
+
+check('rentang antarbulan, termasuk lintas tahun', () => {
+  const r = P('januari sampai maret')
+  assert.deepEqual(r.date, { from: '2026-01-01', to: '2026-03-31', label: 'Januari – Maret' })
+  assert.ok(hit('januari sampai maret', '2026-03-31') && !hit('januari sampai maret', '2026-04-01'))
+  assert.deepEqual(P('desember sampai februari').date, { from: '2026-12-01', to: '2027-02-28', label: 'Desember 2026 – Februari 2027' })
+})
+
+check('kuartal ini dan kuartal lalu', () => {
+  assert.deepEqual(P('kuartal ini').date, { from: '2026-10-01', to: '2026-12-04', label: 'kuartal ini' })
+  assert.deepEqual(P('kuartal lalu').date, { from: '2026-07-01', to: '2026-09-30', label: 'kuartal lalu' })
+  assert.deepEqual(parseDateQuery('kuartal ini', '2027-02-10').date, { from: '2027-01-01', to: '2027-02-10', label: 'kuartal ini' })
+})
+
 check('cleanSearchSpeech: buang kata perintah di awal, bukan isi', () => {
   assert.equal(cleanSearchSpeech('cari transaksi tanggal 12'), 'tanggal 12')
   assert.equal(cleanSearchSpeech('Tolong carikan transaksi pada tanggal 12 Desember.'), 'tanggal 12 Desember.')

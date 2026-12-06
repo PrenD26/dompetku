@@ -46,11 +46,12 @@ const CTX = {
   gtx: [{ group_id: 'grp-1', kind: 'pemasukan', amount: 150000, occurred_on: '2026-11-01', ref_tx: 'x' }],
   balances: { 'a-bca': 2500000, 'a-tunai': 300000 },
   txs: [
-    { kind: 'pengeluaran', amount: 500000, category_id: 'c-makan', occurred_on: '2026-12-03' },
-    { kind: 'pengeluaran', amount: 100000, category_id: 'c-bensin', occurred_on: '2026-12-04' },
+    { kind: 'pengeluaran', amount: 500000, category_id: 'c-makan', account_id: 'a-bca', occurred_on: '2026-12-03' },
+    { kind: 'pengeluaran', amount: 100000, category_id: 'c-bensin', account_id: 'a-tunai', occurred_on: '2026-12-04' },
     { kind: 'transfer', amount: 700000, occurred_on: '2026-12-05' },
-    { kind: 'pemasukan', amount: 1000000, occurred_on: '2026-12-06' },
-    { kind: 'pengeluaran', amount: 400000, category_id: 'c-makan', occurred_on: '2026-11-10' },
+    { kind: 'pemasukan', amount: 1000000, category_id: 'c-gaji', account_id: 'a-bca', occurred_on: '2026-12-06' },
+    { kind: 'pengeluaran', amount: 400000, category_id: 'c-makan', account_id: 'a-bca', occurred_on: '2026-11-10' },
+    { kind: 'pengeluaran', amount: 200000, category_id: 'c-bensin', account_id: 'a-tunai', occurred_on: '2026-10-05' },
   ],
 }
 const ask = (text) => askVoice(text, CTX, NOW)
@@ -104,6 +105,54 @@ const ask = (text) => askVoice(text, CTX, NOW)
   has(r?.detail, '2 transaksi', 'jumlah transaksi')
   const past = ask('berapa pengeluaran bulan lalu')
   has(past?.value, '400.000', 'bulan lalu memakai siklus sebelumnya')
+}
+
+// ---- rentang waktu & rincian ----
+{
+  const r = ask('berapa pengeluaran 3 bulan terakhir')
+  has(r?.value, '1.200.000', 'total pengeluaran 3 bulan terakhir')
+  has(r?.detail, '3 bulan terakhir', 'label rentang dipakai')
+  const largest = ask('pengeluaran terbesar 3 bulan terakhir')
+  has(largest?.value, '500.000', 'pengeluaran terbesar rentang')
+  const cat = ask('kategori terbesar 3 bulan terakhir')
+  has(cat?.title, 'Makanan', 'kategori terbesar rentang')
+  has(cat?.value, '900.000', 'nominal kategori terbesar rentang')
+  has(cat?.detail, '75%', 'persentase kategori rentang')
+  const next = ask('berapa pengeluaran bulan ini')
+  const follow = askVoice('kalau 3 bulan terakhir?', CTX, NOW, next?.follow)
+  has(follow?.value, '1.200.000', 'lanjutan memakai rentang baru')
+}
+{
+  const r = ask('3 kategori terbesar bulan ini')
+  check(r?.title === 'Rincian kategori pengeluaran', 'rincian kategori: judul', r?.title)
+  has(r?.value, '600.000', 'rincian kategori: total')
+  has(r?.detail, 'Makanan', 'rincian kategori: nama')
+  has(r?.detail, 'Bensin', 'rincian kategori: kategori kedua')
+  has(r?.detail, '500.000', 'rincian kategori: nominal terbesar')
+}
+{
+  const r = ask('rincian pengeluaran per dompet bulan ini')
+  check(r?.title === 'Rincian dompet pengeluaran', 'rincian dompet: judul', r?.title)
+  has(r?.value, '600.000', 'rincian dompet: total')
+  has(r?.detail, 'BCA', 'rincian dompet: BCA')
+  has(r?.detail, 'Tunai', 'rincian dompet: Tunai')
+  has(r?.detail, '500.000', 'rincian dompet: nominal BCA')
+}
+{
+  const r = ask('pemasukan dan pengeluaran bulan ini')
+  check(r?.caption === 'Surplus', 'arus: surplus', r?.caption)
+  has(r?.value, '400.000', 'arus: selisih')
+  has(r?.detail, '1.000.000', 'arus: pemasukan')
+  has(r?.detail, '600.000', 'arus: pengeluaran')
+}
+{
+  const r = ask('tren pengeluaran 3 bulan terakhir')
+  check(r?.title === 'Tren pengeluaran', 'tren: judul', r?.title)
+  has(r?.value, '1.200.000', 'tren: total')
+  has(r?.detail, 'Okt', 'tren: bulan Oktober')
+  has(r?.detail, 'Nov', 'tren: bulan November')
+  has(r?.detail, 'Des', 'tren: bulan Desember')
+  has(r?.detail, '600.000', 'tren: nominal bulan terakhir')
 }
 
 // ---- transaksi terbesar ----

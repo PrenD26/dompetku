@@ -18,6 +18,7 @@ const MONTHS = new Map(Object.entries({
   oktober: 10, okt: 10, november: 11, nov: 11, nopember: 11, desember: 12, des: 12,
 }))
 const DIGIT = new Map(Object.entries({ satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9 }))
+const MONTH_FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
 const pad = (n) => String(n).padStart(2, '0')
 const edge = (t) => t.replace(/^[("'“‘]+|[.,;:!?)"'”’]+$/g, '')
@@ -29,6 +30,8 @@ const validDay = (d, m, y) => Number.isInteger(d) && d >= 1 && d <= (m ? maxDay(
 const validYear = (y) => Number.isInteger(y) && y >= 1990 && y <= 2100
 
 const shift = (ymd, n) => new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10) + n)).toISOString().slice(0, 10)
+const monthStart = (ymd, n) => new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 10)
+const monthEnd = (y, m) => `${y}-${pad(m)}-${pad(maxDay(m, y))}`
 
 /* Bilangan 1–31 dari kata ucapan: "dua belas", "dua puluh satu", "tiga puluh". → { n, len } atau null. */
 function spokenDay(t, i) {
@@ -88,6 +91,75 @@ function phraseAt(t, i, today) {
       const from = shift(today, -dow - (b === 'ini' ? 0 : 7))
       return { spec: { from, to: shift(from, 6) }, len: 2 }
     }
+  }
+
+  /* "3 bulan terakhir" / "3 bulan lalu". */
+  const num = spokenDay(t, i)
+  if (num && num.n >= 1 && num.n <= 24 && t[i + num.len] === 'bulan') {
+    const tail = t[i + num.len + 1]
+    if (tail === 'terakhir' || tail === 'belakangan') {
+      return {
+        spec: { from: monthStart(today, -(num.n - 1)), to: today, label: `${num.n} bulan terakhir` },
+        len: num.len + 2,
+      }
+    }
+    if (tail === 'lalu' || tail === 'kemarin') {
+      const from = monthStart(today, -num.n)
+      const [y, m] = from.split('-').map(Number)
+      return { spec: { from, to: monthEnd(y, m), label: `${num.n} bulan lalu` }, len: num.len + 2 }
+    }
+  }
+
+  /* "sejak Januari [2026]" → awal bulan itu sampai hari ini. */
+  if (a === 'sejak') {
+    const mo = monthAt(t, i + 1, { bare: true })
+    if (mo) {
+      let len = 1 + mo.len
+      const yr = yearAt(t, i + len)
+      if (yr) len += yr.len
+      const yy = yr ? yr.y : (mo.m <= tm ? ty : ty - 1)
+      return {
+        spec: {
+          from: `${yy}-${pad(mo.m)}-01`,
+          to: today,
+          label: `sejak ${MONTH_FULL[mo.m - 1]}${yy !== ty ? ` ${yy}` : ''}`,
+        },
+        len,
+      }
+    }
+  }
+
+  /* "Januari sampai Maret [2026]" → rentang bulan penuh. */
+  const moFrom = monthAt(t, i, { bare: true })
+  if (moFrom) {
+    const sep = t[i + moFrom.len]
+    if (sep === 'sampai' || sep === 'hingga' || sep === 'sd' || sep === 's/d') {
+      const moTo = monthAt(t, i + moFrom.len + 1, { bare: true })
+      if (moTo) {
+        let len = moFrom.len + 1 + moTo.len
+        const yr = yearAt(t, i + len)
+        if (yr) len += yr.len
+        let y1 = yr ? yr.y : ty
+        if (!yr && `${y1}-${pad(moFrom.m)}-01` > today) y1 -= 1
+        const y2 = moTo.m < moFrom.m ? y1 + 1 : y1
+        const crossYear = y1 !== ty || y2 !== ty
+        const label = `${MONTH_FULL[moFrom.m - 1]}${crossYear ? ` ${y1}` : ''} – ${MONTH_FULL[moTo.m - 1]}${crossYear ? ` ${y2}` : ''}`
+        return { spec: { from: `${y1}-${pad(moFrom.m)}-01`, to: monthEnd(y2, moTo.m), label }, len }
+      }
+    }
+  }
+
+  /* "kuartal ini" / "kuartal lalu". */
+  if ((a === 'kuartal' || a === 'triwulan') && (b === 'ini' || b === 'lalu' || b === 'kemarin')) {
+    const q = Math.floor((tm - 1) / 3)
+    if (b === 'ini') {
+      return { spec: { from: `${ty}-${pad(q * 3 + 1)}-01`, to: today, label: 'kuartal ini' }, len: 2 }
+    }
+    let pq = q - 1
+    let py = ty
+    if (pq < 0) { pq = 3; py -= 1 }
+    const sm = pq * 3 + 1
+    return { spec: { from: `${py}-${pad(sm)}-01`, to: monthEnd(py, sm + 2), label: 'kuartal lalu' }, len: 2 }
   }
 
   /* Angka: 2026-12-12, 12/12/2026, 12-12, 2026-12. */

@@ -24,12 +24,15 @@
    suara selesai, hasil yang belum jadi dibuang), menekan saat mati langsung menyalakan.
    `phase`: 'idle' | 'wait' (menunggu mikrofon siap) | 'listen'. */
 import { useEffect, useRef, useState } from 'react'
+import { fixHear } from './voiceHear'
 import { VOICE_FLUSH_MS, VOICE_SILENCE_MS } from './voicePill'
 
 const getSpeech = () => (typeof window === 'undefined' ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null)
 /* Error yang tidak ada gunanya diulang: izin ditolak, mikrofon tak ada, bahasa tak didukung. */
 const FATAL = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'])
-const join = (...parts) => parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim()
+/* Semua jalur mikrofon lewat sini, jadi salah dengar umum ("copy" → "kopi")
+   dikoreksi sekali untuk pil suara, pencarian, dan form Catat. */
+const join = (...parts) => fixHear(parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim())
 
 export function useVoice(onText) {
   const [on, setOn] = useState(false)
