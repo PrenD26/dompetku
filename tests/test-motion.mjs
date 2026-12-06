@@ -65,4 +65,10 @@ check('Modal memakai preset bersama, bukan angka sendiri', () => {
   assert.ok(!/stiffness|damping/.test(src), 'angka spring harus di lib/view/motion.js')
 })
 
+check('Modal memakai motion.div, bukan m.div (m tanpa LazyMotion tidak pernah memperbarui gaya)', () => {
+  const src = readFileSync(new URL('../src/components/ui/Modal.jsx', import.meta.url), 'utf8')
+  assert.ok(!/<m\.|\bm,\s/.test(src), 'm.div hanya boleh dipakai bila ada LazyMotion di main.jsx')
+  assert.ok(/<motion\.div/.test(src))
+})
+
 console.log(`OK — ${n} pemeriksaan`)

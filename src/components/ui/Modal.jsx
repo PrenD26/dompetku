@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { animate, m, useMotionValue, useTransform } from 'motion/react'
+import { animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { SPRING_BACK, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, shouldDismiss, velocityOf } from '../../lib/view/motion'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
@@ -44,6 +44,9 @@ export default function Modal({ children, closing = false, full = false, origin 
     : <SheetModal closing={closing} label={label} onClose={onClose}>{children}</SheetModal>
 }
 
+/* Pakai `motion.div`, BUKAN `m.div`: `m` tidak membawa renderer sendiri dan baru hidup di dalam
+   `LazyMotion`. Tanpa itu nilai `y` hanya tergambar sekali di render pertama (di luar layar) dan tidak
+   pernah diperbarui, jadi panel/lembar tak pernah muncul sementara kunci gulir sudah terpasang. */
 /* Posisi awal/akhir sembunyi untuk gerak naik/turun: setinggi layar, jadi sheet (juga kartu di
    tengah layar desktop) pasti sepenuhnya di luar layar. */
 const farY = () => (typeof window === 'undefined' ? 800 : window.innerHeight)
@@ -143,8 +146,8 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
     <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain sm:items-center '
       + (closing ? 'pointer-events-none' : '')}
          style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
-      <m.div aria-hidden="true" className="scrim-sheet absolute inset-0" style={{ opacity: dim }} />
-      <m.div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+      <motion.div aria-hidden="true" className="scrim-sheet absolute inset-0" style={{ opacity: dim }} />
+      <motion.div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
              className="surface hide-scroll relative w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-white p-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:pb-5 overlay-flat sm:max-w-md sm:rounded-card focus:outline-none"
              style={{ y, maxHeight: '92%' }}>
         {/* Pegangan sheet (iOS/One UI); hanya HP, di desktop sheet jadi kartu tengah. Area sentuhnya
@@ -156,7 +159,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
           <span className="h-1.5 w-10 rounded-full bg-muted/30" />
         </div>
         {children}
-      </m.div>
+      </motion.div>
     </div>
   )
 }
@@ -535,10 +538,10 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
      meraster sebagian — seluruh panel sudah diraster karena bergeser utuh (lihat
      catatan di `src/styles/index.css`). Jangan dikembalikan ke `clip-path`. */
   return (
-    <m.div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+    <motion.div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
            data-panel-full="" data-no-swipe="" className="fixed inset-x-0 z-50 bg-[var(--base)] outline-none"
            style={{ y, top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
       <div ref={innerRef} className="hide-scroll h-full overflow-y-auto overscroll-contain">{children}</div>
-    </m.div>
+    </motion.div>
   )
 }

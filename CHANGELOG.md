@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.0.1] — 2026-12-06
+
+### Diperbaiki
+- Tombol Catat dan lembar dari bawah tampil lagi, halaman tidak lagi macet.
+
 ## [2.0.0] — 2026-12-06
 
 ### Baru
