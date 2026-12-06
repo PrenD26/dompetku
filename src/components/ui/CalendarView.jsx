@@ -7,8 +7,9 @@ const ymd = (d) => d.toLocaleDateString('en-CA')
 const nav = 'grid h-9 w-9 cursor-pointer place-items-center rounded-xl text-brand-600'
 const head = 'inline-flex cursor-pointer items-center gap-1 rounded-xl px-3 py-1.5 text-sm font-extrabold hover:bg-brand-100'
 const cell = 'grid cursor-pointer place-items-center rounded-xl font-bold '
-/* Ukuran tanggal di lembar Tanggal & waktu: grid mengisi tinggi yang tersedia dan
-   barisnya mengikuti jumlah minggu (5 atau 6), jadi tidak perlu menggulir. */
+/* Ukuran tanggal di lembar Tanggal & waktu: grid mengisi tinggi yang tersedia,
+   barisnya mengikuti jumlah minggu (5 atau 6) dan tingginya dibatasi 48 px supaya
+   tidak membengkak di layar tinggi. Di layar pendek baris mengecil otomatis. */
 const dayCell = (fill) => fill ? 'h-full min-h-0 text-[16px] leading-none ' : 'h-10 text-sm '
 
 export default function CalendarView({ cur, setCur, selected, counts = {}, onPick, fill = false }) {
@@ -53,8 +54,8 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
             <div className="mt-2 grid shrink-0 grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted">
               {DOW.map((d) => <div key={d}>{d}</div>)}
             </div>
-            <div className={'mt-1 grid grid-cols-7 gap-1 ' + (fill ? 'min-h-0 flex-1' : '')}
-                 style={fill ? { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` } : undefined}>
+            <div className={'mt-1 grid grid-cols-7 gap-1 ' + (fill ? 'min-h-0 flex-1 content-center' : '')}
+                 style={fill ? { gridTemplateRows: `repeat(${weeks}, minmax(0, 48px))` } : undefined}>
               {days.map((d, i) => {
                 if (!d) return <span key={'e' + i} />
                 const k = key(d)

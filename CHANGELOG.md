@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.8.6] — 2026-12-06
+
+### Baru
+- Kalender pemilih tanggal dibuat lebih ringkas agar tidak memenuhi layar.
+
 ## [1.8.5] — 2026-12-06
 
 ### Baru

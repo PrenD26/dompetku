@@ -79,7 +79,7 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
    `centered` = gaya One UI: pegangan, judul di tengah 18 px, latar `--base`
    (kartu putih di dalamnya), sudut atas 32 px, tanpa tombol X.
    `dialog` = kartu kecil di TENGAH layar, seperti dialog konfirmasi.
-   `fill` = tinggi pasti 94% layar + isi flex tanpa gulir. Dipakai lembar
+   `fill` = tinggi 94% layar (maks 680 px) + isi flex tanpa gulir. Dipakai lembar
    Tanggal & waktu supaya kalender dan tombol Selesai muat satu layar. */
   useEscape(onClose, { active: !!onClose, priority: 10 })
   /* `dialog`: kartu di TENGAH layar seperti dialog konfirmasi (bukan lembar
@@ -93,7 +93,7 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
       <button type="button" aria-label="Tutup" onClick={onClose}
               className="absolute inset-0 touch-none cursor-default" />
       <div className={'relative w-full touch-auto overscroll-contain overlay-flat '
-        + (fill ? 'flex h-[94%] min-h-0 flex-col overflow-hidden ' : 'overflow-y-auto ')
+        + (fill ? 'flex h-[94%] max-h-[680px] min-h-0 flex-col overflow-hidden ' : 'overflow-y-auto ')
         + (dialog
           ? 'anim-sheet surface max-h-full rounded-card border border-line bg-white p-5 sm:max-w-sm'
           : 'anim-swipe sm:max-w-md sm:rounded-card '
