@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.9.5] — 2026-12-06
+
+### Baru
+- Jawaban Avara bisa dilanjutkan dengan suara, bukan hanya lewat ketikan.
+
 ## [1.9.4] — 2026-12-06
 
 ### Baru

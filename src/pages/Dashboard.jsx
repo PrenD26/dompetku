@@ -196,8 +196,7 @@ export default function Dashboard({ session, onReady }) {
      Lingkaran tombol diukur SEBELUM sesi dimulai karena tombolnya langsung dilepas saat pil tampil;
      ukuran itu jadi asal animasi pil (VoicePill). Sesi dimulai dalam mode tahan: hasil akhir ditahan
      sampai tombol dilepas (`releaseVoice`), atau tap singkat mengubahnya jadi mode dengar terus. */
-  const startVoice = (originEl) => {
-    stopSpeak(); setVoiceAnswer(null)
+  const armVoice = (originEl) => {
     const b = originEl?.getBoundingClientRect?.()
     pillOrigin.current = b?.width && b?.height
       ? { left: b.left, top: b.top, width: b.width, height: b.height }
@@ -205,12 +204,20 @@ export default function Dashboard({ session, onReady }) {
     pillGuard.current = Infinity
     voice.start({ auto: false, keepAlive: true })
   }
+  const startVoice = (originEl) => {
+    stopSpeak(); setVoiceAnswer(null); armVoice(originEl)
+  }
   /* Ketuk singkat: pil tetap terbuka (hanya gelombang, geser kembali, atau area gelap yang menutup);
      ucapan diproses sendiri setelah diam sebentar. */
   const tapVoice = () => {
     pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
     voice.setAuto(true)
   }
+  /* Lanjut bertanya dengan suara dari kartu jawaban. Jawaban lama SENGAJA tidak dibuang:
+     `onVoice` membaca `voiceAnswer.follow`, jadi "kalau bulan lalu" tetap mengacu ke jawaban
+     yang sedang tampil. Kartu disembunyikan selama pil tampil, dan membatalkan pil
+     mengembalikan jawaban lama tanpa membacakannya ulang. */
+  const followVoice = (el) => { stopSpeak(); armVoice(el); tapVoice() }
   /* Ucapan diproses lewat jalur yang sama dengan hasil otomatis (`onVoice`), setelah entri
      riwayat pil dibuang lewat back. */
   const processVoice = (t) => {
@@ -269,6 +276,8 @@ export default function Dashboard({ session, onReady }) {
   const pillUp = voice.on && !isDesktop
   const pill = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
   const pillScrim = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
+  /* Mikrofon hanya berguna bila pengenal suara ada dan pil bisa tampil. */
+  const canVoice = voice.supported && !isDesktop
   useViewLayer(pillUp, () => voice.cancel(), 'ai')
   useEffect(() => {
     if (!pillScrim.mounted) return undefined
@@ -1920,7 +1929,9 @@ export default function Dashboard({ session, onReady }) {
         <VoicePill voice={voice} closing={pill.closing} origin={pillOrigin.current} onFinish={finishVoice} />
       )}
       {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onAction={actVoice} onOpenTx={onEdit} onAsk={onVoice}
-                                       canAgain={voice.supported && !isDesktop}
+                                       hidden={voice.on || pill.mounted}
+                                       onMic={canVoice ? followVoice : undefined}
+                                       canAgain={canVoice}
                                        accName={accName} catName={catName} catIcon={catIcon} invName={invName}
                                        onClose={() => { niatSeq.current += 1; setVoiceAnswer(null) }} />}
     </div>

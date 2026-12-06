@@ -11,8 +11,11 @@
 
    Jawaban biasa kini bisa dilanjutkan: ada saran pertanyaan (chip) dan kolom ketik di bawah
    jawaban. Isinya dikirim lewat `onAsk`, jalur yang sama dengan ucapan, sehingga \"kalau bulan
-   lalu\" tetap memakai jawaban yang sedang tampil. Saat mengetik, kartu naik di atas keyboard
-   (`--vv-bottom`, lihat `lib/view/viewport.js`). Jawaban `bars` (perbandingan) menampilkan dua batang. */
+   lalu\" tetap memakai jawaban yang sedang tampil. Bila `onMic` ada, chip "Tanya dengan suara"
+   memulai pil mikrofon tanpa membuang jawaban itu; kartu hanya disembunyikan (`hidden`) selama
+   pil tampil, jadi membatalkan pil mengembalikan jawaban lama. Saat mengetik, kartu naik di
+   atas keyboard (`--vv-bottom`, lihat `lib/view/viewport.js`). Jawaban `bars` (perbandingan)
+   menampilkan dua batang. */
 
 import { useEffect, useState } from 'react'
 import Icon from './Icon'
@@ -23,7 +26,7 @@ import { followChips } from '../../lib/chat/voiceAsk'
 
 const BTN = 'grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted'
 
-export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, onAsk, onClose, canAgain = false, accName = {}, catName = {}, catIcon = {}, invName = {} }) {
+export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, onAsk, onClose, onMic, hidden = false, canAgain = false, accName = {}, catName = {}, catIcon = {}, invName = {} }) {
   const [on, setOn] = useState(ttsOn)
   const cari = answer.kind === 'cari'
   /* Kolom lanjutan hanya untuk jawaban utuh: bukan hasil cari, bukan klarifikasi (punya pilihan sendiri),
@@ -66,7 +69,7 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
 
   return (
     <>
-      {cari && (
+      {cari && !hidden && (
         <button type="button" aria-label="Tutup hasil pencarian" tabIndex={-1} onClick={close}
                 className="anim-fade fixed inset-0 z-[45] cursor-default bg-black/35" />
       )}
@@ -74,7 +77,8 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
            aria-live={cari ? undefined : 'polite'}
            className={'fixed inset-x-3 z-[46] mx-auto max-w-md '
              + (typing ? 'bottom-[calc(var(--vv-bottom,0px)+0.75rem)]' : 'bottom-[calc(6rem+env(safe-area-inset-bottom))]')
-             + (cari || chat ? ' max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-3xl' : '')}>
+             + (cari || chat ? ' max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-3xl' : '')
+             + (hidden ? ' hidden' : '')}>
         <div className="surface rounded-3xl border border-line bg-white p-4">
           <div className="flex items-center gap-1">
             {chat && <Logo size={24} className="mr-1.5 shrink-0" />}
@@ -165,6 +169,13 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
           {chat && (
             <div className="mt-3 border-t border-line pt-3">
               <div className="flex flex-wrap gap-1.5">
+                {onMic && (
+                  <button type="button" onClick={(e) => onMic(e.currentTarget)}
+                          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 px-3.5 text-[13px] font-bold text-brand-600">
+                    <Icon name="mic" size={15} />
+                    Tanya dengan suara
+                  </button>
+                )}
                 {followChips(answer.follow?.type).map((c) => (
                   <button key={c.label} type="button" onClick={() => ask(c.text)}
                           className="min-h-9 cursor-pointer rounded-full bg-[var(--chip)] px-3.5 text-[13px] font-bold text-brand-600">
