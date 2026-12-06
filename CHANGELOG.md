@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [1.8.1] — 2026-12-05
+
+### Baru
+- Avara AI diberi tahu kata struk yang ragu dibaca, lalu memperbaikinya dengan konteks toko dan barang.
+
+### Diperbaiki
+- Huruf yang tertukar angka di nama toko dan barang kini dibetulkan otomatis.
+- Ukuran seperti 600ML tidak ikut diubah, dan nominal tidak pernah tersentuh.
+
 ## [1.8.0] — 2026-12-05
 
 ### Baru

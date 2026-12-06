@@ -8,7 +8,8 @@
    - id kategori divalidasi ke daftar pengguna. */
 
 import { enrichReceipt, receiptPayload, validateReceipt, buildNote } from '../src/lib/scan/receiptAi.js'
-import { parseReceipt } from '../src/lib/scan/ocr.js'
+import { markedText, parseReceipt } from '../src/lib/scan/ocr.js'
+import { fixLetters, fixToken } from '../src/lib/scan/letters.js'
 
 let fails = 0
 const check = (ok, label, got) => {
@@ -150,6 +151,40 @@ check(local.amount === 30250, 'parser lokal membaca total', local.amount)
   check(junk.ai.status === 'rejected' && junk.amount === 30250, 'keluaran sampah ditolak, hasil lokal dipakai', junk.ai)
   const ok = await enrichReceipt(local, { text: TEXT, invoke, ctx: CTX, today: TODAY })
   check(ok.ai.status === 'ok' && calls === 1 && ok.items.length === 3, 'jalur normal: dipanggil sekali, rincian terisi', [ok.ai, calls])
+}
+
+// ---- salah baca huruf: penanda, jaring pengaman ----
+{
+  const row = (n, left, top, conf, text) => ['5', 1, 1, 1, n, 1, left, top, 40, 12, conf, text].join('\t')
+  const tsv = ['level\tpage\tblock\tpar\tline\tword\tleft\ttop\twidth\theight\tconf\ttext',
+    row(1, 10, 10, 41, '1NDOM1E'), row(2, 60, 10, 92, 'GORENG'), row(3, 120, 10, 30, '7.000'),
+    row(1, 10, 40, 80, 'AQUA'), row(2, 60, 40, 55, '600ML')].join('\n')
+  const m = markedText(tsv)
+  check(m.split('\n')[0] === '⟨1NDOM1E⟩ GORENG 7.000', 'kata huruf berkeyakinan rendah ditandai, yang yakin tidak', m)
+  check(!m.includes('⟨7.000⟩'), 'angka murni tidak pernah ditandai', m)
+  check(m.split('\n')[1] === 'AQUA ⟨600ML⟩', 'kata campur huruf-angka yang ragu ikut ditandai', m)
+  check(markedText('') === '', 'tanpa TSV: kosong')
+}
+{
+  check(fixToken('G0RENG') === 'GORENG' && fixToken('1NDOM1E') === 'INDOMIE', 'angka di dalam kata huruf besar → huruf')
+  check(fixToken('Ind0mie') === 'Indomie' && fixToken('Be1i') === 'Beli', 'huruf kecil: 0 → o, 1 → l')
+  for (const keep of ['600ML', '3IN1', 'A4', 'Mie5', '350', '1L', '7.000', 'AQU4', 'H2O']) check(fixToken(keep) === keep, `tidak merusak "${keep}"`, fixToken(keep))
+  check(fixLetters('INDOM1E G0RENG 2 x 3.500') === 'INDOMIE GORENG 2 x 3.500', 'kalimat: huruf diperbaiki, angka utuh')
+  const r = validateReceipt({ ...GOOD, merchant: 'ALF4MART', items: [{ name: 'S0TO AYAM', qty: 1, price: 16500, amount: 16500 }], total: 30250 }, local, CTX, TODAY, TEXT)
+  check(r?.items[0].name === 'Soto Ayam', 'nama item keluaran AI yang masih "S0TO" diperbaiki', r?.items)
+  check(r?.merchant === 'Alfamart', 'nama pedagang "ALF4MART" diperbaiki dan dirapikan', r?.merchant)
+  check(fixToken('RO7I') === 'ROTI', '7 di tengah huruf → T')
+  check(r?.items[0].amount === 16500, 'nominal item tidak tersentuh perbaikan huruf', r?.items)
+}
+{
+  let sent = null
+  const marked = TEXT.replace('INDOMIE', '⟨1NDOMIE⟩')
+  const out = await enrichReceipt(local, { text: TEXT, marked, invoke: async (b) => { sent = b; return GOOD }, ctx: CTX, today: TODAY })
+  check(sent?.text.includes('⟨1NDOMIE⟩'), 'AI menerima teks bertanda', sent?.text?.slice(0, 80))
+  check(out.ai.status === 'ok' && out.amount === 30250, 'validasi angka tetap terhadap teks polos', out.ai)
+  let plain = null
+  await enrichReceipt(local, { text: TEXT, invoke: async (b) => { plain = b; return GOOD }, ctx: CTX, today: TODAY })
+  check(plain?.text === TEXT, 'tanpa teks bertanda: teks polos dikirim')
 }
 
 if (fails) {

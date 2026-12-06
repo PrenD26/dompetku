@@ -12,10 +12,15 @@
    - id kategori divalidasi ke daftar milik pengguna;
    - AI mati, offline, lambat, atau keluarannya ditolak → hasil lokal dipakai apa adanya.
 
+   Salah baca HURUF (mis. "1NDOM1E") ditangani dua lapis: kata berkeyakinan rendah ditandai ⟨…⟩ pada teks
+   yang dikirim supaya AI memperbaikinya dengan konteks, lalu `fixLetters` menjadi jaring pengaman untuk
+   huruf/angka tertukar yang lolos. Keduanya hanya menyentuh nama, tidak pernah nominal.
+
    Murni (tanpa React/DOM/jaringan): pemanggilan Supabase di-inject, jadi bisa diuji lewat
    `node tests/test-receipt-ai.mjs`. */
 
 import { allNumbers } from './ocr.js'
+import { fixLetters } from './letters.js'
 
 const MAX_TEXT = 3000
 const MAX_ITEMS = 40
@@ -49,7 +54,7 @@ const int = (v) => {
 
 /* "INDOMIE GORENG" → "Indomie Goreng". Nama yang sudah campur huruf dibiarkan. */
 const neat = (s, max) => {
-  const t = String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+  const t = fixLetters(String(s ?? '').replace(/\s+/g, ' ').trim()).slice(0, max)
   if (!/\p{L}/u.test(t)) return ''
   return t === t.toUpperCase()
     ? t.toLowerCase().replace(/(^|[\s/(-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
@@ -178,17 +183,19 @@ const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
  * Perkaya hasil parser lokal dengan AI. Tidak pernah melempar: selalu mengembalikan hasil yang bisa dipakai,
  * dengan `ai.status`: 'ok' | 'off' | 'skip' | 'offline' | 'failed' | 'rejected'.
  *   local   hasil `parseReceipt` (atau `readText().parsed`)
- *   text    teks OCR lengkap
+ *   text    teks OCR lengkap (polos, untuk validasi angka)
+ *   marked  teks yang sama dengan kata ragu ditandai ⟨…⟩ (dikirim ke AI bila ada)
  *   invoke  (body) => Promise<json> — pemanggil Edge Function, di-inject
  */
-export async function enrichReceipt(local, { text = '', enabled = true, online = true, invoke, ctx = {}, today = '', timeoutMs = TIMEOUT_MS } = {}) {
+export async function enrichReceipt(local, { text = '', marked = '', enabled = true, online = true, invoke, ctx = {}, today = '', timeoutMs = TIMEOUT_MS } = {}) {
   const base = { ...local, items: [], extras: {}, check: { status: 'none', sum: 0, diff: 0 } }
   if (!enabled) return { ...base, ai: { status: 'off' } }
   if (String(text).replace(/\s/g, '').length < 20) return { ...base, ai: { status: 'skip' } }
   if (!online) return { ...base, ai: { status: 'offline' } }
   let out
   try {
-    out = await withTimeout(Promise.resolve(invoke(receiptPayload(text, ctx, today))), timeoutMs)
+    /* AI membaca teks yang kata ragunya ditandai; validasi angka tetap terhadap teks polos `text`. */
+    out = await withTimeout(Promise.resolve(invoke(receiptPayload(marked || text, ctx, today))), timeoutMs)
   } catch {
     return { ...base, ai: { status: 'failed' } }
   }

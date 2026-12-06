@@ -5,6 +5,8 @@
 
 /* ---------- OCR ---------- */
 
+import { fixLetters } from './letters.js'
+
 let workerPromise = null
 let onProgress = () => {}
 let pass = { index: 1, total: 2 }
@@ -52,6 +54,8 @@ export async function readText(canvas, progress) {
   const best = tries.reduce((a, b) => (rank(b) > rank(a) ? b : a))
   return {
     text: best.text,
+    /* Teks yang sama dengan kata ragu ditandai ⟨…⟩, khusus untuk Avara AI (lihat `markedText`). */
+    marked: markedText(best.tsv),
     tsv: best.tsv,
     parsed: best.parsed,
     confidence: best.conf,
@@ -204,10 +208,20 @@ function rowsFromTsv(tsv) {
       const ws = r.words.sort((a, b) => a.left - b.left)
       return {
         text: ws.map((w) => w.text).join(' ').replace(/\s+/g, ' ').trim(),
+        marked: ws.map((w) => (w.conf < LOW_CONF && /\p{L}/u.test(w.text) ? `⟨${w.text}⟩` : w.text)).join(' ').replace(/\s+/g, ' ').trim(),
         conf: ws.reduce((s, w) => s + w.conf, 0) / ws.length,
       }
     })
     .filter((r) => r.text)
+}
+
+/* Kata dengan keyakinan Tesseract di bawah ini dianggap kemungkinan salah baca huruf. */
+const LOW_CONF = 65
+
+/** Teks per baris dengan kata berhuruf yang ragu dibungkus ⟨…⟩ ("⟨1NDOMIE⟩ GORENG 7.000").
+ *  Kosong bila tidak ada TSV. Angka tidak pernah ditandai: nominal divalidasi terhadap teks polos. */
+export function markedText(tsv) {
+  return rowsFromTsv(tsv).map((r) => r.marked).filter(Boolean).join('\n')
 }
 
 const toRows = (text, tsv) => {
@@ -356,7 +370,7 @@ function pickMerchant(rows) {
     const digits = (line.match(/\d/g) || []).length
     if (letters < 3 || digits > letters / 2) continue
     if (dateFrom(line)) continue
-    return title(line)
+    return title(fixLetters(line))
   }
   return ''
 }

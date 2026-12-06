@@ -195,6 +195,12 @@ Hal yang disengaja:
   bila benar-benar tercetak di teks OCR, item berangka karangan dibuang, id kategori dicek ke daftar
   pengguna, dan total lokal yang yakin tidak ditimpa kecuali rincian item cocok dengan total AI.
   Jumlah item dicocokkan dengan total; bila berselisih, layar hasil memberi peringatan.
+- Salah baca **huruf** ditangani dua lapis. Kata berhuruf yang keyakinan Tesseract-nya < 65 ditandai
+  `⟨…⟩` pada teks yang dikirim (`markedText`), dan prompt `baca-struk` menyuruh AI memperbaikinya dengan
+  konteks toko/merek Indonesia, hanya huruf, tidak pernah angka. Lalu `src/lib/scan/letters.js`
+  (`fixLetters`) menukar angka yang terselip di tengah kata huruf ("G0RENG" → GORENG, "ALF4MART") sebagai
+  jaring pengaman; kata berformat ukuran (`600ML`, `3IN1`, `H2O`) tidak disentuh. Parser lokal ikut
+  memakainya untuk nama pedagang.
 - AI mati, offline, lambat (15 dtk), atau keluarannya ditolak → hasil baca di HP dipakai apa adanya,
   tanpa pesan galat. Dites lewat `npm run test:struk`.
 

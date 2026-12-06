@@ -437,6 +437,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
       if (useAi) { setPct(96); setStatus(steps.ai) }
       const rich = await enrichReceipt(out.parsed, {
         text: out.text,
+        marked: out.marked,
         enabled: useAi,
         online: navigator.onLine,
         invoke: askAi,
