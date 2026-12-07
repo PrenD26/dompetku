@@ -1,6 +1,7 @@
 import IconTile from '../ui/IconTile'
 import Avatar from '../ui/Avatar'
 import { rupiah } from '../../lib/util/format'
+import { timeLabel } from '../../lib/util/dates'
 
 export default function GroupTxRow({ t, who, onOpen }) {
   const isIn = t.kind === 'pemasukan'
@@ -8,7 +9,7 @@ export default function GroupTxRow({ t, who, onOpen }) {
   const nm = who?.full_name ?? 'Anggota'
     const leave = t.category === 'Penarikan member keluar'
   const title = wd ? (leave ? `Penarikan dana: ${nm} keluar` : `${nm} menarik dana`) : t.note || t.category || (isIn ? 'Setoran' : 'Pengeluaran')
-  const sub = [nm, !wd && t.note ? t.category : null].filter(Boolean).join(' · ')
+  const sub = [timeLabel(t.occurred_time), nm, !wd && t.note ? t.category : null].filter(Boolean).join(' · ')
   const inner = (
     <>
       <div className="flex min-w-0 items-center gap-3">

@@ -128,6 +128,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
     const { data: rows, error } = await supabase.from('group_transactions').select('*')
       .eq('group_id', next)
       .order('occurred_on', { ascending: false })
+      .order('occurred_time', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false })
       .limit(300)
     /* Pindah grup sebelum jawaban datang: jawaban ini basi, jangan menimpa grup baru. */

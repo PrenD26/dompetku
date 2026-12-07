@@ -5,8 +5,10 @@ import { today } from '../../lib/finance/investasi'
 import { pillBtn, pillBtn2, input, label } from '../../lib/view/ui'
 import MoneyInput from '../ui/MoneyInput'
 import DateField from '../ui/DateField'
+import TimeWheel from '../ui/TimeWheel'
 import WalletPick from '../wallet/WalletPick'
 import SegTabs from '../ui/SegTabs'
+import { clock, timeLabel } from '../../lib/util/dates'
 
 export default function GroupTxForm({ group, balance, wallets = [], item, onSaved, onClose, onDelete }) {
   const [kind, setKind] = useState(item?.kind ?? 'pemasukan')
@@ -14,6 +16,9 @@ export default function GroupTxForm({ group, balance, wallets = [], item, onSave
   const [amount, setAmount] = useState(item ? String(item.amount) : '')
   const [note, setNote] = useState(item?.note ?? '')
   const [date, setDate] = useState(item?.occurred_on ?? today())
+  /* Catatan lama tanpa jam dibiarkan kosong sampai pengguna menggeser rodanya;
+     catatan baru otomatis memakai jam perangkat. */
+  const [time, setTime] = useState(item ? timeLabel(item.occurred_time) : clock())
   const [walletId, setWalletId] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -34,10 +39,10 @@ export default function GroupTxForm({ group, balance, wallets = [], item, onSave
     if (isNewDeposit) {
       res = await supabase.rpc('group_deposit', {
         p_group: group.id, p_account: walletId, p_amount: nominal,
-        p_category: null, p_note: note.trim() || null, p_date: date,
+        p_category: null, p_note: note.trim() || null, p_date: date, p_time: time || null,
       })
     } else {
-      const payload = { group_id: group.id, kind, amount: nominal, category: category || null, note: note.trim() || null, occurred_on: date }
+      const payload = { group_id: group.id, kind, amount: nominal, category: category || null, note: note.trim() || null, occurred_on: date, occurred_time: time || null }
       res = item
         ? await supabase.from('group_transactions').update(payload).eq('id', item.id)
         : await supabase.from('group_transactions').insert(payload)
@@ -82,6 +87,17 @@ export default function GroupTxForm({ group, balance, wallets = [], item, onSave
                 onChange={(e) => setNote(e.target.value)} placeholder="misal: tiket pesawat" />
       <label className={label}>Tanggal</label>
       <DateField value={date} onChange={setDate} />
+
+      <div className="mt-3 rounded-card bg-[var(--inset)] px-2 pb-1.5 pt-2">
+        <div className="flex items-center justify-between px-3">
+          <span className="text-[13px] font-medium text-muted">Waktu</span>
+          <button type="button" onClick={() => setTime(clock())}
+                  className="cursor-pointer text-[13px] font-semibold text-brand-600">
+            Sekarang
+          </button>
+        </div>
+        <TimeWheel compact value={time} onChange={setTime} />
+      </div>
 
       {error && <p role="alert" className="mt-3 rounded-xl bg-[#FBEAE8] px-3 py-2 text-sm text-neg">{error}</p>}
       <div className="mt-6 flex gap-2">

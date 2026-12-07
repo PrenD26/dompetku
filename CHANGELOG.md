@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.1.5] — 2026-12-07
+
+### Baru
+- Jam pencatatan kini bisa diatur saat mencatat setoran atau penarikan tabungan bersama.
+
 ## [2.1.4] — 2026-12-07
 
 ### Baru
