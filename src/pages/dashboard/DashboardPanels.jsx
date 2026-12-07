@@ -50,6 +50,7 @@ export default function DashboardPanels({
   setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
   setSearchQuery, settingsPage, signOut, sortedTxs, spent, total,
   userId, view, walletPrefill, wealthNet, wealthTotal,
+  bulkDelete, bulkCategory, duplicateFromSearch,
 }) {
   /* Anggaran, Arus kas, dan Saran: satu pintu di Kelola, tiga tab di kepala panelnya. */
   const siklusTabs = (
@@ -74,7 +75,9 @@ export default function DashboardPanels({
                      accName={accName} catName={catName} catIcon={catIcon} invName={invName} userId={userId}
                      initialQuery={searchQuery} onQueryChange={setSearchQuery}
                      initialFilter={searchFilter} onFilterChange={setSearchFilter}
-                     onOpen={openFromSearch} onClose={close} />
+                     onOpen={openFromSearch} onClose={close}
+                     categories={base.categories} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory}
+                     onDuplicate={duplicateFromSearch} />
       )}
                         {panel === 'edit' && editTx && (
         <AddTransaction userId={userId} accounts={accounts} categories={base.categories}

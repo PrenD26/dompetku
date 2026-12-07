@@ -1,7 +1,7 @@
 import SegTabs from '../ui/SegTabs'
 import { navTransition } from '../../lib/view/vt'
 
-/* Tab di kepala panel "Tagihan & jadwal" (Kelola): Hutang & Piutang dan Transaksi
+/* Tab di kepala panel "Hutang & tagihan" (Kelola): Hutang & Piutang dan Transaksi
    berulang. Keduanya punya jatuh tempo dan sudah digabung di `DueCard` Ringkasan,
    di prakiraan arus kas, dan di saran "Tagihan dekat"; dulu hanya menunya yang
    terpisah.

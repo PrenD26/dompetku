@@ -15,7 +15,7 @@ export const MAX_SHOWN = 100
 /**
  * @param {string} q kata kunci (boleh memuat frasa tanggal dan batas nominal)
  * @param {object} ctx { txs, trades, inv (id → investasi), accName, catName, filter, today }
- * @returns {null | { list, count, similar, top, masuk, keluar }} null bila tidak ada yang bisa dicari
+ * @returns {null | { list, all, count, similar, top, masuk, keluar }} null bila tidak ada yang bisa dicari
  */
 export function searchTxs(q, { txs = [], trades = [], inv = {}, accName = {}, catName = {}, filter = 'semua', today = new Date().toLocaleDateString('en-CA') } = {}) {
   /* Frasa tanggal ("tanggal 12", "kemarin", "bulan lalu") dibaca ARTINYA dan menyaring tanggal
@@ -54,7 +54,7 @@ export function searchTxs(q, { txs = [], trades = [], inv = {}, accName = {}, ca
     .filter((x) => x.type === 'pengeluaran' || x.type === 'pemasukan')
     .reduce((a, x) => (!a || Number(x.amount) > Number(a.amount) ? x : a), null)
   const exact = pool.filter(([, h]) => tokens.every((t) => h.includes(t))).map(([x]) => x)
-  if (exact.length) return { list: exact.sort(byDate).slice(0, MAX_SHOWN), count: exact.length, similar: false, top: top(exact), ...sum(exact) }
+  if (exact.length) return { list: exact.sort(byDate).slice(0, MAX_SHOWN), all: exact, count: exact.length, similar: false, top: top(exact), ...sum(exact) }
   const mirip = pool.filter(([, h]) => { const ws = words(h); return tokens.every((t) => h.includes(t) || similarWord(t, ws)) }).map(([x]) => x)
-  return { list: mirip.sort(byDate).slice(0, MAX_SHOWN), count: mirip.length, similar: mirip.length > 0, top: top(mirip), ...sum(mirip) }
+  return { list: mirip.sort(byDate).slice(0, MAX_SHOWN), all: mirip, count: mirip.length, similar: mirip.length > 0, top: top(mirip), ...sum(mirip) }
 }

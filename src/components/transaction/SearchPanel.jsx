@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import TxRow from './TxRow'
+import { BulkBar, BulkInfo, useBulkSelect } from './BulkSelect'
+import { downloadCsv } from '../../lib/impor/csv'
+import { CSV_HEADER, csvRows } from '../../lib/finance/riwayat'
+import { toast } from '../../lib/view/toast'
+import { btn2 } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { KCARD } from '../layout/KelolaHead'
@@ -20,6 +25,7 @@ const FILTERS = [
   { key: 'semua', label: 'Semua' },
   { key: 'pengeluaran', label: 'Keluar' },
   { key: 'pemasukan', label: 'Masuk' },
+  { key: 'transfer', label: 'Transfer' },
   { key: 'investasi', label: 'Investasi' },
 ]
 
@@ -29,7 +35,7 @@ const SUGGESTIONS = ['mie ayam', 'gaji', 'BBCA', '50000', 'oktober']
 
 const CHIP = 'min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold'
 
-export default function SearchPanel({ txs, trades, investments, accName, catName, catIcon = {}, invName, userId, initialQuery = '', onQueryChange, initialFilter = 'semua', onFilterChange, onOpen, onClose }) {
+export default function SearchPanel({ txs, trades, investments, accName, catName, catIcon = {}, invName, userId, initialQuery = '', onQueryChange, initialFilter = 'semua', onFilterChange, onOpen, onClose, categories = [], onBulkDelete, onBulkCategory, onDuplicate }) {
   /* `initialQuery` dipakai saat panel dibuka dari sebuah saran (mis. "Kopi
      Kenangan 5x tanpa kategori"), supaya pengguna langsung melihat baris yang
      dimaksud. Panel selalu di-mount ulang saat dibuka, jadi nilai awal ini
@@ -67,6 +73,13 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
     () => searchTxs(q, { txs, trades, inv, accName, catName, filter: f }),
     [q, f, txs, trades, inv, accName, catName],
   )
+
+  const bulk = useBulkSelect(results?.list ?? [], { onBulkDelete, onBulkCategory, onDuplicate })
+  /* CSV memuat SEMUA hasil, bukan hanya 100 baris yang ditampilkan. */
+  const exportCsv = () => {
+    downloadCsv('hasil-pencarian.csv', CSV_HEADER, csvRows(results.all, { cat: catName, wallet: accName, inv: invName }))
+    toast.success(`${results.all.length} transaksi diekspor`, { id: 'csv', duration: 2500 })
+  }
 
   /* Kata kunci disimpan ke "pencarian terakhir" hanya bila sudah berarti:
      ditekan Enter dan ada hasil, atau sebuah hasil dibuka, atau sebuah saran
@@ -136,14 +149,14 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
         </form>
       </div>
 
-      {/* Filter jenis: chip pil terisi (bukan tab bergaris). Empat chip dibagi
+      {/* Filter jenis: chip pil terisi (bukan tab bergaris). Lima chip dibagi
           rata selebar layar dan TIDAK bisa digeser horizontal. */}
-      <div role="group" aria-label="Jenis transaksi" className="mt-1 grid grid-cols-4 gap-2">
+      <div role="group" aria-label="Jenis transaksi" className="mt-1 grid grid-cols-5 gap-1">
         {FILTERS.map((x) => {
           const on = f === x.key
           return (
             <button key={x.key} type="button" aria-pressed={on} onClick={() => setF(x.key)}
-                    className={'min-h-11 min-w-0 cursor-pointer rounded-full px-1 text-sm font-bold '
+                    className={'min-h-11 min-w-0 cursor-pointer rounded-full text-[11px] font-bold min-[380px]:text-[12.5px] '
                       + (on ? 'bg-brand-500 text-white' : 'border border-line bg-white text-ink')}>
               {x.label}
             </button>
@@ -172,6 +185,21 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
         <p className="m-0 mt-1 px-2 text-sm font-semibold text-ink">
           {[results.keluar > 0 && `Keluar ${rupiah(results.keluar)}`, results.masuk > 0 && `Masuk ${rupiah(results.masuk)}`].filter(Boolean).join(' · ')}
         </p>
+      )}
+
+      {results && results.list.length > 0 && (
+        <>
+          <div className="mt-3 flex justify-end gap-2">
+            <button type="button" onClick={exportCsv} className={btn2 + ' !min-h-11 !rounded-full !px-4 !text-[12.5px]'}>
+              Ekspor CSV
+            </button>
+            <button type="button" aria-pressed={bulk.selecting} onClick={bulk.toggleMode}
+                    className={btn2 + ' !min-h-11 !rounded-full !px-4 !text-[12.5px]'}>
+              {bulk.selecting ? 'Selesai' : 'Pilih'}
+            </button>
+          </div>
+          <div className="mt-2"><BulkInfo bulk={bulk} /></div>
+        </>
       )}
 
       {idle && (
@@ -229,11 +257,12 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
           <div className={DAY}>{dayLabel(g.date)}</div>
           <div className={KCARD}>
             {g.rows.map((x) => (
-              <TxRow card key={x.type + x.id} x={x} accName={accName} catName={catName} catIcon={catIcon} invName={invName} onOpen={open} />
+              <TxRow card key={x.type + x.id} x={x} accName={accName} catName={catName} catIcon={catIcon} invName={invName} onOpen={open} select={bulk.rowSelect(x)} />
             ))}
           </div>
         </div>
       ))}
+      <BulkBar bulk={bulk} categories={categories} className="bottom-[calc(1rem+env(safe-area-inset-bottom))]" />
     </div>
   )
 }

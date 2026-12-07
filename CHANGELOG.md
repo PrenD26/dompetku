@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.2.1] — 2026-12-08
+
+### Baru
+- Pencarian kini bisa menyaring transfer, memilih banyak transaksi, dan mengekspor hasil.
+- Menu Tagihan & jadwal berganti nama menjadi Hutang & tagihan.
+
+### Dihapus
+- Kolom cari di Riwayat; gunakan tombol Cari di bagian atas.
+- Laporan PDF di Pengaturan; unduh laporan lewat halaman Riwayat.
+
 ## [2.2.0] — 2026-12-08
 
 ### Baru

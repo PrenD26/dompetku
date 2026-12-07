@@ -4,7 +4,6 @@
    | 'transfer'), atau trade dengan `type` = 'investasi'. */
 import { newestFirst, timeLabel } from '../util/dates.js'
 
-const norm = (s) => String(s ?? '').toLowerCase()
 const num = (v) => Number(v) || 0
 
 /* Baris yang tidak boleh diubah massal / diduplikat dari daftar: trade
@@ -47,34 +46,11 @@ export function totalsOf(items, countInv) {
   return { count: items.length, masuk, keluar, net: masuk - keluar }
 }
 
-/* Cocokkan kata kunci ke catatan, kategori, wallet, nama investasi, jenis, dan
-   nominal. Semua kata harus cocok (AND). Kata angka juga dicocokkan ke nominal
-   tanpa pemisah ribuan ("50.000" dan "50000" sama). */
-function matchesQuery(x, q, names) {
-  const tokens = norm(q).trim().split(/\s+/).filter((t) => t && t !== 'rp')
-  if (!tokens.length) return true
-  const hay = norm([
-    x.note,
-    names.cat?.[x.category_id],
-    names.wallet?.[x.account_id],
-    names.wallet?.[x.to_account_id],
-    names.inv?.[x.investment_id],
-    x.type,
-    x.type === 'investasi' ? x.kind : '',
-  ].filter(Boolean).join(' '))
-  const amount = String(Math.round(num(x.amount)))
-  return tokens.every((t) => {
-    if (hay.includes(t)) return true
-    const digits = t.replace(/[.,]/g, '')
-    return /^\d+$/.test(digits) && amount.includes(digits)
-  })
-}
-
 /* Terapkan semua filter Riwayat. `f`:
-     kind, catFilter, walletFilter, dayFilter, query, minAmt, maxAmt,
+     kind, catFilter, walletFilter, dayFilter, minAmt, maxAmt,
      dateFrom, dateTo (YYYY-MM-DD, batas inklusif), countInv.
    Filter kosong ('' / null / undefined) tidak berlaku. */
-export function applyFilters(items, f, names = {}) {
+export function applyFilters(items, f) {
   const min = f.minAmt === '' || f.minAmt == null ? null : num(f.minAmt)
   const max = f.maxAmt === '' || f.maxAmt == null ? null : num(f.maxAmt)
   return items.filter((x) => {
@@ -91,7 +67,7 @@ export function applyFilters(items, f, names = {}) {
     if (f.dateTo && x.occurred_on > f.dateTo) return false
     if (min !== null && num(x.amount) < min) return false
     if (max !== null && num(x.amount) > max) return false
-    return matchesQuery(x, f.query, names)
+    return true
   })
 }
 

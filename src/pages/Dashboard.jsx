@@ -555,7 +555,7 @@ export default function Dashboard({ session, onReady }) {
 
   /* Tutup form Catat: bila dibuka dari "Tambah dana", kembali ke Tujuan tabungan
      (satu langkah riwayat); selain itu menutup panel seperti biasa. */
-  const leaveTransfer = () => { if (goalExtra.current) history.back(); else close() }
+  const leaveTransfer = () => { if (goalExtra.current) history.back(); else if (fromSearch.current) goBack(); else close() }
   const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryPrefill(null); setWalletPrefill(null); setBudgetPrefill(null); setBatch(null); setDebtVoice(null) }
   const goBack = () => {
     if (fromMenu.current && menuExtra.current) history.back() // popstate mengembalikan ke menu
@@ -747,6 +747,12 @@ export default function Dashboard({ session, onReady }) {
       hint: 'Salinan transaksi. Periksa nominal dan tanggal sebelum menyimpan.',
     })
     setPanel('transaksi')
+  }
+
+  /* Duplikat dari panel Cari: back dari form kembali ke Cari. */
+  const duplicateFromSearch = (t) => {
+    if (!usesArchived(t)) fromSearch.current = true
+    duplicateTx(t)
   }
 
   const onEdit = (t) => {
@@ -1187,22 +1193,10 @@ export default function Dashboard({ session, onReady }) {
     setPanel('impor')
   }
 
-  /* Ekspor dari Pengaturan → Impor, ekspor & cadangan: seluruh transaksi, tanpa
-     filter. Lembar unduh di Riwayat tetap ada dan mengikuti bulan serta filter
-     yang sedang tampil. Galat dilempar ke pemanggil (Settings) untuk ditampilkan. */
-  const exportAll = async (kind) => {
+  /* Ekspor CSV dari Pengaturan → Impor, ekspor & cadangan: seluruh transaksi, tanpa
+     filter. Laporan PDF ada di lembar unduh Riwayat. Galat dilempar ke Settings. */
+  const exportAll = async () => {
     const countInv = localStorage.getItem('avara:inv:count') !== 'off'
-    if (kind === 'pdf') {
-      const { buildStatement } = await import('../lib/impor/statement')
-      await buildStatement({
-        includeInvest: countInv, liveGroup: groupNow, all: true,
-        month: new Date().toLocaleDateString('en-CA').slice(0, 7) + '-01',
-        userName: name, userEmail: session.user.email, txs: sortedTxs, trades: view.trades,
-        investments: view.investments, wallets: everyWallet, openings: base.openings,
-        categories: base.categories, liveSaldo: total, liveInvest: investTotal,
-      })
-      return
-    }
     const items = [
       ...sortedTxs.map((t) => ({ ...t, type: t.kind })),
       ...(countInv ? view.trades.map((t) => ({ ...t, type: 'investasi' })) : []),
@@ -1695,6 +1689,7 @@ export default function Dashboard({ session, onReady }) {
           setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
           setSearchQuery, settingsPage, signOut, sortedTxs, spent, total,
           userId, view, walletPrefill, wealthNet, wealthTotal,
+          bulkDelete, bulkCategory, duplicateFromSearch,
         }} />
       )}
 

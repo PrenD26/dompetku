@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react'
 import { rupiah } from '../lib/util/format'
-import { btn, btn2, card, input } from '../lib/view/ui'
+import { btn, btn2, card } from '../lib/view/ui'
 import { toast } from '../lib/view/toast'
-import { ask } from '../lib/view/confirm'
 import { downloadCsv } from '../lib/impor/csv'
 import {
   CSV_HEADER, activeFilterCount, applyFilters, categoryLines, categoryTrend, csvRows, detailItems,
-  groupWithTotals, isSelectable, totalsOf,
+  groupWithTotals, totalsOf,
 } from '../lib/finance/riwayat'
 import MoneyInput from '../components/ui/MoneyInput'
 import { monthlySummary, categorySummary } from '../lib/data/local'
 import Icon from '../components/ui/Icon'
 import TxRow from '../components/transaction/TxRow'
+import { BulkBar, BulkInfo, useBulkSelect } from '../components/transaction/BulkSelect'
 import Modal from '../components/ui/Modal'
 import CalendarPicker from '../components/ui/CalendarPicker'
 import DateField from '../components/ui/DateField'
@@ -66,7 +66,6 @@ const segBtn = 'grid h-10 w-10 cursor-pointer place-items-center rounded-full bg
 /* Gaya One UI 9: kontrol berbentuk kapsul, kartu bulat, lembar bawah dengan
    judul besar. Warna hanya dari token aksen (`--chip`, `brand-*`); font tetap. */
 const roundBtn = 'grid h-[50px] w-[50px] shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-white text-brand-600'
-const fabBtn = 'flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-[11.5px] font-bold disabled:cursor-not-allowed disabled:opacity-40'
 const sheetRow = 'flex w-full cursor-pointer items-center gap-3.5 border-t border-line py-3.5 text-left first:border-t-0 disabled:cursor-not-allowed disabled:opacity-50'
 const sheetIcon = 'grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-brand-600'
 function SheetHead({ title, sub, onClose }) {
@@ -236,36 +235,27 @@ const [pdfBusy, setPdfBusy] = useState(false)
    const [catDetail, setCatDetail] = useState(null) // { kind, category_id, name }
    const [akind, setAkind] = useState('pengeluaran') // jenis di kartu "Per kategori" (tab Analisis)
    const [monthDetail, setMonthDetail] = useState(null) // 'YYYY-MM-01' saat rincian bulan dari grafik Tren terbuka
-   /* Filter lanjutan (lembar filter) + pencarian di daftar. `scopeAll` melebarkan
-      daftar ke semua bulan; rentang tanggal juga melebarkannya. */
-   const [query, setQuery] = useState('')
+   /* Filter lanjutan (lembar filter) + rentang tanggal
+      melebarkan daftar ke semua bulan. */
    const [walletFilter, setWalletFilter] = useState('')
    const [dateFrom, setDateFrom] = useState('')
    const [dateTo, setDateTo] = useState('')
    const [minAmt, setMinAmt] = useState('')
    const [maxAmt, setMaxAmt] = useState('')
-   const [scopeAll, setScopeAll] = useState(false)
-   /* Mode pilih: aksi massal (hapus, ganti kategori, duplikat). Tidak memakai
-      gestur geser per baris karena geser horizontal sudah dipakai pindah menu. */
-   const [selecting, setSelecting] = useState(false)
-   const [picked, setPicked] = useState(() => new Set())
-   const [catPick, setCatPick] = useState(null) // { n, kind } saat pemilih kategori massal terbuka
-   const [bulkBusy, setBulkBusy] = useState(false)
 
   /* Kalender, rincian kategori, lembar filter, unduhan PDF, dan pemilih
-     kategori massal adalah modal di halaman ini: back menutupnya, bukan keluar
+     unduhan adalah modal di halaman ini: back menutupnya, bukan keluar
      dari tab Riwayat. */
   const closeOverlay = () => {
-    setCalOpen(false); setCatDetail(null); setMonthDetail(null); setFilterOpen(false); setPdfOpen(false); setCatPick(null)
+    setCalOpen(false); setCatDetail(null); setMonthDetail(null); setFilterOpen(false); setPdfOpen(false)
   }
-  useViewLayer(calOpen || !!catDetail || !!monthDetail || filterOpen || pdfOpen || !!catPick, closeOverlay)
+  useViewLayer(calOpen || !!catDetail || !!monthDetail || filterOpen || pdfOpen, closeOverlay)
 
   /* Modal di halaman ini ditahan sebentar saat ditutup supaya
      `anim-swipe-out` sempat tergambar (lihat lib/panel.js). Nilainya digabung
      jadi satu karena hanya satu yang boleh terbuka; `detail` ikut dibawa agar
      rincian kategori tetap bisa dirender selama animasi tutup. */
-  const overlay = catPick ? { type: 'catpick', ...catPick }
-    : catDetail ? { type: 'cat', detail: catDetail }
+  const overlay = catDetail ? { type: 'cat', detail: catDetail }
     : monthDetail ? { type: 'month', month: monthDetail }
     : pdfOpen ? { type: 'pdf' }
       : filterOpen ? { type: 'filter' }
@@ -348,20 +338,20 @@ const [pdfBusy, setPdfBusy] = useState(false)
     () => [...txs.map((t) => ({ ...t, type: t.kind })), ...trades.map((t) => ({ ...t, type: 'investasi' }))].sort(newestFirst),
     [txs, trades]
   )
-  /* Daftar memakai bulan terpilih, kecuali rentang tanggal kustom atau "semua
-     bulan" sedang aktif — keduanya melintasi bulan. Filter, pencarian, total,
+  /* Daftar memakai bulan terpilih, kecuali rentang tanggal kustom sedang aktif
+     (melintasi bulan). Filter, total,
      CSV, dan aksi massal semuanya bekerja pada `visible` yang sama. */
-  const wide = scopeAll || Boolean(dateFrom || dateTo)
+  const wide = Boolean(dateFrom || dateTo)
   const pool = wide ? allItems : items
   const names = { cat: catName, wallet: walletName, inv: invName }
-  const filters = { kind, catFilter, walletFilter, dayFilter, query, minAmt, maxAmt, dateFrom, dateTo, countInv }
-  const visible = applyFilters(pool, filters, names)
+  const filters = { kind, catFilter, walletFilter, dayFilter, minAmt, maxAmt, dateFrom, dateTo, countInv }
+  const visible = applyFilters(pool, filters)
   const shown = totalsOf(visible, countInv)
   const advCount = activeFilterCount(filters)
-  const hasFilter = kind !== 'semua' || advCount > 0 || Boolean(dayFilter) || query.trim() !== '' || scopeAll
+  const hasFilter = kind !== 'semua' || advCount > 0 || Boolean(dayFilter)
   const resetFilters = () => {
-    setKind('semua'); setCatFilter(''); setDayFilter(null); setWalletFilter(''); setQuery('')
-    setDateFrom(''); setDateTo(''); setMinAmt(''); setMaxAmt(''); setScopeAll(false)
+    setKind('semua'); setCatFilter(''); setDayFilter(null); setWalletFilter('')
+    setDateFrom(''); setDateTo(''); setMinAmt(''); setMaxAmt('')
   }
 
   /* Rentang tanggal memakai kalender aplikasi (DateField), bukan input date
@@ -370,42 +360,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
   const pickFrom = (d) => { setDateFrom(d); if (dateTo && dateTo < d) setDateTo(d); setDayFilter(null) }
   const pickTo = (d) => { setDateTo(d); if (dateFrom && dateFrom > d) setDateFrom(d); setDayFilter(null) }
 
-  /* Aksi massal hanya berlaku untuk baris yang SEDANG terlihat: pilihan yang
-     tersembunyi oleh filter/bulan baru tidak ikut terhapus diam-diam. */
-  const selectable = visible.filter(isSelectable)
-  const pickedRows = selectable.filter((x) => picked.has(x.id))
-  const pickedKinds = new Set(pickedRows.map((x) => x.kind))
-  const pickedKind = pickedKinds.size === 1 ? [...pickedKinds][0] : null
-  const canCategory = pickedRows.length > 0 && (pickedKind === 'pemasukan' || pickedKind === 'pengeluaran')
-  const clearSelection = () => { setSelecting(false); setPicked(new Set()) }
-  const togglePick = (id) => setPicked((prev) => {
-    const next = new Set(prev)
-    if (next.has(id)) next.delete(id); else next.add(id)
-    return next
-  })
-  const runBulk = async (fn) => {
-    if (bulkBusy) return
-    setBulkBusy(true)
-    try {
-      if ((await fn()) !== false) clearSelection()
-    } finally {
-      setBulkBusy(false)
-    }
-  }
-  const bulkDelete = () => runBulk(async () => {
-    const n = pickedRows.length
-    if (!await ask(`Hapus ${n} transaksi? Kamu masih bisa mengurungkannya sebentar setelah ini.`)) return false
-    return onBulkDelete(pickedRows)
-  })
-  const bulkCategory = (categoryId) => {
-    setCatPick(null)
-    return runBulk(() => onBulkCategory(pickedRows, categoryId))
-  }
-  const duplicate = () => {
-    if (pickedRows.length !== 1) return
-    onDuplicate(pickedRows[0])
-    clearSelection()
-  }
+  const bulk = useBulkSelect(visible, { onBulkDelete, onBulkCategory, onDuplicate })
   const exportCsv = () => {
     setPdfOpen(false)
     if (visible.length === 0) return toast.error('Tidak ada transaksi di daftar untuk diekspor')
@@ -603,52 +558,14 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 ikon filter memakai ujung baris. Ikon kanan membuka lembar
                 filter kategori + perhitungan investasi, dan menyala hanya saat
                 lembar terbuka atau filter kategori aktif. */}
-            {/* Cari di daftar + tombol mode pilih. Pencarian bekerja pada bulan
-                terpilih (atau semua bulan bila diperlebar); `Cari` di header
-                Dashboard tetap ada untuk pencarian global. */}
-            <div className="mb-2 flex items-center gap-2">
-              <label className="relative min-w-0 flex-1">
-                <span className="sr-only">Cari di daftar transaksi</span>
-                <Icon name="search" size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-                <input type="text" inputMode="search" enterKeyHint="search" autoComplete="off"
-                       value={query} onChange={(e) => setQuery(e.target.value)}
-                       placeholder="Cari catatan, kategori, nominal"
-                       className={input + ' !min-h-11 !rounded-full pl-10 pr-10'} data-riwayat-search />
-                {query && (
-                  <button type="button" aria-label="Hapus pencarian" onClick={() => setQuery('')}
-                          className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 cursor-pointer place-items-center text-muted">
-                    <Icon name="x" size={15} />
-                  </button>
-                )}
-              </label>
-              <button type="button" aria-pressed={selecting} data-select-toggle
-                      onClick={() => (selecting ? clearSelection() : setSelecting(true))}
+            {/* Pencarian teks ada di panel Cari (header); di sini hanya mode pilih. */}
+            <div className="mb-2 flex justify-end">
+              <button type="button" aria-pressed={bulk.selecting} data-select-toggle onClick={bulk.toggleMode}
                       className={btn2 + ' !min-h-11 !rounded-full !px-4 !text-[12.5px]'}>
-                {selecting ? 'Selesai' : 'Pilih'}
+                {bulk.selecting ? 'Selesai' : 'Pilih'}
               </button>
             </div>
-            {selecting && (
-              <div className="mb-2 px-2" data-selectbar>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-extrabold" aria-live="polite">{pickedRows.length} dipilih</span>
-                  <button type="button" disabled={selectable.length === 0}
-                          onClick={() => setPicked(pickedRows.length === selectable.length ? new Set() : new Set(selectable.map((x) => x.id)))}
-                          className="cursor-pointer text-[12.5px] font-bold text-brand-600 disabled:opacity-40">
-                    {pickedRows.length > 0 && pickedRows.length === selectable.length ? 'Kosongkan' : `Pilih semua (${selectable.length})`}
-                  </button>
-                </div>
-                {pickedRows.length > 0 && !canCategory && (
-                  <p className="m-0 mt-1 text-[11px] text-muted">
-                    Ganti kategori hanya untuk pilihan yang semuanya pemasukan atau semuanya pengeluaran.
-                  </p>
-                )}
-                {selectable.length < visible.length && (
-                  <p className="m-0 mt-1 text-[11px] text-muted">
-                    Investasi, tabungan bersama, dan catatan yang belum terkirim tidak bisa dipilih.
-                  </p>
-                )}
-              </div>
-            )}
+            <BulkInfo bulk={bulk} />
             <div className="flex items-center gap-1">
               <SegTabs fill={false} className="min-w-0 flex-1" role="group"
                        label="Filter jenis transaksi" value={kind}
@@ -687,10 +604,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
             {groups.length === 0 && (
               <div className="py-8 text-center text-sm text-muted">
                 <p className="m-0">{hasFilter ? 'Tidak ada transaksi untuk filter ini.' : 'Tidak ada transaksi.'}</p>
-                {query.trim() && !wide && (
-                  <button type="button" onClick={() => setScopeAll(true)}
-                          className="mt-2 cursor-pointer text-[13px] font-bold text-brand-600">Cari di semua bulan</button>
-                )}
               </div>
             )}
             {groups.map((g) => (
@@ -706,30 +619,12 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 <div className="overflow-hidden rounded-card border border-line bg-white">
                   {g.rows.map((x) => (
                     <TxRow card key={x.type + x.id} x={x} accName={walletName} catName={catName} catIcon={catIcon} invName={invName} onOpen={onEdit}
-                           select={selecting ? { can: isSelectable(x), checked: picked.has(x.id), toggle: () => togglePick(x.id) } : null} />
+                           select={bulk.rowSelect(x)} />
                   ))}
                 </div>
               </Reveal>
             ))}
-            {selecting && (
-              <div className="sticky bottom-[calc(7.75rem+env(safe-area-inset-bottom))] z-10 mt-4 lg:bottom-4" data-bulkbar>
-                <div className="grid grid-cols-3 gap-1 rounded-full border border-line bg-white p-1.5 pop-shadow">
-                  <button type="button" disabled={bulkBusy || pickedRows.length !== 1} onClick={duplicate}
-                          className={fabBtn + ' text-brand-600'}>
-                    <Icon name="copy" size={18} />Duplikat
-                  </button>
-                  <button type="button" disabled={bulkBusy || !canCategory}
-                          onClick={() => setCatPick({ n: pickedRows.length, kind: pickedKind })}
-                          className={fabBtn + ' text-brand-600'}>
-                    <Icon name="tag" size={18} />Kategori
-                  </button>
-                  <button type="button" disabled={bulkBusy || pickedRows.length === 0} onClick={bulkDelete}
-                          className={fabBtn + ' text-neg'}>
-                    <Icon name="trash" size={18} />Hapus
-                  </button>
-                </div>
-              </div>
-            )}
+            <BulkBar bulk={bulk} categories={categories} className="bottom-[calc(7.75rem+env(safe-area-inset-bottom))] lg:bottom-4" />
           </div>
         </section>
       </div>
@@ -853,8 +748,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
 
                 </span>
               </button>
-              {/* CSV mengikuti daftar yang sedang tampil (bulan + semua filter +
-                  pencarian), jadi hasil "Makan, Oktober" bisa langsung dibuka di Excel. */}
+              {/* CSV mengikuti daftar yang sedang tampil (bulan + semua filter), jadi hasil "Makan, Oktober" bisa langsung dibuka di Excel. */}
               <button className={sheetRow} disabled={visible.length === 0} onClick={exportCsv} data-export-csv>
                 <span className={sheetIcon}><Icon name="file" size={18} /></span>
                 <span className="min-w-0">
@@ -975,22 +869,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 </>
               )
             })()}
-          </div>
-        </Modal>
-      )}
-      {sheet.data?.type === 'catpick' && (
-        <Modal closing={sheet.closing} onClose={closeOverlay}>
-          <div className="max-h-[80vh] w-full max-w-md overflow-auto rounded-card bg-white">
-            <SheetHead title={'Ubah kategori · ' + sheet.data.n + ' transaksi'} sub={sheet.data.kind === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'}
-                       onClose={() => setCatPick(null)} />
-            <div className="flex flex-wrap gap-1.5 p-4" data-catpick>
-              {categories.filter((c) => c.kind === sheet.data.kind).map((c) => (
-                <button key={c.id} className={chipSheet(false) + ' disabled:opacity-50'} disabled={bulkBusy}
-                        onClick={() => bulkCategory(c.id)}>{c.name}</button>
-              ))}
-              <button className={chipSheet(false) + ' disabled:opacity-50'} disabled={bulkBusy}
-                      onClick={() => bulkCategory(null)}>Tanpa kategori</button>
-            </div>
           </div>
         </Modal>
       )}

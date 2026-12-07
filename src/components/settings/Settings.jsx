@@ -63,7 +63,7 @@ const KELOLA = [
   ],
   [
     ['kelola', 'wallet', 'slate', 'Wallet dan kategori'],
-    ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Tagihan & jadwal'],
+    ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & tagihan'],
   ],
 ]
 
@@ -624,8 +624,6 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
                  onClick={() => { if (!closing) onOpen('impor', mainScroll.current) }} />
             <Row icon="download" tint="blue" title="Ekspor semua transaksi (CSV)" disabled={!!busy}
                  onClick={() => runExport('csv')} />
-            <Row icon="file" tint="slate" title="Laporan PDF semua transaksi" disabled={!!busy}
-                 value={busy === 'ekspor-pdf' ? 'Membuat…' : ''} onClick={() => runExport('pdf')} />
           </Section>
           <DriveBackup user={user} online={online} onRestored={onDataChanged}
                        auto={auto} onAuto={(v) => { setAutoState(v); saveAuto(user.id, v) }} />
