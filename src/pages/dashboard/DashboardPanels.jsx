@@ -30,6 +30,7 @@ import DebtReceivable from '../../components/debt/DebtReceivable'
 import SavingsGoals from '../../components/budget/SavingsGoals'
 import Insights from '../../components/budget/Insights'
 import CashflowPanel from '../../components/budget/CashflowPanel'
+import SiklusTabs from '../../components/budget/SiklusTabs'
 import WalletDetail from '../../components/wallet/WalletDetail'
 import { navTransition } from '../../lib/view/vt'
 import { KELOLA_FULL, PANEL_LABEL } from './panelMeta'
@@ -49,6 +50,10 @@ export default function DashboardPanels({
   setSearchQuery, settingsPage, signOut, sortedTxs, spent, total,
   userId, view, walletPrefill, wealthNet, wealthTotal,
 }) {
+  /* Anggaran, Arus kas, dan Saran: satu pintu di Kelola, tiga tab di kepala panelnya. */
+  const siklusTabs = (
+    <SiklusTabs value={panel} onChange={setPanel} insightCount={insights?.length ?? 0} />
+  )
   return (
     <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}
            closing={closing} full={panel === 'transaksi' || panel === 'edit' || KELOLA_FULL.has(panel)}
@@ -171,14 +176,15 @@ export default function DashboardPanels({
       )}
       {panel === 'anggaran' && (
         <BudgetForm userId={userId} categories={base.categories} budgets={base.budgets} spent={spent}
-                    voicePrefill={budgetPrefill}
+                    voicePrefill={budgetPrefill} tabs={siklusTabs}
                     onChanged={load} onOpenCategories={openCategories} onClose={goBack} />
       )}
       {panel === 'saran' && (
-        <Insights insights={insights} safe={safe} cycle={cycle} onAction={runInsight} onDismiss={dismissInsight} onClose={goBack} />
+        <Insights insights={insights} safe={safe} cycle={cycle} tabs={siklusTabs}
+                  onAction={runInsight} onDismiss={dismissInsight} onClose={goBack} />
       )}
       {panel === 'arus-kas' && (
-        <CashflowPanel forecast={cashflow} onClose={close} />
+        <CashflowPanel forecast={cashflow} tabs={siklusTabs} onClose={goBack} />
       )}
       {panel === 'tujuan' && (
         <SavingsGoals userId={userId} goals={base.goals} wallets={accounts} balances={balances}

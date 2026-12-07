@@ -129,7 +129,7 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
   )
 }
 
-export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, onChanged, onOpenCategories, onClose }) {
+export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, tabs = null, onChanged, onOpenCategories, onClose }) {
   const cats = categories.filter((c) => c.kind === 'pengeluaran')
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
   /* voicePrefill: { name, amount } dari asisten suara — buka lembar tambah dengan kategori terdekat. */
@@ -183,6 +183,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
   return (
     <div className="mx-auto w-full max-w-md">
       <KelolaHead title="Anggaran" onBack={onClose} onAdd={() => setTarget({ mode: 'add', id: null })} addLabel="Tambah anggaran" />
+      {tabs}
 
       {cats.length === 0 && (
         <div className={KCARD + ' mt-4 p-5'}>

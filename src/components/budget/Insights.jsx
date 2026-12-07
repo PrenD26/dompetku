@@ -58,7 +58,7 @@ function Group({ label, items, onAction, onDismiss }) {
   )
 }
 
-export default function Insights({ insights = [], safe = null, cycle = null, onAction, onDismiss, onClose }) {
+export default function Insights({ insights = [], safe = null, cycle = null, tabs = null, onAction, onDismiss, onClose }) {
   const attention = insights.filter((i) => !HABIT.has(kindOf(i.id)))
   const habits = insights.filter((i) => HABIT.has(kindOf(i.id)))
   const days = cycle?.daysLeft ?? safe?.days
@@ -66,6 +66,7 @@ export default function Insights({ insights = [], safe = null, cycle = null, onA
   return (
     <div className="mx-auto w-full max-w-md">
       <KelolaHead title="Saran" onBack={onClose} />
+      {tabs}
 
       {safe && (
         <div className="mt-4 rounded-card border border-line bg-white p-5">

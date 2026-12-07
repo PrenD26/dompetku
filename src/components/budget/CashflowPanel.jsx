@@ -17,12 +17,13 @@ const closeIcon = <Icon name="x" size={18} />
 const dayNum = (day) => new Date(day + 'T00:00:00').getDate()
 const monthShort = (day) => new Date(day + 'T00:00:00').toLocaleDateString('id-ID', { month: 'short' })
 
-export default function CashflowPanel({ forecast, onClose }) {
+export default function CashflowPanel({ forecast, tabs = null, onClose }) {
   useMasked()
   if (!forecast?.enough) {
     return (
       <div>
         <KelolaTitle title="Arus kas" onClose={onClose} closeIcon={closeIcon} />
+        {tabs}
         <p className="mt-3 rounded-card border border-dashed border-line bg-white p-5 text-[13px] text-muted">
           Belum cukup data untuk memperkirakan arus kas. Catat beberapa transaksi atau tagihan berulang dulu.
         </p>
@@ -43,6 +44,7 @@ export default function CashflowPanel({ forecast, onClose }) {
   return (
     <div>
       <KelolaTitle title="Arus kas" onClose={onClose} closeIcon={closeIcon} />
+      {tabs}
 
       <SummaryCard eyebrow="Perkiraan saldo akhir siklus" value={maskedRupiah(endTypical)}
                    note={`sampai ${shortDate(until)}, dengan kebiasaan belanja`}>

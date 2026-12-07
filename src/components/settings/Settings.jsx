@@ -57,8 +57,7 @@ const TITLES = {
    Tabungan bersama pakai teal (bukan purple) supaya beda dari Transaksi berulang. */
 const KELOLA = [
   [
-    ['saran', 'lightbulb', 'orange', 'Saran'],
-    ['anggaran', 'chart', 'blue', 'Anggaran'],
+    ['anggaran', 'chart', 'blue', 'Anggaran, arus kas & saran'],
     ['tujuan', 'piggy-bank', 'green', 'Tujuan tabungan'],
     ['bersama', 'users', 'teal', 'Tabungan bersama'],
   ],

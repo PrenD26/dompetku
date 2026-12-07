@@ -15,6 +15,9 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Baru
+- Anggaran, Arus kas, dan Saran digabung jadi satu menu dengan tiga tab.
+
 ## [2.0.9] — 2026-12-07
 
 ### Diperbaiki

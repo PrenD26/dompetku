@@ -270,7 +270,7 @@ tidak ada tabel atau query baru:
 | Dana darurat belum cukup | saldo < 3× median pengeluaran bulanan (minimal 3 siklus) |
 | Anggaran sudah lewat | `safeToSpend().over` |
 
-Kartu di Ringkasan menampilkan maksimal tiga saran; panel **Saran** menampilkan semuanya.
+Kartu di Ringkasan menampilkan maksimal tiga saran; panel **Saran** menampilkan semuanya. Di Pengaturan → Kelola, Anggaran, Arus kas, dan Saran satu menu bertab (`SiklusTabs`); kunci panelnya tetap `anggaran`, `arus-kas`, `saran`.
 **Sembunyikan** dicatat di `localStorage` (`avara:saran:<uid>`) bersama awal siklus saat
 disembunyikan, jadi saran yang sama muncul lagi siklus berikutnya tanpa pembersihan manual.
 Semua nominal memakai `maskedRupiah()`, ikut tersamar saat tombol mata di hero ditekan.

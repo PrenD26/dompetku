@@ -35,7 +35,7 @@ const TARGETS = [
   { aliases: ['wallet dan kategori', 'kelola', 'kelola keuangan', 'wallet', 'dompet'], panel: 'kelola', label: 'Wallet dan kategori' },
   { aliases: ['kategori', 'daftar kategori'], panel: 'kelola', kelolaTab: 'kategori', label: 'Kategori' },
   { aliases: ['saran'], panel: 'saran', label: 'Saran' },
-  { aliases: ['anggaran', 'budget'], panel: 'anggaran', label: 'Anggaran' },
+  { aliases: ['anggaran', 'budget', 'siklus', 'siklus keuangan'], panel: 'anggaran', label: 'Anggaran' },
   { aliases: ['tujuan tabungan', 'tujuan', 'tabungan'], panel: 'tujuan', label: 'Tujuan tabungan' },
   { aliases: ['tabungan bersama', 'bersama'], panel: 'bersama', label: 'Tabungan bersama' },
   { aliases: ['hutang piutang', 'hutang', 'utang', 'piutang'], panel: 'hutang-piutang', label: 'Hutang & Piutang' },
