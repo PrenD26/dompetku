@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { initialsOf, rupiah } from '../../lib/util/format'
 import { btn2 } from '../../lib/view/ui'
 import { today } from '../../lib/finance/investasi'
+import { clock } from '../../lib/util/dates'
 import CalendarView from './CalendarView'
+import TimeWheel from './TimeWheel'
 import Icon, { hasIcon } from './Icon'
 import WalletMark from '../wallet/WalletMark'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
@@ -208,3 +210,27 @@ export function DateSheet({ title = 'Tanggal', value, onPick, onClose }) {
     </Sheet>
   )
 }
+
+/* Lembar jam. Beda dari `DateSheet` yang langsung menutup saat tanggal
+   diketuk, roda jam melapor terus selama digeser. Jadi nilainya ditahan di sini
+   dan baru dikirim saat "Selesai"; "Kosongkan" mengirim string kosong untuk
+   catatan yang jamnya memang tidak diisi. */
+export function TimeSheet({ title = 'Jam', value, onPick, onClose }) {
+  const [v, setV] = useState(value || clock())
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <TimeWheel compact value={v} onChange={setV} />
+      <div className="mt-2 flex gap-2">
+        <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
+                onClick={() => onPick('')}>
+          Kosongkan
+        </button>
+        <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
+                onClick={() => onPick(v)}>
+          Selesai
+        </button>
+      </div>
+    </Sheet>
+  )
+}
+

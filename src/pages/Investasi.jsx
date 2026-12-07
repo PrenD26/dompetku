@@ -5,7 +5,7 @@ import { btn, btn2, card } from '../lib/view/ui'
 import {
   TYPE_LABEL, SUBTYPE_LABEL, LOT, hasQty, qtyText, fmtNum, daysSince, gainPct, totalOf, marketKey, allSales,
 } from '../lib/finance/investasi'
-import { dayLabel, groupByDay } from '../lib/util/dates'
+import { dayLabel, groupByDay, timeLabel } from '../lib/util/dates'
 import { toast, useToastFrom } from '../lib/view/toast'
 import Modal from '../components/ui/Modal'
 import Icon from '../components/ui/Icon'
@@ -255,7 +255,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     const buy = t.kind === 'beli'
     const title = hasQty(h.type) ? `${buy ? 'Beli' : 'Jual'} ${tradeQty(h, t)}` : buy ? 'Setoran' : 'Dicairkan'
     const wn = t.account_id ? walletName[t.account_id] ?? 'Wallet' : 'Tanpa wallet'
-    const sub = [wn, t.fee > 0 ? `biaya ${rupiah(t.fee)}` : null, t.pending ? 'menunggu dikirim' : null].filter(Boolean).join(' · ')
+    const sub = [timeLabel(t.occurred_time), wn, t.fee > 0 ? `biaya ${rupiah(t.fee)}` : null, t.pending ? 'menunggu dikirim' : null].filter(Boolean).join(' · ')
     return (
       <div className="flex items-center justify-between gap-2 border-t border-line py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">

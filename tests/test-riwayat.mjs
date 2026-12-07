@@ -184,9 +184,11 @@ check('csvRows: jam ditulis HH:MM, kosong bila transaksi lama tanpa jam', () => 
   const rows = csvRows([
     tx('h', 'pengeluaran', 1000, '2026-11-02', { occurred_time: '09:05:00', note: 'Pagi' }),
     tx('n', 'pengeluaran', 2000, '2026-11-02', { note: 'Tanpa jam' }),
+    trade('i', 'beli', 3000, '2026-11-02', { occurred_time: '16:45:00' }),
   ])
   assert.equal(rows.find((r) => r[4] === 'Pagi')[1], '09:05')
   assert.equal(rows.find((r) => r[4] === 'Tanpa jam')[1], '')
+  assert.equal(rows.find((r) => r[2] === 'Investasi (beli)')[1], '16:45')
 })
 
 check('deleteEffects: efek per wallet', () => {

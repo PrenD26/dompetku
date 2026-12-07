@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.1.4] — 2026-12-07
+
+### Baru
+- Jam pencatatan kini bisa diatur saat membeli atau menjual investasi.
+
 ## [2.1.3] — 2026-12-07
 
 ### Baru

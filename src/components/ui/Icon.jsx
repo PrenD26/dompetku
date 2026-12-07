@@ -122,6 +122,7 @@ import m_restaurant from '@material-symbols/svg-500/rounded/restaurant-fill.svg?
 import m_rice_bowl from '@material-symbols/svg-500/rounded/rice_bowl-fill.svg?raw'
 import m_save from '@material-symbols/svg-500/rounded/save-fill.svg?raw'
 import m_savings from '@material-symbols/svg-500/rounded/savings-fill.svg?raw'
+import m_schedule from '@material-symbols/svg-500/rounded/schedule-fill.svg?raw'
 import m_school from '@material-symbols/svg-500/rounded/school-fill.svg?raw'
 import m_search from '@material-symbols/svg-500/rounded/search-fill.svg?raw'
 import m_sell from '@material-symbols/svg-500/rounded/sell-fill.svg?raw'
@@ -199,6 +200,7 @@ const ICONS = {
   search: G(m_search),
   mic: G(m_mic),
   calendar: G(m_calendar_month),
+  clock: G(m_schedule),
   more: G(m_more_horiz),
   monitor: G(m_desktop_windows),
   check: G(m_check),

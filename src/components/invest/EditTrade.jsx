@@ -7,7 +7,8 @@ import { useViewLayer } from '../../lib/view/history'
 import MoneyInput from '../ui/MoneyInput'
 import Icon from '../ui/Icon'
 import WalletMark from '../wallet/WalletMark'
-import { DateSheet, FL, FL1, PanelHead, RowField, WalletSheet, dateLabel } from '../ui/PanelParts'
+import { DateSheet, FL, FL1, PanelHead, RowField, TimeSheet, WalletSheet, dateLabel } from '../ui/PanelParts'
+import { timeLabel } from '../../lib/util/dates'
 
 const toNum = (s) => Number(String(s).trim().replace(',', '.'))
 const fmtIn = (n) => String(Number(n)).replace('.', ',')
@@ -29,6 +30,8 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
   const [fee, setFee] = useState(t.fee > 0 ? String(t.fee) : '')
   const [walletId, setWalletId] = useState(t.account_id ?? 'none')
   const [date, setDate] = useState(t.occurred_on)
+  /* Catatan lama tanpa jam tetap kosong; mengubahnya tidak boleh mengarang jam. */
+  const [time, setTime] = useState(timeLabel(t.occurred_time))
   const [more, setMore] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -68,7 +71,7 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
     if (sell && feeN > amount) return setError('Biaya melebihi hasil penjualan')
     if (short) return setError('Saldo wallet tidak mencukupi')
 
-    const payload = { quantity: q, amount, fee: feeN, occurred_on: date, account_id: walletId === 'none' ? null : walletId }
+    const payload = { quantity: q, amount, fee: feeN, occurred_on: date, occurred_time: time || null, account_id: walletId === 'none' ? null : walletId }
     setBusy(true)
     const { error: err } = await supabase.from('investment_trades').update(payload).eq('id', t.id)
     setBusy(false)
@@ -124,6 +127,10 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
           <RowField label="Tanggal" value={dateLabel(date)} icon="calendar"
                     onClick={() => setView('date')} />
         </div>
+        <div className="mt-2">
+          <RowField label="Jam" value={time || 'Belum diisi'} icon="clock"
+                    onClick={() => setView('time')} />
+        </div>
         {wal && !sell && (
           <p className={'m-0 mt-1.5 text-[11.5px] ' + (short ? 'font-bold text-neg' : 'text-muted')}>
             Saldo {rupiah(wal.balance)}
@@ -172,6 +179,10 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
       )}
       {view === 'date' && (
         <DateSheet value={date} onPick={(d) => { setDate(d); setView('form') }}
+                   onClose={() => setView('form')} />
+      )}
+      {view === 'time' && (
+        <TimeSheet value={time} onPick={(v) => { setTime(v); setView('form') }}
                    onClose={() => setView('form')} />
       )}
     </div>

@@ -205,7 +205,7 @@ export function csvRows(items, names = {}) {
       const jenis = trade ? `Investasi (${x.kind})` : JENIS[x.type] ?? x.type
       return [
         x.occurred_on,
-        trade ? '' : timeLabel(x.occurred_time),
+        timeLabel(x.occurred_time),
         jenis,
         trade ? '' : names.cat?.[x.category_id] ?? '',
         trade ? names.inv?.[x.investment_id] ?? '' : x.note ?? '',

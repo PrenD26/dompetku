@@ -48,7 +48,7 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
     tint = isIn ? 'green' : 'red'
   }
   /* Jam transaksi (bila ada) di depan keterangan: "14:30 · Makan · Tunai".
-     Transaksi lama dan trade investasi tidak punya jam, jadi tampil seperti dulu. */
+     Catatan lama tanpa jam, termasuk investasi lama, tampil seperti dulu. */
   const hm = timeLabel(x.occurred_time)
   if (hm) sub = sub ? `${hm} · ${sub}` : hm
   if (x.pending) sub += ' · menunggu dikirim'

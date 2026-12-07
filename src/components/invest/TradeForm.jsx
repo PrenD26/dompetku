@@ -9,6 +9,8 @@ import { useToastFrom } from '../../lib/view/toast'
 import MoneyInput from '../ui/MoneyInput'
 import WalletPick from '../wallet/WalletPick'
 import DateField from '../ui/DateField'
+import TimeWheel from '../ui/TimeWheel'
+import { clock } from '../../lib/util/dates'
 const toNum = (s) => Number(String(s).trim().replace(',', '.'))
 const alertBox = 'mt-3 rounded-xl bg-[#FBEAE8] px-3 py-2 text-sm text-neg'
 
@@ -23,6 +25,7 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
   const [fee, setFee] = useState('')
   const [walletId, setWalletId] = useState('')
   const [date, setDate] = useState(today())
+  const [time, setTime] = useState(clock())
   const [error, setError] = useState('')
   useToastFrom(error, setError)
   const [busy, setBusy] = useState(false)
@@ -79,6 +82,7 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
       amount,
       fee: feeN,
       occurred_on: date,
+      occurred_time: time,
       account_id: walletId === 'none' ? null : walletId,
     })
     setBusy(false)
@@ -160,6 +164,17 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
 
       <label className={label}>Tanggal</label>
       <DateField value={date} onChange={setDate} />
+
+      <div className="mt-3 rounded-card bg-[var(--inset)] px-2 pb-1.5 pt-2">
+        <div className="flex items-center justify-between px-3">
+          <span className="text-[13px] font-medium text-muted">Waktu</span>
+          <button type="button" onClick={() => setTime(clock())}
+                  className="cursor-pointer text-[13px] font-semibold text-brand-600">
+            Sekarang
+          </button>
+        </div>
+        <TimeWheel compact value={time} onChange={setTime} />
+      </div>
 
       {over && <p role="alert" className={alertBox}>Jumlah melebihi yang kamu miliki ({qtyText(h)}).</p>}
       {pl !== null && (
