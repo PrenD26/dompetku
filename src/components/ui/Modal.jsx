@@ -78,7 +78,11 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
   useFocusTrap(box)
   useRevealFocus(box)
 
-  useEffect(() => {
+  /* Sebelum paint, bukan effect pasif: `lockScroll` memindahkan body ke
+     `position: fixed` dan menghilangkan scrollbar, yang merelayout seluruh
+     dokumen. Kalau itu jatuh setelah frame pertama, reflow-nya bertabrakan
+     dengan frame-frame awal animasi naik dan terasa patah-patah. */
+  useLayoutEffect(() => {
     lockScroll()
     return unlockScroll
   }, [])
@@ -202,8 +206,8 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
   useFocusTrap(innerRef)
   useRevealFocus(innerRef)
 
-  /* Penanda animasi buka untuk panel penuh: lingkaran 460 ms (atau spring
-     naik ±300 ms) → 520 ms. */
+  /* Penanda animasi buka untuk panel penuh: lingkaran 460 ms (atau geser naik
+     300 ms) → 520 ms. */
   useEffect(() => {
     const el = document.documentElement
     el.classList.add('panel-opening')
@@ -216,22 +220,13 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
   //   panel ubah transaksi tidak punya elemen asal.
   const [mode] = useState(() => (origin && !reducedMotion() ? 'circle' : 'swipe'))
 
-  /* Mode `swipe`: panel naik dengan spring dan turun dengan tween 240 ms (sama dengan sheet; lihat
-     `SheetModal`). Mode `circle` memakai WAAPI di bawah dan tidak menyentuh nilai ini. Saat diam
-     Motion menulis `transform: none`, jadi tidak ada transform identitas yang tertinggal (itu
-     mematikan `position: fixed` keturunan — lihat catatan `swipe-in` di index.css). */
-  const y = useMotionValue(mode === 'swipe' && !reducedMotion() ? farY() : 0)
-  useLayoutEffect(() => {
-    if (mode !== 'swipe') return undefined
-    if (reducedMotion()) { y.set(0); return undefined }
-    const a = closing ? animate(y, farY(), TWEEN_CLOSE) : animate(y, 0, SPRING_OPEN)
-    return () => a.stop()
-  }, [mode, closing, y])
-
   /* Mode `circle` mengunci scroll di layout effect (lebih awal, sebelum mengukur
-     avatar). Mode `swipe` tidak punya layout effect itu, jadi kuncinya dipasang
-     di sini. Penghitungnya idempoten, jadi dua pasang kunci tetap aman. */
-  useEffect(() => {
+     avatar). Mode `swipe` juga WAJIB mengunci di layout effect, bukan effect
+     pasif: `lockScroll` mengubah body jadi `position: fixed` (relayout seluruh
+     dokumen), dan kalau itu terjadi setelah frame pertama, reflow-nya menabrak
+     frame-frame awal animasi naik sehingga panel Catat terasa patah-patah.
+     Penghitungnya idempoten, jadi dua pasang kunci tetap aman. */
+  useLayoutEffect(() => {
     if (mode === 'circle') return undefined
     lockScroll()
     return unlockScroll
@@ -533,15 +528,22 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
   }
 
   /* Panel penuh tanpa elemen asal (Catat, ubah transaksi): naik dari bawah lalu
-     turun lagi saat ditutup. Dulu Catat memakai fade untuk menghindari pita
-     raster `clip-path`, tapi `translate3d` tidak punya tepi yang menyuruh Chrome
-     meraster sebagian — seluruh panel sudah diraster karena bergeser utuh (lihat
-     catatan di `src/styles/index.css`). Jangan dikembalikan ke `clip-path`. */
+     turun lagi saat ditutup, lewat animasi CSS `.anim-swipe` / `.anim-swipe-out`
+     (index.css), BUKAN Motion. Animasi transform CSS jalan di compositor dan
+     otomatis dipromosikan jadi layer, sedangkan Motion menulis `transform` dari
+     JS tiap frame tanpa `will-change`: panel setinggi layar (form Catat penuh
+     ikon) diraster ulang tiap frame dan terasa patah-patah di HP kelas menengah.
+     `will-change: transform` sengaja tidak dipakai — ia membuat containing block
+     permanen dan merusak `position: fixed` lembar di dalam panel. Keyframe CSS
+     berakhir di `transform: none`, jadi tidak ada transform identitas tersisa.
+     Jangan dikembalikan ke `clip-path` (pita raster) maupun ke Motion. */
   return (
-    <motion.div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-           data-panel-full="" data-no-swipe="" className="fixed inset-x-0 z-50 bg-[var(--base)] outline-none"
-           style={{ y, top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
+    <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+         data-panel-full="" data-no-swipe=""
+         className={'fixed inset-x-0 z-50 bg-[var(--base)] outline-none '
+           + (closing ? 'anim-swipe-out' : 'anim-swipe')}
+         style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
       <div ref={innerRef} className="hide-scroll h-full overflow-y-auto overscroll-contain">{children}</div>
-    </motion.div>
+    </div>
   )
 }

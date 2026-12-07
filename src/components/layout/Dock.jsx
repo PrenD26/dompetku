@@ -183,8 +183,11 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
     return () => clearTimeout(t)
   }, [returning])
   useViewLayer(open, () => setOpen(false), 'fab')
-  /* Menu terbuka = halaman di belakang tidak boleh bergulir (terkunci sampai animasi tutup selesai). */
-  useEffect(() => {
+  /* Menu terbuka = halaman di belakang tidak boleh bergulir (terkunci sampai animasi tutup selesai).
+     Dipasang di layout effect, sebelum paint: `lockScroll` merelayout seluruh dokumen (body jadi
+     `position: fixed`), jadi kalau jatuh setelah frame pertama, reflow-nya memotong animasi
+     pilihan menu yang baru mulai. */
+  useLayoutEffect(() => {
     if (!menu.mounted) return undefined
     lockScroll()
     return unlockScroll

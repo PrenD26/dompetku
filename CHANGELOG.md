@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.1.1] — 2026-12-07
+
+### Diperbaiki
+- Panel Catat kini terbuka lebih mulus dan tidak terasa tersendat.
+
 ## [2.1.0] — 2026-12-07
 
 ### Baru
