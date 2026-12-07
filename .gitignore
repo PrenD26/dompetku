@@ -36,3 +36,7 @@ mockups/shots/
 *.njsproj
 *.sln
 *.sw?
+
+# Berkas patch/zip kiriman — jangan ikut ter-commit
+*.patch
+*.zip

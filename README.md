@@ -11,8 +11,7 @@ npm run build       # bundle produksi ke dist/
 npm run preview     # cek hasil build
 npm run lint        # oxlint
 npm run test:impor  # cek pembaca CSV/XLSX/PDF + rantai saldo + rencana rekonsiliasi
-npm run test:chat       # parser chat + alur tautan/rate limit/batal + WhatsApp
-npm run test:notify     # token/hash perangkat untuk catat dari notifikasi
+npm run test:chat       # parser catatan transaksi (+/-, nominal, wallet, kategori, transfer)
 npm run test:budget     # siklus gajian + "aman sampai gajian" + kekayaan bersih
 npm run test:rules      # aturan kategori otomatis dari riwayat merchant
 npm run test:insights   # ambang 9 saran Ringkasan + sembunyikan per siklus
@@ -53,16 +52,16 @@ src/
     debt/           hutang dan piutang
     invest/         pasar, saham, emas, transaksi investasi
     group/          tabungan bersama
-    settings/       Pengaturan (profil + menu Kelola), cadangan, pilihan font, tautan chat, wallet & kategori
+    settings/       Pengaturan (profil + menu Kelola), cadangan, pilihan font, wallet & kategori
   lib/              logika murni (tanpa React sedapat mungkin), dikelompokkan sama
     auth/ data/ finance/ impor/ scan/ pasar/ chat/ view/ util/
   data/             daftar emiten (saham.js)
   styles/           index.css, depth.css
   assets/logos/     logo saham/emas (lihat README di dalamnya)
-tests/              uji berbasis node (`npm run test:<nama>`) + _chat-fake-db
+tests/              uji berbasis node (`npm run test:<nama>`)
 scripts/            alat sekali jalan: build-saham, icons, scan-eval
 supabase/           edge functions, migrasi, config
-public/             ikon PWA dan sw-custom.js
+public/             ikon PWA
 docs/               catatan desain (tema.md)
 ```
 
@@ -72,7 +71,6 @@ Buat `.env.local` berisi:
 VITE_SUPABASE_URL=...
 VITE_SUPABASE_KEY=...
 VITE_GOOGLE_CLIENT_ID=...   # opsional, untuk cadangan ke Google Drive
-VITE_TELEGRAM_BOT=...       # opsional, username bot tanpa @
 ```
 
 ## Impor e-statement (CSV, XLSX, PDF)
@@ -242,7 +240,7 @@ tetap `budgets` dan transaksi pengeluaran; tidak ada tabel anggaran baru.
 
 ### Aturan kategori otomatis
 
-Satu mesin dipakai oleh impor, catat cepat, dan chat: `supabase/functions/_shared/chat/rules.js`.
+Satu mesin dipakai oleh impor dan pencatat suara: `supabase/functions/_shared/chat/rules.js`.
 Keterangan dinormalisasi menjadi token merchant (angka referensi, tanggal, dan kata mutasi bank
 dibuang), lalu kategori yang dominan untuk merchant itu disarankan. Aturannya konservatif:
 
@@ -251,7 +249,7 @@ dibuang), lalu kategori yang dominan untuk merchant itu disarankan. Aturannya ko
 - kalau dua aturan sama kuat, hasilnya **tanpa kategori**.
 
 Impor menandai baris hasil tebakan dengan chip **ditebak** dan tetap membuka kolom kategori untuk
-diperiksa; nama kategori di berkas atau di keterangan selalu menang. Chat dan catat cepat hanya
+diperiksa; nama kategori di berkas atau di keterangan selalu menang. Pencatat suara hanya
 memakai aturan bila nama kategori tidak ditulis utuh.
 
 ## Saran dan perkiraan arus kas
@@ -503,20 +501,16 @@ Riwayat pembaruan (daftar rilis + seluruh commit) sudah dihapus dari Pengaturan.
 `0.0.0`; tidak ada nomor versi yang ditampilkan ke pengguna, jadi tidak ada yang perlu dijaga saat
 commit bertambah.
 
-## Catat lewat chat atau notifikasi
+## Catat transaksi (teks dan suara)
 
-Transaksi bisa dicatat tanpa membuka aplikasi lewat dua pintu: **chat** (Telegram/WhatsApp) dan
-**notifikasi Android Chrome**. Keduanya menulis ke tabel `transactions` yang sama dan memakai parser
-serta `handleChat` yang sama, jadi tidak ada dua sumber kebenaran. Telegram aktif lebih dulu;
-transport WhatsApp sudah ada (`supabase/functions/whatsapp-webhook`) tetapi belum ditampilkan di menu
-selama nomornya belum diverifikasi Meta.
+Catatan teks dan ucapan dari mikrofon sama-sama melewati satu parser
+(`supabase/functions/_shared/chat/parse.js`), jadi tidak ada dua sumber kebenaran.
 
 ```
 +6000 gaji tunai        pemasukan
 -2000 makan dana        pengeluaran
 -5000 tunai makanan     wallet boleh di mana pun
 pindah 50rb tunai>dana  transfer
-saldo · batal · bantuan
 ```
 
 Aturan yang disengaja:
@@ -528,12 +522,6 @@ Aturan yang disengaja:
   tidak ada, dipakai wallet terakhir yang dipakai. Merek yang dikenal tetapi belum ada di akun
   **ditolak**, bukan dialihkan diam-diam; menyebut dua wallet berbeda juga ditolak.
 - Kategori hanya diisi bila namanya muncul utuh di catatan dan cocok tunggal.
-- Tanggal diambil dari timestamp pesan dalam **Asia/Jakarta**, bukan jam server.
-- Balasan selalu menggemakan tafsir + sisa saldo. `batal` menghapus catatan bot terakhir dalam
-  10 menit.
-- Idempotensi lewat `chat_messages` unik `(channel, chat_id, message_id)`; `chat_id` ikut karena id
-  pesan Telegram/WhatsApp hanya unik di dalam satu chat. Pesan mentah disimpan sebelum diproses
-  untuk audit. Rate limit 30 pesan/jam per akun.
 
 ### Catat dengan suara (mikrofon Dashboard)
 
@@ -550,7 +538,7 @@ catat pengeluaran bensin 20 ribu kemarin       tanggal sehari sebelumnya
 
 Penerjemahnya (`src/lib/chat/voiceCapture.js`, dites `npm run test:suara`) hanya mengenali niat dan
 nominal, lalu menyusun satu baris format bot dan menyerahkannya ke `parseChat`; wallet, kategori, dan
-batas nominal jadi sama persis dengan chat dan Catat cepat.
+batas nominal jadi sama persis dengan parser catatan teks.
 
 - Jenis (`pemasukan`/`pengeluaran`/`pindah`) **wajib** disebut; tanpa itu muncul pesan, bukan tebakan.
 - Nominal terbaca dari `2 juta`, `2,5 juta`, `Rp2.000.000`, `2jt`, `25 ribu`, dan kata
@@ -661,105 +649,6 @@ bersama berbentuk **kata → kategori umum** (mis. `kopi → makan minum`), buka
   dari kosakata bersama hanya dipakai bila ada kategori pengguna yang namanya cocok.
 
 Jalankan migrasi **sebelum** memasang aplikasi; tanpa migrasi, aplikasi tetap jalan dan kosakata kosong.
-
-### Menyiapkan Telegram
-
-1. Jalankan migrasi `supabase/migrations/20261111090000_chat.sql` (`supabase db push`).
-2. Isi `VITE_TELEGRAM_BOT` di `.env.local`/Vercel (username bot tanpa `@`). Tanpa nilai ini baris
-   menu disembunyikan.
-3. Set rahasia Edge Function:
-   ```bash
-   supabase secrets set TELEGRAM_BOT_TOKEN=... TELEGRAM_WEBHOOK_SECRET=...
-   supabase functions deploy telegram-webhook --no-verify-jwt
-   ```
-   `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` disediakan otomatis oleh Supabase. Kunci service
-   role hanya hidup di Edge Function; klien tetap memakai RLS.
-4. Daftarkan webhook (sekali):
-   ```bash
-   curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
-     -d "url=https://<project-ref>.supabase.co/functions/v1/telegram-webhook" \
-     -d "secret_token=<TELEGRAM_WEBHOOK_SECRET>"
-   ```
-
-Webhook menolak permintaan tanpa header `X-Telegram-Bot-Api-Secret-Token` yang cocok, hanya
-menerima chat pribadi (bukan grup), dan selalu membalas 200 setelah memproses agar Telegram tidak
-mengirim ulang tanpa henti. Tautan memakai token 8 karakter sekali pakai (10 menit) yang dibuat
-klien di `src/lib/chat/chatLink.js`; bot memvalidasinya lalu menulis `chat_links`. RLS hanya membolehkan
-pengguna melihat/menghapus tautan dan token miliknya sendiri.
-
-### Menyiapkan WhatsApp (belum aktif)
-
-Transport `whatsapp-webhook` memakai parser, tabel, dan batas yang sama. Setelah nomor bisnis
-terverifikasi di Meta:
-
-1. Set rahasia dan deploy:
-   ```bash
-   supabase secrets set WHATSAPP_TOKEN=... WHATSAPP_PHONE_NUMBER_ID=... \
-     WHATSAPP_VERIFY_TOKEN=... WHATSAPP_APP_SECRET=...
-   supabase functions deploy whatsapp-webhook --no-verify-jwt
-   ```
-   `WHATSAPP_GRAPH_URL` opsional; bawaannya `https://graph.facebook.com/v26.0`.
-2. Daftarkan callback URL `https://<project-ref>.supabase.co/functions/v1/whatsapp-webhook` dan
-   verify token yang sama di dashboard Meta. Meta memanggil `GET` sekali saat pendaftaran; fungsi
-   hanya menjawab `hub.challenge` bila `hub.verify_token` cocok.
-3. Setiap `POST` diperiksa lewat `X-Hub-Signature-256` (HMAC SHA-256 atas badan mentah dengan App
-   Secret); tanpa tanda tangan sah → `401`. Hanya pesan `type: "text"` yang diproses; status
-   pengiriman dan media diabaikan.
-
-Tautan WhatsApp berbentuk `https://wa.me/<nomor>?text=<TOKEN>`. Pesan berisi kode 8 karakter saja
-diterima sebagai tautan **hanya saat chat belum terhubung**; setelah tertaut, kode telanjang tidak
-menautkan ulang. Bot hanya membalas pesan yang baru masuk, jadi selalu berada dalam jendela layanan
-24 jam — jangan menambah pengiriman terjadwal tanpa templat yang disetujui Meta. Sejak 1 Oktober
-2026 nomor mendapat 1.000 pesan layanan gratis per bulan; selebihnya ditagih Meta.
-
-### Catat dari notifikasi (dimatikan sementara)
-
-Jalur ini **dimatikan, bukan dihapus**. Sakelarnya `CAPTURE_ENABLED = false` di
-`src/lib/chat/notify.js`, dengan duplikat di `public/sw-custom.js` karena service worker tidak bisa
-mengimpor modul aplikasi. Alasannya bukan bug: Chrome Android tidak menyediakan kolom balas di panel
-notifikasi (`actions: [{ type: 'text' }]` + `event.reply` tidak dirender), jadi alurnya menjadi
-**ketuk → buka aplikasi → ketik satu baris** — friksinya setara menekan tombol Catat, tanpa
-keuntungan yang sepadan. Baris menunya di Pengaturan kini hanya muncul bila `VITE_TELEGRAM_BOT` diisi.
-
-Saat flag mati:
-
-- `initNotify()` membersihkan sekali — menutup notifikasi `avara-catat`, mencabut
-  `periodicSync.unregister('avara-notify')` (tanpa ini service worker memasangnya lagi tiap ±6 jam
-  walau aplikasi tidak dibuka), dan menghapus penanda `avara:notify-copy` supaya saat dihidupkan
-  lagi notifikasi langsung dipasang ulang — lalu berhenti.
-- `showCapture()` (SW) dan `showCaptureNotification()` mengembalikan `false`; `enableNotifications()`
-  melempar galat; `periodicsync` tidak lagi memasang notifikasi.
-- Bagian **Catat dari notifikasi** di halaman chat hanya dirender bila prop `notifyEnabled`
-  (default `false`, diisi `CAPTURE_ENABLED`). Mockup mengoper `true` agar cakupan visual 390/320
-  tetap diuji.
-
-Yang sengaja dibiarkan utuh: panel **Catat cepat** (`QuickCapture`, `quickCapture.js`), tabel
-`notification_devices`, antrean IndexedDB, dan Edge Function `catat-cepat`. Notifikasi lama yang
-masih terpasang tetap mendarat di panel yang sama, dan penghapusan destruktif ditunda.
-
-Menghidupkan lagi:
-
-1. Ubah `CAPTURE_ENABLED` di `src/lib/chat/notify.js` **dan** `public/sw-custom.js` menjadi `true`.
-2. Naikkan `COPY_VERSION`; tanpa itu notifikasi lama dengan isi lama tidak dipasang ulang.
-3. Kalau database belum punya tabelnya:
-
-   ```bash
-   supabase db push                       # 20261112090000_notification_devices.sql
-   supabase functions deploy catat-cepat --no-verify-jwt
-   ```
-
-   `catat-cepat` tidak butuh rahasia tambahan dan **wajib** `--no-verify-jwt` bila dipakai, karena
-   yang memanggilnya service worker tanpa sesi Supabase.
-
-4. `npm run test:notify` menguji bentuk token/hash dan alamat fungsi; `npm run test:catat` menguji
-   pemetaan teks → kolom transaksi. `notificationclick` dan Periodic Background Sync hanya bisa
-   diuji di Chrome Android sungguhan.
-
-`npm run test:chat` menguji parser, alur tautan/idempotensi/rate limit/`batal`, tanda tangan webhook
-WhatsApp, dan pembacaan payload Meta dengan database tiruan, tanpa Deno atau kredensial.
-
-Retensi `chat_messages` yang disarankan 90 hari — isinya kebiasaan keuangan. Belum ada scheduled
-function untuk pembersihan otomatis.
 
 ## Catatan data lokal
 

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { verifyPin, pinLength, setPin, removeLock, setRecoveryIntent, clearRecoveryIntent, PIN_LEN } from '../../lib/auth/lock'
 import { supabase } from '../../lib/data/supabase'
 import { isGuest } from '../../lib/auth/guest'
-import { disableNotifications } from '../../lib/chat/notify'
 import PinPad from './PinPad'
 import Logo from '../ui/Logo'
 import Icon from '../ui/Icon'
@@ -161,9 +160,6 @@ export default function LockScreen({ user, onUnlock }) {
       /* Pemulihan "lupa PIN": hapus kunci lokal perangkat ini supaya login ulang
          akun yang sama tidak langsung terkunci lagi oleh PIN lama. */
       try { removeLock(uid) } catch { /* abaikan */ }
-      /* Token notifikasi juga perangkat ini: jangan biarkan catatan dari
-         notifikasi masih menulis ke akun setelah keluar. */
-      try { await disableNotifications({ supabase }) } catch { /* tetap keluar */ }
       await supabase.auth.signOut()
     } catch {
       setBusy(false)

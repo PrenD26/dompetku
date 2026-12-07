@@ -1,8 +1,8 @@
 /* Jembatan klien ke mesin aturan kategori bersama.
 
    Implementasinya tinggal di `supabase/functions/_shared/chat/rules.js`
-   supaya impor, catat cepat, dan bot chat memakai satu sumber kebenaran
-   (pola yang sama dengan `src/lib/chat/quickCapture.js` → `parse.js`).
+   supaya impor dan pencatat suara memakai satu sumber kebenaran
+   (pola yang sama dengan `src/lib/chat/voiceCapture.js` → `parse.js`).
    Berkas ini hanya mengekspor ulang + pembungkus kecil agar komponen tidak
    perlu tahu struktur folder Edge Function. */
 

@@ -29,8 +29,6 @@ import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
 import { checkForUpdate, requestUpdateModal, useUpdateStatus } from '../../lib/view/pwa'
-import ChatLink from './ChatLink'
-import { telegramEnabled } from '../../lib/chat/chatLink'
 import { navTransition } from '../../lib/view/vt'
 import OneHeader from '../layout/OneHeader'
 import ScrollSeed from '../layout/ScrollSeed'
@@ -50,7 +48,6 @@ const TITLES = {
   data: 'Impor, ekspor & cadangan',
   wipe: 'Hapus data',
   lock: 'Keamanan',
-  chat: 'Catat lewat chat',
 }
 
 /* Baris menu Kelola di halaman utama Pengaturan, dua kartu. Bentuknya
@@ -454,13 +451,6 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
           <Section>
             <Row icon="sliders" tint="pink" title="Preferensi" onClick={() => go('prefs')} />
             <Row icon="lock" tint="green" title="Keamanan" onClick={() => go('lock')} />
-            {/* Satu-satunya pintu masuk adalah bot Telegram. Jalur notifikasi
-                dimatikan (`CAPTURE_ENABLED` di `lib/notify.js`) karena di Chrome
-                Android ia berakhir di "buka aplikasi + ketik", sama seperti
-                menekan tombol Catat — jadi tidak layak ditawarkan. */}
-            {telegramEnabled() && (
-              <Row icon="chat" tint="purple" title="Catat lewat chat" onClick={() => go('chat')} />
-            )}
           </Section>
 
           <Section>
@@ -647,7 +637,6 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
           </Section>
         </>
       )}
-      {page === 'chat' && <ChatLink user={user} online={online} />}
       {page === 'lock' && <LockSettings user={user} />}
 
       {page === 'wipe' && (

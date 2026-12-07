@@ -5,7 +5,7 @@
    Parser TIDAK diduplikasi: ucapan diterjemahkan dulu ke satu baris format bot
    ("+2000000 gaji tunai"), lalu diserahkan ke `parseChat` — jadi pencocokan wallet,
    kategori (nama utuh + aturan yang dipelajari), dan batas nominal sama persis dengan
-   bot dan sheet Catat cepat. Yang ditambahkan di sini hanya:
+   teks biasa. Yang ditambahkan di sini hanya:
    - mengenali niat (kata perintah + jenis: pemasukan / pengeluaran / pindah),
    - membaca nominal sebagaimana pengenal suara menuliskannya: "2 juta", "2,5 juta",
      "Rp2.000.000", "2jt", "25 ribu", atau kata ("dua puluh lima ribu", "setengah juta"),

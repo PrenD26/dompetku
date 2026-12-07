@@ -1,6 +1,6 @@
 /* Aturan kategori otomatis — fungsi murni, tanpa jaringan dan tanpa jam.
 
-   Satu mesin untuk tiga jalur: impor e-statement, catat cepat, dan chat.
+   Satu mesin untuk dua jalur: impor e-statement dan pencatat suara.
    Aturannya belajar dari transaksi yang SUDAH punya kategori: keterangan
    seperti "INDOMARET 1234" dinormalisasi menjadi token merchant, lalu
    kategori yang paling sering dipakai untuk merchant itu disarankan.

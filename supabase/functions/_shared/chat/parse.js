@@ -1,14 +1,11 @@
 /* Parser perintah chat — fungsi murni, tanpa jaringan dan tanpa jam.
 
-   Dipakai tiga tempat sekaligus agar tidak ada dua kebenaran:
-   - `telegram-webhook` (Deno) dan nanti `whatsapp-webhook`,
-   - halaman bantuan di aplikasi (contoh perintah diambil dari sini),
+   Dipakai dua tempat sekaligus agar tidak ada dua kebenaran:
+   - pencatat suara (`src/lib/chat/voiceCapture.js`),
    - `tests/test-chat-parse.mjs` yang menjalankan berkas ini di Node.
 
    Hasil selalu salah satu dari:
      { type: 'transaction', kind, amount, note, accountId, toAccountId, categoryId }
-     { type: 'command', command: 'saldo' | 'batal' | 'bantuan' }
-     { type: 'link', token }
      { type: 'error', code, message }
 
    Aturan yang disengaja:
@@ -23,7 +20,6 @@
    - kategori hanya dipakai kalau namanya muncul utuh di catatan dan cocok
      tunggal; selain itu `null`. */
 
-import { TOKEN_RE } from './token.js'
 import { suggestCategory } from './rules.js'
 
 export const MAX_AMOUNT = 1_000_000_000
@@ -163,19 +159,6 @@ function splitWallet(words, ctx) {
   }
 }
 
-const HELP_TEXT = [
-  'Cara mencatat lewat chat:',
-  '+6000 gaji tunai      → pemasukan',
-  '-2000 makan dana      → pengeluaran',
-  'pindah 50rb tunai>dana → transfer',
-  '',
-  'Perintah: saldo · batal · bantuan',
-  'Nominal: 6000, 6.000, 6rb, 2jt',
-].join('\n')
-
-/* `bantuan` dipakai transport untuk membalas tanpa parser. */
-export const helpText = HELP_TEXT
-
 function parseEntry(s, ctx) {
   const sign = s[0]
   const kind = sign === '+' ? 'pemasukan' : 'pengeluaran'
@@ -313,29 +296,11 @@ function parseTransfer(s, ctx) {
 export function parseChat(text, ctx = {}) {
   const firstLine = String(text ?? '').replace(/\r/g, '').split('\n').find((l) => l.trim()) ?? ''
   let s = firstLine.trim().replace(/\s+/g, ' ')
-  if (!s) return err('empty', 'Pesan kosong. Ketik bantuan untuk melihat contoh.')
+  if (!s) return err('empty', 'Pesan kosong. Contoh: -5000 tunai makanan')
   /* Papan ketik ponsel kadang mengirim minus tipografis. */
   if (s[0] === '−' || s[0] === '–') s = '-' + s.slice(1)
 
   const lower = s.toLowerCase()
-  if (/^(bantuan|help|\/help|\?)$/.test(lower)) return { type: 'command', command: 'bantuan' }
-  if (/^(saldo|cek saldo|sisa saldo|saldo saya)$/.test(lower)) return { type: 'command', command: 'saldo' }
-  if (/^(batal|batalkan|undo)$/.test(lower)) return { type: 'command', command: 'batal' }
-
-  const link = lower.match(/^\/(?:start|hubungkan|link)(?:@[a-z0-9_]+)?(?:\s+(.*))?$/)
-  if (link) {
-    const token = (link[1] ?? '').trim().split(' ')[0].toUpperCase()
-    if (!token) return err('token', 'Tautan tidak lengkap. Buka tautannya dari Profil → Catat lewat chat.')
-    if (!TOKEN_RE.test(token)) {
-      return err('token', 'Tautan tidak valid. Buat tautan baru di Profil → Catat lewat chat.')
-    }
-    return { type: 'link', token }
-  }
-
-  /* Token telanjang: tautan wa.me/<nomor>?text=<TOKEN> mengisi kolom chat
-     dengan kode saja, tanpa perintah. Hanya berlaku saat chat belum tertaut;
-     `handle.js` yang memutuskan (lihat `bare`). */
-  if (TOKEN_RE.test(s.toUpperCase())) return { type: 'link', token: s.toUpperCase(), bare: true }
 
   if (/^[+-]/.test(s)) return parseEntry(s, ctx)
   if (/^(pindah|transfer)\b/i.test(lower)) return parseTransfer(s, ctx)

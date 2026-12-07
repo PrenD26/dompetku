@@ -1,13 +1,12 @@
 /* Uji parser chat tanpa browser, jaringan, atau kredensial:
    `node tests/test-chat-parse.mjs`.
 
-   Ini kontrak yang dipakai bot Telegram/WhatsApp dan halaman bantuan. Yang
+   Ini kontrak yang dipakai pencatat suara. Yang
    dijaga bukan hanya "kalimat contoh bisa", tetapi juga penolakan: tanpa
    tanda +/-, wallet yang tidak ada, nominal ganda, dan transfer yang tidak
    lengkap harus gagal dengan pesan yang bisa ditindaklanjuti. */
 
-import { helpText, parseAmount, parseChat } from '../supabase/functions/_shared/chat/parse.js'
-import { TOKEN_LENGTH, isToken, newToken } from '../supabase/functions/_shared/chat/token.js'
+import { parseAmount, parseChat } from '../supabase/functions/_shared/chat/parse.js'
 
 let fails = 0
 const check = (ok, label, got) => {
@@ -142,29 +141,6 @@ eq(code('pindah 50rb tunai'), 'transfer_format', 'transfer tanpa tujuan ditolak'
 eq(code('pindah 50rb tunai>euro'), 'wallet_unknown', 'tujuan tidak dikenal ditolak')
 eq(code('pindah seribu tunai>dana'), 'amount', 'nominal transfer tidak terbaca')
 
-// ---- perintah ----
-eq(tx('saldo').command, 'saldo', 'perintah saldo')
-eq(tx('cek saldo').command, 'saldo', 'perintah cek saldo')
-eq(tx('BATAL').command, 'batal', 'perintah batal huruf besar')
-eq(tx('bantuan').command, 'bantuan', 'perintah bantuan')
-eq(tx('?').command, 'bantuan', 'tanda tanya = bantuan')
-check(helpText.includes('pindah 50rb tunai>dana'), 'bantuan memuat contoh transfer', helpText)
-
-// ---- tautan ----
-eq(tx('/start ABCDEFGH').token, 'ABCDEFGH', 'token dari /start')
-eq(tx('/start@avara_bot abcdefgh').token, 'ABCDEFGH', 'token huruf kecil dinormalkan')
-eq(tx('/hubungkan 23456789').token, '23456789', 'perintah hubungkan')
-eq(code('/start'), 'token', 'tanpa token ditolak')
-eq(code('/start ABCDEFGI'), 'token', 'huruf I tidak ada di alfabet token')
-eq(code('/start ABC'), 'token', 'token pendek ditolak')
-
-/* Tautan wa.me mengisi kolom chat dengan kode saja (tanpa perintah). */
-eq(tx('K7M2QP9X').token, 'K7M2QP9X', 'token telanjang diterima')
-eq(tx('k7m2qp9x').token, 'K7M2QP9X', 'token telanjang huruf kecil dinormalkan')
-eq(tx('K7M2QP9X').bare, true, 'token telanjang ditandai bare')
-eq(tx('/start K7M2QP9X').bare, undefined, 'perintah /start tidak ditandai bare')
-eq(code('K7M2QP9X Y'), 'sign', 'token yang disertai kata lain bukan tautan')
-
 // ---- input rusak ----
 eq(code('6000 makan'), 'sign', 'tanpa tanda + / - ditolak')
 eq(code('-abc makan'), 'amount', 'nominal huruf ditolak')
@@ -182,14 +158,6 @@ check(tx(`-2000 ${longNote} bca`).note.length <= 120, 'catatan dibatasi 120 kara
 eq(tx('-2000   makan\tbca').note, 'makan', 'spasi berlebih dirapikan')
 eq(tx('-2000\nmakan bca').amount, 2000, 'hanya baris pertama diproses')
 
-// ---- token generator ----
-const tokens = Array.from({ length: 200 }, () => newToken())
-check(tokens.every((t) => t.length === TOKEN_LENGTH), 'semua token 8 karakter', tokens.slice(0, 3))
-check(tokens.every(isToken), 'semua token cocok alfabet', tokens.slice(0, 3))
-check(new Set(tokens).size > 190, 'token tidak berulang', new Set(tokens).size)
-eq(isToken('ABCDEFG0'), false, 'angka 0 tidak dipakai')
-eq(isToken('ABCDEFGO'), false, 'huruf O tidak dipakai')
-eq(newToken(8, (n) => new Uint8Array(n).fill(0)), '22222222', 'byte pertama alfabet dipakai berulang')
 
 if (fails > 0) {
   console.log(`\n${fails} pemeriksaan gagal`)

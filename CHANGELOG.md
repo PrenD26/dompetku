@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.0.8] — 2026-12-07
+
+### Dihapus
+- Catat lewat Telegram dihapus, termasuk menu Catat lewat chat di Pengaturan.
+- Catat cepat dari notifikasi dihapus.
+
 ## [2.0.7] — 2026-12-07
 
 ### Baru

@@ -30,7 +30,6 @@ const TARGETS = [
   { aliases: ['avara ai', 'avara', 'ai'], panel: 'menu', page: 'avara', label: 'Avara AI' },
   { aliases: ['cadangan', 'cadangan data', 'cadangan dan data', 'backup', 'ekspor', 'ekspor data'], panel: 'menu', page: 'data', label: 'Impor, ekspor & cadangan' },
   { aliases: ['keamanan', 'pin', 'kunci aplikasi'], panel: 'menu', page: 'lock', label: 'Keamanan' },
-  { aliases: ['catat lewat chat', 'chat', 'telegram'], panel: 'menu', page: 'chat', label: 'Catat lewat chat' },
   { aliases: ['hapus data', 'hapus semua data'], panel: 'menu', page: 'wipe', label: 'Hapus data' },
   /* Panel Kelola milik Dashboard. */
   { aliases: ['wallet dan kategori', 'kelola', 'kelola keuangan', 'wallet', 'dompet'], panel: 'kelola', label: 'Wallet dan kategori' },

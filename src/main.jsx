@@ -11,7 +11,6 @@ import { SquircleDefs } from './components/ui/IconTile'
 import { initTheme } from './lib/view/theme'
 import { initViewport } from './lib/view/viewport'
 import { clearLayers } from './lib/view/history'
-import { initNotify } from './lib/chat/notify'
 
 initTheme()
 /* Variabel --vv-top/--vv-bottom untuk panel dan lembar saat keyboard naik. */
@@ -41,7 +40,8 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>
 )
 
-/* Notifikasi "Catat ke Avara": kuras antrean balasan, pasang ulang notifikasi,
-   dan daftarkan periodic sync bila pengguna pernah mengaktifkannya. Tidak
-   melakukan apa pun kalau fitur belum aktif. */
-initNotify()
+/* Sisa fitur catat lewat notifikasi (dihapus di 2.0.8): buang data lokalnya sekali. */
+try {
+  indexedDB.deleteDatabase('avara-notify')
+  localStorage.removeItem('avara:notify-copy')
+} catch { /* mode privat: tidak masalah */ }

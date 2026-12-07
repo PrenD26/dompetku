@@ -14,7 +14,6 @@ import AddWallet from '../components/wallet/AddWallet'
 import AddCategory from '../components/category/AddCategory'
 import AddTransaction from '../components/transaction/AddTransaction'
 import BatchReview from '../components/transaction/BatchReview'
-import QuickCapture from '../components/transaction/QuickCapture'
 import ScanReceipt from '../components/transaction/ScanReceipt'
 import ImportTransactions from '../components/transaction/ImportTransactions'
 import WalletBalance from '../components/wallet/WalletBalance'
@@ -46,7 +45,6 @@ import { dayLabel, groupByDay, newestFirst } from '../lib/util/dates'
 import SearchPanel from '../components/transaction/SearchPanel'
 import { ask } from '../lib/view/confirm'
 import { CSV_HEADER, csvRows, deleteEffects } from '../lib/finance/riwayat'
-import { disableNotifications } from '../lib/chat/notify'
 import { groupShares } from '../lib/data/local'
 import { cycleFor, safeToSpend } from '../lib/finance/budget'
 import { netWorth } from '../lib/finance/networth'
@@ -147,7 +145,6 @@ const PANEL_LABEL = {
   wallet: 'Wallet baru',
   kategori: 'Kategori baru',
   scan: 'Scan struk',
-  'catat-cepat': 'Catat cepat',
   batch: 'Tinjau transaksi',
   transaksi: 'Catat transaksi',
   impor: 'Impor transaksi',
@@ -838,8 +835,6 @@ export default function Dashboard({ session, onReady }) {
     /* Tamu tidak bisa kembali ke datanya: hapus dari server sebelum keluar. */
     if (guest) await supabase.rpc('wipe_my_data')
     if (queue.length > 0) clearQueue(userId)
-    /* Notifikasi perangkat ini menulis ke akun yang sedang keluar; cabut dulu. */
-    try { await disableNotifications({ supabase }) } catch { /* tetap keluar */ }
     await supabase.auth.signOut()
   }
 
@@ -1329,36 +1324,6 @@ export default function Dashboard({ session, onReady }) {
     })
   }
 
-  /* Notifikasi hanya bisa DIKETUK, tidak dibalas (Chrome Android tidak
-     merender aksi teks). Dua jalur masuk ke sheet Catat cepat:
-     - aplikasi sudah terbuka → service worker mengirim pesan `avara-catat`;
-     - aplikasi belum terbuka → SW membuka `/?catat=1`, dibaca di sini.
-     Query selalu dibersihkan supaya reload tidak membuka sheet lagi. */
-  useEffect(() => {
-    if (!loaded) return
-    const wanted = () => {
-      if (panelNow) {
-        toast('Tutup panel yang sedang terbuka dulu untuk mencatat cepat.')
-        return
-      }
-      setScanPrefill(null)
-      setPanel('catat-cepat')
-    }
-
-    const params = new URLSearchParams(location.search)
-    if (params.get('catat') === '1') {
-      params.delete('catat')
-      const qs = params.toString()
-      history.replaceState(history.state, '', location.pathname + (qs ? `?${qs}` : '') + location.hash)
-      wanted()
-    }
-
-    const sw = navigator.serviceWorker
-    if (!sw) return
-    const onMessage = (e) => { if (e.data?.type === 'avara-catat') wanted() }
-    sw.addEventListener('message', onMessage)
-    return () => sw.removeEventListener('message', onMessage)
-  }, [loaded, panelNow])
   // Ukur lingkaran avatar saat diketuk (foto di Dock, atau baris profil di Rail): pusat +
   // radiusnya jadi asal animasi jeli panel Pengaturan. Pengukuran gagal → origin null →
   // panel naik dari bawah, jadi panel tetap selalu muncul.
@@ -1848,13 +1813,6 @@ export default function Dashboard({ session, onReady }) {
                    mungkin masih tersisa dari pembukaan sebelumnya. */
                 setPanel('transaksi')
               }} />
-          )}
-          {panel === 'catat-cepat' && (
-            <QuickCapture userId={userId} accounts={accounts} categories={base.categories} rules={rules}
-                          lastAccountId={sortedTxs[0]?.account_id}
-                          onSaved={() => { close(); load() }}
-                          onFull={() => { setScanPrefill(null); setPanel('transaksi') }}
-                          onClose={close} />
           )}
           {panel === 'transaksi' && (
             <AddTransaction userId={userId} accounts={accounts} categories={base.categories}

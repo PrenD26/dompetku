@@ -109,10 +109,6 @@ export default defineConfig({
         ],
       },
       workbox: {
-        /* `sw-custom.js` (di public/) menangani ketukan notifikasi (membuka
-           catat cepat) dan periodic sync. Workbox tetap `generateSW`; berkas
-           itu hanya disisipkan lewat importScripts, bukan injectManifest. */
-        importScripts: ['sw-custom.js'],
         /* Suara sistem (public/sounds/*.mp3) ikut disimpan untuk offline, termasuk bunyi pembuka. */
         globPatterns: ['**/*.{js,css,html,mp3}'],
         navigateFallback: '/index.html',

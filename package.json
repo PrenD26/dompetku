@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "2.0.7",
+  "version": "2.0.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,9 +21,7 @@
     "test:kalkulator": "node tests/test-kalkulator.mjs",
     "test:swipe": "node tests/test-swipe.mjs",
     "test:riwayat": "node tests/test-riwayat.mjs",
-    "test:chat": "node tests/test-chat-parse.mjs && node tests/test-chat-handle.mjs && node tests/test-chat-whatsapp.mjs",
-    "test:notify": "node tests/test-notify.mjs",
-    "test:catat": "node tests/test-quick-capture.mjs",
+    "test:chat": "node tests/test-chat-parse.mjs",
     "test:suara": "node tests/test-voice-capture.mjs",
     "test:hear": "node tests/test-hear.mjs",
     "test:pil": "node tests/test-voice-pill.mjs",
