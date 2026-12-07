@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.1.3] — 2026-12-07
+
+### Baru
+- Saat mengonfirmasi transaksi berulang, jam pencatatan kini bisa diatur.
+
 ## [2.1.2] — 2026-12-07
 
 ### Diperbaiki

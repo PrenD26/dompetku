@@ -4,7 +4,9 @@ import { rupiah } from '../../lib/util/format'
 import { label, pillBtn } from '../../lib/view/ui'
 import MoneyInput from '../ui/MoneyInput'
 import DateField from '../ui/DateField'
+import TimeWheel from '../ui/TimeWheel'
 import Icon from '../ui/Icon'
+import { clock } from '../../lib/util/dates'
 import { EYEBROW, dateLabel } from '../ui/PanelParts'
 import { KROW, KTile } from '../layout/KelolaHead'
 import WalletMark from '../wallet/WalletMark'
@@ -19,6 +21,9 @@ const closeBtn = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center roun
 export default function ConfirmRecurring({ item, wallet, title, onSaved, onClose }) {
   const [amount, setAmount] = useState(String(item.amount))
   const [date, setDate] = useState(item.next_due)
+  /* Pencatatan terjadi sekarang, jadi jam perangkat dipakai sebagai bawaan.
+     Tetap bisa digeser bila transaksi dicatat belakangan. */
+  const [time, setTime] = useState(clock())
   const [note, setNote] = useState(item.note ?? '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -31,7 +36,7 @@ export default function ConfirmRecurring({ item, wallet, title, onSaved, onClose
     if (short) return setError('Saldo wallet tidak mencukupi')
     setBusy(true)
     const { error } = await supabase.rpc('confirm_recurring', {
-      p_id: item.id, p_amount: Number(amount), p_date: date, p_note: note,
+      p_id: item.id, p_amount: Number(amount), p_date: date, p_note: note, p_time: time,
     })
     setBusy(false)
     if (error) return setError(error.message)
@@ -90,6 +95,17 @@ export default function ConfirmRecurring({ item, wallet, title, onSaved, onClose
 
       <label className={label}>Tanggal dicatat</label>
       <DateField value={date} onChange={(d) => { setDate(d); setError('') }} />
+
+      <div className="mt-3.5 rounded-card bg-[var(--inset)] px-2 pb-1.5 pt-2">
+        <div className="flex items-center justify-between px-3">
+          <span className="text-[13px] font-medium text-muted">Waktu dicatat</span>
+          <button type="button" onClick={() => setTime(clock())}
+                  className="cursor-pointer text-[13px] font-semibold text-brand-600">
+            Sekarang
+          </button>
+        </div>
+        <TimeWheel compact value={time} onChange={setTime} />
+      </div>
 
       {error && <p role="alert" className="mt-3 text-sm text-neg">{error}</p>}
 
