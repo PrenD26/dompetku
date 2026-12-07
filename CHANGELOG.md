@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.1.6] — 2026-12-07
+
+### Baru
+- Daftar wallet, tujuan tabungan, dan anggota tabungan bersama kini bergeser halus saat isinya berubah.
+
 ## [2.1.5] — 2026-12-07
 
 ### Baru

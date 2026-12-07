@@ -22,6 +22,8 @@ import { useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { navTransition } from '../lib/view/vt'
 import Reveal from '../components/ui/Reveal'
+import { motion } from 'motion/react'
+import { SPRING_LIST } from '../lib/view/motion'
 import { ListSkeleton, TxSkeleton } from '../components/group/BersamaSkeleton'
 const EMPTY = { groups: [], members: [], invites: [], cats: [], profiles: {}, stats: {} }
 
@@ -344,7 +346,8 @@ export default function Bersama({ userId, wallets, onDetail }) {
                    if (b.user_id === userId) return 1
                    return (nameOf(a.user_id) || '').localeCompare(nameOf(b.user_id) || '')
                  }).map((m) => (
-                   <div key={m.user_id} className="flex items-center justify-between gap-3 border-t border-line py-3">
+                   <motion.div key={m.user_id} layout transition={SPRING_LIST}
+                               className="flex items-center justify-between gap-3 border-t border-line py-3">
                      <div className="flex min-w-0 items-center gap-3">
                        <Avatar p={data.profiles[m.user_id]} size={32} />
                        <div className="min-w-0">
@@ -355,7 +358,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
                        </div>
                      </div>
                      <b className="shrink-0 whitespace-nowrap text-[13px] tabular-nums">{rupiah(share(data.stats[group.id]?.[m.user_id]))}</b>
-                   </div>
+                   </motion.div>
                  ))}
                  {/* Non-leader: tombol Keluar di kaki kartu Anggota */}
                  {!isLeader && (

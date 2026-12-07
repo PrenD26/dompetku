@@ -17,6 +17,11 @@ export const SPRING_OPEN = { type: 'spring', stiffness: 220, damping: 30, mass: 
 /* Sheet yang batal ditutup kembali ke tempatnya setelah ditarik: sedikit lebih tegas dari buka. */
 export const SPRING_BACK = { type: 'spring', stiffness: 420, damping: 34, mass: 1, restDelta: 0.5, restSpeed: 5 }
 
+/* Daftar pendek yang berubah karena aksi pengguna (tambah/hapus wallet, tujuan, anggota):
+   baris lain bergeser ke tempat barunya. Hampir kritis — daftar tidak perlu memantul, dan
+   baris yang bergerak menempel di teks lain, jadi lonjakan terbaca sebagai salah posisi. */
+export const SPRING_LIST = { type: 'spring', stiffness: 500, damping: 40, mass: 0.8, restDelta: 0.5, restSpeed: 5 }
+
 /* Tutup: durasi tetap 240 ms, SENGAJA tidak spring. `useHeldPanel` (lib/view/panel.js) menahan modal
    ter-mount 260 ms lalu melepasnya; spring tidak punya durasi pasti, jadi bisa terpotong atau
    menyisakan sheet diam. Kurvanya sama dengan `anim-swipe-out` di index.css. */

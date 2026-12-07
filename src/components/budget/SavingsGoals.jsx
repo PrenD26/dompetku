@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { motion } from 'motion/react'
 import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
 import { supabase } from '../../lib/data/supabase'
@@ -7,6 +8,7 @@ import { rupiah } from '../../lib/util/format'
 import { addMonths } from '../../lib/util/dates'
 import { targetInfo } from '../../lib/data/groups'
 import { DEFAULT_LOOK, GOAL_COLORS, GOAL_ICONS, goalLook } from '../../lib/finance/goalLook'
+import { SPRING_LIST } from '../../lib/view/motion'
 import { btn, pillBtn, pillBtn2 } from '../../lib/view/ui'
 import DateField from '../ui/DateField'
 import Icon from '../ui/Icon'
@@ -289,7 +291,7 @@ export default function SavingsGoals({ userId, goals = [], wallets = [], balance
         </div>
       ) : (
         <>
-          <div className="mt-4 space-y-3">
+          <motion.div layout transition={SPRING_LIST} className="mt-4 space-y-3">
             {goals.map((goal, idx) => {
               const wallet = wallets.find((w) => w.id === goal.account_id)
               const balance = Number(balances[goal.account_id] ?? wallet?.balance ?? goal.balance ?? 0)
@@ -300,7 +302,7 @@ export default function SavingsGoals({ userId, goals = [], wallets = [], balance
               const { icon, color, tone } = goalLook(goal, idx)
 
               return (
-                <div key={goal.id} className="rounded-card border border-line bg-white p-4">
+                <motion.div key={goal.id} layout transition={SPRING_LIST} className="rounded-card border border-line bg-white p-4">
                   <div className="flex items-center gap-3">
                     <IconTile icon={icon} tint={color} size={48} />
                     <button type="button" disabled={busy} onClick={() => startEdit(goal)}
@@ -329,10 +331,10 @@ export default function SavingsGoals({ userId, goals = [], wallets = [], balance
                           className="mt-3 min-h-11 cursor-pointer rounded-full bg-brand-100 px-6 text-[15px] font-bold text-brand-600">
                     Tambah dana
                   </button>
-                </div>
+                </motion.div>
               )
             })}
-          </div>
+          </motion.div>
 
           {error && <p role="alert" className="mb-0 mt-3 text-sm text-neg">{error}</p>}
         </>

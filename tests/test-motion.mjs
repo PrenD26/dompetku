@@ -3,7 +3,7 @@
    Jalankan: `npm run test:motion` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DISMISS, REVEAL, SPRING_BACK, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
+import { DISMISS, REVEAL, SPRING_BACK, SPRING_LIST, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -63,6 +63,16 @@ check('Modal memakai preset bersama, bukan angka sendiri', () => {
   const src = readFileSync(new URL('../src/components/ui/Modal.jsx', import.meta.url), 'utf8')
   for (const k of ['SPRING_OPEN', 'TWEEN_CLOSE', 'SPRING_BACK', 'shouldDismiss', 'dimFor']) assert.ok(src.includes(k), k)
   assert.ok(!/stiffness|damping/.test(src), 'angka spring harus di lib/view/motion.js')
+})
+
+check('Daftar pendek memakai SPRING_LIST dan layout; angkanya tidak dipantulkan', () => {
+  const zeta = SPRING_LIST.damping / (2 * Math.sqrt(SPRING_LIST.stiffness * SPRING_LIST.mass))
+  assert.ok(zeta >= 0.95, 'SPRING_LIST terlalu memantul untuk baris daftar')
+  for (const p of ['src/components/wallet/WalletList.jsx', 'src/components/budget/SavingsGoals.jsx', 'src/pages/Bersama.jsx']) {
+    const src = readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+    assert.ok(src.includes('SPRING_LIST'), p + ' belum memakai SPRING_LIST')
+    assert.ok(/layout/.test(src), p + ' belum memakai layout')
+  }
 })
 
 check('Modal memakai motion.div, bukan m.div (m tanpa LazyMotion tidak pernah memperbarui gaya)', () => {

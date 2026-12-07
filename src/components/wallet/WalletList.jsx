@@ -1,5 +1,7 @@
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { pillBtn2 } from '../../lib/view/ui'
+import { SPRING_LIST } from '../../lib/view/motion'
+import { motion } from 'motion/react'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import WalletMark from './WalletMark'
@@ -26,9 +28,9 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived 
       </div>
 
       {accounts.length > 0 && (
-        <section className={KCARD + ' mt-5'}>
+        <motion.section layout transition={SPRING_LIST} className={KCARD + ' mt-5'}>
           {accounts.map((a) => (
-            <button key={a.id} type="button" onClick={() => onOpen(a)}
+            <motion.button key={a.id} layout transition={SPRING_LIST} type="button" onClick={() => onOpen(a)}
                     aria-label={`Opsi ${a.name}, saldo ${rupiah(a.balance)}`}
                     className={'relative flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
               <WalletMark name={a.name} kind={a.kind} />
@@ -37,9 +39,9 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived 
                 <span className="block text-[13.5px] text-muted">{WALLET_KIND[a.kind]}</span>
               </span>
               <b className="shrink-0 text-[16px] font-extrabold tabular-nums">{rupiah(a.balance)}</b>
-            </button>
+            </motion.button>
           ))}
-        </section>
+        </motion.section>
       )}
 
       {archived.length > 0 && (
@@ -69,9 +71,9 @@ export function ArchivedWallets({ archived, onBack, onRename, onRestore }) {
       {archived.length === 0 ? (
         <p className="mt-6 px-2 text-center text-[14px] text-muted">Tidak ada wallet yang diarsipkan.</p>
       ) : (
-        <section className={KCARD + ' mt-4'}>
+        <motion.section layout transition={SPRING_LIST} className={KCARD + ' mt-4'}>
           {archived.map((a) => (
-            <div key={a.id}
+            <motion.div key={a.id} layout transition={SPRING_LIST}
                  className={'relative flex min-h-[72px] items-center gap-3 px-4 py-3 ' + SEP}>
               <WalletMark name={a.name} kind={a.kind} />
               <span className="min-w-0 flex-1">
@@ -85,9 +87,9 @@ export function ArchivedWallets({ archived, onBack, onRename, onRestore }) {
               <button type="button" onClick={() => onRestore(a)} className={pillBtn2 + ' !min-h-10 !px-4 !text-[13px]'}>
                 Pulihkan
               </button>
-            </div>
+            </motion.div>
           ))}
-        </section>
+        </motion.section>
       )}
     </div>
   )
