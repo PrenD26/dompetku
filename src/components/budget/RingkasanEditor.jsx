@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { Reorder, preloadFeatures, useDragControls } from 'motion/react'
 import { btn, btn2 } from '../../lib/view/ui'
 import { WIDGETS } from '../../lib/finance/ringkasan'
+import { SPRING_LIST } from '../../lib/view/motion'
 import { Switch } from '../ui/Controls'
 import Icon from '../ui/Icon'
 import { EYEBROW } from '../ui/PanelParts'
@@ -9,10 +11,16 @@ import { EYEBROW } from '../ui/PanelParts'
    keputusan (urutan, ukuran, tumpukan) ada di lib/ringkasan.js, dan state-nya di
    Dashboard. Komponen ini hanya menggambar dan memanggil callback.
 
-   Urutan: seret pegangan (pointer events; `touch-action: none` hanya di pegangan,
-   jadi halaman tetap bisa digulir). Tanpa gestur: pegangan juga bisa difokus dan
-   digeser dengan panah atas/bawah (pembaca layar, keyboard, tangan satu).
-   Sembunyikan: sakelar. Ukuran: segmented per kartu. */
+   Urutan: seret pegangan (Motion `Reorder`; `touch-action: none` hanya di
+   pegangan, jadi halaman tetap bisa digulir). Reorder juga menggulir halaman
+   sendiri saat pegangan dibawa ke tepi atas/bawah layar. Tanpa gestur: pegangan
+   juga bisa difokus dan digeser dengan panah atas/bawah (pembaca layar, keyboard,
+   tangan satu). Sembunyikan: sakelar. Ukuran: segmented per kartu. */
+
+/* Motion memuat kode seret sebagai potongan terpisah. Muat lebih awal supaya
+   seretan pertama tidak terlewat saat potongannya belum siap. Gagal memuat
+   (mis. offline) tidak boleh menjatuhkan halaman; seret tetap dicoba saat dipakai. */
+preloadFeatures().catch(() => {})
 
 /* Pintu masuk, di bawah kartu "Hari ini". Berupa baris teks kecil (bukan tombol
    besar) supaya tidak menambah tinggi Ringkasan secara berarti. */
@@ -47,152 +55,83 @@ export function EditBar({ onDone }) {
   )
 }
 
-const GAP = 8 // = gap-2 di daftar; dipakai menghitung geseran baris saat seret
-/* Gulir otomatis saat menyeret: halaman tidak ikut bergerak sendiri, jadi dulu
-   baris hanya bisa dibawa sejauh layar yang terlihat dan pengguna tidak tahu
-   posisi barisnya di daftar. Mendekati tepi atas/bawah layar, halaman
-   menggulir makin cepat. Tepi bawah dibuat lebih jauh karena dock menutupinya. */
-const EDGE = 96
-const EDGE_TOP = 120
-const EDGE_BOTTOM = 150
-const MAX_STEP = 18
+/* Satu baris kartu. `useDragControls` harus dipanggil per baris (hook), jadi
+   barisnya komponen sendiri; Reorder.Item tetap yang menggerakkan dan menggeser
+   baris lain lewat layout-nya. */
+function EditRow({ it, onMove, onSize, onHide }) {
+  const controls = useDragControls()
+  const [dragging, setDragging] = useState(false)
+  const meta = WIDGETS[it.id]
+  const sizes = meta.sizes
 
-/* Daftar baris kartu yang bisa diurutkan. `items`: [{ id, size }] berurutan. */
-export function EditList({ items, onMoveTo, onMove, onSize, onHide }) {
-  const rowRefs = useRef({})
-  const gesture = useRef(null)
-  const [drag, setDrag] = useState(null) // { id, from, to, dy, h }
-  const raf = useRef(0)
-
-  /* Posisi dihitung dalam koordinat DOKUMEN (rect + scrollY saat mulai), bukan
-     koordinat layar, supaya tetap benar setelah halaman menggulir. `dy` =
-     gerak jari + jarak gulir sejak mulai, jadi baris tetap menempel di jari. */
-  const measure = () => {
-    const g = gesture.current
-    if (!g) return
-    const dy = (g.y - g.y0) + (window.scrollY - g.s0)
-    const r = g.rects[g.from]
-    const mid = r.top + r.height / 2 + dy
-    let to = g.from
-    if (mid < g.rects[0].top) to = 0
-    else if (mid >= g.rects[g.rects.length - 1].bottom) to = g.rects.length - 1
-    else g.rects.forEach((q, k) => { if (mid >= q.top && mid < q.bottom) to = k })
-    g.to = to
-    setDrag((d) => (d && (d.to !== to || d.dy !== dy) ? { ...d, to, dy } : d))
-  }
-
-  /* Satu putaran per bingkai selama menyeret. Jari yang diam di dekat tepi
-     tidak mengirim pointermove, jadi gulirnya harus berjalan dari sini. */
-  const tick = () => {
-    const g = gesture.current
-    if (!g) return
-    const bottom = window.innerHeight - EDGE_BOTTOM
-    let v = 0
-    if (g.y < EDGE_TOP) v = -Math.min(1, (EDGE_TOP - g.y) / EDGE) * MAX_STEP
-    else if (g.y > bottom) v = Math.min(1, (g.y - bottom) / EDGE) * MAX_STEP
-    if (v) {
-      const before = window.scrollY
-      window.scrollBy({ top: v, behavior: 'instant' })
-      if (window.scrollY !== before) measure()
-    }
-    raf.current = requestAnimationFrame(tick)
-  }
-
-  useEffect(() => () => cancelAnimationFrame(raf.current), [])
-
-  const begin = (e, id, from) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return
-    const sy = window.scrollY
-    const rects = items.map((it) => {
-      const r = rowRefs.current[it.id]?.getBoundingClientRect()
-      return r && { top: r.top + sy, bottom: r.bottom + sy, height: r.height }
-    })
-    if (rects.some((r) => !r)) return
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-    gesture.current = { id, from, to: from, y0: e.clientY, y: e.clientY, s0: sy, rects }
-    setDrag({ id, from, to: from, dy: 0, h: rects[from].height + GAP })
-    cancelAnimationFrame(raf.current)
-    raf.current = requestAnimationFrame(tick)
-  }
-
-  const track = (e) => {
-    const g = gesture.current
-    if (!g) return
-    g.y = e.clientY
-    measure()
-  }
-
-  const finish = (commit) => {
-    const g = gesture.current
-    gesture.current = null
-    cancelAnimationFrame(raf.current)
-    setDrag(null)
-    if (commit && g && g.to !== g.from) onMoveTo(g.id, g.to)
-  }
-
-  const onKey = (e, id) => {
+  const onKey = (e) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault()
-      onMove(id, e.key === 'ArrowUp' ? -1 : 1)
+      onMove(it.id, e.key === 'ArrowUp' ? -1 : 1)
     }
-  }
-
-  const shift = (k) => {
-    if (!drag) return 0
-    if (k === drag.from) return drag.dy
-    if (drag.from < drag.to && k > drag.from && k <= drag.to) return -drag.h
-    if (drag.from > drag.to && k >= drag.to && k < drag.from) return drag.h
-    return 0
   }
 
   return (
-    <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-      {items.map((it, k) => {
-        const meta = WIDGETS[it.id]
-        const sizes = meta.sizes
-        const lifted = drag?.id === it.id
-        const dy = shift(k)
-        return (
-          <li key={it.id} ref={(el) => { rowRefs.current[it.id] = el }}
-              style={{ transform: lifted ? `translate3d(0,${dy}px,0) scale(1.02)` : dy ? `translate3d(0,${dy}px,0)` : undefined }}
-              className={'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border bg-white px-4 py-3 '
-                + (lifted ? 'relative z-10 border-brand-400 shadow-xl ring-2 ring-brand-400' : 'border-line' + (drag ? ' transition-transform duration-200' : ''))}>
-            <button type="button"
-                    aria-label={`Pindahkan ${meta.label}. Seret, atau pakai tombol panah atas dan bawah`}
-                    onPointerDown={(e) => begin(e, it.id, k)} onPointerMove={track}
-                    onPointerUp={() => finish(true)} onPointerCancel={() => finish(false)}
-                    onKeyDown={(e) => onKey(e, it.id)}
-                    className={'grid h-11 w-6 shrink-0 touch-none place-items-center text-muted '
-                      + (lifted ? 'cursor-grabbing' : 'cursor-grab')}>
-              <span aria-hidden="true" className="block h-[27px] w-[18px] opacity-70"
-                    style={{ backgroundImage: 'radial-gradient(circle, currentColor 1.7px, transparent 2px)', backgroundSize: '9px 9px' }} />
-            </button>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[15px] font-semibold">{meta.label}</div>
-              <div className="truncate text-[12px] text-muted">{meta.desc}</div>
-            </div>
-            <Switch checked onChange={() => onHide(it.id)} label={`Tampilkan ${meta.label}`} />
-            {sizes && (
-              <div className="w-full pl-9">
-                <div role="radiogroup" aria-label={`Ukuran ${meta.label}`}
-                     className="inline-flex gap-0.5 rounded-2xl bg-[var(--chip2)] p-0.5">
-                  {sizes.map(([v, text]) => {
-                    const on = (it.size ?? meta.def) === v
-                    return (
-                      <button key={v} type="button" role="radio" aria-checked={on} onClick={() => onSize(it.id, v)}
-                              className={'min-h-10 cursor-pointer rounded-xl px-3 text-[12px] font-bold '
-                                + (on ? 'bg-white text-brand-600 shadow-sm' : 'text-muted')}>
-                        {text}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </li>
-        )
-      })}
-    </ul>
+    <Reorder.Item as="li" value={it.id} dragListener={false} dragControls={controls}
+                  tabIndex={-1} transition={SPRING_LIST}
+                  onDragStart={() => setDragging(true)} onDragEnd={() => setDragging(false)}
+                  whileDrag={{ scale: 1.02 }}
+                  className={'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border bg-white px-4 py-3 '
+                    + (dragging ? 'relative z-10 border-brand-400 shadow-xl ring-2 ring-brand-400' : 'border-line')}>
+      <button type="button"
+              aria-label={`Pindahkan ${meta.label}. Seret, atau pakai tombol panah atas dan bawah`}
+              onPointerDown={(e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return
+                controls.start(e)
+              }}
+              onKeyDown={onKey}
+              className="grid h-11 w-6 shrink-0 touch-none select-none cursor-grab place-items-center text-muted active:cursor-grabbing">
+        <span aria-hidden="true" className="block h-[27px] w-[18px] opacity-70"
+              style={{ backgroundImage: 'radial-gradient(circle, currentColor 1.7px, transparent 2px)', backgroundSize: '9px 9px' }} />
+      </button>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[15px] font-semibold">{meta.label}</div>
+        <div className="truncate text-[12px] text-muted">{meta.desc}</div>
+      </div>
+      <Switch checked onChange={() => onHide(it.id)} label={`Tampilkan ${meta.label}`} />
+      {sizes && (
+        <div className="w-full pl-9">
+          <div role="radiogroup" aria-label={`Ukuran ${meta.label}`}
+               className="inline-flex gap-0.5 rounded-2xl bg-[var(--chip2)] p-0.5">
+            {sizes.map(([v, text]) => {
+              const on = (it.size ?? meta.def) === v
+              return (
+                <button key={v} type="button" role="radio" aria-checked={on} onClick={() => onSize(it.id, v)}
+                        className={'min-h-10 cursor-pointer rounded-xl px-3 text-[12px] font-bold '
+                          + (on ? 'bg-white text-brand-600 shadow-sm' : 'text-muted')}>
+                  {text}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </Reorder.Item>
+  )
+}
+
+/* Daftar baris kartu yang bisa diurutkan. `items`: [{ id, size }] berurutan.
+   `onReorder` memberi urutan baru + nilai yang digeser; `moveTo` di
+   lib/ringkasan.js yang memutuskan hasil akhirnya (widget tersembunyi tetap di
+   slotnya). */
+export function EditList({ items, onMoveTo, onMove, onSize, onHide }) {
+  const ids = items.map((it) => it.id)
+  return (
+    <Reorder.Group as="ul" axis="y" values={ids}
+                   onReorder={(next, moved) => {
+                     const to = next.indexOf(moved)
+                     if (to >= 0) onMoveTo(moved, to)
+                   }}
+                   className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
+      {items.map((it) => (
+        <EditRow key={it.id} it={it} onMove={onMove} onSize={onSize} onHide={onHide} />
+      ))}
+    </Reorder.Group>
   )
 }
 

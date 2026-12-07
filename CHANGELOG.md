@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.2.0] — 2026-12-08
+
+### Baru
+- Mengurutkan kartu Ringkasan kini lebih halus, dan halaman ikut bergulir saat kartu dibawa ke tepi layar.
+
 ## [2.1.9] — 2026-12-08
 
 ### Baru

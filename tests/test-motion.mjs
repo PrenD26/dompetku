@@ -75,6 +75,14 @@ check('Daftar pendek memakai SPRING_LIST dan layout; angkanya tidak dipantulkan'
   }
 })
 
+check('Urutan kartu memakai Reorder, dan seret hanya dari pegangan', () => {
+  const src = readFileSync(new URL('../src/components/budget/RingkasanEditor.jsx', import.meta.url), 'utf8')
+  assert.ok(src.includes('Reorder.Group') && src.includes('Reorder.Item'), 'daftar belum memakai Reorder')
+  assert.ok(src.includes('useDragControls') && src.includes('dragListener={false}'), 'seret hanya dari pegangan')
+  assert.ok(src.includes('SPRING_LIST'), 'geseran baris harus memakai preset daftar')
+  assert.ok(!src.includes('requestAnimationFrame'), 'gulir otomatis diserahkan ke Reorder')
+})
+
 check('Angka uang memakai SPRING_COUNT yang tidak melewati nilai akhir', () => {
   const zeta = SPRING_COUNT.damping / (2 * Math.sqrt(SPRING_COUNT.stiffness * SPRING_COUNT.mass))
   assert.ok(zeta >= 0.99, 'spring angka uang tidak boleh memantul melewati saldo')
