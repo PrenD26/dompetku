@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.1.8] — 2026-12-08
+
+### Baru
+- Garis grafik kini tergambar halus saat pertama kali tampil.
+
 ## [2.1.7] — 2026-12-07
 
 ### Baru

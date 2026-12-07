@@ -27,6 +27,10 @@ export const SPRING_LIST = { type: 'spring', stiffness: 500, damping: 40, mass: 
    yang salah. `restDelta` 1 rupiah menghentikan ekor yang tak terlihat. */
 export const SPRING_COUNT = { type: 'spring', stiffness: 320, damping: 36, mass: 1, restDelta: 1, restSpeed: 10 }
 
+/* Garis grafik tergambar dari kiri ke kanan saat pertama tampil; area di bawahnya memudar masuk.
+   Tween, bukan spring: gerak ini tidak interaktif dan hasil akhirnya harus pasti. */
+export const DRAW = { duration: 0.55, ease: [0.22, 1, 0.36, 1] }
+
 /* Tutup: durasi tetap 240 ms, SENGAJA tidak spring. `useHeldPanel` (lib/view/panel.js) menahan modal
    ter-mount 260 ms lalu melepasnya; spring tidak punya durasi pasti, jadi bisa terpotong atau
    menyisakan sheet diam. Kurvanya sama dengan `anim-swipe-out` di index.css. */

@@ -3,7 +3,7 @@
    Jalankan: `npm run test:motion` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DISMISS, REVEAL, SPRING_BACK, SPRING_COUNT, SPRING_LIST, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
+import { DISMISS, DRAW, REVEAL, SPRING_BACK, SPRING_COUNT, SPRING_LIST, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -85,6 +85,20 @@ check('Angka uang memakai SPRING_COUNT yang tidak melewati nilai akhir', () => {
   const src = read('src/components/ui/AnimatedRupiah.jsx')
   assert.ok(src.includes('aria-hidden') && src.includes('sr-only'), 'teks bergerak harus disembunyikan dari pembaca layar')
   assert.ok(src.includes('reduced()'), 'gerak dikurangi harus melompat ke nilai akhir')
+})
+
+check('Grafik tergambar saat pertama tampil, dan diam bila gerak dikurangi', () => {
+  assert.ok(DRAW.duration > 0 && DRAW.duration < 1)
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  for (const p of ['src/components/invest/PriceLine.jsx', 'src/components/budget/CashflowChart.jsx']) {
+    const src = read(p)
+    assert.ok(src.includes('DRAW'), p + ' belum memakai preset DRAW')
+    assert.ok(src.includes('useReducedMotion'), p + ' belum menghormati gerak dikurangi')
+    assert.ok(src.includes('pathLength'), p + ' belum menggambar garisnya')
+  }
+  const line = read('src/components/invest/PriceLine.jsx')
+  const dashed = line.slice(line.indexOf('dashedPts &&'), line.indexOf('solidPts &&'))
+  assert.ok(!dashed.includes('pathLength'), 'garis putus-putus tidak boleh memakai pathLength: polanya tertimpa')
 })
 
 check('Modal memakai motion.div, bukan m.div (m tanpa LazyMotion tidak pernah memperbarui gaya)', () => {

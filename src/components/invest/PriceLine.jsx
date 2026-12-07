@@ -1,5 +1,7 @@
 import { useRef } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
 import { pickIndex } from '../../lib/pasar/chart'
+import { DRAW } from '../../lib/view/motion'
 
 /* Potongan tampilan grafik harga yang dipakai kartu emas dan saham.
 
@@ -51,6 +53,7 @@ export default function PriceLine({
 }) {
   const box = useRef(null)
   const dragging = useRef(false)
+  const noDraw = useReducedMotion()
   const n = values.length
   if (n < 2) return null
 
@@ -134,15 +137,19 @@ export default function PriceLine({
             <stop offset="1" style={{ stopColor: 'var(--a400)', stopOpacity: 0 }} />
           </linearGradient>
         </defs>
-        <polygon points={`0,${height} ${pts} ${W},${height}`} fill={`url(#${gradientId})`} />
+        <motion.polygon points={`0,${height} ${pts} ${W},${height}`} fill={`url(#${gradientId})`}
+                        initial={noDraw ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={DRAW} />
         {dashedPts && (
-          <polyline points={dashedPts} fill="none" style={{ stroke: 'var(--a400)' }} strokeWidth="2.2"
+          <motion.polyline points={dashedPts} fill="none" style={{ stroke: 'var(--a400)' }} strokeWidth="2.2"
                     strokeLinejoin="round" strokeLinecap="round" strokeDasharray="5 4"
-                    vectorEffect="non-scaling-stroke" opacity=".5" />
+                    vectorEffect="non-scaling-stroke"
+                    initial={noDraw ? false : { opacity: 0 }} animate={{ opacity: 0.5 }} transition={DRAW} />
         )}
         {solidPts && (
-          <polyline points={solidPts} fill="none" style={{ stroke: 'var(--a400)' }} strokeWidth="2.2"
-                    strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity=".9" />
+          <motion.polyline points={solidPts} fill="none" style={{ stroke: 'var(--a400)' }} strokeWidth="2.2"
+                    strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"
+                    initial={noDraw ? false : { pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: 0.9 }} transition={DRAW} />
         )}
         {active != null && (
           <line x1={guideX} y1="4" x2={guideX} y2={height - 4} stroke="var(--a400)" strokeWidth="1"

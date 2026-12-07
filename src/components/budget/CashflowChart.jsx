@@ -1,4 +1,6 @@
 import { useId } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
+import { DRAW } from '../../lib/view/motion'
 
 /* Grafik perkiraan saldo. Tanpa sumbu angka (yang penting bentuk turunnya,
    bukan skala), tapi tiga hal diberi tanda supaya terbaca sekilas: titik awal,
@@ -17,6 +19,7 @@ const Dot = ({ x, y, tone, big = false }) => (
 
 export default function CashflowChart({ series = [], negative = false, className = '' }) {
   const id = useId()
+  const noDraw = useReducedMotion()
   const values = series.map((s) => s.typical)
   if (values.length < 2) return null
 
@@ -47,9 +50,11 @@ export default function CashflowChart({ series = [], negative = false, className
             <line x1="0" x2="100" y1={Y(0)} y2={Y(0)} stroke="currentColor" strokeOpacity="0.35" strokeWidth="1"
                   strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
           )}
-          <polygon points={`0,40 ${line} 100,40`} fill={`url(#${id})`} />
-          <polyline points={line} fill="none" stroke="currentColor" strokeWidth="2.5"
-                    vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+          <motion.polygon points={`0,40 ${line} 100,40`} fill={`url(#${id})`}
+                          initial={noDraw ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={DRAW} />
+          <motion.polyline points={line} fill="none" stroke="currentColor" strokeWidth="2.5"
+                    vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round"
+                    initial={noDraw ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={DRAW} />
         </svg>
         <Dot x={0} y={Y(values[0])} tone="bg-muted" />
         {showLow && <Dot x={X(lowAt)} y={Y(min)} tone={min < 0 ? 'bg-neg' : 'bg-[var(--amber)]'} />}
