@@ -14,6 +14,7 @@
 import { cycleFor } from './budget.js'
 import { rupiah } from '../util/format.js'
 import { merchantKey } from './rules.js'
+import { goalSaved } from './goals.js'
 
 const DAY = 86400000
 const ymd = (d) => d.toLocaleDateString('en-CA')
@@ -246,17 +247,22 @@ export function buildInsights(input = {}, now = new Date(), opts = {}) {
     })
   }
 
-  /* 7. Tujuan tabungan yang tidak bertambah. Progresnya saldo wallet, jadi
-     setoran terakhir dibaca dari transfer masuk ke wallet itu. */
+  /* 7. Tujuan tabungan yang tidak bertambah. Tujuan alokasi dibaca dari tanggal
+     setoran terakhirnya (`lastDeposit`); tujuan lama yang masih memakai satu
+     wallet dibaca dari transfer masuk ke wallet itu. */
   const stale = goals
     .map((g) => {
-      const balance = num(balances[g.account_id])
+      const balance = goalSaved(g, balances)
       const target = num(g.target_amount)
       if (!(target > 0) || balance >= target) return null
-      const lastIn = txs
-        .filter((t) => t.kind === 'transfer' && t.to_account_id === g.account_id)
-        .sort((a, b) => dayOf(b).localeCompare(dayOf(a)))[0]
-      const days = lastIn ? diffDays(dayOf(lastIn), today) : 999
+      let last = g.lastDeposit ?? null
+      if (g.account_id) {
+        const lastIn = txs
+          .filter((t) => t.kind === 'transfer' && t.to_account_id === g.account_id)
+          .sort((a, b) => dayOf(b).localeCompare(dayOf(a)))[0]
+        last = lastIn ? dayOf(lastIn) : null
+      }
+      const days = last ? diffDays(last, today) : 999
       return days >= 21 ? { g, balance, target, days } : null
     })
     .filter(Boolean)
@@ -272,7 +278,7 @@ export function buildInsights(input = {}, now = new Date(), opts = {}) {
         : `Setoran terakhir ${stale.days} hari lalu · sisa ${fmt(stale.target - stale.balance)}`,
       amount: stale.target - stale.balance,
       priority: 35,
-      action: { kind: 'transfer', goal: stale.g, label: 'Sisihkan' },
+      action: { kind: 'allocate', goal: stale.g, label: 'Sisihkan' },
     })
   }
 

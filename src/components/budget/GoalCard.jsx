@@ -1,13 +1,15 @@
 import { rupiah } from '../../lib/util/format'
 import { targetInfo } from '../../lib/data/groups'
+import { goalSaved } from '../../lib/finance/goals'
 import { card } from '../../lib/view/ui'
 import ProgressBar from '../ui/ProgressBar'
 import Icon from '../ui/Icon'
 import { EYEBROW } from '../ui/PanelParts'
 
 /* Ringkasan tujuan tabungan di Ringkasan. Maksimal dua tujuan supaya kartu
-   tetap pendek berdampingan dengan kartu anggaran di layar 320 px. Saldo
-   diambil dari wallet yang dipakai tujuan (satu tujuan per wallet). */
+   tetap pendek berdampingan dengan kartu anggaran di layar 320 px. Uang tujuan
+   adalah jumlah alokasinya (`goal.saved`); tujuan lama yang belum diubah ke
+   alokasi masih membaca saldo walletnya. */
 
 const manage = 'flex min-h-11 shrink-0 cursor-pointer items-center rounded-xl px-2 text-[12.5px] font-bold text-brand-600'
 const sisihkan = 'flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-line bg-white px-2.5 text-[12px] font-bold text-brand-600'
@@ -28,8 +30,8 @@ export default function GoalCard({ goals = [], balances = {}, wallets = [], onOp
       </div>
 
       {list.map((goal) => {
-        const wallet = wallets.find((w) => w.id === goal.account_id)
-        const balance = Number(balances[goal.account_id] ?? wallet?.balance ?? goal.balance ?? 0)
+        const wallet = goal.account_id ? wallets.find((w) => w.id === goal.account_id) : null
+        const balance = goalSaved(goal, balances)
         const target = Number(goal.target_amount) || 0
         const pct = target > 0 ? Math.min(100, (balance / target) * 100) : 0
         const done = target > 0 && balance >= target

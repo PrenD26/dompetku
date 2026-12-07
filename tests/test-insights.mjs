@@ -123,7 +123,25 @@ check('tujuan tanpa setoran 21 hari muncul', () => {
   }, at('2026-11-15'))
   const found = out.find((i) => i.id === 'tujuan-tertinggal:g1')
   assert.ok(found)
-  assert.equal(found.action.kind, 'transfer')
+  assert.equal(found.action.kind, 'allocate')
+})
+
+check('tujuan alokasi dibaca dari tanggal setoran terakhir', () => {
+  const goal = (lastDeposit) => ({
+    id: 'g2', name: 'Laptop', target_amount: 8000000, account_id: null, saved: 1000000, lastDeposit,
+  })
+  const run = (g) => buildInsights({ cycle: nov, categories, goals: [g], balances: { w1: 9000000 } }, at('2026-11-15'))
+  assert.ok(has(run(goal('2026-10-20')), 'tujuan-tertinggal:g2'))
+  assert.ok(!has(run(goal('2026-11-10')), 'tujuan-tertinggal'))
+  assert.ok(has(run(goal(null)), 'tujuan-tertinggal:g2'))
+})
+
+check('tujuan alokasi yang sudah tercapai tidak ditagih', () => {
+  const out = buildInsights({
+    cycle: nov, categories,
+    goals: [{ id: 'g3', name: 'Motor', target_amount: 1000000, account_id: null, saved: 1000000, lastDeposit: '2026-01-01' }],
+  }, at('2026-11-15'))
+  assert.ok(!has(out, 'tujuan-tertinggal'))
 })
 
 check('dana darurat memakai median tiga siklus', () => {

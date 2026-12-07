@@ -263,6 +263,16 @@ const ask = (text) => askVoice(text, CTX, NOW)
   check(ask('tabungan bersama') === null, 'tabungan bersama bukan tujuan', null)
 }
 
+// ---- tujuan tabungan berbasis alokasi ----
+{
+  /* Tujuan alokasi tidak punya wallet; progresnya `saved`, bukan saldo wallet. */
+  const alloc = { ...CTX, goals: [{ id: 'g-2', name: 'Laptop', account_id: null, saved: 750000, target_amount: 3000000 }] }
+  const r = askVoice('progres tujuan laptop', alloc, NOW)
+  has(r?.value, '750.000', 'saldo tujuan alokasi')
+  has(r?.detail, '25%', 'persentase tujuan alokasi')
+  has(askVoice('total tabungan tujuan', alloc, NOW)?.value, '750.000', 'total tujuan alokasi')
+}
+
 // ---- transaksi berulang ----
 {
   const r = ask('tagihan berikutnya')

@@ -63,6 +63,7 @@ import InsightCard from '../components/budget/InsightCard'
 import CashflowCard from '../components/budget/CashflowCard'
 import CycleCard from '../components/budget/CycleCard'
 import { buildInsights } from '../lib/finance/insights'
+import { withGoalProgress } from '../lib/finance/goals'
 import { forecast } from '../lib/finance/cashflow'
 import { EYEBROW } from '../components/ui/PanelParts'
 import { navTransition } from '../lib/view/vt'
@@ -93,7 +94,7 @@ const greet = () => {
 }
 const EMPTY = {
   accounts: [], openings: [], txs: [], categories: [], investments: [],gtx: [],
-  trades: [], budgets: [], snapshots: [], recurring: [], profile: null, debts: [], goals: [],
+  trades: [], budgets: [], snapshots: [], recurring: [], profile: null, debts: [], goals: [], goalEntries: [],
 }
 /* Saran yang disembunyikan disimpan per pengguna dan per siklus. Nilainya awal
    siklus saat saran disembunyikan, bukan tanggal sembunyinya: begitu siklus
@@ -267,13 +268,10 @@ export default function Dashboard({ session, onReady }) {
      menutup semuanya. Memakai `menuExtra` untuk entri riwayat tambahan, sama
      seperti Kelola → sub-halaman. */
   const fromSearch = useRef(false)
-  /* true selama form Catat dibuka lewat "Tambah dana" dari Tujuan tabungan.
-     Form itu punya entri riwayat sendiri DI ATAS entri Tujuan, jadi back
-     (gestur, tombol sistem, tombol di layar) mundur satu langkah ke Tujuan —
-     bukan ke menu Kelola atau menutup semuanya. Dulu `setPanel('transaksi')`
-     mengganti panel tanpa entri baru, sehingga back membuang entri Tujuan dan
-     jatuh ke entri menu. */
-  const goalExtra = useRef(false)
+  /* Tujuan tabungan yang langsung dibuka ke form Tambah dana (dari kartu
+     Ringkasan atau saran). Form dana hidup di dalam panel Tujuan dan punya
+     entri riwayatnya sendiri, jadi tidak perlu penanganan back tambahan. */
+  const [goalFocus, setGoalFocus] = useState(null)
   /* Tab awal panel Kelola: dibuka dari Anggaran lewat "Buka kategori" → 'kategori'.
      Dikembalikan ke 'wallet' begitu panel Kelola tidak lagi aktif. */
   const kelolaTab = useRef('wallet')
@@ -335,9 +333,8 @@ export default function Dashboard({ session, onReady }) {
       layerPushed.current = false
       /* Formulir di dalam panel (mis. Buat tujuan) punya entri `view` sendiri;
          bila masih terbuka saat panel ditutup, entri itu ikut dibuang. */
-      const steps = (menuExtra.current ? -2 : -1) - (goalExtra.current ? 1 : 0) - strayViews()
+      const steps = (menuExtra.current ? -2 : -1) - strayViews()
       menuExtra.current = false
-      goalExtra.current = false
       history.go(steps)
     }
   }, [panelNow, settingsPage])
@@ -346,12 +343,6 @@ export default function Dashboard({ session, onReady }) {
   }, [panelNow, settingsPage])
   useLayerBack((st) => {
     if (st && st.panel) {
-      if (goalExtra.current && st.panel === 'tujuan') {
-        /* Dari form Catat (Tambah dana) kembali ke daftar Tujuan tabungan. */
-        goalExtra.current = false
-        navTransition('back', () => setPanel('tujuan'))
-        return
-      }
       if (menuExtra.current && st.panel === 'menu') {
         menuExtra.current = false
         navTransition('back', () => setPanel('menu'))
@@ -363,7 +354,6 @@ export default function Dashboard({ session, onReady }) {
       return
     }
     menuExtra.current = false
-    goalExtra.current = false
     fromSearch.current = false
     layerPushed.current = false
     setPanel(null)
@@ -418,10 +408,11 @@ export default function Dashboard({ session, onReady }) {
          supabase.from('group_transactions').select('group_id, kind, amount, occurred_on, ref_tx').eq('user_id', userId),
       supabase.from('debts').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
       supabase.from('savings_goals').select('*').order('created_at'),
+      supabase.from('savings_goal_entries').select('id, goal_id, account_id, amount, entry_date, note, created_at'),
     ])
     if (results.some((r) => isNetworkError(r.error))) return fromCache()
 
-   const [a, o, c, i, tr, b, s, rc, pf, gt, db, gl] = results
+   const [a, o, c, i, tr, b, s, rc, pf, gt, db, gl, ge] = results
     const err = results.find((r) => r.error)?.error
     setError(err ? err.message : '')
     const data = {
@@ -438,6 +429,7 @@ export default function Dashboard({ session, onReady }) {
       gtx: gt.data ?? [],
       debts: db.data ?? [],
       goals: gl.data ?? [],
+      goalEntries: ge.data ?? [],
     }
     setBase(data)
     if (!err) {
@@ -553,9 +545,9 @@ export default function Dashboard({ session, onReady }) {
     return () => clearTimeout(id)
   }, [loaded, userId, view.txs, base.budgets, base.categories, base.profile?.payday_day])
 
-  /* Tutup form Catat: bila dibuka dari "Tambah dana", kembali ke Tujuan tabungan
-     (satu langkah riwayat); selain itu menutup panel seperti biasa. */
-  const leaveTransfer = () => { if (goalExtra.current) history.back(); else if (fromSearch.current) goBack(); else close() }
+  /* Tutup form Catat: dari hasil pencarian kembali ke pencarian; selain itu
+     menutup panel seperti biasa. */
+  const leaveTransfer = () => { if (fromSearch.current) goBack(); else close() }
   const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryPrefill(null); setWalletPrefill(null); setBudgetPrefill(null); setBatch(null); setDebtVoice(null) }
   const goBack = () => {
     if (fromMenu.current && menuExtra.current) history.back() // popstate mengembalikan ke menu
@@ -847,6 +839,13 @@ export default function Dashboard({ session, onReady }) {
   /* Saldo per wallet untuk progres tujuan tabungan (sumber angka yang sama
      dengan Total Saldo). */
   const balances = Object.fromEntries(accounts.map((a) => [a.id, Number(a.balance) || 0]))
+  /* Tujuan tabungan + dana yang dialokasikan (`saved`, `byWallet`, `lastDeposit`).
+     Alokasi hanya label di atas saldo wallet, jadi `balances` tidak berubah. */
+  const goals = useMemo(
+    () => withGoalProgress(base.goals, base.goalEntries, balances),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base.goals, base.goalEntries, accounts],
+  )
   /* Aturan merchant untuk catat cepat. 300 transaksi terakhir cukup dan
      menjaga perhitungan tetap murah di HP. */
   const rules = useMemo(() => learnRules(sortedTxs.slice(0, 300)), [sortedTxs])
@@ -864,13 +863,13 @@ export default function Dashboard({ session, onReady }) {
     safe,
     recurring: base.recurring,
     debts: view.debts || [],
-    goals: base.goals,
+    goals,
     balances,
     paydayDay: base.profile?.payday_day ?? null,
     today: todayKey,
   }, new Date(), { fmt: masked ? maskedRupiah : rupiah, hidden: hiddenInsights }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [view.txs, base.budgets, base.categories, base.recurring, view.debts, base.goals,
+  [view.txs, base.budgets, base.categories, base.recurring, view.debts, goals,
     balances, cycle.start, cycle.end, cycle.daysLeft, safe?.left, masked, hiddenInsights, spent, todayKey])
 
   const cashflow = useMemo(() => forecast({
@@ -986,7 +985,7 @@ export default function Dashboard({ session, onReady }) {
       budgets: base.budgets,
       payday: base.profile?.payday_day,
       debts: view.debts || [],
-      goals: base.goals || [],
+      goals,
       recurring: base.recurring || [],
       investments: view.investments || [],
       trades: view.trades || [],
@@ -1206,28 +1205,14 @@ export default function Dashboard({ session, onReady }) {
     toast.success(`${items.length} transaksi diekspor`, { id: 'csv', duration: 2500 })
   }
 
-  /* "Sisihkan" = transfer dari wallet lain ke wallet tujuan. Form Catat yang
-     sudah ada dipakai ulang lewat prefill, jadi tidak ada form transfer kedua
-     yang harus dijaga sinkron. */
-  const openGoalTransfer = (goal) => {
+  /* "Sisihkan" membuka panel Tujuan tabungan langsung di form Tambah dana
+     (lihat `SavingsGoals`). Alokasi bukan transaksi, jadi tidak lewat form Catat.
+     Tujuan lama yang belum diubah ke alokasi hanya membuka daftar, tempat tombol
+     "Ubah ke alokasi" berada. */
+  const openGoalAlloc = (goal) => {
     if (!goal) return
-    const from = accounts.find((a) => a.id !== goal.account_id && a.kind === 'tunai')
-      ?? accounts.find((a) => a.id !== goal.account_id)
-    if (!from) return setError('Butuh wallet lain untuk menyisihkan dana ke tujuan ini.')
-    /* Dibuka dari dalam Tujuan tabungan: dorong entri riwayat supaya back
-       kembali ke Tujuan (lihat `goalExtra`). */
-    if (panelNow === 'tujuan' && layerPushed.current && !goalExtra.current) {
-      goalExtra.current = true
-      pushLayer('transaksi', 'panel')
-    }
-    setScanPrefill({
-      kind: 'transfer',
-      accountId: from.id,
-      toId: goal.account_id,
-      note: `Sisihkan · ${goal.name}`,
-      hint: `Sisihkan ke tujuan "${goal.name}". Periksa nominal sebelum menyimpan.`,
-    })
-    setPanel('transaksi')
+    setGoalFocus(goal.id)
+    openPanelFrom(null, 'tujuan')
   }
 
   /* Aksi saran memakai jalur yang sudah ada: panel yang sama, alur konfirmasi
@@ -1241,9 +1226,9 @@ export default function Dashboard({ session, onReady }) {
       setSearchQuery(action.query || '')
       return setPanel('cari')
     }
-    if (action.kind === 'transfer') {
+    if (action.kind === 'allocate') {
       close()
-      return openGoalTransfer(action.goal)
+      return openGoalAlloc(action.goal)
     }
     if (action.kind === 'due') {
       if (!navigator.onLine) return setError('Mencatat tagihan butuh internet.')
@@ -1416,8 +1401,8 @@ export default function Dashboard({ session, onReady }) {
         return renderDebts()
       case 'tujuan':
         return (
-          <GoalCard goals={base.goals} balances={balances} wallets={accounts}
-                    onOpen={(e) => openPanelFrom(e.currentTarget, 'tujuan')} onTransfer={openGoalTransfer} />
+          <GoalCard goals={goals} balances={balances} wallets={accounts}
+                    onOpen={(e) => openPanelFrom(e.currentTarget, 'tujuan')} onTransfer={openGoalAlloc} />
         )
       case 'bersama':
         return (
@@ -1683,7 +1668,7 @@ export default function Dashboard({ session, onReady }) {
           focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
           holdings, importFile, insights, invName, investTotal, kelolaTab,
           leaveTransfer, load, menuY, needOnline, online, openCategories,
-          openFromSearch, openGoalTransfer, openImport, panel, panelOrigin, panelOriginEl,
+          openFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
           profileSummary, remove, rules, runInsight, safe, saldoWallet,
           saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
           setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,

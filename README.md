@@ -226,11 +226,24 @@ baris kedua dan di lembar **Rincian**. Riwayat grafik belum memuat utang dan piu
 `wealth_snapshots` hanya menyimpan saldo dan investasi — garis lama tetap berarti aset, bukan
 kekayaan bersih.
 
-**Tujuan tabungan pribadi** (Ringkasan → kartu Tujuan, atau Pengaturan → Tujuan tabungan) memakai satu
-wallet per tujuan. Progresnya adalah saldo wallet itu, sumber angka yang sama dengan Total Saldo,
-jadi tidak ada saldo tujuan kedua yang bisa berbeda. Tombol **Sisihkan** membuka form transfer yang
-sudah ada dengan wallet asal dan tujuan terisi. Tujuan disimpan di tabel `savings_goals`
-(`unique(user_id, account_id)`) dan ikut dalam cadangan.
+**Tujuan tabungan pribadi** (Ringkasan → kartu Tujuan, atau Pengaturan → Tujuan tabungan) berbasis
+**alokasi**. Uang sebuah tujuan adalah jumlah catatan alokasinya di tabel `savings_goal_entries`
+(positif = disisihkan lewat **Tambah dana**, negatif = dilepas lewat **Tarik**). Alokasi hanya label di
+atas saldo wallet: tidak ada transaksi dan Total Saldo tidak berubah, jadi tidak ada hitungan ganda.
+Satu wallet boleh dipakai banyak tujuan, dan satu tujuan boleh bersumber dari beberapa wallet.
+Aturannya, dalam `src/lib/finance/goals.js`:
+
+- Menyisihkan dibatasi **saldo bebas** wallet = saldo wallet − total alokasi semua tujuan di wallet itu.
+- Menarik dibatasi dana tujuan itu di wallet yang dipilih; progres tidak pernah negatif.
+- Bila saldo wallet turun di bawah total alokasinya (mis. dipakai belanja), panel Tujuan menampilkan
+  peringatan; alokasi tidak dipotong otomatis.
+- Menghapus tujuan melepas alokasinya (kembali jadi saldo bebas); wallet yang dihapus meninggalkan
+  alokasi tanpa wallet yang masih bisa ditarik.
+
+Tujuan lama (kolom `account_id` terisi) tetap berjalan: progresnya seluruh saldo wallet itu sampai
+pengguna menekan **Ubah ke alokasi**, yang mencatat saldo wallet saat ini sebagai alokasi awal. Saran
+"Tujuan belum bertambah" membaca tanggal setoran terakhir tujuan alokasi. Jalankan migrasi
+`20261208090000_savings_goal_allocations.sql` sebelum memasang versi ini; tabel baru ikut dalam cadangan.
 
 **Siklus gajian** diatur di Pengaturan → Preferensi → Tanggal gajian lewat kalender mengambang bergaya date picker (pilih tanggal 1–31; 1 berarti bulan kalender).
 `src/lib/finance/budget.js` memotong siklus dari tanggal gajian terakhir sampai sehari sebelum gajian

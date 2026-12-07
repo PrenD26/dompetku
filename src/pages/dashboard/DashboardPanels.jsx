@@ -44,7 +44,7 @@ export default function DashboardPanels({
   focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
   holdings, importFile, insights, invName, investTotal, kelolaTab,
   leaveTransfer, load, menuY, needOnline, online, openCategories,
-  openFromSearch, openGoalTransfer, openImport, panel, panelOrigin, panelOriginEl,
+  openFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
   profileSummary, remove, rules, runInsight, safe, saldoWallet,
   saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
   setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
@@ -196,8 +196,9 @@ export default function DashboardPanels({
         <CashflowPanel forecast={cashflow} tabs={siklusTabs} onClose={goBack} />
       )}
       {panel === 'tujuan' && (
-        <SavingsGoals userId={userId} goals={base.goals} wallets={accounts} balances={balances}
-                      onChanged={load} onClose={goBack} onTransfer={openGoalTransfer} />
+        <SavingsGoals userId={userId} goals={goals} entries={base.goalEntries ?? []} wallets={accounts} balances={balances}
+                      focusGoalId={goalFocus} onFocusHandled={() => setGoalFocus(null)}
+                      onChanged={load} onClose={goBack} />
       )}
       {panel === 'bersama' && (
         <div>

@@ -23,14 +23,15 @@ const must = (r) => {
 
 async function buildBackup(user) {
   const transactions = await fetchAllTransactions()
-  const [accounts, categories, investments, trades, budgets, recurring, goals, profile] = await Promise.all([
+  const [accounts, categories, investments, trades, budgets, recurring, goals, goalEntries, profile] = await Promise.all([
     supabase.from('accounts').select('id, name, kind, opening_balance, archived_at'),
     supabase.from('categories').select('id, kind, name, icon').not('user_id', 'is', null),
     supabase.from('investments').select('*'),
     supabase.from('investment_trades').select('*'),
     supabase.from('budgets').select('category_id, amount'),
     supabase.from('recurring').select('*'),
-    supabase.from('savings_goals').select('name, target_amount, target_date, account_id, icon, color, note'),
+    supabase.from('savings_goals').select('id, name, target_amount, target_date, account_id, icon, color, note'),
+    supabase.from('savings_goal_entries').select('goal_id, account_id, amount, entry_date, note'),
     supabase.from('profiles').select('payday_day').eq('id', user.id).maybeSingle(),
   ])
   return {
@@ -47,6 +48,7 @@ async function buildBackup(user) {
       budgets: must(budgets),
       recurring: must(recurring),
       savings_goals: must(goals),
+      savings_goal_entries: must(goalEntries),
       profile: { payday_day: profile.data?.payday_day ?? null },
     },
   }
@@ -92,9 +94,11 @@ export function parseBackup(text) {
 }
 
 /* `restore_backup` adalah RPC lama yang tidak mengenal tabel baru, jadi
-   tujuan tabungan dan tanggal gajian dipulihkan dari klien setelah RPC
-   selesai. Tujuan lama dihapus dulu supaya `unique(user_id, account_id)`
-   tidak bertabrakan dengan wallet yang sama. */
+   tujuan tabungan (beserta alokasinya) dan tanggal gajian dipulihkan dari klien
+   setelah RPC selesai. Tujuan lama dihapus dulu (alokasinya ikut terhapus), jadi
+   tujuan berbasis wallet tidak bertabrakan dengan wallet yang sama. Id tujuan
+   dibuat baru dan alokasi dipetakan dari id lama di cadangan. Cadangan lama
+   tanpa alokasi memulihkan tujuan lama apa adanya. */
 async function restoreExtras(payload) {
   const { data: auth } = await supabase.auth.getUser()
   const uid = auth?.user?.id
@@ -105,20 +109,42 @@ async function restoreExtras(payload) {
     const { error: delErr } = await supabase.from('savings_goals').delete().eq('user_id', uid)
     if (delErr) throw delErr
     if (goals.length) {
+      const ids = new Map()
       const rows = goals
-        .filter((g) => g?.account_id && Number(g.target_amount) > 0)
-        .map((g) => ({
-          user_id: uid,
-          name: String(g.name || '').slice(0, 80),
-          target_amount: Number(g.target_amount),
-          target_date: g.target_date || null,
-          account_id: g.account_id,
-          icon: isGoalIcon(g.icon) ? g.icon : null,
-          color: isGoalColor(g.color) ? g.color : null,
-          note: g.note ? String(g.note).slice(0, 200) : null,
-        }))
+        .filter((g) => Number(g?.target_amount) > 0)
+        .map((g) => {
+          const id = crypto.randomUUID()
+          if (g.id) ids.set(g.id, id)
+          return {
+            id,
+            user_id: uid,
+            name: String(g.name || '').slice(0, 80),
+            target_amount: Number(g.target_amount),
+            target_date: g.target_date || null,
+            account_id: g.account_id || null,
+            icon: isGoalIcon(g.icon) ? g.icon : null,
+            color: isGoalColor(g.color) ? g.color : null,
+            note: g.note ? String(g.note).slice(0, 200) : null,
+          }
+        })
       if (rows.length) {
         const { error } = await supabase.from('savings_goals').insert(rows)
+        if (error) throw error
+      }
+
+      const entries = Array.isArray(payload?.data?.savings_goal_entries) ? payload.data.savings_goal_entries : []
+      const entryRows = entries
+        .filter((x) => ids.has(x?.goal_id) && Number(x.amount) !== 0)
+        .map((x) => ({
+          user_id: uid,
+          goal_id: ids.get(x.goal_id),
+          account_id: x.account_id || null,
+          amount: Number(x.amount),
+          entry_date: x.entry_date || new Date().toLocaleDateString('en-CA'),
+          note: x.note ? String(x.note).slice(0, 120) : null,
+        }))
+      if (entryRows.length) {
+        const { error } = await supabase.from('savings_goal_entries').insert(entryRows)
         if (error) throw error
       }
     }

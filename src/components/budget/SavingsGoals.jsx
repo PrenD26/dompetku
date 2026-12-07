@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
 import { supabase } from '../../lib/data/supabase'
 import { ask } from '../../lib/view/confirm'
 import { rupiah } from '../../lib/util/format'
-import { addMonths } from '../../lib/util/dates'
+import { addMonths, dayLabel } from '../../lib/util/dates'
 import { targetInfo } from '../../lib/data/groups'
+import {
+  allocatedByWallet, checkAllocation, freeBalance, isAllocGoal, overAllocated,
+} from '../../lib/finance/goals'
 import { DEFAULT_LOOK, GOAL_COLORS, GOAL_ICONS, goalLook } from '../../lib/finance/goalLook'
 import { SPRING_LIST } from '../../lib/view/motion'
 import { btn, pillBtn, pillBtn2 } from '../../lib/view/ui'
@@ -19,9 +22,12 @@ import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
 import { TINTS } from '../../lib/view/tints'
 
 /* Isi panel Kelola → Tujuan tabungan. Panel dibungkus Modal oleh pemanggil.
-   Satu tujuan memakai satu wallet, jadi pilihan wallet saat membuat/mengubah
-   hanya wallet yang belum dipakai tujuan lain (plus wallet tujuan itu sendiri
-   saat mengubah). Form Buat dan Ubah memakai komponen yang sama (`GoalForm`). */
+   Uang sebuah tujuan adalah jumlah alokasinya: "Tambah dana" menyisihkan
+   sebagian saldo wallet (boleh dari beberapa wallet, dan satu wallet boleh
+   untuk beberapa tujuan), "Tarik" melepasnya lagi. Alokasi hanya label, jadi
+   tidak ada transaksi dan Total Saldo tidak berubah. Form Buat dan Ubah memakai
+   komponen yang sama (`GoalForm`); form dana memakai `FundForm`. Tujuan lama yang
+   masih memakai seluruh saldo satu wallet bisa diubah ke alokasi dari daftar. */
 
 const ROW = 'flex min-h-14 items-center gap-3 border-b border-line px-5 last:border-b-0 focus-within:bg-[var(--chip2)]'
 const BARE = 'w-full bg-transparent p-0 text-[17px] font-semibold text-ink placeholder:font-medium placeholder:text-muted focus:outline-none'
@@ -39,9 +45,8 @@ function FieldRow({ id, label, children }) {
   )
 }
 
-function GoalForm({ editing, patch, options, wallets, balances, error, busy, canSave, onSubmit, onCancel, onDelete }) {
-  const wallet = wallets.find((w) => w.id === editing.account_id)
-  const balance = Number(balances[editing.account_id] ?? wallet?.balance ?? 0)
+function GoalForm({ editing, patch, error, busy, canSave, onSubmit, onCancel, onDelete }) {
+  const balance = Number(editing.saved) || 0
   const target = Number(editing.target) || 0
   const pct = target > 0 ? Math.min(100, (balance / target) * 100) : 0
   const tone = GOAL_COLORS.find((c) => c.key === editing.color)?.tone ?? ''
@@ -50,7 +55,7 @@ function GoalForm({ editing, patch, options, wallets, balances, error, busy, can
 
   return (
     <form onSubmit={onSubmit} className="mt-1">
-      <p className="mb-0 mt-1 px-2 text-[14px] text-muted">Satu tujuan untuk satu wallet.</p>
+      <p className="mb-0 mt-1 px-2 text-[14px] text-muted">Dana diisi lewat Tambah dana. Saldo wallet tidak berubah.</p>
 
       <div className={KCARD + ' mt-4 p-5'}>
         <div className="flex items-center gap-3.5">
@@ -123,31 +128,11 @@ function GoalForm({ editing, patch, options, wallets, balances, error, busy, can
         {ti && (
           <p className="mx-0 mb-4 mt-0 rounded-box bg-brand-100 px-4 py-3 text-[13px] font-semibold leading-relaxed text-brand-600">
             {ti.left === 0
-              ? 'Saldo wallet ini sudah mencukupi target.'
+              ? 'Dana tujuan ini sudah mencukupi target.'
               : ti.perMonth > 0
                 ? <>{ti.label} · sisihkan sekitar <b>{rupiah(ti.perMonth)}</b> per bulan untuk mencapai target.</>
                 : `${ti.label}.`}
           </p>
-        )}
-      </div>
-
-      <div className={KLABEL}>Wallet</div>
-      <div className={KCARD} role="radiogroup" aria-label="Wallet tujuan">
-        {options.map((w) => {
-          const on = editing.account_id === w.id
-          return (
-            <button key={w.id} type="button" role="radio" aria-checked={on} onClick={() => patch({ account_id: w.id })}
-                    className={ROW + ' w-full cursor-pointer py-2 text-left'}>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[16px] font-semibold">{w.name}</span>
-                <span className="block text-[13px] tabular-nums text-muted">Saldo {rupiah(Number(balances[w.id] ?? w.balance ?? 0))}</span>
-              </span>
-              <span aria-hidden="true" className={'h-6 w-6 shrink-0 rounded-full border-2 ' + (on ? 'border-[7px] border-brand-500' : 'border-muted/60')} />
-            </button>
-          )
-        })}
-        {options.length === 0 && (
-          <p className="m-0 px-5 py-4 text-[13px] text-muted">Semua wallet sudah punya tujuan. Tambahkan wallet dulu.</p>
         )}
       </div>
 
@@ -176,29 +161,168 @@ function GoalForm({ editing, patch, options, wallets, balances, error, busy, can
   )
 }
 
-export default function SavingsGoals({ userId, goals = [], wallets = [], balances = {}, onChanged, onClose, onTransfer }) {
+/* Form Tambah/Tarik dana. `funding` = { goalId, mode, accountId, amount, note }.
+   Tambah: pilih wallet yang masih punya saldo bebas (saldo dikurangi semua
+   alokasi). Tarik: pilih wallet tempat tujuan ini punya dana. Aturannya sama
+   dengan `checkAllocation`, yang dipakai juga saat menyimpan. */
+function FundForm({ funding, patch, goal, wallets, balances, allocated, error, busy, onSubmit, onCancel }) {
+  const tarik = funding.mode === 'tarik'
+  const walletName = (id) => wallets.find((w) => w.id === id)?.name ?? 'Wallet lama'
+  const options = tarik
+    ? Object.entries(goal.byWallet).map(([id, amount]) => ({
+      id, name: id ? walletName(id) : 'Wallet yang sudah dihapus', note: `Dialokasikan ${rupiah(amount)}`, limit: amount, disabled: false,
+    }))
+    : wallets.map((w) => {
+      const free = freeBalance(w.id, balances, allocated)
+      return {
+        id: w.id, name: w.name, limit: Math.max(0, free), disabled: free <= 0,
+        note: free > 0 ? `Saldo bebas ${rupiah(free)}` : 'Tidak ada saldo bebas',
+      }
+    })
+  const current = options.find((o) => o.id === funding.accountId)
+  const amount = Number(funding.amount) || 0
+  const target = Number(goal.target_amount) || 0
+  const left = Math.max(0, target - goal.saved)
+  const after = Math.max(0, goal.saved + (tarik ? -amount : amount))
+  const pct = target > 0 ? Math.min(100, (goal.saved / target) * 100) : 0
+  const { tone } = goalLook(goal, 0)
+  const canSave = amount > 0 && Boolean(current) && !current.disabled && !busy
+
+  return (
+    <form onSubmit={onSubmit} className="mt-1">
+      <p className="mb-0 mt-1 px-2 text-[14px] text-muted">
+        {tarik
+          ? 'Dana kembali jadi saldo bebas di wallet asalnya. Tidak ada transaksi.'
+          : 'Menyisihkan sebagian saldo wallet. Uangnya tetap di wallet; hanya ditandai untuk tujuan ini.'}
+      </p>
+
+      <div className={KCARD + ' mt-4 p-5'}>
+        <div className="flex items-center gap-3.5">
+          <IconTile icon={goalLook(goal, 0).icon} tint={goalLook(goal, 0).color} size={48} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[17px] font-bold">{goal.name}</div>
+            <div className="truncate text-[13px] tabular-nums text-muted">{rupiah(goal.saved)} dari {rupiah(target)}</div>
+          </div>
+        </div>
+        <div className="mt-3.5"><ProgressBar value={pct} tone={tone} /></div>
+      </div>
+
+      <div className="mt-4 flex gap-2" role="group" aria-label="Jenis">
+        {[['tambah', 'Tambah dana'], ['tarik', 'Tarik dana']].map(([mode, label]) => {
+          const on = funding.mode === mode
+          const off = mode === 'tarik' && goal.saved <= 0
+          return (
+            <button key={mode} type="button" aria-pressed={on} disabled={off || busy}
+                    onClick={() => patch({ mode, accountId: '', amount: '' })}
+                    className={'min-h-11 flex-1 cursor-pointer rounded-full px-4 text-[14px] font-bold disabled:cursor-not-allowed disabled:opacity-50 '
+                      + (on ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}>
+              {label}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className={KLABEL}>{tarik ? 'Tarik dari' : 'Ambil dari wallet'}</div>
+      <div className={KCARD} role="radiogroup" aria-label="Wallet">
+        {options.map((o) => {
+          const on = funding.accountId === o.id
+          return (
+            <button key={o.id || 'lama'} type="button" role="radio" aria-checked={on} disabled={o.disabled || busy}
+                    onClick={() => patch({ accountId: o.id })}
+                    className={ROW + ' w-full cursor-pointer py-2 text-left disabled:cursor-not-allowed disabled:opacity-50'}>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[16px] font-semibold">{o.name}</span>
+                <span className="block text-[13px] tabular-nums text-muted">{o.note}</span>
+              </span>
+              <span aria-hidden="true" className={'h-6 w-6 shrink-0 rounded-full border-2 ' + (on ? 'border-[7px] border-brand-500' : 'border-muted/60')} />
+            </button>
+          )
+        })}
+        {options.length === 0 && (
+          <p className="m-0 px-5 py-4 text-[13px] text-muted">Belum ada wallet. Tambahkan wallet dulu.</p>
+        )}
+      </div>
+
+      <div className={KLABEL}>Jumlah</div>
+      <div className={KCARD}>
+        <FieldRow id="fund-amount" label={tarik ? 'Jumlah yang ditarik' : 'Jumlah yang disisihkan'}>
+          <MoneyInput bare large id="fund-amount" value={funding.amount} onChange={(v) => patch({ amount: v })} />
+        </FieldRow>
+        {current && !current.disabled && (
+          <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3.5">
+            <button type="button" className="min-h-11 cursor-pointer rounded-full bg-[var(--chip)] px-4 text-[13px] font-bold text-brand-600"
+                    onClick={() => patch({ amount: String(current.limit) })}>
+              Semua · {rupiah(current.limit)}
+            </button>
+            {!tarik && left > 0 && (
+              <button type="button" className="min-h-11 cursor-pointer rounded-full bg-[var(--chip)] px-4 text-[13px] font-bold text-brand-600"
+                      onClick={() => patch({ amount: String(Math.min(left, current.limit)) })}>
+                Sisa target · {rupiah(Math.min(left, current.limit))}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {amount > 0 && (
+        <p className="mb-0 mt-3 rounded-box bg-brand-100 px-4 py-3 text-[13px] font-semibold leading-relaxed text-brand-600">
+          Setelah disimpan: {rupiah(after)} dari {rupiah(target)}.
+        </p>
+      )}
+
+      <div className={KLABEL}>Catatan</div>
+      <div className={KCARD}>
+        <FieldRow id="fund-note" label="Catatan (opsional)">
+          <input id="fund-note" className={BARE} value={funding.note} maxLength={120} placeholder={tarik ? 'misal: dipakai untuk tiket' : 'misal: sisa gaji'}
+                 onChange={(e) => patch({ note: e.target.value })} />
+        </FieldRow>
+      </div>
+
+      {error && <p role="alert" className="mb-0 mt-4 px-2 text-sm text-neg">{error}</p>}
+
+      <div className="mt-6 flex gap-3">
+        <button type="button" className={pillBtn2 + ' !min-h-14 flex-1 !text-base'} onClick={onCancel} disabled={busy}>Batal</button>
+        <button type="submit" className={pillBtn + ' !min-h-14 flex-1 !text-base'} disabled={!canSave}>
+          {busy ? 'Menyimpan...' : 'Simpan'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+const today = () => new Date().toLocaleDateString('en-CA')
+
+export default function SavingsGoals({
+  userId, goals = [], entries = [], wallets = [], balances = {},
+  focusGoalId = null, onFocusHandled, onChanged, onClose,
+}) {
   const [editing, setEditing] = useState(null)
+  const [funding, setFunding] = useState(null)
+  const [showLog, setShowLog] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   /* Masuk/keluar form memakai geseran yang sama dengan sub-halaman Profil. */
   const openForm = (value) => navTransition('push', () => setEditing(value))
-  const closeForm = () => navTransition('back', () => setEditing(null))
+  const openFund = (value) => navTransition('push', () => setFunding(value))
+  const closeForm = () => navTransition('back', () => { setEditing(null); setFunding(null) })
 
-  /* Form Buat/Ubah tujuan punya entri riwayat sendiri: back menutup form dan
-     kembali ke daftar tujuan, bukan langsung ke menu Kelola. */
-  useViewLayer(!!editing, () => closeForm())
+  /* Form Buat/Ubah tujuan dan form dana tidak pernah terbuka bersamaan, jadi
+     keduanya berbagi satu entri riwayat: back menutup form dan kembali ke daftar
+     tujuan, bukan langsung ke menu Kelola. */
+  useViewLayer(!!(editing || funding), () => closeForm())
 
-  const freeWallets = (skipId) => {
-    const used = new Set(goals.filter((g) => g.id !== skipId).map((g) => g.account_id))
-    return wallets.filter((w) => !used.has(w.id))
-  }
-
-  const patch = (p) => { setEditing((e) => ({ ...e, ...p })); setError('') }
+  const allocated = useMemo(() => allocatedByWallet(entries), [entries])
+  const over = useMemo(
+    () => overAllocated(balances, allocated).filter((w) => wallets.some((x) => x.id === w.id)),
+    [balances, allocated, wallets],
+  )
+  const walletName = (id) => wallets.find((w) => w.id === id)?.name ?? 'Wallet lama'
+  const patchEdit = (p) => { setEditing((e) => ({ ...e, ...p })); setError('') }
+  const patchFund = (p) => { setFunding((f) => ({ ...f, ...p })); setError('') }
 
   const startCreate = () => {
     setError('')
-    openForm({ id: null, name: '', target: '', date: '', account_id: freeWallets(null)[0]?.id ?? '', note: '', ...DEFAULT_LOOK })
+    openForm({ id: null, name: '', target: '', date: '', note: '', saved: 0, ...DEFAULT_LOOK })
   }
 
   const startEdit = (goal) => {
@@ -209,19 +333,42 @@ export default function SavingsGoals({ userId, goals = [], wallets = [], balance
       name: goal.name ?? '',
       target: goal.target_amount ? String(goal.target_amount) : '',
       date: goal.target_date ?? '',
-      account_id: goal.account_id,
       note: goal.note ?? '',
+      saved: goal.saved ?? 0,
       icon,
       color,
     })
   }
+
+  /* Wallet awal: yang paling banyak saldo bebasnya (tambah) atau yang paling
+     banyak dana tujuan ini (tarik), supaya kasus umum cukup mengisi jumlah. */
+  const startFund = (goal, mode = 'tambah') => {
+    setError('')
+    const ranked = mode === 'tarik'
+      ? Object.entries(goal.byWallet).sort((a, b) => b[1] - a[1]).map(([id]) => id)
+      : wallets
+        .map((w) => ({ id: w.id, free: freeBalance(w.id, balances, allocated) }))
+        .filter((w) => w.free > 0).sort((a, b) => b.free - a.free).map((w) => w.id)
+    openFund({ goalId: goal.id, mode, accountId: ranked[0] ?? '', amount: '', note: '' })
+  }
+
+  /* Dibuka dari kartu Ringkasan atau saran: langsung ke form Tambah dana. */
+  const focused = useRef(false)
+  useEffect(() => {
+    if (!focusGoalId || focused.current) return
+    focused.current = true
+    const goal = goals.find((g) => g.id === focusGoalId)
+    if (goal && isAllocGoal(goal)) startFund(goal)
+    onFocusHandled?.()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusGoalId])
 
   const save = async (e) => {
     e.preventDefault()
     if (!editing) return
     const name = editing.name.trim()
     const amount = Number(editing.target)
-    if (!name || !(amount > 0) || !editing.account_id) return setError('Isi nama, target, dan wallet.')
+    if (!name || !(amount > 0)) return setError('Isi nama dan target.')
     setBusy(true)
     setError('')
     try {
@@ -229,14 +376,15 @@ export default function SavingsGoals({ userId, goals = [], wallets = [], balance
         name,
         target_amount: amount,
         target_date: editing.date || null,
-        account_id: editing.account_id,
         icon: editing.icon,
         color: editing.color,
         note: editing.note.trim() || null,
       }
+      /* `account_id` tidak disentuh saat mengubah: tujuan lama tetap tujuan lama
+         sampai diubah ke alokasi lewat daftar. */
       const query = editing.id
         ? supabase.from('savings_goals').update(payload).eq('id', editing.id)
-        : supabase.from('savings_goals').insert({ user_id: userId, ...payload })
+        : supabase.from('savings_goals').insert({ user_id: userId, account_id: null, ...payload })
       const { error: err } = await query
       if (err) throw err
       await onChanged?.()
@@ -248,8 +396,40 @@ export default function SavingsGoals({ userId, goals = [], wallets = [], balance
     }
   }
 
+  const saveFund = async (e) => {
+    e.preventDefault()
+    if (!funding) return
+    const goal = goals.find((g) => g.id === funding.goalId)
+    if (!goal) return setError('Tujuan tidak ditemukan.')
+    const verdict = checkAllocation({
+      mode: funding.mode, amount: funding.amount, accountId: funding.accountId, goal, balances, allocated,
+    })
+    if (!verdict.ok) return setError(verdict.error)
+    if (!navigator.onLine) return setError('Menyimpan dana butuh internet.')
+    setBusy(true)
+    setError('')
+    try {
+      const value = Number(funding.amount)
+      const { error: err } = await supabase.from('savings_goal_entries').insert({
+        user_id: userId,
+        goal_id: goal.id,
+        account_id: funding.accountId || null,
+        amount: funding.mode === 'tarik' ? -value : value,
+        entry_date: today(),
+        note: funding.note.trim() || null,
+      })
+      if (err) throw err
+      await onChanged?.()
+      closeForm()
+    } catch (err) {
+      setError(err.message || 'Gagal menyimpan dana')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const remove = async (goal) => {
-    const ok = await ask('Hapus tujuan ini?', { title: 'Hapus tujuan', confirm: 'Hapus', danger: true })
+    const ok = await ask('Hapus tujuan ini? Dana yang dialokasikan kembali menjadi saldo bebas di walletnya.', { title: 'Hapus tujuan', confirm: 'Hapus', danger: true })
     if (!ok) return false
     setBusy(true)
     setError('')
@@ -260,30 +440,63 @@ export default function SavingsGoals({ userId, goals = [], wallets = [], balance
     return true
   }
 
-  const options = editing ? freeWallets(editing.id) : []
-  const canSave = Boolean(editing?.name.trim())
-    && Number(editing?.target) > 0
-    && Boolean(editing?.account_id)
-    && options.length > 0
-    && !busy
+  /* Tujuan lama -> alokasi: saldo wallet saat ini dicatat sebagai alokasi awal,
+     jadi progres yang tampil tidak berubah. Catatan lama dibersihkan dulu supaya
+     mencoba ulang setelah gagal di tengah jalan tidak menggandakan alokasi. */
+  const convert = async (goal) => {
+    const balance = Math.max(0, Number(balances[goal.account_id]) || 0)
+    const ok = await ask(
+      `Saldo ${walletName(goal.account_id)} (${rupiah(balance)}) dicatat sebagai dana awal tujuan ini. Setelah itu wallet bisa dipakai tujuan lain.`,
+      { title: 'Ubah ke alokasi', confirm: 'Ubah' },
+    )
+    if (!ok) return
+    setBusy(true)
+    setError('')
+    try {
+      const wipe = await supabase.from('savings_goal_entries').delete().eq('goal_id', goal.id)
+      if (wipe.error) throw wipe.error
+      if (balance > 0) {
+        const ins = await supabase.from('savings_goal_entries').insert({
+          user_id: userId, goal_id: goal.id, account_id: goal.account_id, amount: balance,
+          entry_date: today(), note: 'Saldo awal dari wallet',
+        })
+        if (ins.error) throw ins.error
+      }
+      const upd = await supabase.from('savings_goals').update({ account_id: null }).eq('id', goal.id)
+      if (upd.error) throw upd.error
+      await onChanged?.()
+    } catch (err) {
+      setError(err.message || 'Gagal mengubah tujuan')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const fundGoal = funding ? goals.find((g) => g.id === funding.goalId) : null
+  const title = funding ? (funding.mode === 'tarik' ? 'Tarik dana' : 'Tambah dana')
+    : editing ? (editing.id ? 'Ubah tujuan' : 'Buat tujuan') : 'Tujuan tabungan'
+  const canSave = Boolean(editing?.name.trim()) && Number(editing?.target) > 0 && !busy
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <KelolaHead title={editing ? (editing.id ? 'Ubah tujuan' : 'Buat tujuan') : 'Tujuan tabungan'}
-                  onBack={editing ? closeForm : onClose}
-                  onAdd={editing ? undefined : startCreate} addLabel="Buat tujuan" />
+      <KelolaHead title={title}
+                  onBack={editing || funding ? closeForm : onClose}
+                  onAdd={editing || funding ? undefined : startCreate} addLabel="Buat tujuan" />
 
       {editing ? (
-        <GoalForm editing={editing} patch={patch} options={options} wallets={wallets} balances={balances}
+        <GoalForm editing={editing} patch={patchEdit}
                   error={error} busy={busy} canSave={canSave} onSubmit={save} onCancel={closeForm}
                   onDelete={async () => { if (await remove({ id: editing.id })) closeForm() }} />
+      ) : funding && fundGoal ? (
+        <FundForm funding={funding} patch={patchFund} goal={fundGoal} wallets={wallets} balances={balances}
+                  allocated={allocated} error={error} busy={busy} onSubmit={saveFund} onCancel={closeForm} />
       ) : goals.length === 0 ? (
         <div className="mt-3 rounded-card border border-dashed border-line bg-white px-4 py-8 text-center">
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-brand-100 text-brand-600">
             <Icon name="piggy-bank" size={20} />
           </span>
           <p className="mb-0 mt-3 text-[13px] leading-relaxed text-muted">
-            Sisihkan saldo di wallet khusus supaya targetnya mudah dipantau.
+            Sisihkan sebagian saldo wallet untuk tujuanmu. Satu wallet bisa dipakai beberapa tujuan.
           </p>
           <button type="button" className={btn + ' mt-4 w-full'} onClick={startCreate}>
             <Icon name="plus" size={16} />Buat tujuan
@@ -291,15 +504,28 @@ export default function SavingsGoals({ userId, goals = [], wallets = [], balance
         </div>
       ) : (
         <>
+          {over.length > 0 && (
+            <p role="status" className="mb-0 mt-4 rounded-box bg-[#FDECEA] px-4 py-3 text-[13px] font-semibold leading-relaxed text-neg">
+              {over.map((w) => `Saldo ${walletName(w.id)} kurang ${rupiah(w.over)} dari dana yang dialokasikan.`).join(' ')}{' '}
+              Tarik sebagian dana tujuan atau isi lagi saldonya.
+            </p>
+          )}
+
           <motion.div layout transition={SPRING_LIST} className="mt-4 space-y-3">
             {goals.map((goal, idx) => {
-              const wallet = wallets.find((w) => w.id === goal.account_id)
-              const balance = Number(balances[goal.account_id] ?? wallet?.balance ?? goal.balance ?? 0)
+              const alloc = isAllocGoal(goal)
+              const balance = goal.saved ?? 0
               const target = Number(goal.target_amount) || 0
               const pct = target > 0 ? Math.min(100, (balance / target) * 100) : 0
               const done = target > 0 && balance >= target
               const ti = targetInfo(goal, balance)
               const { icon, color, tone } = goalLook(goal, idx)
+              const sources = Object.entries(goal.byWallet ?? {})
+              const rows = showLog === goal.id
+                ? entries.filter((x) => x.goal_id === goal.id)
+                  .sort((a, b) => String(b.entry_date).localeCompare(String(a.entry_date)) || String(b.created_at).localeCompare(String(a.created_at)))
+                  .slice(0, 8)
+                : []
 
               return (
                 <motion.div key={goal.id} layout transition={SPRING_LIST} className="rounded-card border border-line bg-white p-4">
@@ -325,12 +551,59 @@ export default function SavingsGoals({ userId, goals = [], wallets = [], balance
                       {ti.label}{ti.perMonth > 0 ? ` · ${rupiah(ti.perMonth)}/bulan` : ''}
                     </p>
                   )}
+                  {alloc && sources.length > 0 && (
+                    <p className="mb-0 mt-1 truncate text-[11.5px] text-muted">
+                      {sources.map(([id, amount]) => `${id ? walletName(id) : 'Wallet lama'} ${rupiah(amount)}`).join(' · ')}
+                    </p>
+                  )}
                   {goal.note && <p className="mb-0 mt-1 truncate text-[11.5px] text-muted">{goal.note}</p>}
 
-                  <button type="button" onClick={() => onTransfer?.(goal)}
-                          className="mt-3 min-h-11 cursor-pointer rounded-full bg-brand-100 px-6 text-[15px] font-bold text-brand-600">
-                    Tambah dana
-                  </button>
+                  {alloc ? (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" disabled={busy} onClick={() => startFund(goal)}
+                              className="min-h-11 cursor-pointer rounded-full bg-brand-100 px-6 text-[15px] font-bold text-brand-600">
+                        Tambah dana
+                      </button>
+                      {balance > 0 && (
+                        <button type="button" disabled={busy} onClick={() => startFund(goal, 'tarik')}
+                                className="min-h-11 cursor-pointer rounded-full bg-[var(--chip)] px-5 text-[15px] font-bold text-brand-600">
+                          Tarik
+                        </button>
+                      )}
+                      {goal.entryCount > 0 && (
+                        <button type="button" aria-expanded={showLog === goal.id}
+                                onClick={() => setShowLog((h) => (h === goal.id ? null : goal.id))}
+                                className="min-h-11 cursor-pointer rounded-full px-3 text-[13px] font-bold text-muted">
+                          Riwayat
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="mt-3 rounded-box bg-[var(--chip)] px-4 py-3">
+                      <p className="m-0 text-[12.5px] leading-relaxed text-muted">
+                        Masih memakai seluruh saldo {walletName(goal.account_id)}. Ubah ke alokasi supaya wallet ini bisa dipakai beberapa tujuan.
+                      </p>
+                      <button type="button" disabled={busy} onClick={() => convert(goal)}
+                              className="mt-2 min-h-11 cursor-pointer rounded-full bg-brand-100 px-5 text-[14px] font-bold text-brand-600">
+                        Ubah ke alokasi
+                      </button>
+                    </div>
+                  )}
+
+                  {rows.length > 0 && (
+                    <ul className="m-0 mt-3 list-none space-y-1.5 border-t border-line p-0 pt-3">
+                      {rows.map((x) => (
+                        <li key={x.id} className="flex items-baseline justify-between gap-3 text-[12.5px]">
+                          <span className="min-w-0 truncate text-muted">
+                            {dayLabel(x.entry_date)} · {x.account_id ? walletName(x.account_id) : 'Wallet lama'}{x.note ? ` · ${x.note}` : ''}
+                          </span>
+                          <span className={'shrink-0 font-bold tabular-nums ' + (Number(x.amount) > 0 ? 'text-pos' : 'text-neg')}>
+                            {Number(x.amount) > 0 ? '+' : '−'}{rupiah(Math.abs(Number(x.amount)))}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </motion.div>
               )
             })}

@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Baru
+- Tujuan tabungan kini berbasis alokasi, jadi satu wallet bisa untuk beberapa tujuan.
+- Dana tujuan bisa disisihkan dari beberapa wallet dan ditarik kembali kapan saja.
+- Riwayat setoran dan penarikan tampil di setiap tujuan.
+- Tujuan lama bisa diubah ke alokasi dengan satu ketukan.
+- Muncul peringatan bila saldo wallet kurang dari dana yang dialokasikan.
+
 ## [2.2.1] — 2026-12-08
 
 ### Baru

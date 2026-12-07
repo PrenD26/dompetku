@@ -1129,7 +1129,10 @@ function goalAnswer(n, data) {
     return { title: 'Tujuan tabungan', value: 'Belum ada', detail: 'Belum ada tujuan tabungan.', speak: 'Belum ada tujuan tabungan' }
   }
   const wallet = Object.fromEntries(data.accounts.map((a) => [a.id, a]))
-  const bal = (g) => Number(data.balances?.[g.account_id] ?? wallet[g.account_id]?.balance ?? 0)
+  /* Tujuan alokasi membawa `saved`; tujuan lama jatuh ke saldo walletnya. */
+  const bal = (g) => (typeof g.saved === 'number'
+    ? g.saved
+    : Number(data.balances?.[g.account_id] ?? wallet[g.account_id]?.balance ?? 0))
   const info = (g) => {
     const now = bal(g)
     const target = Number(g.target_amount) || 0

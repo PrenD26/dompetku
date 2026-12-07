@@ -41,6 +41,7 @@
     "test:budget": "node tests/test-budget.mjs",
     "test:rules": "node tests/test-rules.mjs",
     "test:insights": "node tests/test-insights.mjs",
+    "test:tujuan": "node tests/test-goals.mjs",
     "test:cashflow": "node tests/test-cashflow.mjs",
     "test:kategori": "node tests/test-kategori.mjs",
     "test:ikon": "node tests/test-ikon.mjs",
