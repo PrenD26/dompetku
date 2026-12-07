@@ -9,6 +9,7 @@ import { dayLabel, groupByDay, timeLabel } from '../lib/util/dates'
 import { toast, useToastFrom } from '../lib/view/toast'
 import Modal from '../components/ui/Modal'
 import Icon from '../components/ui/Icon'
+import AnimatedRupiah from '../components/ui/AnimatedRupiah'
 import BackButton from '../components/ui/BackButton'
 import InvestmentForm from '../components/invest/InvestmentForm'
 import TradeForm from '../components/invest/TradeForm'
@@ -465,7 +466,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
             <span className="shrink-0 text-[10.5px] text-muted">Di luar Total Saldo</span>
           </div>
           <div className="mt-1.5 text-[clamp(26px,8vw,34px)] font-extrabold leading-tight tracking-tight tabular-nums">
-            {rupiah(totalValue)}
+            <AnimatedRupiah value={totalValue} />
           </div>
           {/* Badge = untung/rugi yang belum dijual. Disembunyikan (bukan dilepas)
               saat angka disamarkan, supaya tinggi hero tetap. */}

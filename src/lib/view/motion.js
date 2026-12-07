@@ -22,6 +22,11 @@ export const SPRING_BACK = { type: 'spring', stiffness: 420, damping: 34, mass: 
    baris yang bergerak menempel di teks lain, jadi lonjakan terbaca sebagai salah posisi. */
 export const SPRING_LIST = { type: 'spring', stiffness: 500, damping: 40, mass: 0.8, restDelta: 0.5, restSpeed: 5 }
 
+/* Angka uang yang berubah sendiri (total saldo/kekayaan) saat data dimuat ulang atau transaksi
+   disimpan. Sengaja kritis: angka yang sempat melewati nilai akhir akan terbaca sebagai saldo
+   yang salah. `restDelta` 1 rupiah menghentikan ekor yang tak terlihat. */
+export const SPRING_COUNT = { type: 'spring', stiffness: 320, damping: 36, mass: 1, restDelta: 1, restSpeed: 10 }
+
 /* Tutup: durasi tetap 240 ms, SENGAJA tidak spring. `useHeldPanel` (lib/view/panel.js) menahan modal
    ter-mount 260 ms lalu melepasnya; spring tidak punya durasi pasti, jadi bisa terpotong atau
    menyisakan sheet diam. Kurvanya sama dengan `anim-swipe-out` di index.css. */

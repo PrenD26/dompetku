@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PriceLine from '../invest/PriceLine'
 import Icon from '../ui/Icon'
+import AnimatedRupiah from '../ui/AnimatedRupiah'
 import { SHARE_TONES, ShareBar } from '../ui/DetailParts'
 import { maskedRupiah, rupiah, useMasked, setMasked, fullDayLabel } from '../../lib/util/format'
 import { fitFontSize } from '../../lib/util/fit'
@@ -103,7 +104,7 @@ export default function WealthHero({ series = [], total = 0, net = null, saldo =
                   data-wealth-value
                   style={{ fontSize: fitFontSize(maskedRupiah(value), { max: 'var(--wmax)' }) }}
                   className="mt-1 block w-full cursor-pointer text-left font-extrabold tracking-tight tabular-nums [--wmax:38px] lg:[--wmax:48px]">
-            {maskedRupiah(value)}
+            {masked ? maskedRupiah(value) : <AnimatedRupiah value={value} />}
             {masked && <span className="sr-only"> (angka kartu sedang disembunyikan)</span>}
           </button>
           {/* Badge selisih ikut disembunyikan (isinya angka kekayaan juga,

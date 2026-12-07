@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.1.7] — 2026-12-07
+
+### Baru
+- Angka saldo dan nilai investasi bergerak halus ke nilai barunya setelah data berubah.
+
 ## [2.1.6] — 2026-12-07
 
 ### Baru

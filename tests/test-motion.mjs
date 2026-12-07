@@ -3,7 +3,7 @@
    Jalankan: `npm run test:motion` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DISMISS, REVEAL, SPRING_BACK, SPRING_LIST, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
+import { DISMISS, REVEAL, SPRING_BACK, SPRING_COUNT, SPRING_LIST, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -73,6 +73,18 @@ check('Daftar pendek memakai SPRING_LIST dan layout; angkanya tidak dipantulkan'
     assert.ok(src.includes('SPRING_LIST'), p + ' belum memakai SPRING_LIST')
     assert.ok(/layout/.test(src), p + ' belum memakai layout')
   }
+})
+
+check('Angka uang memakai SPRING_COUNT yang tidak melewati nilai akhir', () => {
+  const zeta = SPRING_COUNT.damping / (2 * Math.sqrt(SPRING_COUNT.stiffness * SPRING_COUNT.mass))
+  assert.ok(zeta >= 0.99, 'spring angka uang tidak boleh memantul melewati saldo')
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  for (const p of ['src/components/wallet/WealthHero.jsx', 'src/components/wallet/WalletList.jsx', 'src/pages/Investasi.jsx']) {
+    assert.ok(read(p).includes('AnimatedRupiah'), p + ' belum memakai AnimatedRupiah')
+  }
+  const src = read('src/components/ui/AnimatedRupiah.jsx')
+  assert.ok(src.includes('aria-hidden') && src.includes('sr-only'), 'teks bergerak harus disembunyikan dari pembaca layar')
+  assert.ok(src.includes('reduced()'), 'gerak dikurangi harus melompat ke nilai akhir')
 })
 
 check('Modal memakai motion.div, bukan m.div (m tanpa LazyMotion tidak pernah memperbarui gaya)', () => {
