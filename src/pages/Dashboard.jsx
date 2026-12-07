@@ -10,27 +10,13 @@ import {
 } from '../lib/data/offline'
 import { btn, btn2, card } from '../lib/view/ui'
 import Modal from '../components/ui/Modal'
-import AddWallet from '../components/wallet/AddWallet'
-import AddCategory from '../components/category/AddCategory'
-import AddTransaction from '../components/transaction/AddTransaction'
-import BatchReview from '../components/transaction/BatchReview'
-import ScanReceipt from '../components/transaction/ScanReceipt'
-import ImportTransactions from '../components/transaction/ImportTransactions'
-import WalletBalance from '../components/wallet/WalletBalance'
-import Manage from '../components/settings/Manage'
 import BudgetCard from '../components/budget/BudgetCard'
-import BudgetForm from '../components/budget/BudgetForm'
 import DueCard from '../components/budget/DueCard'
-import ConfirmRecurring from '../components/transaction/ConfirmRecurring'
-import RecurringList from '../components/transaction/RecurringList'
 import PendingCard from '../components/transaction/PendingCard'
 import DataStatus from '../components/layout/DataStatus'
 import Icon from '../components/ui/Icon'
 import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
-import KelolaFrame from '../components/layout/KelolaFrame'
-import ScrollSeed from '../components/layout/ScrollSeed'
 import { computeBootFacts, saveBootInsight } from '../lib/view/bootInsight'
-import KelolaHead from '../components/layout/KelolaHead'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
 import { NAV_ITEMS } from '../components/layout/items'
@@ -42,7 +28,6 @@ import { toast, useToastFrom } from '../lib/view/toast'
 import { isGuest } from '../lib/auth/guest'
 import TxRow from '../components/transaction/TxRow'
 import { dayLabel, groupByDay, newestFirst } from '../lib/util/dates'
-import SearchPanel from '../components/transaction/SearchPanel'
 import { ask } from '../lib/view/confirm'
 import { CSV_HEADER, csvRows, deleteEffects } from '../lib/finance/riwayat'
 import { groupShares } from '../lib/data/local'
@@ -59,9 +44,9 @@ import { dismissAllowed, VOICE_TAP_GUARD_MS } from '../lib/view/voicePill'
 import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
 import { parseDebtVoice } from '../lib/chat/voiceDebt'
 import { askNiat, needsNiat } from '../lib/chat/voiceNiat'
-import { noteHit, readLessons, recallLesson, saveLesson } from '../lib/chat/voiceLearn'
-import { kamusStale, readKamus, refreshKamus, votePayload, withLearn } from '../lib/chat/voiceKamus'
-import { guessLocal, readWords, saveWords } from '../lib/chat/voiceWords'
+import { noteHit, readLessons, recallLesson } from '../lib/chat/voiceLearn'
+import { kamusStale, readKamus, refreshKamus, withLearn } from '../lib/chat/voiceKamus'
+import { guessLocal, readWords } from '../lib/chat/voiceWords'
 import { aiRoute, splitWake, VOICE_EXAMPLE } from '../lib/chat/voiceWake'
 import { askVoice } from '../lib/chat/voiceAsk'
 import { cariAnswer } from '../lib/chat/voiceCari'
@@ -69,19 +54,13 @@ import { parseMenuVoice } from '../lib/chat/voiceMenu'
 import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
 import { stopSpeak } from '../lib/view/speak'
-import { aiOn, shareOn } from '../lib/view/avaraAi'
+import { aiOn } from '../lib/view/avaraAi'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
 import NavDebug from '../components/layout/NavDebug'
-import WealthSources from '../components/wallet/WealthSources'
 import WealthHero from '../components/wallet/WealthHero'
-import DebtReceivable from '../components/debt/DebtReceivable'
 import GoalCard from '../components/budget/GoalCard'
-import SavingsGoals from '../components/budget/SavingsGoals'
 import InsightCard from '../components/budget/InsightCard'
-import Insights from '../components/budget/Insights'
 import CashflowCard from '../components/budget/CashflowCard'
-import CashflowPanel from '../components/budget/CashflowPanel'
-import WalletDetail from '../components/wallet/WalletDetail'
 import CycleCard from '../components/budget/CycleCard'
 import { buildInsights } from '../lib/finance/insights'
 import { forecast } from '../lib/finance/cashflow'
@@ -93,6 +72,7 @@ import {
   STACKABLE, WIDGETS, defaultLayout, isDefault, moveTo, moveWidget, plan, readLayout,
   setSize, setStack, sizeOf, toRows, toggleHidden, writeLayout,
 } from '../lib/finance/ringkasan'
+import DashboardPanels from './dashboard/DashboardPanels'
 
 /* Diagnosa kedip ganti tab: buka dengan `?navdebug=1`. Lihat NavDebug.jsx. */
 const NAVDEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('navdebug')
@@ -124,40 +104,6 @@ const readHiddenInsights = (uid) => {
 }
 const writeHiddenInsights = (uid, map) => {
   try { localStorage.setItem(hiddenKey(uid), JSON.stringify(map)) } catch { /* penyimpanan penuh */ }
-}
-
-/* Pengaturan (kunci panel `menu`: profil + menu Kelola) dan semua halaman yang dibuka darinya
-   tampil sebagai panel layar penuh (bukan lembar dari bawah), lewat `KelolaFrame`. `cari` dan
-   `scan` ikut: halaman penuh berlatar `--base` dengan kartu putih besar (gaya
-   One UI / iOS), bukan lembar putih. `menu` sendiri tidak dibungkus `KelolaFrame` karena
-   `Settings` memegang bingkainya sendiri (lihat `KelolaFrame on=` di render panel). */
-const KELOLA_FULL = new Set(['menu', 'saran', 'anggaran', 'tujuan', 'bersama', 'kelola', 'hutang-piutang', 'berulang', 'impor', 'kekayaan', 'wallets', 'arus-kas', 'cari', 'scan'])
-
-/* Nama dialog untuk pembaca layar. Satu peta di sini supaya `aria-label` panel
-   tidak perlu ditulis ulang di setiap cabang render, dan panel baru otomatis
-   punya nama wajar. */
-const PANEL_LABEL = {
-  cari: 'Cari transaksi',
-  edit: 'Ubah transaksi',
-  kekayaan: 'Rincian kekayaan',
-  wallets: 'Pilih wallet',
-  menu: 'Pengaturan',
-  wallet: 'Wallet baru',
-  kategori: 'Kategori baru',
-  scan: 'Scan struk',
-  batch: 'Tinjau transaksi',
-  transaksi: 'Catat transaksi',
-  impor: 'Impor transaksi',
-  saldo: 'Atur saldo',
-  kelola: 'Wallet dan kategori',
-  'hutang-piutang': 'Hutang dan piutang',
-  anggaran: 'Anggaran',
-  saran: 'Saran',
-  'arus-kas': 'Arus kas',
-  tujuan: 'Tujuan tabungan',
-  bersama: 'Tabungan bersama',
-  berulang: 'Transaksi berulang',
-  konfirmasi: 'Konfirmasi tagihan',
 }
 
 export default function Dashboard({ session, onReady }) {
@@ -552,15 +498,13 @@ export default function Dashboard({ session, onReady }) {
   }, [loaded, online, userId, session.user])
 
   const backupFromReminder = async () => {
-    setBackupBusy(true)
     try {
       await backupNow(session.user, { interactive: true })
       setNeedBackup(false)
-            toast.success('Cadangan tersimpan di Google Drive.', { id: 'backup', duration: 3500 })
+      toast.success('Cadangan tersimpan di Google Drive.', { id: 'backup', duration: 3500 })
     } catch (e) {
       setError(e.message || 'Cadangan gagal')
     }
-    setBackupBusy(false)
   }
   useEffect(() => {
     if (needBackup && online)
@@ -1732,159 +1676,21 @@ export default function Dashboard({ session, onReady }) {
             voiceDisabled={!loaded} voiceOn={voice.on || pill.mounted} />
 
       {panel && loaded && (
-        <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}
-               closing={closing} full={panel === 'transaksi' || panel === 'edit' || KELOLA_FULL.has(panel)}
-               label={PANEL_LABEL[panel] || 'Panel'} onClose={panel === 'edit' ? goBack : panel === 'transaksi' ? leaveTransfer : close}
-               origin={fromBubble ? profileOrigin : null}
-               originEl={fromBubble ? profileOriginEl : null}>
-          {/* Semua panel berbagi satu scroller: panel baru mulai dari gulir 0 (Pengaturan: posisi tersimpan). */}
-          <ScrollSeed key={panel} y={panel === 'menu' ? menuY.current : 0} />
-          <KelolaFrame on={KELOLA_FULL.has(panel) && panel !== 'menu'}>
-                            {panel === 'cari' && (
-            <SearchPanel txs={sortedTxs} trades={view.trades} investments={view.investments}
-                         accName={accName} catName={catName} catIcon={catIcon} invName={invName} userId={userId}
-                         initialQuery={searchQuery} onQueryChange={setSearchQuery}
-                         initialFilter={searchFilter} onFilterChange={setSearchFilter}
-                         onOpen={openFromSearch} onClose={close} />
-          )}
-                            {panel === 'edit' && editTx && (
-            <AddTransaction userId={userId} accounts={accounts} categories={base.categories}
-                            budgets={budgetMap} txs={sortedTxs} tx={editTx} reload={load} onSaved={saved} onClose={goBack}
-                            onDelete={() => remove(editTx)} />
-          )}
-                    {panel === 'kekayaan' && (
-            <WealthSources total={wealthTotal} saldo={total} accounts={accounts} holdings={holdings}
-                           investTotal={investTotal} groupNow={groupNow} groupCount={groupParts.length}
-                           net={wealthNet.net} receivable={wealthNet.receivable} payable={wealthNet.payable}
-                           onClose={close} />
-          )}
-                             {panel === 'wallets' && <WalletDetail total={total} accounts={accounts} onClose={close} />}
-          {panel === 'menu' && (
-            <Settings user={session.user} name={name} avatar={avatar} online={online}
-                      payday={base.profile?.payday_day ?? null}
-                      summary={profileSummary} closing={closing} initialScroll={menuY.current}
-                      initialPage={settingsPage || 'main'}
-                      onChanged={load}
-                      onDataChanged={async () => { clearQueue(userId); await load() }}
-                      onSignOut={signOut} onClose={close} onExport={exportAll}
-                      /* Baris Kelola membuka panel lain; kembali dari sana mendarat di Pengaturan (`fromMenu`). */
-                      onOpen={(key, y = 0) => needOnline(() => {
-                        fromMenu.current = true
-                        menuY.current = y
-                        navTransition('push', () => (key === 'impor' ? openImport() : setPanel(key)))
-                      })()} />
-          )}
-          {panel === 'wallet' && (
-            <AddWallet accounts={everyWallet} defaultName={walletPrefill?.name || ''} defaultKind={walletPrefill?.kind || 'bank'}
-                       onSaved={saved} onClose={close} />
-          )}
-          {panel === 'kategori' && (
-            <AddCategory categories={base.categories}
-                         defaultName={categoryPrefill?.name || ''}
-                         defaultKind={categoryPrefill?.kind || 'pengeluaran'}
-                         onSaved={saved} onClose={close} />
-          )}
-          {panel === 'scan' && (
-            <ScanReceipt onClose={close} categories={base.categories} accounts={accounts}
-              askAi={(body) => supabase.functions.invoke('baca-struk', { body }).then(({ data, error }) => {
-                if (error) throw error
-                return data
-              })}
-              onDone={(r) => {
-                const text = `${r.merchant || ''} ${r.text || ''}`
-                const income = /(gaji|salary|take\s*home|penghasilan|tunjangan|upah)/i.test(text)
-                /* Hasil Avara AI (jenis, kategori, catatan rincian, wallet tunai) dipakai bila ada dan lolos
-                   validasi; selain itu tebakan lokal seperti sebelumnya. */
-                const kind = r.kind || (income ? 'pemasukan' : 'pengeluaran')
-                const guess = base.categories.find((c) => c.kind === kind && c.name
-                  && text.toLowerCase().includes(c.name.toLowerCase()))
-                setScanPrefill({
-                  kind,
-                  amount: r.amount || '',
-                  date: r.date || '',
-                  note: r.note || r.merchant || '',
-                  categoryId: r.categoryId || guess?.id || '',
-                  ...(r.accountId ? { accountId: r.accountId } : {}),
-                  hint: r.ai?.status === 'ok'
-                    ? 'Diisi dari scan struk dan dirapikan Avara AI. Periksa dulu sebelum menyimpan.'
-                    : 'Diisi dari scan struk. Periksa dulu sebelum menyimpan.',
-                })
-                /* Scan bukan lingkaran: jangan warisi origin panel Catat yang
-                   mungkin masih tersisa dari pembukaan sebelumnya. */
-                setPanel('transaksi')
-              }} />
-          )}
-          {panel === 'transaksi' && (
-            <AddTransaction userId={userId} accounts={accounts} categories={base.categories}
-                            budgets={budgetMap} txs={sortedTxs} prefill={scanPrefill} reload={load} onSaved={saved} onClose={leaveTransfer}
-                            onLearn={(learn, payload) => {
-                              saveLesson(userId, learn.key, payload)
-                              saveWords(userId, learn.terms, payload)
-                              /* Suara anonim ke kosakata bersama: hanya kata + jenis + kategori umum. */
-                              const vote = votePayload(learn, payload, base.categories, { share: shareOn() })
-                              if (vote && navigator.onLine) supabase.rpc('kamus_suara_pilih', vote).then(() => {}, () => {})
-                            }} />
-          )}
-          {panel === 'batch' && batch && (
-            <BatchReview userId={userId} items={batch.items} heard={batch.heard}
-                         accounts={accounts} categories={base.categories}
-                         rules={rules} lastAccountId={sortedTxs[0]?.account_id}
-                         onSaved={saved} onClose={close} />
-          )}
-          {panel === 'impor' && (
-            <ImportTransactions accounts={accounts} categories={base.categories} txs={sortedTxs}
-                                trades={base.trades} openings={base.openings} online={online}
-                                initialFile={importFile} onDone={load} onClose={goBack} />
-          )}
-          {panel === 'saldo' && saldoWallet && (
-            <WalletBalance account={everyWallet.find((w) => w.id === saldoWallet.id) ?? saldoWallet}
-                           txs={sortedTxs} trades={base.trades} online={online}
-                           onSaved={() => { close(); load() }} onClose={close} />
-          )}
-          {panel === 'kelola' && (
-            <Manage accounts={accounts} archived={archived} categories={base.categories}
-                    initialTab={kelolaTab.current} reload={load} onClose={goBack}
-                    txs={sortedTxs} trades={base.trades} online={online} />
-          )}
-          {panel === 'hutang-piutang' && (
-            <DebtReceivable accounts={everyWallet} debts={view.debts || []} userId={userId} focusDebt={focusDebt}
-                            voice={debtVoice} reload={load}
-                            onClose={() => { setFocusDebt(null); setDebtVoice(null); goBack() }} />
-          )}
-          {panel === 'anggaran' && (
-            <BudgetForm userId={userId} categories={base.categories} budgets={base.budgets} spent={spent}
-                        voicePrefill={budgetPrefill}
-                        onChanged={load} onOpenCategories={openCategories} onClose={goBack} />
-          )}
-          {panel === 'saran' && (
-            <Insights insights={insights} safe={safe} cycle={cycle} onAction={runInsight} onDismiss={dismissInsight} onClose={goBack} />
-          )}
-          {panel === 'arus-kas' && (
-            <CashflowPanel forecast={cashflow} onClose={close} />
-          )}
-          {panel === 'tujuan' && (
-            <SavingsGoals userId={userId} goals={base.goals} wallets={accounts} balances={balances}
-                          onChanged={load} onClose={goBack} onTransfer={openGoalTransfer} />
-          )}
-          {panel === 'bersama' && (
-            <div>
-              <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan bersama'}
-                          onBack={bersamaDetail ? bersamaDetail.back : goBack} />
-              {online ? <Bersama userId={userId} wallets={accounts} onDetail={setBersamaDetail} /> : <OfflineNote />}
-            </div>
-          )}
-          {panel === 'berulang' && (
-            <RecurringList items={base.recurring} accounts={accounts} allWallets={everyWallet}
-                           categories={base.categories} reload={load} onClose={goBack} />
-          )}
-          {panel === 'konfirmasi' && confirmItem && (
-            <ConfirmRecurring item={confirmItem}
-                              wallet={everyWallet.find((w) => w.id === confirmItem.account_id)}
-                              title={confirmTitle} onSaved={saved}
-                              onClose={() => { close(); setConfirmItem(null) }} />
-          )}
-          </KelolaFrame>
-        </Modal>
+        <DashboardPanels {...{
+          OfflineNote, accName, accounts, archived, avatar, balances,
+          base, batch, bersamaDetail, budgetMap, budgetPrefill, cashflow,
+          catIcon, catName, categoryPrefill, closing, confirmItem, confirmTitle,
+          cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
+          focusDebt, fromBubble, fromMenu, goBack, groupNow, groupParts,
+          holdings, importFile, insights, invName, investTotal, kelolaTab,
+          leaveTransfer, load, menuY, needOnline, online, openCategories,
+          openFromSearch, openGoalTransfer, openImport, panel, profileOrigin, profileOriginEl,
+          profileSummary, remove, rules, runInsight, safe, saldoWallet,
+          saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
+          setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
+          setSearchQuery, settingsPage, signOut, sortedTxs, spent, total,
+          userId, view, walletPrefill, wealthNet, wealthTotal,
+        }} />
       )}
 
       {pillScrim.mounted && !isDesktop && (

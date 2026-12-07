@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.0.9] — 2026-12-07
+
+### Diperbaiki
+- Tombol Cadangkan di pengingat cadangan harian kini berfungsi.
+
 ## [2.0.8] — 2026-12-07
 
 ### Dihapus
