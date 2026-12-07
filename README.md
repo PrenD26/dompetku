@@ -336,6 +336,11 @@ Token warna, permukaan kartu, dan aturan yang tidak boleh dilanggar ada di
 memakai dock melayang translusen tanpa blur (`.dock` + token `--dock-*`). Tema Kaca sudah dihapus
 total; jangan menghidupkannya lagi tanpa permintaan pemilik.
 
+Bilah progres punya dua varian di `ui/ProgressBar.jsx`: `flat` (bawaan, daftar dan kartu kecil) dan `wave`
+(gaya Material 3 Expressive, SVG) untuk kartu fokus: tujuan tabungan, rincian hutang, Insights, dan pindai struk.
+Gelombang diam; `animate` hanya untuk proses yang sedang berjalan. Simpangannya 0 di awal dan di 100%, dan bilah
+merah (batas terlampaui) tetap lurus. Warna solid per nada lewat `data-tone` dan `--wc` di `index.css`.
+
 ## Ikon
 
 Ikon PWA dihasilkan dari SVG sumber, bukan digambar manual:

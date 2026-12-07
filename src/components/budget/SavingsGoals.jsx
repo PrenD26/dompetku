@@ -66,7 +66,7 @@ function GoalForm({ editing, patch, error, busy, canSave, onSubmit, onCancel, on
           </div>
           <span className="shrink-0 rounded-full bg-brand-100 px-3 py-1 text-[13px] font-bold text-brand-600">{Math.round(pct)}%</span>
         </div>
-        <div className="mt-3.5"><ProgressBar value={pct} tone={tone} /></div>
+        <div className="mt-3.5"><ProgressBar variant="wave" value={pct} tone={tone} /></div>
       </div>
 
       <div className={KLABEL}>Tampilan</div>
@@ -204,7 +204,7 @@ function FundForm({ funding, patch, goal, wallets, balances, allocated, error, b
             <div className="truncate text-[13px] tabular-nums text-muted">{rupiah(goal.saved)} dari {rupiah(target)}</div>
           </div>
         </div>
-        <div className="mt-3.5"><ProgressBar value={pct} tone={tone} /></div>
+        <div className="mt-3.5"><ProgressBar variant="wave" value={pct} tone={tone} /></div>
       </div>
 
       <div className="mt-4 flex gap-2" role="group" aria-label="Jenis">
@@ -546,7 +546,7 @@ export default function SavingsGoals({
                     </span>
                   </div>
 
-                  <div className="mt-3"><ProgressBar value={pct} tone={tone} /></div>
+                  <div className="mt-3"><ProgressBar variant="wave" value={pct} tone={tone} /></div>
                   {ti && (
                     <p className="mb-0 mt-2 text-[11.5px] text-muted">
                       {ti.label}{ti.perMonth > 0 ? ` · ${rupiah(ti.perMonth)}/bulan` : ''}

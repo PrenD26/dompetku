@@ -602,6 +602,30 @@ input, select, textarea { font-size: max(16px, 1em); }
 .pfill-red { background: linear-gradient(90deg, #C23B3B, #E0746C); }
 .pfill-teal { background: linear-gradient(90deg, #1E8C8C, #5CBDBD); }
 
+/* Varian gelombang (Material 3 Expressive). Warna solid per nada: `--wc`. Jalur sisa
+   = 22% warna itu. Di mode gelap memakai ujung terang gradasi supaya tetap kontras. */
+.pwave { --wc: var(--g1); display: block; width: 100%; height: 14px; }
+.dark .pwave { --wc: var(--g2); }
+.pwave-hero { --wc: #fff !important; }
+.pwave[data-tone="warn"] { --wc: #E0A526; }
+.pwave[data-tone="bad"] { --wc: #B4443C; }
+.pwave[data-tone="good"] { --wc: #1F8A5F; }
+.pwave[data-tone="purple"] { --wc: #7B61C9; }
+.pwave[data-tone="orange"] { --wc: #D9701F; }
+.pwave[data-tone="red"] { --wc: #C23B3B; }
+.pwave[data-tone="teal"] { --wc: #1E8C8C; }
+.dark .pwave[data-tone="warn"] { --wc: #F2C766; }
+.dark .pwave[data-tone="bad"], .dark .pwave[data-tone="red"] { --wc: #E0746C; }
+.dark .pwave[data-tone="good"] { --wc: #3FB586; }
+.dark .pwave[data-tone="purple"] { --wc: #A28BE3; }
+.dark .pwave[data-tone="orange"] { --wc: #F0A064; }
+.dark .pwave[data-tone="teal"] { --wc: #5CBDBD; }
+.pwave-ind { stroke: var(--wc); }
+.pwave-track { stroke: color-mix(in srgb, var(--wc) 22%, transparent); }
+.pwave-dot { fill: var(--wc); }
+@keyframes pwave-run { to { transform: translateX(var(--wl)); } }
+.pwave-move { animation: pwave-run 1.1s linear infinite; }
+
 /* Kilau berulang: kesan sedang berjalan, lebar tetap sesuai data */
 @keyframes pbar-sheen { from { transform: translateX(-130%); } to { transform: translateX(330%); } }
 .pfill::after {
@@ -717,6 +741,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 @media (prefers-reduced-motion: reduce) {
   .pfill { transition: none; }
   .pfill::after { animation: none; opacity: 0; }
+  .pwave-move { animation: none; }
   .anim-toast, .anim-toast > *, .anim-toast-out > * { animation: none; }
   .anim-toast-out { animation: toast-fade-out .12s linear forwards; }
 }

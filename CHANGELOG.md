@@ -15,6 +15,21 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.2.4] — 2026-12-08
+
+### Baru
+- Bilah progres tujuan tabungan dan hutang kini bergelombang, mengikuti gaya Material 3.
+- Bilah progres Insights ikut bergelombang selama batas belanja belum terlampaui.
+- Bilah progres pindai struk bergerak selama struk dibaca.
+- Gelombang menjadi lurus saat tujuan tercapai.
+
+## [2.2.3] — 2026-12-08
+
+### Baru
+- Tujuan tabungan dan Tabungan bersama kini satu menu bernama Tabungan, dengan dua tab.
+
+## [2.2.2] — 2026-12-08
+
 ### Baru
 - Tujuan tabungan kini berbasis alokasi, jadi satu wallet bisa untuk beberapa tujuan.
 - Dana tujuan bisa disisihkan dari beberapa wallet dan ditarik kembali kapan saja.
