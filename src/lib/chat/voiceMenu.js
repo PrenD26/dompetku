@@ -38,7 +38,7 @@ const TARGETS = [
   { aliases: ['anggaran', 'budget', 'siklus', 'siklus keuangan'], panel: 'anggaran', label: 'Anggaran' },
   { aliases: ['tujuan tabungan', 'tujuan', 'tabungan'], panel: 'tujuan', label: 'Tujuan tabungan' },
   { aliases: ['tabungan bersama', 'bersama'], panel: 'bersama', label: 'Tabungan bersama' },
-  { aliases: ['hutang piutang', 'hutang', 'utang', 'piutang'], panel: 'hutang-piutang', label: 'Hutang & Piutang' },
+  { aliases: ['hutang piutang', 'hutang', 'utang', 'piutang', 'tagihan', 'tagihan jadwal', 'tagihan dan jadwal'], panel: 'hutang-piutang', label: 'Hutang & Piutang' },
   { aliases: ['transaksi berulang', 'berulang', 'langganan'], panel: 'berulang', label: 'Transaksi berulang' },
   { aliases: ['impor transaksi', 'impor'], panel: 'impor', label: 'Impor transaksi' },
   { aliases: ['rincian kekayaan', 'kekayaan'], panel: 'kekayaan', label: 'Rincian kekayaan' },

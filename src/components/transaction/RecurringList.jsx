@@ -37,7 +37,7 @@ const daysLeft = (iso) => {
 }
 const whenLabel = (n) => (n == null ? '' : n < 0 ? 'Terlewat' : n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : `${n} hari lagi`)
 
-export default function RecurringList({ items, accounts, allWallets, categories, reload, onClose }) {
+export default function RecurringList({ items, accounts, allWallets, categories, reload, tabs = null, onClose }) {
   const [view, setView] = useState(null)
   const [error, setError] = useState('')
   const walletName = Object.fromEntries(allWallets.map((w) => [w.id, w.name]))
@@ -116,6 +116,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
     <div className="mx-auto w-full max-w-md">
       <KelolaHead title="Transaksi berulang" onBack={onClose} addTone="chip"
                   onAdd={() => { setError(''); swap({ item: null }) }} addLabel="Tambah jadwal" />
+      {tabs}
 
       {error && <p role="alert" className="mt-3 text-sm text-neg">{error}</p>}
 

@@ -63,8 +63,7 @@ const KELOLA = [
   ],
   [
     ['kelola', 'wallet', 'slate', 'Wallet dan kategori'],
-    ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & Piutang'],
-    ['berulang', 'repeat', 'purple', 'Transaksi berulang'],
+    ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Tagihan & jadwal'],
   ],
 ]
 

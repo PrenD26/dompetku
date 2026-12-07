@@ -72,7 +72,7 @@ function DebtRow({ item, onOpen }) {
   )
 }
 
-export default function DebtReceivable({ accounts = [], debts: propDebts, userId, onClose, focusDebt = null, voice = null, reload }) {
+export default function DebtReceivable({ accounts = [], debts: propDebts, userId, onClose, focusDebt = null, voice = null, tabs = null, reload }) {
   /* null = daftar | { type: 'add' } | { type: 'detail', id, item, root }.
      `root`: rincian dibuka langsung dari kartu Beranda (atau dari suara), jadi
      mundur dari sana menutup panel (kembali ke Beranda), bukan lewat daftar.
@@ -305,6 +305,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
       <div>
         <KelolaHead title="Hutang & Piutang" onBack={onClose}
                     onAdd={() => { setError(''); swap({ type: 'add' }) }} addLabel="Tambah hutang/piutang" addTone="chip" />
+        {tabs}
 
         <SegTabs className="my-4" label="Filter" items={FILTERS} value={filter} onChange={setFilter}
                  itemClass="min-h-11 text-[13px]" />

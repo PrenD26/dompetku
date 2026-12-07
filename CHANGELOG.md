@@ -17,6 +17,7 @@ Cara kerjanya:
 
 ### Baru
 - Anggaran, Arus kas, dan Saran digabung jadi satu menu dengan tiga tab.
+- Hutang & Piutang dan Transaksi berulang digabung jadi satu menu "Tagihan & jadwal" dengan dua tab.
 
 ## [2.0.9] — 2026-12-07
 

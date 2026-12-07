@@ -31,6 +31,7 @@ import SavingsGoals from '../../components/budget/SavingsGoals'
 import Insights from '../../components/budget/Insights'
 import CashflowPanel from '../../components/budget/CashflowPanel'
 import SiklusTabs from '../../components/budget/SiklusTabs'
+import TagihanTabs from '../../components/budget/TagihanTabs'
 import WalletDetail from '../../components/wallet/WalletDetail'
 import { navTransition } from '../../lib/view/vt'
 import { KELOLA_FULL, PANEL_LABEL } from './panelMeta'
@@ -53,6 +54,11 @@ export default function DashboardPanels({
   /* Anggaran, Arus kas, dan Saran: satu pintu di Kelola, tiga tab di kepala panelnya. */
   const siklusTabs = (
     <SiklusTabs value={panel} onChange={setPanel} insightCount={insights?.length ?? 0} />
+  )
+  /* Hutang & Piutang dan Transaksi berulang: satu pintu di Kelola, dua tab. */
+  const tagihanTabs = (
+    <TagihanTabs value={panel}
+                 onChange={(k) => { setFocusDebt(null); setDebtVoice(null); setPanel(k) }} />
   )
   return (
     <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}
@@ -171,7 +177,7 @@ export default function DashboardPanels({
       )}
       {panel === 'hutang-piutang' && (
         <DebtReceivable accounts={everyWallet} debts={view.debts || []} userId={userId} focusDebt={focusDebt}
-                        voice={debtVoice} reload={load}
+                        voice={debtVoice} reload={load} tabs={tagihanTabs}
                         onClose={() => { setFocusDebt(null); setDebtVoice(null); goBack() }} />
       )}
       {panel === 'anggaran' && (
@@ -199,7 +205,7 @@ export default function DashboardPanels({
       )}
       {panel === 'berulang' && (
         <RecurringList items={base.recurring} accounts={accounts} allWallets={everyWallet}
-                       categories={base.categories} reload={load} onClose={goBack} />
+                       categories={base.categories} reload={load} tabs={tagihanTabs} onClose={goBack} />
       )}
       {panel === 'konfirmasi' && confirmItem && (
         <ConfirmRecurring item={confirmItem}
