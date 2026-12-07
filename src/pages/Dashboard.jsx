@@ -622,6 +622,7 @@ export default function Dashboard({ session, onReady }) {
       amount: t.amount,
       note: t.note ?? null,
       occurred_on: t.occurred_on,
+      occurred_time: t.occurred_time ?? null,
     }
     if (t.created_at) payload.created_at = t.created_at
     const { error } = await supabase.from('transactions').insert(payload)
@@ -680,6 +681,7 @@ export default function Dashboard({ session, onReady }) {
           amount: t.amount,
           note: t.note ?? null,
           occurred_on: t.occurred_on,
+          occurred_time: t.occurred_time ?? null,
         }
         if (t.created_at) payload.created_at = t.created_at
         return payload

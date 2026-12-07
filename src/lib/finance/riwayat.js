@@ -2,7 +2,7 @@
    (`npm run test:riwayat`). Semua fungsi menerima "item" yang sama dengan yang
    dirender daftar: transaksi dengan `type` = `kind` ('pemasukan' | 'pengeluaran'
    | 'transfer'), atau trade dengan `type` = 'investasi'. */
-import { newestFirst } from '../util/dates.js'
+import { newestFirst, timeLabel } from '../util/dates.js'
 
 const norm = (s) => String(s ?? '').toLowerCase()
 const num = (v) => Number(v) || 0
@@ -192,7 +192,7 @@ export function categoryLines({ txs, trades = [], kind, endMonth, n = 6, include
 }
 
 const JENIS = { pemasukan: 'Pemasukan', pengeluaran: 'Pengeluaran', transfer: 'Transfer', investasi: 'Investasi' }
-export const CSV_HEADER = ['Tanggal', 'Jenis', 'Kategori', 'Keterangan', 'Wallet', 'Wallet tujuan', 'Nominal']
+export const CSV_HEADER = ['Tanggal', 'Jam', 'Jenis', 'Kategori', 'Keterangan', 'Wallet', 'Wallet tujuan', 'Nominal']
 
 /* Baris CSV untuk `downloadCsv`. Nominal selalu positif (tanpa tanda): sel yang
    diawali '-' akan diberi apostrof oleh `esc` di lib/csv.js, jadi arah uang
@@ -205,6 +205,7 @@ export function csvRows(items, names = {}) {
       const jenis = trade ? `Investasi (${x.kind})` : JENIS[x.type] ?? x.type
       return [
         x.occurred_on,
+        trade ? '' : timeLabel(x.occurred_time),
         jenis,
         trade ? '' : names.cat?.[x.category_id] ?? '',
         trade ? names.inv?.[x.investment_id] ?? '' : x.note ?? '',

@@ -171,13 +171,22 @@ check('csvRows: urut tanggal naik, nominal positif, kolom sesuai header', () => 
   const rows = csvRows(items, names)
   assert.equal(rows.length, 6)
   assert.equal(rows[0][0], '2026-11-01')
-  assert.ok(rows.every((r) => r.length === 7 && r[6] >= 0))
-  const mie = rows.find((r) => r[3] === 'Mie ayam')
-  assert.deepEqual(mie, ['2026-11-03', 'Pengeluaran', 'Makan', 'Mie ayam', 'BCA', '', 25000])
-  const tf = rows.find((r) => r[1] === 'Transfer')
-  assert.equal(tf[4], 'BCA'); assert.equal(tf[5], 'Dana')
-  const inv = rows.find((r) => r[1] === 'Investasi (beli)')
-  assert.equal(inv[3], 'BBCA')
+  assert.ok(rows.every((r) => r.length === 8 && r[7] >= 0))
+  const mie = rows.find((r) => r[4] === 'Mie ayam')
+  assert.deepEqual(mie, ['2026-11-03', '', 'Pengeluaran', 'Makan', 'Mie ayam', 'BCA', '', 25000])
+  const tf = rows.find((r) => r[2] === 'Transfer')
+  assert.equal(tf[5], 'BCA'); assert.equal(tf[6], 'Dana')
+  const inv = rows.find((r) => r[2] === 'Investasi (beli)')
+  assert.equal(inv[4], 'BBCA')
+})
+
+check('csvRows: jam ditulis HH:MM, kosong bila transaksi lama tanpa jam', () => {
+  const rows = csvRows([
+    tx('h', 'pengeluaran', 1000, '2026-11-02', { occurred_time: '09:05:00', note: 'Pagi' }),
+    tx('n', 'pengeluaran', 2000, '2026-11-02', { note: 'Tanpa jam' }),
+  ])
+  assert.equal(rows.find((r) => r[4] === 'Pagi')[1], '09:05')
+  assert.equal(rows.find((r) => r[4] === 'Tanpa jam')[1], '')
 })
 
 check('deleteEffects: efek per wallet', () => {

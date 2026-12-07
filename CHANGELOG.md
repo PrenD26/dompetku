@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.1.2] — 2026-12-07
+
+### Diperbaiki
+- Urungkan hapus mengembalikan jam transaksi, bukan hanya tanggalnya.
+- Ekspor CSV kini menyertakan kolom Jam.
+
 ## [2.1.1] — 2026-12-07
 
 ### Diperbaiki
