@@ -101,6 +101,18 @@ check('Grafik tergambar saat pertama tampil, dan diam bila gerak dikurangi', () 
   assert.ok(!dashed.includes('pathLength'), 'garis putus-putus tidak boleh memakai pathLength: polanya tertimpa')
 })
 
+check('Panel dari kartu memakai asal lingkaran yang sama dengan Pengaturan', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const src = read('src/pages/Dashboard.jsx')
+  assert.ok(src.includes('openPanelFrom'))
+  for (const k of ["'kekayaan'", "'tujuan'", "'bersama'"]) {
+    assert.ok(src.includes(`openPanelFrom(e.currentTarget, ${k})`), 'panel ' + k + ' belum punya asal lingkaran')
+  }
+  assert.ok(!src.includes('profileOrigin') && !src.includes('fromBubble'), 'nama lama harus sudah diganti')
+  const panels = read('src/pages/dashboard/DashboardPanels.jsx')
+  assert.ok(panels.includes('panelOrigin') && panels.includes('fromOrigin'))
+})
+
 check('Modal memakai motion.div, bukan m.div (m tanpa LazyMotion tidak pernah memperbarui gaya)', () => {
   const src = readFileSync(new URL('../src/components/ui/Modal.jsx', import.meta.url), 'utf8')
   assert.ok(!/<m\.|\bm,\s/.test(src), 'm.div hanya boleh dipakai bila ada LazyMotion di main.jsx')

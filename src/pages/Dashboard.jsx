@@ -279,8 +279,8 @@ export default function Dashboard({ session, onReady }) {
   const kelolaTab = useRef('wallet')
   useEffect(() => { if (panelNow !== 'kelola') kelolaTab.current = 'wallet' }, [panelNow])
   const openCategories = () => { kelolaTab.current = 'kategori'; navTransition('push', () => setPanel('kelola')) }
-  const [profileOrigin, setProfileOrigin] = useState(null)
-  const [profileOriginEl, setProfileOriginEl] = useState(null)
+  const [panelOrigin, setPanelOrigin] = useState(null)
+  const [panelOriginEl, setPanelOriginEl] = useState(null)
   /* Halaman awal Pengaturan saat dibuka lewat suara ("buka menu preferensi").
      Dikosongkan lagi begitu panel ditutup supaya pembukaan biasa mulai dari menu. */
   const [settingsPage, setSettingsPage] = useState(null)
@@ -370,12 +370,12 @@ export default function Dashboard({ session, onReady }) {
     setScanPrefill(null)
   })
   // Tahan isi panel sebentar supaya bisa beranimasi saat ditutup.
-  // Pengaturan (dan halaman yang dibuka darinya) menyusut dengan lingkaran clip-path 440 ms
-  // → tahan 460, selama asal lingkarannya (`profileOrigin`) masih ada.
+  // Panel yang dibuka dari elemen tertentu (foto profil, kartu Ringkasan) menyusut dengan
+  // lingkaran clip-path 440 ms → tahan 460, selama asal lingkarannya (`panelOrigin`) masih ada.
   // Panel lain (Catat, ubah transaksi, sheet) memakai `anim-swipe-out` 240 ms
   // → tahan 260. Asal animasi dibersihkan saat panel dilepas.
-  const { data: panel, closing } = useHeldPanel(panelNow, () => (profileOrigin ? 460 : 260), () => {
-    setProfileOrigin(null); setProfileOriginEl(null)
+  const { data: panel, closing } = useHeldPanel(panelNow, () => (panelOrigin ? 460 : 260), () => {
+    setPanelOrigin(null); setPanelOriginEl(null)
   })
   const netFirst = useRef(true)
   useEffect(() => {
@@ -1270,28 +1270,31 @@ export default function Dashboard({ session, onReady }) {
     })
   }
 
-  // Ukur lingkaran avatar saat diketuk (foto di Dock, atau baris profil di Rail): pusat +
-  // radiusnya jadi asal animasi jeli panel Pengaturan. Pengukuran gagal → origin null →
-  // panel naik dari bawah, jadi panel tetap selalu muncul.
+  /* Asal animasi lingkaran: ukur elemen yang diketuk (foto profil, kartu Ringkasan) sekali
+     saat panel dibuka. Pengukuran gagal → origin null → panel naik dari bawah, jadi panel
+     tetap selalu muncul. Elemennya disimpan untuk animasi menutup, karena posisinya bisa
+     bergeser sejak dibuka (halaman menggulir). */
+  const openPanelFrom = (el, key) => {
+    const r = el?.getBoundingClientRect?.()
+    const ok = r && r.width > 0
+    setPanelOrigin(ok
+      ? { x: r.left + r.width / 2, y: r.top + r.height / 2, r: Math.min(r.width, r.height) / 2 }
+      : null)
+    setPanelOriginEl(ok ? el : null)
+    setPanel(key)
+  }
+
   const openSettings = (el) => {
     if (!loaded) return
     menuY.current = 0
     setSettingsPage(null)
-    const r = el?.getBoundingClientRect?.()
-    const ok = r && r.width > 0
-    setProfileOrigin(ok
-      ? { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }
-      : null)
-    // Elemen avatar dipakai ulang saat menutup supaya lingkarannya berakhir
-    // tepat di posisi foto terbaru (posisi bisa bergeser sejak dibuka).
-    setProfileOriginEl(ok ? el : null)
-    setPanel('menu')
+    openPanelFrom(el, 'menu')
   }
 
-  /* Lingkaran dari foto Dock/Rail berlaku untuk seluruh tumpukan Pengaturan (menu + halaman yang
-     dibuka darinya), jadi menutup dari mana pun menyusut kembali ke foto. Cari dan Scan punya
-     Modal sendiri (kunci berbeda) dan tidak memakai asal ini. */
-  const fromBubble = panel !== 'cari' && panel !== 'scan'
+  /* Lingkaran dari elemen asal berlaku untuk seluruh tumpukan panel yang dibuka dari situ
+     (Pengaturan dan halaman di dalamnya, rincian kekayaan). Cari dan Scan punya Modal sendiri
+     (kunci berbeda) dan tidak memakai asal ini. */
+  const fromOrigin = panel !== 'cari' && panel !== 'scan'
 
   const OfflineNote = () => (
     <div className={card + ' mt-4'}>
@@ -1413,18 +1416,18 @@ export default function Dashboard({ session, onReady }) {
         return (
           <WealthHero series={wealthSeries} total={wealthTotal} net={wealthNet.net}
                       saldo={total} investTotal={investTotal} groupNow={groupNow}
-                      compact={size === 'compact'} onDetail={() => setPanel('kekayaan')} />
+                      compact={size === 'compact'} onDetail={(e) => openPanelFrom(e.currentTarget, 'kekayaan')} />
         )
       case 'hutang':
         return renderDebts()
       case 'tujuan':
         return (
           <GoalCard goals={base.goals} balances={balances} wallets={accounts}
-                    onOpen={() => setPanel('tujuan')} onTransfer={openGoalTransfer} />
+                    onOpen={(e) => openPanelFrom(e.currentTarget, 'tujuan')} onTransfer={openGoalTransfer} />
         )
       case 'bersama':
         return (
-          <button type="button" onClick={() => setPanel('bersama')} aria-label="Buka tabungan bersama"
+          <button type="button" onClick={(e) => openPanelFrom(e.currentTarget, 'bersama')} aria-label="Buka tabungan bersama"
                   className="flex w-full cursor-pointer items-center gap-3 rounded-card border border-line bg-white p-4 text-left">
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">Tabungan Bersama</span>
@@ -1683,10 +1686,10 @@ export default function Dashboard({ session, onReady }) {
           base, batch, bersamaDetail, budgetMap, budgetPrefill, cashflow,
           catIcon, catName, categoryPrefill, closing, confirmItem, confirmTitle,
           cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
-          focusDebt, fromBubble, fromMenu, goBack, groupNow, groupParts,
+          focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
           holdings, importFile, insights, invName, investTotal, kelolaTab,
           leaveTransfer, load, menuY, needOnline, online, openCategories,
-          openFromSearch, openGoalTransfer, openImport, panel, profileOrigin, profileOriginEl,
+          openFromSearch, openGoalTransfer, openImport, panel, panelOrigin, panelOriginEl,
           profileSummary, remove, rules, runInsight, safe, saldoWallet,
           saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
           setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,

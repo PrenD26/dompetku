@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.1.9] — 2026-12-08
+
+### Baru
+- Rincian kekayaan, tujuan tabungan, dan tabungan bersama terbuka dari kartu yang diketuk.
+
 ## [2.1.8] — 2026-12-08
 
 ### Baru

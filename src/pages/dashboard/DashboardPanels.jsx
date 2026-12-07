@@ -41,10 +41,10 @@ export default function DashboardPanels({
   base, batch, bersamaDetail, budgetMap, budgetPrefill, cashflow,
   catIcon, catName, categoryPrefill, closing, confirmItem, confirmTitle,
   cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
-  focusDebt, fromBubble, fromMenu, goBack, groupNow, groupParts,
+  focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
   holdings, importFile, insights, invName, investTotal, kelolaTab,
   leaveTransfer, load, menuY, needOnline, online, openCategories,
-  openFromSearch, openGoalTransfer, openImport, panel, profileOrigin, profileOriginEl,
+  openFromSearch, openGoalTransfer, openImport, panel, panelOrigin, panelOriginEl,
   profileSummary, remove, rules, runInsight, safe, saldoWallet,
   saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
   setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
@@ -64,8 +64,8 @@ export default function DashboardPanels({
     <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}
            closing={closing} full={panel === 'transaksi' || panel === 'edit' || KELOLA_FULL.has(panel)}
            label={PANEL_LABEL[panel] || 'Panel'} onClose={panel === 'edit' ? goBack : panel === 'transaksi' ? leaveTransfer : close}
-           origin={fromBubble ? profileOrigin : null}
-           originEl={fromBubble ? profileOriginEl : null}>
+           origin={fromOrigin ? panelOrigin : null}
+           originEl={fromOrigin ? panelOriginEl : null}>
       {/* Semua panel berbagi satu scroller: panel baru mulai dari gulir 0 (Pengaturan: posisi tersimpan). */}
       <ScrollSeed key={panel} y={panel === 'menu' ? menuY.current : 0} />
       <KelolaFrame on={KELOLA_FULL.has(panel) && panel !== 'menu'}>
