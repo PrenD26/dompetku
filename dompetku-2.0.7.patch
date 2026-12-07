@@ -1,0 +1,520 @@
+diff -ruN a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md	2026-12-06 23:51:39.628700270 +0000
++++ b/CHANGELOG.md	2026-12-06 23:51:39.637588279 +0000
+@@ -15,6 +15,15 @@
+ 
+ ## [Belum dirilis]
+ 
++## [2.0.7] — 2026-12-07
++
++### Baru
++- Impor, ekspor, dan cadangan kini ada di satu menu Pengaturan.
++- Semua transaksi bisa diekspor ke CSV atau PDF dari menu itu.
++
++### Dihapus
++- Kartu Total Kekayaan dihapus dari tab Analisis; kekayaan tetap ada di Ringkasan.
++
+ ## [2.0.6] — 2026-12-07
+ 
+ ### Baru
+diff -ruN a/README.md b/README.md
+--- a/README.md	2026-12-06 23:51:39.629387489 +0000
++++ b/README.md	2026-12-06 23:51:39.638342130 +0000
+@@ -77,7 +77,7 @@
+ 
+ ## Impor e-statement (CSV, XLSX, PDF)
+ 
+-Dashboard → **Pengaturan → Impor transaksi**. Berkas tetap dibaca di perangkat; yang dikirim ke
++Dashboard → **Pengaturan → Impor, ekspor & cadangan → Impor transaksi**. Berkas tetap dibaca di perangkat; yang dikirim ke
+ Supabase hanya baris transaksi, bukan berkasnya.
+ 
+ Alurnya: pilih berkas → periksa baris → **atur saldo** → simpan (per 200 baris). Tidak ada data yang
+diff -ruN a/package-lock.json b/package-lock.json
+--- a/package-lock.json	2026-12-06 23:51:39.628822992 +0000
++++ b/package-lock.json	2026-12-06 23:51:39.637713811 +0000
+@@ -1,12 +1,12 @@
+ {
+   "name": "avara",
+-  "version": "2.0.6",
++  "version": "2.0.7",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "avara",
+-      "version": "2.0.6",
++      "version": "2.0.7",
+       "dependencies": {
+         "@material-symbols/svg-500": "^0.49.0",
+         "@supabase/supabase-js": "^2.117.3",
+diff -ruN a/package.json b/package.json
+--- a/package.json	2026-12-06 23:51:39.628977882 +0000
++++ b/package.json	2026-12-06 23:51:39.637811980 +0000
+@@ -1,7 +1,7 @@
+ {
+   "name": "avara",
+   "private": true,
+-  "version": "2.0.6",
++  "version": "2.0.7",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff -ruN a/src/components/settings/Settings.jsx b/src/components/settings/Settings.jsx
+--- a/src/components/settings/Settings.jsx	2026-12-06 23:51:39.631032378 +0000
++++ b/src/components/settings/Settings.jsx	2026-12-06 23:51:39.639724772 +0000
+@@ -47,7 +47,7 @@
+   edit: 'Nama',
+   prefs: 'Preferensi',
+   avara: 'Avara AI',
+-  data: 'Cadangan & data',
++  data: 'Impor, ekspor & cadangan',
+   wipe: 'Hapus data',
+   lock: 'Keamanan',
+   chat: 'Catat lewat chat',
+@@ -69,7 +69,6 @@
+     ['kelola', 'wallet', 'slate', 'Wallet dan kategori'],
+     ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & Piutang'],
+     ['berulang', 'repeat', 'purple', 'Transaksi berulang'],
+-    ['impor', 'upload', 'amber', 'Impor transaksi'],
+   ],
+ ]
+ 
+@@ -97,7 +96,7 @@
+    satu lapisan riwayat berkunci `profil`. Baris Kelola membuka PANEL lain milik Dashboard lewat
+    `onOpen`, jadi komponen ini terlepas saat itu dan kembali di halaman utama.
+    Lingkaran avatar di kartu akun bertanda `data-profil-avatar`: sasaran animasi foto di Modal. */
+-export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, closing, initialScroll = 0, initialPage = 'main' }) {
++export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, onExport, closing, initialScroll = 0, initialPage = 'main' }) {
+   const [page, setPage] = useState(() => (TITLES[initialPage] ? initialPage : 'main'))
+   const [newName, setNewName] = useState(name)
+   const [newPayday, setNewPayday] = useState(payday ?? 1)
+@@ -122,6 +121,13 @@
+   const upReady = upStatus === 'available'
+   useToastFrom(error, setError)
+   useToastFrom(msg, setMsg, 'success')
++  /* Ekspor dijalankan Dashboard (data transaksinya ada di sana); di sini hanya
++     status sibuk dan penampil galat. */
++  const runExport = async (kind) => {
++    if (busy) return
++    setBusy('ekspor-' + kind)
++    try { await onExport(kind) } catch (e) { setError(e.message || 'Ekspor gagal') } finally { setBusy('') }
++  }
+ 
+   const [accent, setAccentState] = useState(getAccent())
+   const [mode, setModeState] = useState(getTheme)
+@@ -442,7 +448,7 @@
+           </Section>
+ 
+           <Section label="Aplikasi">
+-            <Row icon="cloud" tint="blue" title="Cadangan & data" onClick={() => go('data')} />
++            <Row icon="cloud" tint="blue" title="Impor, ekspor & cadangan" onClick={() => go('data')} />
+           </Section>
+ 
+           <Section>
+@@ -623,6 +629,16 @@
+ 
+       {page === 'data' && (
+         <>
++          {/* Impor membuka panel milik Dashboard (kembali ke menu Pengaturan);
++              ekspor mengunduh seluruh transaksi tanpa filter. */}
++          <Section label="Impor & ekspor">
++            <Row icon="upload" tint="amber" title="Impor transaksi" disabled={!!busy}
++                 onClick={() => { if (!closing) onOpen('impor', mainScroll.current) }} />
++            <Row icon="download" tint="blue" title="Ekspor semua transaksi (CSV)" disabled={!!busy}
++                 onClick={() => runExport('csv')} />
++            <Row icon="file" tint="slate" title="Laporan PDF semua transaksi" disabled={!!busy}
++                 value={busy === 'ekspor-pdf' ? 'Membuat…' : ''} onClick={() => runExport('pdf')} />
++          </Section>
+           <DriveBackup user={user} online={online} onRestored={onDataChanged}
+                        auto={auto} onAuto={(v) => { setAutoState(v); saveAuto(user.id, v) }} />
+           <FileBackup user={user} online={online} onRestored={onDataChanged} />
+diff -ruN a/src/lib/chat/voiceMenu.js b/src/lib/chat/voiceMenu.js
+--- a/src/lib/chat/voiceMenu.js	2026-12-06 23:51:39.632301875 +0000
++++ b/src/lib/chat/voiceMenu.js	2026-12-06 23:51:39.640697937 +0000
+@@ -28,7 +28,7 @@
+   { aliases: ['profil'], panel: 'menu', page: 'profile', label: 'Profil' },
+   { aliases: ['preferensi', 'tampilan', 'tema', 'font', 'ukuran font'], panel: 'menu', page: 'prefs', label: 'Preferensi' },
+   { aliases: ['avara ai', 'avara', 'ai'], panel: 'menu', page: 'avara', label: 'Avara AI' },
+-  { aliases: ['cadangan', 'cadangan data', 'cadangan dan data', 'backup'], panel: 'menu', page: 'data', label: 'Cadangan & data' },
++  { aliases: ['cadangan', 'cadangan data', 'cadangan dan data', 'backup', 'ekspor', 'ekspor data'], panel: 'menu', page: 'data', label: 'Impor, ekspor & cadangan' },
+   { aliases: ['keamanan', 'pin', 'kunci aplikasi'], panel: 'menu', page: 'lock', label: 'Keamanan' },
+   { aliases: ['catat lewat chat', 'chat', 'telegram'], panel: 'menu', page: 'chat', label: 'Catat lewat chat' },
+   { aliases: ['hapus data', 'hapus semua data'], panel: 'menu', page: 'wipe', label: 'Hapus data' },
+diff -ruN a/src/pages/Dashboard.jsx b/src/pages/Dashboard.jsx
+--- a/src/pages/Dashboard.jsx	2026-12-06 23:51:39.633691657 +0000
++++ b/src/pages/Dashboard.jsx	2026-12-06 23:51:39.641633090 +0000
+@@ -1,7 +1,7 @@
+ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+ import { supabase } from '../lib/data/supabase'
+ import { maskedRupiah, rupiah, useMasked } from '../lib/util/format'
+-import { fetchAllTransactions } from '../lib/impor/csv'
++import { downloadCsv, fetchAllTransactions } from '../lib/impor/csv'
+ import { backupNow, autoEnabled, isDue } from '../lib/data/backup'
+ import { buildHoldings, totalOf } from '../lib/finance/investasi'
+ import {
+@@ -45,7 +45,7 @@
+ import { dayLabel, groupByDay, newestFirst } from '../lib/util/dates'
+ import SearchPanel from '../components/transaction/SearchPanel'
+ import { ask } from '../lib/view/confirm'
+-import { deleteEffects } from '../lib/finance/riwayat'
++import { CSV_HEADER, csvRows, deleteEffects } from '../lib/finance/riwayat'
+ import { disableNotifications } from '../lib/chat/notify'
+ import { groupShares } from '../lib/data/local'
+ import { cycleFor, safeToSpend } from '../lib/finance/budget'
+@@ -1246,6 +1246,31 @@
+     setPanel('impor')
+   }
+ 
++  /* Ekspor dari Pengaturan → Impor, ekspor & cadangan: seluruh transaksi, tanpa
++     filter. Lembar unduh di Riwayat tetap ada dan mengikuti bulan serta filter
++     yang sedang tampil. Galat dilempar ke pemanggil (Settings) untuk ditampilkan. */
++  const exportAll = async (kind) => {
++    const countInv = localStorage.getItem('avara:inv:count') !== 'off'
++    if (kind === 'pdf') {
++      const { buildStatement } = await import('../lib/impor/statement')
++      await buildStatement({
++        includeInvest: countInv, liveGroup: groupNow, all: true,
++        month: new Date().toLocaleDateString('en-CA').slice(0, 7) + '-01',
++        userName: name, userEmail: session.user.email, txs: sortedTxs, trades: view.trades,
++        investments: view.investments, wallets: everyWallet, openings: base.openings,
++        categories: base.categories, liveSaldo: total, liveInvest: investTotal,
++      })
++      return
++    }
++    const items = [
++      ...sortedTxs.map((t) => ({ ...t, type: t.kind })),
++      ...(countInv ? view.trades.map((t) => ({ ...t, type: 'investasi' })) : []),
++    ]
++    if (items.length === 0) throw new Error('Belum ada transaksi untuk diekspor')
++    downloadCsv('riwayat-lintas-bulan.csv', CSV_HEADER, csvRows(items, { cat: catName, wallet: accName, inv: invName }))
++    toast.success(`${items.length} transaksi diekspor`, { id: 'csv', duration: 2500 })
++  }
++
+   /* "Sisihkan" = transfer dari wallet lain ke wallet tujuan. Form Catat yang
+      sudah ada dipakai ulang lewat prefill, jadi tidak ada form transfer kedua
+      yang harus dijaga sinkron. */
+@@ -1640,8 +1665,8 @@
+             `position: sticky` di dalam tab tetap bekerja. */}
+         {mounted.includes('riwayat') && (
+           <div hidden={tab !== 'riwayat'} className={tab === 'riwayat' ? tabAnim : undefined}>
+-            <Riwayat gtx={base.gtx} liveGroup={groupNow} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
+-                     trades={view.trades} txs={sortedTxs} openings={base.openings} snapshots={base.snapshots}
++            <Riwayat liveGroup={groupNow} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
++                     trades={view.trades} txs={sortedTxs} openings={base.openings}
+                      liveSaldo={total} liveInvest={investTotal} />
+           </div>
+         )}
+@@ -1776,7 +1801,7 @@
+                       initialPage={settingsPage || 'main'}
+                       onChanged={load}
+                       onDataChanged={async () => { clearQueue(userId); await load() }}
+-                      onSignOut={signOut} onClose={close}
++                      onSignOut={signOut} onClose={close} onExport={exportAll}
+                       /* Baris Kelola membuka panel lain; kembali dari sana mendarat di Pengaturan (`fromMenu`). */
+                       onOpen={(key, y = 0) => needOnline(() => {
+                         fromMenu.current = true
+diff -ruN a/src/pages/Riwayat.jsx b/src/pages/Riwayat.jsx
+--- a/src/pages/Riwayat.jsx	2026-12-06 23:51:39.633754469 +0000
++++ b/src/pages/Riwayat.jsx	2026-12-06 23:51:39.641684025 +0000
+@@ -9,13 +9,12 @@
+   groupWithTotals, isSelectable, totalsOf,
+ } from '../lib/finance/riwayat'
+ import MoneyInput from '../components/ui/MoneyInput'
+-import { monthlySummary, categorySummary, wealthHistory } from '../lib/data/local'
++import { monthlySummary, categorySummary } from '../lib/data/local'
+ import Icon from '../components/ui/Icon'
+ import TxRow from '../components/transaction/TxRow'
+ import Modal from '../components/ui/Modal'
+ import CalendarPicker from '../components/ui/CalendarPicker'
+ import DateField from '../components/ui/DateField'
+-import PriceLine from '../components/invest/PriceLine'
+ import SegTabs from '../components/ui/SegTabs'
+ import { Switch } from '../components/ui/Controls'
+ import Reveal from '../components/ui/Reveal'
+@@ -91,95 +90,6 @@
+   const opt = y === new Date().getFullYear() ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' }
+   return new Date(y, m - 1, x).toLocaleDateString('id-ID', opt)
+ }
+-/* Garis kekayaan selebar kartu — bahasa visualnya sama dengan grafik Total
+-   Kekayaan di Ringkasan (isi bergradasi `--a400` + garis 2,2 px), tapi tanpa
+-   scroller: jumlah bulan tidak boleh membuat grafik bisa digeser ke samping.
+-   Grafiknya bisa di-scrub; pilihan disimpan sebagai `month_start`, bukan
+-   indeks, supaya rentang yang berganti tidak menunjuk bulan yang salah.
+-   Bulan tanpa snapshot investasi digambar putus-putus dan diberi legenda. */
+-const WEALTH_LABEL = { month: 'short', year: 'numeric' }
+-function WealthLine({ rows, summary }) {
+-  const n = rows.length
+-  const [picked, setPicked] = useState(null)
+-  const vals = rows.map((r) => Math.max(0, Number(r.saldo)) + Number(r.investasi) + Number(r.tabungan || 0))
+-  const found = picked ? rows.findIndex((r) => r.month_start === picked) : -1
+-  const at = found >= 0 ? found : n - 1
+-  const row = rows[at]
+-  const prev = at > 0 ? vals[at - 1] : null
+-  const delta = prev == null ? null : vals[at] - prev
+-  const firstReal = rows.findIndex((r) => !r.estimated)
+-  const dashedBefore = firstReal < 0 ? n - 1 : firstReal > 0 ? firstReal : null
+-  const anyEstimated = firstReal !== 0
+-  const s = summary?.[at]
+-  const sp = summary?.[at - 1]
+-  const insight = s && sp && sp.expense > 0 && s.expense > 0
+-    ? (() => {
+-        const d = s.expense - sp.expense
+-        if (!d) return { text: 'Pengeluaran sama dengan bulan lalu' }
+-        const pct = Math.abs((d / sp.expense) * 100).toFixed(1).replace('.', ',')
+-        return { text: `Pengeluaran ${d > 0 ? 'naik' : 'turun'} ${pct}% dari bulan lalu`, up: d > 0 }
+-      })()
+-    : null
+-  return (
+-    <>
+-      {n > 1 && (
+-        <PriceLine values={vals} gradientId="riwayatWealthFill" label="Total kekayaan per bulan"
+-                   ariaLabel="Grafik total kekayaan per bulan. Geser atau ketuk untuk membaca satu bulan."
+-                   pick={found >= 0 ? found : null} onPick={(k) => setPicked(rows[k].month_start)}
+-                   dashedBefore={dashedBefore} className="mt-2" />
+-      )}
+-      <div className="mt-1.5 flex items-baseline justify-between gap-2 text-[11px]">
+-        <span className="min-w-0 truncate text-muted" data-wealth-month>
+-          {label(row.month_start, WEALTH_LABEL)}{row.estimated ? ' · perkiraan' : ''}
+-        </span>
+-        <span className="flex shrink-0 items-baseline gap-2">
+-          {delta !== null && delta !== 0 && (
+-            <span data-wealth-delta
+-                  className={'text-[10.5px] font-bold tabular-nums ' + (delta > 0 ? 'text-pos' : 'text-neg')}>
+-              {(delta > 0 ? '+' : '') + short(delta)}
+-            </span>
+-          )}
+-          <b className="tabular-nums" data-wealth-total>{short(vals[at])}</b>
+-        </span>
+-      </div>
+-      {n > 1 && (
+-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-muted">
+-          {anyEstimated && (
+-            <>
+-              <span className="inline-flex items-center gap-1">
+-                <span aria-hidden="true" className="h-[2px] w-4 rounded-full bg-[var(--a400)]" />Aktual
+-              </span>
+-              <span className="inline-flex items-center gap-1">
+-                <span aria-hidden="true" className="w-4 border-t-2 border-dashed border-[var(--a400)]" />Perkiraan
+-              </span>
+-            </>
+-          )}
+-          {found >= 0 ? (
+-            <button type="button" onClick={() => setPicked(null)}
+-                    className="ml-auto cursor-pointer rounded-full border border-line px-2.5 py-1 text-[11px] font-bold text-brand-600 transition-colors hover:bg-[var(--chip)]">
+-              Terbaru
+-            </button>
+-          ) : (
+-            <span className={anyEstimated ? '' : 'ml-auto'}>· geser grafik untuk melihat bulan lain</span>
+-          )}
+-        </div>
+-      )}
+-      {insight && (
+-        <div className="mt-2.5 border-t border-line pt-2.5" data-wealth-insight>
+-          {insight.up === undefined ? (
+-            <span className="text-[11.5px] text-muted">{insight.text}</span>
+-          ) : (
+-            <span className={'inline-flex items-center gap-1 text-[11.5px] font-bold ' + (insight.up ? 'text-neg' : 'text-pos')}>
+-              <Icon name="trend" size={12} className={insight.up ? '' : 'rotate-180'} />
+-              {insight.text}
+-            </span>
+-          )}
+-        </div>
+-      )}
+-    </>
+-  )
+-}
+-
+ /* Penanda perubahan satu kategori terhadap bulan lalu. Warna mengikuti makna
+    (pengeluaran naik = merah, pemasukan naik = hijau) dan selalu disertai teks
+    + panah, jadi tidak bergantung pada warna saja. 'same'/null tidak digambar. */
+@@ -308,7 +218,7 @@
+ }
+ 
+ export default function Riwayat({
+- onEdit, onBulkDelete, onBulkCategory, onDuplicate, gtx = [], liveGroup = 0,categories, wallets, investments, trades, txs, openings, snapshots, liveSaldo, liveInvest, userName, userEmail,
++ onEdit, onBulkDelete, onBulkCategory, onDuplicate, liveGroup = 0,categories, wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail,
+ }) {
+   const current = monthOf(new Date())
+   const [range, setRange] = useState('6')
+@@ -372,10 +282,6 @@
+   const n = range === 'all' ? allMonths : Number(range)
+ 
+     const summary = useMemo(() => monthlySummary(txs, n, trades, countInv), [txs, n, trades, countInv])
+-  const wealth = useMemo(
+-    () => wealthHistory({ openings, txs, trades, snapshots, months: n + 1, gtx }),
+-    [openings, txs, trades, snapshots, n, gtx]
+-  )
+    const cats = useMemo(() => categorySummary(txs, month, trades, countInv), [txs, month, trades, countInv])
+   /* Garis per kategori memakai rentang yang sama dengan grafik lain, tapi
+      diperlebar bila bulan terpilih lebih lama darinya, supaya penandanya
+@@ -430,17 +336,6 @@
+      ±4 px, jadi celah dipersempit supaya batangnya tidak habis jadi celah. */
+   const dense = summary.length > 18
+ 
+-  // Total kekayaan: bulan berjalan memakai angka langsung
+-  const wealthRows = wealth.map((r, i) =>
+-    i === wealth.length - 1 ? { ...r, saldo: liveSaldo, investasi: liveInvest, tabungan: liveGroup, estimated: false } : r
+-  )
+-  const shownWealth = wealthRows.slice(-n)
+-  const prevRow = wealthRows.length >= 2 ? wealthRows[wealthRows.length - 2] : null
+-  const nowTotal = liveSaldo + liveInvest + liveGroup
+-  const prevTotal = prevRow ? Number(prevRow.saldo) + Number(prevRow.investasi) + Number(prevRow.tabungan || 0) : null
+-  const diff = prevTotal === null ? null : nowTotal - prevTotal
+-  const diffPct = prevTotal ? (diff / prevTotal) * 100 : null
+-
+   // Riwayat transaksi + investasi
+   const monthTrades = trades.filter((t) => t.occurred_on >= month && t.occurred_on < monthEnd)
+   const bought = monthTrades.filter((t) => t.kind === 'beli').reduce((s, t) => s + Number(t.amount), 0)
+@@ -535,7 +430,6 @@
+ 
+   const groups = groupWithTotals(visible, countInv)
+   const sparse = summary.every((r) => !r.income && !r.expense)
+-  const wEmpty = shownWealth.every((r) => Number(r.saldo) + Number(r.investasi) === 0)
+   const vis = (k) => (sec === k ? '' : 'hidden lg:block')
+   /* Chip hanya dipakai di dalam lembar filter: di sana butuh kotak statis,
+      sebab tanpa latar ia terbaca sebagai teks biasa dan tidak terlihat bisa
+@@ -695,49 +589,6 @@
+                           total={akind === 'pengeluaran' ? expense : income}
+                           prev={prevSum(akind)} prevMap={prevMap(akind)} catName={catName}
+                           onPick={setCatDetail} onMonth={(m) => { setMonth(m); setDayFilter(null) }} />
+-
+-            <section className={card}>
+-              <div className="flex items-baseline justify-between gap-2">
+-                <h2 className="m-0 text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-muted">Total Kekayaan</h2>
+-                {diff !== null && diff !== 0 && (
+-                  <span className={'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-[3px] text-[11px] font-bold '
+-                    + (diff > 0 ? 'bg-[var(--ok-bg)] text-pos' : 'bg-[var(--alert-bg)] text-neg')}>
+-                    <Icon name="trend" size={12} className={diff > 0 ? '' : 'rotate-180'} />
+-                    {diffPct !== null
+-                      ? `${diff > 0 ? '+' : ''}${diffPct.toFixed(1).replace('.', ',')}%`
+-                      : signed(diff)}
+-                  </span>
+-                )}
+-              </div>
+-              {/* Angka kekayaan diturunkan (20 px) dan badge selisih menggantikan
+-                  kotak pembanding: kartu ini pelengkap, bukan hero halaman. */}
+-              <div className="mt-1 break-words text-[20px] font-extrabold leading-tight tabular-nums">{rupiah(nowTotal)}</div>
+-              {/* Komposisi kekayaan sebagai baris bertumpuk, bukan satu kalimat
+-                  "Saldo … + Investasi … + Tabungan bersama …": tiga nominal
+-                  panjang berdesakan di 11,5 px membungkus tak beraturan di
+-                  320 px. Label kiri + nominal kanan juga membuat angkanya bisa
+-                  dibandingkan sekilas. Baris terakhir hanya muncul bila ada
+-                  bagian tabungan bersama. */}
+-              <div className="mt-2 text-[12px]">
+-                {[
+-                  ['Saldo wallet', liveSaldo],
+-                  ['Investasi', liveInvest],
+-                  ...(liveGroup > 0 ? [['Tabungan bersama', liveGroup]] : []),
+-                ].map(([name, val]) => (
+-                  <div key={name} className="flex items-baseline justify-between gap-2 border-t border-line py-1.5">
+-                    <span className="min-w-0 truncate text-muted">{name}</span>
+-                    <b className="shrink-0 text-right font-bold tabular-nums">{rupiah(val)}</b>
+-                  </div>
+-                ))}
+-              </div>
+-              {wEmpty ? (
+-                <p className="mt-3 text-xs text-muted">Belum ada data kekayaan untuk ditampilkan.</p>
+-              ) : (
+-                <>
+-                  <WealthLine key={range} rows={shownWealth} summary={summary} />
+-                </>
+-              )}
+-            </section>
+           </div>
+         </section>
+ 
+diff -ruN a/tests/test-voice-menu.mjs b/tests/test-voice-menu.mjs
+--- a/tests/test-voice-menu.mjs	2026-12-06 23:51:39.635568234 +0000
++++ b/tests/test-voice-menu.mjs	2026-12-06 23:51:39.643423174 +0000
+@@ -1,45 +1,46 @@
+-/* Perintah suara "buka menu …": pemetaan nama menu → tab/panel/halaman.
+-   Jalankan: `node tests/test-voice-menu.mjs` */
+-import assert from 'node:assert/strict'
+-import { parseMenuVoice } from '../src/lib/chat/voiceMenu.js'
+-
+-let n = 0
+-const ok = (text, want, label) => {
+-  assert.deepEqual(parseMenuVoice(text), want, label)
+-  n += 1
+-}
+-
+-const panel = (p, extra = {}) => ({ kind: 'menu', panel: p, ...extra })
+-
+-/* Tab utama */
+-ok('buka menu riwayat', { kind: 'menu', tab: 'riwayat', label: 'Riwayat' }, 'tab riwayat')
+-ok('tampilkan investasi', { kind: 'menu', tab: 'investasi', label: 'Investasi' }, 'tab investasi')
+-ok('buka beranda', { kind: 'menu', tab: 'ringkasan', label: 'Ringkasan' }, 'alias beranda')
+-
+-/* Pengaturan */
+-ok('buka menu preferensi', panel('menu', { page: 'prefs', label: 'Preferensi' }), 'preferensi')
+-ok('tolong buka preferensi dong', panel('menu', { page: 'prefs', label: 'Preferensi' }), 'sapaan + partikel')
+-ok('buka halaman keamanan', panel('menu', { page: 'lock', label: 'Keamanan' }), 'keamanan')
+-ok('menu cadangan data', panel('menu', { page: 'data', label: 'Cadangan & data' }), 'cadangan tanpa "buka"')
+-ok('buka menu kunci aplikasi', panel('menu', { page: 'lock', label: 'Keamanan' }), 'alias kunci aplikasi')
+-ok('buka menu ai', panel('menu', { page: 'avara', label: 'Avara AI' }), 'alias ai')
+-
+-/* Panel Kelola */
+-ok('buka menu wallet dan kategori', panel('kelola', { label: 'Wallet dan kategori' }), 'kelola')
+-ok('buka kategori', panel('kelola', { kelolaTab: 'kategori', label: 'Kategori' }), 'tab kategori')
+-ok('buka menu hutang piutang', panel('hutang-piutang', { label: 'Hutang & Piutang' }), 'hutang piutang')
+-ok('buka menu tabungan bersama', panel('bersama', { label: 'Tabungan bersama' }), 'tabungan bersama')
+-ok('buka menu tujuan tabungan', panel('tujuan', { label: 'Tujuan tabungan' }), 'tujuan tabungan')
+-ok('buka impor transaksi', panel('impor', { label: 'Impor transaksi' }), 'impor')
+-ok('buka menu transaksi berulang', panel('berulang', { label: 'Transaksi berulang' }), 'berulang')
+-ok('buka menu rincian kekayaan', panel('kekayaan', { label: 'Rincian kekayaan' }), 'kekayaan')
+-
+-/* Bukan perintah buka menu → null (tetap jalur catat/cari) */
+-ok('buka wallet bca', null, 'nama bebas bukan menu')
+-ok('buka menu rahasia', null, 'menu tak dikenal')
+-ok('menu ayam bakar', null, 'menu makanan bukan navigasi')
+-ok('catat kopi 20 ribu', null, 'perintah catat')
+-ok('berapa saldo bca', null, 'pertanyaan')
+-ok('', null, 'kosong')
+-
+-console.log(`OK — ${n} pemeriksaan`)
++/* Perintah suara "buka menu …": pemetaan nama menu → tab/panel/halaman.
++   Jalankan: `node tests/test-voice-menu.mjs` */
++import assert from 'node:assert/strict'
++import { parseMenuVoice } from '../src/lib/chat/voiceMenu.js'
++
++let n = 0
++const ok = (text, want, label) => {
++  assert.deepEqual(parseMenuVoice(text), want, label)
++  n += 1
++}
++
++const panel = (p, extra = {}) => ({ kind: 'menu', panel: p, ...extra })
++
++/* Tab utama */
++ok('buka menu riwayat', { kind: 'menu', tab: 'riwayat', label: 'Riwayat' }, 'tab riwayat')
++ok('tampilkan investasi', { kind: 'menu', tab: 'investasi', label: 'Investasi' }, 'tab investasi')
++ok('buka beranda', { kind: 'menu', tab: 'ringkasan', label: 'Ringkasan' }, 'alias beranda')
++
++/* Pengaturan */
++ok('buka menu preferensi', panel('menu', { page: 'prefs', label: 'Preferensi' }), 'preferensi')
++ok('tolong buka preferensi dong', panel('menu', { page: 'prefs', label: 'Preferensi' }), 'sapaan + partikel')
++ok('buka halaman keamanan', panel('menu', { page: 'lock', label: 'Keamanan' }), 'keamanan')
++ok('menu cadangan data', panel('menu', { page: 'data', label: 'Impor, ekspor & cadangan' }), 'cadangan tanpa "buka"')
++ok('buka ekspor', panel('menu', { page: 'data', label: 'Impor, ekspor & cadangan' }), 'ekspor membuka halaman data')
++ok('buka menu kunci aplikasi', panel('menu', { page: 'lock', label: 'Keamanan' }), 'alias kunci aplikasi')
++ok('buka menu ai', panel('menu', { page: 'avara', label: 'Avara AI' }), 'alias ai')
++
++/* Panel Kelola */
++ok('buka menu wallet dan kategori', panel('kelola', { label: 'Wallet dan kategori' }), 'kelola')
++ok('buka kategori', panel('kelola', { kelolaTab: 'kategori', label: 'Kategori' }), 'tab kategori')
++ok('buka menu hutang piutang', panel('hutang-piutang', { label: 'Hutang & Piutang' }), 'hutang piutang')
++ok('buka menu tabungan bersama', panel('bersama', { label: 'Tabungan bersama' }), 'tabungan bersama')
++ok('buka menu tujuan tabungan', panel('tujuan', { label: 'Tujuan tabungan' }), 'tujuan tabungan')
++ok('buka impor transaksi', panel('impor', { label: 'Impor transaksi' }), 'impor')
++ok('buka menu transaksi berulang', panel('berulang', { label: 'Transaksi berulang' }), 'berulang')
++ok('buka menu rincian kekayaan', panel('kekayaan', { label: 'Rincian kekayaan' }), 'kekayaan')
++
++/* Bukan perintah buka menu → null (tetap jalur catat/cari) */
++ok('buka wallet bca', null, 'nama bebas bukan menu')
++ok('buka menu rahasia', null, 'menu tak dikenal')
++ok('menu ayam bakar', null, 'menu makanan bukan navigasi')
++ok('catat kopi 20 ribu', null, 'perintah catat')
++ok('berapa saldo bca', null, 'pertanyaan')
++ok('', null, 'kosong')
++
++console.log(`OK — ${n} pemeriksaan`)

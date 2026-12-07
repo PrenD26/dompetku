@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.0.7] — 2026-12-07
+
+### Baru
+- Impor, ekspor, dan cadangan kini ada di satu menu Pengaturan.
+- Semua transaksi bisa diekspor ke CSV atau PDF dari menu itu.
+
+### Dihapus
+- Kartu Total Kekayaan dihapus dari tab Analisis; kekayaan tetap ada di Ringkasan.
+
 ## [2.0.6] — 2026-12-07
 
 ### Baru

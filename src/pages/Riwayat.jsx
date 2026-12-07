@@ -9,13 +9,12 @@ import {
   groupWithTotals, isSelectable, totalsOf,
 } from '../lib/finance/riwayat'
 import MoneyInput from '../components/ui/MoneyInput'
-import { monthlySummary, categorySummary, wealthHistory } from '../lib/data/local'
+import { monthlySummary, categorySummary } from '../lib/data/local'
 import Icon from '../components/ui/Icon'
 import TxRow from '../components/transaction/TxRow'
 import Modal from '../components/ui/Modal'
 import CalendarPicker from '../components/ui/CalendarPicker'
 import DateField from '../components/ui/DateField'
-import PriceLine from '../components/invest/PriceLine'
 import SegTabs from '../components/ui/SegTabs'
 import { Switch } from '../components/ui/Controls'
 import Reveal from '../components/ui/Reveal'
@@ -91,95 +90,6 @@ const dayLabel = (d) => {
   const opt = y === new Date().getFullYear() ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' }
   return new Date(y, m - 1, x).toLocaleDateString('id-ID', opt)
 }
-/* Garis kekayaan selebar kartu — bahasa visualnya sama dengan grafik Total
-   Kekayaan di Ringkasan (isi bergradasi `--a400` + garis 2,2 px), tapi tanpa
-   scroller: jumlah bulan tidak boleh membuat grafik bisa digeser ke samping.
-   Grafiknya bisa di-scrub; pilihan disimpan sebagai `month_start`, bukan
-   indeks, supaya rentang yang berganti tidak menunjuk bulan yang salah.
-   Bulan tanpa snapshot investasi digambar putus-putus dan diberi legenda. */
-const WEALTH_LABEL = { month: 'short', year: 'numeric' }
-function WealthLine({ rows, summary }) {
-  const n = rows.length
-  const [picked, setPicked] = useState(null)
-  const vals = rows.map((r) => Math.max(0, Number(r.saldo)) + Number(r.investasi) + Number(r.tabungan || 0))
-  const found = picked ? rows.findIndex((r) => r.month_start === picked) : -1
-  const at = found >= 0 ? found : n - 1
-  const row = rows[at]
-  const prev = at > 0 ? vals[at - 1] : null
-  const delta = prev == null ? null : vals[at] - prev
-  const firstReal = rows.findIndex((r) => !r.estimated)
-  const dashedBefore = firstReal < 0 ? n - 1 : firstReal > 0 ? firstReal : null
-  const anyEstimated = firstReal !== 0
-  const s = summary?.[at]
-  const sp = summary?.[at - 1]
-  const insight = s && sp && sp.expense > 0 && s.expense > 0
-    ? (() => {
-        const d = s.expense - sp.expense
-        if (!d) return { text: 'Pengeluaran sama dengan bulan lalu' }
-        const pct = Math.abs((d / sp.expense) * 100).toFixed(1).replace('.', ',')
-        return { text: `Pengeluaran ${d > 0 ? 'naik' : 'turun'} ${pct}% dari bulan lalu`, up: d > 0 }
-      })()
-    : null
-  return (
-    <>
-      {n > 1 && (
-        <PriceLine values={vals} gradientId="riwayatWealthFill" label="Total kekayaan per bulan"
-                   ariaLabel="Grafik total kekayaan per bulan. Geser atau ketuk untuk membaca satu bulan."
-                   pick={found >= 0 ? found : null} onPick={(k) => setPicked(rows[k].month_start)}
-                   dashedBefore={dashedBefore} className="mt-2" />
-      )}
-      <div className="mt-1.5 flex items-baseline justify-between gap-2 text-[11px]">
-        <span className="min-w-0 truncate text-muted" data-wealth-month>
-          {label(row.month_start, WEALTH_LABEL)}{row.estimated ? ' · perkiraan' : ''}
-        </span>
-        <span className="flex shrink-0 items-baseline gap-2">
-          {delta !== null && delta !== 0 && (
-            <span data-wealth-delta
-                  className={'text-[10.5px] font-bold tabular-nums ' + (delta > 0 ? 'text-pos' : 'text-neg')}>
-              {(delta > 0 ? '+' : '') + short(delta)}
-            </span>
-          )}
-          <b className="tabular-nums" data-wealth-total>{short(vals[at])}</b>
-        </span>
-      </div>
-      {n > 1 && (
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-muted">
-          {anyEstimated && (
-            <>
-              <span className="inline-flex items-center gap-1">
-                <span aria-hidden="true" className="h-[2px] w-4 rounded-full bg-[var(--a400)]" />Aktual
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span aria-hidden="true" className="w-4 border-t-2 border-dashed border-[var(--a400)]" />Perkiraan
-              </span>
-            </>
-          )}
-          {found >= 0 ? (
-            <button type="button" onClick={() => setPicked(null)}
-                    className="ml-auto cursor-pointer rounded-full border border-line px-2.5 py-1 text-[11px] font-bold text-brand-600 transition-colors hover:bg-[var(--chip)]">
-              Terbaru
-            </button>
-          ) : (
-            <span className={anyEstimated ? '' : 'ml-auto'}>· geser grafik untuk melihat bulan lain</span>
-          )}
-        </div>
-      )}
-      {insight && (
-        <div className="mt-2.5 border-t border-line pt-2.5" data-wealth-insight>
-          {insight.up === undefined ? (
-            <span className="text-[11.5px] text-muted">{insight.text}</span>
-          ) : (
-            <span className={'inline-flex items-center gap-1 text-[11.5px] font-bold ' + (insight.up ? 'text-neg' : 'text-pos')}>
-              <Icon name="trend" size={12} className={insight.up ? '' : 'rotate-180'} />
-              {insight.text}
-            </span>
-          )}
-        </div>
-      )}
-    </>
-  )
-}
-
 /* Penanda perubahan satu kategori terhadap bulan lalu. Warna mengikuti makna
    (pengeluaran naik = merah, pemasukan naik = hijau) dan selalu disertai teks
    + panah, jadi tidak bergantung pada warna saja. 'same'/null tidak digambar. */
@@ -308,7 +218,7 @@ function CategoryCard({ kind, onKind, lines, month, total, prev, prevMap = {}, c
 }
 
 export default function Riwayat({
- onEdit, onBulkDelete, onBulkCategory, onDuplicate, gtx = [], liveGroup = 0,categories, wallets, investments, trades, txs, openings, snapshots, liveSaldo, liveInvest, userName, userEmail,
+ onEdit, onBulkDelete, onBulkCategory, onDuplicate, liveGroup = 0,categories, wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail,
 }) {
   const current = monthOf(new Date())
   const [range, setRange] = useState('6')
@@ -372,10 +282,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
   const n = range === 'all' ? allMonths : Number(range)
 
     const summary = useMemo(() => monthlySummary(txs, n, trades, countInv), [txs, n, trades, countInv])
-  const wealth = useMemo(
-    () => wealthHistory({ openings, txs, trades, snapshots, months: n + 1, gtx }),
-    [openings, txs, trades, snapshots, n, gtx]
-  )
    const cats = useMemo(() => categorySummary(txs, month, trades, countInv), [txs, month, trades, countInv])
   /* Garis per kategori memakai rentang yang sama dengan grafik lain, tapi
      diperlebar bila bulan terpilih lebih lama darinya, supaya penandanya
@@ -429,17 +335,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
   /* Rentang "Semua" bisa mencapai 60 bulan; di kartu 256 px satu slot tinggal
      ±4 px, jadi celah dipersempit supaya batangnya tidak habis jadi celah. */
   const dense = summary.length > 18
-
-  // Total kekayaan: bulan berjalan memakai angka langsung
-  const wealthRows = wealth.map((r, i) =>
-    i === wealth.length - 1 ? { ...r, saldo: liveSaldo, investasi: liveInvest, tabungan: liveGroup, estimated: false } : r
-  )
-  const shownWealth = wealthRows.slice(-n)
-  const prevRow = wealthRows.length >= 2 ? wealthRows[wealthRows.length - 2] : null
-  const nowTotal = liveSaldo + liveInvest + liveGroup
-  const prevTotal = prevRow ? Number(prevRow.saldo) + Number(prevRow.investasi) + Number(prevRow.tabungan || 0) : null
-  const diff = prevTotal === null ? null : nowTotal - prevTotal
-  const diffPct = prevTotal ? (diff / prevTotal) * 100 : null
 
   // Riwayat transaksi + investasi
   const monthTrades = trades.filter((t) => t.occurred_on >= month && t.occurred_on < monthEnd)
@@ -535,7 +430,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
 
   const groups = groupWithTotals(visible, countInv)
   const sparse = summary.every((r) => !r.income && !r.expense)
-  const wEmpty = shownWealth.every((r) => Number(r.saldo) + Number(r.investasi) === 0)
   const vis = (k) => (sec === k ? '' : 'hidden lg:block')
   /* Chip hanya dipakai di dalam lembar filter: di sana butuh kotak statis,
      sebab tanpa latar ia terbaca sebagai teks biasa dan tidak terlihat bisa
@@ -695,49 +589,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
                           total={akind === 'pengeluaran' ? expense : income}
                           prev={prevSum(akind)} prevMap={prevMap(akind)} catName={catName}
                           onPick={setCatDetail} onMonth={(m) => { setMonth(m); setDayFilter(null) }} />
-
-            <section className={card}>
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="m-0 text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-muted">Total Kekayaan</h2>
-                {diff !== null && diff !== 0 && (
-                  <span className={'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-[3px] text-[11px] font-bold '
-                    + (diff > 0 ? 'bg-[var(--ok-bg)] text-pos' : 'bg-[var(--alert-bg)] text-neg')}>
-                    <Icon name="trend" size={12} className={diff > 0 ? '' : 'rotate-180'} />
-                    {diffPct !== null
-                      ? `${diff > 0 ? '+' : ''}${diffPct.toFixed(1).replace('.', ',')}%`
-                      : signed(diff)}
-                  </span>
-                )}
-              </div>
-              {/* Angka kekayaan diturunkan (20 px) dan badge selisih menggantikan
-                  kotak pembanding: kartu ini pelengkap, bukan hero halaman. */}
-              <div className="mt-1 break-words text-[20px] font-extrabold leading-tight tabular-nums">{rupiah(nowTotal)}</div>
-              {/* Komposisi kekayaan sebagai baris bertumpuk, bukan satu kalimat
-                  "Saldo … + Investasi … + Tabungan bersama …": tiga nominal
-                  panjang berdesakan di 11,5 px membungkus tak beraturan di
-                  320 px. Label kiri + nominal kanan juga membuat angkanya bisa
-                  dibandingkan sekilas. Baris terakhir hanya muncul bila ada
-                  bagian tabungan bersama. */}
-              <div className="mt-2 text-[12px]">
-                {[
-                  ['Saldo wallet', liveSaldo],
-                  ['Investasi', liveInvest],
-                  ...(liveGroup > 0 ? [['Tabungan bersama', liveGroup]] : []),
-                ].map(([name, val]) => (
-                  <div key={name} className="flex items-baseline justify-between gap-2 border-t border-line py-1.5">
-                    <span className="min-w-0 truncate text-muted">{name}</span>
-                    <b className="shrink-0 text-right font-bold tabular-nums">{rupiah(val)}</b>
-                  </div>
-                ))}
-              </div>
-              {wEmpty ? (
-                <p className="mt-3 text-xs text-muted">Belum ada data kekayaan untuk ditampilkan.</p>
-              ) : (
-                <>
-                  <WealthLine key={range} rows={shownWealth} summary={summary} />
-                </>
-              )}
-            </section>
           </div>
         </section>
 

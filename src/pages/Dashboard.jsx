@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/data/supabase'
 import { maskedRupiah, rupiah, useMasked } from '../lib/util/format'
-import { fetchAllTransactions } from '../lib/impor/csv'
+import { downloadCsv, fetchAllTransactions } from '../lib/impor/csv'
 import { backupNow, autoEnabled, isDue } from '../lib/data/backup'
 import { buildHoldings, totalOf } from '../lib/finance/investasi'
 import {
@@ -45,7 +45,7 @@ import TxRow from '../components/transaction/TxRow'
 import { dayLabel, groupByDay, newestFirst } from '../lib/util/dates'
 import SearchPanel from '../components/transaction/SearchPanel'
 import { ask } from '../lib/view/confirm'
-import { deleteEffects } from '../lib/finance/riwayat'
+import { CSV_HEADER, csvRows, deleteEffects } from '../lib/finance/riwayat'
 import { disableNotifications } from '../lib/chat/notify'
 import { groupShares } from '../lib/data/local'
 import { cycleFor, safeToSpend } from '../lib/finance/budget'
@@ -1246,6 +1246,31 @@ export default function Dashboard({ session, onReady }) {
     setPanel('impor')
   }
 
+  /* Ekspor dari Pengaturan → Impor, ekspor & cadangan: seluruh transaksi, tanpa
+     filter. Lembar unduh di Riwayat tetap ada dan mengikuti bulan serta filter
+     yang sedang tampil. Galat dilempar ke pemanggil (Settings) untuk ditampilkan. */
+  const exportAll = async (kind) => {
+    const countInv = localStorage.getItem('avara:inv:count') !== 'off'
+    if (kind === 'pdf') {
+      const { buildStatement } = await import('../lib/impor/statement')
+      await buildStatement({
+        includeInvest: countInv, liveGroup: groupNow, all: true,
+        month: new Date().toLocaleDateString('en-CA').slice(0, 7) + '-01',
+        userName: name, userEmail: session.user.email, txs: sortedTxs, trades: view.trades,
+        investments: view.investments, wallets: everyWallet, openings: base.openings,
+        categories: base.categories, liveSaldo: total, liveInvest: investTotal,
+      })
+      return
+    }
+    const items = [
+      ...sortedTxs.map((t) => ({ ...t, type: t.kind })),
+      ...(countInv ? view.trades.map((t) => ({ ...t, type: 'investasi' })) : []),
+    ]
+    if (items.length === 0) throw new Error('Belum ada transaksi untuk diekspor')
+    downloadCsv('riwayat-lintas-bulan.csv', CSV_HEADER, csvRows(items, { cat: catName, wallet: accName, inv: invName }))
+    toast.success(`${items.length} transaksi diekspor`, { id: 'csv', duration: 2500 })
+  }
+
   /* "Sisihkan" = transfer dari wallet lain ke wallet tujuan. Form Catat yang
      sudah ada dipakai ulang lewat prefill, jadi tidak ada form transfer kedua
      yang harus dijaga sinkron. */
@@ -1640,8 +1665,8 @@ export default function Dashboard({ session, onReady }) {
             `position: sticky` di dalam tab tetap bekerja. */}
         {mounted.includes('riwayat') && (
           <div hidden={tab !== 'riwayat'} className={tab === 'riwayat' ? tabAnim : undefined}>
-            <Riwayat gtx={base.gtx} liveGroup={groupNow} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
-                     trades={view.trades} txs={sortedTxs} openings={base.openings} snapshots={base.snapshots}
+            <Riwayat liveGroup={groupNow} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
+                     trades={view.trades} txs={sortedTxs} openings={base.openings}
                      liveSaldo={total} liveInvest={investTotal} />
           </div>
         )}
@@ -1776,7 +1801,7 @@ export default function Dashboard({ session, onReady }) {
                       initialPage={settingsPage || 'main'}
                       onChanged={load}
                       onDataChanged={async () => { clearQueue(userId); await load() }}
-                      onSignOut={signOut} onClose={close}
+                      onSignOut={signOut} onClose={close} onExport={exportAll}
                       /* Baris Kelola membuka panel lain; kembali dari sana mendarat di Pengaturan (`fromMenu`). */
                       onOpen={(key, y = 0) => needOnline(() => {
                         fromMenu.current = true

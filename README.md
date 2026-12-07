@@ -77,7 +77,7 @@ VITE_TELEGRAM_BOT=...       # opsional, username bot tanpa @
 
 ## Impor e-statement (CSV, XLSX, PDF)
 
-Dashboard → **Pengaturan → Impor transaksi**. Berkas tetap dibaca di perangkat; yang dikirim ke
+Dashboard → **Pengaturan → Impor, ekspor & cadangan → Impor transaksi**. Berkas tetap dibaca di perangkat; yang dikirim ke
 Supabase hanya baris transaksi, bukan berkasnya.
 
 Alurnya: pilih berkas → periksa baris → **atur saldo** → simpan (per 200 baris). Tidak ada data yang

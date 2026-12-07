@@ -47,7 +47,7 @@ const TITLES = {
   edit: 'Nama',
   prefs: 'Preferensi',
   avara: 'Avara AI',
-  data: 'Cadangan & data',
+  data: 'Impor, ekspor & cadangan',
   wipe: 'Hapus data',
   lock: 'Keamanan',
   chat: 'Catat lewat chat',
@@ -69,7 +69,6 @@ const KELOLA = [
     ['kelola', 'wallet', 'slate', 'Wallet dan kategori'],
     ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & Piutang'],
     ['berulang', 'repeat', 'purple', 'Transaksi berulang'],
-    ['impor', 'upload', 'amber', 'Impor transaksi'],
   ],
 ]
 
@@ -97,7 +96,7 @@ const UPDATE_VALUE = {
    satu lapisan riwayat berkunci `profil`. Baris Kelola membuka PANEL lain milik Dashboard lewat
    `onOpen`, jadi komponen ini terlepas saat itu dan kembali di halaman utama.
    Lingkaran avatar di kartu akun bertanda `data-profil-avatar`: sasaran animasi foto di Modal. */
-export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, closing, initialScroll = 0, initialPage = 'main' }) {
+export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, onExport, closing, initialScroll = 0, initialPage = 'main' }) {
   const [page, setPage] = useState(() => (TITLES[initialPage] ? initialPage : 'main'))
   const [newName, setNewName] = useState(name)
   const [newPayday, setNewPayday] = useState(payday ?? 1)
@@ -122,6 +121,13 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   const upReady = upStatus === 'available'
   useToastFrom(error, setError)
   useToastFrom(msg, setMsg, 'success')
+  /* Ekspor dijalankan Dashboard (data transaksinya ada di sana); di sini hanya
+     status sibuk dan penampil galat. */
+  const runExport = async (kind) => {
+    if (busy) return
+    setBusy('ekspor-' + kind)
+    try { await onExport(kind) } catch (e) { setError(e.message || 'Ekspor gagal') } finally { setBusy('') }
+  }
 
   const [accent, setAccentState] = useState(getAccent())
   const [mode, setModeState] = useState(getTheme)
@@ -442,7 +448,7 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
           </Section>
 
           <Section label="Aplikasi">
-            <Row icon="cloud" tint="blue" title="Cadangan & data" onClick={() => go('data')} />
+            <Row icon="cloud" tint="blue" title="Impor, ekspor & cadangan" onClick={() => go('data')} />
           </Section>
 
           <Section>
@@ -623,6 +629,16 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
 
       {page === 'data' && (
         <>
+          {/* Impor membuka panel milik Dashboard (kembali ke menu Pengaturan);
+              ekspor mengunduh seluruh transaksi tanpa filter. */}
+          <Section label="Impor & ekspor">
+            <Row icon="upload" tint="amber" title="Impor transaksi" disabled={!!busy}
+                 onClick={() => { if (!closing) onOpen('impor', mainScroll.current) }} />
+            <Row icon="download" tint="blue" title="Ekspor semua transaksi (CSV)" disabled={!!busy}
+                 onClick={() => runExport('csv')} />
+            <Row icon="file" tint="slate" title="Laporan PDF semua transaksi" disabled={!!busy}
+                 value={busy === 'ekspor-pdf' ? 'Membuat…' : ''} onClick={() => runExport('pdf')} />
+          </Section>
           <DriveBackup user={user} online={online} onRestored={onDataChanged}
                        auto={auto} onAuto={(v) => { setAutoState(v); saveAuto(user.id, v) }} />
           <FileBackup user={user} online={online} onRestored={onDataChanged} />
