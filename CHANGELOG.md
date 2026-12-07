@@ -883,3 +883,6 @@ Cara kerjanya:
 ### Baru
 - Nomor versi aplikasi tampil di Profil.
 - Aplikasi dirapikan agar tetap ringan dan stabil.
+### Baru
+- Tujuan tabungan dan Tabungan bersama digabung jadi satu menu Tabungan dengan dua tab.
+

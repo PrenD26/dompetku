@@ -292,7 +292,7 @@ function FundForm({ funding, patch, goal, wallets, balances, allocated, error, b
 const today = () => new Date().toLocaleDateString('en-CA')
 
 export default function SavingsGoals({
-  userId, goals = [], entries = [], wallets = [], balances = {},
+  userId, goals = [], entries = [], wallets = [], balances = {}, tabs = null,
   focusGoalId = null, onFocusHandled, onChanged, onClose,
 }) {
   const [editing, setEditing] = useState(null)
@@ -474,7 +474,7 @@ export default function SavingsGoals({
 
   const fundGoal = funding ? goals.find((g) => g.id === funding.goalId) : null
   const title = funding ? (funding.mode === 'tarik' ? 'Tarik dana' : 'Tambah dana')
-    : editing ? (editing.id ? 'Ubah tujuan' : 'Buat tujuan') : 'Tujuan tabungan'
+    : editing ? (editing.id ? 'Ubah tujuan' : 'Buat tujuan') : 'Tabungan'
   const canSave = Boolean(editing?.name.trim()) && Number(editing?.target) > 0 && !busy
 
   return (
@@ -482,6 +482,7 @@ export default function SavingsGoals({
       <KelolaHead title={title}
                   onBack={editing || funding ? closeForm : onClose}
                   onAdd={editing || funding ? undefined : startCreate} addLabel="Buat tujuan" />
+      {!editing && !funding && tabs}
 
       {editing ? (
         <GoalForm editing={editing} patch={patchEdit}

@@ -245,6 +245,11 @@ pengguna menekan **Ubah ke alokasi**, yang mencatat saldo wallet saat ini sebaga
 "Tujuan belum bertambah" membaca tanggal setoran terakhir tujuan alokasi. Jalankan migrasi
 `20261208090000_savings_goal_allocations.sql` sebelum memasang versi ini; tabel baru ikut dalam cadangan.
 
+Tujuan tabungan dan **Tabungan bersama** satu pintu di Pengaturan → **Tabungan**, dua tab (`TabunganTabs`,
+pola yang sama dengan `SiklusTabs` dan `TagihanTabs`). Nilai tab tetap kunci panel lama `tujuan` dan
+`bersama`, jadi kartu Ringkasan, saran, dan perintah suara tidak berubah; pindah tab tidak menambah
+entri riwayat. Tab hanya tampil di layar daftar, bukan di form atau detail tabungan.
+
 **Siklus gajian** diatur di Pengaturan → Preferensi → Tanggal gajian lewat kalender mengambang bergaya date picker (pilih tanggal 1–31; 1 berarti bulan kalender).
 `src/lib/finance/budget.js` memotong siklus dari tanggal gajian terakhir sampai sehari sebelum gajian
 berikutnya, dengan tanggal 29–31 dijepit ke akhir bulan pendek. Kartu anggaran memakai siklus itu

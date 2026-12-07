@@ -32,6 +32,7 @@ import Insights from '../../components/budget/Insights'
 import CashflowPanel from '../../components/budget/CashflowPanel'
 import SiklusTabs from '../../components/budget/SiklusTabs'
 import TagihanTabs from '../../components/budget/TagihanTabs'
+import TabunganTabs from '../../components/budget/TabunganTabs'
 import WalletDetail from '../../components/wallet/WalletDetail'
 import { navTransition } from '../../lib/view/vt'
 import { KELOLA_FULL, PANEL_LABEL } from './panelMeta'
@@ -61,6 +62,8 @@ export default function DashboardPanels({
     <TagihanTabs value={panel}
                  onChange={(k) => { setFocusDebt(null); setDebtVoice(null); setPanel(k) }} />
   )
+  /* Tujuan tabungan dan Tabungan bersama: satu pintu di Kelola, dua tab. */
+  const tabunganTabs = <TabunganTabs value={panel} onChange={setPanel} />
   return (
     <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}
            closing={closing} full={panel === 'transaksi' || panel === 'edit' || KELOLA_FULL.has(panel)}
@@ -197,13 +200,14 @@ export default function DashboardPanels({
       )}
       {panel === 'tujuan' && (
         <SavingsGoals userId={userId} goals={goals} entries={base.goalEntries ?? []} wallets={accounts} balances={balances}
-                      focusGoalId={goalFocus} onFocusHandled={() => setGoalFocus(null)}
+                      tabs={tabunganTabs} focusGoalId={goalFocus} onFocusHandled={() => setGoalFocus(null)}
                       onChanged={load} onClose={goBack} />
       )}
       {panel === 'bersama' && (
         <div>
-          <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan bersama'}
+          <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan'}
                       onBack={bersamaDetail ? bersamaDetail.back : goBack} />
+          {!bersamaDetail && tabunganTabs}
           {online ? <Bersama userId={userId} wallets={accounts} onDetail={setBersamaDetail} /> : <OfflineNote />}
         </div>
       )}

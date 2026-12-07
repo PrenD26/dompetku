@@ -54,12 +54,11 @@ const TITLES = {
    [kunci panel Dashboard, ikon, warna kotak ikon (TINTS), judul]; ketukannya diserahkan ke
    `onOpen(kunci)` milik Dashboard, yang memegang urutan riwayat dan panelnya.
    Wallet memakai ikon `wallet`, bukan `sliders`, karena `sliders` sudah dipakai Preferensi.
-   Tabungan bersama pakai teal (bukan purple) supaya beda dari Transaksi berulang. */
+   Tabungan (tujuan pribadi + tabungan bersama) satu baris; keduanya tab di panelnya. */
 const KELOLA = [
   [
     ['anggaran', 'chart', 'blue', 'Anggaran, arus kas & saran'],
-    ['tujuan', 'piggy-bank', 'green', 'Tujuan tabungan'],
-    ['bersama', 'users', 'teal', 'Tabungan bersama'],
+    ['tujuan', 'piggy-bank', 'green', 'Tabungan'],
   ],
   [
     ['kelola', 'wallet', 'slate', 'Wallet dan kategori'],
