@@ -6,7 +6,7 @@
 const KEY = (uid) => `avara:rapi:${uid}`
 const MAX = 200
 const MAX_OUT = 200
-const TIMEOUT_MS = 8000
+const TIMEOUT_MS = 4000
 export const CONTEXT_MS = 5 * 60 * 1000
 
 const LEAD = /^(kalau|kalo|klo|gimana|bagaimana|lalu|terus|trus|nah|yang|yg|dan)( |$)/
@@ -17,11 +17,27 @@ export const rapiKey = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N
 
 const dependent = (key) => LEAD.test(key) || REFER.test(key)
 
-/** Kalimat sangat pendek tanpa konteks ("saldo", "total kekayaan") tidak perlu dirapikan. */
-export function needsRapi(text, prevQ = '') {
+/* Pola baku yang sengaja ketat: satu kata tak dikenal saja sudah cukup untuk diserahkan ke AI. */
+const KNOWN = new Set(('transaksi pengeluaran pemasukan belanja pendapatan saldo anggaran budget sisa total berapa jumlah ' +
+  'terbesar terakhir terbaru tertinggi termahal paling besar kategori dompet wallet rekening kekayaan hutang utang piutang ' +
+  'tagihan tabungan investasi hari minggu bulan tahun siklus ini lalu kemarin depan dibanding bandingkan tren per saya aku ' +
+  'januari februari maret april mei juni juli agustus september oktober november desember').split(' '))
+const RECORD = /^(beli|bayar|jajan|isi|gaji|terima) /
+const AMOUNT = /(^| )\d+([.,]\d+)*( ?(rb|ribu|k|jt|juta))?( |$)/
+
+function isClear(key, { accounts = [], categories = [] }) {
+  const list = key.split(' ')
+  if (RECORD.test(key) && AMOUNT.test(key) && list.length <= 5) return true
+  const names = new Set([...accounts, ...categories].flatMap((x) => rapiKey(x.name).split(' ')))
+  return list.every((w) => KNOWN.has(w) || names.has(w) || /^\d+$/.test(w))
+}
+
+/** AI hanya untuk kalimat lanjutan atau yang tidak cocok pola baku; sisanya langsung ke parser. */
+export function needsRapi(text, prevQ = '', ctx = {}) {
   const key = rapiKey(text)
   if (!key) return false
-  return key.split(' ').length > 2 || (!!prevQ && dependent(key))
+  if (dependent(key)) return !!prevQ || key.split(' ').length > 2
+  return key.split(' ').length > 2 && !isClear(key, ctx)
 }
 
 export function readRapi(uid) {

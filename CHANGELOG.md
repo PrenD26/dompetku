@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.3.0] — 2026-12-08
+
+### Baru
+- Kalimat yang sudah jelas langsung dipahami tanpa menunggu AI.
+- Waktu tunggu AI paling lama dipangkas menjadi 4 detik.
+
 ## [2.2.9] — 2026-12-08
 
 ### Baru

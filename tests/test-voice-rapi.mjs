@@ -8,6 +8,11 @@ globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) 
 const prevQ = 'transaksi terbesar bulan ini'
 assert.equal(needsRapi('saldo bca'), false)
 assert.equal(needsRapi('kalau kopi?', prevQ), true)
+assert.equal(needsRapi('transaksi terbesar bulan ini'), false)
+assert.equal(needsRapi('beli kopi 20rb'), false)
+assert.equal(needsRapi('saldo bank jago sekarang dong', '', { accounts: [{ name: 'Bank Jago' }] }), true)
+assert.equal(needsRapi('kalau transaksi kopi?', prevQ), true)
+assert.equal(needsRapi('eh anu tadi jajan apa ya'), true)
 
 saveRapi('u', 'Kalau transaksi kopi?', 'transaksi kopi terbesar bulan ini', { prevQ })
 assert.equal(recallRapi('u', 'kalau transaksi kopi', prevQ), 'transaksi kopi terbesar bulan ini')

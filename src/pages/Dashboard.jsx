@@ -1058,7 +1058,7 @@ export default function Dashboard({ session, onReady }) {
     let fresh = null
     const seqStart = ++niatSeq.current
     const isChip = followChips(turn?.follow?.type).some((c) => c.text === heardText)
-    if (!skipRapi && !isChip && !parseMenuVoice(heardText) && needsRapi(heardText, prevQ)) {
+    if (!skipRapi && !isChip && !parseMenuVoice(heardText) && needsRapi(heardText, prevQ, { accounts, categories: base.categories })) {
       const known = recallRapi(userId, heardText, prevQ)
       if (known) {
         said = known
