@@ -1,4 +1,4 @@
-export const TYPE_LABEL = { emas: 'Emas', saham: 'Saham', deposito: 'Deposito', lainnya: 'Lainnya' }
+export const TYPE_LABEL = { emas: 'Emas', saham: 'Saham', deposito: 'Deposito', reksadana: 'Reksadana', lainnya: 'Lainnya' }
 export const SUBTYPE_LABEL = { batangan: 'Batangan', digital: 'Digital', perhiasan: 'Perhiasan' }
 export const SOURCE_LABEL = {
   manual: 'harga manual',
@@ -7,16 +7,20 @@ export const SOURCE_LABEL = {
 }
 export const LOT = 100
 
-export const hasQty = (type) => type === 'emas' || type === 'saham'
+export const hasQty = (type) => type === 'emas' || type === 'saham' || type === 'reksadana'
 export const today = () => new Date().toLocaleDateString('en-CA')
 export const daysSince = (d) => Math.floor((Date.now() - new Date(d + 'T00:00:00').getTime()) / 86400000)
 export const fmtNum = (n, max = 4) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: max }).format(Number(n))
 export const unitLabel = (type) =>
-  type === 'saham' ? 'Harga per lembar' : type === 'emas' ? 'Harga per gram' : 'Nilai saat ini'
+  type === 'saham' ? 'Harga per lembar'
+    : type === 'emas' ? 'Harga per gram'
+      : type === 'reksadana' ? 'NAV per unit'
+        : 'Nilai saat ini'
 export const qtyText = (h) =>
   h.type === 'saham'
     ? `${fmtNum(h.qty / LOT)} lot (${fmtNum(h.qty)} lembar)`
-    : h.type === 'emas' ? `${fmtNum(h.qty)} gram` : ''
+    : h.type === 'emas' ? `${fmtNum(h.qty)} gram`
+      : h.type === 'reksadana' ? `${fmtNum(h.qty)} unit` : ''
 
 const byDate = (a, b) =>
   a.occurred_on.localeCompare(b.occurred_on) || a.created_at.localeCompare(b.created_at)
@@ -51,7 +55,10 @@ export function buildHoldings(investments, trades) {
     const list = [...(by[i.id] ?? [])].sort(byDate)
     const s = summarize(list)
     const jewelry = i.type === 'emas' && i.subtype === 'perhiasan'
+    /* Reksadana tanpa NAV memakai harga rata-rata transaksi, supaya aset yang
+       baru dicatat tidak tampil Rp 0. Jenis lain tetap seperti sebelumnya. */
     const price = Number(i.current_price ?? 0)
+      || (i.type === 'reksadana' && s.qty > 0 ? s.avg : 0)
     const dep = s.qty > 0 ? depositInfo(i, list, s.cost) : null
     const value = jewelry ? s.cost : dep ? s.cost + (dep.matured ? dep.total : 0) : Math.round(s.qty * price)
     return { ...i, ...s, trades: [...list].reverse(), jewelry, dep, price, value, gain: value - s.cost }
@@ -68,7 +75,7 @@ export const investKey = (type, subtype, provider, name, venue, sep) => {
   const v = (venue ?? '').trim().toLowerCase()
   if (type === 'emas' && (subtype === 'digital' || subtype === 'batangan')) return `emas|${subtype}|${provider ?? ''}|${v}`
   if (type === 'emas') return `emas|${subtype ?? ''}|${n.toLowerCase()}|${v}`
-  if (type === 'saham') return `saham|${n.toUpperCase()}|${v}`
+  if (type === 'saham' || type === 'reksadana') return `${type}|${n.toUpperCase()}|${v}`
   return null
 }
 

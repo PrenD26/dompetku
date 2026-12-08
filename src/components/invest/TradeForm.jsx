@@ -18,7 +18,8 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
   const sell = mode === 'jual'
   const isSaham = h.type === 'saham'
   const isEmas = h.type === 'emas'
-  const qtyMode = isSaham || isEmas
+  const isReksadana = h.type === 'reksadana'
+  const qtyMode = isSaham || isEmas || isReksadana
   const [qty, setQty] = useState('')
   const [price, setPrice] = useState('')
   const [total, setTotal] = useState('')
@@ -40,7 +41,7 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
   const sahamLatest = useSahamLatest(isSaham ? h.name : null)
   const sahamPrice = sahamLatest ? sahamLatest.price : null
 
-  const q = isSaham ? Number(qty) * LOT : isEmas ? toNum(qty) : h.qty
+  const q = isSaham ? Number(qty) * LOT : isEmas || isReksadana ? toNum(qty) : h.qty
   const amount = isSaham ? Math.round(Number(qty) * LOT * Number(price)) : Number(total)
   const feeN = Number(fee) || 0
   const over = sell && qtyMode && q > h.qty + 1e-9
@@ -67,7 +68,7 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
     if (qtyMode) {
       const raw = qty.trim()
       const ok = isSaham ? /^\d+$/.test(raw) : /^\d+([.,]\d{1,4})?$/.test(raw)
-      if (!ok || !(q > 0)) return setError(isSaham ? 'Jumlah lot harus bilangan bulat' : 'Jumlah gram tidak valid, contoh: 2,5')
+      if (!ok || !(q > 0)) return setError(isSaham ? 'Jumlah lot harus bilangan bulat' : isReksadana ? 'Jumlah unit tidak valid, contoh: 100' : 'Jumlah gram tidak valid, contoh: 2,5')
     }
     if (!(amount > 0)) return setError('Nominal harus lebih dari 0')
     if (over) return setError('Jumlah melebihi yang kamu miliki')
@@ -101,7 +102,7 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
 
       {qtyMode && (
         <>
-          <label className={label}>{isSaham ? 'Jumlah (lot)' : 'Jumlah (gram)'}</label>
+          <label className={label}>{isSaham ? 'Jumlah (lot)' : isEmas ? 'Jumlah (gram)' : 'Jumlah (unit)'}</label>
           <input className={input} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} />
           {sell && (
             <button type="button" className="mt-1 cursor-pointer text-xs font-medium text-brand-600 underline"

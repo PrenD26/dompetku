@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.3.6] — 2026-12-09
+
+### Baru
+- Jenis investasi Reksa Dana tersedia dengan jumlah unit dan NAV yang diisi sendiri.
+
 ## [2.3.5] — 2026-12-08
 
 ### Diperbaiki

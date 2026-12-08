@@ -160,11 +160,12 @@ export default function InvestmentForm({ holding = null, preset = null, holdings
   const isSaham = type === 'saham'
   const isEmas = type === 'emas'
   const isDeposito = type === 'deposito'
+  const isReksadana = type === 'reksadana'
   const isPerhiasan = isEmas && subtype === 'perhiasan'
   const qtyMode = hasQty(type)
 
   const amount = Number(amountStr) || 0
-  const q = isSaham ? Number(qty) * LOT : isEmas ? toNum(qty) : 1
+  const q = isSaham ? Number(qty) * LOT : isEmas || isReksadana ? toNum(qty) : 1
   /* Harga pasar terbaru untuk mengisi total: emas dari merek yang dipilih,
      saham dari kode yang dipilih. Perhiasan, merek "Lainnya", dan mode ubah
      tidak punya sumber harga — total diketik manual seperti sebelumnya. */
@@ -205,7 +206,7 @@ export default function InvestmentForm({ holding = null, preset = null, holdings
         ? depositName
         : name.trim()
 
-  const hasVenue = isSaham || (isEmas && subtype === 'batangan')
+  const hasVenue = isSaham || isReksadana || (isEmas && subtype === 'batangan')
   const venueN = hasVenue ? venue.trim() : ''
   const key = investKey(type, subtype, provider, finalName, venueN, false)
   const sameKey = (h) => investKey(h.type, h.subtype, h.provider, h.name, h.venue, h.separate) === key
@@ -248,7 +249,7 @@ export default function InvestmentForm({ holding = null, preset = null, holdings
       if (clash) return setError(`Sudah ada aset lain dengan identitas yang sama (${clash.name}). Ubah nama atau sekuritasnya.`)
       const payload = { name: finalName }
       if (isEmas) Object.assign(payload, { subtype, provider: provider || null, venue: venueN || null })
-      if (isSaham) payload.venue = venueN || null
+      if (isSaham || isReksadana) payload.venue = venueN || null
       if (isDeposito) Object.assign(payload, { rate_pa: toNum(rate), tenor_months: Number(tenor) })
 
       setBusy(true)
@@ -261,7 +262,9 @@ export default function InvestmentForm({ holding = null, preset = null, holdings
     if (qtyMode) {
       const raw = String(qty).trim()
       const ok = isSaham ? /^\d+$/.test(raw) : /^\d+([.,]\d{1,4})?$/.test(raw)
-      if (!ok || !(q > 0)) return setError(isSaham ? 'Isi jumlah lot di baris Jumlah' : 'Isi jumlah gram di baris Jumlah, contoh: 2,5')
+      if (!ok || !(q > 0)) return setError(isSaham ? 'Isi jumlah lot di baris Jumlah'
+        : isReksadana ? 'Isi jumlah unit di baris Jumlah, contoh: 100'
+          : 'Isi jumlah gram di baris Jumlah, contoh: 2,5')
     }
     if (!(amount > 0)) return setError('Total beli harus lebih dari 0')
     if (!walletId) return setError('Pilih wallet pembayaran, atau pilih "Tanpa wallet"')
@@ -295,8 +298,10 @@ export default function InvestmentForm({ holding = null, preset = null, holdings
     ? (amount > 0 && Number(qty) > 0
         ? `≈ ${rupiah(Math.round(amount / (Number(qty) * LOT)))} per lembar`
         : '')
-    : isEmas
-      ? (amount > 0 && q > 0 ? `≈ ${rupiah(Math.round(amount / q))} per gram` : '')
+    : isEmas || isReksadana
+      ? (amount > 0 && q > 0
+          ? `≈ ${rupiah(Math.round(amount / q))} per ${isEmas ? 'gram' : 'unit'}`
+          : '')
       : '' /* deposito: perkiraan bunga tampil di kartu aksen khusus (lihat `prev` di bawah) */
 
   /* Isian opsional yang tersedia untuk jenis yang sedang dipilih. Kalau tidak
@@ -379,6 +384,25 @@ export default function InvestmentForm({ holding = null, preset = null, holdings
           </>
         )}
 
+        {isReksadana && (
+          <>
+            <span className={CAP}>Reksa dana</span>
+            <div className={GROUP + ' px-5 pb-5 pt-4'}>
+              <label className={LABEL} htmlFor="inv-reksadana">Nama reksa dana</label>
+              <div className="mt-2">
+                <input id="inv-reksadana" className={TICKER_INPUT} value={name}
+                       placeholder="misal: Sucorinvest Pasar Uang"
+                       autoComplete="off" autoCapitalize="words" spellCheck={false}
+                       onChange={(e) => { setName(e.target.value); setError('') }} />
+              </div>
+              <label className={LABEL + ' mb-2 mt-5'} htmlFor="inv-reksadana-venue">Dibeli di (opsional)</label>
+              <input id="inv-reksadana-venue" className={input} value={venue}
+                     placeholder="misal: Bibit, Bareksa, Ajaib"
+                     autoComplete="off" onChange={(e) => setVenue(e.target.value)} />
+            </div>
+          </>
+        )}
+
         {isDeposito && (
           <>
             <span className={CAP}>Deposito</span>
@@ -455,12 +479,12 @@ export default function InvestmentForm({ holding = null, preset = null, holdings
                     <span className="flex items-baseline gap-1.5">
                       <input id="inv-qty" className={NUM_INPUT + ' w-28'} value={qty}
                              inputMode={isSaham ? 'numeric' : 'decimal'}
-                             placeholder={isSaham ? '3' : '2,5'}
+                             placeholder={isSaham ? '3' : isEmas ? '2,5' : '100'}
                              onChange={(e) => {
                                setQty(e.target.value.replace(isSaham ? /\D/g : /[^\d.,]/g, '').slice(0, 9))
                                setError('')
                              }} />
-                      <span className="text-[15px] text-muted">{isSaham ? 'lot' : 'gram'}</span>
+                      <span className="text-[15px] text-muted">{isSaham ? 'lot' : isEmas ? 'gram' : 'unit'}</span>
                     </span>
                   </label>
                   <Hair />

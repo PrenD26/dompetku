@@ -492,8 +492,12 @@ rincian (modal, rata-rata, harga sekarang, bunga deposito), tombol Beli/Jual/Riw
 riwayat transaksi. Aset dengan harga lama (>30 hari, bukan otomatis) atau kode yang tidak ditemukan
 diberi tanda "Cek harga" di barisnya, penjelasannya ada di rincian.
 
+Jenis aset: **Emas**, **Saham**, **Deposito**, **Reksadana**, dan **Lainnya**. Reksadana memakai
+satuan unit dan NAV yang diisi sendiri lewat "Perbarui harga" — belum ada sumber NAV otomatis.
+
 `npm run test:pasar` menguji pembaca IHSG, perubahan harian, pencarian gabungan, bentuk emas, dan
-penggabungan posisi.
+penggabungan posisi. `npm run test:reksadana` menguji satuan unit, identitas, dan nilai saat NAV
+belum diisi.
 
 ## Pembaruan aplikasi
 

@@ -22,6 +22,7 @@ const fmtIn = (n) => String(Number(n)).replace('.', ',')
 export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onClose, onDelete }) {
   const isSaham = h.type === 'saham'
   const isEmas = h.type === 'emas'
+  const isReksadana = h.type === 'reksadana'
   const qtyMode = hasQty(h.type)
   const sell = t.kind === 'jual'
   const [view, setView] = useState('form')
@@ -40,7 +41,7 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
      di luarnya sudah memegang `view`. */
   useViewLayer(view !== 'form', () => setView('form'), 'sheet')
 
-  const q = isSaham ? Number(qty) * LOT : isEmas ? toNum(qty) : Number(t.quantity)
+  const q = isSaham ? Number(qty) * LOT : isEmas || isReksadana ? toNum(qty) : Number(t.quantity)
   const amount = Number(amountStr) || 0
   const feeN = Number(fee) || 0
   const old = Number(t.amount)
@@ -59,12 +60,12 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
     ? ''
     : isSaham
       ? (Number(qty) > 0 ? `≈ ${rupiah(Math.round(amount / (Number(qty) * LOT)))} per lembar` : '')
-      : q > 0 ? `≈ ${rupiah(Math.round(amount / q))} per gram` : ''
+      : q > 0 ? `≈ ${rupiah(Math.round(amount / q))} per ${isEmas ? 'gram' : 'unit'}` : ''
 
   const submit = async () => {
     if (qtyMode) {
       const ok = isSaham ? /^\d+$/.test(qty.trim()) : /^\d+([.,]\d{1,4})?$/.test(qty.trim())
-      if (!ok || !(q > 0)) return setError(isSaham ? 'Jumlah lot harus bilangan bulat' : 'Jumlah gram tidak valid')
+      if (!ok || !(q > 0)) return setError(isSaham ? 'Jumlah lot harus bilangan bulat' : isReksadana ? 'Jumlah unit tidak valid' : 'Jumlah gram tidak valid')
       if (sell && q > h.qty + Number(t.quantity) + 1e-9) return setError('Jumlah melebihi yang dimiliki')
     }
     if (!(amount > 0)) return setError('Nominal harus lebih dari 0')
@@ -104,13 +105,13 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
             <div className="relative">
               <input id="trade-qty" className={input + ' pr-[4.5rem]'} value={qty}
                      inputMode={isSaham ? 'numeric' : 'decimal'}
-                     placeholder={isSaham ? '3' : '2,5'}
+                     placeholder={isSaham ? '3' : isEmas ? '2,5' : '100'}
                      onChange={(e) => {
                        setQty(e.target.value.replace(isSaham ? /\D/g : /[^\d.,]/g, '').slice(0, 9))
                        setError('')
                      }} />
               <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12.5px] font-semibold text-muted">
-                {isSaham ? 'lot' : 'gram'}
+                {isSaham ? 'lot' : isEmas ? 'gram' : 'unit'}
               </span>
             </div>
           </>

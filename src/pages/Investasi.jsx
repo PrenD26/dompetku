@@ -43,7 +43,9 @@ const act = 'min-w-0 flex-1 !min-h-10 !px-2 !text-[13px] whitespace-nowrap'
 const iconBtn = 'grid shrink-0 place-items-center rounded-xl border border-line bg-white text-brand-600'
 
 const tradeQty = (h, t) =>
-  h.type === 'saham' ? `${fmtNum(t.quantity / LOT)} lot` : h.type === 'emas' ? `${fmtNum(t.quantity)} gram` : ''
+  h.type === 'saham' ? `${fmtNum(t.quantity / LOT)} lot`
+    : h.type === 'emas' ? `${fmtNum(t.quantity)} gram`
+      : h.type === 'reksadana' ? `${fmtNum(t.quantity)} unit` : ''
 
 function Tile({ label, value, sub, cls = '' }) {
   return (
@@ -387,7 +389,9 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
               <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
               <div className="[&>*:first-child]:border-t-0">
                 {g.rows.map((s) => {
-                                   const q = s.type === 'saham' ? `${fmtNum(s.qty / LOT)} lot` : s.type === 'emas' ? `${fmtNum(s.qty)} gram` : ''
+                                   const q = s.type === 'saham' ? `${fmtNum(s.qty / LOT)} lot`
+                    : s.type === 'emas' ? `${fmtNum(s.qty)} gram`
+                      : s.type === 'reksadana' ? `${fmtNum(s.qty)} unit` : ''
                  
                   return (
                     <div key={s.id} className="flex items-center justify-between gap-3 border-t border-line py-3">

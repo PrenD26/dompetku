@@ -982,12 +982,15 @@ function txCommand(raw, data, today) {
 }
 
 /* ---- kekayaan & investasi ---- */
-const WORD_ASSET = /(^| )(investasi|saham|emas|deposito)( |$)/
+const WORD_ASSET = /(^| )(investasi|saham|emas|deposito|reksadana|reksa dana)( |$)/
 
 function wealthAnswer(n, data) {
   const holdings = buildHoldings(data.investments, data.trades)
   if (WORD_ASSET.test(n)) {
-    const type = /(^| )emas( |$)/.test(n) ? 'emas' : /(^| )saham( |$)/.test(n) ? 'saham' : /(^| )deposito( |$)/.test(n) ? 'deposito' : null
+    const type = /(^| )emas( |$)/.test(n) ? 'emas'
+      : /(^| )saham( |$)/.test(n) ? 'saham'
+        : /(^| )deposito( |$)/.test(n) ? 'deposito'
+          : /reksa ?dana/.test(n) ? 'reksadana' : null
     const list = holdings.filter((h) => h.qty > 0 && (!type || h.type === type))
     const label = type ? TYPE_LABEL[type] : 'Investasi'
     if (!list.length) {
