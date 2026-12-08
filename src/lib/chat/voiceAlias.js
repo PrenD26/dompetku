@@ -36,6 +36,19 @@ export function rememberAlias(map, heard, kind, id) {
 /** Simpan koreksi ke perangkat pengguna. */
 export const saveAlias = (uid, heard, kind, id) => write(uid, rememberAlias(read(uid), heard, kind, id))
 
+/** Peta tanpa satu koreksi. */
+export function dropAlias(map, heard) {
+  const next = { ...map }
+  delete next[normalize(heard)]
+  return next
+}
+
+/** Lupakan satu koreksi, atau semuanya. */
+export const forgetAlias = (uid, heard) => write(uid, dropAlias(read(uid), heard))
+export function forgetAliases(uid) {
+  try { localStorage.removeItem(KEY(uid)) } catch { /* mode privat */ }
+}
+
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Ganti kata yang sudah dikoreksi dengan nama resminya.

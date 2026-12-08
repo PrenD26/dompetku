@@ -6,10 +6,11 @@ import { saveProfile } from '../../lib/data/offline'
 import { sfxOn, setSfx, playSfx } from '../../lib/view/sfx'
 import { ttsOn, setTts, speak } from '../../lib/view/speak'
 import { aiOn, setAi, shareOn, setShare } from '../../lib/view/avaraAi'
-import { forgetLessons, lessonStats, readLessons } from '../../lib/chat/voiceLearn'
-import { forgetWords, readWords, wordCount } from '../../lib/chat/voiceWords'
+import { lessonStats, readLessons } from '../../lib/chat/voiceLearn'
+import { readWords, wordCount } from '../../lib/chat/voiceWords'
+import { readAliases } from '../../lib/chat/voiceAlias'
 import { autoEnabled, setAuto as saveAuto } from '../../lib/data/backup'
-import { btn, btn2, input, label, pillBtn, pillBtn2 } from '../../lib/view/ui'
+import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
 import { isGuest, linkGoogle, guestErrorMessage } from '../../lib/auth/guest'
 import PhotoCrop from '../ui/PhotoCrop'
 import PhotoViewer from '../ui/PhotoViewer'
@@ -28,11 +29,12 @@ import { FS_MIN, FS_MAX, FS_STEP, FS_DEFAULT, FW_MIN, FW_MAX, FW_STEP, FW_DEFAUL
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
-import { checkForUpdate, requestUpdateModal, useUpdateStatus } from '../../lib/view/pwa'
+import { useUpdateStatus } from '../../lib/view/pwa'
 import { navTransition } from '../../lib/view/vt'
 import OneHeader from '../layout/OneHeader'
 import ScrollSeed from '../layout/ScrollSeed'
 import ChangelogSheet from './ChangelogSheet'
+import VoiceMemory from './VoiceMemory'
 import { useHeldPanel } from '../../lib/view/panel'
 
 const ACCENTS = [['biru', 'Biru'], ['hijau', 'Hijau'], ['kuning', 'Kuning'], ['merah', 'Merah'], ['lilac', 'Lilac']]
@@ -45,6 +47,7 @@ const TITLES = {
   edit: 'Nama',
   prefs: 'Preferensi',
   avara: 'Avara AI',
+  memori: 'Kebiasaan suara',
   data: 'Impor, ekspor & cadangan',
   wipe: 'Hapus data',
   lock: 'Keamanan',
@@ -70,17 +73,6 @@ const KELOLA = [
    yang dipulihkan setelah pembaruan aplikasi bisa masih membawa nama lama. */
 const PAGE_ALIAS = { look: 'prefs', gajian: 'prefs', font: 'prefs', drive: 'data', file: 'data' }
 
-/* Nilai singkat di kanan baris "Perbarui aplikasi" — pembaruan manual, lihat lib/pwa.js. */
-const UPDATE_VALUE = {
-  idle: 'Periksa',
-  checking: 'Memeriksa…',
-  available: '',
-  installing: 'Memasang…',
-  latest: 'Terbaru',
-  offline: 'Butuh internet',
-  unsupported: 'Tidak tersedia',
-}
-
 /* Panel Pengaturan: gabungan Profil dan menu Kelola, dibuka dari foto profil di bilah bawah
    (Dock) atau baris profil di Rail. Halaman utamanya (`main`) berisi kartu akun, menu Kelola
    keuangan, dan bagian Aplikasi; kartu akun membuka halaman `profile` (foto, nama, email,
@@ -90,7 +82,7 @@ const UPDATE_VALUE = {
    satu lapisan riwayat berkunci `profil`. Baris Kelola membuka PANEL lain milik Dashboard lewat
    `onOpen`, jadi komponen ini terlepas saat itu dan kembali di halaman utama.
    Lingkaran avatar di kartu akun bertanda `data-profil-avatar`: sasaran animasi foto di Modal. */
-export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, onExport, closing, initialScroll = 0, initialPage = 'main' }) {
+export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, onExport, accounts = [], categories = [], closing, initialScroll = 0, initialPage = 'main' }) {
   const [page, setPage] = useState(() => (TITLES[initialPage] ? initialPage : 'main'))
   const [newName, setNewName] = useState(name)
   const [newPayday, setNewPayday] = useState(payday ?? 1)
@@ -108,7 +100,12 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   const [tts, setTtsState] = useState(ttsOn())
   const [ai, setAiState] = useState(aiOn())
   const [share, setShareState] = useState(shareOn())
-  const [habits, setHabits] = useState(() => ({ ...lessonStats(readLessons(user.id)), words: wordCount(readWords(user.id)) }))
+  const readHabits = () => ({
+    ...lessonStats(readLessons(user.id)),
+    words: wordCount(readWords(user.id)),
+    aliases: Object.keys(readAliases(user.id)).length,
+  })
+  const [habits, setHabits] = useState(readHabits)
   const [auto, setAutoState] = useState(() => autoEnabled(user.id))
   /* Pembaruan aplikasi: manual. Tidak ada pengecekan berkala — lihat lib/pwa.js. */
   const upStatus = useUpdateStatus()
@@ -451,13 +448,12 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
           </Section>
 
           <Section>
-            <Row icon="rotate" tint="slate" title={upReady ? 'Pembaruan tersedia' : 'Perbarui aplikasi'}
-                 value={UPDATE_VALUE[upStatus] ?? UPDATE_VALUE.idle}
+            {/* Pembaruan dan catatan perubahan satu pintu: lembarnya memuat status pembaruan di atas catatan. */}
+            <Row icon="rotate" tint="slate" title={upReady ? 'Pembaruan tersedia' : 'Pembaruan & catatan'}
+                 value={`Build v${__APP_VERSION__}`}
                  badge={upReady
                    ? <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2 py-[3px] text-[10px] font-bold text-pos">Siap</span>
                    : null}
-                 onClick={() => (upReady ? requestUpdateModal() : checkForUpdate())} />
-            <Row icon="info" tint="slate" title="Catatan perubahan" value={`Build v${__APP_VERSION__}`}
                  onClick={() => setLogOpen(true)} />
           </Section>
         </>
@@ -526,18 +522,26 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
                  desc="Memahami ucapan dan merapikan teks hasil scan struk. Foto tidak pernah dikirim."
                  trailing={<Switch checked={ai} label="Avara AI"
                                    onChange={(v) => { setAiState(v); setAi(v) }} />} />
+            <Row icon="headphones" tint="blue" title="Suara AI"
+                 trailing={<Switch checked={tts} label="Suara AI"
+                                   onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara AI aktif') }} />} />
+          </Section>
+
+          <Section label="Memori">
+            {/* Isi memorinya (kalimat, kata, koreksi nama) dibuka di halaman `memori`, bisa dilupakan satu per satu. */}
             <Row icon="mic" tint="teal" title="Kebiasaan suara"
-                 trailing={habits.patterns || habits.words ? (
-                   <button type="button" className={pillBtn2}
-                           onClick={() => { forgetLessons(user.id); forgetWords(user.id); setHabits({ ...lessonStats(readLessons(user.id)), words: 0 }); setMsg('Kebiasaan suara dilupakan.') }}>
-                     Lupakan
-                   </button>
-                 ) : null} />
+                 value={habits.patterns || habits.words || habits.aliases ? `${habits.patterns} kalimat · ${habits.words} kata` : 'Belum ada'}
+                 onClick={() => go('memori')} />
             <Row icon="users" tint="green" title="Bagikan kosakata anonim"
                  trailing={<Switch checked={share} label="Bagikan kosakata anonim"
                                    onChange={(v) => { setShareState(v); setShare(v) }} />} />
           </Section>
         </>
+      )}
+
+      {page === 'memori' && (
+        <VoiceMemory user={user} accounts={accounts} categories={categories}
+                     onChange={() => setHabits(readHabits())} notify={setMsg} />
       )}
 
       {page === 'prefs' && (
@@ -599,9 +603,6 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
             <Row icon="bell" tint="pink" title="Suara sistem"
                  trailing={<Switch checked={sound} label="Suara sistem"
                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />
-            <Row icon="headphones" tint="blue" title="Suara AI"
-                 trailing={<Switch checked={tts} label="Suara AI"
-                                   onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara AI aktif') }} />} />
           </Section>
 
           <Section label="Siklus anggaran">
@@ -653,7 +654,7 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
         </div>
       )}
 
-      {heldLog.mounted && <ChangelogSheet closing={heldLog.closing} onClose={() => setLogOpen(false)} />}
+      {heldLog.mounted && <ChangelogSheet withUpdate closing={heldLog.closing} onClose={() => setLogOpen(false)} />}
       {heldFont.mounted && <FontSheet closing={heldFont.closing} value={font} onPick={pickFont} onClose={() => setFontOpen(false)} />}
 
       {avatar && (

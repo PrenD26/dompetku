@@ -1,17 +1,54 @@
 import { useState } from 'react'
 import { BottomSheet } from '../wallet/WalletSheets'
 import Icon from '../ui/Icon'
-import { pillBtn2 } from '../../lib/view/ui'
+import { pillBtn, pillBtn2 } from '../../lib/view/ui'
+import { checkForUpdate, requestUpdateModal, useUpdateStatus } from '../../lib/view/pwa'
 import { parseChangelog, formatDate, inlineParts, mergeGroups } from '../../lib/util/changelog'
 import changelogRaw from '../../../CHANGELOG.md?raw'
 
-/* Lembar "Catatan perubahan": daftar bersih per versi, terbaru di atas.
+/* Lembar "Pembaruan & catatan": status pembaruan aplikasi (hanya bila `withUpdate`, yaitu dari
+   Pengaturan) di atas daftar bersih catatan perubahan per versi, terbaru di atas.
+   Modal pembaruan memakai lembar ini tanpa `withUpdate`: tombolnya sudah ada di modal itu.
    Sumbernya CHANGELOG.md (dibundel `?raw`). Tiga versi terbaru terbuka, sisanya
    di balik "Tampilkan versi lama". Versi yang sedang dipakai diberi lencana
    "Terpasang". Kelompok dilebur jadi Baru, Diperbaiki, Dihapus (`mergeGroups`).
    `Release` dipakai juga di modal pembaruan. */
 const RELEASES = parseChangelog(changelogRaw)
 const OPEN_COUNT = 3
+
+/* Teks status di kartu pembaruan; kuncinya status dari lib/view/pwa.js. */
+const UPDATE_TEXT = {
+  idle: 'Periksa apakah ada versi baru.',
+  checking: 'Memeriksa…',
+  available: 'Versi baru siap dipasang.',
+  installing: 'Memasang…',
+  latest: 'Kamu sudah memakai versi terbaru.',
+  offline: 'Butuh internet untuk memeriksa.',
+  unsupported: 'Pembaruan tidak tersedia di sini.',
+}
+
+function UpdateCard({ onClose }) {
+  const status = useUpdateStatus()
+  const ready = status === 'available'
+  const busy = status === 'checking' || status === 'installing'
+  return (
+    <div className="mt-3 rounded-card border border-line bg-white p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[15px] font-bold">Versi v{__APP_VERSION__}</div>
+          <div className="mt-px text-[12.5px] text-muted" aria-live="polite">{UPDATE_TEXT[status] ?? UPDATE_TEXT.idle}</div>
+        </div>
+        <button type="button" disabled={busy} className={(ready ? pillBtn : pillBtn2) + ' shrink-0'}
+                onClick={() => {
+                  /* Modal pembaruan ada di atas panel; tutup lembar ini dulu supaya tidak bertumpuk. */
+                  if (ready) { onClose(); requestUpdateModal() } else checkForUpdate()
+                }}>
+          {ready ? 'Perbarui' : status === 'latest' ? 'Periksa lagi' : 'Periksa'}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 function Inline({ text }) {
   return inlineParts(text).map((p, i) => {
@@ -63,16 +100,17 @@ export function Release({ release, current, compact = false, head = true }) {
   )
 }
 
-export default function ChangelogSheet({ onClose, closing, layer }) {
+export default function ChangelogSheet({ onClose, closing, layer, withUpdate = false }) {
   const [all, setAll] = useState(false)
   const shown = all ? RELEASES : RELEASES.slice(0, OPEN_COUNT)
   const hidden = RELEASES.length - OPEN_COUNT
   return (
-    <BottomSheet label="Catatan perubahan" onClose={onClose} closing={closing} layer={layer}>
+    <BottomSheet label={withUpdate ? 'Pembaruan dan catatan perubahan' : 'Catatan perubahan'} onClose={onClose} closing={closing} layer={layer}>
       <div className="mb-1 text-center">
-        <h2 className="m-0 text-[18px] font-bold tracking-tight">Catatan perubahan</h2>
-        <p className="m-0 mt-1 text-[12.5px] text-muted">Versi terpasang: v{__APP_VERSION__}</p>
+        <h2 className="m-0 text-[18px] font-bold tracking-tight">{withUpdate ? 'Pembaruan & catatan' : 'Catatan perubahan'}</h2>
+        {!withUpdate && <p className="m-0 mt-1 text-[12.5px] text-muted">Versi terpasang: v{__APP_VERSION__}</p>}
       </div>
+      {withUpdate && <UpdateCard onClose={onClose} />}
       {RELEASES.length === 0
         ? <p className="mt-8 text-center text-[13px] text-muted">Belum ada catatan.</p>
         : (

@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.2.5] — 2026-12-08
+
+### Baru
+- Pembaruan aplikasi dan catatan perubahan kini satu menu: Pembaruan & catatan.
+- Suara AI pindah dari Preferensi ke halaman Avara AI.
+- Kebiasaan suara kini bisa dibuka untuk melihat kalimat, kata, dan koreksi nama yang diingat Avara.
+- Setiap kebiasaan bisa dilupakan satu per satu, tidak hanya semuanya.
+
 ## [2.2.4] — 2026-12-08
 
 ### Baru

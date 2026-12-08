@@ -28,6 +28,7 @@ const TARGETS = [
   { aliases: ['profil'], panel: 'menu', page: 'profile', label: 'Profil' },
   { aliases: ['preferensi', 'tampilan', 'tema', 'font', 'ukuran font'], panel: 'menu', page: 'prefs', label: 'Preferensi' },
   { aliases: ['avara ai', 'avara', 'ai'], panel: 'menu', page: 'avara', label: 'Avara AI' },
+  { aliases: ['kebiasaan suara', 'memori avara', 'memori ai'], panel: 'menu', page: 'memori', label: 'Kebiasaan suara' },
   { aliases: ['cadangan', 'cadangan data', 'cadangan dan data', 'backup', 'ekspor', 'ekspor data'], panel: 'menu', page: 'data', label: 'Impor, ekspor & cadangan' },
   { aliases: ['keamanan', 'pin', 'kunci aplikasi'], panel: 'menu', page: 'lock', label: 'Keamanan' },
   { aliases: ['hapus data', 'hapus semua data'], panel: 'menu', page: 'wipe', label: 'Hapus data' },

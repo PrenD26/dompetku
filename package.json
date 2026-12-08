@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "2.2.4",
+  "version": "2.2.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -38,6 +38,7 @@
     "test:belajar": "node tests/test-voice-learn.mjs",
     "test:kamus": "node tests/test-voice-kamus.mjs",
     "test:kata": "node tests/test-voice-words.mjs",
+    "test:memori": "node tests/test-voice-memory.mjs",
     "test:budget": "node tests/test-budget.mjs",
     "test:rules": "node tests/test-rules.mjs",
     "test:insights": "node tests/test-insights.mjs",

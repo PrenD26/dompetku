@@ -19,6 +19,7 @@ npm run test:cashflow   # prediksi saldo: jadwal, anggaran, kebiasaan belanja
 npm run test:ikon       # pemilih ikon kategori: grup, pencarian, saran ikon dari nama
 npm run test:version    # skema versi x.y.z + pemindahan changelog
 npm run test:changelog  # pembaca CHANGELOG.md untuk modal Catatan perubahan
+npm run test:memori     # halaman Kebiasaan suara: baris kalimat, kata, koreksi nama
 npm run test:update     # modal pembaruan: penundaan, version.json, animasi tutup menu +
 ```
 
@@ -30,7 +31,7 @@ Versi ada di `package.json` (tampil di Pengaturan sebagai "Build v…") dan naik
 
 Tulis catatan perubahan di `CHANGELOG.md` di bawah `## [Belum dirilis]` sebelum commit — hook memindahkannya
 ke judul versi baru. Kalau kosong, hook membuat catatan "Penyempurnaan dan perbaikan kecil". Catatan ini
-dibaca pengguna di Pengaturan → Catatan perubahan, jadi pakai bahasa awam tanpa nama berkas, istilah kode, atau
+dibaca pengguna di Pengaturan → Pembaruan & catatan, jadi pakai bahasa awam tanpa nama berkas, istilah kode, atau
 analogi. Satu butir = satu kalimat pendek, dikelompokkan `### Baru`, `### Diperbaiki`, `### Dihapus` (judul lama
 "Fitur baru" dan "Peningkatan" dilebur ke Baru oleh `mergeGroups`; dites `npm run test:changelog`). Lewati sekali dengan
 `SKIP_BUMP=1 git commit …`; naikkan manual tanpa commit dengan `npm run versi`.
@@ -321,7 +322,7 @@ setelah ±1 menit di latar belakang. Baris **Hapus semua data** juga ada di hala
   kunci langsung meminta PIN 4 angka baru sebelum aplikasi dibuka.
 
 Kodenya di `src/lib/auth/lock.js`, `src/components/auth/LockScreen.jsx`, `LockSettings.jsx`, dan `PinPad.jsx`.
-Pengaturan tampilan (mode, warna aksen, font beserta ukuran dan ketebalannya) serta suara sistem dan suara AI ada di Pengaturan → *Preferensi*.
+Pengaturan tampilan (mode, warna aksen, font beserta ukuran dan ketebalannya) serta suara sistem ada di Pengaturan → *Preferensi*. Suara AI ada di Pengaturan → *Avara AI*.
 Suara sistem berupa berkas MP3 di `public/sounds/` (`success`, `info`, `warning`, `error`, `confirm`, `confirm_danger`, `boot`) yang diputar `src/lib/view/sfx.js`; volumenya sudah disamakan (dites `npm run test:sfx`) dan ikut tersimpan untuk offline.
 Pilihan font berupa lembar bawah (`FontSheet.jsx`). Ukuran dan ketebalan disimpan sebagai `--fs` dan `--fw` di `<html>` (`src/lib/view/typo.js`);
 `scripts/postcss-font-scale.mjs` membungkus semua `font-size` hasil Tailwind dengan `--fs` saat build, dan bobot Tailwind digeser `--fw` lewat `@theme` di `index.css`.
@@ -499,7 +500,7 @@ penggabungan posisi.
 PWA memakai `registerType: 'prompt'` (bukan `autoUpdate`): service worker baru **menunggu** sampai
 halaman dimuat ulang, karena JS yang sedang berjalan tidak bisa diganti. Pembaruan dijalankan
 **atas persetujuan pengguna**: begitu service worker baru ditemukan menunggu (peramban memeriksanya tiap
-aplikasi dibuka, atau lewat baris "Perbarui aplikasi" di Pengaturan → Aplikasi), muncul **modal pembaruan**
+aplikasi dibuka, atau lewat tombol **Periksa** di Pengaturan → Pembaruan & catatan), muncul **modal pembaruan**
 (`src/components/layout/UpdatePrompt.jsx`) berisi nomor build baru, catatan perubahannya, tautan **Lihat semua perubahan** (membuka Catatan perubahan di atasnya), dan dua tombol:
 **Perbarui sekarang** (memasang lalu memuat ulang) dan **Ingatkan nanti**. Tidak ada pill dan tidak ada
 pemeriksaan berkala.
@@ -508,7 +509,7 @@ pemeriksaan berkala.
   (versi `package.json` + 5 rilis teratas `CHANGELOG.md`). Aplikasi yang berjalan tidak tahu isi build
   baru, jadi berkas ini diambil dari jaringan (`no-store`) saat pembaruan ditemukan; tidak ikut precache.
   Kalau gagal diambil, modal tetap muncul dengan teks umum. Karena sumbernya `CHANGELOG.md`, catatan di
-  modal otomatis sama dengan Pengaturan → Catatan perubahan.
+  modal otomatis sama dengan Pengaturan → Pembaruan & catatan.
 - **Ingatkan nanti** (juga ketuk bagian gelap / Esc) menyimpan penundaan 6 jam di `localStorage`
   (`avara:update-snooze`, `SNOOZE_MS` di `pwa.js`). Build yang lebih baru lagi muncul segera; modal muncul
   lagi bila aplikasi kembali ke depan setelah jeda habis; pemeriksaan manual dari Pengaturan menghapus penundaan.
@@ -630,7 +631,9 @@ Pola = kata yang tersisa setelah nominal dan frasa tanggal dibuang, tanpa urutan
 ganda (minimal 3 kata, supaya tidak terlalu umum). Nominal dan tanggal selalu dibaca dari ucapan
 baru. Pelajaran dilewati bila wallet-nya sudah dihapus/diarsipkan, nominal tidak ada, atau frasa
 tanggal bukan satu hari; nilai yang berbeda saat disimpan menimpa pelajaran lama. Maksimal 150
-pola (yang tertua dibuang). Pengguna bisa melupakannya di **Profil → Pengaturan → Kebiasaan suara**.
+pola (yang tertua dibuang). Isinya bisa dilihat di **Pengaturan → Avara AI → Kebiasaan suara** (`VoiceMemory.jsx`,
+baris dibentuk `src/lib/chat/voiceMemory.js`, dites `npm run test:memori`): kalimat yang diingat, kata yang dikenali, dan
+koreksi nama. Tiap butir bisa dilupakan sendiri; **Lupakan semua** menghapus ketiganya.
 Logika di `src/lib/chat/voiceLearn.js` (dites `npm run test:belajar`). Hutang/piutang belum dipelajari.
 
 #### Belajar peran kata (kalimat berbeda tetap tanpa AI)

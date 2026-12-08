@@ -1,7 +1,7 @@
 /* Kartu jawaban asisten suara: satu judul, satu angka besar, satu baris detail.
    Muncul di atas dock setelah pertanyaan dijawab, bukan membuka panel.
 
-   Tombol speaker memakai status yang sama dengan Preferensi ("Suara AI"),
+   Tombol speaker memakai status yang sama dengan Avara AI ("Suara AI"),
    jadi mematikannya di sini juga mematikannya di sana. Menutup kartu
    menghentikan kalimat yang sedang dibacakan.
 

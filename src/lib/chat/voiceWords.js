@@ -74,7 +74,7 @@ export function rememberWords(store, terms, kind, categoryId) {
 }
 
 /** Jenis yang disimpulkan dari kebiasaanmu untuk satu kata: berulang dan hampir selalu sama. */
-function learnedKind(entry) {
+export function learnedKind(entry) {
   if (!entry) return null
   const total = entry.pengeluaran + entry.pemasukan
   if (total < MIN_SEEN) return null
@@ -170,6 +170,20 @@ export function saveWords(uid, terms, payload) {
 }
 
 export const wordCount = (store) => Object.keys(store?.kind ?? {}).length
+
+/** Peta tanpa satu kata (jenis dan kategorinya). */
+export function dropWord(store, word) {
+  const kind = { ...(store?.kind ?? {}) }
+  const cat = { ...(store?.cat ?? {}) }
+  delete kind[word]
+  delete cat[word]
+  return { kind, cat }
+}
+
+/** Lupakan satu kata saja (dari halaman Kebiasaan suara). */
+export function forgetWord(uid, word) {
+  try { localStorage.setItem(KEY(uid), JSON.stringify(dropWord(readWords(uid), word))) } catch { /* mode privat */ }
+}
 
 export function forgetWords(uid) {
   try { localStorage.removeItem(KEY(uid)) } catch { /* mode privat */ }

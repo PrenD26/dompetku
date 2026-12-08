@@ -173,6 +173,18 @@ export function noteHit(uid) {
 
 export const lessonStats = (store) => ({ patterns: Object.keys(store?.items ?? {}).length, hits: store?.hits ?? 0 })
 
+/** Peta tanpa satu pelajaran. */
+export function dropLesson(store, key) {
+  const items = { ...(store?.items ?? {}) }
+  delete items[key]
+  return { items, hits: store?.hits ?? 0 }
+}
+
+/** Lupakan satu pelajaran saja (dari halaman Kebiasaan suara). */
+export function forgetLesson(uid, key) {
+  write(uid, dropLesson(readLessons(uid), key))
+}
+
 export function forgetLessons(uid) {
   try { localStorage.removeItem(KEY(uid)) } catch { /* mode privat */ }
 }

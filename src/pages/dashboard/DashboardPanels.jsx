@@ -97,7 +97,8 @@ export default function DashboardPanels({
       {panel === 'menu' && (
         <Settings user={session.user} name={name} avatar={avatar} online={online}
                   payday={base.profile?.payday_day ?? null}
-                  summary={profileSummary} closing={closing} initialScroll={menuY.current}
+                  summary={profileSummary} accounts={accounts} categories={base.categories}
+                  closing={closing} initialScroll={menuY.current}
                   initialPage={settingsPage || 'main'}
                   onChanged={load}
                   onDataChanged={async () => { clearQueue(userId); await load() }}
