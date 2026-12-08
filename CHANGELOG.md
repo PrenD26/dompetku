@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.3.5] — 2026-12-08
+
+### Diperbaiki
+- Nama pengguna tampil di profil dan kolom ubah nama tidak lagi kosong.
+
 ## [2.3.4] — 2026-12-08
 
 ### Baru

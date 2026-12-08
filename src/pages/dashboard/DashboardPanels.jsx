@@ -43,7 +43,7 @@ export default function DashboardPanels({
   cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
   focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
   holdings, importFile, insights, invName, investTotal, kelolaTab,
-  leaveTransfer, load, menuY, needOnline, online, openCategories,
+  leaveTransfer, load, menuY, name, needOnline, online, openCategories,
   openFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
   profileSummary, remove, rules, runInsight, safe, saldoWallet,
   saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
