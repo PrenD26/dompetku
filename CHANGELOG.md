@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.3.2] — 2026-12-08
+
+### Baru
+- Jawaban AI muncul dan tertutup dengan gerakan yang halus.
+
 ## [2.3.1] — 2026-12-08
 
 ### Diperbaiki

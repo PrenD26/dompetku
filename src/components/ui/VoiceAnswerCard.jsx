@@ -22,7 +22,7 @@
    mengembalikan jawaban lama. Tumpukan naik di atas keyboard (`--vv-bottom`, lihat
    `lib/view/viewport.js`). Jawaban `bars` (perbandingan) menampilkan dua batang. */
 
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import Logo from './Logo'
 import AskBar from './AskBar'
@@ -30,7 +30,9 @@ import TxRow from '../transaction/TxRow'
 import { setTts, speak, stopSpeak, ttsOn } from '../../lib/view/speak'
 import { followChips } from '../../lib/chat/voiceAsk'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+import { reduced } from '../../lib/view/smooth'
 
+const LEAVE_MS = 220 // samakan dengan `.ask-out` di index.css
 const BTN = 'grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted'
 
 export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, onAsk, onClose, onMic, onStopMic, voice, text = '', onText, dictating = false, hidden = false, canAgain = false, accName = {}, catName = {}, catIcon = {}, invName = {} }) {
@@ -63,7 +65,20 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
     if (next) speak(answer.speak)
   }
 
-  const close = () => { stopSpeak(); onClose?.() }
+  /* Tutup dengan gerak: kartu turun dan latar memudar dulu, baru dilepas. Jawaban baru yang datang
+     di tengah gerak membatalkan penutupan. */
+  const [leaving, setLeaving] = useState(false)
+  const leaveTimer = useRef(null)
+  useEffect(() => () => { clearTimeout(leaveTimer.current); leaveTimer.current = null; setLeaving(false) }, [answer])
+  const closeNow = () => { stopSpeak(); onClose?.() }
+  const close = () => {
+    if (leaveTimer.current) return
+    if (reduced()) { closeNow(); return }
+    stopSpeak()
+    setLeaving(true)
+    leaveTimer.current = setTimeout(closeNow, LEAVE_MS)
+  }
+  const out = leaving ? ' ask-out pointer-events-none' : ''
 
   const ask = (q) => {
     const t = String(q ?? '').trim()
@@ -136,7 +151,7 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
         <div className="mt-3 border-t border-line pt-1">
           {answer.rows.map((t) => (
             <TxRow key={t.id} x={t} accName={accName} catName={catName} catIcon={catIcon} invName={invName}
-                   onOpen={(x) => { close(); onOpenTx?.(x) }} />
+                   onOpen={(x) => { closeNow(); onOpenTx?.(x) }} />
           ))}
           {answer.more > 0 && <p className="m-0 pt-1 text-[13px] text-muted">+ {answer.more} transaksi lainnya</p>}
         </div>
@@ -175,19 +190,19 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
     <>
       {!hidden && (
         <button type="button" aria-label="Tutup jawaban" tabIndex={-1} onClick={close}
-                className="ask-scrim anim-fade fixed inset-0 z-[45] cursor-default touch-none" />
+                className={'ask-scrim fixed inset-0 z-[45] cursor-default touch-none ' + (leaving ? 'ask-scrim-out' : 'ask-scrim-in')} />
       )}
       {chat ? (
         /* Tumpukan: kartu, saran, kolom tanya. Dasarnya naik di atas keyboard; kartu menggulir bila
            layar pendek. */
-        <div className={'fixed inset-x-3 z-[46] mx-auto flex max-w-md flex-col gap-2.5' + (hidden ? ' hidden' : '')}
+        <div className={'fixed inset-x-3 z-[46] mx-auto flex max-w-md flex-col gap-2.5' + out + (hidden ? ' hidden' : '')}
              style={{
                bottom: 'calc(var(--vv-bottom, 0px) + max(0.75rem, env(safe-area-inset-bottom)))',
                maxHeight: 'calc(100dvh - var(--vv-bottom, 0px) - 1.5rem)',
              }}>
           {card}
           {!dictating && (
-            <div className="flex shrink-0 gap-2 overflow-x-auto px-0.5 py-0.5 [scrollbar-width:none]">
+            <div className="ask-rise-2 flex shrink-0 gap-2 overflow-x-auto px-0.5 py-0.5 [scrollbar-width:none]">
               {followChips(answer.follow?.type).map((c) => (
                 <button key={c.label} type="button" onClick={() => ask(c.text)}
                         className="min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-line bg-white px-4 text-[13px] font-bold text-brand-600">
@@ -196,7 +211,7 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
               ))}
             </div>
           )}
-          <div className="shrink-0">
+          <div className="ask-rise-3 shrink-0">
             <AskBar follow voice={voice} draft={text} onDraft={onText} onSend={ask}
                     onMic={onMic} onStopMic={onStopMic} dictating={dictating} />
           </div>
@@ -204,7 +219,7 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
       ) : (
         <div className={'fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[46] mx-auto max-w-md'
                + (cari ? ' max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-3xl' : '')
-               + (hidden ? ' hidden' : '')}>
+               + out + (hidden ? ' hidden' : '')}>
           {card}
         </div>
       )}
