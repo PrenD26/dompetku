@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.3.1] — 2026-12-08
+
+### Diperbaiki
+- Halaman di belakang jawaban AI tidak lagi ikut tergeser.
+
 ## [2.3.0] — 2026-12-08
 
 ### Baru

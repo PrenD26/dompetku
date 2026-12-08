@@ -22,13 +22,14 @@
    mengembalikan jawaban lama. Tumpukan naik di atas keyboard (`--vv-bottom`, lihat
    `lib/view/viewport.js`). Jawaban `bars` (perbandingan) menampilkan dua batang. */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import Icon from './Icon'
 import Logo from './Logo'
 import AskBar from './AskBar'
 import TxRow from '../transaction/TxRow'
 import { setTts, speak, stopSpeak, ttsOn } from '../../lib/view/speak'
 import { followChips } from '../../lib/chat/voiceAsk'
+import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 
 const BTN = 'grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted'
 
@@ -39,6 +40,14 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
      dan bukan kartu \"Aku mendengarkan\" (tanpa kalimat bacaan). */
   const chat = !cari && !!onAsk && !!answer.speak && !answer.options?.length
   const [copied, setCopied] = useState(false)
+  /* Halaman di belakang dikunci selama kartu tampil, sama seperti menu tahan tombol +.
+     `touch-none` di latar saja tidak menahan geseran yang mulai di atas kartu. */
+  useLayoutEffect(() => {
+    if (hidden) return
+    lockScroll()
+    return unlockScroll
+  }, [hidden])
+
   /* Dibacakan setelah kartu tampil (bukan di event mikrofon) supaya kalimatnya
      selalu ikut kartu yang sedang terlihat, dan berhenti saat kartu diganti
      atau ditutup. */
@@ -72,7 +81,7 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
   const card = (
     <div role={cari ? 'dialog' : 'status'} aria-label={cari ? 'Hasil pencarian suara' : undefined}
          aria-live={cari ? undefined : 'polite'}
-         className={'ask-card rounded-3xl p-4' + (chat ? ' min-h-0 overflow-y-auto' : '')}>
+         className={'ask-card rounded-3xl p-4' + (chat ? ' min-h-0 overflow-y-auto overscroll-contain' : '')}>
       <div className="flex items-center gap-0.5">
         {chat && <Logo size={24} className="mr-1.5 shrink-0" />}
         <span className="min-w-0 flex-1 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">
@@ -194,7 +203,7 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
         </div>
       ) : (
         <div className={'fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[46] mx-auto max-w-md'
-               + (cari ? ' max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-3xl' : '')
+               + (cari ? ' max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-3xl' : '')
                + (hidden ? ' hidden' : '')}>
           {card}
         </div>
