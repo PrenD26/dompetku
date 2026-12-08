@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { motion } from 'motion/react'
 import Icon from './Icon'
+import { SLIDE } from '../../lib/view/motion'
 
 const DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
@@ -14,11 +16,16 @@ const dayCell = (fill) => fill ? 'h-full min-h-0 text-[16px] leading-none ' : 'h
 
 export default function CalendarView({ cur, setCur, selected, counts = {}, onPick, fill = false }) {
   const [level, setLevel] = useState('day')
+  const [dir, setDir] = useState(0)
   const today = ymd(new Date())
   const [y, m] = cur.split('-').map(Number)
   const dec = Math.floor(y / 10) * 10
+  const viewKey = level === 'day' ? cur.slice(0, 7) : level === 'month' ? String(y) : String(dec)
+
+  const toLevel = (l) => { setDir(0); setLevel(l) }
 
   const move = (n) => {
+    setDir(n)
     if (level === 'day') setCur(ymd(new Date(y, m - 1 + n, 1)))
     else if (level === 'month') setCur(ymd(new Date(y + n, m - 1, 1)))
     else setCur(ymd(new Date(y + n * 10, m - 1, 1)))
@@ -36,19 +43,22 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
       <div className="flex shrink-0 items-center justify-between">
         <button type="button" aria-label="Sebelumnya" onClick={() => move(-1)} className={nav}><Icon name="chevron-left" size={18} /></button>
         {level === 'day' && (
-          <button type="button" className={head} onClick={() => setLevel('month')}>
+          <button type="button" className={head} onClick={() => toLevel('month')}>
             {new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
             <Icon name="chevron-down" size={14} />
           </button>
         )}
         {level === 'month' && (
-          <button type="button" className={head} onClick={() => setLevel('year')}>{y}<Icon name="chevron-down" size={14} /></button>
+          <button type="button" className={head} onClick={() => toLevel('year')}>{y}<Icon name="chevron-down" size={14} /></button>
         )}
         {level === 'year' && <span className="px-3 py-1.5 text-sm font-extrabold">{dec}–{dec + 9}</span>}
         <button type="button" aria-label="Berikutnya" onClick={() => move(1)} className={nav}><Icon name="chevron-right" size={18} /></button>
       </div>
 
-      <div key={level} className={'anim-fade' + (fill ? ' flex min-h-0 flex-1 flex-col' : '')}>
+      <motion.div key={level + ':' + viewKey}
+                  initial={{ opacity: 0, x: dir * 18 }}
+                  animate={{ opacity: 1, x: 0 }} transition={SLIDE}
+                  className={fill ? 'flex min-h-0 flex-1 flex-col' : undefined}>
         {level === 'day' && (
           <>
             <div className="mt-2 grid shrink-0 grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted">
@@ -78,7 +88,7 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
               const k = `${y}-${String(i + 1).padStart(2, '0')}`
               const sel = selected?.slice(0, 7) === k
               return (
-                <button type="button" key={n} onClick={() => { setCur(`${k}-01`); setLevel('day') }}
+                <button type="button" key={n} onClick={() => { setDir(0); setCur(`${k}-01`); setLevel('day') }}
                         className={cell + 'h-12 ' + (sel ? 'bg-brand-500 text-white' : k === thisMonth ? 'border border-brand-500 text-brand-600' : 'hover:bg-brand-100')}>
                   {n}
                 </button>
@@ -93,7 +103,7 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
               const out = yr < dec || yr > dec + 9
               const sel = selected?.slice(0, 4) === String(yr)
               return (
-                <button type="button" key={yr} onClick={() => { setCur(`${yr}-${String(m).padStart(2, '0')}-01`); setLevel('month') }}
+                <button type="button" key={yr} onClick={() => { setDir(0); setCur(`${yr}-${String(m).padStart(2, '0')}-01`); setLevel('month') }}
                         className={cell + 'h-12 ' + (sel ? 'bg-brand-500 text-white' : String(yr) === today.slice(0, 4) ? 'border border-brand-500 text-brand-600' : 'hover:bg-brand-100') + (out && !sel ? ' opacity-45' : '')}>
                   {yr}
                 </button>
@@ -101,7 +111,7 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
             })}
           </div>
         )}
-      </div>
+      </motion.div>
     </div>
   )
 }

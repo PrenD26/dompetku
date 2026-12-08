@@ -1,5 +1,7 @@
+import { AnimatePresence, motion } from 'motion/react'
 import Icon from '../ui/Icon'
 import { maskedRupiah } from '../../lib/util/format'
+import { COLLAPSE } from '../../lib/view/motion'
 
 /* Kelompok yang bisa dibuka-tutup di rincian Total Kekayaan.
 
@@ -32,7 +34,18 @@ export default function WealthGroup({ id, label, count, total, previews = [], op
         <b className="shrink-0 text-right text-[13.5px] tabular-nums">{maskedRupiah(total)}</b>
         <Icon name="chevron-down" size={18} className={'shrink-0 text-muted transition-transform ' + (open ? 'rotate-180' : '')} />
       </button>
-      {open && <div id={id} className="[&>*+*]:border-t [&>*+*]:border-line">{children}</div>}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div id={id} key="body"
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={COLLAPSE}
+                      className="overflow-hidden [&>*+*]:border-t [&>*+*]:border-line">
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

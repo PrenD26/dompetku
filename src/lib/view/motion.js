@@ -36,6 +36,21 @@ export const DRAW = { duration: 0.55, ease: [0.22, 1, 0.36, 1] }
    menyisakan sheet diam. Kurvanya sama dengan `anim-swipe-out` di index.css. */
 export const TWEEN_CLOSE = { duration: 0.24, ease: [0.4, 0, 0.2, 1] }
 
+/* Buka-tutup isi yang tingginya mengikuti isi (kelompok rincian). Tween, bukan spring: tinggi
+   `auto` yang memantul melewati target akan memotong isi di tengah gerak. */
+export const COLLAPSE = { duration: 0.24, ease: [0.4, 0, 0.2, 1] }
+
+/* Ganti bulan/tahun di kalender: isi baru masuk dari arah panah. Hanya transform dan opasitas,
+   jadi tidak memicu tata letak ulang. */
+export const SLIDE = { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
+
+/* Titik PIN saat terisi: pantulan kecil, bukan lonjakan besar. */
+export const SPRING_POP = { type: 'spring', stiffness: 600, damping: 26, mass: 0.6 }
+
+/* PIN salah: getaran pendek ke kiri-kanan. Tween, bukan spring, supaya tidak terus bergetar
+   setelah pesan galat terbaca. */
+export const SHAKE = { x: [0, -6, 6, -4, 4, 0], transition: { duration: 0.36, ease: 'easeInOut' } }
+
 /* Kapan tarikan sheet dianggap niat menutup: ditarik cukup jauh (`dist` px), atau dilempar ke bawah
    cukup cepat (`speed` px/detik) setelah bergeser sedikit (`min` px) — supaya sentuhan tak sengaja
    di pegangan tidak menutup sheet. */

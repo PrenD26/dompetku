@@ -1,9 +1,11 @@
+import { AnimatePresence, motion } from 'motion/react'
 import Icon from '../ui/Icon'
 import ProgressBar from '../ui/ProgressBar'
 import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
 import IconTile from '../ui/IconTile'
 import { EYEBROW } from '../ui/PanelParts'
 import { rupiah } from '../../lib/util/format'
+import { SPRING_LIST } from '../../lib/view/motion'
 
 /* Isi panel Kelola → Saran (Modal disediakan Dashboard). Menampilkan SEMUA
    saran yang lolos ambang. Sembunyikan tetap tercatat per siklus, jadi bulan
@@ -32,27 +34,31 @@ function Group({ label, items, onAction, onDismiss }) {
   return (
     <section>
       <h2 className={KLABEL}>{label}</h2>
-      <div className={KCARD}>
-        {items.map((item, i) => {
-          const [icon, tint] = LOOK[kindOf(item.id)] ?? ['lightbulb', 'orange']
-          return (
-            <div key={item.id} className={'flex items-center ' + (i ? 'border-t border-line' : '')}>
-              <button type="button" onClick={() => onAction?.(item)}
-                      className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 pl-4 text-left">
-                <IconTile icon={icon} tint={tint} size={34} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold leading-snug">{item.title}</span>
-                  <span className="mt-px block text-[12px] leading-snug text-muted">{item.body}</span>
-                </span>
-                <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
-              </button>
-              <button type="button" onClick={() => onDismiss?.(item.id)} aria-label={`Sembunyikan ${item.title}`}
-                      className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center text-muted">
-                <Icon name="x" size={13} />
-              </button>
-            </div>
-          )
-        })}
+      <div className={KCARD + ' [&>*+*]:border-t [&>*+*]:border-line'}>
+        <AnimatePresence initial={false} mode="popLayout">
+          {items.map((item) => {
+            const [icon, tint] = LOOK[kindOf(item.id)] ?? ['lightbulb', 'orange']
+            return (
+              <motion.div key={item.id} layout transition={SPRING_LIST}
+                          exit={{ opacity: 0, transition: { duration: 0.18 } }}
+                          className="flex items-center">
+                <button type="button" onClick={() => onAction?.(item)}
+                        className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 pl-4 text-left">
+                  <IconTile icon={icon} tint={tint} size={34} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold leading-snug">{item.title}</span>
+                    <span className="mt-px block text-[12px] leading-snug text-muted">{item.body}</span>
+                  </span>
+                  <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+                </button>
+                <button type="button" onClick={() => onDismiss?.(item.id)} aria-label={`Sembunyikan ${item.title}`}
+                        className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center text-muted">
+                  <Icon name="x" size={13} />
+                </button>
+              </motion.div>
+            )
+          })}
+        </AnimatePresence>
       </div>
     </section>
   )

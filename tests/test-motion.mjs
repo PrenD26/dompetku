@@ -3,7 +3,7 @@
    Jalankan: `npm run test:motion` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DISMISS, DRAW, REVEAL, SPRING_BACK, SPRING_COUNT, SPRING_LIST, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
+import { COLLAPSE, DISMISS, DRAW, REVEAL, SHAKE, SLIDE, SPRING_BACK, SPRING_COUNT, SPRING_LIST, SPRING_OPEN, SPRING_POP, TWEEN_CLOSE, dimFor, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -125,6 +125,29 @@ check('Modal memakai motion.div, bukan m.div (m tanpa LazyMotion tidak pernah me
   const src = readFileSync(new URL('../src/components/ui/Modal.jsx', import.meta.url), 'utf8')
   assert.ok(!/<m\.|\bm,\s/.test(src), 'm.div hanya boleh dipakai bila ada LazyMotion di main.jsx')
   assert.ok(/<motion\.div/.test(src))
+})
+
+check('Kelompok rincian dan saran memakai buka-tutup yang halus', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  assert.ok(COLLAPSE.duration > 0 && COLLAPSE.duration <= 0.3)
+  const wg = read('src/components/wallet/WealthGroup.jsx')
+  assert.ok(wg.includes('AnimatePresence') && wg.includes('COLLAPSE'), 'kelompok kekayaan belum beranimasi')
+  assert.ok(wg.includes("height: 'auto'") && wg.includes('height: 0'), 'tinggi kelompok harus dianimasikan')
+  const ins = read('src/components/budget/Insights.jsx')
+  assert.ok(ins.includes('AnimatePresence') && ins.includes('layout') && ins.includes('SPRING_LIST'), 'baris saran belum memakai layout')
+})
+
+check('Kalender menggeser mengikuti arah panah; PIN bergetar dan titiknya memantul', () => {
+  assert.ok(SLIDE.duration > 0 && SHAKE.transition.duration > 0)
+  const zeta = SPRING_POP.damping / (2 * Math.sqrt(SPRING_POP.stiffness * SPRING_POP.mass))
+  assert.ok(zeta < 1 && zeta > 0.5, 'pantulan titik PIN harus kecil, bukan liar')
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const cal = read('src/components/ui/CalendarView.jsx')
+  assert.ok(cal.includes('SLIDE') && cal.includes('motion.div'), 'kalender belum memakai gerak geser')
+  assert.ok(cal.includes('dir * 18'), 'geseran kalender harus mengikuti arah panah')
+  const pin = read('src/components/auth/PinPad.jsx')
+  assert.ok(pin.includes('SHAKE') && pin.includes('SPRING_POP'), 'PIN belum memakai getaran dan pantulan')
+  assert.ok(!pin.includes('scale-125'), 'pantulan titik PIN harus lewat Motion, bukan kelas CSS')
 })
 
 check('shouldHide: hanya elemen nyata yang seluruhnya di bawah layar', () => {

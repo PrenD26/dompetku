@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { motion } from 'motion/react'
 import Icon from '../ui/Icon'
+import { SHAKE, SPRING_POP } from '../../lib/view/motion'
 
 const TOMBOL =
   'h-14 w-full cursor-pointer select-none rounded-2xl border border-line bg-white '
@@ -38,14 +40,16 @@ export default function PinPad({ length = 4, onComplete, disabled = false, error
 
   return (
     <div>
-      <div role="status" aria-live="polite" className="flex min-h-3 items-center justify-center gap-3">
+      <motion.div role="status" aria-live="polite" animate={error ? SHAKE : { x: 0 }}
+                  className="flex min-h-3 items-center justify-center gap-3">
         {Array.from({ length }).map((_, i) => (
-          <span key={i} aria-hidden="true"
-                className={'h-2.5 w-2.5 rounded-full transition-all duration-200 ease-out '
-                  + (i < value.length ? 'scale-125 bg-brand-500 shadow-sm' : 'bg-brand-100')} />
+          <motion.span key={i} aria-hidden="true" animate={{ scale: i < value.length ? 1.25 : 1 }}
+                       transition={SPRING_POP}
+                       className={'h-2.5 w-2.5 rounded-full '
+                         + (i < value.length ? 'bg-brand-500 shadow-sm' : 'bg-brand-100')} />
         ))}
         <span className="sr-only">{value.length} dari {length} angka terisi</span>
-      </div>
+      </motion.div>
 
       <p className={'mb-0 mt-2 min-h-[18px] text-center text-[12px] font-semibold text-neg '
         + (error ? '' : 'invisible')}

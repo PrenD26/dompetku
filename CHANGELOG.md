@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.3.4] — 2026-12-08
+
+### Baru
+- Kelompok di rincian kekayaan terbuka dan tertutup dengan halus.
+- Saran yang disembunyikan hilang dengan halus tanpa melompat.
+- Pindah bulan atau tahun di kalender bergeser mengikuti arah panah.
+- Titik PIN bergetar dan membesar saat angka diketik atau PIN salah.
+
 ## [2.3.3] — 2026-12-08
 
 ### Baru
