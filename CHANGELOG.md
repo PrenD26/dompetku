@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.2.6] — 2026-12-08
+
+### Baru
+- Gelombang pada bilah progres kini bergerak pelan, dan berhenti saat tidak terlihat.
+
 ## [2.2.5] — 2026-12-08
 
 ### Baru

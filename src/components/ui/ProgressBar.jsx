@@ -3,9 +3,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 /* Bilah progres. Dua varian:
    - `flat` (bawaan): kapsul lurus, dipakai di daftar dan kartu kecil.
    - `wave`: gelombang Material 3 Expressive untuk kartu yang jadi fokus layar.
-     Gelombang diam; `animate` membuatnya mengalir (hanya untuk proses yang benar-benar
-     berjalan, mis. membaca struk). Amplitudo mengecil di awal dan menjadi 0 di 100%,
-     jadi tujuan yang tercapai tampil lurus. Mode gerak-kurang mematikan aliran. */
+     Gelombang mengalir pelan (`animate={false}` untuk mematikannya). Aliran berhenti
+     selagi bilah di luar layar atau tab tidak aktif. Amplitudo mengecil di awal dan
+     menjadi 0 di 100%, jadi tujuan yang tercapai tampil lurus dan diam. Mode
+     gerak-kurang mematikan aliran. */
 
 const H = 14          // tinggi area (px)
 const STROKE = 4      // tebal garis
@@ -65,8 +66,8 @@ function WaveBar({ value, tone, onHero, animate }) {
   const ref = useRef(null)
   const clipId = 'pw' + useId().replace(/[^a-zA-Z0-9]/g, '')
   const [w, setW] = useState(0)
+  const [paused, setPaused] = useState(false)
   const pct = useTween(clamp(value))
-  const moving = animate && !reduced()
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -76,6 +77,22 @@ function WaveBar({ value, tone, onHero, animate }) {
     const ro = new ResizeObserver(() => setW(el.clientWidth))
     ro.observe(el)
     return () => ro.disconnect()
+  }, [])
+
+  /* Aliran berhenti bila bilah di luar layar atau tab disembunyikan; dilanjutkan, bukan diulang. */
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    let inView = true
+    let tabOn = !document.hidden
+    const sync = () => setPaused(!(inView && tabOn))
+    const io = typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync() })
+    io?.observe(el)
+    const onVis = () => { tabOn = !document.hidden; sync() }
+    document.addEventListener('visibilitychange', onVis)
+    return () => { io?.disconnect(); document.removeEventListener('visibilitychange', onVis) }
   }, [])
 
   const R = STROKE / 2
@@ -90,10 +107,12 @@ function WaveBar({ value, tone, onHero, animate }) {
   /* Simpangan: nol di awal dan di 100%, penuh di antaranya. */
   const amp = AMP * Math.min(1, pct / 8) * Math.min(1, (100 - pct) / 6)
   const a = R, b = Math.max(R, xi - R)
+  /* Tanpa simpangan (0% atau 100%) tidak ada yang perlu mengalir: garis lurus berujung bulat. */
+  const moving = animate && !reduced() && amp >= 0.05
   const name = tone.replace(/^pfill-?/, '')
 
   return (
-    <div ref={ref} className={'pwave ' + (onHero ? 'pwave-hero' : '')} data-tone={name}
+    <div ref={ref} className={'pwave ' + (onHero ? 'pwave-hero' : '')} data-tone={name} {...(paused ? { 'data-paused': '' } : {})}
          role="progressbar" aria-valuenow={Math.round(clamp(value))} aria-valuemin={0} aria-valuemax={100}>
       {w > 0 && (
         <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} aria-hidden="true" style={{ display: 'block' }}>
@@ -120,7 +139,7 @@ function WaveBar({ value, tone, onHero, animate }) {
   )
 }
 
-export default function ProgressBar({ value, tone = '', thin = false, onHero = false, variant = 'flat', animate = false }) {
+export default function ProgressBar({ value, tone = '', thin = false, onHero = false, variant = 'flat', animate = true }) {
   return variant === 'wave'
     ? <WaveBar value={value} tone={tone} onHero={onHero} animate={animate} />
     : <FlatBar value={value} tone={tone} thin={thin} onHero={onHero} />

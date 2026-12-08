@@ -157,7 +157,7 @@ function ScanReading({ preview = '', status = '', pct = 0, onCancel }) {
               {Math.round(pct)}%
             </span>
           </div>
-          <div className="mt-2"><ProgressBar variant="wave" animate value={pct} /></div>
+          <div className="mt-2"><ProgressBar variant="wave" value={pct} /></div>
         </div>
       </div>
 

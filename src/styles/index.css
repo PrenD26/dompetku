@@ -625,6 +625,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .pwave-dot { fill: var(--wc); }
 @keyframes pwave-run { to { transform: translateX(var(--wl)); } }
 .pwave-move { animation: pwave-run 1.1s linear infinite; }
+.pwave[data-paused] .pwave-move { animation-play-state: paused; }
 
 /* Kilau berulang: kesan sedang berjalan, lebar tetap sesuai data */
 @keyframes pbar-sheen { from { transform: translateX(-130%); } to { transform: translateX(330%); } }
