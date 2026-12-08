@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.3.3] — 2026-12-08
+
+### Baru
+- Membuka menu cadangan tidak lagi memunculkan kedipan login Google.
+- Daftar cadangan Drive dimuat saat tombolnya ditekan, atau langsung bila izin masih aktif.
+- Cadangan otomatis tidak mengganggu bila Drive belum pernah dihubungkan.
+
+### Diperbaiki
+- Kedipan login Google saat aplikasi dibuka kini paling banyak sekali sehari.
+
 ## [2.3.2] — 2026-12-08
 
 ### Baru

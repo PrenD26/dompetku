@@ -16,11 +16,37 @@ const loadGis = () =>
     document.head.appendChild(s)
   }))
 
+/* Token disimpan di localStorage selama masa berlakunya (±1 jam) supaya membuka menu
+   cadangan atau memuat ulang aplikasi tidak memanggil Google lagi. `grant` menandai
+   perangkat ini sudah pernah memberi izin: hanya perangkat seperti itu yang boleh
+   mencoba jalur diam-diam. */
+const TOKEN_KEY = 'avara:drive:token'
+const GRANT_KEY = 'avara:drive:grant'
+
 let token = null
+const readToken = () => {
+  if (token) return token
+  try { token = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null') } catch { token = null }
+  return token
+}
+const dropToken = () => {
+  token = null
+  try { localStorage.removeItem(TOKEN_KEY) } catch { /* abaikan */ }
+}
+
+// Token yang masih berlaku, tanpa menyentuh Google sama sekali.
+export const peekToken = () => {
+  const t = readToken()
+  return t && t.exp > Date.now() + 60000 ? t.value : null
+}
+export const hasGrant = (hint) => {
+  try { return localStorage.getItem(GRANT_KEY) === (hint || '1') } catch { return false }
+}
 
 // interactive=false: coba diam-diam (gagal kalau perlu persetujuan atau popup diblokir)
 export async function getToken({ interactive, hint }) {
-  if (token && token.exp > Date.now() + 60000) return token.value
+  const cached = peekToken()
+  if (cached) return cached
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
   if (!clientId) throw new Error('VITE_GOOGLE_CLIENT_ID belum diisi.')
   await loadGis()
@@ -32,6 +58,10 @@ export async function getToken({ interactive, hint }) {
       callback: (r) => {
         if (r.error) return reject(new Error(r.error_description || r.error))
         token = { value: r.access_token, exp: Date.now() + Number(r.expires_in) * 1000 }
+        try {
+          localStorage.setItem(TOKEN_KEY, JSON.stringify(token))
+          localStorage.setItem(GRANT_KEY, hint || '1')
+        } catch { /* abaikan */ }
         resolve(r.access_token)
       },
       error_callback: (e) => reject(new Error(e?.type === 'popup_closed' ? 'Izin Google dibatalkan.' : e?.type || 'popup')),
@@ -42,7 +72,7 @@ export async function getToken({ interactive, hint }) {
 
 async function api(url, tk, opts = {}) {
   const res = await fetch(url, { ...opts, headers: { Authorization: `Bearer ${tk}`, ...(opts.headers ?? {}) } })
-  if (res.status === 401) token = null
+  if (res.status === 401) dropToken()
   if (!res.ok) {
     let msg = `Google Drive menolak permintaan (${res.status})`
     try {

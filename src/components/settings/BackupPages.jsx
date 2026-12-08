@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { when } from '../../lib/data/groups'
 import { toast } from '../../lib/view/toast'
 import { backupNow, lastBackupAt, parseBackup, restoreBackup, saveBackupFile } from '../../lib/data/backup'
-import { getToken, ensureFolder, listBackups, downloadBackup } from '../../lib/data/drive'
+import { getToken, peekToken, ensureFolder, listBackups, downloadBackup } from '../../lib/data/drive'
 import { btn, btn2, input } from '../../lib/view/ui'
 import { Section, Row, Switch } from '../ui/Controls'
 
@@ -45,6 +45,8 @@ export function DriveBackup({ user, online, onRestored, auto = true, onAuto }) {
   const [files, setFiles] = useState(null)
   const [listErr, setListErr] = useState(false)
   const [preview, setPreview] = useState(null)
+  // Spinner hanya kalau memang ada pemuatan berjalan (token masih berlaku)
+  const [loading, setLoading] = useState(() => !!online && !!peekToken())
 
   const run = async (kind, fn) => {
     setBusy(kind)
@@ -53,6 +55,7 @@ export function DriveBackup({ user, online, onRestored, auto = true, onAuto }) {
   }
 
   const loadList = (interactive) => run(interactive ? 'list' : '', async () => {
+    setLoading(true)
     try {
       const tk = await getToken({ interactive, hint: user.email })
       const folder = await ensureFolder(tk)
@@ -62,13 +65,16 @@ export function DriveBackup({ user, online, onRestored, auto = true, onAuto }) {
       if (interactive) throw e
       setFiles([])
       setListErr(true)
+    } finally {
+      setLoading(false)
     }
   })
 
-  // Coba muat daftar tanpa memunculkan popup izin Google
+  /* Membuka menu TIDAK memanggil Google. Daftar dimuat otomatis hanya kalau token masih
+     berlaku (tanpa popup, tanpa kedipan); selain itu menunggu pengguna menekan
+     "Tampilkan daftar cadangan". */
   useEffect(() => {
-    if (!online) return
-    loadList(false)
+    if (online && peekToken()) loadList(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -114,11 +120,15 @@ export function DriveBackup({ user, online, onRestored, auto = true, onAuto }) {
         <RestoreConfirm payload={preview} busy={busy} onConfirm={doRestore} onCancel={() => setPreview(null)} />
       ) : (
         <Section label="Pulihkan dari Drive">
-          {files === null && (
+          {files === null && loading && (
             <div className="flex items-center gap-2 px-4 py-4 text-[12px] text-muted">
               <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
               Memuat daftar...
             </div>
+          )}
+          {files === null && !loading && (
+            <Row icon="rotate" tint="teal" title="Tampilkan daftar cadangan" desc="Terhubung ke Google Drive saat dibuka"
+                 disabled={!online || !!busy} onClick={() => loadList(true)} />
           )}
           {files !== null && listErr && (
             <Row icon="rotate" tint="teal" title="Tampilkan daftar cadangan" desc="Butuh izin Google Drive sekali lagi"

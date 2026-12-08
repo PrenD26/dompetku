@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { fetchAllTransactions } from '../impor/csv'
-import { getToken, ensureFolder, uploadBackup, pruneBackups } from './drive'
+import { getToken, hasGrant, ensureFolder, uploadBackup, pruneBackups } from './drive'
 import { isGoalColor, isGoalIcon } from '../finance/goalLook'
 
 const lastKey = (uid) => `avara:backup:last:${uid}`
@@ -15,6 +15,17 @@ export const isDue = (uid) => {
   const last = lastBackupAt(uid)
   return !last || new Date(last).toLocaleDateString('en-CA') !== today()
 }
+
+/* Jalur diam-diam ke Google (prompt:'none') bisa berkedip sesaat. Dibatasi: hanya
+   untuk perangkat yang pernah memberi izin, dan sekali sehari kalau gagal. Selebihnya
+   cukup pengingat tanpa popup. */
+const failKey = (uid) => `avara:backup:silentfail:${uid}`
+// Pengguna lama (sudah pernah mencadangkan) dianggap sudah memberi izin.
+const granted = (uid, email) => hasGrant(email) || !!lastBackupAt(uid)
+export const silentAllowed = (uid, email) =>
+  granted(uid, email) && localStorage.getItem(failKey(uid)) !== today()
+export const markSilentFail = (uid) => localStorage.setItem(failKey(uid), today())
+export const canRemind = (uid, email) => granted(uid, email)
 
 const must = (r) => {
   if (r.error) throw r.error

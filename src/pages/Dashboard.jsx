@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { supabase } from '../lib/data/supabase'
 import { maskedRupiah, rupiah, useMasked } from '../lib/util/format'
 import { downloadCsv, fetchAllTransactions } from '../lib/impor/csv'
-import { backupNow, autoEnabled, isDue } from '../lib/data/backup'
+import { backupNow, autoEnabled, isDue, silentAllowed, markSilentFail, canRemind } from '../lib/data/backup'
 import { buildHoldings, totalOf } from '../lib/finance/investasi'
 import {
   isNetworkError, usePending, syncQueue, project, saveCache, loadCache,
@@ -563,7 +563,10 @@ export default function Dashboard({ session, onReady }) {
     if (!loaded || !online || autoTried.current) return
     autoTried.current = true
     if (!autoEnabled(userId) || !isDue(userId)) return
-    backupNow(session.user, { interactive: false }).catch(() => setNeedBackup(true))
+    const email = session.user.email
+    if (!canRemind(userId, email)) return                       // Drive belum pernah dihubungkan: jangan ganggu
+    if (!silentAllowed(userId, email)) { setNeedBackup(true); return } // sudah gagal diam-diam hari ini: pengingat saja
+    backupNow(session.user, { interactive: false }).catch(() => { markSilentFail(userId); setNeedBackup(true) })
   }, [loaded, online, userId, session.user])
 
   const backupFromReminder = async () => {
