@@ -108,7 +108,7 @@ function Section({ title, hint, children }) {
   )
 }
 
-export default function MarketTab({ held, watch = [], onOpen, text: textProp, onText, filter: filterProp, onFilter }) {
+export default function MarketTab({ held, watch = [], onOpen, text: textProp, onText, filter: filterProp, onFilter, only = null }) {
   /* `text`/`onText` dan `filter`/`onFilter` opsional: bila diberikan, induk yang
      memilikinya supaya bertahan setelah tab ini di-unmount (membuka detail lalu
      kembali). */
@@ -130,11 +130,14 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
   const write = (v) => { setText(v); if (!v) setQuery('') }
   const found = useMemo(() => searchPasar(query), [query])
   const searching = query.trim().length > 0
-  const empty = !found.indeks.length && !found.emas.length && !found.saham.length
+  /* `only` = 'saham' | 'emas': dipakai halaman satu jenis aset — chip filter
+     disembunyikan dan hasil jenis lain tidak ditampilkan. */
+  const has = (k) => (!only || (only === 'saham' ? k !== 'emas' : k === 'emas')) && found[k].length > 0
+  const empty = !has('indeks') && !has('emas') && !has('saham')
 
   /* Pantauan yang kosong tidak punya chip; kalau pilihan tersimpannya jadi
      kosong (bintang terakhir dilepas), kembali ke Semua. */
-  const filter = picked === 'pantau' && !watch.length ? 'semua' : picked
+  const filter = only ?? (picked === 'pantau' && !watch.length ? 'semua' : picked)
   const chips = FILTERS.filter(([k]) => k !== 'pantau' || watch.length > 0)
 
   return (
@@ -155,17 +158,17 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
 
       {searching ? (
         <>
-          {found.indeks.length > 0 && (
+          {has('indeks') && (
             <Section title="Indeks">
               {found.indeks.map((id) => (
                 <Row key={id} kind="indeks" id={id} badge={id} title={id} sub={INDEKS[id].name} onOpen={onOpen} />
               ))}
             </Section>
           )}
-          {found.emas.length > 0 && (
+          {has('emas') && (
             <Section title="Emas">{found.emas.map((p) => emasRow(p, held, onOpen))}</Section>
           )}
-          {found.saham.length > 0 && (
+          {has('saham') && (
             <Section title="Saham" hint={found.saham.length >= 10 ? 'Persempit dengan kode' : undefined}>
               {found.saham.map(([code, name]) => sahamRow(code, held, watch, onOpen, name))}
             </Section>
@@ -178,13 +181,15 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
         </>
       ) : (
         <>
-          <div role="group" aria-label="Filter pasar" className="flex gap-1.5">
-            {chips.map(([k, name]) => (
-              <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k} className={pill(filter === k)}>
-                {name}
-              </button>
-            ))}
-          </div>
+          {!only && (
+            <div role="group" aria-label="Filter pasar" className="flex gap-1.5">
+              {chips.map(([k, name]) => (
+                <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k} className={pill(filter === k)}>
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
           {(filter === 'semua' || filter === 'saham') && <MarketDetail kind="indeks" id="IHSG" flush />}
           {(filter === 'semua' || filter === 'pantau') && watch.length > 0 && (
             <Section title="Pantauan">{watch.map((code) => sahamRow(code, held, watch, onOpen))}</Section>

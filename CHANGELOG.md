@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.3.8] — 2026-12-09
+
+### Baru
+- Halaman Investasi kini berupa ringkasan dengan satu kartu untuk tiap jenis aset.
+- Tiap jenis aset punya halaman sendiri berisi Dimiliki, Jelajahi, dan Riwayat.
+- Tombol Tambah investasi meminta jenis dipilih dulu, lalu isian formulir menyesuaikan.
+- Bagian Perlu dicek di ringkasan menampilkan aset yang harganya belum diperbarui.
+
+### Dihapus
+- Tab Pasar dan Crypto di atas halaman Investasi, serta filter jenis di daftar aset.
+
 ## [2.3.7] — 2026-12-09
 
 ### Baru

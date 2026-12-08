@@ -117,13 +117,15 @@ function Chip({ label, on, onClick, className = '' }) {
 /* `preset` = pembelian yang dimulai dari tab Pasar ({ type, subtype, provider,
    name, label }). Jenis dan kode/merek sudah terisi dan pemilih jenisnya
    disembunyikan, jadi pengguna tinggal mengisi jumlah, wallet, dan tanggal.
-   Tanpa `preset` form berperilaku seperti biasa. */
-export default function InvestmentForm({ holding = null, preset = null, holdings = [], wallets = [], onSaved, onClose, onDelete }) {
+   Tanpa `preset` form berperilaku seperti biasa.
+   `startType` = jenis yang sudah dipilih dari halaman jenis aset / pilihan tombol
+   "+ Tambah": pemilih jenis disembunyikan, isian menyesuaikan jenisnya. */
+export default function InvestmentForm({ holding = null, preset = null, startType = null, holdings = [], wallets = [], onSaved, onClose, onDelete }) {
   const edit = !!holding
   const [view, setView] = useState('form')
-  const [type, setType] = useState(holding?.type ?? preset?.type ?? 'emas')
-  const [subtype, setSubtype] = useState(holding ? (holding.subtype ?? '') : preset ? (preset.subtype ?? '') : 'digital')
-  const [provider, setProvider] = useState(holding ? (holding.provider ?? '') : preset ? (preset.provider ?? '') : 'Treasury')
+  const [type, setType] = useState(holding?.type ?? preset?.type ?? startType ?? 'emas')
+  const [subtype, setSubtype] = useState(holding ? (holding.subtype ?? '') : preset ? (preset.subtype ?? '') : startType && startType !== 'emas' ? '' : 'digital')
+  const [provider, setProvider] = useState(holding ? (holding.provider ?? '') : preset ? (preset.provider ?? '') : startType && startType !== 'emas' ? '' : 'Treasury')
   const [name, setName] = useState(holding ? storedName(holding) : preset?.type === 'saham' ? (preset.name ?? '') : '')
   const [qty, setQty] = useState('')
   const [amountStr, setAmountStr] = useState('')
@@ -340,7 +342,7 @@ export default function InvestmentForm({ holding = null, preset = null, holdings
       <div className="mx-auto w-full max-w-md flex-1 px-3 pb-4">
         {/* Jenis terkunci saat mengubah: emas tetap emas. Sama seperti panel
             ubah transaksi di Catat — pemilihnya tidak dirender sama sekali. */}
-        {!edit && !preset && (
+        {!edit && !preset && !startType && (
           <SegTabs items={TYPES} value={type} onChange={changeType} label="Jenis investasi"
                    className="mt-0" itemClass="min-h-11 text-[12.5px] min-[360px]:text-[13px]" />
         )}
