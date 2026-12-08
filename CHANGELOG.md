@@ -15,6 +15,8 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.2.7] — 2026-12-08
+
 ### Baru
 - Transaksi berulang kini jadi tab di Anggaran, bersama Arus kas dan Saran.
 - Tanggal gajian kini diatur di halaman Anggaran dan langsung tersimpan.
@@ -918,4 +920,3 @@ Cara kerjanya:
 - Aplikasi dirapikan agar tetap ringan dan stabil.
 ### Baru
 - Tujuan tabungan dan Tabungan bersama digabung jadi satu menu Tabungan dengan dua tab.
-
