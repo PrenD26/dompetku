@@ -21,7 +21,6 @@ import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ColorPicker from '../ui/ColorPicker'
 import FontSheet from './FontSheet'
-import PaydayField from '../ui/PaydayField'
 import ThemeCards from './ThemeCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
 import { fontOf } from '../../lib/view/font'
@@ -60,18 +59,18 @@ const TITLES = {
    Tabungan (tujuan pribadi + tabungan bersama) satu baris; keduanya tab di panelnya. */
 const KELOLA = [
   [
-    ['anggaran', 'chart', 'blue', 'Anggaran, arus kas & saran'],
+    ['anggaran', 'chart', 'blue', 'Anggaran & arus kas'],
     ['tujuan', 'piggy-bank', 'green', 'Tabungan'],
   ],
   [
     ['kelola', 'wallet', 'slate', 'Wallet dan kategori'],
-    ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & tagihan'],
+    ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & piutang'],
   ],
 ]
 
 /* Nama sub-halaman sebelum digabung → halaman penggantinya. Entri riwayat peramban
    yang dipulihkan setelah pembaruan aplikasi bisa masih membawa nama lama. */
-const PAGE_ALIAS = { look: 'prefs', gajian: 'prefs', font: 'prefs', drive: 'data', file: 'data' }
+const PAGE_ALIAS = { look: 'prefs', gajian: 'main', font: 'prefs', drive: 'data', file: 'data' }
 
 /* Panel Pengaturan: gabungan Profil dan menu Kelola, dibuka dari foto profil di bilah bawah
    (Dock) atau baris profil di Rail. Halaman utamanya (`main`) berisi kartu akun, menu Kelola
@@ -82,10 +81,9 @@ const PAGE_ALIAS = { look: 'prefs', gajian: 'prefs', font: 'prefs', drive: 'data
    satu lapisan riwayat berkunci `profil`. Baris Kelola membuka PANEL lain milik Dashboard lewat
    `onOpen`, jadi komponen ini terlepas saat itu dan kembali di halaman utama.
    Lingkaran avatar di kartu akun bertanda `data-profil-avatar`: sasaran animasi foto di Modal. */
-export default function Settings({ user, name, avatar, payday, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, onExport, accounts = [], categories = [], closing, initialScroll = 0, initialPage = 'main' }) {
+export default function Settings({ user, name, avatar, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, onExport, accounts = [], categories = [], closing, initialScroll = 0, initialPage = 'main' }) {
   const [page, setPage] = useState(() => (TITLES[initialPage] ? initialPage : 'main'))
   const [newName, setNewName] = useState(name)
-  const [newPayday, setNewPayday] = useState(payday ?? 1)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
@@ -143,9 +141,6 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
   /* Status kunci dibaca langsung dari localStorage tiap render supaya segar
      setelah kembali dari sub-halaman Keamanan. */
   const lock = lockInfo(user.id)
-
-  const paydayValue = Number(newPayday)
-  const paydayOk = Number.isInteger(paydayValue) && paydayValue >= 1 && paydayValue <= 31
 
   /* Sub-halaman didorong ke riwayat, jadi gestur/tombol back sistem menutupnya
      (bukan keluar aplikasi). `go` dipakai saat membuka, `goBack` saat menutup.
@@ -296,21 +291,6 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
     if (error) return setError(error.message)
     saveProfile(user.id, { full_name: n })
     setMsg('Nama diperbarui.')
-    onChanged()
-    goBack()
-  }
-
-  /* Tanggal gajian mengatur siklus anggaran. NULL/1 di database berarti
-     bulan kalender, jadi pilihan 1 ditulis sebagai NULL. */
-  const savePayday = async () => {
-    const value = Number(newPayday)
-    if (!Number.isInteger(value) || value < 1 || value > 31) return setError('Tanggal antara 1 sampai 31')
-    setBusy('gajian')
-    const { error } = await supabase.from('profiles')
-      .update({ payday_day: value <= 1 ? null : value }).eq('id', user.id)
-    setBusy('')
-    if (error) return setError(error.message)
-    setMsg('Tanggal gajian disimpan.')
     onChanged()
     goBack()
   }
@@ -605,13 +585,6 @@ export default function Settings({ user, name, avatar, payday, online, summary, 
                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />
           </Section>
 
-          <Section label="Siklus anggaran">
-            <PaydayField value={newPayday} onChange={(d) => { setNewPayday(d); setError('') }} />
-          </Section>
-          <button className={btn + ' mt-5 w-full'} disabled={!online || !!busy || !paydayOk} onClick={savePayday}>
-            {busy === 'gajian' ? 'Menyimpan...' : 'Simpan tanggal gajian'}
-          </button>
-          {!online && <p className="mb-0 mt-2 px-2 text-[12px] text-muted">Menyimpan tanggal gajian butuh internet.</p>}
         </>
       )}
 

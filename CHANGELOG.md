@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Baru
+- Transaksi berulang kini jadi tab di Anggaran, bersama Arus kas dan Saran.
+- Tanggal gajian kini diatur di halaman Anggaran dan langsung tersimpan.
+- Menu Hutang & tagihan berganti nama menjadi Hutang & piutang.
+
 ## [2.2.6] — 2026-12-08
 
 ### Baru

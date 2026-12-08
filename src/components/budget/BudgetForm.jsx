@@ -12,6 +12,7 @@ import { EYEBROW } from '../ui/PanelParts'
 import ProgressBar from '../ui/ProgressBar'
 import Ring from './BudgetRing'
 import KelolaHead, { KCARD, KLABEL, KROW, CatTile } from '../layout/KelolaHead'
+import PaydayCard from './PaydayCard'
 
 /* Halaman Anggaran gaya One UI.
 
@@ -129,7 +130,7 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
   )
 }
 
-export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, tabs = null, onChanged, onOpenCategories, onClose }) {
+export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, tabs = null, payday = null, online = true, onChanged, onOpenCategories, onClose }) {
   const cats = categories.filter((c) => c.kind === 'pengeluaran')
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
   /* voicePrefill: { name, amount } dari asisten suara — buka lembar tambah dengan kategori terdekat. */
@@ -261,6 +262,8 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
           )}
         </>
       )}
+
+      <PaydayCard userId={userId} payday={payday} online={online} onChanged={onChanged} />
 
       {sheet.mounted && (
         <Modal closing={sheet.closing} label={sheet.data.mode === 'edit' ? 'Ubah batas anggaran' : 'Tambah anggaran'} onClose={closeSheet}>

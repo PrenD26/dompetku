@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -113,21 +113,33 @@ check('theme.js memanggil applyTypo di applyTheme', () => {
   assert.match(theme, /applyTypo\(root\)/)
 })
 
-check('Settings: font = lembar (bukan halaman), dua geseran, Suara sistem/Suara AI, tanpa Getar, kalender gajian', () => {
+check('Settings: font = lembar (bukan halaman), dua geseran, Suara sistem/Suara AI, tanpa Getar, tanpa kalender gajian (pindah ke Anggaran)', () => {
   const s = read('../src/components/settings/Settings.jsx')
   assert.ok(!s.includes("go('font')") && !s.includes('FontPage') && !s.includes("page === 'font'"))
   assert.ok(!s.includes('Suara notifikasi') && !s.includes('Suara jawaban'))
   assert.ok(!s.includes('[1, 5, 10, 15, 20, 25, 30]'), 'deretan tombol tanggal harus hilang')
-  for (const needle of ['<FontSheet', 'Ukuran font', 'Ketebalan font', 'title="Suara sistem"', 'title="Suara AI"', '<PaydayField']) {
+  for (const needle of ['<FontSheet', 'Ukuran font', 'Ketebalan font', 'title="Suara sistem"', 'title="Suara AI"']) {
     assert.ok(s.includes(needle), needle)
   }
   assert.ok(!s.includes('title="Getar"'), 'sakelar Getar sudah dihapus')
+  assert.ok(!s.includes('PaydayField') && !s.includes('savePayday'), 'tanggal gajian sudah pindah ke panel Anggaran')
   assert.match(s, /PAGE_ALIAS = \{[^}]*font: 'prefs'/)
   /* Ukuran di atas Ketebalan, keduanya SETELAH tombol Font dan SEBELUM bagian Suara. */
   const at = (t) => s.indexOf(t)
   assert.ok(at('title="Font"') < at('title="Ukuran font"'))
   assert.ok(at('title="Ukuran font"') < at('title="Ketebalan font"'))
   assert.ok(at('title="Ketebalan font"') < at('label="Suara"'))
+})
+
+check('Anggaran memuat kartu tanggal gajian, Berulang jadi tab Siklus', () => {
+  const b = read('../src/components/budget/BudgetForm.jsx')
+  assert.match(b, /<PaydayCard /)
+  const c = read('../src/components/budget/PaydayCard.jsx')
+  assert.match(c, /<PaydayField /)
+  assert.match(c, /payday_day: day <= 1 \? null : day/)
+  const t = read('../src/components/budget/SiklusTabs.jsx')
+  assert.match(t, /SIKLUS_KEYS = \['anggaran', 'berulang', 'arus-kas', 'saran'\]/)
+  assert.ok(!existsSync(new URL('../src/components/budget/TagihanTabs.jsx', import.meta.url)))
 })
 
 check('PaydayField memilih 1–31 dan petunjuknya sesuai siklus', () => {

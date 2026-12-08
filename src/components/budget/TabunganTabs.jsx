@@ -3,7 +3,7 @@ import { navTransition } from '../../lib/view/vt'
 
 /* Tab di kepala panel "Tabungan" (Kelola): Tujuan tabungan pribadi dan Tabungan
    bersama. Dulu dua baris menu dan dua panel terpisah; sekarang satu pintu dengan
-   tab, sama seperti `SiklusTabs` dan `TagihanTabs`.
+   tab, sama seperti `SiklusTabs`.
 
    Nilainya sengaja tetap kunci panel lama (`tujuan`, `bersama`), jadi semua
    pemanggil lama — kartu Ringkasan, saran "Buat tujuan", perintah suara

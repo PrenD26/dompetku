@@ -31,7 +31,6 @@ import SavingsGoals from '../../components/budget/SavingsGoals'
 import Insights from '../../components/budget/Insights'
 import CashflowPanel from '../../components/budget/CashflowPanel'
 import SiklusTabs from '../../components/budget/SiklusTabs'
-import TagihanTabs from '../../components/budget/TagihanTabs'
 import TabunganTabs from '../../components/budget/TabunganTabs'
 import WalletDetail from '../../components/wallet/WalletDetail'
 import { navTransition } from '../../lib/view/vt'
@@ -53,14 +52,9 @@ export default function DashboardPanels({
   userId, view, walletPrefill, wealthNet, wealthTotal,
   bulkDelete, bulkCategory, duplicateFromSearch,
 }) {
-  /* Anggaran, Arus kas, dan Saran: satu pintu di Kelola, tiga tab di kepala panelnya. */
+  /* Anggaran, Berulang, Arus kas, dan Saran: satu pintu di Kelola, empat tab di kepala panelnya. */
   const siklusTabs = (
     <SiklusTabs value={panel} onChange={setPanel} insightCount={insights?.length ?? 0} />
-  )
-  /* Hutang & Piutang dan Transaksi berulang: satu pintu di Kelola, dua tab. */
-  const tagihanTabs = (
-    <TagihanTabs value={panel}
-                 onChange={(k) => { setFocusDebt(null); setDebtVoice(null); setPanel(k) }} />
   )
   /* Tujuan tabungan dan Tabungan bersama: satu pintu di Kelola, dua tab. */
   const tabunganTabs = <TabunganTabs value={panel} onChange={setPanel} />
@@ -96,7 +90,6 @@ export default function DashboardPanels({
                          {panel === 'wallets' && <WalletDetail total={total} accounts={accounts} onClose={close} />}
       {panel === 'menu' && (
         <Settings user={session.user} name={name} avatar={avatar} online={online}
-                  payday={base.profile?.payday_day ?? null}
                   summary={profileSummary} accounts={accounts} categories={base.categories}
                   closing={closing} initialScroll={menuY.current}
                   initialPage={settingsPage || 'main'}
@@ -184,12 +177,13 @@ export default function DashboardPanels({
       )}
       {panel === 'hutang-piutang' && (
         <DebtReceivable accounts={everyWallet} debts={view.debts || []} userId={userId} focusDebt={focusDebt}
-                        voice={debtVoice} reload={load} tabs={tagihanTabs}
+                        voice={debtVoice} reload={load}
                         onClose={() => { setFocusDebt(null); setDebtVoice(null); goBack() }} />
       )}
       {panel === 'anggaran' && (
         <BudgetForm userId={userId} categories={base.categories} budgets={base.budgets} spent={spent}
                     voicePrefill={budgetPrefill} tabs={siklusTabs}
+                    payday={base.profile?.payday_day ?? null} online={online}
                     onChanged={load} onOpenCategories={openCategories} onClose={goBack} />
       )}
       {panel === 'saran' && (
@@ -214,7 +208,7 @@ export default function DashboardPanels({
       )}
       {panel === 'berulang' && (
         <RecurringList items={base.recurring} accounts={accounts} allWallets={everyWallet}
-                       categories={base.categories} reload={load} tabs={tagihanTabs} onClose={goBack} />
+                       categories={base.categories} reload={load} tabs={siklusTabs} onClose={goBack} />
       )}
       {panel === 'konfirmasi' && confirmItem && (
         <ConfirmRecurring item={confirmItem}
