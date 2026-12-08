@@ -1,14 +1,21 @@
-/* Pil asisten suara bergaya One UI: melayang di dasar layar HP dan menutupi menu bawah selama
-   mikrofon aktif (dipasang Dashboard saat `voice.on`, ditahan sebentar saat menutup agar animasi
-   susutnya selesai).
+/* Pil asisten AI bergaya One UI: melayang di dasar layar HP dan menutupi menu bawah (dipasang
+   Dashboard, ditahan sebentar saat menutup agar animasi susutnya selesai). Dua mode, satu cangkang:
+
+   - Mode tahan (`typing` salah): dibuka dengan menahan tombol AI, mikrofon langsung menyala dan
+     lepas = ucapan diproses. Isi: bintang AI, teks yang sedang didengar ("Mendengarkan…" sebelum
+     ada suara), tiga batang suara di kanan (bukan tombol selama jari masih menahan), dan petunjuk
+     kecil "Lepas untuk kirim" di atas pil. Bila jari sudah terangkat (`holding` salah: dilepas tanpa ucapan,
+     atau "Dengarkan lagi" dari kartu hasil cari) pil tetap mendengarkan, petunjuknya hilang, dan batang
+     suara menjadi tombol "Selesai bicara" (`onFinish`). Kalimat panjang melipat ke bawah dan pilnya memanjang ke
+     atas (dasar pil tetap). Diam tidak menutup pil; scrim/swipe back menutup tanpa proses.
+   - Mode ketik (`typing` benar): dibuka dengan mengetuk tombol AI sekali. Isinya kolom ketik dengan
+     tombol mik (dikte ke kolom) dan tombol kirim (`AskRow`), plus dua contoh pertanyaan di atas pil
+     selama kolom kosong. Pil naik di atas keyboard (`--vv-bottom`, lihat `lib/view/viewport.js`).
+     Semua isi kolom dan aksinya dikelola Dashboard lewat prop `ask`:
+     { draft, onDraft, onSend, onMic, onStopMic, dictating, onExample }.
 
    - Pil solid (bukan kaca): memakai `bg-white` yang sudah ikut mode terang/gelap, tepi bercahaya
      gradasi warna aksen sejak pil muncul.
-   - Di kanan hanya tiga batang bulat menggantikan ikon mikrofon. Tingginya mengikuti `voice.level`
-     (ref 0..1 dari useVoice), digambar langsung ke DOM lewat requestAnimationFrame, tanpa state.
-   - Teks yang sedang didengar menggantikan "Mendengarkan…" di dalam pil; kalimat panjang melipat
-     ke bawah dan pilnya memanjang ke atas (dasar pil tetap). Hanya area gelombang yang bisa diketuk:
-     ketuk = proses ucapan lalu tutup. Diam tidak menutup pil; scrim/swipe back menutup tanpa proses.
    - Buka: lingkaran tombol AI menyebar ke kiri dan turun sampai seluruh pil terlihat (320 ms,
      melambat di akhir); tulisan memudar masuk di tengah gerak dan batang suara naik berurutan.
      Tutup: lingkaran menyusut kembali ke tombol AI (220 ms), lalu tombolnya memantul kecil.
@@ -16,17 +23,13 @@
    jadi swipe back juga menutup pil); pil ini hanya menggambar dirinya. Gaya (`.voice-pill*`) ada di index.css. */
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import Icon from './Icon'
-import { pillMorph, pillState, PILL_CLOSE_MS, PILL_OPEN_MS } from '../../lib/view/voicePill'
+import VoiceBars from './VoiceBars'
+import { AskRow } from './AskBar'
+import { askValue, ASK_EXAMPLES, canSend, pillMorph, pillState, PILL_CLOSE_MS, PILL_OPEN_MS } from '../../lib/view/voicePill'
 
-const MIN = 8
-const MAX = [20, 28, 22]
-
-export default function VoicePill({ voice, origin = null, closing = false, onFinish = voice.finish }) {
-  const bars = useRef([])
+export default function VoicePill({ voice, origin = null, closing = false, typing = false, holding = true, onFinish, ask = null }) {
   const shell = useRef(null)
   const animRef = useRef(null)
-  const vr = useRef(voice)
-  vr.current = voice
   const st = pillState(voice)
 
   /* Lingkaran clip dari tombol AI ke seluruh pil (dan sebaliknya saat menutup). Diukur
@@ -60,46 +63,48 @@ export default function VoicePill({ voice, origin = null, closing = false, onFin
 
   useEffect(() => () => { animRef.current?.cancel() }, [])
 
-  /* Kelas `is-opening` dipasang sejak pil muncul: teks memudar masuk di tengah gerak dan
-     tiga batang naik berurutan lewat animasi CSS sekali jalan. Setelah selesai, tinggi batang
-     kembali diatur requestAnimationFrame. */
-  useEffect(() => {
-    let raf = 0
-    const t0 = performance.now()
-    const frame = (now) => {
-      const t = (now - t0) / 1000
-      const lv = vr.current.level.current
-      /* Menunggu mikrofon siap: batang bergerak sangat pelan supaya tidak tampak membeku. */
-      const amp = Math.max(Math.pow(lv, 0.8), vr.current.phase === 'wait' ? 0.1 : 0)
-      bars.current.forEach((b, i) => {
-        if (!b) return
-        const w = 0.5 + 0.5 * Math.sin(t * (7 + i * 2.3) + i * 1.7)
-        b.style.height = (MIN + (MAX[i] - MIN) * (0.3 + 0.7 * w) * amp).toFixed(1) + 'px'
-      })
-      raf = requestAnimationFrame(frame)
-    }
-    raf = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(raf)
-  }, [])
+  const empty = typing && ask && !canSend(askValue({ draft: ask.draft, heard: voice.text, dictating: ask.dictating }))
 
   return (
-    <div className="voice-pill-dock pointer-events-none fixed inset-x-0 bottom-0 z-[48] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 lg:hidden">
+    <div className="voice-pill-dock pointer-events-none fixed inset-x-0 z-[48] flex flex-col gap-2.5 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 lg:hidden"
+         style={{ bottom: typing ? 'var(--vv-bottom, 0px)' : 0 }}>
+      {!typing && holding && !closing && (
+        <div className="anim-fade pointer-events-none self-center rounded-full border border-line bg-[var(--field)] px-3.5 py-1.5 text-[12px] font-semibold text-ink">
+          Lepas untuk kirim
+        </div>
+      )}
+      {typing && empty && !closing && (
+        <div className="anim-fade pointer-events-auto flex gap-2 overflow-x-auto px-0.5 py-0.5 [scrollbar-width:none]">
+          {ASK_EXAMPLES.map((c) => (
+            <button key={c.label} type="button" onClick={() => ask.onExample?.(c.text)}
+                    className="min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-line bg-white px-4 text-[13px] font-bold text-brand-600">
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div ref={shell}
            className="voice-pill pointer-events-auto relative block min-h-14 w-full rounded-[28px] is-live is-opening">
         <span aria-hidden="true" className="voice-pill-glow" />
-        <span className="relative flex min-h-14 items-center gap-3 rounded-[28px] bg-white py-1.5 pl-5 pr-1.5">
-          <span className="flex shrink-0 text-brand-600"><Icon name="ai" size={20} /></span>
-          <span role="status" aria-live="polite"
-                className="voice-pill-label min-w-0 flex-1 break-words text-left text-[15px] font-bold leading-snug text-ink">{st.label}</span>
-          <button type="button" onClick={onFinish} aria-label="Selesai mendengarkan dan proses ucapan"
-                  className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full">
-            <span aria-hidden="true" className="flex h-7 items-center gap-1">
-              {MAX.map((_, i) => (
-                <i key={i} ref={(el) => { bars.current[i] = el }} className="voice-bar block w-[5px] shrink-0 rounded-full" style={{ height: MIN + 'px' }} />
-              ))}
-            </span>
-          </button>
-        </span>
+        {typing && ask ? (
+          <AskRow voice={voice} autoFocus {...ask} />
+        ) : (
+          <span className="relative flex min-h-14 items-center gap-3 rounded-[28px] bg-white py-1.5 pl-5 pr-1.5">
+            <span className="flex shrink-0 text-brand-600"><Icon name="ai" size={20} /></span>
+            <span role="status" aria-live="polite"
+                  className="voice-pill-label min-w-0 flex-1 break-words text-left text-[15px] font-bold leading-snug text-ink">{st.label}</span>
+            {holding || !onFinish ? (
+              <span className="grid h-11 w-11 shrink-0 place-items-center">
+                <VoiceBars voice={voice} />
+              </span>
+            ) : (
+              <button type="button" onClick={onFinish} aria-label="Selesai bicara"
+                      className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full">
+                <VoiceBars voice={voice} />
+              </button>
+            )}
+          </span>
+        )}
       </div>
     </div>
   )

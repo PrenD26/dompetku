@@ -3,6 +3,7 @@ import Icon from '../ui/Icon'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
@@ -34,10 +35,14 @@ import { NAV_ITEMS } from './items'
 
    Tombol asisten AI (lingkaran 44 px, ikon bintang berkilau sama dengan pil suara, warna `.ai-fab`
    supaya tidak menyatu dengan latar) ada di kiri tombol Catat.
-   Muncul hanya bila `onVoice` diberikan (pengenal suara didukung) dan hilang selama pil suara tampil
-   (`voiceOn`), karena pil itu sendiri yang dipakai untuk bicara. Tahan tombol = mikrofon langsung
-   menyala dan lepas = ucapan diproses (`onVoiceRelease`); tap singkat = mode dengar terus
-   (`onVoiceTap`). Saat pil selesai menyusut, `voiceOn` baru kembali false: tombol AI muncul dan
+   Muncul bila `onVoiceTap` diberikan dan hilang selama pil AI tampil (`voiceOn`), karena pil itu
+   sendiri yang dipakai untuk bicara atau mengetik. Dua gestur:
+   - Tahan ≥ VOICE_HOLD_MS = mikrofon menyala (`onVoice`, hanya bila pengenal suara didukung) dan
+     lepas = ucapan diproses (`onVoiceRelease`). Mikrofon baru dinyalakan setelah tahan itu terlewati,
+     bukan saat jari turun, supaya ketukan singkat tidak sempat menyalakannya.
+   - Ketuk singkat = pil dengan kolom ketik (`onVoiceTap`, menerima tombolnya sebagai asal animasi).
+     Tetap bisa dipakai di peramban tanpa pengenal suara (kolomnya tanpa tombol mik).
+   Saat pil selesai menyusut, `voiceOn` baru kembali false: tombol AI muncul dan
    memantul kecil di tempat asalnya.
 
    Props: { tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady, onVoice, onVoiceTap,
@@ -106,8 +111,8 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
      selalu menahan FAB tetap terlihat. */
   const [fabHidden, setFabHidden] = useState(false)
   const voiceBtn = useRef(null)
-  const voicePress = useRef(null)
   const voiceUp = useRef(null)
+  const voiceTimer = useRef(0)
   const wasVoice = useRef(voiceOn)
   const lastY = useRef(typeof window !== 'undefined' ? window.scrollY : 0)
   const menu = useHeldPanel(open || null, () => (reduced() ? 0 : EXIT_MS))
@@ -116,6 +121,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
   const stop = () => { clearTimeout(timer.current); timer.current = 0 }
   useEffect(() => stop, [])
   useEffect(() => () => {
+    clearTimeout(voiceTimer.current)
     if (!voiceUp.current) return
     window.removeEventListener('pointerup', voiceUp.current)
     window.removeEventListener('pointercancel', voiceUp.current)
@@ -146,28 +152,35 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
   useEffect(() => { setFabHidden(false); lastY.current = window.scrollY }, [tab])
   useEffect(() => { if (open) setFabHidden(false) }, [open])
 
-  /* Tahan tombol AI = mulai dengar lalu lepas = proses. Tap singkat = mode dengar terus.
+  /* Tahan tombol AI = mulai dengar lalu lepas = proses. Ketuk singkat = pil ketik.
      `pointerup` dipasang di window karena tombol AI langsung hilang saat pil terbuka. */
   const voiceDown = (e) => {
     if (e.button != null && e.button !== 0) return
     if (open) { setOpen(false); return }
-    if (voiceDisabled || !onVoice) return
+    if (voiceDisabled || !onVoiceTap) return
     e.preventDefault()
-    const t0 = performance.now()
+    const el = voiceBtn.current
+    let held = false
+    clearTimeout(voiceTimer.current)
+    if (onVoice) {
+      voiceTimer.current = window.setTimeout(() => {
+        voiceTimer.current = 0
+        held = true
+        onVoice(el)
+      }, VOICE_HOLD_MS)
+    }
     const up = () => {
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
       voiceUp.current = null
-      if (!voicePress.current) return
-      voicePress.current = null
-      if (performance.now() - t0 >= 350) onVoiceRelease?.()
-      else onVoiceTap?.()
+      clearTimeout(voiceTimer.current)
+      voiceTimer.current = 0
+      if (held) onVoiceRelease?.()
+      else onVoiceTap(el)
     }
-    voicePress.current = true
     voiceUp.current = up
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
-    onVoice(voiceBtn.current)
   }
 
   /* `voiceOn` baru turun setelah pil selesai menyusut (Dashboard menahannya selama animasi
@@ -276,10 +289,10 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
           </div>
         )}
         <div className="flex items-center gap-3">
-          {onVoice && !voiceOn && (
+          {onVoiceTap && !voiceOn && (
             <button type="button" ref={voiceBtn} onPointerDown={voiceDown}
-                    onClick={(e) => { if (e.detail) return; onVoice(voiceBtn.current); onVoiceTap?.() }}
-                    disabled={voiceDisabled} aria-label="Asisten AI Avara: tahan untuk bicara"
+                    onClick={(e) => { if (e.detail) return; onVoiceTap(voiceBtn.current) }}
+                    disabled={voiceDisabled} aria-label={onVoice ? 'Asisten AI Avara: ketuk untuk mengetik, tahan untuk bicara' : 'Asisten AI Avara: ketuk untuk mengetik'}
                     className={'ai-fab pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer touch-none select-none place-items-center rounded-full pop-shadow disabled:cursor-not-allowed disabled:opacity-60'
                       + (returning ? ' is-returning' : '')}>
               <Icon name="ai" size={22} />

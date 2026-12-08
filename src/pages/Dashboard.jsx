@@ -40,7 +40,7 @@ import { reduced } from '../lib/view/smooth'
 import { lockScroll, unlockScroll } from '../lib/view/scrolllock'
 import { useVoice } from '../lib/view/voice'
 import VoicePill from '../components/ui/VoicePill'
-import { dismissAllowed, VOICE_TAP_GUARD_MS } from '../lib/view/voicePill'
+import { dismissAllowed, joinDraft, VOICE_TAP_GUARD_MS } from '../lib/view/voicePill'
 import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
 import { parseDebtVoice } from '../lib/chat/voiceDebt'
 import { askNiat, needsNiat } from '../lib/chat/voiceNiat'
@@ -120,6 +120,8 @@ export default function Dashboard({ session, onReady }) {
      form Catat yang sudah terisi. Scan struk tetap ada di menu tahan tombol +. `onVoice` baru
      dideklarasikan setelah data akun siap; callback ini hanya dipanggil setelah render selesai. */
   const voice = useVoice((t) => {
+    /* Dikte ke kolom ketik: hasilnya masuk ke kolom (setelah teks yang sudah diketik), tidak diproses. */
+    if (dictRef.current) { finishDictation(t); return }
     /* Hasil akhir tiba selagi pil AI masih tampil. Pil ditutup dulu (entri riwayat `ai` dibuang lewat
        back) dan `onVoice` menunggu back itu tiba: kalau `onVoice` langsung membuka panel/form, entri
        panel itulah yang terbuang oleh back pil dan panelnya menutup sendiri. Di laptop tak ada pil. */
@@ -136,44 +138,103 @@ export default function Dashboard({ session, onReady }) {
      Selama tombol masih ditekan nilainya Infinity; setelah dilepas, ketukan yang menyusul diabaikan sebentar. */
   const pillGuard = useRef(0)
   const canDismiss = () => dismissAllowed(performance.now(), pillGuard.current)
-  /* Tombol asisten suara di Dock: menutup jawaban lama dan menghentikan bacaan sebelum mikrofon menyala.
-     Lingkaran tombol diukur SEBELUM sesi dimulai karena tombolnya langsung dilepas saat pil tampil;
-     ukuran itu jadi asal animasi pil (VoicePill). Sesi dimulai dalam mode tahan: hasil akhir ditahan
-     sampai tombol dilepas (`releaseVoice`), atau tap singkat mengubahnya jadi mode dengar terus. */
-  const armVoice = (originEl) => {
+  /* Pil AI punya dua mode (lihat VoicePill). TAHAN tombol AI: mikrofon menyala dan lepas memproses
+     ucapan (`startVoice` + `releaseVoice`). KETUK tombol AI: pil dengan kolom ketik (`openAsk`),
+     dengan mik di kolomnya untuk mendikte. `asking` = pil ketik terbuka; `askText` = isi kolom, dipakai
+     bersama kolom tanya lanjutan di kartu jawaban supaya satu draf mengikuti pengguna. */
+  const [asking, setAsking] = useState(false)
+  const [askText, setAskText] = useState('')
+  /* `holding` = jari masih menahan tombol AI (petunjuk "Lepas untuk kirim"); false pada mode dengar
+     terus ("Dengarkan lagi" di kartu hasil cari), yang diselesaikan dengan mengetuk batang suara. */
+  const [holding, setHolding] = useState(true)
+  /* Dikte ke kolom: 'pil' (pil ketik) atau 'lanjut' (kolom di kartu jawaban); null = bukan dikte.
+     `dictRef` dibaca callback useVoice di atas, `dictTo` untuk menggambar. */
+  const [dictTo, setDictTo] = useState(null)
+  const dictRef = useRef(null)
+  /* Ukuran lingkaran tombol AI jadi asal animasi pil (VoicePill); diukur SEBELUM pil tampil karena
+     tombolnya langsung disembunyikan. */
+  const markOrigin = (originEl) => {
     const b = originEl?.getBoundingClientRect?.()
     pillOrigin.current = b?.width && b?.height
       ? { left: b.left, top: b.top, width: b.width, height: b.height }
       : null
+  }
+  /* Tombol asisten suara di Dock: menutup jawaban lama dan menghentikan bacaan sebelum mikrofon menyala.
+     Sesi dimulai dalam mode tahan: hasil akhir ditahan sampai tombol dilepas (`releaseVoice`). */
+  const armVoice = (originEl) => {
+    markOrigin(originEl)
     pillGuard.current = Infinity
     voice.start({ auto: false, keepAlive: true })
   }
   const startVoice = (originEl) => {
-    stopSpeak(); setVoiceAnswer(null); armVoice(originEl)
+    stopSpeak(); setVoiceAnswer(null); setHolding(true); armVoice(originEl)
   }
-  /* Ketuk singkat: pil tetap terbuka (hanya gelombang, geser kembali, atau area gelap yang menutup);
+  /* Mode dengar terus: pil tetap terbuka (batang suara, geser kembali, atau area gelap yang menutup);
      ucapan diproses sendiri setelah diam sebentar. */
   const tapVoice = () => {
     pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
+    setHolding(false)
     voice.setAuto(true)
   }
-  /* Lanjut bertanya dengan suara dari kartu jawaban. Jawaban lama SENGAJA tidak dibuang:
-     `onVoice` membaca `voiceAnswer.follow`, jadi "kalau bulan lalu" tetap mengacu ke jawaban
-     yang sedang tampil. Kartu disembunyikan selama pil tampil, dan membatalkan pil
-     mengembalikan jawaban lama tanpa membacakannya ulang. */
-  const followVoice = (el) => { stopSpeak(); armVoice(el); tapVoice() }
+  /* Ketuk tombol AI: pil ketik. Jawaban lama dibuang (pertanyaan baru, bukan lanjutan). Ketukan yang
+     "menyusul" setelah jari diangkat diabaikan sebentar (`pillGuard`) supaya tidak mengenai contoh
+     pertanyaan atau latar gelap yang muncul tepat di bawah jari. */
+  const openAsk = (originEl) => {
+    stopSpeak(); setVoiceAnswer(null)
+    markOrigin(originEl)
+    pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
+    setAskText('')
+    setAsking(true)
+  }
+  /* Tutup pil ketik tanpa mengirim (latar gelap, swipe back): draf dibuang, dikte dihentikan. */
+  const closeAsk = () => {
+    voice.cancel()
+    dictRef.current = null
+    setDictTo(null)
+    setAsking(false)
+    setAskText('')
+  }
+  /* Dikte: kalimat yang terdengar tampil di kolom (VoicePill/AskBar membaca `voice.text`) dan menjadi
+     isi kolom saat dikte selesai: ketuk batang suara, atau diam sebentar. Tidak pernah mengirim. */
+  const startDictation = (to) => {
+    stopSpeak()
+    dictRef.current = to
+    setDictTo(to)
+    voice.start({ auto: true, keepAlive: true })
+  }
+  const finishDictation = (t) => {
+    voice.cancel()
+    dictRef.current = null
+    setDictTo(null)
+    if (t) setAskText((prev) => joinDraft(prev, t))
+  }
+  const stopDictation = () => finishDictation(voice.finish())
+  /* Kirim isi kolom (pil ketik atau tanya lanjutan). Dikte yang masih jalan dihentikan; yang dikirim
+     adalah teks yang tampil di kolom. Dari pil, pil ditutup dulu lalu `onVoice` menunggu back riwayat
+     `ai` tiba (sama dengan hasil suara). Dari kartu tak ada entri riwayat, jadi langsung. */
+  const sendAsk = (t) => {
+    const q = String(t ?? '').trim()
+    if (!q) return
+    if (voice.on) voice.cancel()
+    dictRef.current = null
+    setDictTo(null)
+    setAskText('')
+    if (asking) { setAsking(false); processVoice(q) } else onVoice(q)
+  }
   /* Ucapan diproses lewat jalur yang sama dengan hasil otomatis (`onVoice`), setelah entri
      riwayat pil dibuang lewat back. */
   const processVoice = (t) => {
     if (desktopNow.current) onVoice(t)
     else afterBack(() => onVoice(t))
   }
-  /* Lepas tombol AI: proses ucapan yang sudah tertangkap. Belum ada ucapan = biarkan pil terbuka. */
+  /* Lepas tombol AI: proses ucapan yang sudah tertangkap. Belum ada ucapan = biarkan pil terbuka
+     (jari sudah terangkat, jadi pil berpindah ke mode dengar terus). */
   const releaseVoice = () => {
     pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
+    setHolding(false)
     voice.release((t) => { if (t) processVoice(t) })
   }
-  /* Ketuk gelombang: proses ucapan; bila belum ada ucapan, tutup pil tanpa memproses. */
+  /* Ketuk batang suara (mode dengar terus): proses ucapan; bila belum ada ucapan, tutup pil tanpa memproses. */
   const finishVoice = () => {
     if (!canDismiss()) return
     const t = voice.finish()
@@ -216,13 +277,18 @@ export default function Dashboard({ session, onReady }) {
   /* Pil asisten AI (HP): halaman di belakangnya digelapkan (sama dengan menu tahan tombol Catat) dan
      dikunci supaya tidak bisa digulir. Ketuk bagian gelap, swipe/tombol back (entri riwayat `ai`),
      atau ketuk pil = berhenti mendengarkan. Pil dan latar ditahan 240 ms agar animasi susut ke tombol
-     AI (220 ms + ekor) selesai sebelum keduanya dilepas. */
-  const pillUp = voice.on && !isDesktop
+     AI (220 ms + ekor) selesai sebelum keduanya dilepas. Berlaku untuk mode tahan dan mode ketik;
+     dikte ke kolom tanya lanjutan di kartu jawaban tidak memunculkan pil. */
+  const holdUp = voice.on && !dictTo && !isDesktop
+  const pillUp = (holdUp || asking) && !isDesktop
+  /* Mode pil yang terakhir tampil ditahan selama animasi tutup supaya isinya tidak berganti di tengah susutan. */
+  const pillTyping = useRef(false)
+  if (pillUp) pillTyping.current = asking
   const pill = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
   const pillScrim = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
   /* Mikrofon hanya berguna bila pengenal suara ada dan pil bisa tampil. */
   const canVoice = voice.supported && !isDesktop
-  useViewLayer(pillUp, () => voice.cancel(), 'ai')
+  useViewLayer(pillUp, closeAsk, 'ai')
   useEffect(() => {
     if (!pillScrim.mounted) return undefined
     lockScroll()
@@ -1015,7 +1081,7 @@ export default function Dashboard({ session, onReady }) {
       onEdit(a.tx)
       return
     }
-    if (a) { setVoiceAnswer(a); return }
+    if (a) { setVoiceAnswer({ ...a, heard: a.heard || said }); return }
 
     const d = parseDebtVoice(said, { accounts, debts: view.debts || [] })
     if (d) {
@@ -1656,8 +1722,8 @@ export default function Dashboard({ session, onReady }) {
       {NAVDEBUG && <NavDebug />}
       <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onSettings={openSettings}
             avatar={avatar} name={name} hintReady={loaded && !panel}
-            onVoice={voice.supported ? startVoice : undefined} onVoiceTap={tapVoice} onVoiceRelease={releaseVoice}
-            voiceDisabled={!loaded} voiceOn={voice.on || pill.mounted} />
+            onVoice={voice.supported ? startVoice : undefined} onVoiceTap={openAsk} onVoiceRelease={releaseVoice}
+            voiceDisabled={!loaded} voiceOn={pillUp || pill.mounted} />
 
       {panel && loaded && (
         <DashboardPanels {...{
@@ -1679,19 +1745,32 @@ export default function Dashboard({ session, onReady }) {
       )}
 
       {pillScrim.mounted && !isDesktop && (
-        <button type="button" aria-label="Tutup asisten AI" tabIndex={-1} onClick={() => { if (voice.on && canDismiss()) voice.cancel() }}
+        <button type="button" aria-label="Tutup asisten AI" tabIndex={-1} onClick={() => { if (!canDismiss()) return; if (asking) closeAsk(); else if (voice.on) voice.cancel() }}
                 className={'scrim touch-none fixed inset-0 z-[47] cursor-default bg-black/35 '
                   + (pillScrim.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
       )}
       {pill.mounted && !isDesktop && (
-        <VoicePill voice={voice} closing={pill.closing} origin={pillOrigin.current} onFinish={finishVoice} />
+        <VoicePill voice={voice} closing={pill.closing} origin={pillOrigin.current}
+                   typing={pillTyping.current} holding={holding} onFinish={finishVoice}
+                   ask={{
+                     draft: askText,
+                     onDraft: setAskText,
+                     onSend: sendAsk,
+                     onMic: voice.supported ? () => startDictation('pil') : undefined,
+                     onStopMic: stopDictation,
+                     dictating: dictTo === 'pil' && voice.on,
+                     onExample: (txt) => { if (canDismiss()) setAskText(txt) },
+                   }} />
       )}
-      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onAction={actVoice} onOpenTx={onEdit} onAsk={onVoice}
-                                       hidden={voice.on || pill.mounted}
-                                       onMic={canVoice ? followVoice : undefined}
+      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onAction={actVoice} onOpenTx={onEdit} onAsk={sendAsk}
+                                       voice={voice} text={askText} onText={setAskText}
+                                       dictating={dictTo === 'lanjut' && voice.on}
+                                       onMic={canVoice ? () => startDictation('lanjut') : undefined}
+                                       onStopMic={stopDictation}
+                                       hidden={holdUp || pill.mounted}
                                        canAgain={canVoice}
                                        accName={accName} catName={catName} catIcon={catIcon} invName={invName}
-                                       onClose={() => { niatSeq.current += 1; setVoiceAnswer(null) }} />}
+                                       onClose={() => { niatSeq.current += 1; if (dictRef.current) finishDictation(''); setAskText(''); setVoiceAnswer(null) }} />}
     </div>
   )
 }

@@ -517,6 +517,21 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 
 button:not(:disabled) { transition: transform .12s ease, filter .15s ease, background-color .15s ease; }
 button:not(:disabled):active { transform: scale(.97); }
+/* ===== Jawaban asisten (VoiceAnswerCard) =====
+   Dulu kartu berwarna sama dengan kartu di belakangnya (--surface) tanpa latar gelap, jadi keduanya
+   menyatu. Sekarang halaman di belakang digelapkan dan sedikit dikaburkan, dan kartu naik satu
+   tingkat: --field (lebih terang dari --surface di semua tema), garis tepi dari warna teks, tepi atas
+   bercahaya, dan bayangan dalam. */
+.ask-scrim { background: rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.ask-card {
+  background-color: var(--field);
+  border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+  box-shadow: 0 28px 64px -14px rgba(0, 0, 0, .5), inset 0 1px 0 color-mix(in srgb, var(--a300) 24%, transparent);
+  animation: ask-card-in .28s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+html.dark .ask-card { box-shadow: 0 28px 64px -14px rgba(0, 0, 0, .9), inset 0 1px 0 color-mix(in srgb, var(--a300) 24%, transparent); }
+@keyframes ask-card-in { from { opacity: 0; transform: translateY(12px) scale(.98) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .ask-card { animation: none; } }
 /* Latar gelap layar penuh (scrim) berupa <button>: jangan ikut mengecil saat ditekan, kalau tidak
    tepinya terlihat menyusut lebih dulu sebelum memudar. Spesifisitas sengaja lebih tinggi dari aturan di atas. */
 button.scrim:not(:disabled), button.scrim:not(:disabled):active { transform: none; transition: none; }

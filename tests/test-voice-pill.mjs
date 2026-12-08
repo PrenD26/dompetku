@@ -1,6 +1,6 @@
 /* Isi pil asisten suara. Jalankan: `node tests/test-voice-pill.mjs` */
 import assert from 'node:assert/strict'
-import { PILL_CLOSE_MS, PILL_HALO, PILL_OPEN_MS, VOICE_FLUSH_MS, VOICE_HOLD_MS, VOICE_SILENCE_MS, VOICE_TAP_GUARD_MS, dismissAllowed, pillMorph, pillState } from '../src/lib/view/voicePill.js'
+import { ASK_EXAMPLES, PILL_CLOSE_MS, PILL_HALO, PILL_OPEN_MS, VOICE_FLUSH_MS, VOICE_HOLD_MS, VOICE_SILENCE_MS, VOICE_TAP_GUARD_MS, askPlaceholder, askValue, canSend, dismissAllowed, joinDraft, pillMorph, pillState } from '../src/lib/view/voicePill.js'
 
 let n = 0
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
@@ -28,5 +28,19 @@ eq(dismissAllowed(1000, Infinity), false, 'tombol AI masih ditekan: klik penutup
 eq(dismissAllowed(1000, 1000 + VOICE_TAP_GUARD_MS), false, 'baru dilepas: klik susulan diabaikan')
 eq(dismissAllowed(1000 + VOICE_TAP_GUARD_MS, 1000 + VOICE_TAP_GUARD_MS), true, 'lewat masa jaga: gelombang/area gelap menutup')
 eq(dismissAllowed(5000, 0), true, 'tanpa penjagaan: menutup seperti biasa')
+
+/* Kolom ketik (ketuk tombol AI): isi kolom, dikte, dan tombol kirim. */
+eq(joinDraft('berapa', 'pengeluaran bulan ini'), 'berapa pengeluaran bulan ini', 'dikte disambung setelah ketikan dengan satu spasi')
+eq(joinDraft('  ', ' bulan ini '), 'bulan ini', 'draf kosong tidak menambah spasi')
+eq(joinDraft('catat kopi', ''), 'catat kopi', 'dikte kosong tidak mengubah draf')
+eq(joinDraft(null, undefined), '', 'null/undefined aman')
+eq(askValue({ draft: 'catat', heard: 'kopi 9000', dictating: true }), 'catat kopi 9000', 'saat dikte: ketikan + kalimat yang terdengar')
+eq(askValue({ draft: 'catat', heard: 'kopi 9000', dictating: false }), 'catat', 'bukan dikte: hanya ketikan (suara sisa tidak ikut)')
+eq(askValue({ draft: '', heard: '', dictating: true }), '', 'dikte belum ada suara: kolom kosong')
+eq(askValue(), '', 'tanpa argumen aman')
+eq([canSend(''), canSend('   '), canSend(null), canSend(' saldo BCA ')], [false, false, false, true], 'tombol kirim aktif hanya bila ada teks')
+eq([askPlaceholder(), askPlaceholder({ follow: true }), askPlaceholder({ dictating: true }), askPlaceholder({ dictating: true, follow: true })],
+  ['Tanya atau catat…', 'Tanya lanjutan…', 'Mendengarkan…', 'Mendengarkan…'], 'placeholder kolom: pil, lanjutan, dikte')
+eq(ASK_EXAMPLES.length > 0 && ASK_EXAMPLES.every((c) => c.label && canSend(c.text)), true, 'contoh pertanyaan punya label dan teks')
 
 console.log(`voice-pill: ${n} ok`)

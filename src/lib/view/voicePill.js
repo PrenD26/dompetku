@@ -11,6 +11,24 @@ export function pillState({ text } = {}) {
   return { label: heard || 'Mendengarkan…', heard }
 }
 
+/* Kolom ketik asisten (AskBar): dipakai pil yang terbuka dengan ketuk tombol AI dan kolom tanya
+   lanjutan di kartu jawaban. Mik di kolom itu mendikte: kalimat yang terdengar ditampilkan langsung
+   di belakang teks yang sudah diketik, dan baru menjadi isi kolom setelah dikte selesai. Kolom tidak
+   pernah mengirim sendiri; hanya tombol kirim (atau Enter) yang mengirim. */
+export const joinDraft = (...parts) => parts.map((p) => String(p ?? '').trim()).filter(Boolean).join(' ')
+export const canSend = (text) => String(text ?? '').trim().length > 0
+/* Isi kolom yang tampil: selama dikte, ketikan + kalimat yang sedang terdengar. */
+export const askValue = ({ draft = '', heard = '', dictating = false } = {}) => (dictating ? joinDraft(draft, heard) : String(draft ?? ''))
+export function askPlaceholder({ dictating = false, follow = false } = {}) {
+  if (dictating) return 'Mendengarkan…'
+  return follow ? 'Tanya lanjutan…' : 'Tanya atau catat…'
+}
+/* Contoh yang tampil di atas pil selama kolom masih kosong; mengetuknya mengisi kolom (belum mengirim). */
+export const ASK_EXAMPLES = [
+  { label: 'Pengeluaran bulan ini', text: 'pengeluaran bulan ini' },
+  { label: 'Total kekayaan', text: 'total kekayaan' },
+]
+
 /* Waktu gerak pil: buka melambat di akhir, tutup sedikit lebih cepat (lihat VoicePill). */
 export const PILL_OPEN_MS = 320
 export const PILL_CLOSE_MS = 220

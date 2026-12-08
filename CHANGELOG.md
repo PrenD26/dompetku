@@ -15,6 +15,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.2.8] — 2026-12-08
+
+### Baru
+- Ketuk tombol AI sekali untuk mengetik pertanyaan atau perintah ke Avara.
+- Kolom ketik punya tombol mik untuk mendikte dan tombol kirim.
+- Contoh pertanyaan muncul di atas kolom ketik selagi masih kosong.
+- Menahan tombol AI tetap berbicara langsung, lalu lepas untuk mengirim.
+- Jawaban AI kini tampil di atas latar gelap dan lebih mudah dibedakan dari halaman.
+- Pertanyaan lanjutan di bawah jawaban memakai kolom ketik yang sama.
+
+### Diperbaiki
+- Mikrofon tidak lagi menyala sesaat ketika tombol AI hanya diketuk.
+
 ## [2.2.7] — 2026-12-08
 
 ### Baru
