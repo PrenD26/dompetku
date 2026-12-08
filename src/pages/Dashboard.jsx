@@ -48,13 +48,14 @@ import { noteHit, readLessons, recallLesson } from '../lib/chat/voiceLearn'
 import { kamusStale, readKamus, refreshKamus, withLearn } from '../lib/chat/voiceKamus'
 import { guessLocal, readWords } from '../lib/chat/voiceWords'
 import { aiRoute, splitWake, VOICE_EXAMPLE } from '../lib/chat/voiceWake'
-import { askVoice } from '../lib/chat/voiceAsk'
+import { askVoice, followChips } from '../lib/chat/voiceAsk'
 import { cariAnswer } from '../lib/chat/voiceCari'
 import { parseMenuVoice } from '../lib/chat/voiceMenu'
 import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
 import { stopSpeak } from '../lib/view/speak'
 import { aiOn } from '../lib/view/avaraAi'
+import { CONTEXT_MS, askRapi, needsRapi, recallRapi, saveRapi } from '../lib/chat/voiceRapi'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
 import NavDebug from '../components/layout/NavDebug'
 import WealthHero from '../components/wallet/WealthHero'
@@ -167,6 +168,7 @@ export default function Dashboard({ session, onReady }) {
     voice.start({ auto: false, keepAlive: true })
   }
   const startVoice = (originEl) => {
+    niatSeq.current += 1
     stopSpeak(); setVoiceAnswer(null); setHolding(true); armVoice(originEl)
   }
   /* Mode dengar terus: pil tetap terbuka (batang suara, geser kembali, atau area gelap yang menutup);
@@ -180,6 +182,7 @@ export default function Dashboard({ session, onReady }) {
      "menyusul" setelah jari diangkat diabaikan sebentar (`pillGuard`) supaya tidak mengenai contoh
      pertanyaan atau latar gelap yang muncul tepat di bawah jari. */
   const openAsk = (originEl) => {
+    niatSeq.current += 1
     stopSpeak(); setVoiceAnswer(null)
     markOrigin(originEl)
     pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
@@ -357,6 +360,14 @@ export default function Dashboard({ session, onReady }) {
   /* Nomor permintaan AI terakhir: jawaban lama yang datang terlambat tidak boleh
      menimpa ucapan yang lebih baru. */
   const niatSeq = useRef(0)
+  /* Konteks percakapan bertahan walau kartu ditutup oleh tahan/ketuk tombol AI. */
+  const lastTurn = useRef(null)
+  useEffect(() => {
+    if (!voiceAnswer || voiceAnswer.loading) return
+    lastTurn.current = voiceAnswer.follow
+      ? { q: voiceAnswer.asked || voiceAnswer.heard || voiceAnswer.title, follow: voiceAnswer.follow, at: Date.now() }
+      : null
+  }, [voiceAnswer])
   const [loaded, setLoaded] = useState(false)
   const [online, setOnline] = useState(navigator.onLine)
   const [cachedAt, setCachedAt] = useState(null)
@@ -1025,7 +1036,7 @@ export default function Dashboard({ session, onReady }) {
      Koreksi yang pernah diketuk pengguna diterapkan lebih dulu ("biri" → BRI), sehingga
      ucapan berikutnya tidak perlu diklarifikasi lagi. Nama yang ambigu/tak terbaca
      mengembalikan kartu berisi chip pilihan (`kind: 'clarify'`). */
-  const onVoice = async (t) => {
+  const onVoice = async (t, { skipRapi = false } = {}) => {
     /* Pengguna TIDAK wajib menyebut "Hai Avara": semua ucapan lewat jalur lokal dulu, dan AI hanya
        dipanggil bila tak ada yang memahaminya (lihat `aiRoute`). Kalaupun disebut, kata pemanggil
        dibuang lebih dulu supaya tidak ikut masuk ke catatan atau kata kunci Cari. */
@@ -1037,12 +1048,40 @@ export default function Dashboard({ session, onReady }) {
       setVoiceAnswer({ title: 'Avara AI', value: 'Aku mendengarkan', detail: `Lanjutkan kalimatnya, mis. "${VOICE_EXAMPLE}".` })
       return
     }
-    const said = applyAliases(spoken, readAliases(userId), { accounts, categories: base.categories }).text
+    const heardText = applyAliases(spoken, readAliases(userId), { accounts, categories: base.categories }).text
+    const turn = lastTurn.current && Date.now() - lastTurn.current.at < CONTEXT_MS ? lastTurn.current : null
+    const prevQ = turn?.q ?? ''
+
+    /* Rapikan dulu: ingatan di HP, kalau belum ada baru Avara AI. Perintah menu, chip saran, dan
+       kalimat sangat pendek langsung ke parser. Gagal/offline/AI mati → kalimat asli. */
+    let said = heardText
+    let fresh = null
+    const seqStart = ++niatSeq.current
+    const isChip = followChips(turn?.follow?.type).some((c) => c.text === heardText)
+    if (!skipRapi && !isChip && !parseMenuVoice(heardText) && needsRapi(heardText, prevQ)) {
+      const known = recallRapi(userId, heardText, prevQ)
+      if (known) {
+        said = known
+        noteHit(userId)
+      } else if (aiOn() && navigator.onLine) {
+        setVoiceAnswer({ title: 'Memahami ucapan', value: 'Sebentar…', detail: 'Avara AI merapikan kalimatmu.', loading: true })
+        fresh = await askRapi(heardText, { prevQ, accounts, categories: base.categories }, (body) =>
+          supabase.functions.invoke('paham', { body }).then(({ data, error }) => {
+            if (error) throw error
+            return data
+          }))
+        if (seqStart !== niatSeq.current) return
+        setVoiceAnswer(null)
+        if (fresh) said = fresh.text
+      }
+    }
+    /* Diingat hanya bila parser lokal memahami hasil rapian. */
+    const learn = () => { if (fresh) saveRapi(userId, heardText, fresh.text, { prevQ, usedContext: fresh.usedContext }) }
 
     /* Perintah buka menu dikenali lokal (tanpa AI/token), sebelum pertanyaan dan
        catatan — "buka menu anggaran" bukan pertanyaan anggaran. */
     const menu = parseMenuVoice(said)
-    if (menu) { setVoiceAnswer(null); openVoiceMenu(menu); return }
+    if (menu) { learn(); setVoiceAnswer(null); openVoiceMenu(menu); return }
 
     const a = askVoice(said, {
       accounts,
@@ -1057,7 +1096,8 @@ export default function Dashboard({ session, onReady }) {
       trades: view.trades || [],
       gtx: base.gtx || [],
       balances,
-    }, undefined, voiceAnswer?.follow)
+    }, undefined, turn?.follow ?? voiceAnswer?.follow)
+    if (a) learn()
     if (a?.kind === 'newCategory') {
       setCategoryPrefill({ name: a.name, kind: a.categoryKind || 'pengeluaran' })
       setVoiceAnswer(null)
@@ -1081,11 +1121,12 @@ export default function Dashboard({ session, onReady }) {
       onEdit(a.tx)
       return
     }
-    if (a) { setVoiceAnswer({ ...a, heard: a.heard || said }); return }
+    if (a) { setVoiceAnswer({ ...a, heard: a.heard || heardText, asked: said }); return }
 
     const d = parseDebtVoice(said, { accounts, debts: view.debts || [] })
     if (d) {
       if (d.kind === 'debtCreate' || d.kind === 'debtPay') {
+        learn()
         setFocusDebt(null)
         setVoiceAnswer(null)
         setDebtVoice(d)
@@ -1101,6 +1142,7 @@ export default function Dashboard({ session, onReady }) {
     const today = new Date().toLocaleDateString('en-CA')
     const b = parseVoiceBatch(said, vctx, today)
     if (b) {
+      if (b.kind !== 'error') learn()
       if (b.kind === 'batch') { setBatch(b); setVoiceAnswer(null); setPanel('batch'); return }
       if (b.kind === 'clarify') { setVoiceAnswer(b); return }
       setError(b.error)
@@ -1108,6 +1150,7 @@ export default function Dashboard({ session, onReady }) {
     }
 
     const r = parseVoice(said, vctx, today)
+    if (r.kind !== 'search' && r.kind !== 'error') learn()
     if (r.kind === 'clarify') { setVoiceAnswer(r); return }
     if (r.kind === 'error') { setError(r.error); return }
     if (r.kind !== 'search') { setScanPrefill(r.prefill); setPanel('transaksi'); return }
@@ -1219,7 +1262,7 @@ export default function Dashboard({ session, onReady }) {
       return
     }
     if (a.batch) {
-      if (opt) { saveAlias(userId, a.heard, opt.kind, opt.id); onVoice(a.text) }
+      if (opt) { saveAlias(userId, a.heard, opt.kind, opt.id); onVoice(a.text, { skipRapi: true }) }
       return
     }
     if (!opt) {

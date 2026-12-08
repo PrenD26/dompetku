@@ -654,6 +654,8 @@ const TX_STOP = new Set([
   'kita', 'kami', 'punya', 'ku', 'yang', 'sekarang',
   'pengeluaran', 'pemasukan', 'belanja', 'pendapatan', 'income', 'spending', 'keluar', 'masuk',
   'siklus', 'lalu', 'kemarin', 'ini',
+  /* kata sambung percakapan, bukan nama transaksi */
+  'kalau', 'kalo', 'klo', 'gimana', 'bagaimana', 'terus', 'trus', 'nah',
 ])
 
 function txQuery(raw, today) {

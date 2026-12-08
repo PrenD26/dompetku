@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.2.9] — 2026-12-08
+
+### Baru
+- Avara AI kini merapikan ucapan dan ketikan sebelum dipahami.
+- Kalimat yang pernah dirapikan langsung dipahami tanpa AI.
+- Pertanyaan lanjutan tetap nyambung saat tombol AI ditekan lagi.
+- Kalimat yang dirapikan bisa dilihat dan dilupakan di Kebiasaan suara.
+
+### Diperbaiki
+- Kata seperti "kalau" tidak lagi dicari sebagai nama transaksi.
+
 ## [2.2.8] — 2026-12-08
 
 ### Baru

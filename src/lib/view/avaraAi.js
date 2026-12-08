@@ -1,4 +1,4 @@
-/* Saklar AvaraAI (bantuan AI untuk ucapan berantakan). Disimpan di localStorage
+/* Saklar AvaraAI (merapikan ucapan/ketikan sebelum parser; lihat lib/chat/voiceRapi.js). Disimpan di localStorage
    per perangkat, bawaan: nyala. Dimatikan = ucapan tetap dipahami parser di HP
    (perintah, kebiasaan suara, pelajaran), tetapi tidak pernah dikirim ke AI (tidak ada token terpakai). */
 

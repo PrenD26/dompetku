@@ -1,0 +1,90 @@
+/* Perapi kalimat: Avara AI menulis ulang ucapan jadi kalimat utuh SEBELUM parser lokal, lalu hasilnya
+   diingat di perangkat ini supaya ucapan yang sama berikutnya tidak memanggil AI lagi.
+   Kalimat lanjutan ("kalau kopi?") diingat bersama pertanyaan sebelumnya, karena artinya
+   bergantung pada konteks. */
+
+const KEY = (uid) => `avara:rapi:${uid}`
+const MAX = 200
+const MAX_OUT = 200
+const TIMEOUT_MS = 8000
+export const CONTEXT_MS = 5 * 60 * 1000
+
+const LEAD = /^(kalau|kalo|klo|gimana|bagaimana|lalu|terus|trus|nah|yang|yg|dan)( |$)/
+const REFER = /(^| )(itu|tadi|tersebut|sebelumnya)( |$)|nya( |$)/
+
+export const rapiKey = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}.,]+/gu, ' ')
+  .replace(/[.,]+(?= |$)/g, '').replace(/\s+/g, ' ').trim()
+
+const dependent = (key) => LEAD.test(key) || REFER.test(key)
+
+/** Kalimat sangat pendek tanpa konteks ("saldo", "total kekayaan") tidak perlu dirapikan. */
+export function needsRapi(text, prevQ = '') {
+  const key = rapiKey(text)
+  if (!key) return false
+  return key.split(' ').length > 2 || (!!prevQ && dependent(key))
+}
+
+export function readRapi(uid) {
+  try {
+    const rows = JSON.parse(localStorage.getItem(KEY(uid)) || '[]')
+    return Array.isArray(rows) ? rows.filter((r) => r && r.k && r.out) : []
+  } catch { return [] }
+}
+
+function store(uid, rows) {
+  try { localStorage.setItem(KEY(uid), JSON.stringify(rows.slice(0, MAX))) } catch { /* penuh/privat */ }
+}
+
+export function recallRapi(uid, text, prevQ = '') {
+  const k = rapiKey(text)
+  const ctx = rapiKey(prevQ)
+  const rows = readRapi(uid).filter((r) => r.k === k)
+  return (rows.find((r) => r.ctx && r.ctx === ctx) ?? rows.find((r) => !r.ctx))?.out ?? null
+}
+
+export function saveRapi(uid, text, out, { prevQ = '', usedContext = false } = {}) {
+  const k = rapiKey(text)
+  if (!k || !out) return
+  const needsCtx = usedContext || dependent(k)
+  const ctx = needsCtx ? rapiKey(prevQ) : ''
+  /* Lanjutan tanpa konteks tidak punya arti tetap: jangan diingat. */
+  if (needsCtx && !ctx) return
+  store(uid, [{ k, ctx, out, at: Date.now() }, ...readRapi(uid).filter((r) => r.k !== k || r.ctx !== ctx)])
+}
+
+export const forgetRapi = (uid, k, ctx = '') => store(uid, readRapi(uid).filter((r) => r.k !== k || r.ctx !== ctx))
+export const forgetAllRapi = (uid) => store(uid, [])
+
+const numbers = (s) => String(s ?? '').match(/\d+(?:[.,]\d+)*/g) ?? []
+
+/** Keluaran AI ditolak bila kosong, kepanjangan, mengarang angka, atau menghilangkan angka. */
+export function checkRapi(data, text, prevQ = '') {
+  const out = typeof data?.text === 'string' ? data.text.replace(/\s+/g, ' ').trim() : ''
+  if (!out || out.length > MAX_OUT) return null
+  const got = numbers(out)
+  const allowed = new Set([...numbers(text), ...numbers(prevQ)])
+  if (got.some((n) => !allowed.has(n)) || numbers(text).some((n) => !got.includes(n))) return null
+  return { text: out, usedContext: data.uses_context === true }
+}
+
+/** Gagal/timeout/keluaran rusak → null, pemanggil memakai kalimat asli. */
+export async function askRapi(text, { prevQ = '', accounts = [], categories = [] }, invoke) {
+  let timer
+  try {
+    const data = await Promise.race([
+      invoke({
+        mode: 'rapikan',
+        text,
+        previous: prevQ,
+        wallets: accounts.filter((a) => !a.archived_at).map((a) => ({ id: a.id, name: a.name })),
+        categories: categories.map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
+      }),
+      new Promise((resolve) => { timer = setTimeout(resolve, TIMEOUT_MS, null) }),
+    ])
+    return checkRapi(data, text, prevQ)
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}

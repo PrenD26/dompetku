@@ -3,6 +3,7 @@ import { forgetLesson, forgetLessons, readLessons } from '../../lib/chat/voiceLe
 import { forgetWord, forgetWords, readWords } from '../../lib/chat/voiceWords'
 import { forgetAlias, forgetAliases, readAliases } from '../../lib/chat/voiceAlias'
 import { aliasRows, lessonRows, wordRows } from '../../lib/chat/voiceMemory'
+import { forgetAllRapi, forgetRapi, readRapi } from '../../lib/chat/voiceRapi'
 import { ask } from '../../lib/view/confirm'
 import { pillBtn2 } from '../../lib/view/ui'
 import { Section, Row } from '../ui/Controls'
@@ -41,6 +42,7 @@ export default function VoiceMemory({ user, accounts, categories, onChange, noti
   const lRows = lessonRows(lessons, ctx)
   const wRows = wordRows(readWords(uid), ctx)
   const aRows = aliasRows(readAliases(uid), ctx)
+  const rRows = readRapi(uid)
   const shownWords = allWords ? wRows : wRows.slice(0, WORDS_SHOWN)
 
   const done = (msg) => { setTick((n) => n + 1); onChange?.(); if (msg) notify?.(msg) }
@@ -48,11 +50,11 @@ export default function VoiceMemory({ user, accounts, categories, onChange, noti
     const ok = await ask('Hapus semua kebiasaan suara dari perangkat ini? Avara akan mulai belajar lagi dari awal.',
       { title: 'Lupakan semua?', confirm: 'Lupakan', danger: true })
     if (!ok) return
-    forgetLessons(uid); forgetWords(uid); forgetAliases(uid)
+    forgetLessons(uid); forgetWords(uid); forgetAliases(uid); forgetAllRapi(uid)
     done('Semua kebiasaan suara dilupakan.')
   }
 
-  const empty = !lRows.length && !wRows.length && !aRows.length
+  const empty = !lRows.length && !wRows.length && !aRows.length && !rRows.length
 
   return (
     <>
@@ -93,6 +95,16 @@ export default function VoiceMemory({ user, accounts, categories, onChange, noti
                    </>
                  )}
                  trailing={<Forget label={r.title} onClick={() => { forgetLesson(uid, r.key); done('Dilupakan.') }} />} />
+          ))}
+        </Section>
+      )}
+
+      {rRows.length > 0 && (
+        <Section label="Kalimat yang dirapikan">
+          {rRows.map((r) => (
+            <Row key={`${r.k}|${r.ctx}`} title={`“${r.k}”`}
+                 desc={`Dibaca: ${r.out}${r.ctx ? ` · setelah “${r.ctx}”` : ''}`}
+                 trailing={<Forget label={r.k} onClick={() => { forgetRapi(uid, r.k, r.ctx); done('Dilupakan.') }} />} />
           ))}
         </Section>
       )}
