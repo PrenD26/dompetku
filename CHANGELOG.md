@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.3.7] — 2026-12-09
+
+### Baru
+- Tab Crypto disiapkan di halaman Investasi, isinya menyusul.
+
 ## [2.3.6] — 2026-12-09
 
 ### Baru

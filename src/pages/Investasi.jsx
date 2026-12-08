@@ -450,13 +450,26 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   return (
     <div>
       <SegTabs label="Bagian investasi" value={tab} onChange={setTab} className="mt-4"
-               items={[{ key: 'portofolio', label: 'Portofolio' }, { key: 'pasar', label: 'Pasar' }]} />
+               items={[{ key: 'portofolio', label: 'Portofolio' }, { key: 'pasar', label: 'Pasar' }, { key: 'crypto', label: 'Crypto' }]} />
 
       {tab === 'pasar' ? (
         <div className="mt-4">
           <MarketTab held={heldSets(holdings)} watch={watch} onOpen={openMarket}
                      text={marketText} onText={setMarketText}
                      filter={marketFilter} onFilter={setMarketFilter} />
+        </div>
+      ) : tab === 'crypto' ? (
+        <div className="mt-4">
+          <section className={card + ' !px-5 !py-6 text-center'}>
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-100 text-brand-600">
+              <Icon name="coins" size={26} />
+            </span>
+            <h2 className="mt-3 text-[17px] font-extrabold">Crypto</h2>
+            <p className="mt-1.5 text-sm text-muted">Halaman ini disiapkan untuk aset crypto.</p>
+            <p className="mt-1 text-[12px] leading-5 text-muted">
+              Pencatatan kepemilikan, transaksi, dan riwayatnya menyusul.
+            </p>
+          </section>
         </div>
       ) : (
       <>
