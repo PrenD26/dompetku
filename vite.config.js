@@ -67,7 +67,20 @@ const indeksProxy = {
   },
 }
 
-const proxy = { ...goldProxy, ...sahamProxy, ...indeksProxy }
+/* Kurs USD→IDR untuk harga crypto (tab Crypto di Investasi). Yahoo menjual crypto dalam
+   dolar lewat endpoint chart yang sama dengan saham (`/api/quote/BTC-USD`, tanpa proxy
+   baru); rupiahnya dihitung di aplikasi dari kurs ini. Jalur statis karena `=` pada
+   `USDIDR=X` ditulis %3D di sisi proxy, alasan yang sama dengan IHSG di atas. */
+const kursProxy = {
+  '/api/fx/usdidr': {
+    target: 'https://query1.finance.yahoo.com',
+    changeOrigin: true,
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    rewrite: () => '/v8/finance/chart/USDIDR%3DX?range=1y&interval=1d',
+  },
+}
+
+const proxy = { ...goldProxy, ...sahamProxy, ...indeksProxy, ...kursProxy }
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },

@@ -30,13 +30,13 @@ import { useViewLayer } from '../lib/view/history'
 import { navTransition } from '../lib/view/vt'
 import { useHeldPanel } from '../lib/view/panel'
 
-/* Jenis aset di ringkasan. Crypto belum punya data: kartunya ada sebagai pintu masuk
-   dan halamannya masih penanda. */
+/* Jenis aset di ringkasan. Crypto baru punya harga pasar (Jelajahi); pencatatan
+   kepemilikan dan transaksinya menyusul, jadi belum ada di formulir Tambah. */
 const LABEL = { ...TYPE_LABEL, crypto: 'Crypto' }
 const BADGE = { saham: 'SH', emas: 'Au', reksadana: 'RD', crypto: 'BTC', deposito: 'DP', lainnya: '···' }
 const HINT = {
   saham: 'Kode emiten, lot, harga beli', emas: 'Merek, gram, batangan atau digital',
-  reksadana: 'Produk, unit, NAV', crypto: 'Segera hadir', deposito: 'Nominal, bunga, tenor', lainnya: 'Aset lain dengan nilai manual',
+  reksadana: 'Produk, unit, NAV', crypto: 'Pencatatan menyusul', deposito: 'Nominal, bunga, tenor', lainnya: 'Aset lain dengan nilai manual',
 }
 const ALWAYS = ['saham', 'emas', 'reksadana', 'crypto']
 const sgnPct = (n) => (n > 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n).toFixed(1).replace('.', ',') + '%'
@@ -460,7 +460,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   // ===== Detail pasar =====
   if (view === 'detail' && detail) {
     const goPortfolio = () => {
-      const k = detail.kind === 'emas' ? 'emas' : 'saham'
+      const k = detail.kind === 'emas' || detail.kind === 'crypto' ? detail.kind : 'saham'
       scrollAt.current[k + ':dimiliki'] = 0
       navTransition('fade', () => { setKelas(k); setSub('dimiliki'); setView('portfolio') })
     }
@@ -479,7 +479,9 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   }
 
   const openMarket = (item) => { remember(); setDetail(item); navTransition('fade', () => setView('detail')) }
-  const goKelas = (k) => { remember(); navTransition('fade', () => { setKelas(k); setSub('dimiliki') }) }
+  /* Teks cari dikosongkan: kotak cari dipakai bersama semua jenis, dan "bbca" tidak
+     berarti apa-apa di daftar crypto. */
+  const goKelas = (k) => { remember(); setMarketText(''); navTransition('fade', () => { setKelas(k); setSub('dimiliki') }) }
   const goHub = () => { remember(); navTransition('fade', () => { setKelas(null); setSub('dimiliki') }) }
   /* "Riwayat" membuka layar riwayat jual yang sudah ada, disaring ke jenis ini. */
   const pickSub = (v) => {
@@ -559,7 +561,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
                   <span className={'block text-[12px] font-bold ' + tone(gain)}>{cost > 0 ? sgnPct((gain / cost) * 100) : signed(gain)}</span>
                 </>
               ) : (
-                <span className="mt-0.5 block text-[12px] text-muted">{k === 'crypto' ? 'Segera hadir' : 'Belum ada'}</span>
+                <span className="mt-0.5 block text-[12px] text-muted">{k === 'crypto' ? 'Lihat harga' : 'Belum ada'}</span>
               )}
             </button>
           )
@@ -614,11 +616,20 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
 
       <section className="mt-3 rounded-card border border-line bg-white p-5">
         <div className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-muted">{LABEL[kelas]}</div>
-        <div className="mt-1 text-[clamp(24px,7vw,30px)] font-extrabold leading-tight tabular-nums"><AnimatedRupiah value={valueK} /></div>
-        {costK > 0 && (
-          <div aria-hidden={masked || undefined} className={'mt-1 text-[12px] font-bold ' + tone(gainK) + (masked ? ' invisible' : '')}>
-            {signed(gainK)} ({sgnPct((gainK / costK) * 100)})
-          </div>
+        {kelas === 'crypto' ? (
+          <>
+            <div className="mt-1 text-[17px] font-extrabold leading-tight">Harga pasar dalam rupiah</div>
+            <p className="m-0 mt-1.5 text-[12px] leading-5 text-muted">Pencatatan kepemilikan dan transaksi crypto menyusul.</p>
+          </>
+        ) : (
+          <>
+            <div className="mt-1 text-[clamp(24px,7vw,30px)] font-extrabold leading-tight tabular-nums"><AnimatedRupiah value={valueK} /></div>
+            {costK > 0 && (
+              <div aria-hidden={masked || undefined} className={'mt-1 text-[12px] font-bold ' + tone(gainK) + (masked ? ' invisible' : '')}>
+                {signed(gainK)} ({sgnPct((gainK / costK) * 100)})
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -627,14 +638,12 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
       )}
 
       {kelas === 'crypto' ? (
-        <section className={card + ' mt-3 !px-5 !py-6 text-center'}>
-          <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-100 text-brand-600">
-            <Icon name="coins" size={26} />
-          </span>
-          <h2 className="mt-3 text-[17px] font-extrabold">Crypto</h2>
-          <p className="mt-1.5 text-sm text-muted">Halaman ini disiapkan untuk aset crypto.</p>
-          <p className="mt-1 text-[12px] leading-5 text-muted">Pencatatan kepemilikan, transaksi, dan riwayatnya menyusul.</p>
-        </section>
+        <div className="mt-3">
+          <MarketTab only="crypto" held={heldSets(holdings)} onOpen={openMarket}
+                     text={marketText} onText={setMarketText}
+                     filter={marketFilter} onFilter={setMarketFilter} />
+          <p className="mb-0 mt-4 text-[10.5px] leading-4 text-muted">Harga: Yahoo Finance (dolar, dikonversi ke rupiah). Bisa tertunda.</p>
+        </div>
       ) : subShown === 'jelajahi' ? (
         <div className="mt-3">
           <MarketTab only={kelas} held={heldSets(holdings)} watch={watch} onOpen={openMarket}

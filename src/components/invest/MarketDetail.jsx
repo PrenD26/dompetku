@@ -4,11 +4,12 @@ import { btn, btn2, card } from '../../lib/view/ui'
 import { LOT, fmtNum } from '../../lib/finance/investasi'
 import { goldDayLabel } from '../../lib/pasar/gold'
 import { sahamDayLabel, sahamName } from '../../lib/pasar/saham'
+import { cryptoName, hargaKripto, hargaUsd } from '../../lib/pasar/crypto'
 import { EMAS_BENTUK, INDEKS, canBuy, changeAt, extent, quoteOf, useQuote, valueOf } from '../../lib/pasar/pasar'
 import PriceLine, { RANGES, pill, sliceRows } from './PriceLine'
 import { Chg, Star, pct2, poin } from './MarketBits'
 
-/* Halaman detail satu pilihan dari tab Pasar: saham, merek emas, atau indeks.
+/* Halaman detail satu pilihan dari Jelajahi: saham, merek emas, crypto, atau indeks.
 
    Dibuat ringkas: satu kartu utama berisi nama, harga besar, grafik yang bisa
    di-scrub (rentang 1B–1T), dan tombol Beli/Jual; di bawahnya kartu Ringkasan
@@ -19,11 +20,13 @@ import { Chg, Star, pct2, poin } from './MarketBits'
 
    "Beli" MENCATAT pembelian ke portofolio Avara (dan memotong saldo wallet
    yang dipilih), sama seperti tombol + Tambah; tidak ada order ke sekuritas.
+   Crypto baru sebatas harga: tidak ada tombol Beli/Jual dan tidak ada kartu posisi
+   sampai pencatatan transaksinya ada.
 
    Perubahan di pil atas adalah perubahan HARIAN di titik yang sedang dibaca
    (hari ini saat tidak di-scrub); perubahan sepanjang rentang ada di Ringkasan. */
 
-const unitOf = { saham: '/lembar', emas: '/gram', indeks: 'poin' }
+const unitOf = { saham: '/lembar', emas: '/gram', crypto: '/koin', indeks: 'poin' }
 
 const eyebrow = 'm-0 mb-3 text-[15px] font-bold text-ink'
 
@@ -70,11 +73,12 @@ export default function MarketDetail({
 
   const isIndeks = kind === 'indeks'
   const isEmas = kind === 'emas'
-  const money = (n) => (isIndeks ? poin(n) : rupiah(Math.round(n)))
+  const isCrypto = kind === 'crypto'
+  const money = (n) => (isIndeks ? poin(n) : isCrypto ? hargaKripto(n) : rupiah(Math.round(n)))
   const title = isEmas ? `Emas ${id}` : id
   const sub = isEmas
     ? (EMAS_BENTUK[id] === 'batangan' ? 'Emas batangan' : 'Emas digital')
-    : isIndeks ? INDEKS[id]?.name ?? '' : sahamName(id)
+    : isIndeks ? INDEKS[id]?.name ?? '' : isCrypto ? cryptoName(id) : sahamName(id)
 
   const all = data?.rows ?? []
   const rows = data ? sliceRows(all, months) : []
@@ -190,8 +194,15 @@ export default function MarketDetail({
             {isEmas && now.price > 0 && (
               <Tile boxed label="Selisih beli–buyback" value={`${poin(((now.price - now.sellback) / now.price) * 100)}%`} />
             )}
+            {isCrypto && data?.usd > 0 && <Tile boxed label="Harga dolar" value={hargaUsd(data.usd)} />}
+            {isCrypto && data?.kurs > 0 && <Tile boxed label="Kurs dipakai" value={rupiah(Math.round(data.kurs))} sub="per US$ 1" />}
             <RangeBar boxed low={ext.low} high={ext.high} value={now.price} money={money} />
           </div>
+          {isCrypto && (
+            <p className="m-0 mt-3 text-[10.5px] leading-4 text-muted">
+              Yahoo Finance dalam dolar, dikonversi ke rupiah dengan kurs harian. Bisa tertunda beberapa menit.
+            </p>
+          )}
         </section>
       )}
 

@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.3.9] — 2026-12-09
+
+### Baru
+- Halaman Crypto kini menampilkan harga 24 koin populer dalam rupiah.
+- Ketuk koin untuk melihat grafik, perubahan harian, dan rentang satu tahun.
+- Crypto bisa dicari dari nama atau kodenya.
+
 ## [2.3.8] — 2026-12-09
 
 ### Baru

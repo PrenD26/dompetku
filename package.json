@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "2.3.8",
+  "version": "2.3.9",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,6 +18,8 @@
     "test:saham": "node tests/test-saham.mjs",
     "test:pasar": "node tests/test-pasar.mjs",
     "saham:refresh": "node scripts/build-saham.mjs",
+    "kripto:cek": "node scripts/cek-crypto.mjs",
+    "test:crypto": "node tests/test-crypto.mjs",
     "test:kalkulator": "node tests/test-kalkulator.mjs",
     "test:swipe": "node tests/test-swipe.mjs",
     "test:riwayat": "node tests/test-riwayat.mjs",

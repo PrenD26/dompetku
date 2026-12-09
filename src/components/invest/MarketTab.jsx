@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { rupiah } from '../../lib/util/format'
 import { card, input } from '../../lib/view/ui'
 import { sahamName } from '../../lib/pasar/saham'
+import { cryptoName, hargaKripto } from '../../lib/pasar/crypto'
 import {
-  EMAS_BENTUK, EMAS_LIST, INDEKS, POPULER, quoteOf, searchPasar, useQuote, valueOf,
+  CRYPTO_POPULER, EMAS_BENTUK, EMAS_LIST, INDEKS, POPULER, quoteOf, searchPasar, useQuote, valueOf,
 } from '../../lib/pasar/pasar'
 import { pill, sliceRows } from './PriceLine'
 import Icon from '../ui/Icon'
@@ -11,21 +12,21 @@ import AssetLogo from './AssetLogo'
 import MarketDetail from './MarketDetail'
 import { Pct, Spark, poin } from './MarketBits'
 
-/* Tab "Pasar": tempat melihat harga sebelum membeli.
+/* Bagian "Jelajahi": tempat melihat harga sebelum membeli.
 
    Dibuat padat supaya banyak baris terbaca sekaligus: kotak cari, chip filter
-   (Semua / Pantauan / Saham / Emas), IHSG langsung dengan grafiknya (tanpa
+   (Semua / Pantauan / Saham / Emas / Crypto), IHSG langsung dengan grafiknya (tanpa
    perlu diketuk), lalu daftar. Tiap baris = kode + nama, garis mini 1 bulan, harga, dan perubahan harian
    berwarna. Mengetuk baris membuka halaman detail lewat `onOpen({ kind, id })`.
 
    Harga tiap baris dimuat sendiri-sendiri lewat `useQuote`, jadi daftar tampil
    dulu dan harganya menyusul; baris yang gagal hanya menampilkan "—" dan tidak
-   menghalangi baris lain. Semua pemuatan lewat cache 15 menit (saham/IHSG) dan
-   3 jam (emas) yang sudah ada. */
+   menghalangi baris lain. Semua pemuatan lewat cache 15 menit (saham/IHSG/crypto)
+   dan 3 jam (emas) yang sudah ada. */
 
 const eyebrow = 'm-0 text-[15px] font-bold text-ink'
 
-const FILTERS = [['semua', 'Semua'], ['pantau', 'Pantauan'], ['saham', 'Saham'], ['emas', 'Emas']]
+const FILTERS = [['semua', 'Semua'], ['pantau', 'Pantauan'], ['saham', 'Saham'], ['emas', 'Emas'], ['crypto', 'Crypto']]
 
 /* Benar setelah elemennya pernah mendekati layar (200 px lebih awal supaya harga
    sudah ada saat baris digulir masuk). Tanpa IntersectionObserver langsung
@@ -45,6 +46,10 @@ function useSeen(ref) {
 
 /* Nilai 1 bulan terakhir untuk garis mini. */
 const sparkOf = (kind, data) => (data ? sliceRows(data.rows, 1).map((r) => valueOf(kind, r)) : [])
+
+/* Indeks dalam poin; crypto butuh desimal untuk koin murah; sisanya rupiah bulat. */
+const priceText = (kind, price) =>
+  kind === 'indeks' ? poin(price) : kind === 'crypto' ? hargaKripto(price) : rupiah(price)
 
 function Row({ kind, id, badge, title, sub, held, starred, onOpen }) {
   const ref = useRef(null)
@@ -72,7 +77,7 @@ function Row({ kind, id, badge, title, sub, held, starred, onOpen }) {
       <span className="min-w-[84px] shrink-0 text-right">
         {q ? (
           <>
-            <b className="block text-[13.5px] tabular-nums">{kind === 'indeks' ? poin(q.price) : rupiah(q.price)}</b>
+            <b className="block text-[13.5px] tabular-nums">{priceText(kind, q.price)}</b>
             <Pct pct={q.pct} />
           </>
         ) : status === 'error' ? (
@@ -94,6 +99,10 @@ const emasRow = (p, held, onOpen) => (
   <Row key={p} kind="emas" id={p} badge="Au" title={`Emas ${p}`}
        sub={EMAS_BENTUK[p] === 'batangan' ? 'Batangan · per gram' : 'Digital · per gram'}
        held={held.emas.has(p)} onOpen={onOpen} />
+)
+
+const cryptoRow = (id, name = cryptoName(id), onOpen) => (
+  <Row key={id} kind="crypto" id={id} badge={id} title={id} sub={name} onOpen={onOpen} />
 )
 
 function Section({ title, hint, children }) {
@@ -130,10 +139,12 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
   const write = (v) => { setText(v); if (!v) setQuery('') }
   const found = useMemo(() => searchPasar(query), [query])
   const searching = query.trim().length > 0
-  /* `only` = 'saham' | 'emas': dipakai halaman satu jenis aset — chip filter
-     disembunyikan dan hasil jenis lain tidak ditampilkan. */
-  const has = (k) => (!only || (only === 'saham' ? k !== 'emas' : k === 'emas')) && found[k].length > 0
-  const empty = !has('indeks') && !has('emas') && !has('saham')
+  /* `only` = 'saham' | 'emas' | 'crypto': dipakai halaman satu jenis aset — chip
+     filter disembunyikan dan hasil jenis lain tidak ditampilkan. */
+  const inScope = (k) => !only || (only === 'saham' ? k === 'saham' || k === 'indeks' : k === only)
+  const has = (k) => inScope(k) && found[k].length > 0
+  const empty = !has('indeks') && !has('emas') && !has('saham') && !has('crypto')
+  const placeholder = only === 'crypto' ? 'Cari crypto' : 'Cari saham atau emas'
 
   /* Pantauan yang kosong tidak punya chip; kalau pilihan tersimpannya jadi
      kosong (bintang terakhir dilepas), kembali ke Semua. */
@@ -145,8 +156,8 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
       <div className="relative">
         <Icon name="search" size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
         <input className={input + ' !rounded-full !pl-11 !pr-11'} value={text} onChange={(e) => write(e.target.value)}
-               placeholder="Cari saham atau emas"
-               aria-label="Cari saham atau emas" inputMode="search" enterKeyHint="search"
+               placeholder={placeholder}
+               aria-label={placeholder} inputMode="search" enterKeyHint="search"
                autoComplete="off" autoCapitalize="none" spellCheck={false} />
         {text && (
           <button type="button" aria-label="Hapus pencarian" onClick={() => write('')}
@@ -171,6 +182,11 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
           {has('saham') && (
             <Section title="Saham" hint={found.saham.length >= 10 ? 'Persempit dengan kode' : undefined}>
               {found.saham.map(([code, name]) => sahamRow(code, held, watch, onOpen, name))}
+            </Section>
+          )}
+          {has('crypto') && (
+            <Section title="Crypto">
+              {found.crypto.map(([id, name]) => cryptoRow(id, name, onOpen))}
             </Section>
           )}
           {empty && (
@@ -199,6 +215,11 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
           )}
           {(filter === 'semua' || filter === 'emas') && (
             <Section title="Emas">{EMAS_LIST.map((p) => emasRow(p, held, onOpen))}</Section>
+          )}
+          {(filter === 'semua' || filter === 'crypto') && (
+            <Section title="Crypto populer" hint="Dalam rupiah">
+              {CRYPTO_POPULER.map((id) => cryptoRow(id, undefined, onOpen))}
+            </Section>
           )}
         </>
       )}

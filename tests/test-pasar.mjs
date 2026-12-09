@@ -61,7 +61,7 @@ eq(searchPasar('antam').emas, ['Antam'], 'merek emas dicari dari nama')
 eq(searchPasar('emas').emas.length, EMAS_LIST.length, 'kata "emas" menampilkan semua merek')
 eq(searchPasar('ih').indeks, ['IHSG'], 'IHSG ditemukan dari awalan')
 eq(searchPasar('bank').saham.length > 0, true, 'nama perusahaan dicari')
-eq(searchPasar('  '), { indeks: [], emas: [], saham: [] }, 'kueri kosong tidak menampilkan apa pun')
+eq(searchPasar('  '), { indeks: [], emas: [], saham: [], crypto: [] }, 'kueri kosong tidak menampilkan apa pun')
 eq(searchPasar('a', 3).saham.length <= 3, true, 'batas hasil dihormati')
 
 /* Isian beli dari Pasar harus cocok dengan ubin di form. */

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { SAHAM_LIST, cachedSaham, loadSaham, sahamName } from './saham.js'
 import { GOLD_SOURCES, cachedGold, loadGold } from './gold.js'
+import { CRYPTO_IDS, cachedCrypto, loadCrypto, searchCrypto } from './crypto.js'
 import { LOT } from '../finance/investasi.js'
 
-/* Tab "Pasar" di halaman Investasi: IHSG, daftar emas, dan saham yang bisa
-   dicari tanpa harus dimiliki dulu.
+/* Bagian "Jelajahi" di halaman Investasi: IHSG, daftar emas, saham, dan crypto
+   yang bisa dicari tanpa harus dimiliki dulu.
 
    Tidak ada sumber data baru kecuali IHSG. Saham memakai `loadSaham`, emas
-   memakai `loadGold` — cache, proxy, dan aturan "cache basi tetap dipakai
-   saat jaringan gagal" ikut dari sana. File ini hanya menyeragamkan ketiganya
-   (saham, emas, indeks) jadi satu bentuk `{ rows }` supaya daftar, detail, dan
-   grafik tidak perlu bercabang di mana-mana. */
+   memakai `loadGold`, crypto memakai `loadCrypto` — cache, proxy, dan aturan
+   "cache basi tetap dipakai saat jaringan gagal" ikut dari sana. File ini hanya
+   menyeragamkan keempatnya (saham, emas, crypto, indeks) jadi satu bentuk
+   `{ rows }` supaya daftar, detail, dan grafik tidak perlu bercabang di mana-mana. */
 
 /* ---------- Indeks (IHSG) ---------- */
 
@@ -86,17 +87,21 @@ export async function loadIndeks(id) {
   return fresh ?? saved
 }
 
-/* ---------- Bentuk seragam: saham | emas | indeks ---------- */
+/* ---------- Bentuk seragam: saham | emas | crypto | indeks ---------- */
 
 /* Nilai yang digambar dan dibandingkan: harga beli untuk emas, penutupan untuk
-   saham dan indeks. */
+   saham, crypto, dan indeks. */
 export const valueOf = (kind, row) => (kind === 'emas' ? row.buy : row.close)
 
 export const cachedOf = (kind, id) =>
-  kind === 'saham' ? cachedSaham(id) : kind === 'emas' ? cachedGold(id) : cachedIndeks(id)
+  kind === 'saham' ? cachedSaham(id)
+    : kind === 'emas' ? cachedGold(id)
+      : kind === 'crypto' ? cachedCrypto(id) : cachedIndeks(id)
 
 export const loadOf = (kind, id) =>
-  kind === 'saham' ? loadSaham(id) : kind === 'emas' ? loadGold(id) : loadIndeks(id)
+  kind === 'saham' ? loadSaham(id)
+    : kind === 'emas' ? loadGold(id)
+      : kind === 'crypto' ? loadCrypto(id) : loadIndeks(id)
 
 /* Harga terakhir + perubahan harian. Harian = dua titik riwayat terakhir, bukan
    `meta.previousClose` Yahoo yang bisa meleset karena aksi korporasi (lihat
@@ -184,6 +189,9 @@ export const POPULER = POPULER_KODE.filter((c) => !!sahamName(c))
 
 export const EMAS_LIST = Object.keys(GOLD_SOURCES)
 
+/* Kode crypto yang ditampilkan di daftar Jelajahi, urut menurut kapitalisasi pasar. */
+export const CRYPTO_POPULER = CRYPTO_IDS
+
 /* Bentuk emas harus SAMA dengan `EMAS_TILES` di InvestmentForm.jsx: kuncinya
    (`investKey`) dibangun dari subtype + provider, jadi beda satu huruf saja
    membuat pembelian dari tab Pasar menjadi baris aset kembar di portofolio. */
@@ -207,12 +215,13 @@ export function buyPreset(kind, id) {
 }
 
 /* Pencarian gabungan. Emas dicari dari nama merek ("antam") atau kata "emas";
-   saham dari kode atau nama perusahaan (searchSaham di saham.js); IHSG dari
+   saham dari kode atau nama perusahaan (searchSaham di saham.js); crypto dari
+   kode, nama, atau kata "crypto" (searchCrypto di crypto.js); IHSG dari
    namanya. Kueri kosong tidak menampilkan apa pun. */
 export function searchPasar(query, limit = 10) {
   const raw = String(query ?? '').trim()
   const q = raw.toUpperCase()
-  if (!q) return { indeks: [], emas: [], saham: [] }
+  if (!q) return { indeks: [], emas: [], saham: [], crypto: [] }
   const emasWord = q.length >= 2 && ('EMAS'.startsWith(q) || 'GOLD'.startsWith(q))
   const emas = EMAS_LIST.filter((p) => emasWord || p.toUpperCase().includes(q))
   const indeks = Object.keys(INDEKS).filter(
@@ -226,7 +235,7 @@ export function searchPasar(query, limit = 10) {
     else if (code.startsWith(q)) prefix.push([code, name])
     else if (name.toUpperCase().includes(q)) named.push([code, name])
   }
-  return { indeks, emas, saham: [...saham, ...prefix, ...named].slice(0, limit) }
+  return { indeks, emas, saham: [...saham, ...prefix, ...named].slice(0, limit), crypto: searchCrypto(raw, limit) }
 }
 
 /* ---------- Pantauan (watchlist) ---------- */
