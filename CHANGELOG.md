@@ -15,6 +15,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.4.6] — 2026-12-09
+
+### Baru
+- Riwayat kini dibuka di tab Daftar dengan kolom cari di atasnya.
+- Pencarian mencakup nama, kategori, wallet, dan nominal di semua bulan.
+- Filter yang aktif tampil sebagai chip yang bisa dilepas satu per satu.
+- Tab Analisis kini bernama Statistik dan memakai grafik donat per kategori.
+- Pilihan Pengeluaran atau Pemasukan berlaku untuk seluruh tab Statistik.
+
+### Dihapus
+- Kartu Saldo Bersih di atas Riwayat, karena selisihnya ada di Statistik.
+
 ## [2.4.5] — 2026-12-09
 
 ### Baru
