@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.4.2] — 2026-12-09
+
+### Baru
+- Pembelian crypto, saham, emas, dan reksa dana kini bisa diisi jamnya.
+- Jam pembelian terisi otomatis dan bisa diubah atau dikosongkan.
+
 ## [2.4.1] — 2026-12-09
 
 ### Baru

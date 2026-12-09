@@ -14,7 +14,8 @@ import Icon from '../ui/Icon'
 import OneHeader from '../layout/OneHeader'
 import TickerPicker from './TickerPicker'
 import CoinPicker from './CoinPicker'
-import { DateSheet, FL, Sheet, WalletSheet, dateLabel } from '../ui/PanelParts'
+import { DateSheet, FL, Sheet, TimeSheet, WalletSheet, dateLabel } from '../ui/PanelParts'
+import { clock } from '../../lib/util/dates'
 
 /* Tambah investasi sebagai FORM biasa yang menggulir, bukan papan angka.
 
@@ -29,7 +30,7 @@ import { DateSheet, FL, Sheet, WalletSheet, dateLabel } from '../ui/PanelParts'
    balik ikon atau tombol "Lainnya". Pilihan (produk emas / sekuritas / tenor)
    juga tampil langsung sebagai ubin 44 px, bukan lembar. Yang benar-benar
    opsional (biaya, dibeli di, nama alternatif) dilipat di baris "Detail".
-   Lembar tinggal dua: pemilih wallet dan kalender.
+   Lembar tinggal tiga: pemilih wallet, kalender, dan jam.
 
    Tampilan (gaya One UI, lega): judul besar 36 px di TENGAH, panah di bawahnya; saat digulir
    panah naik ke bilah dengan judul kecil (lihat OneHeader.jsx) (dikaitkan ke posisi gulir lewat
@@ -148,6 +149,8 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
   const [more, setMore] = useState(false)
   const [walletId, setWalletId] = useState(wallets[0]?.id ?? 'none')
   const [date, setDate] = useState(today())
+  /* Jam pembelian: terisi otomatis, bisa dikosongkan seperti catatan lain. */
+  const [time, setTime] = useState(clock())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   /* Total beli yang diketik sendiri tidak boleh ditimpa harga terbaru. Flag ini
@@ -302,6 +305,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       p_amount: amount,
       p_fee: feeN,
       p_date: date,
+      p_time: time || null,
       p_account: walletId === 'none' ? null : walletId,
       p_rate: isDeposito ? toNum(rate) : null,
       p_tenor: isDeposito ? Number(tenor) : null,
@@ -580,6 +584,15 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
                   <Chev />
                 </span>
               </button>
+              <Hair />
+              <button type="button" onClick={() => setView('time')} aria-label={`Jam: ${time || 'Belum diisi'}`}
+                      className={ROW}>
+                <span className="text-[16px]">Jam</span>
+                <span className="flex items-center gap-1.5 text-[16px] font-medium">
+                  {time || 'Belum diisi'}
+                  <Chev />
+                </span>
+              </button>
             </div>
           </>
         )}
@@ -722,6 +735,10 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       {view === 'date' && (
         <DateSheet title={isDeposito ? 'Tanggal mulai' : 'Tanggal beli'} value={date}
                    onPick={(d) => { setDate(d); setView('form') }}
+                   onClose={() => setView('form')} />
+      )}
+      {view === 'time' && (
+        <TimeSheet value={time} onPick={(v) => { setTime(v); setView('form') }}
                    onClose={() => setView('form')} />
       )}
     </div>
