@@ -1,4 +1,4 @@
-export const TYPE_LABEL = { emas: 'Emas', saham: 'Saham', deposito: 'Deposito', reksadana: 'Reksadana', lainnya: 'Lainnya' }
+export const TYPE_LABEL = { emas: 'Emas', saham: 'Saham', deposito: 'Deposito', reksadana: 'Reksadana', crypto: 'Crypto', lainnya: 'Lainnya' }
 export const SUBTYPE_LABEL = { batangan: 'Batangan', digital: 'Digital', perhiasan: 'Perhiasan' }
 export const SOURCE_LABEL = {
   manual: 'harga manual',
@@ -7,7 +7,25 @@ export const SOURCE_LABEL = {
 }
 export const LOT = 100
 
-export const hasQty = (type) => type === 'emas' || type === 'saham' || type === 'reksadana'
+export const hasQty = (type) => type === 'emas' || type === 'saham' || type === 'reksadana' || type === 'crypto'
+
+/* Crypto dihitung dalam koin utuh dengan sampai 8 desimal (satoshi). Jumlah diketik
+   pengguna dengan koma atau titik, dibulatkan ke 8 desimal supaya selisih
+   pecahan biner tidak menumpuk di jumlah yang dimiliki. */
+export const COIN_DECIMALS = 8
+export const COIN_QTY = /^\d+([.,]\d{1,8})?$/
+export const toCoinQty = (s) => {
+  const raw = String(s ?? '').trim()
+  if (!COIN_QTY.test(raw)) return 0
+  return Math.round(Number(raw.replace(',', '.')) * 1e8) / 1e8
+}
+/* Jumlah koin sebagai teks isian ("0,005"): tanpa notasi ilmiah dan tanpa nol di ekor. */
+export const coinInput = (n) => {
+  const v = Number(n)
+  if (!Number.isFinite(v)) return ''
+  return v.toFixed(COIN_DECIMALS).replace(/\.?0+$/, '').replace('.', ',')
+}
+export const cryptoCode = (h) => String(h?.name ?? '').trim().toUpperCase()
 export const today = () => new Date().toLocaleDateString('en-CA')
 export const daysSince = (d) => Math.floor((Date.now() - new Date(d + 'T00:00:00').getTime()) / 86400000)
 export const fmtNum = (n, max = 4) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: max }).format(Number(n))
@@ -15,12 +33,14 @@ export const unitLabel = (type) =>
   type === 'saham' ? 'Harga per lembar'
     : type === 'emas' ? 'Harga per gram'
       : type === 'reksadana' ? 'NAV per unit'
-        : 'Nilai saat ini'
+        : type === 'crypto' ? 'Harga per koin'
+          : 'Nilai saat ini'
 export const qtyText = (h) =>
   h.type === 'saham'
     ? `${fmtNum(h.qty / LOT)} lot (${fmtNum(h.qty)} lembar)`
     : h.type === 'emas' ? `${fmtNum(h.qty)} gram`
-      : h.type === 'reksadana' ? `${fmtNum(h.qty)} unit` : ''
+      : h.type === 'reksadana' ? `${fmtNum(h.qty)} unit`
+        : h.type === 'crypto' ? `${fmtNum(h.qty, COIN_DECIMALS)} ${cryptoCode(h)}` : ''
 
 const byDate = (a, b) =>
   a.occurred_on.localeCompare(b.occurred_on) || a.created_at.localeCompare(b.created_at)
@@ -75,7 +95,7 @@ export const investKey = (type, subtype, provider, name, venue, sep) => {
   const v = (venue ?? '').trim().toLowerCase()
   if (type === 'emas' && (subtype === 'digital' || subtype === 'batangan')) return `emas|${subtype}|${provider ?? ''}|${v}`
   if (type === 'emas') return `emas|${subtype ?? ''}|${n.toLowerCase()}|${v}`
-  if (type === 'saham' || type === 'reksadana') return `${type}|${n.toUpperCase()}|${v}`
+  if (type === 'saham' || type === 'reksadana' || type === 'crypto') return `${type}|${n.toUpperCase()}|${v}`
   return null
 }
 

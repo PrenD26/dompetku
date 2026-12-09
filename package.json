@@ -20,6 +20,7 @@
     "saham:refresh": "node scripts/build-saham.mjs",
     "kripto:cek": "node scripts/cek-crypto.mjs",
     "test:crypto": "node tests/test-crypto.mjs",
+    "test:kripto": "node tests/test-kripto.mjs",
     "test:kalkulator": "node tests/test-kalkulator.mjs",
     "test:swipe": "node tests/test-swipe.mjs",
     "test:riwayat": "node tests/test-riwayat.mjs",

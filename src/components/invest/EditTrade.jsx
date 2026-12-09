@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
-import { LOT, hasQty, qtyText } from '../../lib/finance/investasi'
+import { LOT, COIN_QTY, coinInput, cryptoCode, hasQty, qtyText, toCoinQty } from '../../lib/finance/investasi'
+import { hargaKripto } from '../../lib/pasar/crypto'
 import { btn, btn2, input } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
 import MoneyInput from '../ui/MoneyInput'
@@ -23,10 +24,11 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
   const isSaham = h.type === 'saham'
   const isEmas = h.type === 'emas'
   const isReksadana = h.type === 'reksadana'
+  const isCrypto = h.type === 'crypto'
   const qtyMode = hasQty(h.type)
   const sell = t.kind === 'jual'
   const [view, setView] = useState('form')
-  const [qty, setQty] = useState(qtyMode ? (isSaham ? String(Number(t.quantity) / LOT) : fmtIn(t.quantity)) : '')
+  const [qty, setQty] = useState(qtyMode ? (isSaham ? String(Number(t.quantity) / LOT) : isCrypto ? coinInput(t.quantity) : fmtIn(t.quantity)) : '')
   const [amountStr, setAmountStr] = useState(String(Math.round(Number(t.amount))))
   const [fee, setFee] = useState(t.fee > 0 ? String(t.fee) : '')
   const [walletId, setWalletId] = useState(t.account_id ?? 'none')
@@ -41,7 +43,7 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
      di luarnya sudah memegang `view`. */
   useViewLayer(view !== 'form', () => setView('form'), 'sheet')
 
-  const q = isSaham ? Number(qty) * LOT : isEmas || isReksadana ? toNum(qty) : Number(t.quantity)
+  const q = isSaham ? Number(qty) * LOT : isCrypto ? toCoinQty(qty) : isEmas || isReksadana ? toNum(qty) : Number(t.quantity)
   const amount = Number(amountStr) || 0
   const feeN = Number(fee) || 0
   const old = Number(t.amount)
@@ -60,12 +62,13 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
     ? ''
     : isSaham
       ? (Number(qty) > 0 ? `≈ ${rupiah(Math.round(amount / (Number(qty) * LOT)))} per lembar` : '')
-      : q > 0 ? `≈ ${rupiah(Math.round(amount / q))} per ${isEmas ? 'gram' : 'unit'}` : ''
+      : isCrypto ? (q > 0 ? `≈ ${hargaKripto(amount / q)} per ${cryptoCode(h)}` : '')
+        : q > 0 ? `≈ ${rupiah(Math.round(amount / q))} per ${isEmas ? 'gram' : 'unit'}` : ''
 
   const submit = async () => {
     if (qtyMode) {
-      const ok = isSaham ? /^\d+$/.test(qty.trim()) : /^\d+([.,]\d{1,4})?$/.test(qty.trim())
-      if (!ok || !(q > 0)) return setError(isSaham ? 'Jumlah lot harus bilangan bulat' : isReksadana ? 'Jumlah unit tidak valid' : 'Jumlah gram tidak valid')
+      const ok = isSaham ? /^\d+$/.test(qty.trim()) : isCrypto ? COIN_QTY.test(qty.trim()) : /^\d+([.,]\d{1,4})?$/.test(qty.trim())
+      if (!ok || !(q > 0)) return setError(isSaham ? 'Jumlah lot harus bilangan bulat' : isReksadana ? 'Jumlah unit tidak valid' : isCrypto ? 'Jumlah koin tidak valid, maksimal 8 desimal' : 'Jumlah gram tidak valid')
       if (sell && q > h.qty + Number(t.quantity) + 1e-9) return setError('Jumlah melebihi yang dimiliki')
     }
     if (!(amount > 0)) return setError('Nominal harus lebih dari 0')
@@ -103,15 +106,15 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
           <>
             <label className={FL1 + ' mt-4'} htmlFor="trade-qty">Jumlah</label>
             <div className="relative">
-              <input id="trade-qty" className={input + ' pr-[4.5rem]'} value={qty}
+              <input id="trade-qty" className={input + (isCrypto ? ' pr-20' : ' pr-[4.5rem]')} value={qty}
                      inputMode={isSaham ? 'numeric' : 'decimal'}
-                     placeholder={isSaham ? '3' : isEmas ? '2,5' : '100'}
+                     placeholder={isSaham ? '3' : isEmas ? '2,5' : isCrypto ? '0,005' : '100'}
                      onChange={(e) => {
-                       setQty(e.target.value.replace(isSaham ? /\D/g : /[^\d.,]/g, '').slice(0, 9))
+                       setQty(e.target.value.replace(isSaham ? /\D/g : /[^\d.,]/g, '').slice(0, isCrypto ? 18 : 9))
                        setError('')
                      }} />
               <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12.5px] font-semibold text-muted">
-                {isSaham ? 'lot' : isEmas ? 'gram' : 'unit'}
+                {isSaham ? 'lot' : isEmas ? 'gram' : isCrypto ? cryptoCode(h) : 'unit'}
               </span>
             </div>
           </>

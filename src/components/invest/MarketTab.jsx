@@ -103,8 +103,8 @@ const emasRow = (p, held, onOpen) => (
        held={held.emas.has(p)} onOpen={onOpen} />
 )
 
-const cryptoRow = (id, name = cryptoName(id), onOpen) => (
-  <Row key={id} kind="crypto" id={id} badge={id} title={id} sub={name} onOpen={onOpen} />
+const cryptoRow = (id, name = cryptoName(id), onOpen, held) => (
+  <Row key={id} kind="crypto" id={id} badge={id} title={id} sub={name} held={!!held?.crypto?.has(id)} onOpen={onOpen} />
 )
 
 function Section({ title, hint, children }) {
@@ -192,7 +192,7 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
           )}
           {has('crypto') && (
             <Section title="Crypto">
-              {found.crypto.map(([id, name]) => cryptoRow(id, name, onOpen))}
+              {found.crypto.map(([id, name]) => cryptoRow(id, name, onOpen, held))}
             </Section>
           )}
           {empty && (
@@ -224,7 +224,7 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
           )}
           {(filter === 'semua' || filter === 'crypto') && (
             <Section title="Crypto" hint={`${coins.length} koin · dalam rupiah`}>
-              {coins.slice(0, cryptoShown).map(([id, name]) => cryptoRow(id, name, onOpen))}
+              {coins.slice(0, cryptoShown).map(([id, name]) => cryptoRow(id, name, onOpen, held))}
               {coins.length > cryptoShown && (
                 <button type="button" onClick={() => setCryptoShown((n) => n + CRYPTO_PAGE)}
                         className="mt-1 w-full cursor-pointer rounded-xl border-t border-line py-3 text-center text-[13px] font-bold text-brand-600">

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah, walletMono } from '../../lib/util/format'
-import { TYPE_LABEL, SUBTYPE_LABEL, LOT, today, investKey, qtyText, depositPreview, hasQty } from '../../lib/finance/investasi'
+import { TYPE_LABEL, SUBTYPE_LABEL, LOT, today, investKey, qtyText, depositPreview, hasQty, toCoinQty } from '../../lib/finance/investasi'
 import { goldDayLabel, useGoldLatest } from '../../lib/pasar/gold'
 import { sahamDayLabel, useSahamLatest } from '../../lib/pasar/saham'
+import { hargaKripto, loadCoins } from '../../lib/pasar/crypto'
+import { quoteOf, useQuote } from '../../lib/pasar/pasar'
 import { input, pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
 import MoneyInput from '../ui/MoneyInput'
@@ -11,6 +13,7 @@ import SegTabs from '../ui/SegTabs'
 import Icon from '../ui/Icon'
 import OneHeader from '../layout/OneHeader'
 import TickerPicker from './TickerPicker'
+import CoinPicker from './CoinPicker'
 import { DateSheet, FL, Sheet, WalletSheet, dateLabel } from '../ui/PanelParts'
 
 /* Tambah investasi sebagai FORM biasa yang menggulir, bukan papan angka.
@@ -62,6 +65,7 @@ const EMAS_TILES = [
   { label: 'Lainnya', subtype: 'digital', provider: 'Lainnya' },
 ]
 const VENUES = ['Ajaib', 'Stockbit', 'IPOT', 'Bibit', 'Mirae']
+const CRYPTO_VENUES = ['Indodax', 'Tokocrypto', 'Pintu', 'Binance']
 const TENORS = [1, 3, 6, 12]
 const TYPES = Object.entries(TYPE_LABEL).map(([key, label]) => ({ key, label }))
 
@@ -126,7 +130,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
   const [type, setType] = useState(holding?.type ?? preset?.type ?? startType ?? 'emas')
   const [subtype, setSubtype] = useState(holding ? (holding.subtype ?? '') : preset ? (preset.subtype ?? '') : startType && startType !== 'emas' ? '' : 'digital')
   const [provider, setProvider] = useState(holding ? (holding.provider ?? '') : preset ? (preset.provider ?? '') : startType && startType !== 'emas' ? '' : 'Treasury')
-  const [name, setName] = useState(holding ? storedName(holding) : preset?.type === 'saham' ? (preset.name ?? '') : '')
+  const [name, setName] = useState(holding ? storedName(holding) : preset?.type === 'saham' || preset?.type === 'crypto' ? (preset.name ?? '') : '')
   const [qty, setQty] = useState('')
   const [amountStr, setAmountStr] = useState('')
   const [fee, setFee] = useState('')
@@ -163,21 +167,35 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
   const isEmas = type === 'emas'
   const isDeposito = type === 'deposito'
   const isReksadana = type === 'reksadana'
+  const isCrypto = type === 'crypto'
   const isPerhiasan = isEmas && subtype === 'perhiasan'
   const qtyMode = hasQty(type)
 
   const amount = Number(amountStr) || 0
-  const q = isSaham ? Number(qty) * LOT : isEmas || isReksadana ? toNum(qty) : 1
+  const q = isSaham ? Number(qty) * LOT : isCrypto ? toCoinQty(qty) : isEmas || isReksadana ? toNum(qty) : 1
   /* Harga pasar terbaru untuk mengisi total: emas dari merek yang dipilih,
      saham dari kode yang dipilih. Perhiasan, merek "Lainnya", dan mode ubah
      tidak punya sumber harga — total diketik manual seperti sebelumnya. */
   const goldLatest = useGoldLatest(!edit && isEmas && !isPerhiasan ? provider : null)
   const sahamLatest = useSahamLatest(!edit && isSaham ? name : null)
-  const buyPrice = isSaham ? (sahamLatest ? sahamLatest.price : null) : goldLatest ? goldLatest.buy : null
-  const priceDay = isSaham ? sahamLatest?.day : goldLatest?.day
-  const priceUnit = isSaham ? 'lembar' : 'gram'
-  const priceLabel = isSaham ? 'Harga pasar' : 'Harga beli'
-  const dayLabelOf = (day) => (isSaham ? sahamDayLabel(day) : goldDayLabel(day))
+  /* Crypto: harga terakhir Indodax untuk koin yang dipilih. Daftar koin dimuat dulu supaya
+     koin di luar daftar populer dikenal. */
+  const [coinsReady, setCoinsReady] = useState(!isCrypto)
+  useEffect(() => {
+    if (!isCrypto) return undefined
+    let alive = true
+    loadCoins().catch(() => null).finally(() => { if (alive) setCoinsReady(true) })
+    return () => { alive = false }
+  }, [isCrypto])
+  const coinCode = isCrypto ? name.trim().toUpperCase() : ''
+  const coinQuote = useQuote('crypto', coinCode, !edit && isCrypto && coinsReady && coinCode.length >= 2)
+  const coinPrice = isCrypto ? quoteOf('crypto', coinQuote.data)?.price ?? null : null
+  const buyPrice = isCrypto ? coinPrice : isSaham ? (sahamLatest ? sahamLatest.price : null) : goldLatest ? goldLatest.buy : null
+  const priceDay = isCrypto ? coinQuote.data?.rows?.[coinQuote.data.rows.length - 1]?.day : isSaham ? sahamLatest?.day : goldLatest?.day
+  const priceUnit = isCrypto ? 'koin' : isSaham ? 'lembar' : 'gram'
+  const priceLabel = isCrypto ? 'Harga Indodax' : isSaham ? 'Harga pasar' : 'Harga beli'
+  const dayLabelOf = (day) => (isSaham || isCrypto ? sahamDayLabel(day) : goldDayLabel(day))
+  const priceText = (n) => (isCrypto ? hargaKripto(n) : rupiah(n))
   const feeN = Number(fee) || 0
   const wallet = wallets.find((w) => w.id === walletId)
   const short = !!wallet && amount + feeN > Number(wallet.balance)
@@ -202,13 +220,13 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       : provider ? `Emas ${provider}` : ''
   const finalName = isEmas
     ? (name.trim() || emasName)
-    : isSaham
+    : isSaham || isCrypto
       ? name.trim().toUpperCase()
       : isDeposito
         ? depositName
         : name.trim()
 
-  const hasVenue = isSaham || isReksadana || (isEmas && subtype === 'batangan')
+  const hasVenue = isSaham || isReksadana || isCrypto || (isEmas && subtype === 'batangan')
   const venueN = hasVenue ? venue.trim() : ''
   const key = investKey(type, subtype, provider, finalName, venueN, false)
   const sameKey = (h) => investKey(h.type, h.subtype, h.provider, h.name, h.venue, h.separate) === key
@@ -230,15 +248,16 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
     if (v === 'emas') { setSubtype('digital'); setProvider('Treasury') }
     else { setSubtype(''); setProvider('') }
   }
-  const changeName = (v) => setName(isSaham ? v.toUpperCase().replace(/[^A-Z0-9]/g, '') : v)
+  const changeName = (v) => setName(isSaham || isCrypto ? v.toUpperCase().replace(/[^A-Z0-9]/g, '') : v)
   /* Simpan cepat: panel TETAP terbuka (Investasi yang memutuskan lewat flag
      'again'), jadi yang dikosongkan hanya nominal + isian per aset. Jenis,
      wallet, dan tanggal dipertahankan seperti panel Catat. */
   const clearAsset = () => { setAmountStr(''); setName(''); setQty(''); setFee(''); setAmountTouched(false) }
 
   const save = async (stay) => {
-    if (!finalName) return setError(isSaham ? 'Kode saham wajib diisi' : isDeposito ? 'Pilih tenor deposito' : isEmas ? 'Pilih produk emas' : 'Nama wajib diisi')
+    if (!finalName) return setError(isSaham ? 'Kode saham wajib diisi' : isCrypto ? 'Pilih koinnya dulu' : isDeposito ? 'Pilih tenor deposito' : isEmas ? 'Pilih produk emas' : 'Nama wajib diisi')
     if (isSaham && !/^[A-Z0-9]{2,6}$/.test(finalName)) return setError('Kode saham tidak valid, contoh: BBCA')
+    if (isCrypto && !/^[A-Z0-9]{1,12}$/.test(finalName)) return setError('Kode koin tidak valid, contoh: BTC')
     if (isDeposito) {
       const r = toNum(rate)
       const m = Number(tenor)
@@ -251,7 +270,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       if (clash) return setError(`Sudah ada aset lain dengan identitas yang sama (${clash.name}). Ubah nama atau sekuritasnya.`)
       const payload = { name: finalName }
       if (isEmas) Object.assign(payload, { subtype, provider: provider || null, venue: venueN || null })
-      if (isSaham || isReksadana) payload.venue = venueN || null
+      if (isSaham || isReksadana || isCrypto) payload.venue = venueN || null
       if (isDeposito) Object.assign(payload, { rate_pa: toNum(rate), tenor_months: Number(tenor) })
 
       setBusy(true)
@@ -263,10 +282,11 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
 
     if (qtyMode) {
       const raw = String(qty).trim()
-      const ok = isSaham ? /^\d+$/.test(raw) : /^\d+([.,]\d{1,4})?$/.test(raw)
+      const ok = isSaham ? /^\d+$/.test(raw) : isCrypto ? q > 0 : /^\d+([.,]\d{1,4})?$/.test(raw)
       if (!ok || !(q > 0)) return setError(isSaham ? 'Isi jumlah lot di baris Jumlah'
         : isReksadana ? 'Isi jumlah unit di baris Jumlah, contoh: 100'
-          : 'Isi jumlah gram di baris Jumlah, contoh: 2,5')
+          : isCrypto ? 'Isi jumlah koin di baris Jumlah, contoh: 0,005 (maksimal 8 desimal)'
+            : 'Isi jumlah gram di baris Jumlah, contoh: 2,5')
     }
     if (!(amount > 0)) return setError('Total beli harus lebih dari 0')
     if (!walletId) return setError('Pilih wallet pembayaran, atau pilih "Tanpa wallet"')
@@ -300,11 +320,13 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
     ? (amount > 0 && Number(qty) > 0
         ? `≈ ${rupiah(Math.round(amount / (Number(qty) * LOT)))} per lembar`
         : '')
-    : isEmas || isReksadana
-      ? (amount > 0 && q > 0
-          ? `≈ ${rupiah(Math.round(amount / q))} per ${isEmas ? 'gram' : 'unit'}`
-          : '')
-      : '' /* deposito: perkiraan bunga tampil di kartu aksen khusus (lihat `prev` di bawah) */
+    : isCrypto
+      ? (amount > 0 && q > 0 ? `≈ ${hargaKripto(amount / q)} per ${coinCode || 'koin'}` : '')
+      : isEmas || isReksadana
+        ? (amount > 0 && q > 0
+            ? `≈ ${rupiah(Math.round(amount / q))} per ${isEmas ? 'gram' : 'unit'}`
+            : '')
+        : '' /* deposito: perkiraan bunga tampil di kartu aksen khusus (lihat `prev` di bawah) */
 
   /* Isian opsional yang tersedia untuk jenis yang sedang dipilih. Kalau tidak
      ada satu pun, baris Detail tidak dirender sama sekali. */
@@ -405,6 +427,26 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
           </>
         )}
 
+        {isCrypto && (
+          <>
+            <span className={CAP}>Crypto</span>
+            <div className={GROUP + ' px-5 pb-5 pt-4'}>
+              <label className={LABEL} htmlFor="inv-koin">Koin</label>
+              <div className="mt-2">
+                <CoinPicker id="inv-koin" value={name} inputClass={TICKER_INPUT}
+                            onChange={(v) => { changeName(v); setError('') }} />
+              </div>
+              <p className={LABEL + ' mb-2 mt-5'}>Dibeli di</p>
+              <div className="flex flex-wrap gap-2">
+                <Chip label="Tanpa" on={!venue} onClick={() => { setVenue(''); setError('') }} />
+                {CRYPTO_VENUES.map((v) => (
+                  <Chip key={v} label={v} on={venue === v} onClick={() => { setVenue(v); setError('') }} />
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
         {isDeposito && (
           <>
             <span className={CAP}>Deposito</span>
@@ -479,14 +521,14 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
                   <label htmlFor="inv-qty" className={ROW + ' cursor-text'}>
                     <span className="text-[16px]">Jumlah</span>
                     <span className="flex items-baseline gap-1.5">
-                      <input id="inv-qty" className={NUM_INPUT + ' w-28'} value={qty}
+                      <input id="inv-qty" className={NUM_INPUT + (isCrypto ? ' w-36' : ' w-28')} value={qty}
                              inputMode={isSaham ? 'numeric' : 'decimal'}
-                             placeholder={isSaham ? '3' : isEmas ? '2,5' : '100'}
+                             placeholder={isSaham ? '3' : isEmas ? '2,5' : isCrypto ? '0,005' : '100'}
                              onChange={(e) => {
-                               setQty(e.target.value.replace(isSaham ? /\D/g : /[^\d.,]/g, '').slice(0, 9))
+                               setQty(e.target.value.replace(isSaham ? /\D/g : /[^\d.,]/g, '').slice(0, isCrypto ? 18 : 9))
                                setError('')
                              }} />
-                      <span className="text-[15px] text-muted">{isSaham ? 'lot' : isEmas ? 'gram' : 'unit'}</span>
+                      <span className="text-[15px] text-muted">{isSaham ? 'lot' : isEmas ? 'gram' : isCrypto ? (coinCode || 'koin') : 'unit'}</span>
                     </span>
                   </label>
                   <Hair />
@@ -502,7 +544,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
                 {derived && <p className="m-0 mt-1.5 text-[13px] text-muted">{derived}</p>}
                 {buyPrice && (
                   <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
-                    <span>{priceLabel} {dayLabelOf(priceDay)} · {rupiah(buyPrice)}/{priceUnit}</span>
+                    <span>{priceLabel} {dayLabelOf(priceDay)} · {priceText(buyPrice)}/{priceUnit}</span>
                     {amountTouched && q > 0 && (
                       <button type="button"
                               onClick={() => { setAmountTouched(false); setAmountStr(String(Math.round(q * buyPrice))) }}

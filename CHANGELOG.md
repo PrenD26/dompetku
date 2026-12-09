@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Baru
+- Crypto kini bisa dicatat: tambah koin, beli lagi, dan jual.
+- Jumlah koin bisa sampai 8 angka di belakang koma.
+- Harga beli dan jual terisi dari harga Indodax, tetap bisa diubah.
+- Harga crypto yang kamu miliki diperbarui otomatis dari Indodax.
+- Nilai dan untung rugi crypto ikut tampil di Investasi dan Total Kekayaan.
+- Detail tiap koin punya tombol Beli dan Jual, lengkap dengan posisi kamu.
+- Halaman Crypto kini punya bagian Dimiliki, Jelajahi, dan Riwayat.
+
 ## [2.4.0] — 2026-12-09
 
 ### Baru

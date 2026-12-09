@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { rupiah } from '../../lib/util/format'
 import { saveOp } from '../../lib/data/offline'
-import { LOT, today, qtyText } from '../../lib/finance/investasi'
+import { LOT, today, qtyText, toCoinQty, coinInput, cryptoCode } from '../../lib/finance/investasi'
 import { goldDayLabel, useGoldLatest } from '../../lib/pasar/gold'
 import { sahamDayLabel, useSahamLatest } from '../../lib/pasar/saham'
+import { hargaKripto, loadCoins } from '../../lib/pasar/crypto'
+import { quoteOf, useQuote } from '../../lib/pasar/pasar'
 import { btn, btn2, input, label } from '../../lib/view/ui'
 import { useToastFrom } from '../../lib/view/toast'
 import MoneyInput from '../ui/MoneyInput'
@@ -19,7 +21,8 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
   const isSaham = h.type === 'saham'
   const isEmas = h.type === 'emas'
   const isReksadana = h.type === 'reksadana'
-  const qtyMode = isSaham || isEmas || isReksadana
+  const isCrypto = h.type === 'crypto'
+  const qtyMode = isSaham || isEmas || isReksadana || isCrypto
   const [qty, setQty] = useState('')
   const [price, setPrice] = useState('')
   const [total, setTotal] = useState('')
@@ -40,8 +43,21 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
   /* Saham memakai harga pasar terakhir, baik saat beli maupun jual. */
   const sahamLatest = useSahamLatest(isSaham ? h.name : null)
   const sahamPrice = sahamLatest ? sahamLatest.price : null
+  /* Crypto memakai harga terakhir Indodax untuk beli maupun jual. Daftar koin dimuat dulu
+     supaya koin di luar daftar populer dikenal sebelum harganya diminta. */
+  const [coinsReady, setCoinsReady] = useState(!isCrypto)
+  useEffect(() => {
+    if (!isCrypto) return undefined
+    let alive = true
+    loadCoins().catch(() => null).finally(() => { if (alive) setCoinsReady(true) })
+    return () => { alive = false }
+  }, [isCrypto])
+  const coinQuote = useQuote('crypto', isCrypto ? cryptoCode(h) : '', isCrypto && coinsReady)
+  const coinPrice = isCrypto ? quoteOf('crypto', coinQuote.data)?.price ?? null : null
+  const coinDay = coinQuote.data?.rows?.[coinQuote.data.rows.length - 1]?.day
+  const marketPrice = goldPrice || coinPrice
 
-  const q = isSaham ? Number(qty) * LOT : isEmas || isReksadana ? toNum(qty) : h.qty
+  const q = isSaham ? Number(qty) * LOT : isCrypto ? toCoinQty(qty) : isEmas || isReksadana ? toNum(qty) : h.qty
   const amount = isSaham ? Math.round(Number(qty) * LOT * Number(price)) : Number(total)
   const feeN = Number(fee) || 0
   const over = sell && qtyMode && q > h.qty + 1e-9
@@ -51,9 +67,9 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
 
   /* Total mengikuti harga terbaru sampai pengguna mengetiknya sendiri. */
   useEffect(() => {
-    if (!goldPrice || totalTouched) return
-    setTotal(q > 0 ? String(Math.round(q * goldPrice)) : '')
-  }, [goldPrice, totalTouched, q])
+    if (!marketPrice || totalTouched) return
+    setTotal(q > 0 ? String(Math.round(q * marketPrice)) : '')
+  }, [marketPrice, totalTouched, q])
 
   /* Harga per lembar saham terisi otomatis; mengetik sendiri mematikannya. */
   useEffect(() => {
@@ -61,14 +77,14 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
     setPrice(String(Math.round(sahamPrice)))
   }, [sahamPrice, priceTouched])
 
-  const sellAll = () => setQty(isSaham ? String(h.qty / LOT) : String(h.qty).replace('.', ','))
+  const sellAll = () => setQty(isSaham ? String(h.qty / LOT) : isCrypto ? coinInput(h.qty) : String(h.qty).replace('.', ','))
 
   const submit = async (e) => {
     e.preventDefault()
     if (qtyMode) {
       const raw = qty.trim()
-      const ok = isSaham ? /^\d+$/.test(raw) : /^\d+([.,]\d{1,4})?$/.test(raw)
-      if (!ok || !(q > 0)) return setError(isSaham ? 'Jumlah lot harus bilangan bulat' : isReksadana ? 'Jumlah unit tidak valid, contoh: 100' : 'Jumlah gram tidak valid, contoh: 2,5')
+      const ok = isSaham ? /^\d+$/.test(raw) : isCrypto ? q > 0 : /^\d+([.,]\d{1,4})?$/.test(raw)
+      if (!ok || !(q > 0)) return setError(isSaham ? 'Jumlah lot harus bilangan bulat' : isReksadana ? 'Jumlah unit tidak valid, contoh: 100' : isCrypto ? 'Jumlah koin tidak valid, contoh: 0,005 (maksimal 8 desimal)' : 'Jumlah gram tidak valid, contoh: 2,5')
     }
     if (!(amount > 0)) return setError('Nominal harus lebih dari 0')
     if (over) return setError('Jumlah melebihi yang kamu miliki')
@@ -102,7 +118,7 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
 
       {qtyMode && (
         <>
-          <label className={label}>{isSaham ? 'Jumlah (lot)' : isEmas ? 'Jumlah (gram)' : 'Jumlah (unit)'}</label>
+          <label className={label}>{isSaham ? 'Jumlah (lot)' : isEmas ? 'Jumlah (gram)' : isCrypto ? `Jumlah (${cryptoCode(h)})` : 'Jumlah (unit)'}</label>
           <input className={input} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} />
           {sell && (
             <button type="button" className="mt-1 cursor-pointer text-xs font-medium text-brand-600 underline"
@@ -135,14 +151,19 @@ export default function TradeForm({ userId, holding: h, mode, wallets = [], onSa
             {!sell ? 'Total harga beli' : qtyMode ? 'Total yang diterima' : 'Nilai yang dicairkan'}
           </label>
           <MoneyInput value={total} onChange={(v) => { setTotal(v); setTotalTouched(true) }} />
-          {goldPrice && (
+          {isCrypto && amount > 0 && q > 0 && (
+            <p className="mt-1 text-xs text-muted">≈ {hargaKripto(amount / q)} per {cryptoCode(h)}</p>
+          )}
+          {marketPrice && (
             <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
               <span>
-                {sell ? 'Buyback' : 'Harga beli'} {goldDayLabel(goldLatest.day)} · {rupiah(goldPrice)}/gram
+                {isCrypto
+                  ? `Harga Indodax ${sahamDayLabel(coinDay)} · ${hargaKripto(marketPrice)}/koin`
+                  : `${sell ? 'Buyback' : 'Harga beli'} ${goldDayLabel(goldLatest.day)} · ${rupiah(goldPrice)}/gram`}
               </span>
               {totalTouched && q > 0 && (
                 <button type="button"
-                        onClick={() => { setTotalTouched(false); setTotal(String(Math.round(q * goldPrice))) }}
+                        onClick={() => { setTotalTouched(false); setTotal(String(Math.round(q * marketPrice))) }}
                         className="cursor-pointer font-semibold text-brand-600 underline">
                   Pakai harga terbaru
                 </button>

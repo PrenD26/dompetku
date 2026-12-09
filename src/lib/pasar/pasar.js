@@ -210,12 +210,13 @@ export const EMAS_BENTUK = {
   Pluang: 'digital',
 }
 
-export const canBuy = (kind) => kind === 'saham' || kind === 'emas'
+export const canBuy = (kind) => kind === 'saham' || kind === 'emas' || kind === 'crypto'
 
 /* Isian awal form "Tambah Investasi" untuk pilihan di tab Pasar. */
 export function buyPreset(kind, id) {
   if (kind === 'saham') return { type: 'saham', name: id, label: id }
   if (kind === 'emas') return { type: 'emas', subtype: EMAS_BENTUK[id] ?? 'digital', provider: id, label: `Emas ${id}` }
+  if (kind === 'crypto') return { type: 'crypto', name: id, label: id }
   return null
 }
 
@@ -272,13 +273,13 @@ export function useWatchlist() {
 
 /* ---------- Posisi yang sudah dimiliki ---------- */
 
-/* Gabungan semua baris aset yang cocok dengan pilihan di Pasar. Saham dicocokkan
+/* Gabungan semua baris aset yang cocok dengan pilihan di Pasar. Saham dan crypto dicocokkan
    dari kode (nama aset = kode), emas dari merek; perhiasan tidak ikut karena
    tidak punya harga pasar. `main` = baris terbesar, dipakai tombol Jual. */
 export function positionOf(kind, id, holdings) {
-  if (kind !== 'saham' && kind !== 'emas') return null
-  const rows = holdings.filter((h) => h.qty > 0 && (kind === 'saham'
-    ? h.type === 'saham' && String(h.name ?? '').trim().toUpperCase() === id
+  if (kind !== 'saham' && kind !== 'emas' && kind !== 'crypto') return null
+  const rows = holdings.filter((h) => h.qty > 0 && (kind === 'saham' || kind === 'crypto'
+    ? h.type === kind && String(h.name ?? '').trim().toUpperCase() === id
     : h.type === 'emas' && !h.jewelry && h.provider === id))
   if (!rows.length) return null
   const qty = rows.reduce((s, h) => s + h.qty, 0)
@@ -297,10 +298,12 @@ export function positionOf(kind, id, holdings) {
 export function heldSets(holdings) {
   const saham = new Set()
   const emas = new Set()
+  const crypto = new Set()
   for (const h of holdings) {
     if (!(h.qty > 0)) continue
     if (h.type === 'saham') saham.add(String(h.name ?? '').trim().toUpperCase())
+    else if (h.type === 'crypto') crypto.add(String(h.name ?? '').trim().toUpperCase())
     else if (h.type === 'emas' && !h.jewelry && h.provider) emas.add(h.provider)
   }
-  return { saham, emas }
+  return { saham, emas, crypto }
 }

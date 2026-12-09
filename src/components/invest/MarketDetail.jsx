@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { fullDayLabel, rupiah } from '../../lib/util/format'
 import { btn, btn2, card } from '../../lib/view/ui'
-import { LOT, fmtNum } from '../../lib/finance/investasi'
+import { COIN_DECIMALS, LOT, fmtNum } from '../../lib/finance/investasi'
 import { goldDayLabel } from '../../lib/pasar/gold'
 import { sahamDayLabel, sahamName } from '../../lib/pasar/saham'
 import { cryptoName, hargaKripto } from '../../lib/pasar/crypto'
@@ -20,8 +20,8 @@ import { Chg, Star, pct2, poin } from './MarketBits'
 
    "Beli" MENCATAT pembelian ke portofolio Avara (dan memotong saldo wallet
    yang dipilih), sama seperti tombol + Tambah; tidak ada order ke sekuritas.
-   Crypto baru sebatas harga: tidak ada tombol Beli/Jual dan tidak ada kartu posisi
-   sampai pencatatan transaksinya ada.
+   Crypto sama seperti saham dan emas: Beli/Jual mencatat transaksi di Avara (bukan order
+   ke bursa), dan kartu Posisi kamu menampilkan jumlah koin yang dimiliki.
 
    Perubahan di pil atas adalah perubahan HARIAN di titik yang sedang dibaca
    (hari ini saat tidak di-scrub); perubahan sepanjang rentang ada di Ringkasan. */
@@ -163,7 +163,7 @@ export default function MarketDetail({
         {showBuy && (
           <div className="mt-4 flex gap-2">
             <button type="button" className={btn + ' min-w-0 flex-1'} disabled={!online} onClick={onBuy}>
-              Beli {kind === 'saham' ? id : `Emas ${id}`}
+              Beli {isEmas ? `Emas ${id}` : id}
             </button>
             {position && (
               <button type="button" className={btn2 + ' min-w-0 flex-1'} disabled={!online} onClick={() => onSell?.(position.main)}>
@@ -219,9 +219,11 @@ export default function MarketDetail({
             {position.cost > 0 && <span className="text-[14px] font-bold">({pct2((position.gain / position.cost) * 100)})</span>}
           </div>
           <div className="grid grid-cols-2 gap-2.5">
-            <Tile boxed label="Jumlah" value={kind === 'saham' ? `${fmtNum(position.lots)} lot` : `${fmtNum(position.qty)} gram`}
+            <Tile boxed label="Jumlah"
+                  value={kind === 'saham' ? `${fmtNum(position.lots)} lot`
+                    : isCrypto ? `${fmtNum(position.qty, COIN_DECIMALS)} ${id}` : `${fmtNum(position.qty)} gram`}
                   sub={kind === 'saham' ? `${fmtNum(position.qty)} lembar` : undefined} />
-            <Tile boxed label="Rata-rata" value={rupiah(Math.round(position.avg))} />
+            <Tile boxed label="Rata-rata" value={isCrypto ? hargaKripto(position.avg) : rupiah(Math.round(position.avg))} />
             <Tile boxed wide label="Nilai tercatat" value={rupiah(position.value)} />
           </div>
         </section>
