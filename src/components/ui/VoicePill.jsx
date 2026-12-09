@@ -26,6 +26,7 @@ import Icon from './Icon'
 import VoiceBars from './VoiceBars'
 import { AskRow } from './AskBar'
 import { askValue, ASK_EXAMPLES, canSend, pillMorph, pillState, PILL_CLOSE_MS, PILL_OPEN_MS } from '../../lib/view/voicePill'
+import { reduced } from '../../lib/view/smooth'
 
 export default function VoicePill({ voice, origin = null, closing = false, typing = false, holding = true, onFinish, ask = null }) {
   const shell = useRef(null)
@@ -38,7 +39,7 @@ export default function VoicePill({ voice, origin = null, closing = false, typin
   useLayoutEffect(() => {
     const el = shell.current
     if (!el) return undefined
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
+    if (reduced()) return undefined
     const m = pillMorph(origin, el.getBoundingClientRect())
     if (!m) return undefined
     const full = `circle(${m.r1}px at ${m.ox}px ${m.oy}px)`

@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { pickIndex } from '../../lib/pasar/chart'
 import { DRAW } from '../../lib/view/motion'
+import { useGerak } from '../../lib/view/smooth'
 
 /* Potongan tampilan grafik harga yang dipakai kartu emas dan saham.
 
@@ -53,7 +54,9 @@ export default function PriceLine({
 }) {
   const box = useRef(null)
   const dragging = useRef(false)
-  const noDraw = useReducedMotion()
+  const osReduce = useReducedMotion()
+  const level = useGerak()
+  const noDraw = osReduce || level !== 'penuh'
   const n = values.length
   if (n < 2) return null
 

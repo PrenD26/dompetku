@@ -553,6 +553,72 @@ button.scrim:not(:disabled), button.scrim:not(:disabled):active { transform: non
   button:not(:disabled):active { transform: none; }
 }
 
+/* ===== Tingkat animasi pilihan pengguna (lib/view/gerak.js) =====
+   `data-gerak` dipasang di <html>. Aturan `@media (prefers-reduced-motion)` di
+   atas tetap berlaku sebagai cadangan sebelum JS jalan; blok ini yang membuat
+   pilihan Mati/Halus/Sedang bekerja walau HP tidak menyalakan setelan OS.
+
+   Mati: semua diam. Halus: hanya pudar opacity; geser/spring/zoom diganti pudar.
+   Sedang: gerak interaksi penuh, hiasan sekali jalan (intro boot, spark login,
+   gambar grafik, reveal) dimatikan lewat kelas/CSS dan lib/view/gerak.js. */
+html[data-gerak="mati"] *,
+html[data-gerak="mati"] *::before,
+html[data-gerak="mati"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+html[data-gerak="mati"] button:not(:disabled):active { transform: none; }
+html[data-gerak="mati"] .anim-spark { stroke-dashoffset: 0; }
+/* Tanpa animasi, elemen yang sedang keluar tidak boleh tertinggal terlihat
+   sampai JS melepasnya (biasanya setelah durasi animasi). */
+html[data-gerak="mati"] :is(
+  .anim-swipe-out, .anim-sheet-out, .anim-fade-out, .ask-out, .ask-scrim-out,
+  .anim-toast-out, .fab-item.is-out
+) { opacity: 0; }
+
+html[data-gerak="halus"] :is(
+  .anim-sheet, .anim-swipe, .anim-sheet-body, .anim-sheet-body-back,
+  .anim-drop, .anim-tab-right, .anim-tab-left, .anim-rise, .anim-sheet-up,
+  .ask-card, .ask-rise-2, .ask-rise-3, .ask-scrim-in
+) { animation: fade-in .12s ease-out; }
+html[data-gerak="halus"] :is(.anim-swipe-out, .anim-sheet-out, .anim-fade-out, .ask-out, .ask-scrim-out) {
+  animation: fade-out .12s ease-in forwards;
+}
+html[data-gerak="halus"] .anim-fade { animation: fade-in .12s ease-out; }
+html[data-gerak="halus"] .anim-toast { animation: fade-in .12s ease-out; }
+html[data-gerak="halus"] .anim-toast-out { animation: fade-out .12s ease-in forwards; }
+html[data-gerak="halus"] :is(.anim-toast > *, .anim-toast-out > *) { animation: none; }
+html[data-gerak="halus"] .anim-spark { animation: none; stroke-dashoffset: 0; }
+html[data-gerak="halus"] .anim-spark-area { animation: fade-in .12s ease-out; }
+html[data-gerak="halus"] button:not(:disabled):active { transform: none; }
+html[data-gerak="halus"] :is(button.hdr-pop, [data-mini="true"] button.hdr-pop) {
+  transition: opacity .12s linear;
+}
+html[data-gerak="halus"] :is(.pfill::after, .pwave-move) { animation: none; }
+html[data-gerak="halus"] .nav-pill::before { transition: none; }
+html[data-gerak="halus"] .dock-indicator { transition: none; }
+html[data-gerak="halus"] .fab-item { animation: fade-in .12s ease-out; }
+html[data-gerak="halus"] .fab-item.is-out { animation: fade-out .12s ease-in forwards; }
+html[data-gerak="halus"] .dock-fabs { transition: opacity .12s ease; }
+html[data-gerak="halus"] .dock-fabs.is-hidden { transform: none; }
+html[data-gerak="halus"] :is(
+  .voice-pill.is-live .voice-pill-glow, .voice-pill.is-live::before,
+  .voice-pill.is-opening .voice-pill-label, .voice-pill.is-opening .voice-bar,
+  .ai-fab.is-returning
+) { animation: none; }
+
+/* Intro boot adalah hiasan sekali jalan: dimatikan di Halus dan Sedang. */
+html:is([data-gerak="halus"], [data-gerak="sedang"]) :is(
+  .boot-blob, .boot-logo, .boot-star, .boot-sweep, .boot-ring, .boot-ring .pg,
+  .boot-ripple, .boot-word span, .boot-tag, .boot-stat, .boot-leave, .boot-leave .boot-inner
+) { animation: none; }
+html:is([data-gerak="halus"], [data-gerak="sedang"]) .boot-blob { opacity: var(--bo); }
+html:is([data-gerak="halus"], [data-gerak="sedang"]) .boot-ins { transition: none; }
+
+/* Garis spark di halaman login juga hiasan: di Sedang langsung tergambar utuh. */
+html[data-gerak="sedang"] .anim-spark { animation: none; stroke-dashoffset: 0; }
+html[data-gerak="sedang"] .anim-spark-area { animation: none; opacity: 1; }
+
 /* Ikon cari di baris aksi header (Dashboard): muncul tepat saat header jadi kecil (OneHeader memberi akar
    `data-mini="true"`, saat itu kolom Cari ikut terlipat), membesar dari kecil sambil meluncur dari kanan
    dengan kurva Material 3 (decelerate, tanpa pantulan). Saat header membesar lagi ikon keluar lebih cepat

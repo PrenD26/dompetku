@@ -20,6 +20,8 @@
    Keyboard tetap jalan — `pointer-events` tidak memengaruhi aktivasi lewat
    Enter/Space, jadi aksesibilitas tidak ikut terkunci. */
 
+import { reduced } from './smooth'
+
 const CAP = 1000 // batas atas: aplikasi tidak boleh terkunci lebih dari 1 detik
 let deadline = 0
 let timer = 0
@@ -53,7 +55,7 @@ export function lockInput(ms = 320) {
   if (!(ms > 0)) return
   /* Gerak minim: tidak ada animasi, jadi tidak ada permukaan yang menyusut di
      bawah jari — dan tidak ada alasan membuat aplikasi terasa "dingin". */
-  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  if (reduced()) return
   const end = now() + Math.min(ms, CAP)
   /* Panggilan beruntun memakai batas waktu terjauh, jadi animasi yang menyusul
      tidak pernah memperpendek kunci yang sedang berjalan. */

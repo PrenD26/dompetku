@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { DRAW } from '../../lib/view/motion'
+import { useGerak } from '../../lib/view/smooth'
 
 /* Grafik perkiraan saldo. Tanpa sumbu angka (yang penting bentuk turunnya,
    bukan skala), tapi tiga hal diberi tanda supaya terbaca sekilas: titik awal,
@@ -19,7 +20,9 @@ const Dot = ({ x, y, tone, big = false }) => (
 
 export default function CashflowChart({ series = [], negative = false, className = '' }) {
   const id = useId()
-  const noDraw = useReducedMotion()
+  const osReduce = useReducedMotion()
+  const level = useGerak()
+  const noDraw = osReduce || level !== 'penuh'
   const values = series.map((s) => s.typical)
   if (values.length < 2) return null
 

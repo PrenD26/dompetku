@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { SPRING_BACK, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, shouldDismiss, velocityOf } from '../../lib/view/motion'
+import { reduced } from '../../lib/view/smooth'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { useFocusTrap } from '../../lib/view/focus'
@@ -67,7 +68,7 @@ const farY = () => (typeof window === 'undefined' ? 800 : window.innerHeight)
    - `prefers-reduced-motion`: lembar langsung di tempat, seperti aturan CSS lain. */
 function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
   const box = useRef(null)
-  const y = useMotionValue(reducedMotion() ? 0 : farY())
+  const y = useMotionValue(reduced() ? 0 : farY())
   const dim = useTransform(y, (v) => dimFor(v, farY()))
   const grab = useRef(null)
   const closingRef = useRef(closing)
@@ -90,7 +91,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
   /* Buka saat mount, tutup saat `closing` jadi true (atau kembali buka bila dibuka lagi selama ditahan).
      Cleanup menghentikan animasi sebelumnya, jadi yang baru mulai dari posisi terakhir. */
   useLayoutEffect(() => {
-    if (reducedMotion()) { y.set(0); return undefined }
+    if (reduced()) { y.set(0); return undefined }
     const a = closing ? animate(y, farY(), TWEEN_CLOSE) : animate(y, 0, SPRING_OPEN)
     return () => a.stop()
   }, [closing, y])
@@ -181,9 +182,6 @@ const DUR_FADE = 340 // isi memudar — hanya saat MENUTUP, hampir selama lingka
 const EASE_OPEN = 'cubic-bezier(.35,.12,.2,1)'
 const EASE_CLOSE = 'cubic-bezier(.4,0,.2,1)' // melambat halus, tanpa overshoot
 
-const reducedMotion = () =>
-  Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-
 /* Panel penuh adalah persegi, jadi trik scale + border-radius foto (PhotoViewer)
    tidak bisa dipakai — hasilnya pil, bukan lingkaran. Yang benar: clip-path
    circle() yang membesar dari pusat avatar, sementara foto di dalam panel IKUT
@@ -218,7 +216,7 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
   // - 'circle' bila asal animasi terukur dan pengguna tidak minta gerak minim,
   // - 'swipe' (panel naik dari bawah layar) untuk sisanya — panel Catat dan
   //   panel ubah transaksi tidak punya elemen asal.
-  const [mode] = useState(() => (origin && !reducedMotion() ? 'circle' : 'swipe'))
+  const [mode] = useState(() => (origin && !reduced() ? 'circle' : 'swipe'))
 
   /* Mode `circle` mengunci scroll di layout effect (lebih awal, sebelum mengukur
      avatar). Mode `swipe` juga WAJIB mengunci di layout effect, bukan effect

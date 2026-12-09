@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import Icon from '../ui/Icon'
 import { maskedRupiah } from '../../lib/util/format'
 import { COLLAPSE } from '../../lib/view/motion'
+import { useGerak } from '../../lib/view/smooth'
 
 /* Kelompok yang bisa dibuka-tutup di rincian Total Kekayaan.
 
@@ -13,6 +14,9 @@ const MAX_PREVIEW = 3
 
 export default function WealthGroup({ id, label, count, total, previews = [], open, onToggle, children }) {
   const extra = previews.length - MAX_PREVIEW
+  /* `Mati`: tinggi tidak boleh dianimasikan sama sekali (MotionConfig hanya
+     mematikan transform/layout, bukan tinggi). */
+  const settle = useGerak() === 'mati'
   return (
     <div>
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id}
@@ -40,7 +44,7 @@ export default function WealthGroup({ id, label, count, total, previews = [], op
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={COLLAPSE}
+                      transition={settle ? { duration: 0 } : COLLAPSE}
                       className="overflow-hidden [&>*+*]:border-t [&>*+*]:border-line">
             {children}
           </motion.div>

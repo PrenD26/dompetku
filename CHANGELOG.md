@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.4.3] — 2026-12-09
+
+### Baru
+- Preferensi → Tampilan punya pengatur animasi: Mati, Halus, Sedang, atau Penuh.
+- Pilih Mati atau Halus di HP lama supaya aplikasi terasa lebih ringan.
+
 ## [2.4.2] — 2026-12-09
 
 ### Baru

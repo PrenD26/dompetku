@@ -1,6 +1,7 @@
 import { animate } from 'motion/react'
 import { REVEAL, revealDelay, shouldHide } from './motion'
 import { reduced } from './smooth'
+import { gerakPenuh } from './gerak'
 
 /* Sisi DOM dari "muncul saat digulir" (aturannya murni di lib/view/motion.js, dites di
    tests/test-motion.mjs). Satu IntersectionObserver dipakai bersama semua elemen.
@@ -31,7 +32,7 @@ function observer() {
 
 /* Pasang pada satu elemen (di layout effect, sebelum frame pertama). Mengembalikan fungsi pelepas. */
 export function watchReveal(el) {
-  if (!el || typeof IntersectionObserver === 'undefined' || reduced()) return undefined
+  if (!el || typeof IntersectionObserver === 'undefined' || reduced() || !gerakPenuh()) return undefined
   if (!shouldHide(el.getBoundingClientRect(), window.innerHeight)) return undefined
   const from = `translateY(${REVEAL.dy}px)`
   const clear = () => { el.style.opacity = ''; el.style.transform = '' }

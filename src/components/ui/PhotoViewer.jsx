@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import { lockInput } from '../../lib/view/inputlock'
+import { reduced } from '../../lib/view/smooth'
 import { useEscape } from '../../lib/util/escape'
 
 /* Penampil foto profil dengan animasi "menyebar dari foto kecil" ala aplikasi
@@ -20,9 +21,6 @@ const DUR_CLOSE = 300
 const EASE_OPEN = 'cubic-bezier(.22,.9,.24,1.02)' // sedikit melewati 1 → terasa kenyal
 const EASE_CLOSE = 'cubic-bezier(.4,0,.7,1)' // tanpa overshoot saat menutup
 const SCRIM_MAX = 'rgb(0 0 0 / 0.62)'
-
-const reducedMotion = () =>
-  Boolean(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
 export default function PhotoViewer({ open, avatar, fromRef, onClose }) {
   const [shown, setShown] = useState(false)
@@ -82,7 +80,7 @@ export default function PhotoViewer({ open, avatar, fromRef, onClose }) {
     const card = cardRef.current
     const scrim = scrimRef.current
     closeBtnRef.current?.focus({ preventScroll: true })
-    if (!card || !scrim || reducedMotion() || !avatar) return
+    if (!card || !scrim || reduced() || !avatar) return
     const to = card.getBoundingClientRect() // kartu tidak ditransform: rect = posisi akhir
     const d = spread(to)
     if (!d) return
@@ -110,7 +108,7 @@ export default function PhotoViewer({ open, avatar, fromRef, onClose }) {
   const closeAnim = () => {
     const card = cardRef.current
     if (!card) { finishClose(); return }
-    if (reducedMotion()) { finishClose(); return }
+    if (reduced()) { finishClose(); return }
     /* cancelAnims() sudah dijalankan efeknya: kartu statis = posisi akhir. */
     const to = card.getBoundingClientRect()
     const d = spread(to)

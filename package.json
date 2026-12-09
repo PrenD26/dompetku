@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "2.4.2",
+  "version": "2.4.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -70,6 +70,7 @@
     "test:sfx": "node tests/test-sfx.mjs",
     "test:struk": "node tests/test-receipt-ai.mjs",
     "test:motion": "node tests/test-motion.mjs",
+    "test:gerak": "node tests/test-gerak.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

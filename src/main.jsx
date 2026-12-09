@@ -1,18 +1,21 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MotionConfig } from 'motion/react'
 import './styles/index.css'
 import './styles/depth.css'
 import App from './App.jsx'
 import Toaster from './components/ui/Toaster'
 import ConfirmHost from './components/ui/ConfirmHost'
 import UpdatePrompt from './components/layout/UpdatePrompt'
+import MotionPolicy from './components/layout/MotionPolicy'
 import { SquircleDefs } from './components/ui/IconTile'
 import { initTheme } from './lib/view/theme'
+import { initGerak } from './lib/view/gerak'
 import { initViewport } from './lib/view/viewport'
 import { clearLayers } from './lib/view/history'
 
 initTheme()
+/* Tingkat animasi pilihan pengguna + `prefers-reduced-motion` (lib/view/gerak.js). */
+initGerak()
 /* Variabel --vv-top/--vv-bottom untuk panel dan lembar saat keyboard naik. */
 initViewport()
 /* Posisi gulir diatur sendiri oleh halaman (lihat Investasi.jsx). Dengan 'auto',
@@ -28,15 +31,13 @@ clearLayers()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {/* Satu pengaturan gerak untuk semua animasi Motion: "user" mengikuti `prefers-reduced-motion`
-        (gerak transform dimatikan, perubahan opasitas tetap), sama seperti aturan CSS yang sudah ada. */}
-    <MotionConfig reducedMotion="user">
+    <MotionPolicy>
       <SquircleDefs />
       <App />
       <Toaster />
       <UpdatePrompt />
       <ConfirmHost />
-    </MotionConfig>
+    </MotionPolicy>
   </StrictMode>
 )
 

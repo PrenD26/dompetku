@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { reduced } from '../../lib/view/smooth'
 
 /* Bilah progres. Dua varian:
    - `flat` (bawaan): kapsul lurus, dipakai di daftar dan kartu kecil.
@@ -15,8 +16,6 @@ const LEN = 26        // panjang satu gelombang
 const GAP = 5         // celah antara indikator dan jalur sisa
 
 const clamp = (v) => Math.max(0, Math.min(100, Number(v) || 0))
-const reduced = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 function FlatBar({ value, tone, thin, onHero }) {
   const [w, setW] = useState(0)

@@ -25,6 +25,7 @@ import ThemeCards from './ThemeCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
 import { fontOf } from '../../lib/view/font'
 import { FS_MIN, FS_MAX, FS_STEP, FS_DEFAULT, FW_MIN, FW_MAX, FW_STEP, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
+import { GERAK, getGerak, setGerak, gerakLabel } from '../../lib/view/gerak'
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
@@ -124,6 +125,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const [font, setFontState] = useState(getFont)
   const [fontSize, setFontSizeState] = useState(getFontSize)
   const [fontWeight, setFontWeightState] = useState(getFontWeight)
+  const [gerak, setGerakState] = useState(getGerak)
   const [fontOpen, setFontOpen] = useState(false)
   /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
   const heldFont = useHeldPanel(fontOpen || null)
@@ -577,6 +579,10 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             <SliderRow icon="text-bold" tint="slate" title="Ketebalan font" value={fontWeightLabel(fontWeight)}
                        current={fontWeight} min={FW_MIN} max={FW_MAX} step={FW_STEP} minLabel="A" maxLabel="A"
                        onChange={changeFontWeight} onCommit={commitFontWeight} />
+            <SliderRow icon="bolt" tint="purple" title="Animasi" value={gerakLabel(gerak)}
+                       current={GERAK.findIndex((g) => g.key === gerak)}
+                       min={0} max={GERAK.length - 1} step={1} minLabel="Mati" maxLabel="Penuh"
+                       onChange={(v) => { const k = GERAK[v].key; setGerakState(k); setGerak(k) }} />
           </Section>
 
           <Section label="Suara">

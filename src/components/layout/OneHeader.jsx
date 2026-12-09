@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
+import { reduced } from '../../lib/view/smooth'
 import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
@@ -157,7 +158,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     const evTarget = win ? window : sc
     const scTop = () => (win ? 0 : sc.getBoundingClientRect().top)
     const padTop = () => parseFloat(getComputedStyle(region).paddingTop) || 0
-    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduce = reduced()
     /* `--hm` = pengali gerak geser/skala judul (lihat `render`): 0 bila pengguna meminta gerak minim, jadi
        yang tersisa hanya pudar opasitas seperti sebelumnya. */
     root.style.setProperty('--hm', reduce ? '0' : '1')

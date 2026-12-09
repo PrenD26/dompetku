@@ -3,6 +3,7 @@ import Logo from '../ui/Logo'
 import { playSfx } from '../../lib/view/sfx'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { readBootInsight, renderBootInsights } from '../../lib/view/bootInsight'
+import { effectiveGerak } from '../../lib/view/gerak'
 import { maskedRupiah } from '../../lib/util/format'
 
 /* Layar pembuka. Tugasnya: menutup celah antara mount dan data pertama, supaya angka
@@ -31,7 +32,9 @@ let chimed = false
 
 export default function BootScreen({ ready, userId }) {
   const [t0] = useState(() => performance.now())
-  const [calm] = useState(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+  /* Penutup boot (cincin, pudar) adalah hiasan sekali jalan: ikut dimatikan di
+     Halus dan Sedang lewat CSS, jadi jeda JS-nya juga harus nol. */
+  const [calm] = useState(() => effectiveGerak() !== 'penuh')
   const [done, setDone] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [gone, setGone] = useState(false)

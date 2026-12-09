@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom'
+import { reduced } from './gerak'
 
 /* ===== Peralihan tampilan bersama (ganti tema + navigasi di dalam lapisan) =====
 
@@ -23,9 +24,8 @@ import { flushSync } from 'react-dom'
 
 export const FADE_MS = 260
 
-const rmq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-
-export const reducedMotion = () => Boolean(rmq?.matches)
+/* Mengikuti pilihan pengguna (Mati/Halus) dan `prefers-reduced-motion`. */
+export const reducedMotion = reduced
 
 let busy = false
 export const isVtBusy = () => busy

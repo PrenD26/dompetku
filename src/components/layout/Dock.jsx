@@ -3,6 +3,7 @@ import Icon from '../ui/Icon'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+import { reduced } from '../../lib/view/smooth'
 import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
 import { NAV_ITEMS } from './items'
 
@@ -57,7 +58,6 @@ const QUICK = [
 ]
 const HOLD_MS = 400
 const EXIT_MS = 240 // 3 jeda × 22 ms + 160 ms animasi keluar (.fab-item.is-out) + sedikit ekor
-const reduced = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 const HINT_KEY = 'avara:hint-tahan'
 const hintSeen = () => {
   try { return localStorage.getItem(HINT_KEY) === '1' } catch { return true }
