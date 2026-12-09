@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { SAHAM_LIST, cachedSaham, loadSaham, sahamName } from './saham.js'
 import { GOLD_SOURCES, cachedGold, loadGold } from './gold.js'
-import { CRYPTO_IDS, cachedCrypto, loadCrypto, searchCrypto } from './crypto.js'
+import { cachedCrypto, cryptoCoins, loadCoins, loadCrypto, searchCrypto, subscribeCoins } from './crypto.js'
 import { LOT } from '../finance/investasi.js'
 
 /* Bagian "Jelajahi" di halaman Investasi: IHSG, daftar emas, saham, dan crypto
@@ -189,8 +189,13 @@ export const POPULER = POPULER_KODE.filter((c) => !!sahamName(c))
 
 export const EMAS_LIST = Object.keys(GOLD_SOURCES)
 
-/* Kode crypto yang ditampilkan di daftar Jelajahi, urut menurut kapitalisasi pasar. */
-export const CRYPTO_POPULER = CRYPTO_IDS
+/* Semua koin rupiah di Indodax: `[[kode, nama, pasangan]]`, populer dulu lalu menurut volume.
+   Berganti referensi saat daftar terbaru dari Indodax masuk, sehingga pemakainya render
+   ulang sendiri. Memicu pemuatan daftar pada pemakaian pertama (cache 6 jam). */
+export function useCryptoCoins() {
+  useEffect(() => { loadCoins() }, [])
+  return useSyncExternalStore(subscribeCoins, cryptoCoins)
+}
 
 /* Bentuk emas harus SAMA dengan `EMAS_TILES` di InvestmentForm.jsx: kuncinya
    (`investKey`) dibangun dari subtype + provider, jadi beda satu huruf saja
@@ -235,7 +240,7 @@ export function searchPasar(query, limit = 10) {
     else if (code.startsWith(q)) prefix.push([code, name])
     else if (name.toUpperCase().includes(q)) named.push([code, name])
   }
-  return { indeks, emas, saham: [...saham, ...prefix, ...named].slice(0, limit), crypto: searchCrypto(raw, limit) }
+  return { indeks, emas, saham: [...saham, ...prefix, ...named].slice(0, limit), crypto: searchCrypto(raw, Math.max(limit, 30)) }
 }
 
 /* ---------- Pantauan (watchlist) ---------- */

@@ -476,6 +476,14 @@ sebelumnya) dan **Pasar**. Grafik harga tidak lagi menunggu pengguna membeli ses
 - Sumber data tidak bertambah kecuali IHSG: saham lewat `loadSaham`, emas lewat `loadGold`, IHSG
   lewat `/api/index/ihsg` → Yahoo `^JKSE` (proxy Vite + rewrite Vercel). Penyeragamannya ada di
   `src/lib/pasar/pasar.js` (`useQuote`, `quoteOf`, `searchPasar`, `positionOf`).
+- Crypto: harga dari **Indodax** dalam rupiah (bukan Yahoo + kurs). Riwayat harian satu tahun dari
+  `/tradingview/history_v2` lewat `/api/indodax/history?symbol=BTCIDR&tf=1D&from&to` (proxy Vite +
+  rewrite Vercel, karena Indodax tanpa header CORS). Alamat dibulatkan per 10 menit supaya cache CDN
+  terpakai. Daftar koin **tidak dibatasi**: `loadCoins` (`crypto.js`) mengambil semua pasangan rupiah dari
+  `/api/indodax/pairs` + `/api/indodax/summaries` (cache 6 jam; populer dulu, sisanya menurut volume 24 jam).
+  `src/data/crypto.js` (`[kode, nama, pasangan]`) hanya koin populer untuk urutan dan nama rapi; yang tak ada
+  di Indodax disaring otomatis, `npm run kripto:cek` memeriksanya. Daftar tampil 30 koin per halaman dan
+  hanya 3 riwayat diunduh bersamaan, karena batas publik Indodax 180 permintaan/menit.
 - Bentuk emas di `EMAS_BENTUK` (`pasar.js`) harus sama dengan `EMAS_TILES` di `InvestmentForm.jsx`;
   kalau berbeda, beli dari Pasar membuat baris aset kembar karena kunci `investKey` memakai subtype
   + merek.

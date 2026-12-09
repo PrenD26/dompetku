@@ -1,33 +1,33 @@
-/* Daftar crypto yang tampil di Investasi → Crypto, urut kira-kira menurut kapitalisasi pasar.
-   Bentuk: [kode, nama, simbol Yahoo Finance].
+/* Koin populer: tampil PALING ATAS di Investasi → Crypto (urut kira-kira menurut kapitalisasi
+   pasar) dan memberi nama yang rapi. Bentuk: [kode, nama, pasangan Indodax].
 
-   Yahoo tidak punya endpoint daftar tanpa crumb, jadi daftarnya dikurasi di sini. Beberapa
-   simbol memakai akhiran angka dari Yahoo (mis. TON11419-USD); jangan ditebak, salin dari
-   halaman koin di finance.yahoo.com. Setelah mengubah daftar, jalankan `npm run kripto:cek`
-   untuk memastikan semua simbol masih dijawab Yahoo. */
+   Ini BUKAN batas. Daftar lengkap semua pasangan rupiah Indodax diambil aplikasi sendiri
+   (`loadCoins` di lib/pasar/crypto.js), jadi koin di luar daftar ini tetap tampil, bisa
+   dicari, dan dibuka. Koin di sini yang tidak ada di Indodax otomatis disaring.
+   Pasangan ditulis huruf besar (BTCIDR), bentuk yang diminta endpoint riwayat harga. */
 export default [
-  ['BTC', 'Bitcoin', 'BTC-USD'],
-  ['ETH', 'Ethereum', 'ETH-USD'],
-  ['XRP', 'XRP', 'XRP-USD'],
-  ['BNB', 'BNB', 'BNB-USD'],
-  ['SOL', 'Solana', 'SOL-USD'],
-  ['DOGE', 'Dogecoin', 'DOGE-USD'],
-  ['ADA', 'Cardano', 'ADA-USD'],
-  ['TRX', 'TRON', 'TRX-USD'],
-  ['TON', 'Toncoin', 'TON11419-USD'],
-  ['AVAX', 'Avalanche', 'AVAX-USD'],
-  ['LINK', 'Chainlink', 'LINK-USD'],
-  ['SUI', 'Sui', 'SUI20947-USD'],
-  ['SHIB', 'Shiba Inu', 'SHIB-USD'],
-  ['DOT', 'Polkadot', 'DOT-USD'],
-  ['BCH', 'Bitcoin Cash', 'BCH-USD'],
-  ['LTC', 'Litecoin', 'LTC-USD'],
-  ['XLM', 'Stellar', 'XLM-USD'],
-  ['UNI', 'Uniswap', 'UNI7083-USD'],
-  ['PEPE', 'Pepe', 'PEPE24478-USD'],
-  ['NEAR', 'NEAR Protocol', 'NEAR-USD'],
-  ['AAVE', 'Aave', 'AAVE-USD'],
-  ['HBAR', 'Hedera', 'HBAR-USD'],
-  ['ICP', 'Internet Computer', 'ICP-USD'],
-  ['ETC', 'Ethereum Classic', 'ETC-USD'],
+  ['BTC', 'Bitcoin', 'BTCIDR'],
+  ['ETH', 'Ethereum', 'ETHIDR'],
+  ['XRP', 'XRP', 'XRPIDR'],
+  ['BNB', 'BNB', 'BNBIDR'],
+  ['SOL', 'Solana', 'SOLIDR'],
+  ['DOGE', 'Dogecoin', 'DOGEIDR'],
+  ['ADA', 'Cardano', 'ADAIDR'],
+  ['TRX', 'TRON', 'TRXIDR'],
+  ['TON', 'Toncoin', 'TONIDR'],
+  ['AVAX', 'Avalanche', 'AVAXIDR'],
+  ['LINK', 'Chainlink', 'LINKIDR'],
+  ['SUI', 'Sui', 'SUIIDR'],
+  ['SHIB', 'Shiba Inu', 'SHIBIDR'],
+  ['DOT', 'Polkadot', 'DOTIDR'],
+  ['BCH', 'Bitcoin Cash', 'BCHIDR'],
+  ['LTC', 'Litecoin', 'LTCIDR'],
+  ['XLM', 'Stellar', 'XLMIDR'],
+  ['UNI', 'Uniswap', 'UNIIDR'],
+  ['PEPE', 'Pepe', 'PEPEIDR'],
+  ['NEAR', 'NEAR Protocol', 'NEARIDR'],
+  ['AAVE', 'Aave', 'AAVEIDR'],
+  ['HBAR', 'Hedera', 'HBARIDR'],
+  ['ICP', 'Internet Computer', 'ICPIDR'],
+  ['ETC', 'Ethereum Classic', 'ETCIDR'],
 ]

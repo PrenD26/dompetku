@@ -67,20 +67,32 @@ const indeksProxy = {
   },
 }
 
-/* Kurs USD→IDR untuk harga crypto (tab Crypto di Investasi). Yahoo menjual crypto dalam
-   dolar lewat endpoint chart yang sama dengan saham (`/api/quote/BTC-USD`, tanpa proxy
-   baru); rupiahnya dihitung di aplikasi dari kurs ini. Jalur statis karena `=` pada
-   `USDIDR=X` ditulis %3D di sisi proxy, alasan yang sama dengan IHSG di atas. */
-const kursProxy = {
-  '/api/fx/usdidr': {
-    target: 'https://query1.finance.yahoo.com',
+/* Harga crypto (tab Crypto di Investasi) dari Indodax, dalam rupiah. Indodax tidak mengirim
+   header CORS, jadi `/api/indodax/history?symbol=BTCIDR&tf=1D&from=…&to=…` diteruskan ke
+   `/tradingview/history_v2` dengan query yang sama (rewrite Vite menyertakan query string). */
+const indodaxProxy = {
+  '/api/indodax/history': {
+    target: 'https://indodax.com',
     changeOrigin: true,
     headers: { 'User-Agent': 'Mozilla/5.0' },
-    rewrite: () => '/v8/finance/chart/USDIDR%3DX?range=1y&interval=1d',
+    rewrite: (p) => p.replace(/^\/api\/indodax\/history/, '/tradingview/history_v2'),
+  },
+  /* Daftar semua pasangan (kode, nama) dan ringkasan 24 jam (volume untuk urutan). */
+  '/api/indodax/pairs': {
+    target: 'https://indodax.com',
+    changeOrigin: true,
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    rewrite: () => '/api/pairs',
+  },
+  '/api/indodax/summaries': {
+    target: 'https://indodax.com',
+    changeOrigin: true,
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    rewrite: () => '/api/summaries',
   },
 }
 
-const proxy = { ...goldProxy, ...sahamProxy, ...indeksProxy, ...kursProxy }
+const proxy = { ...goldProxy, ...sahamProxy, ...indeksProxy, ...indodaxProxy }
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
@@ -167,4 +179,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+})

@@ -642,7 +642,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
           <MarketTab only="crypto" held={heldSets(holdings)} onOpen={openMarket}
                      text={marketText} onText={setMarketText}
                      filter={marketFilter} onFilter={setMarketFilter} />
-          <p className="mb-0 mt-4 text-[10.5px] leading-4 text-muted">Harga: Yahoo Finance (dolar, dikonversi ke rupiah). Bisa tertunda.</p>
+          <p className="mb-0 mt-4 text-[10.5px] leading-4 text-muted">Harga: Indodax (rupiah). Bisa tertunda.</p>
         </div>
       ) : subShown === 'jelajahi' ? (
         <div className="mt-3">

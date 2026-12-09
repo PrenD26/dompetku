@@ -4,7 +4,7 @@ import { btn, btn2, card } from '../../lib/view/ui'
 import { LOT, fmtNum } from '../../lib/finance/investasi'
 import { goldDayLabel } from '../../lib/pasar/gold'
 import { sahamDayLabel, sahamName } from '../../lib/pasar/saham'
-import { cryptoName, hargaKripto, hargaUsd } from '../../lib/pasar/crypto'
+import { cryptoName, hargaKripto } from '../../lib/pasar/crypto'
 import { EMAS_BENTUK, INDEKS, canBuy, changeAt, extent, quoteOf, useQuote, valueOf } from '../../lib/pasar/pasar'
 import PriceLine, { RANGES, pill, sliceRows } from './PriceLine'
 import { Chg, Star, pct2, poin } from './MarketBits'
@@ -194,13 +194,11 @@ export default function MarketDetail({
             {isEmas && now.price > 0 && (
               <Tile boxed label="Selisih beli–buyback" value={`${poin(((now.price - now.sellback) / now.price) * 100)}%`} />
             )}
-            {isCrypto && data?.usd > 0 && <Tile boxed label="Harga dolar" value={hargaUsd(data.usd)} />}
-            {isCrypto && data?.kurs > 0 && <Tile boxed label="Kurs dipakai" value={rupiah(Math.round(data.kurs))} sub="per US$ 1" />}
             <RangeBar boxed low={ext.low} high={ext.high} value={now.price} money={money} />
           </div>
           {isCrypto && (
             <p className="m-0 mt-3 text-[10.5px] leading-4 text-muted">
-              Yahoo Finance dalam dolar, dikonversi ke rupiah dengan kurs harian. Bisa tertunda beberapa menit.
+              Harga dari Indodax dalam rupiah. Bisa tertunda beberapa menit.
             </p>
           )}
         </section>

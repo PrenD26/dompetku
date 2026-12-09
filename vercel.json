@@ -14,8 +14,16 @@
       "destination": "https://query1.finance.yahoo.com/v8/finance/chart/%5EJKSE?range=1y&interval=1d"
     },
     {
-      "source": "/api/fx/usdidr",
-      "destination": "https://query1.finance.yahoo.com/v8/finance/chart/USDIDR%3DX?range=1y&interval=1d"
+      "source": "/api/indodax/history",
+      "destination": "https://indodax.com/tradingview/history_v2"
+    },
+    {
+      "source": "/api/indodax/pairs",
+      "destination": "https://indodax.com/api/pairs"
+    },
+    {
+      "source": "/api/indodax/summaries",
+      "destination": "https://indodax.com/api/summaries"
     },
     {
       "source": "/(.*)",
@@ -42,11 +50,29 @@
       ]
     },
     {
-      "source": "/api/fx/usdidr",
+      "source": "/api/indodax/history",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/api/indodax/pairs",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/api/indodax/summaries",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600"
         }
       ]
     },

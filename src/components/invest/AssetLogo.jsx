@@ -43,7 +43,7 @@ export default function AssetLogo({ kind, id, badge, size = 40, className = '' }
     <span aria-hidden="true"
           className={'grid shrink-0 place-items-center rounded-full font-extrabold tracking-wide '
             + (TONE[kind] ?? TONE.default) + ' ' + className}
-          style={{ ...box, fontSize: text.length > 3 ? Math.round(size * 0.25) : Math.round(size * 0.3) }}>
+          style={{ ...box, fontSize: Math.round(size * (text.length > 6 ? 0.17 : text.length > 4 ? 0.2 : text.length > 3 ? 0.25 : 0.3)) }}>
       {text}
     </span>
   )

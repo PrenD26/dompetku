@@ -1,7 +1,7 @@
 /* Uji logika harga crypto tanpa browser/jaringan: `node tests/test-crypto.mjs`. */
 import CRYPTO from '../src/data/crypto.js'
 import {
-  cryptoName, cryptoSymbol, hargaKripto, hargaUsd, parseCryptoChart, parseKursChart, searchCrypto, toRupiah,
+  cryptoCoins, cryptoName, cryptoSymbol, hargaKripto, historyUrl, loadCoins, parseCoins, parseCryptoChart, searchCrypto, subscribeCoins,
 } from '../src/lib/pasar/crypto.js'
 import { cachedCrypto, fetchCrypto, loadCrypto } from '../src/lib/pasar/crypto.js'
 import { quoteOf, searchPasar } from '../src/lib/pasar/pasar.js'
@@ -18,9 +18,10 @@ const jsonRes = (body, ok = true) => ({ ok, status: ok ? 200 : 500, json: async 
 globalThis.fetch = async (url) => {
   calls.push(url)
   if (down) return jsonRes({}, false)
-  if (url === '/api/fx/usdidr') return jsonRes(kursBody)
-  if (url === '/api/quote/BTC-USD') return jsonRes(btcBody)
-  return jsonRes({ chart: { result: null } })
+  if (url.startsWith('/api/indodax/history?symbol=BTCIDR&')) return jsonRes(btcBody)
+  if (url === '/api/indodax/pairs') return jsonRes(pairsBody)
+  if (url === '/api/indodax/summaries') return jsonRes(summariesBody)
+  return jsonRes([])
 }
 
 let fails = 0
@@ -30,39 +31,39 @@ const eq = (a, b, label) => {
   else console.log(`ok   ${label}`)
 }
 
-/* Daftar: kode unik, huruf besar, simbol berakhiran -USD. */
+/* Daftar: kode unik, huruf besar, pasangan Indodax berbentuk <KODE>IDR. */
 eq(new Set(CRYPTO.map((c) => c[0])).size, CRYPTO.length, 'kode crypto unik')
-eq(CRYPTO.every(([id, , sym]) => id === id.toUpperCase() && /^[A-Z0-9]+-USD$/.test(sym)), true, 'simbol Yahoo berbentuk XXX-USD')
-eq(cryptoSymbol('btc'), 'BTC-USD', 'simbol dicari tanpa peduli huruf besar')
-eq(cryptoSymbol('XXX'), null, 'kode tak dikenal tidak punya simbol')
+eq(CRYPTO.every(([id, , pair]) => id === id.toUpperCase() && pair === `${id}IDR`), true, 'pasangan Indodax berbentuk KODEIDR')
+eq(cryptoSymbol('btc'), 'BTCIDR', 'pasangan dicari tanpa peduli huruf besar')
+eq(cryptoSymbol('XXX'), null, 'kode tak dikenal tidak punya pasangan')
 eq(cryptoName('TON'), 'Toncoin', 'nama dari kode')
 
-/* Bentuk respons Yahoo: timestamp detik, close paralel, libur = null. Crypto: 00:00 UTC. */
+/* Alamat riwayat: dibulatkan per 10 menit, satu tahun ke belakang, tanpa kurs. */
+const at = Date.UTC(2026, 11, 9, 3, 47, 21)
+const to = Math.floor(at / 1000 / 600) * 600
+eq(historyUrl('BTCIDR', at), `/api/indodax/history?symbol=BTCIDR&tf=1D&from=${to - 365 * 86400}&to=${to}`, 'alamat riwayat 1 tahun')
+eq(historyUrl('BTCIDR', at), historyUrl('BTCIDR', at + 120000), 'alamat sama dalam satu jendela 10 menit')
+
+/* Bentuk respons Indodax: larik candle, Time detik. Candle libur/rusak dilewati. */
 const day = 86400
 const t0 = 1794182400
-const chart = (closes, meta = { currency: 'USD', symbol: 'BTC-USD' }, stamps) => ({
-  chart: { result: [{ meta, timestamp: stamps ?? closes.map((_, i) => t0 + i * day), indicators: { quote: [{ close: closes }] } }] },
-})
-eq(parseCryptoChart(chart([100, null, 110])).rows.length, 2, 'close kosong dilewati')
-eq(parseCryptoChart(chart([100])), null, 'satu titik tidak cukup')
-eq(parseCryptoChart(chart([100, 110], { currency: 'IDR' })), null, 'bukan dolar ditolak')
-eq(parseCryptoChart(chart([100, 110], {})).rows.length, 2, 'mata uang kosong diterima')
-eq(parseCryptoChart({ chart: { result: null } }), null, 'respons error ditolak')
-eq(parseCryptoChart(chart([100, 101, 102], undefined, [t0, t0 + 60, t0 + day])).rows.length, 2, 'dua titik sehari jadi satu')
-eq(parseKursChart(chart([16000], { currency: 'IDR' })).rows.length, 1, 'kurs satu titik cukup')
+const candle = (close, i, extra = {}) => ({ Time: t0 + i * day, Open: close, High: close, Low: close, Close: close, Volume: '1', ...extra })
+eq(parseCryptoChart([candle(100, 0), candle(0, 1), candle(110, 2)]).rows.length, 2, 'candle tanpa harga dilewati')
+eq(parseCryptoChart([candle(100, 0)]), null, 'satu titik tidak cukup')
+eq(parseCryptoChart([candle('1.5e8', 0), candle('160000000', 1)]).rows.map((r) => r.close), [150000000, 160000000], 'harga berupa teks diterima')
+eq(parseCryptoChart([candle(110, 2), candle(100, 0)]).rows.map((r) => r.close), [100, 110], 'diurutkan menurut tanggal')
+eq(parseCryptoChart([candle(100, 0), candle(110, 1, { Time: (t0 + day) * 1000 })]).rows.length, 2, 'waktu milidetik dinormalkan')
+eq(parseCryptoChart([candle(100, 0), candle(101, 1, { Time: t0 + 60 }), candle(102, 1)]).rows.length, 2, 'dua candle sehari jadi satu')
+eq(parseCryptoChart({ s: 'ok', t: [t0, t0 + day], c: [100, 110] }).rows.length, 2, 'bentuk UDF diterima')
+eq(parseCryptoChart({ s: 'no_data' }), null, 'UDF tanpa data ditolak')
+eq(parseCryptoChart({ error: 'x' }), null, 'respons error ditolak')
+eq(parseCryptoChart(null), null, 'null ditolak')
+eq(parseCryptoChart([]), null, 'larik kosong ditolak')
 
-/* Konversi: kurs hari itu, atau terakhir sebelumnya; sebelum kurs pertama pakai kurs pertama. */
-const usd = [{ day: '2026-11-01', close: 100 }, { day: '2026-11-02', close: 200 }, { day: '2026-11-03', close: 300 }, { day: '2026-11-04', close: 400 }]
-const kurs = [{ day: '2026-11-02', close: 16000 }, { day: '2026-11-04', close: 17000 }]
-const idr = toRupiah(usd, kurs)
-eq(idr.rows.map((r) => r.close), [1600000, 3200000, 4800000, 6800000], 'tiap hari memakai kurs yang berlaku')
-eq([idr.usd, idr.kurs], [400, 17000], 'harga dolar dan kurs terakhir ikut terbawa')
-eq(toRupiah(usd, []), null, 'tanpa kurs tidak ada rupiah')
-eq(toRupiah([], kurs), null, 'tanpa harga tidak ada rupiah')
-
-/* Hasil konversi cocok dengan perhitungan kuotasi bersama. */
-const q = quoteOf('crypto', idr)
-eq([q.price, q.before, q.delta], [6800000, 4800000, 2000000], 'kuotasi crypto dari dua titik terakhir')
+/* Hasil parse cocok dengan perhitungan kuotasi bersama. */
+const rp = parseCryptoChart([candle(1000000, 0), candle(1200000, 1), candle(1500000, 2)])
+const q = quoteOf('crypto', rp)
+eq([q.price, q.before, q.delta], [1500000, 1200000, 300000], 'kuotasi crypto dari dua titik terakhir')
 
 /* Pencarian. */
 eq(searchCrypto('btc')[0][0], 'BTC', 'kode persis di urutan pertama')
@@ -82,38 +83,85 @@ eq(plain(hargaKripto(12.345)), 'Rp 12,35', 'di bawah seribu: dua desimal')
 eq(plain(hargaKripto(0.16543)), 'Rp 0,165', 'koin murah tidak jadi Rp 0')
 eq(plain(hargaKripto(0.000123)), 'Rp 0,000123', 'koin sangat murah tetap terbaca')
 eq(plain(hargaKripto(NaN)), 'Rp —', 'angka rusak aman')
-eq(plain(hargaUsd(64972.74)), 'US$ 64.972,74', 'harga dolar besar')
-eq(plain(hargaUsd(0.0000093)), 'US$ 0,0000093', 'harga dolar sangat kecil')
 
 /* Alur muat dengan jaringan tiruan. */
-const btcBody = chart([60000, 61000, 62000], { currency: 'USD', symbol: 'BTC-USD' })
-const kursBody = chart([16000, 16100, 16200], { currency: 'IDR', symbol: 'USDIDR=X' })
+const btcBody = [candle(1000000000, 0), candle(1010000000, 1), candle(1020000000, 2)]
 
 const first = await loadCrypto('btc')
 eq(first.rows.length, 3, 'muat: tiga titik riwayat')
-eq([first.usd, first.kurs, first.rows[2].close], [62000, 16200, 62000 * 16200], 'muat: rupiah = dolar × kurs hari itu')
-eq(calls.sort(), ['/api/fx/usdidr', '/api/quote/BTC-USD'], 'muat: satu permintaan koin + satu kurs')
+eq(first.rows[2].close, 1020000000, 'muat: harga langsung rupiah, tanpa kurs')
+eq(calls.length, 1, 'muat: satu permintaan saja')
+eq(calls[0].startsWith('/api/indodax/history?symbol=BTCIDR&tf=1D&from='), true, 'muat: memanggil proxy Indodax')
 eq(cachedCrypto('BTC').rows.length, 3, 'hasil tersimpan di cache')
 
 calls = []
 await loadCrypto('BTC')
 eq(calls, [], 'cache segar tidak memanggil jaringan')
 
-/* Koin kedua memakai kurs yang sudah ada di cache. */
 calls = []
 eq(await loadCrypto('ETH'), null, 'koin gagal (respons kosong) → null, bukan error')
-eq(calls, ['/api/quote/ETH-USD'], 'kurs dibaca dari cache, tidak diminta lagi')
+eq(calls.length, 1, 'koin gagal: satu permintaan')
 eq(await loadCrypto('XXX'), null, 'kode tak dikenal tidak memanggil jaringan')
+eq(calls.length, 1, 'kode tak dikenal: tanpa permintaan baru')
 
 /* Cache basi tetap dipakai saat jaringan mati. */
-const saved = JSON.parse(store.get('avara:crypto:v1:BTC'))
-store.set('avara:crypto:v1:BTC', JSON.stringify({ ...saved, at: Date.now() - 3600 * 1000 }))
+const saved = JSON.parse(store.get('avara:crypto:v2:BTC'))
+store.set('avara:crypto:v2:BTC', JSON.stringify({ ...saved, at: Date.now() - 3600 * 1000 }))
 down = true
 const stale = await loadCrypto('BTC')
 eq(stale?.rows.length, 3, 'jaringan mati: cache basi tetap tampil')
 eq(await fetchCrypto('BTC').catch(() => 'gagal'), 'gagal', 'fetchCrypto melempar saat jaringan mati')
 store.clear()
 eq(await loadCrypto('BTC'), null, 'jaringan mati tanpa cache: null')
+
+/* ---------- Daftar koin tidak dibatasi: semua pasangan rupiah Indodax ---------- */
+down = false
+store.clear()
+const pair = (code, desc, base = 'idr') => ({ id: `${code.toLowerCase()}${base}`, base_currency: base, traded_currency: code.toLowerCase(), traded_currency_unit: code, description: desc })
+const pairsBody = [
+  pair('BTC', 'Bitcoin / Rupiah'), pair('ETH', 'Ethereum / Rupiah'), pair('DOGE', 'Dogecoin / Rupiah'),
+  pair('GOLEM', 'Golem / Rupiah'), pair('MICIN', 'MICIN / Rupiah'), pair('BTC', 'Bitcoin / Tether', 'usdt'),
+  pair('1INCH', '1inch / Rupiah'), pair('NOVOL', ''),
+]
+const summariesBody = { tickers: { btc_idr: { vol_idr: '9' }, golem_idr: { vol_idr: '500' }, micin_idr: { vol_idr: '5' }, '1inch_idr': { vol_idr: '1000' }, novol_idr: {}, btc_usdt: { vol_idr: '1' } } }
+
+const coinsList = parseCoins(pairsBody, summariesBody)
+eq(coinsList.map((c) => c[0]), ['BTC', 'ETH', 'DOGE', '1INCH', 'GOLEM', 'MICIN', 'NOVOL'], 'populer dulu, sisanya menurut volume, tanpa pasangan non-rupiah')
+eq(coinsList.find((c) => c[0] === 'BTC'), ['BTC', 'Bitcoin', 'BTCIDR'], 'nama populer dari daftar bawaan')
+eq(coinsList.find((c) => c[0] === 'GOLEM'), ['GOLEM', 'Golem', 'GOLEMIDR'], 'nama dari deskripsi, akhiran "/ Rupiah" dibuang')
+eq(coinsList.find((c) => c[0] === 'NOVOL'), ['NOVOL', 'NOVOL', 'NOVOLIDR'], 'tanpa deskripsi: nama = kode')
+eq(coinsList.some((c) => c[0] === 'XRP'), false, 'koin populer yang tak ada di Indodax dibuang')
+eq(parseCoins([], { tickers: { abc_idr: { vol_idr: '1' } } }).map((c) => c[0]), ['ABC'], 'tanpa /api/pairs: dari ringkasan')
+eq(parseCoins(null, null), null, 'tidak ada data: null (daftar lama dipertahankan)')
+eq(parseCoins([{ id: 'x' }], {}), null, 'bukan pasangan rupiah: null')
+
+let pinged = 0
+const off = subscribeCoins(() => { pinged++ })
+eq(cryptoSymbol('GOLEM'), null, 'sebelum daftar termuat: koin di luar populer belum dikenal')
+calls = []
+await loadCoins()
+eq(calls.sort(), ['/api/indodax/pairs', '/api/indodax/summaries'], 'daftar: dua permintaan (pairs + summaries)')
+eq(pinged, 1, 'pelanggan diberi tahu saat daftar baru masuk')
+eq(cryptoSymbol('golem'), 'GOLEMIDR', 'koin micin kini dikenal')
+eq(cryptoName('1INCH'), '1inch', 'nama koin baru')
+eq(cryptoCoins().length, 7, 'daftar tidak lagi dibatasi 24')
+eq(searchCrypto('golem')[0][0], 'GOLEM', 'koin baru bisa dicari')
+eq(searchCrypto('xrp'), [], 'koin yang tak ada di Indodax tidak muncul')
+eq(searchPasar('micin').crypto[0][0], 'MICIN', 'pencarian gabungan menemukan koin baru')
+eq(JSON.parse(store.get('avara:crypto-list:v1')).list.length, 7, 'daftar tersimpan di cache')
+
+calls = []
+await loadCoins()
+eq(calls, [], 'daftar segar tidak memanggil jaringan')
+eq(pinged, 1, 'cache segar tidak memicu pembaruan')
+
+/* Indodax mati: daftar yang ada dipertahankan. */
+const savedList = JSON.parse(store.get('avara:crypto-list:v1'))
+store.set('avara:crypto-list:v1', JSON.stringify({ ...savedList, at: Date.now() - 7 * 3600 * 1000 }))
+down = true
+eq((await loadCoins()).length, 7, 'Indodax mati: daftar lama tetap dipakai')
+eq(pinged, 1, 'gagal memuat tidak memicu pembaruan')
+off()
 
 if (fails) { console.log(`\n${fails} gagal`); process.exit(1) }
 console.log('\nSemua lulus')

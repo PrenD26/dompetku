@@ -4,7 +4,7 @@ import { card, input } from '../../lib/view/ui'
 import { sahamName } from '../../lib/pasar/saham'
 import { cryptoName, hargaKripto } from '../../lib/pasar/crypto'
 import {
-  CRYPTO_POPULER, EMAS_BENTUK, EMAS_LIST, INDEKS, POPULER, quoteOf, searchPasar, useQuote, valueOf,
+  EMAS_BENTUK, EMAS_LIST, INDEKS, POPULER, quoteOf, searchPasar, useCryptoCoins, useQuote, valueOf,
 } from '../../lib/pasar/pasar'
 import { pill, sliceRows } from './PriceLine'
 import Icon from '../ui/Icon'
@@ -25,6 +25,8 @@ import { Pct, Spark, poin } from './MarketBits'
    dan 3 jam (emas) yang sudah ada. */
 
 const eyebrow = 'm-0 text-[15px] font-bold text-ink'
+
+const CRYPTO_PAGE = 30
 
 const FILTERS = [['semua', 'Semua'], ['pantau', 'Pantauan'], ['saham', 'Saham'], ['emas', 'Emas'], ['crypto', 'Crypto']]
 
@@ -137,7 +139,11 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
     return () => clearTimeout(t)
   }, [text])
   const write = (v) => { setText(v); if (!v) setQuery('') }
-  const found = useMemo(() => searchPasar(query), [query])
+  const coins = useCryptoCoins()
+  /* Daftar crypto tidak dibatasi (ratusan koin): ditampilkan bertahap supaya hanya baris
+     yang dibuka yang memanggil Indodax. */
+  const [cryptoShown, setCryptoShown] = useState(CRYPTO_PAGE)
+  const found = useMemo(() => searchPasar(query), [query, coins]) // eslint-disable-line react-hooks/exhaustive-deps
   const searching = query.trim().length > 0
   /* `only` = 'saham' | 'emas' | 'crypto': dipakai halaman satu jenis aset — chip
      filter disembunyikan dan hasil jenis lain tidak ditampilkan. */
@@ -217,8 +223,14 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
             <Section title="Emas">{EMAS_LIST.map((p) => emasRow(p, held, onOpen))}</Section>
           )}
           {(filter === 'semua' || filter === 'crypto') && (
-            <Section title="Crypto populer" hint="Dalam rupiah">
-              {CRYPTO_POPULER.map((id) => cryptoRow(id, undefined, onOpen))}
+            <Section title="Crypto" hint={`${coins.length} koin · dalam rupiah`}>
+              {coins.slice(0, cryptoShown).map(([id, name]) => cryptoRow(id, name, onOpen))}
+              {coins.length > cryptoShown && (
+                <button type="button" onClick={() => setCryptoShown((n) => n + CRYPTO_PAGE)}
+                        className="mt-1 w-full cursor-pointer rounded-xl border-t border-line py-3 text-center text-[13px] font-bold text-brand-600">
+                  Tampilkan lebih banyak ({coins.length - cryptoShown} lagi)
+                </button>
+              )}
             </Section>
           )}
         </>

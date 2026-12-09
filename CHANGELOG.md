@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.4.0] — 2026-12-09
+
+### Baru
+- Harga crypto kini diambil dari Indodax, langsung dalam rupiah.
+- Harga di Avara sama dengan yang tampil di Indodax, tanpa kurs dolar.
+- Semua koin rupiah di Indodax kini bisa dicari dan dibuka, tidak hanya 24 koin populer.
+- Daftar crypto menampilkan 30 koin dulu, lalu bisa dibuka lagi bertahap.
+
+### Dihapus
+- Kotak harga dolar dan kurs di halaman detail crypto.
+
 ## [2.3.9] — 2026-12-09
 
 ### Baru
