@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.4.4] — 2026-12-09
+
+### Baru
+- Tingkat animasi kini dipilih dari daftar, lalu diterapkan dengan satu tombol.
+- Aplikasi dimuat ulang setelah diterapkan supaya pilihan langsung terasa.
+
 ## [2.4.3] — 2026-12-09
 
 ### Baru

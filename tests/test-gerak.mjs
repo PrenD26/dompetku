@@ -1,12 +1,12 @@
 /* Tingkat animasi pilihan pengguna (lib/view/gerak.js). Jalankan: `npm run test:gerak` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DEFAULT_GERAK, GERAK, effectiveGerak, gerakLabel, gerakPenuh, normalizeGerak, reduced } from '../src/lib/view/gerak.js'
+import { DEFAULT_GERAK, GERAK, effectiveGerak, gerakDesc, gerakLabel, gerakPenuh, normalizeGerak, reduced } from '../src/lib/view/gerak.js'
 
 let n = 0
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
 
-eq(GERAK.map((g) => g.key), ['mati', 'halus', 'sedang', 'penuh'], 'urutan slider dari paling ringan')
+eq(GERAK.map((g) => g.key), ['mati', 'halus', 'sedang', 'penuh'], 'urutan pilihan dari paling ringan')
 eq(GERAK.map((g) => g.label), ['Mati', 'Halus', 'Sedang', 'Penuh'])
 eq(normalizeGerak('halus'), 'halus')
 eq(normalizeGerak('off'), DEFAULT_GERAK, 'nilai tak dikenal jatuh ke bawaan')
@@ -14,6 +14,8 @@ eq(normalizeGerak(null), DEFAULT_GERAK)
 eq(normalizeGerak(''), DEFAULT_GERAK)
 eq(gerakLabel('sedang'), 'Sedang')
 eq(gerakLabel('rusak'), 'Penuh', 'label nilai rusak = label bawaan')
+eq(gerakDesc('mati'), 'Tanpa animasi. Paling ringan untuk HP lama.')
+eq(gerakDesc('rusak'), gerakDesc('penuh'), 'keterangan nilai rusak = keterangan bawaan')
 
 eq(effectiveGerak('penuh', false), 'penuh', 'tanpa minta gerak dikurangi: pilihan dipakai')
 eq(effectiveGerak('sedang', false), 'sedang')
@@ -42,7 +44,10 @@ const css = read('src/styles/index.css')
 for (const lv of ['mati', 'halus', 'sedang']) {
   assert.ok(css.includes(`[data-gerak="${lv}"]`), `CSS belum punya aturan ${lv}`); n += 1
 }
-assert.ok(read('src/components/settings/Settings.jsx').includes('setGerak'), 'slider belum terpasang di Preferensi'); n += 1
+const settings = read('src/components/settings/Settings.jsx')
+assert.ok(settings.includes('setGerak'), 'pengatur animasi belum terpasang di Preferensi'); n += 1
+assert.ok(settings.includes('<select'), 'tingkat animasi belum berupa daftar pilihan'); n += 1
+assert.ok(settings.includes('location.reload'), 'Terapkan belum memuat ulang aplikasi'); n += 1
 const policy = read('src/components/layout/MotionPolicy.jsx')
 assert.ok(policy.includes('useGerak') && policy.includes("'always'"), 'MotionConfig belum mengikuti pilihan'); n += 1
 

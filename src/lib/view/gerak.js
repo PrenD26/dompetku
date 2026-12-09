@@ -18,10 +18,10 @@
 export const GERAK_KEY = 'avara:gerak'
 
 export const GERAK = [
-  { key: 'mati', label: 'Mati' },
-  { key: 'halus', label: 'Halus' },
-  { key: 'sedang', label: 'Sedang' },
-  { key: 'penuh', label: 'Penuh' },
+  { key: 'mati', label: 'Mati', desc: 'Tanpa animasi. Paling ringan untuk HP lama.' },
+  { key: 'halus', label: 'Halus', desc: 'Hanya pudar singkat, tanpa geser atau zoom.' },
+  { key: 'sedang', label: 'Sedang', desc: 'Animasi interaksi tetap; hiasan sekali jalan diam.' },
+  { key: 'penuh', label: 'Penuh', desc: 'Semua animasi, termasuk grafik dan intro.' },
 ]
 
 export const DEFAULT_GERAK = 'penuh'
@@ -34,6 +34,8 @@ const RANK = Object.fromEntries(GERAK.map((g, i) => [g.key, i]))
 export const normalizeGerak = (v) => (KEYS.includes(v) ? v : DEFAULT_GERAK)
 
 export const gerakLabel = (v) => GERAK[RANK[normalizeGerak(v)]].label
+
+export const gerakDesc = (v) => GERAK[RANK[normalizeGerak(v)]].desc
 
 const read = () => { try { return localStorage.getItem(GERAK_KEY) } catch { return null } }
 const write = (v) => { try { localStorage.setItem(GERAK_KEY, v) } catch { /* mode privat */ } }

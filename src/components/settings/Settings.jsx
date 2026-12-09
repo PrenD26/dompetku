@@ -25,7 +25,7 @@ import ThemeCards from './ThemeCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
 import { fontOf } from '../../lib/view/font'
 import { FS_MIN, FS_MAX, FS_STEP, FS_DEFAULT, FW_MIN, FW_MAX, FW_STEP, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
-import { GERAK, getGerak, setGerak, gerakLabel } from '../../lib/view/gerak'
+import { GERAK, getGerak, setGerak, effectiveGerak, gerakDesc } from '../../lib/view/gerak'
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
@@ -126,6 +126,10 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const [fontSize, setFontSizeState] = useState(getFontSize)
   const [fontWeight, setFontWeightState] = useState(getFontWeight)
   const [gerak, setGerakState] = useState(getGerak)
+  /* Pilihan yang sedang tersimpan. `gerak` di atas hanyalah draf sampai tombol
+     Terapkan ditekan; menyimpan saat itu juga akan membuat pilihan berlaku
+     sebelum aplikasi dimuat ulang. */
+  const [gerakAwal] = useState(getGerak)
   const [fontOpen, setFontOpen] = useState(false)
   /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
   const heldFont = useHeldPanel(fontOpen || null)
@@ -579,10 +583,28 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             <SliderRow icon="text-bold" tint="slate" title="Ketebalan font" value={fontWeightLabel(fontWeight)}
                        current={fontWeight} min={FW_MIN} max={FW_MAX} step={FW_STEP} minLabel="A" maxLabel="A"
                        onChange={changeFontWeight} onCommit={commitFontWeight} />
-            <SliderRow icon="bolt" tint="purple" title="Animasi" value={gerakLabel(gerak)}
-                       current={GERAK.findIndex((g) => g.key === gerak)}
-                       min={0} max={GERAK.length - 1} step={1} minLabel="Mati" maxLabel="Penuh"
-                       onChange={(v) => { const k = GERAK[v].key; setGerakState(k); setGerak(k) }} />
+            {/* Tingkat animasi: satu daftar pilihan, bukan geseran buta. Nilainya
+                baru disimpan saat Terapkan ditekan, lalu halaman dimuat ulang
+                supaya seluruh animasi (CSS, Motion, grafik) lahir dengan level
+                baru — tidak ada sisa animasi yang sedang berjalan. */}
+            <Row icon="bolt" tint="purple" title="Animasi" stack desc={gerakDesc(gerak)}>
+              <div className="flex items-stretch gap-2">
+                <select value={gerak} onChange={(e) => setGerakState(e.target.value)} aria-label="Tingkat animasi"
+                        className={input + ' min-w-0 flex-1 !min-h-12 font-semibold'}>
+                  {GERAK.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
+                </select>
+                <button type="button" onClick={() => { setGerak(gerak); window.location.reload() }}
+                        disabled={gerak === gerakAwal}
+                        className={btn + ' shrink-0 !px-4'}>
+                  Terapkan
+                </button>
+              </div>
+              <span className="mt-2 block text-[12px] leading-snug text-muted">
+                {effectiveGerak(gerak) !== gerak
+                  ? 'Perangkat meminta gerak dikurangi, jadi animasi dibatasi ke Halus.'
+                  : 'Aplikasi dimuat ulang setelah diterapkan.'}
+              </span>
+            </Row>
           </Section>
 
           <Section label="Suara">
