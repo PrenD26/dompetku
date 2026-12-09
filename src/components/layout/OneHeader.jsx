@@ -23,6 +23,9 @@ import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bez
    Dua keadaan, bukan gulir bebas (seperti One UI): header hanya punya posisi BESAR dan
    KECIL, tidak ada posisi di antaranya, jadi judul besar dan kecil tidak pernah tampil
    bersamaan. Aturannya ada di lib/view/headerSnap.js (dites di tests/test-header.mjs):
+   - Header SELALU mulai KECIL di gulir 0 (pemasangan pertama, pindah menu, panel baru):
+     baris aksi langsung terlihat dan isi tidak terdorong turun. Tarik ke bawah di paling
+     atas untuk membesarkannya bila judul besar/subtitle ingin dilihat.
    - BESAR → KECIL: bila isi sudah digulir turun sedikit saja (> 8 px), area judul menutup
      sendiri (tinggi dianimasikan 450 ms, kurva `SNAP_EASE`) tanpa perlu digulir sampai habis. Judul
      besar memudar dulu, lalu judul kecil memudar masuk di samping tombol kembali/avatar.
@@ -44,13 +47,13 @@ import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bez
    (Pengaturan) memakai 'x'. Tanpa `left` maupun `onBack` (tab utama), judul kecil dirapatkan ke
    tepi kiri isi halaman.
 
-   Pindah menu (Dashboard, `viewKey`): menu tujuan SELALU mendarat di gulir 0 dengan header besar,
-   apa pun keadaan menu asal; posisi gulir per menu tidak diingat. Bila header tadi kecil (atau sedang
-   bergerak), `arrive()` menganimasikan tingginya ke tinggi besar dengan mekanisme yang sama dengan snap
-   (`runAnim`, kurva `SNAP_EASE`, mulai dari tinggi saat itu), dan judulnya memudar silang (judul kecil
-   keluar cepat, judul besar masuk menunggu gerak hampir selesai), jadi isi menu baru turun halus
-   mengikuti header yang membesar, tidak melompat. Pindah menu lagi di tengah gerak melanjutkan dari
-   tinggi saat itu. `winView.mini` (tingkat modul: efek utama dipasang ulang tiap `right` berganti) hanya
+   Pindah menu (Dashboard, `viewKey`): menu tujuan SELALU mendarat di gulir 0 dengan header KECIL,
+   apa pun keadaan menu asal; posisi gulir per menu tidak diingat. Bila header tadi besar (atau sedang
+   bergerak), `arrive()` menganimasikan tingginya ke tinggi kecil dengan mekanisme yang sama dengan snap
+   (`runAnim`, kurva `SNAP_EASE`, mulai dari tinggi saat itu), dan judulnya memudar silang (judul besar
+   keluar cepat, judul kecil masuk menunggu gerak hampir selesai), jadi isi menu baru naik halus
+   mengikuti header yang mengecil, tidak melompat. Pindah menu lagi di tengah gerak melanjutkan dari
+   tinggi saat itu. `winView.mini` (tingkat modul: efek utama dipasang ulang tiap `right` berganti)
    dipakai `run(true)` untuk menahan header kecil di gulir 0 setelah panel ditutup.
    Area judul kecil setinggi jarak tempel baris aksi (`collapsedHeight`), jadi baris aksi
    sudah tepat menempel di atas pada gulir 0 dan judul kecil sejajar dengannya.
@@ -132,8 +135,9 @@ const scrollParentOf = (el) => {
   return null
 }
 /* Keadaan yang dibagi antar pemasangan OneHeader mode jendela (satu di Dashboard): `mini` = keadaan
-   terakhir header, dipakai `run(true)` untuk memulihkan header kecil di gulir 0 setelah panel ditutup. */
-const winView = { mini: false }
+   terakhir header, dipakai `run(true)` untuk memulihkan header kecil di gulir 0 setelah panel ditutup.
+   Awalnya `true`: halaman baru membuka header dalam keadaan kecil. */
+const winView = { mini: true }
 
 export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', backIcon = 'chevron-left', left = null, right = null, fold = null, bleed = true, windowScroll = false }) {
   const rootRef = useRef(null)
@@ -380,19 +384,21 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       if (anim) return
       setVar('--rw', (rightRef.current ? rightRef.current.offsetWidth + 24 : 0) + 'px')
       fit()
-      /* Pertama kali dipasang / kunci gulir dilepas: ikuti posisi gulir yang dipulihkan, tanpa animasi. */
+      /* Pertama kali dipasang / kunci gulir dilepas: ikuti posisi gulir yang dipulihkan, tanpa animasi.
+         Di gulir 0 header mulai kecil (panel) atau mengikuti keadaan terakhir (jendela); tarik ke bawah
+         untuk membesarkannya. */
       if (restore && mode === 'snap') {
         const y = sc.scrollTop
-        const keepMini = win && winView.mini && y <= EXPAND_AT
+        const keepMini = y <= EXPAND_AT && (!win || winView.mini)
         toggle(keepMini || nextCollapsed(collapsed, y, true), false)
         pinned = collapsed && y <= EXPAND_AT
         if (!collapsed) follow()
       }
     }
 
-    /* Pindah menu: selalu mendarat di gulir 0 dengan header besar. Bila header tadi kecil (atau sedang
-       bergerak), tingginya dianimasikan dari tinggi saat itu ke tinggi tujuan dan judulnya memudar silang
-       (judul kecil keluar, judul besar masuk). Dipanggil Dashboard (lewat `viewKey`) pada commit yang sama
+    /* Pindah menu: selalu mendarat di gulir 0 dengan header kecil. Bila header tadi besar (atau sedang
+       bergerak), tingginya dianimasikan dari tinggi saat itu ke tinggi kecil dan judulnya memudar silang
+       (judul besar keluar, judul kecil masuk). Dipanggil Dashboard (lewat `viewKey`) pada commit yang sama
        dengan pergantian isi, sebelum paint. */
     const arrive = () => {
       if (!win || isScrollLocked()) return
@@ -401,23 +407,26 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       lockUntil = 0
       const from = curH
       const fromP = curP
-      winView.mini = false
-      collapsed = false
-      pinned = false
-      pulled = false
+      winView.mini = true
       arriving = true
       fit()
       arriving = false
       sc.scrollTop = 0
-      const to = curH
-      if (!reduce && (Math.abs(from - to) > 0.5 || Math.abs(fromP - curP) > 0.5)) {
+      /* Isi yang pendek (mode flat/short) tetap berheader penuh karena tak ada yang bisa digulir. */
+      const c = mode === 'snap'
+      collapsed = c
+      pinned = c
+      pulled = false
+      paint(c, true)
+      const to = c ? collH : full
+      const toP = foldOf()
+      if (!reduce && (Math.abs(from - to) > 0.5 || Math.abs(fromP - toP) > 0.5)) {
         setH(from)
         setP(fromP)
-        paint(false, true)
         runAnim(to, false)
       } else {
-        paint(false, false)
-        if (mode === 'snap') follow()
+        setH(to)
+        setP(toP)
         schedule()
       }
     }

@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.4.7] — 2026-12-09
+
+### Diperbaiki
+- Header kini ringkas secara bawaan, jadi menu dan tombol penting langsung terlihat.
+
 ## [2.4.6] — 2026-12-09
 
 ### Baru

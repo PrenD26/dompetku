@@ -272,8 +272,8 @@ export default function Dashboard({ session, onReady }) {
   /* Posisi scroll per tab — pindah tab tidak boleh mendarat di tengah halaman. */
   const scrollByTab = useRef({})
   const scrollFirst = useRef(true)
-  /* HP: tiap pindah menu OneHeader (`viewKey`) membawa halaman ke paling atas dengan header besar,
-     dianimasikan bila header tadi kecil; posisi gulir per menu tidak diingat. Di sini hanya laptop. */
+  /* HP: tiap pindah menu OneHeader (`viewKey`) membawa halaman ke paling atas dengan header kecil,
+     dianimasikan bila header tadi besar; posisi gulir per menu tidak diingat. Di sini hanya laptop. */
   const isDesktop = useIsDesktop()
   const desktopNow = useRef(isDesktop)
   useEffect(() => { desktopNow.current = isDesktop }, [isDesktop])
