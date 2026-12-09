@@ -15,6 +15,8 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.4.1] — 2026-12-09
+
 ### Baru
 - Crypto kini bisa dicatat: tambah koin, beli lagi, dan jual.
 - Jumlah koin bisa sampai 8 angka di belakang koma.
