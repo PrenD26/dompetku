@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.4.5] — 2026-12-09
+
+### Baru
+- Harga reksa dana kini diperbarui otomatis dari daftar NAB harian.
+- Nama reksa dana dipilih dari daftar, jadi harga produk tidak tertukar.
+
 ## [2.4.4] — 2026-12-09
 
 ### Baru

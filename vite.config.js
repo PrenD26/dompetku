@@ -92,7 +92,19 @@ const indodaxProxy = {
   },
 }
 
-const proxy = { ...goldProxy, ...sahamProxy, ...indeksProxy, ...indodaxProxy }
+/* NAV reksa dana (tab Reksadana di Investasi) dari reksadana.risanb.com. Sumbernya
+   sebenarnya mengizinkan CORS, tetapi tetap diteruskan lewat jalur sendiri supaya
+   pola permintaan pasar seragam dan alamat sumber tidak tersebar di kode aplikasi. */
+const reksadanaProxy = {
+  '/api/reksadana/funds': {
+    target: 'https://reksadana.risanb.com',
+    changeOrigin: true,
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    rewrite: () => '/api/funds.json',
+  },
+}
+
+const proxy = { ...goldProxy, ...sahamProxy, ...indeksProxy, ...indodaxProxy, ...reksadanaProxy }
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },

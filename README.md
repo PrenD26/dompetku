@@ -484,6 +484,12 @@ sebelumnya) dan **Pasar**. Grafik harga tidak lagi menunggu pengguna membeli ses
   `src/data/crypto.js` (`[kode, nama, pasangan]`) hanya koin populer untuk urutan dan nama rapi; yang tak ada
   di Indodax disaring otomatis, `npm run kripto:cek` memeriksanya. Daftar tampil 30 koin per halaman dan
   hanya 3 riwayat diunduh bersamaan, karena batas publik Indodax 180 permintaan/menit.
+- Reksa dana: NAV harian dari **reksadana.risanb.com** (`/api/funds.json`, gratis, tanpa kunci, CORS
+  terbuka). Satu permintaan memuat semua produk rupiah sekaligus; salinan bersihnya (id, nama, alias,
+  NAV, tanggal) disimpan di `localStorage` 6 jam. `reksadanaSync.js` menulis NAV ke aset yang dimiliki
+  (`price_source` = `auto`, `price_updated_at` = tanggal NAV) dan melewati NAV yang lebih tua dari
+  45 hari supaya produk tutup tidak menimpa harga manual. Nama produk dipilih dari daftar
+  (`FundPicker`) agar cocok persis; nama di luar daftar tetap boleh dan harganya diisi manual.
 - Bentuk emas di `EMAS_BENTUK` (`pasar.js`) harus sama dengan `EMAS_TILES` di `InvestmentForm.jsx`;
   kalau berbeda, beli dari Pasar membuat baris aset kembar karena kunci `investKey` memakai subtype
   + merek.
@@ -501,11 +507,12 @@ riwayat transaksi. Aset dengan harga lama (>30 hari, bukan otomatis) atau kode y
 diberi tanda "Cek harga" di barisnya, penjelasannya ada di rincian.
 
 Jenis aset: **Emas**, **Saham**, **Deposito**, **Reksadana**, dan **Lainnya**. Reksadana memakai
-satuan unit dan NAV yang diisi sendiri lewat "Perbarui harga" — belum ada sumber NAV otomatis.
+satuan unit dengan NAV otomatis dari daftar harian; produk yang tidak ada di daftar memakai NAV
+manual lewat "Perbarui harga".
 
 `npm run test:pasar` menguji pembaca IHSG, perubahan harian, pencarian gabungan, bentuk emas, dan
-penggabungan posisi. `npm run test:reksadana` menguji satuan unit, identitas, dan nilai saat NAV
-belum diisi.
+penggabungan posisi. `npm run test:reksadana` menguji satuan unit, identitas, nilai saat NAV belum
+diisi, pencocokan nama produk, dan penulisan NAV otomatis.
 
 ## Pembaruan aplikasi
 

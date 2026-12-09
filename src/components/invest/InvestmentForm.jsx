@@ -14,6 +14,7 @@ import Icon from '../ui/Icon'
 import OneHeader from '../layout/OneHeader'
 import TickerPicker from './TickerPicker'
 import CoinPicker from './CoinPicker'
+import FundPicker from './FundPicker'
 import { DateSheet, FL, Sheet, TimeSheet, WalletSheet, dateLabel } from '../ui/PanelParts'
 import { clock } from '../../lib/util/dates'
 
@@ -418,10 +419,8 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
             <div className={GROUP + ' px-5 pb-5 pt-4'}>
               <label className={LABEL} htmlFor="inv-reksadana">Nama reksa dana</label>
               <div className="mt-2">
-                <input id="inv-reksadana" className={TICKER_INPUT} value={name}
-                       placeholder="misal: Sucorinvest Pasar Uang"
-                       autoComplete="off" autoCapitalize="words" spellCheck={false}
-                       onChange={(e) => { setName(e.target.value); setError('') }} />
+                <FundPicker id="inv-reksadana" value={name} inputClass={TICKER_INPUT}
+                            onChange={(v) => { setName(v); setError('') }} />
               </div>
               <label className={LABEL + ' mb-2 mt-5'} htmlFor="inv-reksadana-venue">Dibeli di (opsional)</label>
               <input id="inv-reksadana-venue" className={input} value={venue}

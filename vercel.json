@@ -26,6 +26,10 @@
       "destination": "https://indodax.com/api/summaries"
     },
     {
+      "source": "/api/reksadana/funds",
+      "destination": "https://reksadana.risanb.com/api/funds.json"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -73,6 +77,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/api/reksadana/funds",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400"
         }
       ]
     },

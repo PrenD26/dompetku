@@ -25,6 +25,7 @@ import { monthSeries, daySeries } from '../lib/pasar/chart'
 import { hasGoldChart } from '../lib/pasar/gold'
 import { cryptoSymbol } from '../lib/pasar/crypto'
 import { syncCryptoPrices } from '../lib/pasar/cryptoSync'
+import { syncReksadanaPrices } from '../lib/pasar/reksadanaSync'
 import ProgressBar from '../components/ui/ProgressBar'
 import SegTabs from '../components/ui/SegTabs'
 import { ask } from '../lib/view/confirm'
@@ -182,6 +183,17 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     return () => { alive = false }
   }, [cryptoKey, online]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* NAV reksa dana diambil dari daftar harian di sisi aplikasi (lihat reksadanaSync.js),
+     lalu ditulis ke asetnya. Dijalankan saat daftar reksa dana yang dimiliki berubah
+     atau kembali online; senyap, sama seperti crypto. */
+  const reksaKey = holdings.filter((h) => h.type === 'reksadana' && h.qty > 0).map((h) => h.id).join(',')
+  useEffect(() => {
+    if (!reksaKey || !online) return undefined
+    let alive = true
+    syncReksadanaPrices(supabase, holdingsRef.current).then((n) => { if (alive && n > 0) reload() }).catch(() => {})
+    return () => { alive = false }
+  }, [reksaKey, online]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const close = () => setPanel(null)
   /* `flag === 'again'` = "Simpan cepat" di panel investasi: panel TETAP terbuka
      (isinya sudah dikosongkan di sana) dan hanya data yang dimuat ulang. Panel
@@ -190,6 +202,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     if (flag !== 'again') setPanel(null)
     await reload(); if (navigator.onLine) refresh()
     if (navigator.onLine) syncCryptoPrices(supabase, holdingsRef.current).then((n) => { if (n > 0) reload() }).catch(() => {})
+    if (navigator.onLine) syncReksadanaPrices(supabase, holdingsRef.current).then((n) => { if (n > 0) reload() }).catch(() => {})
     toast.success(flag === 'queued' ? 'Disimpan di HP, dikirim saat internet kembali.' : 'Tersimpan', { id: 'saved', duration: 2500 })
   }
   const active = holdings.filter((h) => h.qty > 0)
