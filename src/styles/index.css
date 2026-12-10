@@ -1247,12 +1247,14 @@ html.input-locked #root { pointer-events: none; }
 .dark .ai-fab { color: var(--a600); }
 /* Hanya BINTANGNYA yang bergradasi (bukan lingkaran tombol): bintang dipakai sebagai cetakan (`mask`,
    lihat `AiStar` di Icon.jsx) dan warna aksen mengalir di dalamnya. Titik awal dan akhir sama, jadi
-   putarannya tanpa sambungan. Terang: lingkaran gelap, bintang aksen muda-putih. Gelap: lingkaran
+   putarannya tanpa sambungan. Arahnya harus 90deg (lurus mendatar): pada sudut miring warna di tepi
+   kiri dan kanan satu putaran tidak sama, sehingga tampak garis tegak saat animasi mengulang.
+   Terang: lingkaran gelap, bintang aksen muda-putih. Gelap: lingkaran
    terang, bintang aksen tua. */
 .ai-star {
   --ai-a: var(--atd); --ai-b: #fff; --ai-c: var(--a400);
   display: inline-block;
-  background: linear-gradient(120deg, var(--ai-a), var(--ai-b), var(--ai-c), var(--ai-a)) 0 0 / 200% 100%;
+  background: linear-gradient(90deg, var(--ai-a), var(--ai-b), var(--ai-c), var(--ai-a)) 0 0 / 200% 100%;
   -webkit-mask: var(--ai-mask) center / contain no-repeat;
   mask: var(--ai-mask) center / contain no-repeat;
   animation: ai-star-flow 3.2s linear infinite;

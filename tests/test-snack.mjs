@@ -182,7 +182,7 @@ check('tombol AI tetap polos; bintangnya bergradasi bergerak lewat mask', () => 
   assert.match(css0, /\.ai-fab \{ background-color: var\(--ink\); color: var\(--atd\); \}/)
   assert.doesNotMatch(css0, /\.ai-fab \{[^}]*animation/)
   const star = css0.slice(css0.indexOf('.ai-star {'), css0.indexOf('}', css0.indexOf('.ai-star {')))
-  assert.match(star, /linear-gradient\(/)
+  assert.match(star, /linear-gradient\(90deg, var\(--ai-a\), var\(--ai-b\), var\(--ai-c\), var\(--ai-a\)\) 0 0 \/ 200% 100%/, 'harus 90deg dan awal = akhir agar putaran tanpa sambungan')
   assert.match(star, /mask: var\(--ai-mask\)/)
   assert.match(star, /animation: ai-star-flow/)
   assert.match(read('src/components/layout/Dock.jsx'), /<AiStar size=\{22\} \/>/)

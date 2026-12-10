@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.5.4] — 2026-12-10
+
+### Diperbaiki
+- Gradasi bintang Avara AI kini berputar mulus, tanpa garis saat mengulang.
+
 ## [2.5.3] — 2026-12-10
 
 ### Baru
