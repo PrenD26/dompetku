@@ -22,7 +22,9 @@ const EASE_OPEN = 'cubic-bezier(.22,.9,.24,1.02)' // sedikit melewati 1 → tera
 const EASE_CLOSE = 'cubic-bezier(.4,0,.7,1)' // tanpa overshoot saat menutup
 const SCRIM_MAX = 'rgb(0 0 0 / 0.62)'
 
-export default function PhotoViewer({ open, avatar, fromRef, onClose }) {
+/* `contain` + `label`: dipakai untuk foto yang tidak boleh terpotong (mis. foto struk). Kartu jadi
+   persegi panjang, foto ditampilkan utuh, dan radius awal mengikuti foto kecil yang bersudut. */
+export default function PhotoViewer({ open, avatar, fromRef, onClose, label = 'Foto profil', contain = false }) {
   const [shown, setShown] = useState(false)
   const [willing, setWilling] = useState(false)
   const cardRef = useRef(null)
@@ -87,7 +89,7 @@ export default function PhotoViewer({ open, avatar, fromRef, onClose }) {
     setWilling(true)
     const cardAnim = card.animate(
       [
-        { transform: `translate(${d.dx}px, ${d.dy}px) scale(${d.s})`, borderRadius: `${to.height / 2}px` },
+        { transform: `translate(${d.dx}px, ${d.dy}px) scale(${d.s})`, borderRadius: `${contain ? 12 / d.s : to.height / 2}px` },
         { transform: 'none', borderRadius: '28px' },
       ],
       { duration: DUR_OPEN, easing: EASE_OPEN },
@@ -122,7 +124,7 @@ export default function PhotoViewer({ open, avatar, fromRef, onClose }) {
     const cardAnim = card.animate(
       [
         { transform: 'none', borderRadius: '28px' },
-        { transform: `translate(${d.dx}px, ${d.dy}px) scale(${d.s})`, borderRadius: `${to.height / 2}px` },
+        { transform: `translate(${d.dx}px, ${d.dy}px) scale(${d.s})`, borderRadius: `${contain ? 12 / d.s : to.height / 2}px` },
       ],
       { duration: DUR_CLOSE, easing: EASE_CLOSE, fill: 'forwards' },
     )
@@ -151,17 +153,22 @@ export default function PhotoViewer({ open, avatar, fromRef, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[55] touch-none overscroll-contain select-none"
-         role="dialog" aria-modal="true" aria-label="Foto profil">
+         role="dialog" aria-modal="true" aria-label={label}>
       {/* Scrim: hitam transparan, tanpa backdrop-filter (mahal saat animasi di HP) */}
       <div ref={scrimRef} onClick={tutup} className="absolute inset-0" style={{ backgroundColor: SCRIM_MAX }} />
       {/* Kartu foto: fixed di tengah lewat inset-0 + margin auto (tidak memakai
           translate, supaya transform bebas untuk animasi). Ukuran diset eksplisit
           karena tingginya sama dengan lebar. */}
       <div ref={cardRef} onClick={tutup}
-           className="absolute inset-0 m-auto cursor-pointer overflow-hidden rounded-card shadow-[0_18px_50px_rgb(0_0_0_/_0.45)]"
-           style={{ width: 'min(88vw, 20rem)', height: 'min(88vw, 20rem)', willChange: willing ? 'transform' : undefined }}>
-        <img src={avatar} alt="" referrerPolicy="no-referrer" decoding="async" draggable={false}
-             className="h-full w-full select-none object-cover" />
+           className={'absolute inset-0 m-auto cursor-pointer overflow-hidden rounded-card shadow-[0_18px_50px_rgb(0_0_0_/_0.45)] '
+             + (contain ? 'bg-black/60' : '')}
+           style={{
+             width: contain ? 'min(92vw, 26rem)' : 'min(88vw, 20rem)',
+             height: contain ? 'min(76dvh, 34rem)' : 'min(88vw, 20rem)',
+             willChange: willing ? 'transform' : undefined,
+           }}>
+        <img src={avatar} alt={contain ? label : ''} referrerPolicy="no-referrer" decoding="async" draggable={false}
+             className={'h-full w-full select-none ' + (contain ? 'object-contain' : 'object-cover')} />
       </div>
       <button type="button" ref={closeBtnRef} onClick={tutup} aria-label="Tutup"
               className="absolute grid h-11 w-11 cursor-pointer place-items-center rounded-full text-white/90"

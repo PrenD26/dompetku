@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.7.5] — 2026-12-11
+
+### Baru
+- Layar membaca struk dirombak, dengan garis pindai dan tiga tahap yang jelas.
+- Hasil scan kini menonjolkan total, pedagang, tanggal, kategori, dan cara bayar.
+- Foto struk asli tampil kecil di hasil, ketuk untuk memperbesarnya.
+- Daftar angka lain yang terbaca dilipat, dan terbuka sendiri bila total gagal terbaca.
+
+### Diperbaiki
+- Avara AI kini lebih cepat memahami catatan dan merapikan impor e-statement.
+
 ## [2.7.4] — 2026-12-11
 
 ### Diperbaiki

@@ -1331,3 +1331,16 @@ html.input-locked #root { pointer-events: none; }
   .voice-pill.is-opening .voice-pill-label, .voice-pill.is-opening .voice-bar,
   .ai-star, .ai-fab.is-returning { animation: none; }
 }
+
+/* Garis pindai di layar "Sedang membaca" (ScanReceipt). Kartunya setinggi 300px. */
+@keyframes scan-beam {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(186px); }
+}
+.scan-beam {
+  box-shadow: 0 0 18px 6px color-mix(in srgb, var(--a500) 35%, transparent);
+  animation: scan-beam 2.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-beam { animation: none; transform: translateY(90px); }
+}

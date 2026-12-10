@@ -12,6 +12,7 @@ import { SHARP_WARN, prepare, toJpegDataUrl } from '../../lib/scan/scan'
 import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
 import { KelolaTitle } from '../layout/KelolaFrame'
+import PhotoViewer from '../ui/PhotoViewer'
 
 const fmtDate = (iso) => (iso
   ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -147,33 +148,85 @@ function ScanIntro({ error = '', ai = false, tipsOpen = false, onTips, onCamera,
   )
 }
 
-function ScanReading({ preview = '', status = '', pct = 0, onCancel }) {
+const FILL = 'flex min-h-[calc(100dvh-8rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col'
+const BTN_MAIN = 'flex min-h-14 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-white/30 bg-brand-500 text-base font-extrabold text-white hover:bg-brand-600'
+const BTN_SOFT = 'flex min-h-14 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-brand-100 text-base font-extrabold text-brand-600 hover:brightness-95'
+
+const READ_STEPS = ['Foto disiapkan', 'Membaca teks dan nominal', 'Menyusun rincian dan mencocokkan total']
+
+function StepDot({ state }) {
+  if (state === 'done') {
+    return (
+      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--ok-bg)] text-pos">
+        <Icon name="check" size={12} />
+      </span>
+    )
+  }
+  if (state === 'now') {
+    return (
+      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-100">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-brand-500" />
+      </span>
+    )
+  }
+  return <span className="h-5 w-5 shrink-0 rounded-full border-2 border-[var(--a200)]" />
+}
+
+/* Ilustrasi struk dengan garis pindai yang menyapu naik-turun (`.scan-beam` di index.css).
+   Aksen mengikuti warna pilihan pengguna lewat token. */
+function ScanBeamArt() {
+  const bar = 'h-2 rounded-full bg-[#E1E7F2]'
   return (
-    <>
-      <div className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
-        {preview ? (
-          <img src={preview} alt="Pratinjau struk"
-               className="h-16 w-16 shrink-0 rounded-xl bg-brand-100 object-cover" />
-        ) : (
-          <span aria-hidden="true"
-                className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-600">
-            <Icon name="file" size={20} />
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="min-w-0 truncate text-[13px] font-bold">{status}</span>
-            <span className="shrink-0 text-[11.5px] font-bold tabular-nums text-muted">
-              {Math.round(pct)}%
-            </span>
-          </div>
-          <div className="mt-2"><ProgressBar variant="wave" value={pct} /></div>
+    <div aria-hidden="true" className="relative mt-3 h-[300px] overflow-hidden rounded-[32px] bg-brand-100">
+      <div className="absolute left-1/2 top-7 h-[250px] w-[200px] -translate-x-1/2 rounded-xl bg-white px-5 py-[22px] shadow-[0_10px_30px_-12px_rgb(15_23_42_/_0.25)]">
+        <div className="mx-auto mb-5 h-2.5 w-[90px] rounded-full" style={{ background: 'var(--a200)' }} />
+        <div className="flex flex-col gap-[13px]">
+          <div className="flex justify-between"><span className={bar + ' w-[84px]'} /><span className={bar + ' w-[38px]'} /></div>
+          <div className="flex justify-between"><span className={bar + ' w-[104px]'} /><span className={bar + ' w-[30px]'} /></div>
+          <div className="flex justify-between"><span className={bar + ' w-[70px]'} /><span className={bar + ' w-[44px]'} /></div>
+          <div className="flex justify-between"><span className={bar + ' w-[96px]'} /><span className={bar + ' w-[34px]'} /></div>
+          <div className="mt-2.5 flex justify-between"><span className="h-3 w-[52px] rounded-full bg-brand-500" /><span className="h-3 w-[66px] rounded-full bg-brand-500" /></div>
         </div>
       </div>
+      <span className="scan-beam absolute inset-x-14 top-[14%] h-1 rounded-full bg-brand-500" />
+    </div>
+  )
+}
 
-      <p className="mb-0 mt-3 text-[11.5px] text-muted">Jangan tutup layar ini sampai selesai.</p>
-      <button type="button" className={btn2 + ' mt-4 w-full'} onClick={onCancel}>Batal</button>
-    </>
+/* Layar membaca: ilustrasi pindai, satu angka persen, dan tiga tahap sebagai penanda posisi.
+   Tahap hanya turunan dari status dan persen yang sudah ada, tidak menambah pelacakan baru. */
+function ScanReading({ status = '', pct = 0, ai = false, onCancel }) {
+  const stage = status.startsWith('Menyiapkan foto') ? 0 : pct >= 85 ? 2 : 1
+  return (
+    <div className={FILL}>
+      <ScanBeamArt />
+      <div className="mt-4 rounded-3xl border border-line bg-white p-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="min-w-0 truncate text-sm font-bold">{status}</span>
+          <span className="shrink-0 text-[13px] font-extrabold tabular-nums text-muted">{Math.round(pct)}%</span>
+        </div>
+        <div className="mt-3"><ProgressBar variant="wave" value={pct} /></div>
+        <ul className="m-0 mt-4 flex list-none flex-col gap-3.5 p-0">
+          {READ_STEPS.map((label, i) => {
+            const state = i < stage ? 'done' : i === stage ? 'now' : 'next'
+            const tone = state === 'now' ? 'font-extrabold' : state === 'done' ? 'font-semibold text-pos' : 'font-semibold text-muted'
+            return (
+              <li key={label} className={'flex items-center gap-2.5 text-[13px] ' + tone}>
+                <StepDot state={state} />
+                {label}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+      <p className="mb-0 mt-4 px-1.5 text-[12.5px] leading-normal text-muted">
+        Jangan tutup layar ini sampai selesai.
+        {ai ? ' Foto hanya dikirim untuk satu permintaan ini dan tidak disimpan.' : ''}
+      </p>
+      <div className="mt-auto pt-6">
+        <button type="button" className={BTN_SOFT} onClick={onCancel}>Batal</button>
+      </div>
+    </div>
   )
 }
 
@@ -237,75 +290,82 @@ function AiNote({ status, mode, detail = '' }) {
 
 function ScanResult({
   result, amount = null, picked = null, preview = '', autoCrop = null, categories = [],
-  onPick, onDone, onReset,
+  photoRef, onPhoto, onPick, onDone, onReset,
 }) {
   const catLabel = categories.find((c) => c.id === result.categoryId)?.name || ''
   const shown = result.items?.slice(0, 12) ?? []
-  /* Status baca diwakili satu chip, bukan paragraf merah terpisah: nominal
-     kosong = masalah, nominal ada tapi ragu = perlu dicek, sisanya yakin. */
-  const tone = !amount
-    ? 'bg-[var(--alert-bg)] text-neg'
-    : result.confidence === 'high'
-      ? 'bg-[var(--ok-bg)] text-pos'
-      : 'bg-[var(--warn-bg)] text-[var(--amber)]'
-  const label = !amount ? 'Tidak terbaca' : result.confidence === 'high' ? 'Yakin' : 'Perlu dicek'
+  /* Status baca diwakili satu chip di kartu total: nominal kosong = masalah,
+     nominal ada tapi ragu = perlu dicek, sisanya yakin. */
+  const sure = !!amount && result.confidence === 'high'
+  const tone = !amount ? 'text-neg' : sure ? 'text-pos' : 'text-[var(--amber)]'
+  const label = !amount ? 'Tidak terbaca' : sure ? 'Yakin' : 'Perlu dicek'
+  const when = result.date
+    ? [fmtDate(result.date), result.time].filter(Boolean).join(' · ')
+    : (result.time || '—')
+  const chip = 'inline-flex min-h-[30px] items-center rounded-full bg-white/20 px-3.5 text-[12.5px] font-bold'
 
   return (
-    <>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="text-[11.5px] text-muted">Nominal yang terbaca</span>
-        <span className={'shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-extrabold ' + tone}>{label}</span>
-      </div>
-
-      <div className="mt-1.5 divide-y divide-line rounded-2xl border border-line bg-white">
-        <Row label="Nominal">
-          <b className={'text-right tabular-nums ' + (amount ? 'text-[17px] font-extrabold' : 'text-[13px] font-bold text-neg')}>
-            {amount ? rupiah(amount) : '—'}
-          </b>
-        </Row>
-        <Row label="Tanggal">
-          <b className="truncate text-right text-[13px] tabular-nums">{fmtDate(result.date)}</b>
-        </Row>
-        <Row label="Jam">
-          <b className="truncate text-right text-[13px] tabular-nums">{result.time || '—'}</b>
-        </Row>
-        <Row label="Pedagang">
-          <b className="truncate text-right text-[13px]">{result.merchant || '—'}</b>
-        </Row>
-        {result.address && (
-          <Row label="Alamat">
-            <span className="min-w-0 text-right text-[12.5px] leading-snug">{result.address}</span>
-          </Row>
-        )}
-        {result.receiptNo && (
-          <Row label="No. struk">
-            <b className="truncate text-right text-[12.5px] tabular-nums">{result.receiptNo}</b>
-          </Row>
-        )}
-        {catLabel && (
-          <Row label="Kategori">
-            <b className="truncate text-right text-[13px]">{catLabel}</b>
-          </Row>
-        )}
-        {result.payment && (
-          <Row label="Pembayaran">
-            <b className="truncate text-right text-[13px]">{PAYMENT_LABEL[result.payment]}</b>
-          </Row>
-        )}
-        {autoCrop != null && (
-          <div className="flex items-center gap-2.5 px-3.5 py-2.5">
-            {preview && (
-              <img src={preview} alt=""
-                   className="h-9 w-9 shrink-0 rounded-lg bg-brand-100 object-cover" />
-            )}
-            <span className="min-w-0 text-[11px] leading-snug text-muted">
-              {autoCrop
-                ? 'Kertas terdeteksi — foto dipotong otomatis.'
-                : 'Kertas tidak terdeteksi — seluruh foto dibaca.'}
-            </span>
+    <div className={FILL}>
+      <div className="mt-3 flex flex-col gap-1.5 rounded-[32px] bg-brand-500 p-[22px] text-white">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-semibold">Total terbaca</span>
+          <span className={'inline-flex min-h-7 items-center gap-1.5 rounded-full bg-[var(--surface)] px-3 text-xs font-extrabold ' + tone}>
+            {sure && <Icon name="check" size={12} />}
+            {label}
+          </span>
+        </div>
+        <div className={'font-extrabold leading-tight tracking-tight tabular-nums ' + (amount ? 'text-[42px]' : 'text-[26px]')}>
+          {amount ? rupiah(amount) : 'Tidak terbaca'}
+        </div>
+        {result.merchant && <div className="mt-1 text-[15px] font-bold">{result.merchant}</div>}
+        <div className="text-[13px] font-medium tabular-nums">{when}</div>
+        {(catLabel || result.payment) && (
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {catLabel && <span className={chip}>{catLabel}</span>}
+            {result.payment && <span className={chip}>{PAYMENT_LABEL[result.payment]}</span>}
           </div>
         )}
       </div>
+
+      {!amount && (
+        <p className="mb-0 mt-3 px-1 text-[12px] text-neg">
+          Pilih angka yang terbaca di bawah, atau isi manual di form berikutnya.
+        </p>
+      )}
+
+      {preview && (
+        <div className="mt-4 flex items-center gap-3 px-1">
+          <button type="button" ref={photoRef} onClick={onPhoto} aria-label="Perbesar foto struk"
+                  className="h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-line bg-brand-100 p-0">
+            <img src={preview} alt="" draggable={false} className="h-full w-full object-cover" />
+          </button>
+          <span className="min-w-0 text-[12px] leading-snug text-muted">
+            Ketuk foto untuk memperbesar dan cocokkan dengan struk aslinya.
+            {autoCrop != null && (
+              <span className="mt-0.5 block text-[11px]">
+                {autoCrop
+                  ? 'Kertas terdeteksi — foto dipotong otomatis.'
+                  : 'Kertas tidak terdeteksi — seluruh foto dibaca.'}
+              </span>
+            )}
+          </span>
+        </div>
+      )}
+
+      {(result.address || result.receiptNo) && (
+        <div className="mt-3 divide-y divide-line rounded-2xl border border-line bg-white">
+          {result.address && (
+            <Row label="Alamat">
+              <span className="min-w-0 text-right text-[12.5px] leading-snug">{result.address}</span>
+            </Row>
+          )}
+          {result.receiptNo && (
+            <Row label="No. struk">
+              <b className="truncate text-right text-[12.5px] tabular-nums">{result.receiptNo}</b>
+            </Row>
+          )}
+        </div>
+      )}
 
       <AiNote status={result.ai?.status} mode={result.ai?.mode} detail={result.ai?.detail} />
 
@@ -314,68 +374,70 @@ function ScanResult({
           <div className={EYEBROW}>Rincian</div>
           <div className="mt-1.5 divide-y divide-line rounded-2xl border border-line bg-white">
             {shown.map((it, i) => (
-              <div key={`${it.name}-${i}`} className="flex min-h-11 items-center justify-between gap-3 px-3.5 py-2">
+              <div key={`${it.name}-${i}`} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
                 <span className="min-w-0">
-                  <span className="block truncate text-[13px]">{it.name}</span>
+                  <span className="block truncate text-[13.5px]">{it.name}</span>
                   {it.qty > 1 && it.price != null && (
-                    <span className="text-[11px] text-muted">{it.qty} pcs × {rupiah(it.price)}</span>
+                    <span className="text-[11.5px] text-muted">{it.qty} pcs × {rupiah(it.price)}</span>
                   )}
                 </span>
-                <b className="shrink-0 text-[13px] tabular-nums">{rupiah(it.amount)}</b>
+                <b className="shrink-0 text-[13.5px] tabular-nums">{rupiah(it.amount)}</b>
               </div>
             ))}
             {result.items.length > shown.length && (
-              <p className="m-0 px-3.5 py-2 text-[11.5px] text-muted">+ {result.items.length - shown.length} item lainnya</p>
+              <p className="m-0 px-4 py-2 text-[11.5px] text-muted">+ {result.items.length - shown.length} item lainnya</p>
             )}
             {EXTRA_ROWS.filter(([k]) => result.extras?.[k]).map(([k, label]) => (
-              <div key={k} className="flex min-h-10 items-center justify-between gap-3 px-3.5 py-2">
+              <div key={k} className="flex min-h-10 items-center justify-between gap-3 px-4 py-2">
                 <span className="text-[12.5px] text-muted">{label}</span>
                 <span className="text-[13px] tabular-nums">{k === 'discount' ? '− ' : ''}{rupiah(result.extras[k])}</span>
               </div>
             ))}
           </div>
           {result.check?.status === 'match' && (
-            <p className="mb-0 mt-2 rounded-xl bg-[var(--ok-bg)] px-3 py-2 text-[11.5px] font-semibold text-pos">
+            <p className="mb-0 mt-3 flex min-h-10 items-center gap-2 rounded-[14px] bg-[var(--ok-bg)] px-3.5 text-[12.5px] font-bold text-pos">
+              <Icon name="check" size={12} className="shrink-0" />
               Rincian cocok dengan total.
             </p>
           )}
           {result.check?.status === 'diff' && (
-            <p className="mb-0 mt-2 rounded-xl bg-[var(--warn-bg)] px-3 py-2 text-[11.5px] font-semibold text-[var(--amber)]">
+            <p className="mb-0 mt-3 flex min-h-10 items-center gap-2 rounded-[14px] bg-[var(--warn-bg)] px-3.5 py-2 text-[12.5px] font-bold text-[var(--amber)]">
+              <Icon name="alert" size={13} className="shrink-0" />
               Rincian berselisih {rupiah(result.check.diff)} dengan total. Cek lagi sebelum menyimpan.
             </p>
           )}
         </div>
       )}
 
-      {!amount && (
-        <p className="mb-0 mt-2 text-[11.5px] text-neg">
-          Pilih angka yang terbaca di bawah, atau isi manual di form berikutnya.
-        </p>
-      )}
-
       {result.candidates?.length > 0 && (
-        <div className="mt-4">
-          <div className={EYEBROW}>Angka lain yang terbaca</div>
-          <p className="mb-0 mt-0.5 text-[11px] text-muted">Ketuk bila yang benar.</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {result.candidates.map((c) => {
-              const on = picked === c.value
-              return (
-                <button
-                  key={c.value}
-                  type="button"
-                  onClick={() => onPick(on ? null : c.value)}
-                  aria-pressed={on}
-                  className={'relative min-h-11 overflow-hidden rounded-xl border px-3 text-xs font-bold tabular-nums '
-                    + (on ? 'border-brand-500 text-brand-600' : 'border-line text-muted')}
-                >
-                  <Tint on={on} />
-                  <span className="relative">{rupiah(c.value)}</span>
-                </button>
-              )
-            })}
+        <details open={!result.amount}
+                 className="mt-3 rounded-[18px] border border-line bg-white [&[open]_svg]:rotate-180">
+          <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-2 px-4 text-[13px] font-bold">
+            Angka lain yang terbaca ({result.candidates.length})
+            <Icon name="chevron-down" size={14} className="shrink-0 text-muted transition-transform" />
+          </summary>
+          <div className="px-4 pb-4">
+            <p className="mb-0 mt-0.5 text-[11.5px] text-muted">Ketuk bila yang benar.</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {result.candidates.map((c) => {
+                const on = picked === c.value
+                return (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => onPick(on ? null : c.value)}
+                    aria-pressed={on}
+                    className={'relative min-h-11 overflow-hidden rounded-xl border px-3 text-xs font-bold tabular-nums '
+                      + (on ? 'border-brand-500 text-brand-600' : 'border-line text-muted')}
+                  >
+                    <Tint on={on} />
+                    <span className="relative">{rupiah(c.value)}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
-        </div>
+        </details>
       )}
 
       {result.text && (
@@ -390,11 +452,11 @@ function ScanResult({
         </details>
       )}
 
-      <div className="mt-4 flex gap-2">
-        <button className={btn + ' flex-1'} onClick={onDone}>Isi transaksi</button>
-        <button className={btn2} onClick={onReset}>Foto lain</button>
+      <div className="mt-auto flex flex-col gap-3 pt-6">
+        <button type="button" className={BTN_MAIN} onClick={onDone}>Isi transaksi</button>
+        <button type="button" className={BTN_SOFT} onClick={onReset}>Foto lain</button>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -410,6 +472,8 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
   const [error, setError] = useState('')
   const [autoCrop, setAutoCrop] = useState(null)
   const [tips, setTips] = useState(false)
+  const [photoOpen, setPhotoOpen] = useState(false)
+  const photoRef = useRef(null)
   const camRef = useRef(null)
   const galRef = useRef(null)
   const job = useRef(0)
@@ -435,6 +499,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
     setError('')
     setPreview('')
     setAutoCrop(null)
+    setPhotoOpen(false)
   }
 
   /* Kamera adalah layar kedua di dalam sheet scan: gestur back menutup kamera
@@ -443,6 +508,8 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
      Profil (`navTransition`). Keluar lewat tombol tutup maupun gestur back. */
   const leaveCamera = () => { navTransition('back', reset) }
   useViewLayer(step === 'camera', leaveCamera)
+  /* Foto besar menutup lebih dulu lewat gestur back, bukan seluruh panel scan. */
+  useViewLayer(photoOpen, () => setPhotoOpen(false), 'photo')
 
   /* Jalur lokal (Avara AI mati, atau cadangan bila Avara AI gagal): OCR + parser di HP. `fallback` berisi
      hasil jalur Avara AI yang gagal ({ status: 'offline' | 'failed' | 'rejected' | 'skip', detail }) untuk catatan di hasil. */
@@ -585,7 +652,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
       )}
 
       {step === 'read' && (
-        <ScanReading preview={preview} status={status} pct={pct}
+        <ScanReading status={status} pct={pct} ai={useAi()}
                      onCancel={() => { stopOcr(); reset() }} />
       )}
 
@@ -609,11 +676,16 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
           preview={preview}
           autoCrop={autoCrop}
           categories={categories}
+          photoRef={photoRef}
+          onPhoto={() => setPhotoOpen(true)}
           onPick={setPicked}
           onDone={() => onDone({ ...result, amount })}
           onReset={reset}
         />
       )}
+
+      <PhotoViewer open={photoOpen} avatar={preview} fromRef={photoRef} label="Foto struk" contain
+                   onClose={() => setPhotoOpen(false)} />
 
       <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} />
       <input ref={galRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
