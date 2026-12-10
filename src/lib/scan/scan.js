@@ -380,6 +380,16 @@ export function toJpegDataUrl(canvas, { maxSide = 1600, limit = 1_800_000 } = {}
   return ''
 }
 
+/* Hasil deteksi kertas hanya dipakai memotong bila masuk akal. Bila kotaknya menempel ke tepi foto di dua
+   sudut atau lebih, atau menutupi hampir seluruh foto, detektor kemungkinan menangkap latar atau tangan
+   sebagai kertas: memotong dan memutar mengikutinya malah membuang sisi struk (mis. kolom nominal di kanan).
+   Dalam kasus itu seluruh foto dipakai. */
+export function cropTrusted(found, margin = 0.01) {
+  if (!found?.quad) return false
+  const onEdge = found.quad.filter(([x, y]) => x <= margin || x >= 1 - margin || y <= margin || y >= 1 - margin).length
+  return onEdge < 2 && found.area <= 0.85
+}
+
 /* Siapkan foto untuk OCR: deteksi → potong → ratakan cahaya → perbesar bila
    terlalu kecil. Ketajaman diukur pada resolusi asli (bukan setelah diperbesar)
    karena interpolasi selalu menurunkan detail frekuensi tinggi. */
@@ -401,7 +411,7 @@ export async function prepare(blob, { maxSide = 2000 } = {}) {
 
   let work = base
   let cropped = false
-  if (found && found.area > 0.04) {
+  if (found && found.area > 0.04 && cropTrusted(found)) {
     const cut = cropQuad(base, found.quad, full.w, full.h)
     /* Kalau hasil potong hampir seluas aslinya, tidak ada gunanya. */
     if (cut.width * cut.height < full.w * full.h * 0.96) {
@@ -426,5 +436,6 @@ export async function prepare(blob, { maxSide = 2000 } = {}) {
     out = drawTo(out, Math.round(out.width * factor), Math.round(out.height * factor))
   }
 
-  return { canvas: out, sharp, detected: !!found, cropped, width: out.width, height: out.height }
+  /* `photo`: foto utuh berwarna (tanpa potong dan tanpa perataan) untuk dibaca Avara AI. */
+  return { canvas: out, photo: base, sharp, detected: !!found, cropped, width: out.width, height: out.height }
 }

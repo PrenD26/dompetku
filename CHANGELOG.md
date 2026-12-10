@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.7.2] — 2026-12-11
+
+### Diperbaiki
+- Nota yang dipegang tangan tidak lagi terpotong sampai nominalnya hilang.
+- Avara AI kini membaca foto utuh, jadi sisi struk tidak ikut terbuang.
+
 ## [2.7.1] — 2026-12-11
 
 ### Baru

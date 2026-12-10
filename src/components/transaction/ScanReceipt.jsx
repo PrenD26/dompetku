@@ -413,7 +413,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
   const camRef = useRef(null)
   const galRef = useRef(null)
   const job = useRef(0)
-  const weakCanvas = useRef(null)
+  const weakShot = useRef(null)
 
   useEffect(() => () => { job.current++; stopOcr() }, [])
   /* Dibuka dari tombol kamera di kolom cari: langsung ke kamera. Dilakukan di efek (bukan nilai awal
@@ -427,7 +427,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
   const reset = () => {
     job.current++
     stopOcr()
-    weakCanvas.current = null
+    weakShot.current = null
     setStep('pick')
     setResult(null)
     setPicked(null)
@@ -485,7 +485,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
 
   /* Jalur Avara AI (saklar menyala): foto yang sudah dipotong dan diratakan di HP dikirim dan dibaca Avara AI
      sepenuhnya, tanpa OCR lokal. Offline, gagal, lambat, atau keluarannya ditolak → jatuh ke `ocr`. */
-  const aiRead = async (canvas, id) => {
+  const aiRead = async (shot, id) => {
     const alive = () => job.current === id
     setStep('read')
     setPct(4)
@@ -497,7 +497,8 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
     }, 400)
     let got = { result: null, status: 'failed' }
     try {
-      got = await readReceiptImage(toJpegDataUrl(canvas), {
+      /* Avara AI menerima foto utuh berwarna: potongan otomatis bisa keliru dan membuang kolom nominal. */
+      got = await readReceiptImage(toJpegDataUrl(shot.photo), {
         online: navigator.onLine,
         invoke: askAi,
         ctx: { categories, accounts },
@@ -511,11 +512,12 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
       setStep('done')
       return
     }
-    await ocr(canvas, id, got.status)
+    await ocr(shot.canvas, id, got.status)
   }
 
   /* Satu pintu: saklar Avara AI menentukan jalur baca. */
-  const read = (canvas, id) => (aiOn() && typeof askAi === 'function' ? aiRead(canvas, id) : ocr(canvas, id))
+  const useAi = () => aiOn() && typeof askAi === 'function'
+  const read = (shot, id) => (useAi() ? aiRead(shot, id) : ocr(shot.canvas, id))
 
   const run = async (file) => {
     if (!file) return
@@ -531,15 +533,16 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
     try {
       const shot = await prepare(file)
       if (!alive()) return
-      setAutoCrop(shot.cropped)
+      /* Avara AI membaca foto utuh, jadi keterangan potong otomatis hanya untuk jalur lokal. */
+      setAutoCrop(useAi() ? null : shot.cropped)
       /* Foto yang terlalu blur tidak akan jadi lebih baik setelah OCR —
          lebih jujur ditolak di sini daripada menghasilkan angka salah. */
-      if (shot.sharp < SHARP_WARN) {
-        weakCanvas.current = shot.canvas
+      if (!useAi() && shot.sharp < SHARP_WARN) {
+        weakShot.current = shot
         setStep('weak')
         return
       }
-      await read(shot.canvas, id)
+      await read(shot, id)
     } catch (e) {
       if (!alive()) return
       setError(e?.message || 'Foto tidak bisa dibaca')
@@ -591,9 +594,9 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
           preview={preview}
           onRetry={reset}
           onContinue={() => {
-            const canvas = weakCanvas.current
-            weakCanvas.current = null
-            if (canvas) read(canvas, job.current)
+            const shot = weakShot.current
+            weakShot.current = null
+            if (shot) read(shot, job.current)
           }}
         />
       )}

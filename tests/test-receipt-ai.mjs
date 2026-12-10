@@ -14,6 +14,7 @@ import {
 } from '../src/lib/scan/receiptAi.js'
 import { markedText, parseReceipt } from '../src/lib/scan/ocr.js'
 import { fixLetters, fixToken } from '../src/lib/scan/letters.js'
+import { cropTrusted } from '../src/lib/scan/scan.js'
 
 let fails = 0
 const check = (ok, label, got) => {
@@ -271,6 +272,20 @@ const VGOOD = { ...GOOD, time: '14:01', receipt_no: 'INV-2026-0042', address: 'J
   check(slow.status === 'failed' && slow.result === null, 'terlalu lambat → failed', slow.status)
   const junk = await readReceiptImage(IMG, { invoke: async () => ({ error: 'bad_output' }), ctx: CTX, today: TODAY })
   check(junk.status === 'rejected' && junk.result === null, 'keluaran rusak → rejected', junk.status)
+}
+
+// ---- potong otomatis: hasil deteksi yang mencurigakan tidak dipakai ----
+{
+  /* Kasus nyata: nota di genggaman tangan. Kotaknya menempel ke tiga sisi foto dan memutar 16° → kolom nominal terpotong. */
+  const hand = { area: 0.906, quad: [[0.063, 0.077], [1, 0.234], [0.83, 1], [0, 0.843]] }
+  check(cropTrusted(hand) === false, 'kotak menempel tepi foto → seluruh foto dipakai', hand)
+  const tight = { area: 0.52, quad: [[0.2, 0.1], [0.8, 0.11], [0.79, 0.9], [0.21, 0.89]] }
+  check(cropTrusted(tight) === true, 'kertas di tengah foto → boleh dipotong')
+  const oneEdge = { area: 0.6, quad: [[0.2, 0.1], [1, 0.12], [0.8, 0.9], [0.2, 0.88]] }
+  check(cropTrusted(oneEdge) === true, 'satu sudut menyentuh tepi → masih boleh')
+  const wide = { area: 0.9, quad: [[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95]] }
+  check(cropTrusted(wide) === false, 'kotak hampir sebesar foto → tidak ada gunanya dipotong')
+  check(cropTrusted(null) === false && cropTrusted({}) === false, 'tanpa hasil deteksi → tidak dipotong')
 }
 
 if (fails) {
