@@ -406,12 +406,12 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       if (anim) return
       setVar('--rw', (rightRef.current ? rightRef.current.offsetWidth + 24 : 0) + 'px')
       fit()
-      /* Data pertama belum siap: isi masih kosong, jadi `fit` akan memilih mode
-         'flat' dan menggambar judul BESAR. Di balik layar pembuka itu tidak
-         terlihat sampai overlay memudar — dan karena kunci gulir aktif, header
-         tidak pernah mengecil lagi sebelum fade. Jadi selama belum siap, tahan
-         header dalam keadaan kecil; `run(true)` setelah data masuk (atau setelah
-         kunci dilepas) yang menentukan keadaan sebenarnya. */
+      /* Data pertama belum siap: isi masih kosong sehingga ukuran sebenarnya
+         belum bisa dipercaya. Di balik layar pembuka keadaan itu tidak terlihat
+         sampai overlay memudar — dan karena kunci gulir aktif, header tidak
+         pernah mengecil lagi sebelum fade. Jadi selama belum siap, tahan header
+         dalam keadaan kecil; `run(true)` setelah data masuk (atau setelah kunci
+         dilepas) yang menentukan keadaan sebenarnya. */
       if (win && !readyRef.current) {
         collapsed = false
         pinned = false
