@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.6.6] — 2026-12-10
+
+### Diperbaiki
+- Pertanyaan dengan nama bulan, seperti "transaksi terakhir di bulan November", kini dijawab.
+- Bila Avara belum paham periodenya, jawaban tetap tampil memakai semua waktu dan diberi catatan.
+
 ## [2.6.5] — 2026-12-10
 
 ### Baru

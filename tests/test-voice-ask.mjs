@@ -107,6 +107,18 @@ const ask = (text) => askVoice(text, CTX, NOW)
   has(past?.value, '400.000', 'bulan lalu memakai siklus sebelumnya')
 }
 
+// ---- nama bulan tanpa kata "bulan" ----
+{
+  const r = ask('transaksi terakhir di bulan november apa')
+  check(r?.title === 'Transaksi terakhir', 'transaksi terakhir di bulan november: judul', r?.title)
+  has(r?.value, '400.000', 'transaksi terakhir di bulan november: nominal')
+  has(r?.detail, 'Nov 2026', 'label bulan ikut tampil')
+  has(ask('transaksi terakhir november')?.value, '400.000', 'nama bulan saja dibaca sebagai periode')
+  has(ask('transaksi terakhir dibulan november')?.value, '400.000', 'kata menempel "dibulan" dirapikan')
+  has(ask('berapa pengeluaran november')?.value, '400.000', 'total pengeluaran nama bulan')
+  has(ask('berapa pengeluaran november 2026')?.value, '400.000', 'nama bulan + tahun')
+}
+
 // ---- rentang waktu & rincian ----
 {
   const r = ask('berapa pengeluaran 3 bulan terakhir')

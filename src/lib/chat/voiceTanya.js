@@ -32,6 +32,8 @@ const MAX_VOCAB = 80
 const MONTH_FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 const KIND_NOUN = { pengeluaran: 'Pengeluaran', pemasukan: 'Pemasukan', transfer: 'Transfer' }
 const ORDER_WORD = { terbesar: 'terbesar', terkecil: 'terkecil', terbaru: 'terakhir', terlama: 'terlama' }
+/* Kata sambung yang tidak pernah menjadi isi catatan, walau AI sempat menyertakannya. */
+const KATA_STOP = new Set(['di', 'pada', 'dari', 'untuk', 'yang', 'itu', 'tadi', 'sama', 'sih', 'deh', 'dong', 'donk', 'ya', 'yah', 'apa', 'apakah', 'kah', 'nya', 'ku'])
 
 const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 const nums = (s) => String(s ?? '').match(/\d+(?:[.,]\d+)*/g) ?? []
@@ -150,6 +152,7 @@ export function parsePlan(data, { text = '', history = [], accounts = [], catego
   let paham = clip(data.paham, 140)
   const allowed = new Set([...nums(text), ...history.flatMap((t) => nums(`${t.q} ${t.jawab}`)), String(tampil), String(lewati + 1)])
   if (nums(paham).some((n) => !allowed.has(n))) paham = ''
+  const kata = clip(data.kata, 60).split(/\s+/).filter((w) => w && !KATA_STOP.has(w.toLowerCase())).join(' ')
 
   return {
     jenis: 'tanya',
@@ -158,7 +161,7 @@ export function parsePlan(data, { text = '', history = [], accounts = [], catego
     dari: range ? dari : null,
     sampai: range ? sampai : null,
     tipe: oneOf(data.tipe, ['pengeluaran', 'pemasukan', 'transfer']),
-    kata: clip(data.kata, 60) || null,
+    kata: kata || null,
     wallet,
     kategori,
     min: money(data.min),
@@ -206,24 +209,29 @@ function dataOf(ctx, now) {
   }
 }
 
-/* Periode dari frasa ("bulan lalu" mengikuti siklus gajian), atau rentang tanggal dari AI. */
+/* Periode dari frasa ("bulan lalu" mengikuti siklus gajian), atau rentang tanggal dari AI.
+   Tanggal dari AI dipakai lebih dulu untuk acuan kalender (nama bulan, tahun, rentang), karena
+   AI sudah menghitungnya dan tahu tahun yang dimaksud. Frasa siklus gajian tetap milik lokal.
+   Periode yang tidak terbaca TIDAK menghentikan jawaban: jatuh ke semua waktu dan jawabannya
+   diberi catatan jujur (`unknown`), supaya pengguna tetap dapat data, bukan "Maksudmu?". */
+const CYCLE_PHRASE = /^(?:bulan|siklus)\s+(?:ini|lalu|kemarin)$/
+const dateSpan = (plan) => ({
+  test: (d) => String(d) >= plan.dari && String(d) <= plan.sampai,
+  label: plan.dari === plan.sampai ? dayLabel(plan.dari) : `${dayLabel(plan.dari)} – ${dayLabel(plan.sampai)}`,
+  phrase: plan.periode ?? null,
+  from: plan.dari,
+  to: plan.sampai,
+})
+
 function spanOf(plan, data, today) {
+  const cycle = plan.periode && CYCLE_PHRASE.test(String(plan.periode).trim().toLowerCase())
+  if (!cycle && plan.dari && plan.sampai) return dateSpan(plan)
   if (plan.periode) {
     const p = periodFor(plan.periode, data, today)
     if (p.test) return p
   }
-  if (plan.dari && plan.sampai) {
-    const { dari, sampai } = plan
-    return {
-      test: (d) => String(d) >= dari && String(d) <= sampai,
-      label: dari === sampai ? dayLabel(dari) : `${dayLabel(dari)} – ${dayLabel(sampai)}`,
-      phrase: plan.periode ?? null,
-      from: dari,
-      to: sampai,
-    }
-  }
-  if (plan.periode) return null
-  return { test: null, label: 'semua waktu', phrase: null }
+  if (plan.dari && plan.sampai) return dateSpan(plan)
+  return { test: null, label: 'semua waktu', phrase: plan.periode ?? null, unknown: plan.periode ?? null }
 }
 
 const askBack = (pertanyaan, plan = null) => ({
@@ -301,7 +309,10 @@ function transaksi(plan, data, span, today, prevFollow) {
   const when = (t) => `${dayLabel(t.occurred_on)}${accName[t.account_id] ? ` · ${accName[t.account_id]}` : ''}`
   const metric = urut === 'terbesar' ? 'largest' : urut === 'terbaru' ? 'latest' : null
   const follow = { type: 'tx', kind: plan.tipe, query: plan.kata, metric, period: span.phrase }
-  const note = dropped.length ? `Kata “${dropped.join(' ')}” tidak ada di catatanmu, jadi tidak kupakai.` : ''
+  const note = [
+    dropped.length ? `Kata “${dropped.join(' ')}” tidak ada di catatanmu, jadi tidak kupakai.` : '',
+    span.unknown ? `Periode “${span.unknown}” belum kupahami, jadi semua waktu.` : '',
+  ].filter(Boolean).join(' ')
   const withNote = (detail) => [detail, note].filter(Boolean).join(' · ')
   const base = { follow, plan: compactPlan(plan), ...(plan.paham ? { understood: plan.paham } : {}) }
 
@@ -406,7 +417,10 @@ function rekap(plan, data, span, today) {
   const tipe = plan.tipe ?? 'pengeluaran'
   const measure = plan.ukuran
   const { rows, accName, catName, dropped } = select(plan, data, span, today, [tipe])
-  const note = dropped.length ? `Kata “${dropped.join(' ')}” tidak ada di catatanmu, jadi tidak kupakai.` : ''
+  const note = [
+    dropped.length ? `Kata “${dropped.join(' ')}” tidak ada di catatanmu, jadi tidak kupakai.` : '',
+    span.unknown ? `Periode “${span.unknown}” belum kupahami, jadi semua waktu.` : '',
+  ].filter(Boolean).join(' ')
   const title = `${KIND_NOUN[tipe]} per ${per}`
   const base = {
     follow: per === 'kategori' ? { type: 'category', period: span.phrase } : { type: 'ai' },
@@ -468,7 +482,6 @@ export function runPlan(plan, ctx = {}, now = new Date(), prevFollow = null) {
     const today = todayOf(now)
     const data = dataOf(ctx, now)
     const span = spanOf(plan, data, today)
-    if (!span) return askBack(`Periode “${plan.periode}” belum kubaca. Sebut misalnya “bulan lalu”, “minggu ini”, atau “tanggal 12”.`, plan)
     return plan.alat === 'rekap' ? rekap(plan, data, span, today) : transaksi(plan, data, span, today, prevFollow)
   } catch {
     return null

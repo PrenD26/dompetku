@@ -17,8 +17,10 @@ assert.equal(normalizeAsk('beli buku 50rb'), 'beli buku 50rb')
 assert.equal(normalizeAsk('hutang ke Budiku'), 'hutang ke Budiku')
 
 /* Serpihan salah dengar di sekitar frasa waktu. */
+/* "ke bulan lalu" → "bulan lalu": "ke" hanya serpihan, bukan kata kunci. */
 assert.equal(normalizeAsk('transaksi ke marin'), 'transaksi kemarin')
 assert.equal(normalizeAsk('transaksi terbesar ke bulan lalu'), 'transaksi terbesar bulan lalu')
+assert.equal(normalizeAsk('transaksi terakhir dibulan november'), 'transaksi terakhir di bulan november')
 assert.equal(normalizeAsk('transfer ke bca'), 'transfer ke bca')
 
 const NOW = new Date(2026, 11, 10, 16, 50)

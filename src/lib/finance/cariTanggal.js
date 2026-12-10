@@ -18,6 +18,9 @@ const MONTHS = new Map(Object.entries({
   oktober: 10, okt: 10, november: 11, nov: 11, nopember: 11, desember: 12, des: 12,
 }))
 const DIGIT = new Map(Object.entries({ satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9 }))
+
+/** Nama/ singkatan bulan ("nov", "nopember") → 1–12, atau null. Dipakai juga oleh pembaca periode suara. */
+export const monthNumber = (w) => MONTHS.get(String(w ?? '').toLowerCase()) ?? null
 const MONTH_FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
 const pad = (n) => String(n).padStart(2, '0')

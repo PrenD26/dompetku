@@ -16,7 +16,7 @@
 
 import { groupShares } from '../data/local.js'
 import { cycleFor } from '../finance/budget.js'
-import { cleanSearchSpeech, findDatePhrase, parseDateQuery } from '../finance/cariTanggal.js'
+import { cleanSearchSpeech, findDatePhrase, monthNumber, parseDateQuery } from '../finance/cariTanggal.js'
 import { searchTxs } from '../finance/cariHasil.js'
 import { buildHoldings, totalOf, TYPE_LABEL } from '../finance/investasi.js'
 import { netWorth } from '../finance/networth.js'
@@ -590,6 +590,31 @@ function specLabel(spec) {
   return 'semua waktu'
 }
 
+/* "november", "nov 2026", "bulan 11" → rentang bulan penuh. Tanpa tahun, bulan yang
+   belum lewat dipetakan ke tahun berjalan, bulan yang sudah lewat tetap tahun berjalan,
+   dan bulan depan berarti tahun lalu — kejadian terdekat yang masuk akal. */
+function monthSpan(w, today) {
+  for (let i = 0; i < w.length; i += 1) {
+    const withWord = w[i] === 'bulan' && (monthNumber(w[i + 1]) || /^\d{1,2}$/.test(w[i + 1] ?? ''))
+    const m = withWord ? monthNumber(w[i + 1]) ?? Number(w[i + 1]) : monthNumber(w[i])
+    if (!m || m < 1 || m > 12) continue
+    const at = i + (withWord ? 2 : 1)
+    const year = /^\d{4}$/.test(w[at] ?? '') ? Number(w[at]) : null
+    const nowY = Number(today.slice(0, 4))
+    const nowM = Number(today.slice(5, 7))
+    const y = year ?? (m > nowM ? nowY - 1 : nowY)
+    const b = boundsOf({ y, m }, today)
+    return {
+      test: (d) => d >= b.from && d <= b.to,
+      label: specLabel({ y, m }),
+      phrase: w.slice(i, at + (year ? 1 : 0)).join(' '),
+      from: b.from,
+      to: b.to,
+    }
+  }
+  return null
+}
+
 /* "bulan ini/lalu" mengikuti siklus gajian seperti jawaban anggaran; tanggal lain
    (kemarin, minggu ini, nama bulan) memakai pembaca tanggal yang sama dengan Cari. */
 export function periodFor(raw, data, today) {
@@ -604,6 +629,13 @@ export function periodFor(raw, data, today) {
   const q = parseDateQuery(raw, today)
   const w = words(raw)
   const hit = findDatePhrase(w, today)
+  /* Frasa tanggal yang hanya menyebut bulan ("bulan november") belum punya tahun;
+     pin ke kejadian terdekat supaya tidak mencampur November beberapa tahun. */
+  const onlyMonth = q.test && q.date?.m != null && q.date.y == null && q.date.d == null && !q.date.from
+  if (!q.test || onlyMonth) {
+    const month = monthSpan(w, today)
+    if (month) return month
+  }
   const b = boundsOf(q.date, today)
   return {
     test: q.test,
@@ -660,13 +692,16 @@ const TX_STOP = new Set([
   'kalau', 'kalo', 'klo', 'gimana', 'bagaimana', 'terus', 'trus', 'nah',
   /* serpihan salah dengar di sekitar frasa waktu ("ke bulan lalu") */
   'ke', 'dengan',
+  /* kata sambung yang tertinggal setelah frasa tanggal dibuang ("di bulan november") */
+  'di', 'pada', 'dari', 'untuk', 'sama', 'itu', 'tadi',
 ])
 
-function txQuery(raw, today) {
+function txQuery(raw, today, phrase = null) {
   const q = parseDateQuery(cleanSearchSpeech(raw), today)
+  const drop = new Set(phrase ? words(phrase) : [])
   return q.tokens
     .map((w) => String(w).toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
-    .filter((w) => w && !TX_STOP.has(w))
+    .filter((w) => w && !TX_STOP.has(w) && !drop.has(w))
     .join(' ')
 }
 
@@ -702,14 +737,15 @@ function txAnswer(raw, n, data, today, opts = {}) {
   const metric = largest ? 'largest' : latest ? 'latest' : total ? 'total' : count ? 'count' : null
   if (!metric) return null
 
-  const query = txQuery(raw, today)
+  const period = opts.allTime
+    ? { test: null, label: 'semua waktu', phrase: null, from: undefined, to: undefined }
+    : periodFor(raw, data, today)
+  /* Kata yang membentuk periode ("november") bukan kata kunci pencarian. */
+  const query = txQuery(raw, today, period.phrase)
   /* Tanpa kata "transaksi", kata kunci, atau kata superlatif, "berapa pengeluaran"
      tetap dijawab jawaban total pengeluaran yang sudah ada. */
   if (!txWord && kind && !query && !largest && !latest) return null
 
-  const period = opts.allTime
-    ? { test: null, label: 'semua waktu', phrase: null, from: undefined, to: undefined }
-    : periodFor(raw, data, today)
   const follow = { type: 'tx', kind, query, metric, period: period.phrase }
   const withFollow = (answer) => ({ ...answer, follow })
   const accName = Object.fromEntries(data.accounts.map((a) => [a.id, a.name]))

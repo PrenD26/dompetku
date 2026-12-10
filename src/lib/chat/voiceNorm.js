@@ -66,6 +66,9 @@ export function normalizeAsk(text, { keep = [] } = {}) {
 
     const pair = SPLIT.get(`${k} ${next}`)
     if (pair && !own.has(k) && !own.has(next)) { out.push(pair); i += 1; continue }
+    /* "dibulan november" → "di bulan november" (spasi hilang dari pengenal suara). */
+    const glued = /^(di|ke|dari|pada)(bulan|minggu|pekan|tahun|hari|kuartal|triwulan|siklus)$/.exec(k)
+    if (glued && !own.has(k)) { out.push(glued[1], glued[2]); continue }
     if (k === 'ke' && next === 'marin') { out.push('kemarin'); i += 1; continue }
     /* "ke bulan lalu" → "bulan lalu": "ke" hanya serpihan, bukan kata kunci. */
     if (k === 'ke' && TIME_HEAD.has(next)) continue
