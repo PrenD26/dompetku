@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.4.9] — 2026-12-10
+
+### Diperbaiki
+- Header kini tetap ringkas saat data masih kosong atau sedikit, termasuk setelah pindah tab.
+
 ## [2.4.8] — 2026-12-10
 
 ### Diperbaiki

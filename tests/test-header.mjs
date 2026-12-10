@@ -117,7 +117,7 @@ ok(/keptScroll\(/.test(src), 'snap menjaga isi tetap diam')
 ok(/fadeLevels\(/.test(src) && /follow\(\)/.test(src), 'pudar mengikuti gulir dipakai')
 ok(/bezier\(\.\.\.SNAP_EASE\)/.test(src), 'tinggi digerakkan JS dengan kurva SNAP_EASE')
 ok(/viewKey/.test(src) && /arriveRef/.test(src) && /winView/.test(src), 'pindah menu ditangani arrive()')
-ok(/sc\.scrollTop = 0/.test(src) && /runAnim\(to, false\)/.test(src) && /paint\(c, true\)/.test(src) && /const c = mode === 'snap'/.test(src), 'pindah menu: mendarat di gulir 0, header mengecil dengan animasi dan judul memudar silang')
+ok(/sc\.scrollTop = 0/.test(src) && /runAnim\(to, false\)/.test(src) && /paint\(c, true\)/.test(src) && /const c = win \|\| mode === 'snap'/.test(src), 'pindah menu: mendarat di gulir 0, header mengecil dengan animasi dan judul memudar silang (isi kosong/pendek ikut mini)')
 ok(/const winView = \{ mini: true \}/.test(src), 'header mulai kecil saat halaman baru dibuka')
 ok(/const keepMini = y <= EXPAND_AT && \(!win \|\| winView\.mini\)/.test(src), 'di gulir 0 header dipulihkan kecil (panel) atau mengikuti keadaan terakhir (jendela)')
 /* Data pertama belum siap: isi masih kosong sehingga pengukuran akan memilih
@@ -128,6 +128,12 @@ ok(/ready = true/.test(src) && /readyRef\.current = ready/.test(src) && /runRef\
 const standby = /if \(win && !readyRef\.current\) \{[\s\S]*?paint\(true, false\)[\s\S]*?setH\(collH\)[\s\S]*?setP\(0\)[\s\S]*?return[\s\S]*?\n      \}/.exec(src)?.[0] ?? ''
 ok(standby.length > 0, 'selama data belum siap, header jendela digambar kecil dan pengukuran diabaikan')
 ok(/ready && !wasReady\.current\) runRef\.current\?\.\(true\)/.test(src), 'begitu data siap, ukuran sebenarnya dihitung ulang')
+/* Isi kosong/pendek di mode jendela tak punya gulir yang bisa memicu snap:
+   header harus langsung mini, bukan judul besar yang menggantung. */
+ok(/const staticMini = win && mode !== 'snap'/.test(src), 'mode jendela tanpa snap (flat/short) memakai header mini')
+ok(/if \(!arriving\) paint\(staticMini, false\)/.test(src), 'static mini digambar kecil, bukan judul besar')
+ok(/if \(staticMini\) \{ h = collH; p = 0 \}/.test(src), 'static mini memakai tinggi kecil dan fold terlipat')
+ok(/if \(staticMini\) pinned = sc\.scrollTop <= EXPAND_AT/.test(src), 'static mini tidak membesar sendiri di paling atas')
 ok(!/arrivalScroll/.test(src) && !/winView\.memo/.test(src), 'pindah menu tidak lagi memulihkan gulir/keadaan per menu')
 /* kolom Cari melipat bersama header kecil, dan judul besar/kecil tak pernah tampil bersamaan di KEDUA arah */
 ok(/fold = null/.test(src) && /ref=\{foldRef\}/.test(src) && /ref=\{foldInnerRef\}/.test(src), 'OneHeader punya slot fold')

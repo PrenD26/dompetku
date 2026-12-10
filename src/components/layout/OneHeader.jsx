@@ -78,6 +78,10 @@ import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bez
      kecil kurang dari `MIN_ROOM`, ujung bawah halaman diberi ruang kosong sebesar
      kekurangannya, supaya posisi isi tidak terjepit di 0 dan header bisa dibesarkan lagi.
 
+   Di mode jendela (Dashboard) `flat` dan `short` tetap memakai header KECIL: isi kosong
+   atau pendek tidak punya gulir yang bisa memicu snap, jadi bawaannya mini sejak data
+   pertama tampil. Panel biasa tetap memakai judul penuh/pendek seperti di atas.
+
    Gerak judul ikut gulir: selain memudar, judul besar naik 10 px dan mengecil sampai 94% saat memudar,
    dan judul kecil naik dari 8 px di bawah tempatnya. Semuanya diturunkan dari `--bt`/`--tp` lewat CSS (tanpa
    JS tambahan di jalur gulir), jadi ikut jari saat menggulir dan ikut transisi saat snap (`both`).
@@ -228,8 +232,8 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       setVar('--ph', p + 'px')
       setVar('--pr', (foldFull > 0 ? Math.min(1, Math.max(0, p / foldFull)) : 1).toFixed(3))
     }
-    /* Tinggi tujuan `fold`: terlipat hanya saat header kecil (mode snap). */
-    const foldOf = () => (mode === 'snap' && collapsed ? 0 : foldFull)
+    /* Tinggi tujuan `fold`: terlipat hanya saat header kecil. */
+    const foldOf = () => (collapsed ? 0 : foldFull)
     const stopAnim = () => { cancelAnimationFrame(anim); anim = 0 }
 
     const dockOf = () => {
@@ -377,14 +381,20 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       mode = planMode(natural, full, min)
       collH = measureCollH()
       fadeR = fadeRange({ regionTop: regionTopOf(), safeTop: pt, full, h1H: h1Ref.current?.offsetHeight ?? 42 })
+      /* Mode jendela tanpa snap (isi kosong/pendek): tak ada gulir yang bisa memicu
+         header mengecil, jadi bawaannya mini — data kosong atau baru dibuka tidak
+         menampilkan judul besar. Panel biasa tetap seperti dulu. */
+      const staticMini = win && mode !== 'snap'
       if (mode !== 'snap') {
-        if (collapsed) toggle(false, false)
-        if (!arriving) paint(false, false)
+        if (collapsed !== staticMini) toggle(staticMini, false)
+        if (!arriving) paint(staticMini, false)
+        if (staticMini) pinned = sc.scrollTop <= EXPAND_AT
       }
       let h = full
       let p = foldFull
       let pad = 0
-      if (mode === 'short') h = full - natural
+      if (staticMini) { h = collH; p = 0 }
+      else if (mode === 'short') h = full - natural
       else if (mode === 'snap') { h = collapsed ? collH : full; p = collapsed ? 0 : foldFull; pad = spacerFor(natural, full, collH, foldFull) }
       if (!anim) { setH(h); setP(p) }
       setSpacer(pad)
@@ -438,8 +448,9 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       fit()
       arriving = false
       sc.scrollTop = 0
-      /* Isi yang pendek (mode flat/short) tetap berheader penuh karena tak ada yang bisa digulir. */
-      const c = mode === 'snap'
+      /* Mode jendela selalu mendarat mini, termasuk saat isi pendek/kosong
+         (flat/short) yang tak punya gulir untuk memicu snap. */
+      const c = win || mode === 'snap'
       collapsed = c
       pinned = c
       pulled = false
