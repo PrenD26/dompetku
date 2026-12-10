@@ -164,6 +164,11 @@ export default function DashboardPanels({
       {panel === 'impor' && (
         <ImportTransactions accounts={accounts} categories={base.categories} txs={sortedTxs}
                             trades={base.trades} openings={base.openings} online={online}
+                            takenNames={everyWallet.map((w) => w.name)}
+                            askAi={(body) => supabase.functions.invoke('baca-statement', { body }).then(({ data, error }) => {
+                              if (error) throw error
+                              return data
+                            })}
                             initialFile={importFile} onDone={load} onClose={goBack} />
       )}
       {panel === 'saldo' && saldoWallet && (

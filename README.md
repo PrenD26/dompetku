@@ -77,7 +77,8 @@ VITE_GOOGLE_CLIENT_ID=...   # opsional, untuk cadangan ke Google Drive
 ## Impor e-statement (CSV, XLSX, PDF)
 
 Dashboard → **Pengaturan → Impor, ekspor & cadangan → Impor transaksi**. Berkas tetap dibaca di perangkat; yang dikirim ke
-Supabase hanya baris transaksi, bukan berkasnya.
+Supabase hanya baris transaksi, bukan berkasnya. Bila Avara AI menyala, teks keterangan baris dan kepala dokumen
+(nomor panjang disamarkan) ikut dikirim ke Edge Function `baca-statement`; lihat "Wallet otomatis dan Avara AI" di bawah.
 
 Alurnya: pilih berkas → periksa baris → **atur saldo** → simpan (per 200 baris). Tidak ada data yang
 masuk tanpa persetujuan.
@@ -128,6 +129,34 @@ Beberapa kebiasaan bank yang ditangani tanpa konfigurasi:
   halaman) blok transaksi baru dimulai, jadi kolom tetap terbaca walau posisinya bergeser.
 - **Baris di bawah Rp1** tidak bisa disimpan sebagai transaksi, tetapi tetap dihitung saat
   mencocokkan total ringkasan bank. Layar periksa menampilkannya sebagai "N catatan berkas".
+
+### Wallet otomatis dan Avara AI
+
+Pengguna baru tidak perlu menyiapkan wallet dulu, dan saldo 0 bukan halangan.
+
+- **Wallet dikenali dari berkas.** Nama di kepala dokumen ("SeaBank", "GoPay", …) dicocokkan ke katalog logo
+  tanpa AI; bila tidak ketemu dan Avara AI menyala, `baca-statement` (mode `identify`) menebaknya. Nama dari AI hanya
+  dipakai bila benar-benar tertulis di kepala dokumen. Nama di kolom "wallet" berkas yang belum ada juga disiapkan.
+- **Wallet baru dibuat saat menyimpan, bukan saat memilih.** Wallet yang belum ada hanya "disiapkan" (id sementara
+  `baru:…`, saldo 0, ditandai "(baru)"). Wallet dibuat sungguhan di awal proses simpan, hanya bila dipakai baris
+  terpilih, lalu id sementara diganti di semua baris. Membatalkan impor tidak meninggalkan wallet kosong. Saldo awal
+  wallet baru dihitung oleh rekonsiliasi di langkah saldo (mulai dari 0).
+- **"+ Buat wallet baru…"** ada di dropdown Wallet tujuan dan di dropdown wallet tiap baris. Jenis (Bank/E-wallet)
+  ditebak dari nama dan bisa diubah. Nama yang sudah dipakai (termasuk wallet arsip) tidak dibuat ganda.
+- **Merapikan baris.** Sesudah duplikat dan pasangan transfer dicari (keduanya butuh keterangan asli bank),
+  `baca-statement` (mode `rapikan`, paket 60 baris, maksimal 300 baris) merapikan keterangan dan mengisi kategori yang
+  masih kosong. Kategori dari kolom berkas dan aturan riwayat tidak ditimpa. Keterangan asli disimpan di baris
+  ("Asli dari bank") dan semuanya bisa dikembalikan lewat tombol **Kembalikan**.
+- **Keluaran AI tidak dipercaya begitu saja** (`src/lib/impor/statementAi.js`): nominal, tanggal, dan jenis tidak pernah
+  dibaca dari AI; keterangan baru ditolak bila memuat angka yang tidak ada di keterangan asli atau katanya tidak
+  bisa ditelusuri; id kategori harus ada di daftar pengguna dan sejenis dengan barisnya. AI mati, offline, lambat,
+  atau gagal → baris dipakai apa adanya.
+- Keterangan yang sudah dirapikan dicek lagi terhadap catatan lama (`markAiDuplicates`) supaya impor ulang statement
+  yang dulu dirapikan AI tidak menggandakan transaksi.
+- Edge Function harus dideploy sekali: `supabase functions deploy baca-statement` (rahasia sama dengan `paham`).
+  Tanpa itu impor tetap berjalan tanpa AI.
+
+Bukti tanpa menyentuh data asli: `npm run test:statement`.
 
 ### Saldo setelah impor
 

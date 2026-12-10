@@ -1000,7 +1000,7 @@ export async function extractPdfPages(file) {
 
 /* ---------------- Penyatuan ---------------- */
 
-const matchName = (list, name) => {
+export const matchName = (list, name) => {
   if (!name) return null
   const n = norm(name)
   if (!n) return null
@@ -1014,18 +1014,31 @@ const matchName = (list, name) => {
 /* Mengubah hasil parsing menjadi baris siap simpan (id wallet & kategori sudah dicocokkan). */
 export function finalizeRows(raw, { accounts = [], categories = [], fallbackAccount = '', fallbackCategory = '' } = {}) {
   return raw.map((r) => {
-    const wallet = matchName(accounts, r.wallet_name) || accounts.find((a) => a.id === fallbackAccount) || null
+    /* `accountMatched` = wallet disebut berkas dan cocok namanya. Wallet cadangan (pilihan \"Wallet tujuan\")
+       BUKAN kecocokan: baris seperti itu harus ikut berpindah saat pengguna mengganti wallet tujuan. */
+    const byName = matchName(accounts, r.wallet_name)
+    const wallet = byName || accounts.find((a) => a.id === fallbackAccount) || null
     const catByName = matchName(categories.filter((c) => c.kind === r.kind), r.category_name)
     const guessed = r.note ? matchName(categories.filter((c) => c.kind === r.kind), r.note) : null
     const category = catByName || guessed
     return {
       ...r,
       account_id: wallet?.id || fallbackAccount || '',
-      accountMatched: !!wallet,
+      accountMatched: !!byName,
       category_id: category?.id || fallbackCategory || '',
       include: true,
     }
   })
+}
+
+/* Setelah Avara AI merapikan keterangan: baris yang keterangan barunya sama persis dengan catatan lama
+   (mis. impor ulang statement yang dulu juga dirapikan AI) ditandai duplikat. Hanya dibandingkan dengan
+   catatan LAMA, bukan antar baris berkas: dua pembelian kembar dengan kode referensi berbeda tetap sah. */
+export function markAiDuplicates(rows, existing) {
+  const seen = new Set((existing || []).map(dedupeKey))
+  return rows.map((r) => (
+    !r.duplicate && r.noteAi && r.include && seen.has(dedupeKey(r)) ? { ...r, duplicate: true, include: false } : r
+  ))
 }
 
 /* Kunci duplikat ikut menyimpan wallet: nominal sama di dua wallet berbeda
@@ -1250,19 +1263,37 @@ export function planSaldo({
 
 /* ---------------- Titik masuk ---------------- */
 
+/* Kepala dokumen: teks di atas tabel (judul bank/e-wallet, periode, ringkasan rekening). Dipakai mengenali
+   wallet; dipotong dan disamarkan sebelum pernah dikirim ke mana pun (lihat `statementAi.js`). */
+export const HEAD_LINES = 18
+
+export function headFromPages(pages) {
+  const first = pages?.[0]
+  if (!first) return []
+  return linesFromItems(first).slice(0, HEAD_LINES).map((l) => l.cells.map((c) => c.text).join(' '))
+}
+
+export function headFromMatrix(matrix, header = 0) {
+  const end = Math.max(1, Math.min(HEAD_LINES, Number.isInteger(header) ? header : 0))
+  return (matrix || []).slice(0, end)
+    .map((r) => (r || []).map((c) => cellText(c)).filter(Boolean).join(' '))
+    .filter(Boolean)
+}
+
 export async function parseImportFile(file, opts = {}) {
   const name = (file?.name || '').toLowerCase()
   const type = file?.type || ''
 
   if (name.endsWith('.pdf') || type === 'application/pdf') {
     const pages = await extractPdfPages(file)
-    return rowsFromPdfPages(pages, opts)
+    return { ...rowsFromPdfPages(pages, opts), head: headFromPages(pages) }
   }
 
   if (name.endsWith('.xlsx') || name.endsWith('.xlsm') || type.includes('spreadsheetml')) {
     const { readXlsxMatrix } = await import('./imporXlsx.js')
     const matrix = await readXlsxMatrix(file)
-    return rowsFromMatrix(matrix, opts)
+    const res = rowsFromMatrix(matrix, opts)
+    return { ...res, head: headFromMatrix(matrix, res.header) }
   }
 
   if (name.endsWith('.xls')) {
@@ -1271,7 +1302,9 @@ export async function parseImportFile(file, opts = {}) {
 
   if (name.endsWith('.csv') || name.endsWith('.txt') || type === 'text/csv' || type === 'text/plain') {
     const text = await file.text()
-    return rowsFromCsv(text, opts)
+    const res = rowsFromCsv(text, opts)
+    const matrix = splitDelimited(text.replace(/^\uFEFF/, ''), res.delimiter)
+    return { ...res, head: headFromMatrix(matrix, res.header) }
   }
 
   throw new Error('Format berkas harus .csv, .xlsx, atau .pdf.')

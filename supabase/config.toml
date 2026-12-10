@@ -433,3 +433,7 @@ verify_jwt = true
 [functions.baca-struk]
 verify_jwt = true
 
+# baca-statement mengenali wallet dan merapikan baris impor e-statement; dipanggil dengan sesi pengguna.
+[functions.baca-statement]
+verify_jwt = true
+

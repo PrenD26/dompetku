@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Baru
+- Impor e-statement mengenali bank atau e-wallet dari berkas dan menyiapkan wallet-nya.
+- Wallet baru bisa dibuat langsung dari daftar wallet di layar impor.
+- Wallet baru dengan saldo 0 kini bisa langsung dipakai untuk impor.
+- Avara AI merapikan keterangan transaksi dan mengisi kategori yang masih kosong.
+- Keterangan asli dari bank bisa dikembalikan dengan satu ketukan.
+
+### Diperbaiki
+- Mengganti wallet tujuan saat impor kini memindahkan semua baris yang belum punya wallet.
+
 ## [2.5.8] - 2026-12-10
 
 ### Diperbaiki

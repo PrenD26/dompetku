@@ -6,14 +6,19 @@ import { useToastFrom } from '../../lib/view/toast'
 import { downloadCsv } from '../../lib/impor/csv'
 import { rulesFromTransactions, suggestCategory } from '../../lib/finance/rules'
 import {
-  parseImportFile, finalizeRows, markDuplicates, reparseDates,
-  findTransferPairs, planSaldo,
+  parseImportFile, finalizeRows, markDuplicates, markAiDuplicates, reparseDates,
+  findTransferPairs, planSaldo, matchName,
 } from '../../lib/impor/impor'
+import { enrichRows, headText, identifyWallet, matchWallet, revertAi } from '../../lib/impor/statementAi'
+import { walletKind } from '../../lib/util/walletLogo'
+import { walletKey } from '../../lib/util/walletDraft'
+import { aiOn } from '../../lib/view/avaraAi'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
 import DateField from '../ui/DateField'
 import MoneyInput from '../ui/MoneyInput'
+import WalletMark from '../wallet/WalletMark'
 
 const fmtDate = (d) =>
   d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: '2-digit' }) : '—'
@@ -52,6 +57,21 @@ const pairOtherId = (r) => {
   return p.fromAccountId === r.account_id ? p.toAccountId : p.fromAccountId
 }
 
+const NEW = '__baru__'
+const KIND_TEXT = { bank: 'Bank', ewallet: 'E-wallet' }
+
+/* Wallet yang BELUM ada di database. Id-nya sementara (`baru:…`); wallet dibuat sungguhan saat menyimpan, jadi
+   membatalkan impor tidak meninggalkan wallet kosong. Saldo awal 0 itu wajar: pengguna baru memang mulai dari
+   nol, dan saldo awal yang sebenarnya dihitung di langkah "Cocokkan saldo". */
+const makePending = (name, kind) => ({
+  id: `baru:${walletKey(name)}`,
+  name,
+  kind: kind || walletKind(name),
+  balance: 0,
+  opening_balance: 0,
+  pending: true,
+})
+
 /* Melepas satu pasangan transfer: pasangannya yang tadi disembunyikan
    (`pairedInto`) dikembalikan ke daftar sebagai baris biasa, dan baris yang
    tadinya menjadi transfer kembali ke arah aslinya (keluar/masuk). */
@@ -70,9 +90,17 @@ const releasePair = (rs, i) => {
   })
 }
 
+/* Setelah wallet baru benar-benar dibuat, id sementaranya diganti id asli di semua baris (termasuk pasangan transfer). */
+const remapRow = (r, map) => {
+  const m = (id) => map.get(id) || id
+  const next = { ...r, account_id: m(r.account_id) }
+  if (r.pair) next.pair = { ...r.pair, fromAccountId: m(r.pair.fromAccountId), toAccountId: m(r.pair.toAccountId) }
+  return next
+}
+
 export default function ImportTransactions({
-  accounts = [], categories = [], txs = [], trades = [], openings = [],
-  online = true, initialFile = null, onDone, onClose,
+  accounts = [], categories = [], txs = [], trades = [], openings = [], takenNames = [],
+  online = true, initialFile = null, askAi, onDone, onClose,
 }) {
   const [stage, setStage] = useState(initialFile ? 'busy' : 'pick')
   const [rows, setRows] = useState([])
@@ -90,10 +118,23 @@ export default function ImportTransactions({
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   useToastFrom(error, setError)
+  const [extra, setExtra] = useState([])        // wallet baru (belum/sudah dibuat) di luar `accounts`
+  const [detected, setDetected] = useState(null) // wallet yang dikenali dari berkas: { id, name, kind, existing }
+  const [aiInfo, setAiInfo] = useState(null)
+  const [newFor, setNewFor] = useState(null)    // null | 'default' | indeks baris
+  const [newName, setNewName] = useState('')
+  const [newKind, setNewKind] = useState(null)
   const fileRef = useRef(null)
   const autoRan = useRef(false)
 
-  const walletList = accounts
+  const walletList = useMemo(
+    () => [...accounts, ...extra.filter((w) => !accounts.some((a) => a.id === w.id))],
+    [accounts, extra]
+  )
+  const isTaken = (name) => {
+    const k = walletKey(name)
+    return takenNames.some((n) => walletKey(n) === k) || walletList.some((w) => walletKey(w.name) === k)
+  }
   const defaultAccount = useMemo(() => {
     const tunai = accounts.find((a) => a.kind === 'tunai')
     return (tunai ?? accounts[0])?.id ?? ''
@@ -104,12 +145,48 @@ export default function ImportTransactions({
   const parse = async (file) => {
     setStage('busy')
     setError('')
+    setProgress('')
     try {
       const res = await parseImportFile(file, { fallbackKind: unsigned })
+      const ai = aiOn() && online && typeof askAi === 'function'
+
+      /* Wallet dari berkas. Nama di kolom "wallet" yang belum ada dibuatkan wallet baru; kepala dokumen
+         ("SeaBank", "GoPay", …) menentukan wallet bawaan bagi baris yang tidak menyebut wallet. Wallet yang
+         sudah ada dipakai; yang belum ada hanya disiapkan, dibuat saat menyimpan. */
+      const known = accounts
+      const made = new Map()
+      const takenNow = (name) => {
+        const k = walletKey(name)
+        return takenNames.some((n) => walletKey(n) === k) || known.some((a) => walletKey(a.name) === k)
+      }
+      const prepare = (name, kind) => {
+        const w = makePending(name, kind)
+        if (!made.has(w.id) && !takenNow(name)) made.set(w.id, w)
+        return made.get(w.id) || null
+      }
+      for (const r of res.rows) {
+        const n = String(r.wallet_name || '').trim()
+        if (n && !matchName(known, n)) prepare(n)
+      }
+      setProgress(ai ? 'Mengenali bank atau e-wallet…' : '')
+      const found = await identifyWallet(headText(res.head || []), { enabled: ai, online, invoke: askAi })
+      let target = null
+      let info = null
+      if (found) {
+        const have = matchWallet(known, found.name)
+        target = have || prepare(found.name, found.kind)
+        if (target) info = { id: target.id, name: have?.name || found.name, kind: found.kind, existing: !!have }
+      }
+      setDetected(info)
+      const pool = [...known, ...made.values()]
+      const fallbackAccount = target?.id || account || defaultAccount
+      if (target) setAccount(target.id)
+      setExtra([...made.values()])
+
       const fin = finalizeRows(res.rows, {
-        accounts: walletList,
+        accounts: pool,
         categories,
-        fallbackAccount: account || defaultAccount,
+        fallbackAccount,
         fallbackCategory: '',
       })
       /* Aturan merchant dari riwayat hanya MENGISI baris yang masih kosong.
@@ -125,20 +202,38 @@ export default function ImportTransactions({
         return { ...r, category_id: id, categoryGuessed: true }
       })
       const withDup = markDuplicates(withCat, txs)
-      const withPairs = findTransferPairs(withDup, txs, accounts)
-      setRows(withPairs.map((r) => (
+      const withPairs = findTransferPairs(withDup, txs, pool)
+      let ready = withPairs.map((r) => (
         r.kind === 'transfer' && !r.pair ? { ...r, kind: 'pengeluaran', wasTransfer: true } : r
-      )))
+      ))
+
+      /* Avara AI terakhir, SETELAH duplikat dan pasangan transfer dicari: keduanya bergantung pada
+         keterangan asli bank. Keterangan yang dirapikan lalu dicek lagi terhadap catatan lama, karena impor
+         sebelumnya (dengan AI) menyimpan keterangan yang sudah rapi. */
+      let aiRes = null
+      if (ai && ready.length) {
+        setProgress('Avara AI merapikan keterangan…')
+        aiRes = await enrichRows(ready, {
+          categories, online, invoke: askAi, today: new Date().toLocaleDateString('en-CA'),
+          onProgress: (done, all) => setProgress(`Avara AI merapikan ${done}/${all} baris…`),
+        })
+        ready = markAiDuplicates(aiRes.rows, txs)
+      }
+      setAiInfo(aiRes && (aiRes.noted || aiRes.categorized || aiRes.failed || aiRes.skipped) ? aiRes : null)
+      setRows(ready)
       setMeta(res.meta ?? null)
       setWarnings(res.warnings || [])
       setDayFirst(res.dayFirst ?? true)
       setFileName(file.name || 'berkas')
-      setShowAll(withPairs.length <= 200)
+      setShowAll(ready.length <= 200)
       setSaldoMode('samakan')
       setResult(null)
       setEdit(-1)
+      setNewFor(null)
+      setProgress('')
       setStage('review')
     } catch (e) {
+      setProgress('')
       setError(e?.message || 'Gagal membaca berkas.')
       setStage('pick')
     }
@@ -160,9 +255,29 @@ export default function ImportTransactions({
   const patch = (i, p) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)))
 
   const changeDefaultAccount = (id) => {
+    if (id === NEW) return openNew('default')
     setAccount(id)
     setRows((rs) => rs.map((r) => (r.accountMatched ? r : { ...r, account_id: id })))
   }
+
+  const openNew = (target) => { setNewFor(target); setNewName(''); setNewKind(null) }
+  const closeNew = () => { setNewFor(null); setNewName(''); setNewKind(null) }
+  const assignWallet = (target, id) => {
+    if (target === 'default') changeDefaultAccount(id)
+    else patch(target, { account_id: id, accountMatched: true })
+  }
+  const addNew = () => {
+    const name = newName.replace(/\s+/g, ' ').trim().slice(0, 30)
+    if (!name) return
+    const same = walletList.find((w) => walletKey(w.name) === walletKey(name))
+    if (same) { assignWallet(newFor, same.id); closeNew(); return }
+    if (isTaken(name)) return setError('Nama itu dipakai wallet yang diarsipkan. Pulihkan wallet itu atau pakai nama lain.')
+    const w = makePending(name, newKind || walletKind(name))
+    setExtra((e) => [...e, w])
+    assignWallet(newFor, w.id)
+    closeNew()
+  }
+  const flipKind = (id, kind) => setExtra((e) => e.map((w) => (w.id === id ? { ...w, kind } : w)))
 
   const changeDayOrder = (first) => {
     setDayFirst(first)
@@ -203,14 +318,14 @@ export default function ImportTransactions({
     return best
   }, [picked, account])
   const wallet = useMemo(() => {
-    const found = accounts.find((a) => a.id === destId)
+    const found = walletList.find((a) => a.id === destId)
     if (!found) return undefined
     /* `account_balances` tidak membawa opening_balance, padahal `planSaldo`
        menghitung saldo sekarang dari angka itu. Ambil dari daftar `openings`. */
     if (found.opening_balance != null) return found
     const row = openings.find((o) => o.id === destId)
     return row ? { ...found, opening_balance: row.opening_balance } : found
-  }, [accounts, openings, destId])
+  }, [walletList, openings, destId])
 
   /* Baris yang mengubah saldo: yang akan disimpan, plus baris yang digabung ke
      transaksi transfer lama (`existing`) — transaksi lama itu berubah menjadi
@@ -275,6 +390,47 @@ export default function ImportTransactions({
     if (!chosen.length) return setError('Belum ada baris yang dipilih.')
     const planNow = plan
     setStage('saving')
+    setProgress('Menyiapkan…')
+
+    /* Wallet baru dibuat PERTAMA dan hanya yang benar-benar dipakai baris terpilih (atau jadi tujuan
+       penyesuaian saldo). Gagal di sini = belum ada yang tersimpan sama sekali. */
+    const used = new Set()
+    for (const r of chosen) {
+      used.add(r.account_id)
+      if (r.pair) { used.add(r.pair.fromAccountId); used.add(r.pair.toAccountId) }
+    }
+    for (const r of rows) {
+      if (r.pair?.source === 'existing') { used.add(r.pair.fromAccountId); used.add(r.pair.toAccountId) }
+    }
+    if (saldoMode !== 'tetap') used.add(destId)
+    const toMake = extra.filter((w) => w.pending && used.has(w.id))
+    const idMap = new Map()
+    if (toMake.length) {
+      setProgress('Membuat wallet baru…')
+      const { data, error: err } = await supabase.from('accounts')
+        .insert(toMake.map((w) => ({ name: w.name, kind: w.kind, opening_balance: 0 })))
+        .select('id, name')
+      if (err || !data?.length) {
+        setStage('review')
+        setError(`Wallet baru gagal dibuat: ${err?.message || 'tidak ada balasan dari server'}`)
+        return
+      }
+      toMake.forEach((w, i) => {
+        const row = data.find((d) => d.name === w.name) ?? data[i]
+        if (row?.id) idMap.set(w.id, row.id)
+      })
+      if (idMap.size !== toMake.length) {
+        setStage('review')
+        setError('Wallet baru gagal dibuat: balasan server tidak lengkap.')
+        onDone?.()
+        return
+      }
+      setExtra((e) => e.map((w) => (idMap.has(w.id) ? { ...w, id: idMap.get(w.id), pending: false } : w)))
+      setRows((rs) => rs.map((r) => remapRow(r, idMap)))
+      setAccount((a) => idMap.get(a) || a)
+    }
+    const real = (id) => idMap.get(id) || id
+    const destReal = real(destId)
     setProgress(`Menyimpan 0/${chosen.length}...`)
 
     const payload = chosen.map((r) => {
@@ -282,8 +438,8 @@ export default function ImportTransactions({
       return {
         id: crypto.randomUUID(),
         kind: transfer ? 'transfer' : (r.kind === 'pemasukan' ? 'pemasukan' : 'pengeluaran'),
-        account_id: transfer ? transfer.fromAccountId : r.account_id,
-        to_account_id: transfer ? transfer.toAccountId : null,
+        account_id: real(transfer ? transfer.fromAccountId : r.account_id),
+        to_account_id: transfer ? real(transfer.toAccountId) : null,
         category_id: transfer ? null : (r.category_id || null),
         amount: Math.round(Number(r.amount)),
         note: (r.note || '').trim() || null,
@@ -308,7 +464,8 @@ export default function ImportTransactions({
       if (err) {
         setStage('review')
         setError(`Gagal menyimpan setelah ${done} transaksi: ${err.message}`)
-        if (done) { markDone(done); onDone?.() }
+        if (done) markDone(done)
+        if (done || idMap.size) onDone?.()
         return
       }
       done += chunk.length
@@ -324,8 +481,8 @@ export default function ImportTransactions({
       if (r.pair?.source !== 'existing' || !r.pair.txId) continue
       const { error: err } = await supabase.from('transactions').update({
         kind: 'transfer',
-        account_id: r.pair.fromAccountId,
-        to_account_id: r.pair.toAccountId,
+        account_id: real(r.pair.fromAccountId),
+        to_account_id: real(r.pair.toAccountId),
       }).eq('id', r.pair.txId)
       if (err) {
         markDone(done)
@@ -342,7 +499,7 @@ export default function ImportTransactions({
     if (saldoMode !== 'tetap' && !planNow?.failed && Number.isFinite(planNow?.opening)) {
       const { error: err } = await supabase.from('accounts')
         .update({ opening_balance: Math.round(Number(planNow.opening)) })
-        .eq('id', destId)
+        .eq('id', destReal)
       if (err) {
         markDone(done)
         setStage('review')
@@ -352,7 +509,7 @@ export default function ImportTransactions({
       }
     }
 
-    setResult({ count: done, updated, total, after, wallet: wallet?.name || 'wallet', mode: saldoMode })
+    setResult({ count: done, updated, total, after, wallet: wallet?.name || 'wallet', mode: saldoMode, created: idMap.size })
     setStage('done')
     onDone?.()
   }
@@ -367,7 +524,7 @@ export default function ImportTransactions({
   )
 
   const reset = () => {
-    setRows([]); setMeta(null); setWarnings([]); setFileName('')
+    setRows([]); setMeta(null); setWarnings([]); setFileName(''); setDetected(null); setAiInfo(null); setNewFor(null)
     setSaldoMode('samakan'); setEdit(-1); setResult(null); setShowAll(false); setShowWarn(false)
     setStage('pick')
   }
@@ -382,6 +539,11 @@ export default function ImportTransactions({
             <b>{result?.count ?? 0} transaksi</b> berhasil ditambahkan ke catatanmu.
           </p>
           <p className="mb-0 mt-1 text-xs text-muted">Total nominal {rupiah(result?.total ?? 0)}.</p>
+          {result?.created > 0 && (
+            <p className="mb-0 mt-1 text-xs text-muted" data-wallet-created>
+              {result.created === 1 ? 'Wallet baru' : `${result.created} wallet baru`} dibuat otomatis dari berkas.
+            </p>
+          )}
           {result?.updated > 0 && (
             <p className="mb-0 mt-1 text-xs text-muted">
               {result.updated} transfer digabung dengan catatan yang sudah ada, tidak dihitung dua kali.
@@ -419,7 +581,7 @@ export default function ImportTransactions({
         <h3 className="text-lg font-extrabold">Membaca berkas</h3>
         <p className="mt-3 flex items-center gap-2 text-sm text-muted">
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-          Menganalisis {fileName || 'berkas'}...
+          {progress || `Menganalisis ${fileName || 'berkas'}...`}
         </p>
       </div>
     )
@@ -427,7 +589,7 @@ export default function ImportTransactions({
 
   if (stage === 'pick') {
     const steps = [
-      ['Pilih berkas', 'Dibaca di perangkatmu'],
+      ['Pilih berkas', 'Dibaca di perangkatmu; wallet baru dibuat otomatis'],
       ['Periksa baris', 'Tidak ada data masuk tanpa persetujuan'],
       ['Atur saldo', 'Cocokkan dengan saldo statement'],
       ['Simpan', 'Disimpan per 200 baris'],
@@ -452,6 +614,11 @@ export default function ImportTransactions({
                  accept=".csv,.pdf,.xlsx,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                  className="hidden" onChange={pickFile} />
           {!online && <p className="mb-0 mt-2 text-xs text-neg">Impor butuh internet.</p>}
+          <p className="mb-0 mt-3 text-[12px] leading-snug text-muted" data-ai-note>
+            {aiOn()
+              ? 'Avara AI aktif: mengenali bank atau e-wallet, merapikan keterangan, dan mengisi kategori. Yang dikirim hanya teks keterangan, bukan berkasnya.'
+              : 'Avara AI sedang mati di Pengaturan, jadi berkas dibaca tanpa AI.'}
+          </p>
         </div>
 
         <h2 className={KLABEL}>Langkahnya</h2>
@@ -495,7 +662,9 @@ export default function ImportTransactions({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">Wallet</div>
-              <div className="truncate text-sm font-bold">{wallet?.name || 'Wallet tidak dikenal'}</div>
+              <div className="truncate text-sm font-bold">
+                {wallet?.name || 'Wallet tidak dikenal'}{wallet?.pending ? ' · baru' : ''}
+              </div>
             </div>
             <span className="shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-[10.5px] font-bold text-brand-600">
               {saldoMeta?.akhir != null ? 'ada saldo akhir' : 'tanpa saldo akhir'}
@@ -586,6 +755,40 @@ export default function ImportTransactions({
 
   const visible = showAll ? rows : rows.slice(0, PAGE)
 
+  /* Satu formulir kecil untuk membuat wallet dari pilihan "+ Buat wallet baru…" di mana pun (wallet tujuan atau
+     wallet satu baris). Jenis ditebak dari nama (katalog logo), bisa diubah. */
+  function newWalletForm() {
+    const kind = newKind || walletKind(newName)
+    return (
+      <div className="mt-2 rounded-2xl border-2 border-brand-500 bg-white p-3" data-new-wallet>
+        <label className={label + ' !mt-0'}>Nama wallet baru</label>
+        <div className="flex items-center gap-2">
+          {newName.trim() && <WalletMark name={newName.trim()} kind={kind} size={32} />}
+          <input className={input} value={newName} maxLength={30} autoFocus placeholder="mis. SeaBank, GoPay, BCA"
+                 onChange={(e) => setNewName(e.target.value)}
+                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addNew() } }} />
+        </div>
+        <div className="mt-2 flex items-center gap-1.5">
+          {Object.entries(KIND_TEXT).map(([k, text]) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setNewKind(k)}
+                    className={chipCls + ' ' + (kind === k ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
+              {text}
+            </button>
+          ))}
+        </div>
+        <p className="mb-0 mt-2 text-[11px] text-muted">
+          Wallet baru dibuat saat kamu menyimpan impor. Saldo 0 tidak masalah; saldo awal dihitung di langkah saldo.
+        </p>
+        <div className="mt-2 flex justify-end gap-2">
+          <button type="button" className={btn2 + ' !min-h-9 !px-3 !py-1.5 !text-xs'} onClick={closeNew}>Batal</button>
+          <button type="button" className={btn + ' !min-h-9 !px-3 !py-1.5 !text-xs'} onClick={addNew} disabled={!newName.trim()}>
+            Tambah
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div data-import-stage="review">
       <div className="flex items-start justify-between gap-3">
@@ -611,6 +814,33 @@ export default function ImportTransactions({
         </div>
       )}
 
+      {aiInfo && (
+        <div className="mt-3 rounded-2xl bg-brand-100 p-3 text-xs" data-ai-info>
+          {(aiInfo.noted > 0 || aiInfo.categorized > 0) && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="min-w-0">
+                <b>Avara AI</b> merapikan {aiInfo.noted} keterangan
+                {aiInfo.categorized > 0 ? ` dan mengisi ${aiInfo.categorized} kategori` : ''}. Periksa sebelum menyimpan.
+              </span>
+              <button className="shrink-0 cursor-pointer font-bold text-brand-600 underline"
+                      onClick={() => { setRows((rs) => revertAi(rs)); setAiInfo(null) }}>
+                Kembalikan
+              </button>
+            </div>
+          )}
+          {aiInfo.failed && (
+            <p className={'mb-0 text-[11.5px] text-[var(--amber)] ' + (aiInfo.noted > 0 || aiInfo.categorized > 0 ? 'mt-1.5' : '')}>
+              Sebagian baris tidak sempat dirapikan Avara AI dan dipakai apa adanya.
+            </p>
+          )}
+          {aiInfo.skipped > 0 && (
+            <p className="mb-0 mt-1.5 text-[11.5px] text-muted">
+              {aiInfo.skipped} baris melewati batas rapikan otomatis dan dipakai apa adanya.
+            </p>
+          )}
+        </div>
+      )}
+
       {saldoMeta && (saldoMeta.valid === false || saldoMeta.akhir != null) && (
         <div className="mt-3 rounded-2xl border border-line bg-white p-3 text-xs" data-saldo-meta>
           {saldoMeta.valid === false && (
@@ -628,11 +858,38 @@ export default function ImportTransactions({
         </div>
       )}
 
+      {detected && account === detected.id && (
+        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-white p-3 text-xs" data-detected={detected.existing ? 'ada' : 'baru'}>
+          <WalletMark name={detected.name} kind={wallet?.kind || detected.kind} size={36} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[13px] font-bold">
+              {detected.existing ? 'Wallet dikenali dari berkas' : 'Wallet baru dari berkas'}: {detected.name}
+            </div>
+            <div className="text-muted">
+              {detected.existing
+                ? 'Baris tanpa wallet masuk ke wallet ini.'
+                : 'Belum ada di daftarmu. Dibuat otomatis saat menyimpan, saldo awalnya dihitung di langkah berikutnya.'}
+            </div>
+            {!detected.existing && wallet?.pending && (
+              <div className="mt-1.5 flex gap-1.5">
+                {Object.entries(KIND_TEXT).map(([k, text]) => (
+                  <button key={k} type="button" aria-pressed={wallet.kind === k} onClick={() => flipKind(wallet.id, k)}
+                          className={chipCls + ' !px-2.5 !py-1 ' + (wallet.kind === k ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
+                    {text}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <div>
           <label className={label + ' !mt-0'}>Wallet tujuan</label>
           <select className={input} value={account} onChange={(e) => changeDefaultAccount(e.target.value)}>
-            {walletList.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            {walletList.map((a) => <option key={a.id} value={a.id}>{a.name}{a.pending ? ' (baru)' : ''}</option>)}
+            <option value={NEW}>+ Buat wallet baru…</option>
           </select>
         </div>
         <div>
@@ -647,6 +904,8 @@ export default function ImportTransactions({
           </div>
         </div>
       </div>
+
+      {newFor === 'default' && newWalletForm()}
 
       {guessed && (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-brand-100 p-3 text-xs">
@@ -675,7 +934,7 @@ export default function ImportTransactions({
           const merged = r.pairedInto != null
           const off = !r.include
           const otherName = r.pair
-            ? (r.pairedWith || accounts.find((a) => a.id === pairOtherId(r))?.name || 'wallet lain')
+            ? (r.pairedWith || walletList.find((a) => a.id === pairOtherId(r))?.name || 'wallet lain')
             : ''
           const plus = r.pair ? r.pair.fromAccountId !== r.account_id : r.kind === 'pemasukan'
           return (
@@ -731,6 +990,7 @@ export default function ImportTransactions({
                     {r.duplicate && <span className="rounded-full bg-[#FFF4D6] px-1.5 py-0.5 font-bold text-[#6B4A00]">sudah ada</span>}
                     {r.wasTransfer && <span className="rounded-full bg-brand-100 px-1.5 py-0.5 font-bold text-brand-600">transfer? periksa</span>}
                     {r.kindGuessed && <span className="rounded-full bg-brand-100 px-1.5 py-0.5 font-bold text-brand-600">jenis ditebak</span>}
+                    {r.noteAi && <span className="rounded-full bg-brand-100 px-1.5 py-0.5 font-bold text-brand-600">dirapikan AI</span>}
                     {r.imported && <span className="rounded-full bg-[#E3F4EC] px-1.5 py-0.5 font-bold text-pos">tersimpan</span>}
                   </div>
                 </button>
@@ -759,12 +1019,25 @@ export default function ImportTransactions({
                     <div className="sm:col-span-2">
                       <label className={label}>Keterangan</label>
                       <textarea className={input + ' min-h-[76px] resize-none'} rows={2} value={r.note || ''}
-                                onChange={(e) => patch(idx, { note: e.target.value, categoryGuessed: false })} />
+                                onChange={(e) => patch(idx, { note: e.target.value, categoryGuessed: false, categoryAi: false })} />
+                      {r.noteAi && r.rawNote && (
+                        <p className="mb-0 mt-1 text-[11px] text-muted">
+                          Asli dari bank: {r.rawNote}{' '}
+                          <button type="button" className="cursor-pointer font-bold text-brand-600 underline"
+                                  onClick={() => patch(idx, { note: r.rawNote, noteAi: false })}>
+                            Pakai yang asli
+                          </button>
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className={label}>Wallet</label>
-                      <select className={input} value={r.account_id} onChange={(e) => patch(idx, { account_id: e.target.value, accountMatched: true })}>
-                        {walletList.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                      <select className={input} value={r.account_id}
+                              onChange={(e) => (e.target.value === NEW
+                                ? openNew(idx)
+                                : patch(idx, { account_id: e.target.value, accountMatched: true }))}>
+                        {walletList.map((a) => <option key={a.id} value={a.id}>{a.name}{a.pending ? ' (baru)' : ''}</option>)}
+                        <option value={NEW}>+ Buat wallet baru…</option>
                       </select>
                     </div>
                     <div>
@@ -777,6 +1050,7 @@ export default function ImportTransactions({
                       </select>
                     </div>
                   </div>
+                  {newFor === idx && newWalletForm()}
                   {r.pair && (
                     <p className="mb-0 mt-2 text-[11px] text-muted">
                       Baris ini menjadi satu transaksi transfer ke {otherName}. Lepas chip transfer kalau
