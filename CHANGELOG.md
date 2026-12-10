@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.7.3] — 2026-12-11
+
+### Diperbaiki
+- Nota dengan angka nol bergaris, seperti struk apotek, kini terbaca benar di HP.
+- Bila Avara AI gagal membaca struk, alasannya kini tampil di layar hasil.
+- Avara AI lebih tahan terhadap jawaban model yang tidak rapi.
+
 ## [2.7.2] — 2026-12-11
 
 ### Diperbaiki

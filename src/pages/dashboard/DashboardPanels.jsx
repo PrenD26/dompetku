@@ -115,8 +115,16 @@ export default function DashboardPanels({
       )}
       {panel === 'scan' && (
         <ScanReceipt onClose={close} startCamera={scanCamera} categories={base.categories} accounts={accounts}
-          askAi={(body) => supabase.functions.invoke('baca-struk', { body }).then(({ data, error }) => {
-            if (error) throw error
+          askAi={(body) => supabase.functions.invoke('baca-struk', { body }).then(async ({ data, error }) => {
+            if (error) {
+              /* Galat non-2xx membawa isi JSON dari fungsinya: ambil kode dan alasannya untuk layar hasil scan. */
+              let why = ''
+              try {
+                const j = await error.context?.json?.()
+                why = [j?.error, j?.status, j?.detail].filter(Boolean).join(' · ')
+              } catch { /* isi bukan JSON */ }
+              throw new Error(why || error.message || 'gagal')
+            }
             return data
           })}
           onDone={(r) => {

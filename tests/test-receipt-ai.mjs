@@ -12,7 +12,7 @@
 import {
   enrichReceipt, receiptPayload, receiptImagePayload, validateReceipt, validateVisionReceipt, readReceiptImage, buildNote,
 } from '../src/lib/scan/receiptAi.js'
-import { markedText, parseReceipt } from '../src/lib/scan/ocr.js'
+import { markedText, parseReceipt, repairAmounts } from '../src/lib/scan/ocr.js'
 import { fixLetters, fixToken } from '../src/lib/scan/letters.js'
 import { cropTrusted } from '../src/lib/scan/scan.js'
 
@@ -272,6 +272,28 @@ const VGOOD = { ...GOOD, time: '14:01', receipt_no: 'INV-2026-0042', address: 'J
   check(slow.status === 'failed' && slow.result === null, 'terlalu lambat → failed', slow.status)
   const junk = await readReceiptImage(IMG, { invoke: async () => ({ error: 'bad_output' }), ctx: CTX, today: TODAY })
   check(junk.status === 'rejected' && junk.result === null, 'keluaran rusak → rejected', junk.status)
+}
+
+// ---- jalur foto gagal: alasan ikut dilaporkan ----
+{
+  const boom = await readReceiptImage(IMG, { invoke: async () => { throw new Error('upstream_error · 400 · model tidak mendukung gambar') }, ctx: CTX, today: TODAY })
+  check(boom.status === 'failed' && boom.detail.includes('upstream_error'), 'galat fungsi ikut sebagai detail', boom)
+  const junk = await readReceiptImage(IMG, { invoke: async () => ({ merchant: 'X', foo: 1 }), ctx: CTX, today: TODAY })
+  check(junk.status === 'rejected' && /merchant,foo/.test(junk.detail), 'keluaran yang ditolak: kunci yang diterima ditampilkan', junk.detail)
+  const err = await readReceiptImage(IMG, { invoke: async () => ({ error: 'bad_output' }), ctx: CTX, today: TODAY })
+  check(err.detail === 'bad_output', 'kode galat dari fungsi dipakai sebagai detail', err.detail)
+}
+
+// ---- nol bergaris pada printer termal ----
+{
+  const fix = (s) => repairAmounts(s)
+  check(fix('Total Belanja Rp 19. aaa') === 'Total Belanja Rp 19.000', 'aaa setelah pemisah ribuan → 000', fix('Total Belanja Rp 19. aaa'))
+  check(fix('1 LBR x Rp 4, 000 Rp 4, aaa') === '1 LBR x Rp 4,000 Rp 4,000', 'koma + spasi dirapatkan, huruf → 0', fix('1 LBR x Rp 4, 000 Rp 4, aaa'))
+  check(fix('Rp 15.088') === 'Rp 15.000' && fix('Rp 20.008') === 'Rp 20.000' && fix('Rp 5. 888') === 'Rp 5.000', 'kelompok 088/008/888 → 000')
+  check(fix('Rp 4.800') === 'Rp 4.800' && fix('Rp 4.880') === 'Rp 4.880' && fix('Rp 1.250.000') === 'Rp 1.250.000', 'nominal sungguhan tidak diubah')
+  check(fix('3, 5 kg') === '3, 5 kg' && fix('Wisnu Farma') === 'Wisnu Farma', 'teks biasa tidak tersentuh')
+  const got = parseReceipt('Wisnu Farma\n1 LBR x Rp 4, 000 Rp 4, aaa\nTotal Belanja Rp 19. aaa\nBayar Rp 20, 20a\nKembali Rp 1,000')
+  check(got.amount === 19000, 'parser membaca total dari keluaran OCR nota termal', got.amount)
 }
 
 // ---- potong otomatis: hasil deteksi yang mencurigakan tidak dipakai ----

@@ -359,8 +359,9 @@ export function validateVisionReceipt(out, ctx = {}, today = '') {
 
 /**
  * Baca foto struk sepenuhnya dengan Avara AI. Tidak pernah melempar. Mengembalikan
- * `{ result, status }`: `result` hasil yang lolos validasi, atau null dengan `status`
- * 'skip' | 'offline' | 'failed' | 'rejected' supaya pemanggil jatuh ke jalur lokal.
+ * `{ result, status, detail? }`: `result` hasil yang lolos validasi, atau null dengan `status`
+ * 'skip' | 'offline' | 'failed' | 'rejected' supaya pemanggil jatuh ke jalur lokal; `detail` memuat
+ * alasan singkat (kode galat dari fungsi, atau isi keluaran yang ditolak) untuk ditampilkan.
  *   image   data URL JPEG/PNG/WEBP (foto yang sudah dipotong dan diratakan di HP)
  *   invoke  (body) => Promise<json> — pemanggil Edge Function, di-inject
  */
@@ -373,9 +374,14 @@ export async function readReceiptImage(image, { online = true, invoke, ctx = {},
   let out
   try {
     out = await withTimeout(Promise.resolve(invoke(receiptImagePayload(url, ctx, today))), timeoutMs)
-  } catch {
-    return { result: null, status: 'failed' }
+  } catch (e) {
+    return { result: null, status: 'failed', detail: String(e?.message ?? e).slice(0, 160) }
   }
   const result = validateVisionReceipt(out, ctx, today)
-  return result ? { result, status: 'ok' } : { result: null, status: 'rejected' }
+  if (result) return { result, status: 'ok' }
+  /* `detail` menunjukkan apa yang sebenarnya dikembalikan, supaya penyebab penolakan bisa dilihat di layar. */
+  const detail = out && typeof out === 'object'
+    ? String(out.error ?? `tanpa total dan item (kunci: ${Object.keys(out).slice(0, 8).join(',') || '-'})`).slice(0, 160)
+    : 'bukan JSON'
+  return { result: null, status: 'rejected', detail }
 }

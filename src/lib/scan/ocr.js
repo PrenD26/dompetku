@@ -127,6 +127,19 @@ const looksLikeId = (token) => {
   return false
 }
 
+/* Printer termal sering mencetak nol bergaris; OCR membacanya sebagai a, o, @, atau 8, dan "4.000" kadang
+   keluar sebagai "4, 000". Dibetulkan HANYA di kelompok tiga angka sesudah pemisah ribuan, karena di sana
+   huruf tidak mungkin angka sungguhan: "Rp 19. aaa" → "Rp 19.000", "15.088" → "15.000". Kelompok yang
+   bisa saja nominal sungguhan (800, 880) dibiarkan. Angka di depannya tidak pernah diubah. */
+export function repairAmounts(line) {
+  return String(line ?? '')
+    .replace(/(\d)([.,])\s+(?=[0-9Ooa@A8]{3}(?![\p{L}\d]))/gu, '$1$2')
+    .replace(/(\d[.,])([0-9Ooa@A8]{3})(?![\p{L}\d])/gu, (all, head, grp) => {
+      const lookalike = /[Ooa@A]/.test(grp) && /^[0Ooa@A8]{3}$/.test(grp)
+      return lookalike || ['888', '088', '808', '008'].includes(grp) ? `${head}000` : all
+    })
+}
+
 /* Angka di satu baris, setelah tanggal/jam/nomor identitas dibuang.
    Mengembalikan [{ value, conf }]. */
 function numbersIn(line, conf = 100) {
@@ -226,10 +239,10 @@ export function markedText(tsv) {
 
 const toRows = (text, tsv) => {
   const fromTsv = rowsFromTsv(tsv)
-  if (fromTsv.length) return fromTsv
+  if (fromTsv.length) return fromTsv.map((r) => ({ ...r, text: repairAmounts(r.text) }))
   return String(text || '')
     .split(/\r?\n/)
-    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .map((l) => repairAmounts(l.replace(/\s+/g, ' ').trim()))
     .filter(Boolean)
     .map((t) => ({ text: t, conf: 100 }))
 }

@@ -144,50 +144,69 @@ Deno.serve(async (req) => {
   const model = image ? Deno.env.get('AI_VISION_MODEL') || textModel : textModel
   if (!key) return json({ error: 'not_configured' }, 503)
 
+  const messages = [
+    { role: 'system', content: prompt(today, categories(body.categories), !!image) },
+    image
+      ? {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Foto struk berikut. Keluarkan JSON rincian.' },
+          { type: 'image_url', image_url: { url: image } },
+        ],
+      }
+      : { role: 'user', content: `Teks OCR: ${JSON.stringify(text)}` },
+  ]
+  const call = (withFormat: boolean) => fetch(`${base}/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model,
+      temperature: 0,
+      max_tokens: image ? 4000 : 2400,
+      ...(withFormat ? { response_format: { type: 'json_object' } } : {}),
+      messages,
+    }),
+    signal: AbortSignal.timeout(image ? IMAGE_TIMEOUT_MS : TIMEOUT_MS),
+  })
+
   let upstream: Response
   try {
-    upstream = await fetch(`${base}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        max_tokens: 2400,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: prompt(today, categories(body.categories), !!image) },
-          image
-            ? {
-              role: 'user',
-              content: [
-                { type: 'text', text: 'Foto struk berikut. Keluarkan JSON rincian.' },
-                { type: 'image_url', image_url: { url: image } },
-              ],
-            }
-            : { role: 'user', content: `Teks OCR: ${JSON.stringify(text)}` },
-        ],
-      }),
-      signal: AbortSignal.timeout(image ? IMAGE_TIMEOUT_MS : TIMEOUT_MS),
-    })
-  } catch {
-    return json({ error: 'upstream_unreachable' }, 502)
+    upstream = await call(true)
+    /* Sebagian model gambar menolak `response_format`: coba sekali lagi tanpanya (prompt sudah meminta JSON saja). */
+    if (!upstream.ok && image && upstream.status >= 400 && upstream.status < 500) {
+      console.error('ai-upstream-retry', upstream.status, (await upstream.text()).slice(0, 300))
+      upstream = await call(false)
+    }
+  } catch (e) {
+    console.error('ai-unreachable', String(e).slice(0, 200))
+    return json({ error: 'upstream_unreachable', detail: String((e as Error)?.name ?? e).slice(0, 80) }, 502)
   }
 
+  /* `status` dan `detail` ikut dikirim ke klien (hanya pengguna yang sudah masuk) supaya penyebab gagal terlihat
+     di layar hasil scan tanpa membuka log. Tidak memuat kunci atau isi foto. */
   if (!upstream.ok) {
-    console.error('ai-upstream', upstream.status, (await upstream.text()).slice(0, 300))
-    return json({ error: 'upstream_error' }, 502)
+    const detail = (await upstream.text()).slice(0, 200)
+    console.error('ai-upstream', upstream.status, detail)
+    return json({ error: 'upstream_error', status: upstream.status, detail }, 502)
   }
 
   const data = await upstream.json().catch(() => null)
-  const content = data?.choices?.[0]?.message?.content
-  if (typeof content !== 'string' || !content.trim()) return json({ error: 'bad_output' }, 502)
+  const raw = data?.choices?.[0]?.message?.content
+  /* Isi bisa berupa potongan teks, dan model "berpikir" kadang menyertakan blok <think> sebelum JSON. */
+  const content = (Array.isArray(raw)
+    ? raw.map((part: { text?: unknown }) => (typeof part?.text === 'string' ? part.text : '')).join('')
+    : typeof raw === 'string' ? raw : '').replace(/<think>[\s\S]*?<\/think>/gi, '')
+  if (!content.trim()) {
+    console.error('ai-empty', data?.choices?.[0]?.finish_reason)
+    return json({ error: 'bad_output', detail: `kosong (${data?.choices?.[0]?.finish_reason ?? '?'})` }, 502)
+  }
 
   const start = content.indexOf('{')
   const end = content.lastIndexOf('}')
-  if (start < 0 || end <= start) return json({ error: 'bad_output' }, 502)
+  if (start < 0 || end <= start) return json({ error: 'bad_output', detail: content.slice(0, 120) }, 502)
   try {
     return json(JSON.parse(content.slice(start, end + 1)))
   } catch {
-    return json({ error: 'bad_output' }, 502)
+    return json({ error: 'bad_output', detail: content.slice(0, 120) }, 502)
   }
 })

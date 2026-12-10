@@ -215,7 +215,7 @@ const EXTRA_ROWS = [['subtotal', 'Subtotal'], ['service', 'Layanan'], ['tax', 'P
 
 /* Catatan kecil tentang jalur baca hasil ini, supaya pengguna tahu rincian itu dari mana:
    Avara AI (foto dibaca AI sepenuhnya) atau pembaca di HP (saklar mati, offline, atau AI gagal). */
-function AiNote({ status, mode }) {
+function AiNote({ status, mode, detail = '' }) {
   const text = {
     ok: mode === 'vision'
       ? 'Struk dibaca Avara AI langsung dari foto. Periksa nominalnya sebelum menyimpan.'
@@ -230,7 +230,7 @@ function AiNote({ status, mode }) {
   return (
     <p className="mb-0 mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-muted">
       <Icon name="ai" size={12} className="mt-0.5 shrink-0" />
-      <span>{text}</span>
+      <span>{text}{detail ? <span className="opacity-70"> ({detail})</span> : null}</span>
     </p>
   )
 }
@@ -307,7 +307,7 @@ function ScanResult({
         )}
       </div>
 
-      <AiNote status={result.ai?.status} mode={result.ai?.mode} />
+      <AiNote status={result.ai?.status} mode={result.ai?.mode} detail={result.ai?.detail} />
 
       {shown.length > 0 && (
         <div className="mt-4">
@@ -445,8 +445,8 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
   useViewLayer(step === 'camera', leaveCamera)
 
   /* Jalur lokal (Avara AI mati, atau cadangan bila Avara AI gagal): OCR + parser di HP. `fallback` berisi
-     alasan jatuh dari jalur Avara AI ('offline' | 'failed' | 'rejected' | 'skip') untuk catatan di hasil. */
-  const ocr = async (canvas, id, fallback = '') => {
+     hasil jalur Avara AI yang gagal ({ status: 'offline' | 'failed' | 'rejected' | 'skip', detail }) untuk catatan di hasil. */
+  const ocr = async (canvas, id, fallback = null) => {
     const alive = () => job.current === id
     setStep('read')
     setPct(0)
@@ -472,7 +472,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
         today: new Date().toLocaleDateString('en-CA'),
       })
       if (!alive()) return
-      setResult(fallback ? { ...rich, ai: { status: fallback } } : rich)
+      setResult(fallback ? { ...rich, ai: { status: fallback.status, detail: fallback.detail } } : rich)
       setPct(100)
       setStep('done')
     } catch (e) {
@@ -512,7 +512,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
       setStep('done')
       return
     }
-    await ocr(shot.canvas, id, got.status)
+    await ocr(shot.canvas, id, got)
   }
 
   /* Satu pintu: saklar Avara AI menentukan jalur baca. */
