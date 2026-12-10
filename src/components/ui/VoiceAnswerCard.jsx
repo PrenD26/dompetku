@@ -155,7 +155,7 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
           })}
         </div>
       )}
-      {cari && answer.rows?.length > 0 && (
+      {answer.rows?.length > 0 && (
         <div className="mt-3 border-t border-line pt-1">
           {answer.rows.map((t) => (
             <TxRow key={t.id} x={t} accName={accName} catName={catName} catIcon={catIcon} invName={invName}

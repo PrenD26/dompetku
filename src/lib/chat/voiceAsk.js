@@ -26,11 +26,11 @@ import { normalizeAsk } from './voiceNorm.js'
 import { fullMatches, nearCandidates, sameWord } from './voicePick.js'
 
 const nf = new Intl.NumberFormat('id-ID')
-const rp = (n) => 'Rp\u00A0' + nf.format(Math.round(Number(n) || 0))
+export const rp = (n) => 'Rp\u00A0' + nf.format(Math.round(Number(n) || 0))
 /* Angka tanpa "Rp" supaya dibaca wajar oleh TTS ("2.500.000 rupiah"). */
-const say = (n) => nf.format(Math.round(Number(n) || 0)) + ' rupiah'
+export const say = (n) => nf.format(Math.round(Number(n) || 0)) + ' rupiah'
 
-const words = (s) => String(s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+export const words = (s) => String(s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
 const lower = (s) => String(s ?? '').toLowerCase()
 
 /* ---- lanjutan percakapan ----
@@ -573,7 +573,7 @@ function expenseAnswer(raw, n, data, today) {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
-const dayLabel = (ymd) => {
+export const dayLabel = (ymd) => {
   const [y, m, d] = String(ymd ?? '').slice(0, 10).split('-')
   if (!y || !m || !d) return String(ymd ?? '')
   return `${Number(d)} ${MONTHS[Number(m) - 1] ?? ''} ${y}`.trim()
@@ -592,7 +592,7 @@ function specLabel(spec) {
 
 /* "bulan ini/lalu" mengikuti siklus gajian seperti jawaban anggaran; tanggal lain
    (kemarin, minggu ini, nama bulan) memakai pembaca tanggal yang sama dengan Cari. */
-function periodFor(raw, data, today) {
+export function periodFor(raw, data, today) {
   const n = ' ' + words(raw).join(' ') + ' '
   if (/\b(?:bulan|siklus)\s+ini\b/.test(n)) {
     return { test: data.cycle.inCycle, label: data.cycle.label, phrase: 'bulan ini', from: data.cycle.start, to: data.cycle.end }
@@ -672,7 +672,7 @@ function txQuery(raw, today) {
 
 /* Kosakata catatan pengguna (keterangan, nama kategori, nama wallet): kata → jumlah. Dipakai untuk
    membedakan "kata itu ada tetapi bukan di periode ini" dari "kata itu tidak pernah ada" (salah dengar). */
-function vocabOf(data) {
+export function vocabOf(data) {
   const m = new Map()
   const add = (text) => { for (const w of words(text)) if (w.length >= 3 && !/^\d+$/.test(w)) m.set(w, (m.get(w) ?? 0) + 1) }
   for (const t of data.txs) add(t.note)
@@ -808,6 +808,7 @@ function txAnswer(raw, n, data, today, opts = {}) {
     if (!t) return withFollow(empty())
     const amount = Number(t.amount) || 0
     const title = kind === 'pemasukan' ? 'Pemasukan terbesar' : kind === 'pengeluaran' ? 'Pengeluaran terbesar' : 'Transaksi terbesar'
+    if (t.id != null) follow.topId = t.id
     return withFollow({
       title,
       value: rp(amount),

@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.6.5] — 2026-12-10
+
+### Baru
+- Avara AI kini memahami pertanyaan spontan, termasuk lanjutan seperti "itu beneran terbesar?".
+- Avara AI mengingat beberapa pertanyaan terakhir, jadi "yang kedua?" dan "kalau di BCA?" nyambung.
+- Satu pertanyaan bisa meminta beberapa transaksi, seperti tiga terbesar atau pengeluaran per kategori.
+
+### Diperbaiki
+- Kata percakapan seperti "beneran" tidak lagi dianggap nama transaksi, jadi hasil tidak kosong.
+
 ## [2.6.4] — 2026-12-10
 
 ### Baru

@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "2.6.4",
+  "version": "2.6.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -32,6 +32,7 @@
     "test:hear": "node tests/test-hear.mjs",
     "test:pil": "node tests/test-voice-pill.mjs",
     "test:tanya": "node tests/test-voice-ask.mjs",
+    "test:tanya-ai": "node tests/test-voice-tanya.mjs",
     "test:cari-suara": "node tests/test-voice-cari.mjs",
     "test:klarifikasi": "node tests/test-voice-clarify.mjs",
     "test:edit": "node tests/test-voice-edit.mjs",

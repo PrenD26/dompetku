@@ -56,6 +56,7 @@ import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
 import { stopSpeak } from '../lib/view/speak'
 import { aiOn } from '../lib/view/avaraAi'
 import { CONTEXT_MS, askRapi, needsRapi, recallRapi, saveRapi } from '../lib/chat/voiceRapi'
+import { askTanya, historyFor, pushTurn, readTanya, runPlan, usesTanya } from '../lib/chat/voiceTanya'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
 import NavDebug from '../components/layout/NavDebug'
 import WealthHero from '../components/wallet/WealthHero'
@@ -362,11 +363,15 @@ export default function Dashboard({ session, onReady }) {
   const niatSeq = useRef(0)
   /* Konteks percakapan bertahan walau kartu ditutup oleh tahan/ketuk tombol AI. */
   const lastTurn = useRef(null)
+  /* Beberapa giliran terakhir (ucapan + jawaban yang tampil) untuk Tanya AI: "itu beneran?" dan
+     "yang kedua?" hanya punya arti bila AI tahu jawaban sebelumnya. */
+  const turns = useRef([])
   useEffect(() => {
     if (!voiceAnswer || voiceAnswer.loading) return
     lastTurn.current = voiceAnswer.follow
       ? { q: voiceAnswer.asked || voiceAnswer.heard || voiceAnswer.title, follow: voiceAnswer.follow, at: Date.now() }
       : null
+    turns.current = pushTurn(turns.current, voiceAnswer)
   }, [voiceAnswer])
   const [loaded, setLoaded] = useState(false)
   const [online, setOnline] = useState(navigator.onLine)
@@ -1065,28 +1070,51 @@ export default function Dashboard({ session, onReady }) {
     const turn = lastTurn.current && Date.now() - lastTurn.current.at < CONTEXT_MS ? lastTurn.current : null
     const prevQ = turn?.q ?? ''
 
-    /* Rapikan dulu: ingatan di HP, kalau belum ada baru Avara AI. Perintah menu, chip saran, dan
-       kalimat sangat pendek langsung ke parser. Gagal/offline/AI mati → kalimat asli. */
+    /* Kalimat yang tidak sepele dipahami Avara AI: pertanyaan spontan dijawab lewat alat di HP
+       (`voiceTanya`), selain itu AI hanya merapikan kalimatnya untuk parser lokal. Ingatan rapian
+       tidak dipakai untuk Tanya AI (rencananya bergantung pada riwayat). Perintah menu, chip saran,
+       dan kalimat yang sudah jelas langsung ke parser. Gagal/offline/AI mati → kalimat asli. */
     let said = heardText
     let fresh = null
+    let planAnswer = null
     const seqStart = ++niatSeq.current
     const isChip = followChips(turn?.follow?.type).some((c) => c.text === heardText)
     if (!skipRapi && !isChip && !parseMenuVoice(heardText) && needsRapi(heardText, prevQ, { accounts, categories: base.categories })) {
-      const known = recallRapi(userId, heardText, prevQ)
+      const aiReady = aiOn() && navigator.onLine
+      const viaTanya = aiReady && usesTanya(heardText)
+      const known = viaTanya ? null : recallRapi(userId, heardText, prevQ)
       if (known) {
         said = known
         noteHit(userId)
-      } else if (aiOn() && navigator.onLine) {
-        setVoiceAnswer({ title: 'Memahami ucapan', value: 'Sebentar…', detail: 'Avara AI merapikan kalimatmu.', loading: true })
-        fresh = await askRapi(heardText, { prevQ, accounts, categories: base.categories }, (body) =>
+      } else if (aiReady) {
+        setVoiceAnswer({ title: 'Memahami ucapan', value: 'Sebentar…', detail: 'Avara AI memahami kalimatmu.', loading: true })
+        const invoke = (body) =>
           supabase.functions.invoke('paham', { body }).then(({ data, error }) => {
             if (error) throw error
             return data
-          }))
-        if (seqStart !== niatSeq.current) return
+          })
+        if (viaTanya) {
+          const raw = await askTanya(heardText, { turns: turns.current, accounts, categories: base.categories, txs: view.txs }, invoke)
+          if (seqStart !== niatSeq.current) return
+          const got = readTanya(raw, { text: heardText, prevQ, history: historyFor(turns.current), accounts, categories: base.categories })
+          if (got?.plan) {
+            planAnswer = runPlan(got.plan, { accounts, categories: base.categories, txs: view.txs, payday: base.profile?.payday_day }, new Date(), turn?.follow ?? voiceAnswer?.follow)
+          } else if (got?.rapi) {
+            fresh = got.rapi
+            said = fresh.text
+          }
+        } else {
+          fresh = await askRapi(heardText, { prevQ, accounts, categories: base.categories }, invoke)
+          if (seqStart !== niatSeq.current) return
+          if (fresh) said = fresh.text
+        }
         setVoiceAnswer(null)
-        if (fresh) said = fresh.text
       }
+    }
+    if (planAnswer) {
+      const understood = planAnswer.understood && planAnswer.understood !== spoken ? planAnswer.understood : ''
+      setVoiceAnswer({ ...planAnswer, heard: spoken, understood, asked: heardText })
+      return
     }
     /* Diingat hanya bila parser lokal memahami hasil rapian. */
     const learn = () => { if (fresh) saveRapi(userId, heardText, fresh.text, { prevQ, usedContext: fresh.usedContext }) }
