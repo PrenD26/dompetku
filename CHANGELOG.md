@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.6.2] — 2026-12-10
+
+### Baru
+- Layar impor kini satu halaman: wallet, cara saldo, dan daftar transaksi.
+- Tiga cara mencocokkan saldo jadi tombol, dan saldo setelah impor langsung berubah.
+- Transaksi impor dikelompokkan per tanggal dengan ikon kategori dan label status.
+- Form ubah baris impor lebih rapi, dengan pilihan jenis dan kategori lewat tombol.
+
+### Dihapus
+- Langkah "Cocokkan saldo" yang terpisah tidak ada lagi.
+
 ## [2.6.1] — 2026-12-10
 
 ### Baru
