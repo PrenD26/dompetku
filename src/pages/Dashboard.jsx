@@ -64,7 +64,8 @@ import GoalCard from '../components/budget/GoalCard'
 import InsightCard from '../components/budget/InsightCard'
 import CashflowCard from '../components/budget/CashflowCard'
 import CycleCard from '../components/budget/CycleCard'
-import { buildInsights } from '../lib/finance/insights'
+import { buildInsights, buildStatus } from '../lib/finance/insights'
+import { askSaran } from '../lib/finance/statusAi'
 import { withGoalProgress } from '../lib/finance/goals'
 import { forecast } from '../lib/finance/cashflow'
 import { EYEBROW } from '../components/ui/PanelParts'
@@ -109,12 +110,24 @@ const writeHiddenInsights = (uid, map) => {
   try { localStorage.setItem(hiddenKey(uid), JSON.stringify(map)) } catch { /* penyimpanan penuh */ }
 }
 
+/* Narasi AI disimpan per pengguna dan per kondisi siklus. Key-nya memuat angka
+   yang dipakai, jadi begitu data berubah narasi lama tidak ditampilkan lagi. */
+const saranAiKey = (uid) => `avara:saran:ai:${uid}`
+const readSaranAi = (uid) => {
+  try { return JSON.parse(localStorage.getItem(saranAiKey(uid)) || 'null') } catch { return null }
+}
+const writeSaranAi = (uid, value) => {
+  try { localStorage.setItem(saranAiKey(uid), JSON.stringify(value)) } catch { /* penyimpanan penuh */ }
+}
+
 export default function Dashboard({ session, onReady }) {
   const userId = session.user.id
   const [base, setBase] = useState(() => ({ ...EMPTY, profile: readProfile(userId) }))
   const [confirmItem, setConfirmItem] = useState(null)
   const [editTx, setEditTx] = useState(null)
   const [hiddenInsights, setHiddenInsights] = useState(() => readHiddenInsights(userId))
+  /* Narasi saran dari AI untuk kondisi siklus ini; null = pakai kalimat template. */
+  const [saranAi, setSaranAi] = useState(() => readSaranAi(userId))
   /* Kata kunci awal saat panel Cari dibuka dari sebuah saran. */
   const [searchQuery, setSearchQuery] = useState('')
   /* Mikrofon di kolom cari (HP): satu tombol, dua fungsi (`onVoice`, di bawah). Ucapan biasa jadi
@@ -949,20 +962,27 @@ export default function Dashboard({ session, onReady }) {
      query atau tabel baru. Keduanya fungsi murni, jadi hasilnya sama untuk data
      yang sama dan bisa diuji di `tests/test-insights.mjs` / `test-cashflow.mjs`. */
   const todayKey = new Date().toLocaleDateString('en-CA')
-  const insights = useMemo(() => buildInsights({
-    txs: view.txs,
-    budgets: base.budgets,
-    categories: base.categories,
-    spent,
-    cycle,
-    safe,
-    recurring: base.recurring,
-    debts: view.debts || [],
-    goals,
-    balances,
-    paydayDay: base.profile?.payday_day ?? null,
-    today: todayKey,
-  }, new Date(), { fmt: masked ? maskedRupiah : rupiah, hidden: hiddenInsights }),
+  const { insights, status } = useMemo(() => {
+    const input = {
+      txs: view.txs,
+      budgets: base.budgets,
+      categories: base.categories,
+      spent,
+      cycle,
+      safe,
+      recurring: base.recurring,
+      debts: view.debts || [],
+      goals,
+      balances,
+      paydayDay: base.profile?.payday_day ?? null,
+      today: todayKey,
+    }
+    const fmt = masked ? maskedRupiah : rupiah
+    return {
+      insights: buildInsights(input, new Date(), { fmt, hidden: hiddenInsights }),
+      status: buildStatus(input, new Date(), { fmt }),
+    }
+  },
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [view.txs, base.budgets, base.categories, base.recurring, view.debts, goals,
     balances, cycle.start, cycle.end, cycle.daysLeft, safe?.left, masked, hiddenInsights, spent, todayKey])
@@ -986,6 +1006,31 @@ export default function Dashboard({ session, onReady }) {
   const urgentInsights = insights.filter((i) => i.tone === 'urgent').slice(0, 2)
   const cycleInsights = insights.filter((i) => i.tone !== 'urgent')
   const hasCycle = base.budgets.length > 0 || cashflow.enough || insights.length > 0
+
+  /* Narasi AI hanya untuk angka yang sedang tampil. Saat mode privasi menyala,
+     kalimat AI disembunyikan juga — teks bebas tidak bisa disamarkan per digit. */
+  const saranKey = status && !masked
+    ? [cycle.start, todayKey, status.tone, status.facts.pengeluaran, status.facts.pemasukan, status.facts.hariTersisa].join('|')
+    : ''
+  const saranNarasi = saranKey && saranAi?.key === saranKey ? saranAi.text : ''
+
+  useEffect(() => {
+    if (!saranKey || !status || saranAi?.key === saranKey) return
+    if (!aiOn() || !navigator.onLine) return
+    let alive = true
+    const invoke = (body) =>
+      supabase.functions.invoke('paham', { body }).then(({ data, error }) => {
+        if (error) throw error
+        return data
+      })
+    askSaran(status, invoke).then((text) => {
+      if (!alive || !text) return
+      const next = { key: saranKey, text }
+      setSaranAi(next)
+      writeSaranAi(userId, next)
+    })
+    return () => { alive = false }
+  }, [saranKey, status, userId, saranAi])
 
   /* Ringkasan kecil di kartu profil: jumlah catatan dan sejak kapan mencatat */
   const profileSummary = useMemo(() => {
@@ -1541,10 +1586,10 @@ export default function Dashboard({ session, onReady }) {
                       Belum cukup data untuk memperkirakan arus kas. Catat beberapa transaksi dulu.
                     </p>
                   ),
-                saran: cycleInsights.length > 0
+                saran: status || cycleInsights.length > 0
                   ? (
-                    <InsightCard embedded insights={cycleInsights} onAction={runInsight}
-                                 onOpen={() => setPanel('saran')} />
+                    <InsightCard embedded insights={cycleInsights} status={status} narasi={saranNarasi}
+                                 onAction={runInsight} onOpen={() => setPanel('saran')} />
                   )
                   : (
                     <p className="m-0 rounded-2xl border border-line bg-white p-4 text-[13px] text-muted">
@@ -1837,7 +1882,7 @@ export default function Dashboard({ session, onReady }) {
           holdings, importFile, insights, invName, investTotal, kelolaTab,
           leaveTransfer, load, menuY, name, needOnline, online, openCategories,
           openFromSearch, scanCamera, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
-          profileSummary, remove, rules, runInsight, safe, saldoWallet,
+          profileSummary, remove, rules, runInsight, safe, saldoWallet, saranNarasi, status,
           saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
           setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
           setSearchQuery, settingsPage, signOut, sortedTxs, spent, total,

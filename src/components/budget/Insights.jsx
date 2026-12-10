@@ -13,6 +13,11 @@ import { SPRING_LIST } from '../../lib/view/motion'
 
 const kindOf = (id) => String(id).split(':')[0]
 const HABIT = new Set(['kategori-melonjak', 'laju-belanja', 'langganan-mirip'])
+const VERDICT = {
+  boros: { label: 'Boros', badge: 'bg-[var(--alert-bg)] text-neg' },
+  waspada: { label: 'Perlu dijaga', badge: 'bg-[var(--warn-bg)] text-[var(--amber)]' },
+  sehat: { label: 'Sehat', badge: 'bg-[var(--ok-bg)] text-pos' },
+}
 const LOOK = {
   'tanpa-kategori': ['lightbulb', 'orange'],
   'anggaran-hampir': ['chart', 'blue'],
@@ -64,15 +69,36 @@ function Group({ label, items, onAction, onDismiss }) {
   )
 }
 
-export default function Insights({ insights = [], safe = null, cycle = null, tabs = null, onAction, onDismiss, onClose }) {
+export default function Insights({ insights = [], status = null, narasi = '', safe = null, cycle = null, tabs = null, onAction, onDismiss, onClose }) {
   const attention = insights.filter((i) => !HABIT.has(kindOf(i.id)))
   const habits = insights.filter((i) => HABIT.has(kindOf(i.id)))
   const days = cycle?.daysLeft ?? safe?.days
+  const verdict = status ? VERDICT[status.tone] ?? VERDICT.sehat : null
 
   return (
     <div className="mx-auto w-full max-w-md">
       <KelolaHead title="Saran" onBack={onClose} />
       {tabs}
+
+      {status && verdict && (
+        <div className="mt-4 rounded-card border border-line bg-white p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className={EYEBROW}>Kondisi keuangan</span>
+            <span className={'rounded-full px-3 py-1 text-[12px] font-bold ' + verdict.badge}>
+              {verdict.label}
+            </span>
+          </div>
+          <div className="mt-2 text-[26px] font-extrabold leading-tight tracking-tight">
+            {status.title}
+          </div>
+          <p className="mb-0 mt-2 text-[14px] leading-relaxed text-ink">
+            {narasi || status.body}
+          </p>
+          {status.detail && (
+            <p className="mb-0 mt-2 text-[12.5px] leading-snug text-muted">{status.detail}</p>
+          )}
+        </div>
+      )}
 
       {safe && (
         <div className="mt-4 rounded-card border border-line bg-white p-5">

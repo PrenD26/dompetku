@@ -15,6 +15,7 @@
    penghapusan tetap dilakukan pemanggil lewat jalur yang sudah ada. */
 
 import { groupShares } from '../data/local.js'
+import { buildStatus } from '../finance/insights.js'
 import { cycleFor } from '../finance/budget.js'
 import { cleanSearchSpeech, findDatePhrase, monthNumber, parseDateQuery } from '../finance/cariTanggal.js'
 import { searchTxs } from '../finance/cariHasil.js'
@@ -1591,6 +1592,28 @@ function answerVoice(raw, ctx, now, prev) {
   if (incomeWord && expenseWord) return flowAnswer(raw, n, data, today)
   if (/banding/.test(n) && /(bulan|siklus)/.test(n)) return compareAnswer(data)
   if (/(anggaran|budget)/.test(n)) return budgetAnswer(raw, data)
+  /* "Aku boros nggak" dijawab vonis yang sama dengan panel Saran, bukan daftar angka. */
+  if (/(^| )(boros|hemat|pemborosan)( |$)/.test(n)
+      || /(keuangan|finansial)(ku|mu|nya)?( |$).*(aman|sehat|gimana|bagaimana)/.test(n)) {
+    const st = buildStatus({
+      txs: data.txs,
+      budgets: data.budgets,
+      categories: data.categories,
+      balances: data.balances,
+      cycle: data.cycle,
+      paydayDay: data.payday,
+    }, now)
+    if (st) {
+      const detail = [st.body, st.detail].filter(Boolean).join(' ')
+      return {
+        title: 'Kondisi keuangan',
+        value: st.title,
+        detail,
+        speak: `${st.title}. ${detail}`,
+        follow: { type: 'insight' },
+      }
+    }
+  }
   if (/(^| )saldo( |$)/.test(n)) return balanceAnswer(raw, n, data)
   if (/(^| )(kekayaan|net worth|networth|aset|kaya)( |$)/.test(n)) return wealthAnswer(n, data)
   if (WORD_ASSET.test(n) && /(nilai|total|berapa|untung|rugi|aset|kekayaan)/.test(n))

@@ -74,6 +74,16 @@ const ask = (text) => askVoice(text, CTX, NOW)
   has(r?.detail, 'BCA', 'saran nama wallet')
 }
 
+// ---- vonis keuangan ----
+{
+  const r = ask('aku boros nggak')
+  check(r?.title === 'Kondisi keuangan', 'pertanyaan boros dijawab vonis', r?.title)
+  has(r?.value, 'boros', 'vonis memakai kata boros')
+  has(r?.detail, 'Anggaran terpakai', 'vonis menyebut laju anggaran')
+  check(ask('keuanganku aman nggak')?.value === r?.value, 'bentuk "keuanganku" dijawab sama')
+  check(ask('kondisi keuanganku gimana')?.value === r?.value, 'bentuk "gimana" dijawab sama')
+}
+
 // ---- peringkat saldo (slot, bukan nama wallet) ----
 {
   const r = ask('wallet apa yang punya saldo paling banyak')

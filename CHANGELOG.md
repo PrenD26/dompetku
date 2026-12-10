@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.6.8] — 2026-12-10
+
+### Baru
+- Panel Saran dan kartu Ringkasan kini memberi vonis: boros, perlu dijaga, atau sehat.
+- Saran ditulis Avara AI seperti teman yang paham angka, bukan daftar peringatan.
+
 ## [2.6.7] — 2026-12-10
 
 ### Diperbaiki

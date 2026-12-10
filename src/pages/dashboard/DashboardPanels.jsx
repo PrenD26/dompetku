@@ -45,7 +45,7 @@ export default function DashboardPanels({
   holdings, importFile, insights, invName, investTotal, kelolaTab,
   leaveTransfer, load, menuY, name, needOnline, online, openCategories,
   openFromSearch, scanCamera, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
-  profileSummary, remove, rules, runInsight, safe, saldoWallet,
+  profileSummary, remove, rules, runInsight, safe, saldoWallet, saranNarasi, status,
   saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
   setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
   setSearchQuery, settingsPage, signOut, sortedTxs, spent, total,
@@ -193,7 +193,7 @@ export default function DashboardPanels({
                     onChanged={load} onOpenCategories={openCategories} onClose={goBack} />
       )}
       {panel === 'saran' && (
-        <Insights insights={insights} safe={safe} cycle={cycle} tabs={siklusTabs}
+        <Insights insights={insights} status={status} narasi={saranNarasi} safe={safe} cycle={cycle} tabs={siklusTabs}
                   onAction={runInsight} onDismiss={dismissInsight} onClose={goBack} />
       )}
       {panel === 'arus-kas' && (

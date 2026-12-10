@@ -321,3 +321,119 @@ export function buildInsights(input = {}, now = new Date(), opts = {}) {
     .filter((item) => hidden[item.id] !== cycle.start)
     .sort((a, b) => b.priority - a.priority)
 }
+
+/* ---- Status siklus: jawaban "aku boros nggak?" ----
+
+   Bukan skor. Vonis selalu disertai angka yang membuatnya bisa diperiksa, dan
+   `facts` adalah satu-satunya sumber angka untuk narasi AI (lihat
+   `src/lib/finance/statusAi.js`). Tanpa data sama sekali hasilnya null, supaya
+   aplikasi baru tidak langsung divonis. */
+export function buildStatus(input = {}, now = new Date(), opts = {}) {
+  const fmt = opts.fmt ?? rupiah
+  const {
+    txs = [], budgets = [], categories = [], spent = {}, cycle = null,
+    safe = null, balances = {}, paydayDay = null,
+  } = input
+  if (!cycle?.start) return null
+
+  const expense = spentIn(txs, cycle)
+  const income = txs
+    .filter((t) => t.kind === 'pemasukan' && cycle.inCycle(t.occurred_on))
+    .reduce((s, t) => s + num(t.amount), 0)
+  /* Tanpa pemasukan dan tanpa anggaran tidak ada pembanding: jangan memvonis. */
+  if (!income && budgets.length === 0) return null
+
+  /* `spent` dari Dashboard sudah dihitung; pemanggil lain (pertanyaan suara)
+     tidak mengirimnya, jadi hitung sekali di sini. */
+  const byCat = Object.keys(spent).length ? spent : spentByCategory(txs, cycle)
+  const top = Object.entries(byCat)
+    .filter(([id]) => id && id !== 'null')
+    .sort((a, b) => num(b[1]) - num(a[1]))[0]
+  const catName = top ? categories.find((c) => c.id === top[0])?.name ?? 'Tanpa kategori' : null
+  const topAmount = top ? num(top[1]) : 0
+  const topShare = expense > 0 ? topAmount / expense : 0
+
+  const totalLimit = budgets.reduce((s, b) => s + num(b.amount), 0)
+  const totalUsed = budgets.reduce((s, b) => s + num(byCat[b.category_id]), 0)
+  const cycleDays = Math.max(1, diffDays(cycle.start, cycle.end) + 1)
+  const elapsed = Math.max(1, cycleDays - cycle.daysLeft + 1)
+  const progress = elapsed / cycleDays
+  const budgetRatio = totalLimit > 0 ? totalUsed / totalLimit : null
+  const pace = budgetRatio == null ? null : budgetRatio - progress
+  const incomeRatio = income > 0 ? expense / income : null
+
+  const past = cyclesBefore(cycle, paydayDay, 3).filter((c) => spentIn(txs, c) > 0)
+  const monthly = past.length ? median(past.map((c) => spentIn(txs, c))) : 0
+  const cash = Object.values(balances).reduce((s, v) => s + num(v), 0)
+  const pillow = monthly > 0 ? cash / monthly : null
+
+  /* Urutan diperiksa dari yang paling berat. Ambang sengaja kasar: yang dicari
+     vonis yang bisa dijelaskan, bukan presisi statistik. */
+  const overIncome = income > 0 && expense > income
+  const thinIncome = incomeRatio != null && incomeRatio >= 0.9
+  const overBudget = !!safe?.over
+  const fastPace = pace != null && pace > 0.2
+  const tone = overIncome || thinIncome || overBudget || fastPace
+    ? 'boros'
+    : incomeRatio != null && incomeRatio >= 0.75
+      || (pace != null && pace > 0.1)
+      || (topShare >= 0.4 && topAmount >= 300000)
+      || (pillow != null && pillow < 1)
+      ? 'waspada'
+      : 'sehat'
+
+  const pct = (v) => Math.round(v * 100)
+  const reasons = []
+  if (overIncome) reasons.push(`pengeluaran ${fmt(expense)} lebih besar dari pemasukan ${fmt(income)}`)
+  if (thinIncome) reasons.push(`pengeluaran sudah ${pct(incomeRatio)}% dari pemasukan`)
+  if (overBudget) reasons.push(`anggaran siklus lewat ${fmt(-safe.left)}`)
+  if (fastPace) reasons.push(`anggaran terpakai ${pct(budgetRatio)}%, padahal siklus baru ${pct(progress)}%`)
+  /* Yang membuat waspada ikut disebut, supaya vonisnya bisa diperiksa. */
+  if (!reasons.length && pace != null && pace > 0.1) {
+    reasons.push(`anggaran terpakai ${pct(budgetRatio)}%, padahal siklus baru ${pct(progress)}%`)
+  }
+  if (!reasons.length && topShare >= 0.4 && topAmount >= 300000) {
+    reasons.push(`${catName} menyerap ${pct(topShare)}% pengeluaran`)
+  }
+  if (!reasons.length && pillow != null && pillow < 1) {
+    reasons.push(`dana darurat baru ${pillow.toFixed(1).replace('.', ',')} bulan pengeluaran`)
+  }
+  if (!reasons.length && incomeRatio != null) reasons.push(`pengeluaran ${pct(incomeRatio)}% dari pemasukan`)
+  if (!reasons.length && budgetRatio != null) reasons.push(`anggaran terpakai ${pct(budgetRatio)}%`)
+  if (!reasons.length) reasons.push('belanja masih sejalan dengan pemasukan')
+
+  const title = tone === 'boros' ? 'Bulan ini boros' : tone === 'waspada' ? 'Mulai perlu dijaga' : 'Masih sehat'
+  const reason = reasons[0]
+  const body = !expense && income
+    ? `Belum ada pengeluaran, pemasukan ${fmt(income)} masih utuh.`
+    : tone === 'waspada'
+      ? `Masih terkendali, tapi ${reason}.`
+      : `${reason[0].toUpperCase()}${reason.slice(1)}.`
+  const detail = [
+    catName && topShare >= 0.25 && !reason.startsWith(catName) ? `${catName} menyerap ${pct(topShare)}% pengeluaran` : null,
+    `${cycle.daysLeft} hari lagi sampai gajian`,
+    pillow != null && pillow < 3 && !reason.includes('dana darurat')
+      ? `dana darurat ${pillow.toFixed(1).replace('.', ',')} bulan`
+      : null,
+  ].filter(Boolean).join(' · ')
+
+  return {
+    tone,
+    title,
+    body,
+    detail,
+    facts: {
+      pengeluaran: expense,
+      pemasukan: income,
+      sisa: Math.max(0, income - expense),
+      hariTersisa: cycle.daysLeft,
+      kategoriUtama: catName,
+      kategoriNominal: topAmount,
+      kategoriPersen: pct(topShare),
+      anggaranPersen: budgetRatio == null ? null : pct(budgetRatio),
+      siklusPersen: pct(progress),
+      danaDaruratBulan: pillow == null ? null : Math.round(pillow * 10) / 10,
+      periode: cycle.label,
+    },
+  }
+}
