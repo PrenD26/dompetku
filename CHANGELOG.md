@@ -18,7 +18,13 @@ Cara kerjanya:
 ## [2.5.5] — 2026-12-10
 
 ### Baru
-- Penyempurnaan dan perbaikan kecil.
+- Scan struk kini membaca jam transaksi dan mengisinya ke form.
+- Scan struk kini menampilkan alamat toko dan nomor struk.
+- Rincian belanja kini menampilkan jumlah pcs dan harga satuan tiap barang.
+- Rincian barang tetap terbaca walau Avara AI sedang mati.
+
+### Diperbaiki
+- Tombol Riwayat di halaman Investasi kini membuka riwayat penjualan.
 
 ## [2.5.4] — 2026-12-10
 

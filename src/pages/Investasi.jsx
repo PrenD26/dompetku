@@ -107,7 +107,10 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
      Kunci berbeda supaya back pertama menutup modal, berikutnya kembali ke portofolio. */
   useViewLayer(view !== 'portfolio', () => navTransition('fade', () => setView('portfolio')), 'inv')
   useViewLayer(!!panel, () => setPanel(null), 'view')
-  useViewLayer(!!kelas && view === 'portfolio', () => navTransition('fade', () => { setKelas(null); setSub('dimiliki') }), 'kelas')
+  /* Lapisan halaman jenis aset tetap terpasang selama layar anak (Riwayat jual, detail pasar) terbuka di atasnya.
+     Dulu lapisan ini dilepas saat itu (`view === 'portfolio'`), sehingga `history.back()`-nya bertabrakan dengan
+     lapisan 'inv' yang baru didorong dan layar langsung terpental kembali: tombol Riwayat terasa mati. */
+  useViewLayer(!!kelas, () => navTransition('fade', () => { setKelas(null); setSub('dimiliki') }), 'kelas')
 
   /* Posisi gulir. Seluruh aplikasi menggulir `window`, dan Portofolio / Pasar /
      Detail / Riwayat jual hanyalah isi berbeda di halaman yang sama, jadi tanpa
