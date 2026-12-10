@@ -6,6 +6,7 @@
 /* ---------- OCR ---------- */
 
 import { fixLetters } from './letters.js'
+import { reconcileLines } from './reconcile.js'
 
 let workerPromise = null
 let onProgress = () => {}
@@ -239,12 +240,17 @@ export function markedText(tsv) {
 
 const toRows = (text, tsv) => {
   const fromTsv = rowsFromTsv(tsv)
-  if (fromTsv.length) return fromTsv.map((r) => ({ ...r, text: repairAmounts(r.text) }))
-  return String(text || '')
+  /* Nol salah baca dibetulkan dua tahap: per kata (`repairAmounts`), lalu dengan pemeriksa aritmetika struk
+     (`reconcileLines`: jumlah item = total, bayar − kembali = total). */
+  if (fromTsv.length) {
+    const fixed = reconcileLines(fromTsv.map((r) => repairAmounts(r.text)))
+    return fromTsv.map((r, i) => ({ ...r, text: fixed[i] }))
+  }
+  const lines = reconcileLines(String(text || '')
     .split(/\r?\n/)
     .map((l) => repairAmounts(l.replace(/\s+/g, ' ').trim()))
-    .filter(Boolean)
-    .map((t) => ({ text: t, conf: 100 }))
+    .filter(Boolean))
+  return lines.map((t) => ({ text: t, conf: 100 }))
 }
 
 /* ---------- Nominal ---------- */

@@ -13,7 +13,9 @@
      supabase functions deploy baca-struk
    Rahasia: sama dengan `paham` (AI_API_KEY, opsional AI_BASE_URL dan AI_MODEL=qwen/qwen4-35b-a3b).
    Mode foto butuh model yang bisa membaca gambar: isi AI_VISION_MODEL bila AI_MODEL tidak bisa
-   (kosong = pakai AI_MODEL). */
+   (kosong = pakai AI_MODEL). Opsional AI_VISION_PARAMS: JSON yang digabung ke permintaan mode foto, mis.
+   {"chat_template_kwargs":{"enable_thinking":false}} untuk mematikan mode berpikir pada model yang
+   menghabiskan token untuk berpikir sehingga jawabannya kosong atau terpotong (`bad_output`). */
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
@@ -156,10 +158,18 @@ Deno.serve(async (req) => {
       }
       : { role: 'user', content: `Teks OCR: ${JSON.stringify(text)}` },
   ]
+  const extra = (() => {
+    if (!image) return {}
+    try {
+      const v = JSON.parse(Deno.env.get('AI_VISION_PARAMS') || '{}')
+      return v && typeof v === 'object' && !Array.isArray(v) ? v : {}
+    } catch { return {} }
+  })()
   const call = (withFormat: boolean) => fetch(`${base}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
     body: JSON.stringify({
+      ...extra,
       model,
       temperature: 0,
       max_tokens: image ? 4000 : 2400,
@@ -191,7 +201,11 @@ Deno.serve(async (req) => {
   }
 
   const data = await upstream.json().catch(() => null)
-  const raw = data?.choices?.[0]?.message?.content
+  const message = data?.choices?.[0]?.message
+  /* Model yang "berpikir" kadang menaruh jawabannya di `reasoning_content` dan membiarkan `content` kosong. */
+  const raw = (typeof message?.content === 'string' && message.content.trim()) || Array.isArray(message?.content)
+    ? message.content
+    : message?.reasoning_content ?? message?.reasoning ?? message?.content
   /* Isi bisa berupa potongan teks, dan model "berpikir" kadang menyertakan blok <think> sebelum JSON. */
   const content = (Array.isArray(raw)
     ? raw.map((part: { text?: unknown }) => (typeof part?.text === 'string' ? part.text : '')).join('')

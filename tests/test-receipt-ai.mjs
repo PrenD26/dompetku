@@ -15,6 +15,7 @@ import {
 import { markedText, parseReceipt, repairAmounts } from '../src/lib/scan/ocr.js'
 import { fixLetters, fixToken } from '../src/lib/scan/letters.js'
 import { cropTrusted } from '../src/lib/scan/scan.js'
+import { reconcileLines } from '../src/lib/scan/reconcile.js'
 
 let fails = 0
 const check = (ok, label, got) => {
@@ -294,6 +295,24 @@ const VGOOD = { ...GOOD, time: '14:01', receipt_no: 'INV-2026-0042', address: 'J
   check(fix('3, 5 kg') === '3, 5 kg' && fix('Wisnu Farma') === 'Wisnu Farma', 'teks biasa tidak tersentuh')
   const got = parseReceipt('Wisnu Farma\n1 LBR x Rp 4, 000 Rp 4, aaa\nTotal Belanja Rp 19. aaa\nBayar Rp 20, 20a\nKembali Rp 1,000')
   check(got.amount === 19000, 'parser membaca total dari keluaran OCR nota termal', got.amount)
+}
+
+// ---- pemulih nol dengan aritmetika struk ----
+{
+  const bad = ['Wisnu Farma', '1 PKS IJO', '1 TUBE x Rp 15.800 Rp 15.009', '2 MIXAGRIP TAB', '1 LBR x Rp 4.888 Rp 4.880', 'Total Belanja Rp 19.804', 'Bayar Rp 28.880', 'Kembali Rp 1.880']
+  const out = reconcileLines(bad)
+  check(out[2] === '1 TUBE x Rp 15.000 Rp 15.000' && out[4] === '1 LBR x Rp 4.000 Rp 4.000', 'harga dan jumlah item dipulihkan', out)
+  check(out[5] === 'Total Belanja Rp 19.000' && out[6] === 'Bayar Rp 20.000' && out[7] === 'Kembali Rp 1.000', 'total, bayar, kembali dipulihkan', out.slice(5))
+  check(out[0] === bad[0] && out[1] === bad[1] && out[3] === bad[3], 'baris lain tidak tersentuh')
+  const real = ['KOPI 1 x 4.800 4.800', 'ROTI 1 x 9.900 9.900', 'Total Rp 14.700', 'Bayar Rp 20.000', 'Kembali Rp 5.300']
+  check(reconcileLines(real).join() === real.join(), 'nota yang sudah cocok (4.800, 9.900) tidak disentuh')
+  const ppn = ['KOPI 1 x 4.888 4.888', 'PPN 880', 'Total Rp 5.380']
+  check(reconcileLines(ppn).join() === ppn.join(), 'ada pajak/diskon → tidak disentuh')
+  const none = ['KOPI 1 x 4.800 4.800', 'Total Rp 5.900']
+  check(reconcileLines(none).join() === none.join(), 'tanpa penyelesaian yang cocok → tidak disentuh')
+  check(reconcileLines(null).length === 0 && reconcileLines(['a']).join() === 'a', 'masukan kosong aman')
+  const got = parseReceipt(bad.join('\n'))
+  check(got.amount === 19000 && got.items.map((i) => i.amount).join() === '15000,4000', 'parser memakai hasil pemulihan', [got.amount, got.items])
 }
 
 // ---- potong otomatis: hasil deteksi yang mencurigakan tidak dipakai ----

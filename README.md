@@ -259,7 +259,13 @@ Hal yang disengaja:
 - Kamera hanya jalan di HTTPS (Vercel) atau `localhost`.
 - Edge Function `baca-struk` harus dideploy ulang setelah versi ini: `supabase functions deploy baca-struk`.
   Mode foto memakai `AI_VISION_MODEL` (kosong = `AI_MODEL`), jadi modelnya harus bisa membaca gambar.
+  Bila galatnya `bad_output` (jawaban kosong atau terpotong karena model menghabiskan token untuk "berpikir"),
+  isi secret `AI_VISION_PARAMS` dengan JSON yang dimatikan mode berpikirnya, mis.
+  `{"chat_template_kwargs":{"enable_thinking":false}}`. Alasan galat tampil di catatan layar hasil scan.
   Tanpa deploy atau model yang cocok, scan tetap jalan lewat jalur lokal.
+- Nol salah baca pada nota termal (8/9/4/huruf) dipulihkan di jalur lokal dalam dua tahap: per kata di kelompok
+  ribuan (`repairAmounts`), lalu hanya bila jumlah item = total dan bayar − kembali = total menjadi cocok
+  (`reconcileLines`, `src/lib/scan/reconcile.js`). Nota dengan pajak/diskon/layanan atau yang sudah cocok tidak disentuh.
 - Pemakaian pertama mengunduh mesin OCR ±4 MB; asetnya lalu di-cache service worker.
 
 Korpus sintetis untuk mengukur deteksi dan perbaikan cahaya tanpa foto asli:

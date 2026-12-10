@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.7.4] — 2026-12-11
+
+### Diperbaiki
+- Angka nol yang salah baca di nota termal dipulihkan lewat total dan kembalian.
+- Avara AI tetap bisa membaca bila model menaruh jawabannya di tempat tak biasa.
+
 ## [2.7.3] — 2026-12-11
 
 ### Diperbaiki
