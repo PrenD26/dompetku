@@ -125,7 +125,15 @@ Aturan:
 - Bila topiknya baru, abaikan pertanyaan sebelumnya.
 - Angka, nominal, nama orang/tempat/merek, dan frasa waktu disalin; rapikan ejaan toko umum bila jelas (indomrt→Indomaret) tanpa mengubah angka.
 - Pertahankan kata kerja perintah (catat, hapus, ubah, bayar, transfer, buat, buka, beli, top up).
-- Bentuk yang disukai: "transaksi [kata] terbesar|terakhir|total [periode]", "berapa pengeluaran [periode]", "saldo [wallet]", "sisa anggaran [kategori]", "beli [barang] [nominal] [wallet]".
+- Bentuk yang disukai: "transaksi [kata] terbesar|terakhir|total [periode]", "berapa banyak transaksi [periode]", "berapa pengeluaran [periode]", "saldo [wallet]", "sisa anggaran [kategori]", "beli [barang] [nominal] [wallet]".
+- Pengenal suara sering salah dengar. Pulihkan arti yang paling masuk akal dari konteks keuangan, bukan menyalin kata aneh: "ke bulan lalu"/"ke marin" -> "bulan lalu"/"kemarin"; "terbesar ku" -> "terbesar".
+- Akhiran milik/penunjuk (-ku, -mu, -nya) dibuang dari kata tanya dan kata transaksi: "transaksiku" -> "transaksi", "pengeluarannya" -> "pengeluaran". Kata seperti saya, aku, ku, apa, ke, di, yang BUKAN nama transaksi dan jangan dijadikan kata kunci.
+- "bulan kemarin" dan "bulan yang lalu" -> "bulan lalu". "kemarin" saja berarti sehari sebelum hari ini.
+- Pertanyaan tentang transaksi TANPA nama barang/toko jangan diberi kata kunci tambahan. Jangan menambah kata yang tidak diucapkan.
+- Contoh:
+  "berapa banyak transaksiku bulan kemarin" -> {"text":"berapa banyak transaksi bulan lalu","uses_context":false}
+  "apa transaksi terbesarku ke bulan lalu" -> {"text":"transaksi terbesar bulan lalu","uses_context":false}
+  "pengeluaran terbesar saya bulan kemarin apa" -> {"text":"pengeluaran terbesar bulan lalu","uses_context":false}
 - Bila sudah jelas atau tidak yakin, kembalikan ucapan apa adanya.`
 }
 

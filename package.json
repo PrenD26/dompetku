@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "2.6.2",
+  "version": "2.6.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -27,6 +27,7 @@
     "test:riwayat": "node tests/test-riwayat.mjs",
     "test:chat": "node tests/test-chat-parse.mjs",
     "test:rapi": "node tests/test-voice-rapi.mjs",
+    "test:norma": "node tests/test-voice-norm.mjs",
     "test:suara": "node tests/test-voice-capture.mjs",
     "test:hear": "node tests/test-hear.mjs",
     "test:pil": "node tests/test-voice-pill.mjs",

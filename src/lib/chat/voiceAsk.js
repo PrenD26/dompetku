@@ -21,6 +21,7 @@ import { searchTxs } from '../finance/cariHasil.js'
 import { buildHoldings, totalOf, TYPE_LABEL } from '../finance/investasi.js'
 import { netWorth } from '../finance/networth.js'
 import { dayFromSpec, findAmount, searchWithAmounts, tokenize } from './voiceCapture.js'
+import { normalizeAsk } from './voiceNorm.js'
 import { fullMatches, nearCandidates, sameWord } from './voicePick.js'
 
 const nf = new Intl.NumberFormat('id-ID')
@@ -656,6 +657,8 @@ const TX_STOP = new Set([
   'siklus', 'lalu', 'kemarin', 'ini',
   /* kata sambung percakapan, bukan nama transaksi */
   'kalau', 'kalo', 'klo', 'gimana', 'bagaimana', 'terus', 'trus', 'nah',
+  /* serpihan salah dengar di sekitar frasa waktu ("ke bulan lalu") */
+  'ke', 'dengan',
 ])
 
 function txQuery(raw, today) {
@@ -1241,7 +1244,8 @@ export function followChips(type) {
  * `prev` = `answer.follow` jawaban sebelumnya, untuk pertanyaan lanjutan.
  */
 export function askVoice(text, ctx = {}, now = new Date(), prev = null) {
-  const raw = String(text ?? '').trim()
+  /* "transaksiku", "terbesarku", "ke bulan lalu": ejaan lisan dirapikan dulu supaya tidak dibaca sebagai kata kunci. */
+  const raw = normalizeAsk(text)
   if (!raw) return null
   const low = lower(raw)
 

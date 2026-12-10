@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.6.3] — 2026-12-10
+
+### Diperbaiki
+- Pertanyaan suara seperti "transaksiku bulan kemarin" kini dijawab, bukan "tidak ada transaksi".
+- Kata "ke" yang salah terdengar sebelum "bulan lalu" tidak lagi merusak pencarian.
+
 ## [2.6.2] — 2026-12-10
 
 ### Baru

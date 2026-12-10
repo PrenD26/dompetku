@@ -3,6 +3,8 @@
    Kalimat lanjutan ("kalau kopi?") diingat bersama pertanyaan sebelumnya, karena artinya
    bergantung pada konteks. */
 
+import { normalizeAsk } from './voiceNorm.js'
+
 const KEY = (uid) => `avara:rapi:${uid}`
 const MAX = 200
 const MAX_OUT = 200
@@ -19,7 +21,7 @@ const dependent = (key) => LEAD.test(key) || REFER.test(key)
 
 /* Pola baku yang sengaja ketat: satu kata tak dikenal saja sudah cukup untuk diserahkan ke AI. */
 const KNOWN = new Set(('transaksi pengeluaran pemasukan belanja pendapatan saldo anggaran budget sisa total berapa jumlah ' +
-  'terbesar terakhir terbaru tertinggi termahal paling besar kategori dompet wallet rekening kekayaan hutang utang piutang ' +
+  'terbesar terakhir terbaru tertinggi termahal paling besar banyak apa kali nominal kategori dompet wallet rekening kekayaan hutang utang piutang ' +
   'tagihan tabungan investasi hari minggu bulan tahun siklus ini lalu kemarin depan dibanding bandingkan tren per saya aku ' +
   'januari februari maret april mei juni juli agustus september oktober november desember').split(' '))
 const RECORD = /^(beli|bayar|jajan|isi|gaji|terima) /
@@ -34,7 +36,8 @@ function isClear(key, { accounts = [], categories = [] }) {
 
 /** AI hanya untuk kalimat lanjutan atau yang tidak cocok pola baku; sisanya langsung ke parser. */
 export function needsRapi(text, prevQ = '', ctx = {}) {
-  const key = rapiKey(text)
+  /* "transaksiku bulan kemarin" sudah jelas setelah akhiran -ku dibuang: tidak perlu AI. */
+  const key = rapiKey(normalizeAsk(text))
   if (!key) return false
   if (dependent(key)) return !!prevQ || key.split(' ').length > 2
   return key.split(' ').length > 2 && !isClear(key, ctx)
