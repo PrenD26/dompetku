@@ -7,7 +7,7 @@
 
    Deploy:
      supabase functions deploy baca-struk
-   Rahasia: sama dengan `paham` (AI_API_KEY, opsional AI_BASE_URL dan AI_MODEL). */
+   Rahasia: sama dengan `paham` (AI_API_KEY, opsional AI_BASE_URL dan AI_MODEL=qwen/qwen4-35b-a3b). */
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
 
   const key = Deno.env.get('AI_API_KEY') ?? Deno.env.get('DEEPSEEK_API_KEY') ?? ''
   const base = (Deno.env.get('AI_BASE_URL') || 'https://api.vikey.ai/v1').replace(/\/+$/, '')
-  const model = Deno.env.get('AI_MODEL') || 'deepseek/deepseek-v4-flash'
+  const model = Deno.env.get('AI_MODEL') || 'qwen/qwen4-35b-a3b'
   if (!key) return json({ error: 'not_configured' }, 503)
 
   let upstream: Response

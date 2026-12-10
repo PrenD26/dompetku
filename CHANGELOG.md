@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.5.6] - 2026-12-10
+
+### Diperbaiki
+- Avara AI kini memakai model yang lebih baik memahami struk dan ucapan.
+
 ## [2.5.5] — 2026-12-10
 
 ### Baru

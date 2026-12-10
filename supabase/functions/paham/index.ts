@@ -1,4 +1,4 @@
-/* Penerjemah ucapan berantakan → niat terstruktur, memakai DeepSeek.
+/* Penerjemah ucapan berantakan → niat terstruktur, memakai Qwen.
 
    Klien hanya mengirim teks + daftar wallet/kategori. Fungsi ini TIDAK menulis
    database dan tidak menjawab pertanyaan umum: hasilnya JSON niat yang masih
@@ -12,7 +12,7 @@
    Rahasia (supabase secrets set):
      AI_API_KEY=...
      AI_BASE_URL=https://api.vikey.ai/v1   (opsional)
-     AI_MODEL=deepseek/deepseek-v4-flash   (opsional) */
+     AI_MODEL=qwen/qwen4-35b-a3b           (opsional) */
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
 
   const key = Deno.env.get('AI_API_KEY') ?? Deno.env.get('DEEPSEEK_API_KEY') ?? ''
   const base = (Deno.env.get('AI_BASE_URL') || 'https://api.vikey.ai/v1').replace(/\/+$/, '')
-  const model = Deno.env.get('AI_MODEL') || 'deepseek/deepseek-v4-flash'
+  const model = Deno.env.get('AI_MODEL') || 'qwen/qwen4-35b-a3b'
   if (!key) return json({ error: 'not_configured' }, 503)
 
   let upstream: Response
