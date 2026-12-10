@@ -74,6 +74,30 @@ const ask = (text) => askVoice(text, CTX, NOW)
   has(r?.detail, 'BCA', 'saran nama wallet')
 }
 
+// ---- peringkat saldo (slot, bukan nama wallet) ----
+{
+  const r = ask('wallet apa yang punya saldo paling banyak')
+  check(r?.title === 'Saldo terbesar', 'wallet saldo terbanyak: judul', r?.title)
+  has(r?.value, '2.500.000', 'wallet saldo terbanyak: nominal')
+  has(r?.detail, 'BCA', 'wallet saldo terbanyak: nama')
+  check(!String(r?.detail).includes('Mandiri'), 'wallet arsip tidak ikut diperingkat', r?.detail)
+}
+{
+  has(ask('wallet mana yang saldonya paling banyak')?.value, '2.500.000', 'bentuk "-nya" dibaca sebagai peringkat')
+  has(ask('saldo paling kecil')?.value, '300.000', 'saldo terkecil')
+  has(ask('wallet mana yang punya uang paling banyak')?.value, '2.500.000', 'tanpa kata "saldo": uang = saldo')
+  has(ask('berapa jumlah wallet')?.value, '2 wallet', 'jumlah wallet')
+}
+
+// ---- ukuran yang dulu jadi kata kunci ("rata", "paling banyak") ----
+{
+  const r = ask('berapa rata-rata pengeluaran bulan ini')
+  has(r?.value, '300.000', 'rata-rata pengeluaran siklus ini')
+  has(r?.detail, '2 transaksi', 'rata-rata menyebut jumlah transaksi')
+  check(ask('transaksi kopi') === null, 'kata kunci biasa tetap pencarian, bukan jawaban', ask('transaksi kopi'))
+  check(ask('kenapa pengeluaran naik') === null, 'pertanyaan terbuka tidak dijawab angka', ask('kenapa pengeluaran naik'))
+}
+
 // ---- kategori terbesar ----
 {
   const r = ask('kategori apa yang paling besar bulan ini')

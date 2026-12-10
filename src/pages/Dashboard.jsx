@@ -1069,6 +1069,21 @@ export default function Dashboard({ session, onReady }) {
     const heardText = applyAliases(spoken, readAliases(userId), { accounts, categories: base.categories }).text
     const turn = lastTurn.current && Date.now() - lastTurn.current.at < CONTEXT_MS ? lastTurn.current : null
     const prevQ = turn?.q ?? ''
+    /* Satu konteks untuk parser lokal, dipakai saat AI gagal maupun untuk pertanyaan balik AI. */
+    const voiceCtx = {
+      accounts,
+      categories: base.categories,
+      txs: view.txs,
+      budgets: base.budgets,
+      payday: base.profile?.payday_day,
+      debts: view.debts || [],
+      goals,
+      recurring: base.recurring || [],
+      investments: view.investments || [],
+      trades: view.trades || [],
+      gtx: base.gtx || [],
+      balances,
+    }
 
     /* Kalimat yang tidak sepele dipahami Avara AI: pertanyaan spontan dijawab lewat alat di HP
        (`voiceTanya`), selain itu AI hanya merapikan kalimatnya untuk parser lokal. Ingatan rapian
@@ -1097,7 +1112,11 @@ export default function Dashboard({ session, onReady }) {
           const raw = await askTanya(heardText, { turns: turns.current, accounts, categories: base.categories, txs: view.txs }, invoke)
           if (seqStart !== niatSeq.current) return
           const got = readTanya(raw, { text: heardText, prevQ, history: historyFor(turns.current), accounts, categories: base.categories })
-          if (got?.plan) {
+          if (got?.plan?.jenis === 'tanya_balik') {
+            /* Pertanyaan balik AI bukan jalan buntu: coba parser lokal dulu. */
+            planAnswer = askVoice(heardText, voiceCtx, undefined, turn?.follow ?? voiceAnswer?.follow)
+              ?? runPlan(got.plan, { accounts, categories: base.categories, txs: view.txs, payday: base.profile?.payday_day }, new Date(), turn?.follow ?? voiceAnswer?.follow)
+          } else if (got?.plan) {
             planAnswer = runPlan(got.plan, { accounts, categories: base.categories, txs: view.txs, payday: base.profile?.payday_day }, new Date(), turn?.follow ?? voiceAnswer?.follow)
           } else if (got?.rapi) {
             fresh = got.rapi
@@ -1124,20 +1143,7 @@ export default function Dashboard({ session, onReady }) {
     const menu = parseMenuVoice(said)
     if (menu) { learn(); setVoiceAnswer(null); openVoiceMenu(menu); return }
 
-    const a = askVoice(said, {
-      accounts,
-      categories: base.categories,
-      txs: view.txs,
-      budgets: base.budgets,
-      payday: base.profile?.payday_day,
-      debts: view.debts || [],
-      goals,
-      recurring: base.recurring || [],
-      investments: view.investments || [],
-      trades: view.trades || [],
-      gtx: base.gtx || [],
-      balances,
-    }, undefined, turn?.follow ?? voiceAnswer?.follow)
+    const a = askVoice(said, voiceCtx, undefined, turn?.follow ?? voiceAnswer?.follow)
     if (a) learn()
     if (a?.kind === 'newCategory') {
       setCategoryPrefill({ name: a.name, kind: a.categoryKind || 'pengeluaran' })

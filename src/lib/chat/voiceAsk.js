@@ -60,7 +60,7 @@ const FOLLOW_ABORT = new Set([
    menambahkannya sendiri untuk jawaban transaksi, jadi kata ini bukan kata kunci
    dan bukan tanda pertanyaan baru. */
 const FOLLOW_FILLER = new Set(['transaksi', 'transaksinya'])
-const METRIC_WORD = { largest: 'terbesar', latest: 'terakhir', total: 'total', count: 'berapa' }
+const METRIC_WORD = { largest: 'terbesar', smallest: 'terkecil', latest: 'terakhir', total: 'total', count: 'berapa' }
 
 function followSpec(text, today) {
   const raw = words(text)
@@ -187,6 +187,9 @@ function parseBudgetSpec(rest) {
 const STOP = new Set([
   'berapa', 'saldo', 'sisa', 'dari', 'di', 'ke', 'punya', 'aku', 'saya', 'ku',
   'sekarang', 'total', 'semua', 'seluruh', 'keseluruhan', 'wallet', 'dompet',
+  /* kata tanya dan peringkat, bukan nama wallet */
+  'apa', 'yang', 'mana', 'dimana', 'dengan', 'paling', 'banyak', 'terbanyak',
+  'besar', 'terbesar', 'kecil', 'terkecil', 'sedikit', 'tertinggi', 'terendah',
 ])
 
 const WALLET_KIND = { tunai: 'Tunai', bank: 'Bank', ewallet: 'E-wallet' }
@@ -259,9 +262,32 @@ function balanceFor(wallet) {
   }
 }
 
+const RANK_TOP = /(paling banyak|terbanyak|paling besar|terbesar|paling tinggi|tertinggi|paling gede)/
+const RANK_LOW = /(paling sedikit|tersedikit|paling kecil|terkecil|paling rendah|terendah)/
+
+/* "wallet mana yang saldonya paling banyak" bukan nama wallet: urutkan saldo. */
+function balanceRank(n, accounts) {
+  const top = RANK_TOP.test(n) ? 1 : RANK_LOW.test(n) ? -1 : 0
+  if (!top || !accounts.length) return null
+  const rows = [...accounts].sort((a, b) => (Number(b.balance) || 0) - (Number(a.balance) || 0))
+  if (top < 0) rows.reverse()
+  const first = rows[0]
+  const kind = WALLET_KIND[first.kind] ?? ''
+  const next = rows.slice(1, 3)
+  return {
+    title: top > 0 ? 'Saldo terbesar' : 'Saldo terkecil',
+    value: rp(first.balance),
+    detail: `${first.name}${kind && kind !== first.name ? ` · ${kind}` : ''} · dari ${rows.length} wallet${next.length ? ` · disusul ${next.map((a) => `${a.name} ${rp(a.balance)}`).join(', ')}` : ''}`,
+    speak: `Saldo ${top > 0 ? 'terbesar' : 'terkecil'} di ${first.name}, ${say(first.balance)}`,
+    follow: { type: 'balance' },
+  }
+}
+
 function balanceAnswer(text, n, { accounts }) {
   const total = /(semua|total|seluruh|keseluruhan)/.test(n)
   const named = total ? [] : fullMatches(text, accounts)
+  const rank = total ? null : balanceRank(n, named.length ? named : accounts)
+  if (rank) return rank
   const rest = words(text).filter((w) => !STOP.has(w))
   if (named.length === 1) {
     /* "BCA" juga awalan dari "BCA Digital": tawarkan keduanya daripada menebak. */
@@ -375,6 +401,8 @@ function categoryBreakdown(raw, n, data, today) {
 
 function walletBreakdown(raw, n, data, today) {
   if (!/(^| )(dompet|wallet|rekening|akun)( |$)/.test(n)) return null
+  /* "wallet mana yang saldonya paling banyak" soal saldo, bukan pengeluaran. */
+  if (/(^| )(saldo|saldonya|uang|isinya|sisa)( |$)/.test(n)) return null
   if (!/(rincian|breakdown|per|tiap|terbesar|paling banyak|top|teratas)/.test(n)) return null
 
   const income = /(pemasukan|pendapatan|income)/.test(n)
@@ -1339,6 +1367,112 @@ export function followChips(type) {
   return FOLLOW_CHIPS[type] ?? DEFAULT_CHIPS
 }
 
+const Q_MAX = /(terbesar|tertinggi|termahal|paling besar|paling tinggi|paling mahal|paling banyak|terbanyak|top)/
+const Q_MIN = /(terkecil|terendah|termurah|paling kecil|paling rendah|paling sedikit|tersedikit)/
+const Q_AVG = /(rata|rata-rata)/
+const Q_COUNT = /(berapa (banyak|kali|jumlah)|jumlahnya|banyaknya|\bjumlah\b)/
+const Q_SUM = /(total|totalnya|semua|seluruh|keseluruhan)/
+const Q_WALLET = /(wallet|dompet|rekening|akun)/
+const Q_CATEGORY = /(kategori|kategorinya)/
+const Q_TX = /(transaksi|pengeluaran|pemasukan|pendapatan|belanja|jajan|spending|income)/
+
+/* Pertanyaan yang tidak cocok dengan satu pun bentuk di atas diurai menjadi
+   domain + ukuran + saringan, lalu dieksekusi satu kali. Menambah dukungan
+   berarti menambah kata di tabel ini, bukan menambah cabang kalimat. Hanya
+   dipakai sebagai jalan terakhir sehingga jawaban lama tidak berubah. */
+function freeQuery(raw, data, today) {
+  const n = ' ' + words(raw).join(' ') + ' '
+  /* Pertanyaan terbuka tidak dijawab dengan angka yang tidak ditanya. */
+  if (/(kenapa|mengapa|gimana|bagaimana|saran|prediksi|menurut|sebaiknya)/.test(n)) return null
+
+  if (Q_WALLET.test(n) && !Q_TX.test(n) && !Q_CATEGORY.test(n)) {
+    const ranked = balanceRank(n, data.accounts)
+    if (ranked) return ranked
+    if (!Q_COUNT.test(n)) return null
+    return {
+      title: 'Jumlah wallet',
+      value: `${data.accounts.length} wallet`,
+      detail: data.accounts.slice(0, 4).map((a) => a.name).join(', '),
+      speak: `Ada ${data.accounts.length} wallet`,
+      follow: { type: 'balance' },
+    }
+  }
+
+  if (!Q_TX.test(n)) return null
+
+  const income = /(pemasukan|pendapatan|income)/.test(n)
+  const expense = /(pengeluaran|belanja|jajan|spending|keluar)/.test(n)
+  const kind = income && expense ? null : income ? 'pemasukan' : expense ? 'pengeluaran' : null
+  const period = periodFor(raw, data, today)
+  const span = period.test ? period : { test: data.cycle.inCycle, label: data.cycle.label, phrase: 'bulan ini' }
+
+  const wallets = fullMatches(raw, data.accounts)
+  const cats = fullMatches(raw, data.categories)
+  if (wallets.length > 1 || cats.length > 1) return null
+
+  const metric = Q_AVG.test(n) ? 'rata' : Q_COUNT.test(n) ? 'jumlah' : Q_MAX.test(n) ? 'terbesar' : Q_MIN.test(n) ? 'terkecil' : Q_SUM.test(n) ? 'total' : null
+  if (!metric && !kind && !period.test) return null
+
+  let rows = data.txs.filter((t) => span.test(t.occurred_on))
+  if (kind) rows = rows.filter((t) => t.kind === kind)
+  if (wallets.length === 1) rows = rows.filter((t) => t.account_id === wallets[0].id || t.to_account_id === wallets[0].id)
+  if (cats.length === 1) rows = rows.filter((t) => t.category_id === cats[0].id)
+
+  const noun = kind === 'pemasukan' ? 'Pemasukan' : kind === 'pengeluaran' ? 'Pengeluaran' : 'Transaksi'
+  const label = span.phrase ?? span.label
+  const follow = { type: 'expense', kind: kind ?? 'pengeluaran' }
+  const total = rows.reduce((s, t) => s + (Number(t.amount) || 0), 0)
+
+  if (!rows.length) {
+    return {
+      title: `${noun} ${label}`,
+      value: 'Tidak ada',
+      detail: `Tidak ada ${noun.toLowerCase()} · ${span.label}`,
+      speak: `Tidak ada ${noun.toLowerCase()} ${label}`,
+      follow,
+    }
+  }
+  if (metric === 'jumlah') {
+    return {
+      title: `Jumlah ${noun.toLowerCase()}`,
+      value: `${rows.length} transaksi`,
+      detail: span.label,
+      speak: `Ada ${rows.length} ${noun.toLowerCase()} ${label}`,
+      follow,
+    }
+  }
+  if (metric === 'rata') {
+    return {
+      title: `Rata-rata ${noun.toLowerCase()}`,
+      value: rp(total / rows.length),
+      detail: `${rows.length} transaksi · ${span.label}`,
+      speak: `Rata-rata ${noun.toLowerCase()} ${say(total / rows.length)} dari ${rows.length} transaksi`,
+      follow,
+    }
+  }
+  if (metric === 'terbesar' || metric === 'terkecil') {
+    const by = [...rows].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))
+    const t = metric === 'terbesar' ? by[0] : by[by.length - 1]
+    const acc = data.accounts.find((a) => a.id === t.account_id)?.name
+    const cat = data.categories.find((c) => c.id === t.category_id)?.name
+    const what = t.note || cat || (t.kind === 'pemasukan' ? 'Pemasukan' : t.kind === 'transfer' ? 'Transfer' : 'Pengeluaran')
+    return {
+      title: `${noun} ${metric === 'terbesar' ? 'terbesar' : 'terkecil'}`,
+      value: rp(t.amount),
+      detail: `${what} · ${dayLabel(t.occurred_on)}${acc ? ` · ${acc}` : ''} · ${span.label}`,
+      speak: `${noun} ${metric === 'terbesar' ? 'terbesar' : 'terkecil'} ${what}, ${say(t.amount)}, ${dayLabel(t.occurred_on)}`,
+      follow: { type: 'tx', kind, query: null, metric: metric === 'terbesar' ? 'largest' : 'smallest', period: span.phrase },
+    }
+  }
+  return {
+    title: `${noun} ${label}`,
+    value: rp(total),
+    detail: `${rows.length} transaksi · ${span.label}`,
+    speak: `${noun} ${label} ${say(total)} dari ${rows.length} transaksi`,
+    follow,
+  }
+}
+
 /**
  * Ucapan → jawaban ringkas, `{ kind: 'clarify', … }`,
  * `{ kind: 'newCategory' | 'newWallet' | 'newBudget', … }`,
@@ -1467,6 +1601,11 @@ function answerVoice(raw, ctx, now, prev) {
   if (goal) return goal
   const recurring = recurringAnswer(n, data)
   if (recurring) return recurring
+  /* Rata-rata sebelum txAnswer: "rata" bukan kata kunci catatan. */
+  if (Q_AVG.test(n) && Q_TX.test(n)) {
+    const avg = freeQuery(raw, data, today)
+    if (avg) return avg
+  }
   const tx = txAnswer(raw, n, data, today)
   if (tx) return tx
   const wallet = walletBreakdown(raw, n, data, today)
@@ -1477,5 +1616,5 @@ function answerVoice(raw, ctx, now, prev) {
     return largestAnswer(raw, n, data, today)
   if (/(pengeluaran|belanja|pemasukan|pendapatan|income)/.test(n) && /(berapa|total|jumlah)/.test(n))
     return expenseAnswer(raw, n, data, today)
-  return null
+  return freeQuery(raw, data, today)
 }

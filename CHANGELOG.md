@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.6.7] — 2026-12-10
+
+### Diperbaiki
+- "Wallet mana yang saldonya paling banyak" kini dijawab dengan wallet dan nominalnya.
+- Pertanyaan keuangan yang tidak cocok pola lama dijawab dari data, bukan "tidak ketemu".
+- Bila Avara AI balik bertanya, jawaban dicoba dulu dari data di HP sebelum menyerah.
+
 ## [2.6.6] — 2026-12-10
 
 ### Diperbaiki
