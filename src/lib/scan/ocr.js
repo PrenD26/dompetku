@@ -402,61 +402,88 @@ function pickAddress(rows) {
 /* ---------- Rincian belanja ---------- */
 
 const ITEM_STOP = /\b(sub\s*total|total|jumlah\s*(item|total)|ppn|pajak|tax|dpp|tunai|cash|kembali|kembalian|change|debit|kredit|qris|bayar)\b/i
-const ITEM_SKIP = /\b(diskon|discount|potongan|hemat|voucher|poin|point|member|kasir|operator|no\.?|nomor|struk|nota|invoice|tanggal|tgl|jam|pukul|npwp|telp|tlp|www|http)\b/i
-const NUM = '(\\d{1,3}(?:[.,]\\d{3})+|\\d+)'
-/* "NAMA   2 x 3.500   7.000" / "NAMA 2 pcs 3.500 7.000" / "NAMA 2@3.500 7.000" */
-const ITEM_FULL = new RegExp(`^(.*?\\p{L}.*?)\\s+(\\d{1,3})\\s*(?:x|pcs|pc|buah|bh|@)\\s*${NUM}\\s+${NUM}$`, 'iu')
-/* Baris kedua gaya Indomaret: "2 x 3.500   7.000" (nama ada di baris sebelumnya). */
-const ITEM_QTYLINE = new RegExp(`^(\\d{1,3})\\s*(?:x|pcs|pc|buah|bh|@)\\s*${NUM}\\s+${NUM}$`, 'i')
+/* Baris meta/voucher/poin — bukan barang. Diskon per barang ditangani terpisah (ITEM_DISC). */
+const ITEM_SKIP = /\b(hemat|voucher|v\.?\s*belanja|poin|point|member|kasir|operator|no\.?|nomor|struk|nota|invoice|tanggal|tgl|jam|pukul|npwp|telp|tlp|www|http)\b/i
+const ITEM_DISC = /\b(disc\.?\s*(brg|barang|item)?|diskon|discount|potongan)\b/i
+const NUM = '(\\d{1,3}(?:[.,]\\d{3})+|\\d+(?:[.,]\\d{1,3})?)'
+/* "NAMA   2 x 3.500   7.000" / "NAMA 408 X 19.000= 7.752.000" */
+const ITEM_FULL = new RegExp(`^(.*?\\p{L}.*?)\\s+(\\d{1,4})\\s*(?:[xX×*]|pcs|pc|buah|bh|@)\\s*${NUM}\\s*=?\\s*-?${NUM}$`, 'iu')
+/* Baris kedua (nama di baris sebelumnya). Boleh ada kode barang di depan:
+   "2 x 3.500 7.000" / "^150400002  408 X  19.000=  7.752.000" */
+const ITEM_QTYLINE = new RegExp(`^(?:[^\\s]*\\d[^\\s]*\\s+)?(\\d{1,4})\\s*(?:[xX×*]|pcs|pc|buah|bh|@)\\s*${NUM}\\s*=?\\s*-?${NUM}$`, 'i')
+/* Diskon per barang: "Disc Brg 408 X 0.300= -122.400" */
+const ITEM_DISCLINE = new RegExp(`^(?:.*?\\s+)?(\\d{1,4})\\s*(?:[xX×*]|pcs|pc|buah|bh|@)\\s*${NUM}\\s*=?\\s*-?${NUM}$`, 'iu')
 /* "NAMA   7.000" */
 const ITEM_PLAIN = new RegExp(`^(.*?\\p{L}.*?)\\s+${NUM}$`, 'iu')
 
 const cleanName = (s) => fixLetters(String(s).replace(/^[\d\s.*#-]{1,6}(?=\p{L})/u, '').replace(/[^\p{L}\p{N} .,&'/%()+-]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, 48)
 
-/* Item dari teks OCR. Hanya baris yang angkanya konsisten (qty × harga = jumlah) yang diterima; sisanya dilewati,
-   bukan ditebak. Mengembalikan [{ name, qty, price, amount }]. */
+/* Item dari teks OCR. Menerima format retail dan grosir (qty besar, tanda =, Disc Brg).
+   Diskon per barang dipotong dari amount item sebelumnya. Voucher/poin dilewati.
+   Hanya baris yang angkanya konsisten (qty × harga = jumlah kotor) yang diterima.
+   Mengembalikan [{ name, qty, price, amount }]. */
 function pickItems(rows) {
   let from = rows.findIndex((r) => dateFrom(r.text) || clockFrom(r.text))
   from = from >= 0 ? from + 1 : Math.min(2, rows.length)
   const items = []
   let pending = ''
+  const pushItem = (name, qty, price, amount) => {
+    if (!name || !plausible(amount) || qty < 1 || !Number.isFinite(price) || price <= 0) return false
+    /* Grosir: qty × price harus = amount kotor; Disc Brg menyusul akan memotong amount. */
+    if (price * qty === amount) {
+      items.push({ name, qty, price, amount })
+      return true
+    }
+    return false
+  }
   for (let i = from; i < rows.length; i++) {
     const t = rows[i].text
     if (ITEM_STOP.test(t) && numbersIn(t).length) break
     if (ID_LINE.test(t) || ITEM_SKIP.test(t)) { pending = ''; continue }
 
+    /* Diskon per barang: potong amount item terakhir. */
+    if (ITEM_DISC.test(t)) {
+      const d = t.match(ITEM_DISCLINE) || t.match(ITEM_QTYLINE)
+      if (d && items.length) {
+        const discAmt = Math.abs(toNumber(d[3]))
+        if (discAmt > 0) {
+          const last = items[items.length - 1]
+          const net = last.amount - discAmt
+          if (net > 0) last.amount = net
+        }
+      }
+      pending = ''
+      continue
+    }
+
     const full = t.match(ITEM_FULL)
     if (full) {
       const qty = Number(full[2])
       const price = toNumber(full[3])
-      const amount = toNumber(full[4])
+      const amount = Math.abs(toNumber(full[4]))
       const name = cleanName(full[1])
-      if (name && plausible(amount) && qty >= 1 && price * qty === amount) items.push({ name, qty, price, amount })
-      pending = ''
-      continue
+      if (pushItem(name, qty, price, amount)) { pending = ''; continue }
     }
     const qline = t.match(ITEM_QTYLINE)
     if (qline) {
       const qty = Number(qline[1])
       const price = toNumber(qline[2])
-      const amount = toNumber(qline[3])
+      const amount = Math.abs(toNumber(qline[3]))
       const name = cleanName(pending)
-      if (name && plausible(amount) && qty >= 1 && price * qty === amount) items.push({ name, qty, price, amount })
-      pending = ''
-      continue
+      if (pushItem(name, qty, price, amount)) { pending = ''; continue }
     }
     const plain = t.match(ITEM_PLAIN)
     if (plain && !/[:/]/.test(plain[1])) {
       const amount = toNumber(plain[2])
       const name = cleanName(plain[1])
-      if (name && name.length >= 3 && plausible(amount) && !looksLikeId(plain[2])) {
+      if (name && name.length >= 3 && plausible(amount) && !looksLikeId(plain[2]) && !ITEM_DISC.test(name)) {
         items.push({ name, qty: 1, price: amount, amount })
         pending = ''
         continue
       }
     }
     /* Baris tanpa angka di ujung: kemungkinan nama item yang angkanya ada di baris berikutnya. */
-    pending = /\p{L}{3}/u.test(t) ? t : ''
+    pending = /\p{L}{3}/u.test(t) && !ITEM_DISC.test(t) ? t : ''
   }
   return items.slice(0, 40)
 }

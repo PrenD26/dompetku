@@ -82,9 +82,11 @@ Keluarkan HANYA JSON ini (isi null bila tidak ada atau tidak yakin):
 
 Aturan:
 - Semua angka berupa rupiah bulat TANPA titik/koma ("30.250" → 30250). Salin angka PERSIS seperti tercetak di teks; jangan menghitung, menebak, atau memperbaiki angka. Angka tidak terbaca jelas → null.
-- total = jumlah akhir yang dibayar/diterima/ditransfer (bukan subtotal, tunai, kembalian, atau saldo). Bukti transfer: pakai "Jumlah Transfer", bukan total yang sudah termasuk biaya admin.
-- items = satu baris per barang/layanan/komponen yang benar-benar tercetak. Jangan memasukkan baris total, subtotal, pajak, diskon, tunai, kembalian, nomor identitas, atau alamat. qty angka bulat (default 1). price = harga satuan bila tercetak, selain itu null. amount = jumlah baris itu (price × qty) sebagaimana tercetak. Maksimal 40 item; nama dirapikan (huruf kapital seperlunya, singkatan umum boleh dibuka), maksimal ${MAX_NAME} karakter.
-- tax = PPN/pajak, service = biaya layanan, discount = total potongan/diskon sebagai angka positif. Slip gaji: item = komponen pendapatan, potongan masuk discount, total = gaji bersih.
+- total = jumlah akhir belanja/diterima (bukan subtotal kotor, tunai, kembalian, saldo, atau DPP). Bila ada "Total" dan "Debit/QRIS/Tunai" berbeda karena voucher, pakai Total belanja. Bukti transfer: pakai "Jumlah Transfer", bukan total yang sudah termasuk biaya admin.
+- items = satu baris per barang/layanan yang benar-benar tercetak. Jangan memasukkan baris total, subtotal, pajak, tunai, kembalian, nomor identitas, alamat, voucher, poin, atau member. qty angka bulat (default 1; struk grosir bisa ratusan). price = harga satuan bila tercetak, selain itu null. amount = nilai baris itu setelah diskon barang (bila ada "Disc Brg"/"Diskon" di bawah item, potong dulu), atau price × qty bila tidak ada diskon. Maksimal 40 item; nama dirapikan, maksimal ${MAX_NAME} karakter.
+- Baris "Disc Brg", "Disc.", "Diskon", "Potongan" yang menempel pada item di atasnya BUKAN item baru: potong nominalnya dari amount item tersebut, dan jumlahkan semua potongan ke discount.
+- Voucher belanja (V.BELANJA, VCR, VOUCHER) dan poin BUKAN item dan BUKAN total; abaikan dari items.
+- tax = PPN/pajak, service = biaya layanan, discount = total potongan/diskon sebagai angka positif (jumlah semua Disc Brg + diskon global). Slip gaji: item = komponen pendapatan, potongan masuk discount, total = gaji bersih.
 - kind = pemasukan untuk slip gaji atau uang masuk, selain itu pengeluaran.
 - payment hanya bila tertulis jelas (TUNAI/CASH, DEBIT, KREDIT, QRIS, TRANSFER, nama e-wallet), selain itu null.
 - date format YYYY-MM-DD dari tanggal tercetak (Indonesia memakai dd/mm/yyyy). Tidak ada → null.

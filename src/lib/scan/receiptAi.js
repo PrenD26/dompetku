@@ -88,6 +88,8 @@ function validRef(value, text) {
 /* Harga satuan: yang tercetak bila cocok (harga × qty = jumlah), selain itu jumlah ÷ qty bila habis dibagi. */
 function unitPrice(price, qty, amount) {
   if (price != null && price * qty === amount) return price
+  /* Netto setelah diskon: tetap tampilkan harga satuan tercetak bila masuk akal. */
+  if (price != null && price > 0 && qty >= 1 && price * qty >= amount) return price
   return amount % qty === 0 ? amount / qty : null
 }
 
@@ -124,8 +126,9 @@ export function validateReceipt(out, local = {}, ctx = {}, today = '', text = ''
     const name = neat(raw?.name, MAX_NAME)
     const amount = int(raw?.amount)
     if (!name || amount == null) continue
-    const qty = Math.min(999, Math.max(1, Math.round(Number(raw?.qty)) || 1))
+    const qty = Math.min(9999, Math.max(1, Math.round(Number(raw?.qty)) || 1))
     const price = int(raw?.price)
+    /* Diskon per barang: price × qty bisa ≠ amount (netto). Terima bila amount/price tercetak di OCR. */
     const ok = seen(amount) || (price != null && seen(price) && price * qty === amount)
     if (!ok) continue
     items.push({ name, qty, price: unitPrice(price, qty, amount), amount })

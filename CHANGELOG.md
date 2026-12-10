@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.5.7] - 2026-12-10
+
+### Diperbaiki
+- Scan struk kini mengenali diskon per barang dan voucher.
+- Rincian belanja grosir (banyak pcs + harga satuan) lebih akurat.
+
 ## [2.5.6] - 2026-12-10
 
 ### Diperbaiki
