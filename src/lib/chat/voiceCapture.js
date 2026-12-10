@@ -39,9 +39,9 @@ const TRIGGER = new Set([
 const HEAD_FILLER = new Set(['transaksi', 'baru', 'data', 'sebuah', 'suatu'])
 /* Map, bukan objek biasa: ucapan "constructor" tidak boleh cocok dengan prototipe objek. */
 const KIND = new Map(Object.entries({
-  pemasukan: 'pemasukan', pendapatan: 'pemasukan', penghasilan: 'pemasukan', income: 'pemasukan',
-  pengeluaran: 'pengeluaran', expense: 'pengeluaran',
-  pindah: 'transfer', pindahkan: 'transfer', pindahin: 'transfer', transfer: 'transfer', transferkan: 'transfer', tf: 'transfer',
+  pemasukan: 'pemasukan', pendapatan: 'pemasukan', penghasilan: 'pemasukan', income: 'pemasukan', masuk: 'pemasukan',
+  pengeluaran: 'pengeluaran', expense: 'pengeluaran', keluar: 'pengeluaran', belanja: 'pengeluaran',
+  pindah: 'transfer', pindahkan: 'transfer', pindahin: 'transfer', transfer: 'transfer', transferkan: 'transfer', tf: 'transfer', mindah: 'transfer', mindahin: 'transfer',
 }))
 /* Kata yang menyertai perintah pindah tapi bukan bagian catatan ("pindah saldo bri ke bca"). */
 const TRANSFER_NOISE = new Set(['saldo', 'uang', 'duit'])

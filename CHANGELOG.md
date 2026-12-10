@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.5.8] - 2026-12-10
+
+### Diperbaiki
+- Asisten suara lebih paham ucapan sehari-hari dan perintah tanpa nominal.
+- Lebih banyak kata belanja, top up, dan transfer dikenali tanpa AI.
+
 ## [2.5.7] - 2026-12-10
 
 ### Diperbaiki

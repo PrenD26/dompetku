@@ -1,5 +1,4 @@
-/* Penerjemah ucapan berantakan → isian transaksi, lewat Edge Function `paham`
-   (DeepSeek). Parser lokal tetap jalur pertama; ini hanya cadangan saat ucapan
+/* Penerjemah ucapan berantakan → isian transaksi, lewat Edge Function `paham`. Parser lokal tetap jalur pertama; ini hanya cadangan saat ucapan
    tidak dikenali tetapi jelas menyebut nominal.
 
    Fungsi ini TIDAK menyimpan apa pun dan tidak menjawab pertanyaan umum:
@@ -27,6 +26,10 @@ const WALLET_KINDS = new Set(['tunai', 'bank', 'ewallet'])
 const SEARCH_LEAD = /^(cari|carikan|cariin|lihat|lihatkan|tampilkan|tampilin|tunjukkan|tunjukin|buka|cek)\b/i
 /* Perintah buat data (kategori/wallet/anggaran) — AI boleh dipanggil tanpa nominal. */
 const CREATE_LEAD = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa)\s+)*(?:buat|buatkan|bikin|tambah|tambahkan|tambahin|atur|pasang|isi)\s+(?:kategori|label|wallet|dompet|rekening|akun|anggaran|batas|budget)\b/i
+/* Perintah catat/tambah tanpa nominal: tetap ke AI supaya form terbuka (user isi angka manual). */
+const RECORD_LEAD = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa)\s+)*(?:catat|catatkan|catatin|tambah|tambahkan|tambahin|tulis|tuliskan|input|inputkan|masukkan|masukin)\b/i
+/* Pindah/transfer antar wallet, boleh tanpa nominal dulu. */
+const TRANSFER_CUE = /\b(?:pindah(?:kan|in)?|transfer(?:kan)?|\btf\b|mindah(?:in)?)\b/i
 
 /* Kata hutang/piutang: pelunasan atau catatan hutang boleh tanpa nominal ("lunasi hutang budi"). */
 const DEBT_CUE = /\b(?:hutang|utang|piutang|ngutang|minjam|pinjam|pinjem|pinjamin|lunas|lunasi|melunasi|cicil)/i
@@ -34,15 +37,18 @@ const DEBT_CUE = /\b(?:hutang|utang|piutang|ngutang|minjam|pinjam|pinjem|pinjami
 /** Ucapan layak dicoba ke AI (dipanggil SETELAH semua jalur lokal gagal): hasil lokal berupa
  *  pencarian dan bukan perintah cari yang jelas, lalu salah satu:
  *   - ada nominal,
- *   - perintah buat kategori/wallet/anggaran (tanpa nominal),
- *   - kalimat hutang/piutang minimal 3 kata (tanpa nominal, mis. pelunasan penuh).
+ *   - perintah catat/tambah (dengan atau tanpa nominal),
+ *   - perintah buat kategori/wallet/anggaran,
+ *   - pindah/transfer,
+ *   - kalimat hutang/piutang minimal 3 kata.
  *  Selain itu tetap pencarian biasa, jadi ucapan seperti "kopi" tidak memakai token.
  *  `wake` (pengguna menyebut "Hai Avara") melonggarkan semuanya: nominal tak wajib. */
 export function needsNiat(text, result, { wake = false } = {}) {
   const raw = String(text ?? '').trim()
   if (!raw || raw.length > MAX_TEXT || result?.kind !== 'search') return false
   if (SEARCH_LEAD.test(raw) || !/[a-z]/i.test(raw)) return false
-  if (CREATE_LEAD.test(raw)) return true
+  if (CREATE_LEAD.test(raw) || RECORD_LEAD.test(raw)) return true
+  if (TRANSFER_CUE.test(raw) && raw.split(/\s+/).length >= 2) return true
   if (wake || findAmount(tokenize(raw)) !== null) return true
   return DEBT_CUE.test(raw) && raw.split(/\s+/).length >= 3
 }
@@ -130,8 +136,9 @@ export function validateNiat(out, ctx = {}, today = '', heard = '') {
 
   if (intent === 'transaction.create') {
     const kind = KINDS.has(out.kind) ? out.kind : null
+    if (!kind) return null
+    /* Nominal boleh kosong: perintah "catat makan siang" membuka form tanpa angka. */
     const amount = amountOf(out.amount, heard)
-    if (!kind || amount == null) return null
 
     const wallet = findWallet(out.wallet_id, ctx.accounts)
     const to = kind === 'transfer' ? findWallet(out.to_wallet_id, ctx.accounts) : null
@@ -149,12 +156,12 @@ export function validateNiat(out, ctx = {}, today = '', heard = '') {
         accountId: wallet?.id ?? '',
         toId: to?.id ?? '',
         categoryId: category?.id ?? '',
-        amount,
+        ...(amount != null ? { amount } : {}),
         note,
         ...(date ? { date } : {}),
         hint: `Dari ucapan: "${String(heard).trim()}". ${NIAT_HINT}`,
         heard: String(heard).trim().slice(0, 120),
-        toast: 'Dipahami Avara AI. Cek dulu.',
+        toast: amount != null ? 'Dipahami Avara AI. Cek dulu.' : 'Form dibuka dari ucapan. Isi nominalnya.',
       },
     }
   }

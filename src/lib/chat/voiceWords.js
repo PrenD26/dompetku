@@ -35,11 +35,24 @@ const MIN_SEEN = 2 // kata jenis dianggap petunjuk setelah dua kali disimpan…
 const MIN_SHARE = 0.9 // …dan hampir selalu berjenis sama
 export const WORDS_HINT = 'Ditebak dari kata-katamu. Periksa dulu sebelum menyimpan.'
 
-const EXPENSE = new Set(['beli', 'membeli', 'bayar', 'membayar', 'bayarin', 'jajan', 'belanja', 'habis', 'nyicil', 'traktir', 'ngisi'])
-const INCOME = new Set(['gaji', 'gajian', 'terima', 'menerima', 'dapat', 'dapet', 'cashback', 'bonus', 'honor', 'thr', 'komisi', 'jual', 'menjual'])
-const TRANSFER = new Set(['pindah', 'pindahkan', 'transfer', 'kirim', 'tf', 'tarik', 'setor'])
+const EXPENSE = new Set([
+  'beli', 'membeli', 'bayar', 'membayar', 'bayarin', 'jajan', 'belanja', 'habis', 'nyicil', 'traktir', 'ngisi',
+  'topup', 'top', 'isi', 'langganan', 'bayaran', 'belanjaan', 'borong', 'order', 'pesan', 'booking',
+  'sewa', 'cicil', 'angsur', 'tagih', 'bayarin', 'spend', 'keluar',
+])
+const INCOME = new Set([
+  'gaji', 'gajian', 'terima', 'menerima', 'dapat', 'dapet', 'cashback', 'bonus', 'honor', 'thr', 'komisi',
+  'jual', 'menjual', 'refund', 'reimburse', 'pengembalian', 'dividen', 'bunga', 'masuk', 'income',
+])
+const TRANSFER = new Set([
+  'pindah', 'pindahkan', 'pindahin', 'transfer', 'transferkan', 'kirim', 'kirimin', 'tf', 'tarik', 'setor',
+  'pindahin', 'mindah', 'mindahin',
+])
 /* Kata yang tidak perlu ada di catatan. */
-const NOTE_NOISE = new Set(['aku', 'saya', 'tadi', 'tolong', 'coba', 'habis', 'buat', 'untuk', 'beli', 'membeli', 'bayar', 'membayar', 'jajan', 'terima', 'menerima', 'dapat', 'dapet'])
+const NOTE_NOISE = new Set([
+  'aku', 'saya', 'tadi', 'tolong', 'coba', 'habis', 'buat', 'untuk', 'beli', 'membeli', 'bayar', 'membayar',
+  'jajan', 'terima', 'menerima', 'dapat', 'dapet', 'dong', 'deh', 'ya', 'yah', 'sih', 'lah', 'nih', 'tuh',
+])
 const LEAD = new Set(['aku', 'saya', 'tadi', 'tolong', 'coba', 'udah', 'sudah'])
 
 const MIN_AMOUNT = 100

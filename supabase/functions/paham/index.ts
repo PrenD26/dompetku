@@ -89,19 +89,21 @@ Keluarkan HANYA salah satu bentuk JSON ini:
 {"intent":"unsupported"}
 
 Aturan:
-- amount berupa rupiah bulat. "9rb", "9k", "9000" = 9000; "1,5jt" = 1500000. Untuk transaksi/hutang tanpa nominal yang jelas → unsupported. Untuk budget.set nominal boleh null.
-- kind (transaksi): uang keluar (beli, bayar, jajan, makan, bensin, top up, isi) = pengeluaran; uang masuk (gaji, terima, dapat, dibayar, cashback, jual) = pemasukan; pindah/transfer antar wallet = transfer.
-- wallet_id hanya bila wallet disebut atau jelas (mis. "pake tunai"). Ragu → null. Jangan mengarang id.
-- to_wallet_id hanya untuk transfer.
-- category_id pilih HANYA dari daftar Kategori dengan jenis yang sama dengan kind. Tidak ada yang jelas cocok → null. Jangan mengarang id.
+- amount berupa rupiah bulat. "9rb", "9k", "9000", "9 ribu" = 9000; "1,5jt", "1.5 juta" = 1500000; "dua belas ribu" = 12000. Transaksi/hutang tanpa nominal yang jelas: tetap transaction.create / debt.* dengan amount null bila perintah catat/tambah/bayar jelas; selain itu unsupported. budget.set nominal boleh null.
+- kind (transaksi): uang keluar (beli, bayar, jajan, makan, bensin, top up, isi, order, langganan, sewa, cicil) = pengeluaran; uang masuk (gaji, terima, dapat, dibayar, cashback, jual, refund) = pemasukan; pindah/transfer/tf/setor/tarik antar wallet = transfer. Tanpa kata kerja jelas tapi ada nominal + tempat/barang → pengeluaran.
+- Ucapan sehari-hari tanpa kata "catat": "beli bakso 15 ribu tunai", "kopi foresa 22rb pake gopay", "gaji 5jt masuk bca" tetap transaction.create.
+- wallet_id hanya bila wallet disebut atau jelas (mis. "pake tunai", "via gopay", "dari BCA"). Cocokkan ke daftar Wallet (nama mirip, abaikan kapital). Ragu → null. Jangan mengarang id.
+- to_wallet_id hanya untuk transfer ("pindah 50rb dari tunai ke dana").
+- category_id pilih HANYA dari daftar Kategori dengan jenis yang sama dengan kind. Nama mirip cukup (kopi→Makan, bensin→Transportasi). Tidak cocok → null. Jangan mengarang id.
 - date_phrase: salin frasa waktu dari ucapan ("kemarin", "tadi pagi", "tanggal 12", "senin lalu"). Jangan menghitung tanggal. Tidak ada → null.
-- note: keterangan singkat tanpa nominal, wallet, dan frasa waktu. Nama tempat/merek dipertahankan ("Kafe Ferosa", "Indomaret"). Maksimal 60 karakter.
-- Hutang = saya berhutang; piutang = orang lain berhutang ke saya. "aku pinjam dari X" = hutang, "aku pinjamkan ke X" = piutang, "X pinjam" = piutang.
+- note: keterangan singkat tanpa nominal, wallet, dan frasa waktu. Nama tempat/merek dipertahankan dan dirapikan ejaan umum ("foresa"→"Ferosa", "indomrt"→"Indomaret"). Buang kata pengisi (eh, anu, dong, sih). Maksimal 60 karakter.
+- Hutang = saya berhutang; piutang = orang lain berhutang ke saya. "aku pinjam dari X" / "utang ke X" = hutang; "aku pinjamkan ke X" / "X pinjam" = piutang.
 - debt.pay hanya untuk melunasi/membayar hutang atau piutang yang sudah ada. Tanpa nominal → tetap debt.pay (nanti dilunasi penuh).
 - category.create: "buat/tambah kategori X". name = nama kategori baru (bukan id dari daftar). kind default pengeluaran kecuali jelas pemasukan.
 - wallet.create: "buat/tambah wallet/dompet/rekening X". name = nama wallet baru. wallet_kind dari kata tunai/bank/ewallet bila disebut, selain itu null.
 - budget.set: "tambah/atur/buat anggaran/batas X [nominal]". name = nama kategori (boleh yang belum ada di daftar). amount boleh null.
-- Perintah buat di atas adalah membuat data baru, BUKAN pencarian. Jangan unsupported hanya karena tidak ada nominal.
+- Perintah buat/catat/tambah di atas adalah aksi data, BUKAN pencarian. Jangan unsupported hanya karena tidak ada nominal.
+- Beberapa barang dalam satu ucapan ("kopi 12rb sama roti 8rb"): satu transaction.create, amount dijumlah bila jelas, note digabung.
 - Pertanyaan saldo/sisa anggaran, pencarian transaksi, obrolan, atau pengetahuan umum → {"intent":"unsupported"}.`
 }
 
@@ -117,12 +119,12 @@ Pertanyaan sebelumnya: ${JSON.stringify(previous)}
 Keluarkan HANYA JSON: {"text":"...","uses_context":true|false}
 
 Aturan:
-- Perbaiki salah dengar, buang kata pengisi (eh, anu, dong, coba, tolong).
+- Perbaiki salah dengar, buang kata pengisi (eh, anu, dong, coba, tolong, sih, deh, lah, ya).
 - Bila ucapan adalah lanjutan ("kalau kopi?", "yang bulan lalu?"), gabungkan dengan pertanyaan sebelumnya menjadi kalimat utuh dan set uses_context true. Contoh: sebelumnya "transaksi terbesar bulan ini", ucapan "kalau transaksi kopi?" -> "transaksi kopi terbesar bulan ini".
-- "kalau", "terus", "gimana" BUKAN nama transaksi.
+- "kalau", "terus", "gimana", "yang tadi" BUKAN nama transaksi.
 - Bila topiknya baru, abaikan pertanyaan sebelumnya.
-- Angka, nominal, nama orang/tempat/merek, dan frasa waktu disalin persis seperti diucapkan. Jangan menghitung tanggal, jangan menambah informasi.
-- Pertahankan kata kerja perintah (catat, hapus, ubah, bayar, transfer, buat, buka).
+- Angka, nominal, nama orang/tempat/merek, dan frasa waktu disalin; rapikan ejaan toko umum bila jelas (indomrt→Indomaret) tanpa mengubah angka.
+- Pertahankan kata kerja perintah (catat, hapus, ubah, bayar, transfer, buat, buka, beli, top up).
 - Bentuk yang disukai: "transaksi [kata] terbesar|terakhir|total [periode]", "berapa pengeluaran [periode]", "saldo [wallet]", "sisa anggaran [kategori]", "beli [barang] [nominal] [wallet]".
 - Bila sudah jelas atau tidak yakin, kembalikan ucapan apa adanya.`
 }
@@ -156,7 +158,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         model,
         temperature: 0.1,
-        max_tokens: 300,
+        max_tokens: 400,
         response_format: { type: 'json_object' },
         messages: [
           {
