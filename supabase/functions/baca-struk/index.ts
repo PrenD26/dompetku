@@ -78,7 +78,7 @@ Teks OCR sering SALAH BACA HURUF. Perbaiki ejaan nama (pedagang dan item) memaka
 ${list}
 
 Keluarkan HANYA JSON ini (isi null bila tidak ada atau tidak yakin):
-{"merchant":"Indomaret","date":"2026-12-05","kind":"pengeluaran|pemasukan","total":30250,"subtotal":27500,"tax":2750,"service":null,"discount":null,"payment":"tunai|debit|kredit|qris|transfer|ewallet|null","category_id":null,"items":[{"name":"Indomie Goreng","qty":2,"price":3500,"amount":7000}]}
+{"merchant":"Indomaret","address":"Jl. Merdeka No 5, Malang","date":"2026-12-05","time":"14:01","receipt_no":null,"kind":"pengeluaran|pemasukan","total":30250,"subtotal":27500,"tax":2750,"service":null,"discount":null,"payment":"tunai|debit|kredit|qris|transfer|ewallet|null","category_id":null,"items":[{"name":"Indomie Goreng","qty":2,"price":3500,"amount":7000}]}
 
 Aturan:
 - Semua angka berupa rupiah bulat TANPA titik/koma ("30.250" → 30250). Salin angka PERSIS seperti tercetak di teks; jangan menghitung, menebak, atau memperbaiki angka. Angka tidak terbaca jelas → null.
@@ -89,7 +89,11 @@ Aturan:
 - payment hanya bila tertulis jelas (TUNAI/CASH, DEBIT, KREDIT, QRIS, TRANSFER, nama e-wallet), selain itu null.
 - date format YYYY-MM-DD dari tanggal tercetak (Indonesia memakai dd/mm/yyyy). Tidak ada → null.
 - category_id pilih HANYA dari daftar Kategori dengan jenis yang sama dengan kind. Tidak ada yang jelas cocok → null. Jangan mengarang id.
-- merchant = nama toko/penerima yang rapi tanpa alamat, kode, atau slogan; tidak ada → "".`
+- merchant = nama toko/penerima yang rapi tanpa alamat, kode, atau slogan; tidak ada → "". Bila tertulis cabang (mis. "Indomaret Soekarno Hatta"), pakai nama merek saja di merchant dan taruh cabang di address.
+- address = alamat atau cabang toko singkat dari kepala struk (jalan, nomor, kota), maksimal 80 karakter; tidak tercetak → null. Jangan mengarang.
+- time = jam transaksi 24 jam "HH:MM" persis seperti tercetak ("2:01 PM" → "14:01", "14.01" → "14:01"); tidak ada → null. Jangan memakai jam cetak ulang, jam buka toko, atau tanggal.
+- receipt_no = nomor struk/nota/invoice/referensi transaksi persis seperti tercetak; tidak ada → null.
+- Rincian item: salin qty dari penanda seperti "2 x", "2 pcs", "2@", "QTY 2"; bila qty tidak tercetak, qty = 1. Satuan dan ukuran (400gr, 600ml, 1kg) tetap di name. Bila harga satuan dan jumlah baris sama-sama tercetak, isi keduanya; jangan menghitung sendiri.`
 }
 
 Deno.serve(async (req) => {
@@ -119,7 +123,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         model,
         temperature: 0,
-        max_tokens: 1200,
+        max_tokens: 2400,
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: prompt(today, categories(body.categories)) },

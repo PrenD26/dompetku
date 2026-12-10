@@ -138,7 +138,7 @@ check(local.amount === 30250, 'parser lokal membaca total', local.amount)
   const invoke = async () => { calls++; return GOOD }
   const off = await enrichReceipt(local, { text: TEXT, enabled: false, invoke, ctx: CTX, today: TODAY })
   check(off.ai.status === 'off' && calls === 0, 'saklar mati: tidak memanggil AI', [off.ai, calls])
-  check(off.amount === 30250 && off.items.length === 0, 'saklar mati: hasil lokal utuh', off)
+  check(off.amount === 30250 && off.items.length === 3 && off.items[0].qty === 2 && off.items[0].price === 3500, 'saklar mati: hasil lokal utuh, item dari parser lokal', off)
   const offline = await enrichReceipt(local, { text: TEXT, online: false, invoke, ctx: CTX, today: TODAY })
   check(offline.ai.status === 'offline' && calls === 0, 'offline: tidak memanggil AI')
   const short = await enrichReceipt(local, { text: 'abc', invoke, ctx: CTX, today: TODAY })
@@ -151,6 +151,21 @@ check(local.amount === 30250, 'parser lokal membaca total', local.amount)
   check(junk.ai.status === 'rejected' && junk.amount === 30250, 'keluaran sampah ditolak, hasil lokal dipakai', junk.ai)
   const ok = await enrichReceipt(local, { text: TEXT, invoke, ctx: CTX, today: TODAY })
   check(ok.ai.status === 'ok' && calls === 1 && ok.items.length === 3, 'jalur normal: dipanggil sekali, rincian terisi', [ok.ai, calls])
+}
+
+// ---- jam, alamat, rincian item ----
+{
+  check(local.time === '14:01', 'parser lokal membaca jam', local.time)
+  check(local.address === 'Jl. Merdeka No 5', 'parser lokal membaca alamat', local.address)
+  check(local.items.length === 3 && local.items[2].price === 16500, 'parser lokal membaca item + harga satuan', local.items)
+  const two = parseReceipt('ALFAMART\nTgl 05-12-2026 Jam 09.45\nDANCOW 400GR\n2 x 16.500 33.000\nTOTAL 33.000')
+  check(two.time === '09:45' && two.items[0]?.qty === 2 && two.items[0].amount === 33000, 'jam berlabel + item dua baris', two)
+  const none = parseReceipt('TOKO X\n17.12.2024\nTOTAL 12.000')
+  check(none.time === null, 'tanggal bertitik tidak dibaca sebagai jam', none.time)
+  const v = validateReceipt({ ...GOOD, time: '14:01', address: 'Jl. Merdeka No 5, Malang', receipt_no: 'INV-9' }, { ...local, time: null }, CTX, TODAY, TEXT)
+  check(v.time === '14:01' && v.address && v.receiptNo === '', 'jam dari AI hanya bila tercetak; nomor tak tercetak dibuang', [v.time, v.address, v.receiptNo])
+  const bad = validateReceipt({ ...GOOD, time: '23:59' }, { ...local, time: null }, CTX, TODAY, TEXT)
+  check(bad.time === null, 'jam karangan AI dibuang', bad.time)
 }
 
 // ---- salah baca huruf: penanda, jaring pengaman ----

@@ -252,9 +252,22 @@ function ScanResult({
         <Row label="Tanggal">
           <b className="truncate text-right text-[13px] tabular-nums">{fmtDate(result.date)}</b>
         </Row>
+        <Row label="Jam">
+          <b className="truncate text-right text-[13px] tabular-nums">{result.time || '—'}</b>
+        </Row>
         <Row label="Pedagang">
           <b className="truncate text-right text-[13px]">{result.merchant || '—'}</b>
         </Row>
+        {result.address && (
+          <Row label="Alamat">
+            <span className="min-w-0 text-right text-[12.5px] leading-snug">{result.address}</span>
+          </Row>
+        )}
+        {result.receiptNo && (
+          <Row label="No. struk">
+            <b className="truncate text-right text-[12.5px] tabular-nums">{result.receiptNo}</b>
+          </Row>
+        )}
         {catLabel && (
           <Row label="Kategori">
             <b className="truncate text-right text-[13px]">{catLabel}</b>
@@ -290,8 +303,8 @@ function ScanResult({
               <div key={`${it.name}-${i}`} className="flex min-h-11 items-center justify-between gap-3 px-3.5 py-2">
                 <span className="min-w-0">
                   <span className="block truncate text-[13px]">{it.name}</span>
-                  {it.qty > 1 && it.amount % it.qty === 0 && (
-                    <span className="text-[11px] text-muted">{it.qty} × {rupiah(it.amount / it.qty)}</span>
+                  {it.qty > 1 && it.price != null && (
+                    <span className="text-[11px] text-muted">{it.qty} pcs × {rupiah(it.price)}</span>
                   )}
                 </span>
                 <b className="shrink-0 text-[13px] tabular-nums">{rupiah(it.amount)}</b>

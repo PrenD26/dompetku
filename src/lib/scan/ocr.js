@@ -348,6 +348,119 @@ function pickDate(rows) {
   return null
 }
 
+/* ---------- Jam ---------- */
+
+/* Jam tercetak: 14:01, 14:01:33, 14.01 (titik hanya bila bukan bagian tanggal), atau "jam 14.01". */
+const CLOCK = /(?<![\d.:/-])([01]?\d|2[0-3])\s*[:.]\s*([0-5]\d)(?:\s*[:.]\s*[0-5]\d)?(?![\d.:/-])/
+
+function clockFrom(line) {
+  const text = String(line).replace(STRIP_ISO, ' ').replace(STRIP_NAMED_DATE, ' ').replace(STRIP_DATE, ' ')
+  const m = text.match(CLOCK)
+  if (!m) return null
+  const withColon = /:/.test(m[0])
+  const labelled = /\b(jam|pukul|waktu|time|wib|wita|wit)\b/i.test(text)
+  /* "14.01" tanpa titik dua dan tanpa label bisa saja harga kecil atau nomor; hanya dipercaya di baris tanggal. */
+  if (!withColon && !labelled && !dateFrom(line)) return null
+  return `${String(m[1]).padStart(2, '0')}:${m[2]}`
+}
+
+/* Jam transaksi: baris berlabel (jam/waktu/pukul) dulu, lalu baris yang memuat tanggal, lalu baris mana pun
+   yang jelas berbentuk jam (pakai titik dua). Hasil "HH:MM" atau null. */
+function pickTime(rows) {
+  const head = rows.slice(0, 14)
+  const passes = [
+    rows.filter((r) => /\b(jam|pukul|waktu|time)\b/i.test(r.text)),
+    head.filter((r) => dateFrom(r.text)),
+    rows.filter((r) => /\d{1,2}\s*:\s*\d{2}/.test(r.text)),
+  ]
+  for (const group of passes) {
+    for (const row of group) {
+      const t = clockFrom(row.text)
+      if (t) return t
+    }
+  }
+  return null
+}
+
+/* ---------- Alamat ---------- */
+
+const ADDRESS_LINE = /\b(jl\.?|jalan|jln\.?|kec\.?|kel\.?|kab\.?|kota|ruko|blok|komp(lek)?|gg\.?|raya|no\.?\s*\d+)\b/i
+
+/* Alamat/cabang singkat dari kepala struk (maks. 2 baris pertama yang berbentuk alamat). */
+function pickAddress(rows) {
+  const out = []
+  for (const row of rows.slice(0, 8)) {
+    if (!ADDRESS_LINE.test(row.text) || dateFrom(row.text)) continue
+    const line = fixLetters(row.text.replace(/[^\p{L}\p{N} .,/&'()-]/gu, ' ').replace(/\s+/g, ' ').trim())
+    if (line.length < 6) continue
+    out.push(line)
+    if (out.length >= 2) break
+  }
+  return out.join(', ').slice(0, 80)
+}
+
+/* ---------- Rincian belanja ---------- */
+
+const ITEM_STOP = /\b(sub\s*total|total|jumlah\s*(item|total)|ppn|pajak|tax|dpp|tunai|cash|kembali|kembalian|change|debit|kredit|qris|bayar)\b/i
+const ITEM_SKIP = /\b(diskon|discount|potongan|hemat|voucher|poin|point|member|kasir|operator|no\.?|nomor|struk|nota|invoice|tanggal|tgl|jam|pukul|npwp|telp|tlp|www|http)\b/i
+const NUM = '(\\d{1,3}(?:[.,]\\d{3})+|\\d+)'
+/* "NAMA   2 x 3.500   7.000" / "NAMA 2 pcs 3.500 7.000" / "NAMA 2@3.500 7.000" */
+const ITEM_FULL = new RegExp(`^(.*?\\p{L}.*?)\\s+(\\d{1,3})\\s*(?:x|pcs|pc|buah|bh|@)\\s*${NUM}\\s+${NUM}$`, 'iu')
+/* Baris kedua gaya Indomaret: "2 x 3.500   7.000" (nama ada di baris sebelumnya). */
+const ITEM_QTYLINE = new RegExp(`^(\\d{1,3})\\s*(?:x|pcs|pc|buah|bh|@)\\s*${NUM}\\s+${NUM}$`, 'i')
+/* "NAMA   7.000" */
+const ITEM_PLAIN = new RegExp(`^(.*?\\p{L}.*?)\\s+${NUM}$`, 'iu')
+
+const cleanName = (s) => fixLetters(String(s).replace(/^[\d\s.*#-]{1,6}(?=\p{L})/u, '').replace(/[^\p{L}\p{N} .,&'/%()+-]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, 48)
+
+/* Item dari teks OCR. Hanya baris yang angkanya konsisten (qty × harga = jumlah) yang diterima; sisanya dilewati,
+   bukan ditebak. Mengembalikan [{ name, qty, price, amount }]. */
+function pickItems(rows) {
+  let from = rows.findIndex((r) => dateFrom(r.text) || clockFrom(r.text))
+  from = from >= 0 ? from + 1 : Math.min(2, rows.length)
+  const items = []
+  let pending = ''
+  for (let i = from; i < rows.length; i++) {
+    const t = rows[i].text
+    if (ITEM_STOP.test(t) && numbersIn(t).length) break
+    if (ID_LINE.test(t) || ITEM_SKIP.test(t)) { pending = ''; continue }
+
+    const full = t.match(ITEM_FULL)
+    if (full) {
+      const qty = Number(full[2])
+      const price = toNumber(full[3])
+      const amount = toNumber(full[4])
+      const name = cleanName(full[1])
+      if (name && plausible(amount) && qty >= 1 && price * qty === amount) items.push({ name, qty, price, amount })
+      pending = ''
+      continue
+    }
+    const qline = t.match(ITEM_QTYLINE)
+    if (qline) {
+      const qty = Number(qline[1])
+      const price = toNumber(qline[2])
+      const amount = toNumber(qline[3])
+      const name = cleanName(pending)
+      if (name && plausible(amount) && qty >= 1 && price * qty === amount) items.push({ name, qty, price, amount })
+      pending = ''
+      continue
+    }
+    const plain = t.match(ITEM_PLAIN)
+    if (plain && !/[:/]/.test(plain[1])) {
+      const amount = toNumber(plain[2])
+      const name = cleanName(plain[1])
+      if (name && name.length >= 3 && plausible(amount) && !looksLikeId(plain[2])) {
+        items.push({ name, qty: 1, price: amount, amount })
+        pending = ''
+        continue
+      }
+    }
+    /* Baris tanpa angka di ujung: kemungkinan nama item yang angkanya ada di baris berikutnya. */
+    pending = /\p{L}{3}/u.test(t) ? t : ''
+  }
+  return items.slice(0, 40)
+}
+
 /* ---------- Pedagang ---------- */
 
 /* "PT" / "CV" tetap kapital; kata lain dijudulkan. */
@@ -375,7 +488,7 @@ function pickMerchant(rows) {
   return ''
 }
 
-/* Hasil: { amount, date, merchant, confidence, candidates, text }.
+/* Hasil: { amount, date, time, merchant, address, items, confidence, candidates, text }.
    amount null = tidak yakin; jangan pernah dipakai untuk menyimpan otomatis. */
 export function parseReceipt(text, { tsv = '' } = {}) {
   const rows = toRows(text, tsv)
@@ -383,7 +496,10 @@ export function parseReceipt(text, { tsv = '' } = {}) {
   return {
     amount,
     date: pickDate(rows),
+    time: pickTime(rows),
     merchant: pickMerchant(rows),
+    address: pickAddress(rows),
+    items: pickItems(rows),
     confidence,
     candidates,
     text: String(text || '').slice(0, 2000),

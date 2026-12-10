@@ -131,6 +131,7 @@ export default function DashboardPanels({
               kind,
               amount: r.amount || '',
               date: r.date || '',
+              time: r.time || '',
               note: r.note || r.merchant || '',
               categoryId: r.categoryId || guess?.id || '',
               ...(r.accountId ? { accountId: r.accountId } : {}),

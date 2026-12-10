@@ -53,7 +53,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   const [date, setDate] = useState(tx?.occurred_on || prefill?.date || today())
   /* Jam "HH:MM"; kosong = otomatis. Transaksi baru tanpa pilihan jam memakai
      jam perangkat saat disimpan; transaksi lama tanpa jam tetap kosong. */
-  const [time, setTime] = useState(timeLabel(tx?.occurred_time))
+  const [time, setTime] = useState(timeLabel(tx?.occurred_time) || (tx ? '' : prefill?.time || ''))
   const [cur, setCur] = useState((tx?.occurred_on || prefill?.date || today()).slice(0, 7) + '-01')
   const [error, setError] = useState('')
   useToastFrom(error, setError)

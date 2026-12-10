@@ -70,6 +70,27 @@ function validDate(value, today) {
   return t >= now - 1095 * DAY && t <= now + 2 * DAY ? value : ''
 }
 
+/* Jam "HH:MM" dipakai hanya bila benar-benar tercetak di teks OCR (14:01, 14.01, 14:01:33). */
+function validTime(value, text) {
+  const m = String(value ?? '').match(/^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/)
+  if (!m) return ''
+  const printed = new RegExp(`(?<![\\d.:/-])0?${Number(m[1])}\\s*[:.]\\s*${m[2]}(?![\\d])`)
+  return printed.test(String(text ?? '')) ? `${m[1]}:${m[2]}` : ''
+}
+
+/* Nomor struk hanya bila tercetak persis di teks OCR. */
+function validRef(value, text) {
+  const v = String(value ?? '').trim()
+  if (!/^[A-Za-z0-9][A-Za-z0-9\-/.]{3,29}$/.test(v)) return ''
+  return String(text ?? '').replace(/\s+/g, '').toLowerCase().includes(v.toLowerCase()) ? v : ''
+}
+
+/* Harga satuan: yang tercetak bila cocok (harga × qty = jumlah), selain itu jumlah ÷ qty bila habis dibagi. */
+function unitPrice(price, qty, amount) {
+  if (price != null && price * qty === amount) return price
+  return amount % qty === 0 ? amount / qty : null
+}
+
 /** Catatan transaksi dari pedagang + item: "Indomaret — Indomie Goreng ×2, Aqua (+3 lainnya)". Maks 120 huruf. */
 export function buildNote(merchant, items = [], max = MAX_NOTE) {
   const head = String(merchant ?? '').trim()
@@ -107,7 +128,17 @@ export function validateReceipt(out, local = {}, ctx = {}, today = '', text = ''
     const price = int(raw?.price)
     const ok = seen(amount) || (price != null && seen(price) && price * qty === amount)
     if (!ok) continue
-    items.push({ name, qty, amount })
+    items.push({ name, qty, price: unitPrice(price, qty, amount), amount })
+  }
+
+  /* AI tidak mengembalikan item yang lolos → pakai item dari parser lokal (angkanya sudah dari teks). */
+  const fromLocal = !items.length && Array.isArray(local.items) && local.items.length > 0
+  if (fromLocal) {
+    for (const it of local.items.slice(0, MAX_ITEMS)) {
+      const name = neat(it?.name, MAX_NAME)
+      if (!name || !seen(it.amount)) continue
+      items.push({ name, qty: it.qty || 1, price: unitPrice(it.price ?? null, it.qty || 1, it.amount), amount: it.amount })
+    }
   }
 
   const extras = {}
@@ -149,12 +180,15 @@ export function validateReceipt(out, local = {}, ctx = {}, today = '', text = ''
 
   const aiMerchant = neat(out.merchant, 42)
   const merchant = aiMerchant || local.merchant || ''
+  const address = neat(out.address, 80) || local.address || ''
+  const time = local.time || validTime(out.time, text) || null
+  const receiptNo = validRef(out.receipt_no, text)
   const payment = PAYMENTS.has(out.payment) ? out.payment : null
   const category = (ctx.categories ?? []).find((c) => c.id === out.category_id && !c.archived_at && c.kind === kind)
   const cash = payment === 'tunai' ? (ctx.accounts ?? []).find((a) => a.kind === 'tunai' && !a.archived_at) : null
 
   /* Tanpa satu pun hal berguna dari AI (pedagang lokal tidak dihitung), keluarannya ditolak. */
-  if (!items.length && aiTotal == null && !aiMerchant && !category && !payment) return null
+  if ((fromLocal || !items.length) && aiTotal == null && !aiMerchant && !category && !payment) return null
 
   return {
     ...local,
@@ -162,7 +196,10 @@ export function validateReceipt(out, local = {}, ctx = {}, today = '', text = ''
     confidence,
     candidates: candidates.slice(0, 6),
     date: local.date || validDate(out.date, today) || null,
+    time,
     merchant,
+    address,
+    receiptNo,
     kind,
     items,
     extras,
@@ -188,7 +225,22 @@ const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
  *   invoke  (body) => Promise<json> — pemanggil Edge Function, di-inject
  */
 export async function enrichReceipt(local, { text = '', marked = '', enabled = true, online = true, invoke, ctx = {}, today = '', timeoutMs = TIMEOUT_MS } = {}) {
-  const base = { ...local, items: [], extras: {}, check: { status: 'none', sum: 0, diff: 0 } }
+  /* Tanpa AI, item dari parser lokal tetap dipakai (nama dirapikan, angka sudah tercetak di teks). */
+  const localItems = (Array.isArray(local.items) ? local.items : []).map((i) => ({
+    name: neat(i.name, MAX_NAME), qty: i.qty || 1, price: unitPrice(i.price ?? null, i.qty || 1, i.amount), amount: i.amount,
+  })).filter((i) => i.name)
+  const sum = localItems.reduce((s, i) => s + i.amount, 0)
+  /* Tanpa AI pajak/layanan tidak diketahui, jadi selisih tidak dianggap salah: hanya "cocok" yang ditandai. */
+  const check = localItems.length && local.amount != null && sum === local.amount
+    ? { status: 'match', sum, diff: 0 }
+    : { status: 'none', sum: 0, diff: 0 }
+  const base = {
+    ...local,
+    items: localItems,
+    extras: {},
+    check,
+    note: localItems.length ? buildNote(local.merchant, localItems) : local.note,
+  }
   if (!enabled) return { ...base, ai: { status: 'off' } }
   if (String(text).replace(/\s/g, '').length < 20) return { ...base, ai: { status: 'skip' } }
   if (!online) return { ...base, ai: { status: 'offline' } }
