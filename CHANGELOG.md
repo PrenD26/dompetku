@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.5.1] — 2026-12-10
+
+### Diperbaiki
+- Header Ringkasan kini sudah ringkas sejak aplikasi dibuka, tanpa sempat membesar.
+
 ## [2.5.0] — 2026-12-10
 
 ### Diperbaiki

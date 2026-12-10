@@ -138,6 +138,17 @@ ok(/ready = true/.test(src) && /readyRef\.current = ready/.test(src) && /runRef\
 const standby = /if \(win && !readyRef\.current\) \{[\s\S]*?paint\(true, false\)[\s\S]*?setH\(collH\)[\s\S]*?setP\(0\)[\s\S]*?return[\s\S]*?\n      \}/.exec(src)?.[0] ?? ''
 ok(standby.length > 0, 'selama data belum siap, header jendela digambar kecil dan pengukuran diabaikan')
 ok(/ready && !wasReady\.current\) runRef\.current\?\.\(true\)/.test(src), 'begitu data siap, ukuran sebenarnya dihitung ulang')
+/* Dashboard baru ter-mount setelah sesi terbaca, yang bisa terjadi saat kunci
+   layar pembuka sudah aktif. Header jendela tidak boleh menunggu kunci lepas
+   (judul besar akan terlihat saat overlay memudar): gambar mini lebih dulu. */
+ok(/let bootHold = win/.test(src), 'fase kunci layar pembuka ditandai')
+const lockAt = src.indexOf('if (win && isScrollLocked()) {')
+const holdAt = src.indexOf('if (bootHold) {')
+const animAt = src.indexOf('if (anim) return', lockAt)
+ok(lockAt >= 0 && holdAt > lockAt && animAt > holdAt, 'selama kunci gulir, header jendela digambar mini sebelum pengukuran diabaikan')
+const hold = /if \(bootHold\) \{[\s\S]*?\n        \}/.exec(src)?.[0] ?? ''
+ok(hold.includes('paint(true, false)') && hold.includes('setH(collH)') && hold.includes('setP(0)'), 'header terkunci langsung mini, bukan menunggu kunci lepas')
+ok(/bootHold = false/.test(src), 'setelah kunci lepas, pengukuran sebenarnya berjalan')
 /* Isi kosong/pendek di mode jendela tak punya gulir yang bisa memicu snap:
    header harus langsung mini, bukan judul besar yang menggantung. */
 ok(/const scrolls = miniOverflow\(natural, full, collH, foldFull\) >= MIN_ROOM/.test(src), 'judul besar hanya bila isi benar-benar bisa digulir saat mini')

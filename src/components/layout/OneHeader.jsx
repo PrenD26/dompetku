@@ -122,7 +122,9 @@ import { EXPAND_AT, EXPAND_MS, MIN_ROOM, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SN
    `ready`: data pertama sudah siap. Selama masih false, mode jendela menahan
    header dalam keadaan kecil supaya judul besar tidak sempat tergambar di balik
    layar pembuka; setelah true (atau kunci gulir dilepas) ukuran sebenarnya
-   dihitung ulang. */
+   dihitung ulang. Header jendela juga langsung digambar mini selama kunci gulir
+   layar pembuka masih aktif — termasuk bila header baru ter-mount setelah sesi
+   terbaca — karena pengukuran saat itu tidak bisa dipercaya. */
 /* `lg` Tailwind v4 = 64rem. Dipakai untuk memilih kepala HP (OneHeader) atau kepala
    laptop; bila keduanya dipasang, hitungan gulirnya saling mengganggu. */
 const LG = '(min-width: 64rem)'
@@ -212,6 +214,10 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     let mode = 'flat'
     let collapsed = false
     let bigOk = false /* halaman bisa digulir saat mini: judul besar boleh dibuka */
+    /* Layar pembuka mengunci gulir sejak mount. Selama itu ukuran halaman palsu,
+       jadi jangan diukur; tapi header jendela tetap harus digambar mini sejak
+       frame pertama supaya tidak sempat terlihat besar saat overlay memudar. */
+    let bootHold = win
     let touching = false
     let pinned = false /* header kecil sengaja di paling atas: jangan membesar sendiri */
     let pulled = false /* pengguna menarik ke bawah di paling atas selama sentuhan ini */
@@ -410,16 +416,29 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
 
     /* Judul kecil di bilah tidak boleh menimpa tombol kanan: sisakan lebarnya. */
     const run = (restore = false) => {
-      if (win && isScrollLocked()) return
+      if (win && isScrollLocked()) {
+        /* Awal aplikasi (layar pembuka): body dikunci `fixed` dan scrollY dipaksa
+           0, jadi pengukuran `fit` akan salah. Cukup gambar keadaan mini sekali
+           dengan tinggi yang dihitung dari baris aksi (region selalu di puncak
+           halaman), tanpa mengubah `collapsed` yang sebenarnya. */
+        if (bootHold) {
+          full = window.innerHeight <= 700 ? 120 : 196
+          setVar('--hf', full + 'px')
+          collH = collapsedHeight({ hasRow: !!arrowRef.current, dock: dockOf(), safeTop: padTop(), regionTop: 0 })
+          paint(true, false)
+          setH(collH)
+          setP(0)
+        }
+        return
+      }
       if (anim) return
+      bootHold = false
       setVar('--rw', (rightRef.current ? rightRef.current.offsetWidth + 24 : 0) + 'px')
       fit()
       /* Data pertama belum siap: isi masih kosong sehingga ukuran sebenarnya
-         belum bisa dipercaya. Di balik layar pembuka keadaan itu tidak terlihat
-         sampai overlay memudar — dan karena kunci gulir aktif, header tidak
-         pernah mengecil lagi sebelum fade. Jadi selama belum siap, tahan header
-         dalam keadaan kecil; `run(true)` setelah data masuk (atau setelah kunci
-         dilepas) yang menentukan keadaan sebenarnya. */
+         belum bisa dipercaya. Tahan header dalam keadaan kecil; `run(true)`
+         setelah data masuk (atau setelah kunci dilepas) yang menentukan keadaan
+         sebenarnya. */
       if (win && !readyRef.current) {
         collapsed = false
         pinned = false
