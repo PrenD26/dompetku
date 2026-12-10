@@ -641,6 +641,17 @@ export default function Dashboard({ session, onReady }) {
     fromSearch.current = true
     onEdit(t)
   }
+  /* Tombol kamera di kolom cari: buka pemindai struk dengan kamera langsung menyala. Back dari
+     pemindai kembali ke Cari (sama seperti membuka hasil pencarian). `scanFromSearch` ikut
+     bertahan sampai panel scan ditutup supaya tombol tutupnya tahu harus kembali ke Cari. */
+  const [scanFromSearch, setScanFromSearch] = useState(false)
+  const openScanFromSearch = () => {
+    fromSearch.current = true
+    setScanFromSearch(true)
+    setScanPrefill(null)
+    setPanel('scan')
+  }
+  useEffect(() => { if (panelNow !== 'scan' && panelNow !== 'transaksi' && scanFromSearch) setScanFromSearch(false) }, [panelNow, scanFromSearch])
    const saved = (flag) => {
     fromMenu.current = false
     fromSearch.current = false
@@ -1781,7 +1792,7 @@ export default function Dashboard({ session, onReady }) {
           focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
           holdings, importFile, insights, invName, investTotal, kelolaTab,
           leaveTransfer, load, menuY, name, needOnline, online, openCategories,
-          openFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
+          openFromSearch, openScanFromSearch, scanFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
           profileSummary, remove, rules, runInsight, safe, saldoWallet,
           saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
           setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,

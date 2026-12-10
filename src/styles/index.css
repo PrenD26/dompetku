@@ -573,7 +573,7 @@ html[data-gerak="mati"] .anim-spark { stroke-dashoffset: 0; }
    sampai JS melepasnya (biasanya setelah durasi animasi). */
 html[data-gerak="mati"] :is(
   .anim-swipe-out, .anim-sheet-out, .anim-fade-out, .ask-out, .ask-scrim-out,
-  .anim-toast-out, .fab-item.is-out
+  .anim-toast-out, .anim-toast-swipe, .fab-item.is-out
 ) { opacity: 0; }
 
 html[data-gerak="halus"] :is(
@@ -586,7 +586,7 @@ html[data-gerak="halus"] :is(.anim-swipe-out, .anim-sheet-out, .anim-fade-out, .
 }
 html[data-gerak="halus"] .anim-fade { animation: fade-in .12s ease-out; }
 html[data-gerak="halus"] .anim-toast { animation: fade-in .12s ease-out; }
-html[data-gerak="halus"] .anim-toast-out { animation: fade-out .12s ease-in forwards; }
+html[data-gerak="halus"] :is(.anim-toast-out, .anim-toast-swipe) { animation: fade-out .12s ease-in forwards; }
 html[data-gerak="halus"] :is(.anim-toast > *, .anim-toast-out > *) { animation: none; }
 html[data-gerak="halus"] .anim-spark { animation: none; stroke-dashoffset: 0; }
 html[data-gerak="halus"] .anim-spark-area { animation: fade-in .12s ease-out; }
@@ -604,7 +604,7 @@ html[data-gerak="halus"] .dock-fabs.is-hidden { transform: none; }
 html[data-gerak="halus"] :is(
   .voice-pill.is-live .voice-pill-glow, .voice-pill.is-live::before,
   .voice-pill.is-opening .voice-pill-label, .voice-pill.is-opening .voice-bar,
-  .ai-fab.is-returning
+  .ai-fab, .ai-fab.is-returning
 ) { animation: none; }
 
 /* Intro boot adalah hiasan sekali jalan: dimatikan di Halus dan Sedang. */
@@ -818,6 +818,13 @@ input, select, textarea { font-size: max(16px, 1em); }
   100% { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 2px) calc(50% - 2px) round 999px); opacity: 0; }
 }
 @keyframes toast-fade-out { to { opacity: 0; } }
+/* Ditutup dengan geseran ke atas: lanjut dari posisi jari (`--sw`, px negatif) lalu meluncur keluar ke
+   arah lubang kamera sambil memudar. Isi kartu tetap terlihat (tidak ada fase tetesan). */
+@keyframes toast-swipe-out {
+  from { transform: translateY(var(--sw, 0px)); opacity: 1; }
+  to { transform: translateY(calc(var(--sw, 0px) - 72px)); opacity: 0; }
+}
+.anim-toast-swipe { animation: toast-swipe-out .2s cubic-bezier(.4, 0, 1, 1) forwards; }
 /* Isi kartu (titik, teks, aksi) disembunyikan selama fase tetesan. Titik tetesan selalu di TENGAH kartu,
    tempat huruf teks berada, jadi tanpa ini satu huruf ikut terlihat di dalam tetesan. Masuk: isi baru
    muncul setelah tetesan mendarat dan mulai melebar (70%). Keluar: isi sudah hilang sebelum pil
@@ -834,6 +841,7 @@ input, select, textarea { font-size: max(16px, 1em); }
   .pwave-move { animation: none; }
   .anim-toast, .anim-toast > *, .anim-toast-out > * { animation: none; }
   .anim-toast-out { animation: toast-fade-out .12s linear forwards; }
+  .anim-toast-swipe { animation: toast-fade-out .12s linear forwards; }
 }
 
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
@@ -1235,8 +1243,28 @@ html.input-locked #root { pointer-events: none; }
    Terang: lingkaran gelap (`--ink`) dengan bintang aksen terang (`--atd`, dibuat untuk latar gelap).
    Gelap: `--ink` berbalik jadi terang, bintangnya aksen tua. Jadi di kedua mode tombol ini jelas
    berbeda dari bilah bawah (putih/tint) dan dari tombol Catat (aksen penuh), apa pun aksennya. */
-.ai-fab { background-color: var(--ink); color: var(--atd); }
-.dark .ai-fab { color: var(--a600); }
+/* Gradasi bergerak: warna aksen mengalir perlahan di lingkaran (titik awal dan akhir sama, jadi
+   putarannya tanpa sambungan). Terang: aksen tua supaya bintang putih tetap terbaca di semua aksen.
+   Gelap: permukaan terang (`--ink`) bercampur aksen muda dengan bintang aksen tua. Saat ditekan,
+   lingkaran diberi pendar gradasi halus di tepinya. */
+.ai-fab {
+  --ai-a: var(--a600);
+  --ai-b: color-mix(in srgb, var(--a500) 55%, var(--a600));
+  --ai-c: color-mix(in srgb, var(--a400) 40%, var(--a600));
+  color: #fff;
+  background: linear-gradient(120deg, var(--ai-a), var(--ai-b), var(--ai-c), var(--ai-b), var(--ai-a)) 0 0 / 200% 100%;
+  animation: ai-fab-flow 5s linear infinite;
+}
+.dark .ai-fab {
+  --ai-a: var(--ink);
+  --ai-b: var(--atd);
+  --ai-c: color-mix(in srgb, var(--a300) 70%, var(--ink));
+  color: var(--a600);
+}
+.ai-fab:not(:disabled):active {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--a300) 55%, transparent), 0 0 18px 3px color-mix(in srgb, var(--a400) 55%, transparent);
+}
+@keyframes ai-fab-flow { to { background-position: 200% 0; } }
 
 /* FAB AI + Catat: sembunyi ke bawah saat gulir turun, muncul saat naik.
    Transform + opacity (bukan display) supaya motion halus; pointer-events
@@ -1264,16 +1292,26 @@ html.input-locked #root { pointer-events: none; }
 /* Tanpa latar: di bawah pil kini ada latar gelap layar penuh (scrim) milik Dashboard, bukan lagi pita
    warna dasar yang menutupi menu bawah. */
 .voice-pill-dock { background: none; }
+/* Tepi bercahaya gradasi: dipakai pil (28 px) dan gelembung jawaban AI (24 px, `.ask-edge`). Jari-jari
+   sudut lewat `--edge-r`. Saat tombol AI diketuk tepinya TIDAK menyala mendadak: cincin tipis memudar
+   masuk dan lingkaran cahaya di belakangnya berpendar sebentar (`ai-edge-in*`), lalu keduanya mengalir
+   pelan selamanya (`voice-pill-flow`). */
+.voice-pill, .ask-edge { --edge-r: 28px; }
 .voice-pill { isolation: isolate; box-shadow: 0 0 0 1px var(--line), var(--shadow); -webkit-tap-highlight-color: transparent; }
+.ask-edge { --edge-r: 24px; position: relative; isolation: isolate; box-shadow: none; }
 .voice-pill-glow, .voice-pill::before {
-  position: absolute; border-radius: 30px; opacity: 0; transition: opacity .25s ease;
+  position: absolute; border-radius: calc(var(--edge-r) + 2px); opacity: 0; transition: opacity .25s ease;
   background: linear-gradient(100deg, var(--a500), var(--a300), var(--atd), var(--a500)) 0 0 / 200% 100%;
 }
 .voice-pill-glow { inset: -2px; z-index: -1; }
-.voice-pill::before { content: ''; inset: -5px; z-index: -2; border-radius: 33px; filter: blur(12px); }
-.voice-pill.is-live .voice-pill-glow { opacity: 1; animation: voice-pill-flow 2.6s linear infinite; }
-.voice-pill.is-live::before { opacity: .45; animation: voice-pill-flow 2.6s linear infinite; }
+.voice-pill::before { content: ''; inset: -5px; z-index: -2; border-radius: calc(var(--edge-r) + 5px); filter: blur(12px); }
+.voice-pill.is-live .voice-pill-glow { opacity: 1; animation: ai-edge-in .7s .08s ease-out backwards, voice-pill-flow 2.6s linear infinite; }
+.voice-pill.is-live::before { opacity: .45; animation: ai-edge-halo .95s .08s ease-out backwards, voice-pill-flow 2.6s linear infinite; }
+/* Gelembung jawaban mulai menyala setelah kartunya naik (`ask-card-in` .34 s), bukan sebelumnya. */
+.ask-edge.is-live .voice-pill-glow, .ask-edge.is-live::before { animation-delay: .28s, 0s; }
 @keyframes voice-pill-flow { to { background-position: 200% 0; } }
+@keyframes ai-edge-in { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes ai-edge-halo { 0% { opacity: 0; } 38% { opacity: .8; } 100% { opacity: .45; } }
 
 /* Gerak buka: tulisan memudar masuk di tengah gerak, lalu tiga batang naik berurutan.
    Hanya selama `is-opening`; sesudahnya tinggi batang kembali diatur requestAnimationFrame. */
@@ -1285,7 +1323,7 @@ html.input-locked #root { pointer-events: none; }
 @keyframes voice-bar-rise { from { opacity: .25; transform: scaleY(.12) } to { opacity: 1; transform: none } }
 
 /* Tombol AI kembali setelah pil menyusut ke tempatnya: memantul kecil, bukan muncul mendadak. */
-.ai-fab.is-returning { animation: ai-fab-return .32s cubic-bezier(.2, .8, .2, 1); }
+.ai-fab.is-returning { animation: ai-fab-return .32s cubic-bezier(.2, .8, .2, 1), ai-fab-flow 5s linear infinite; }
 @keyframes ai-fab-return {
   0% { transform: scale(1); }
   38% { transform: scale(.86); }
@@ -1295,5 +1333,5 @@ html.input-locked #root { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .voice-pill.is-live .voice-pill-glow, .voice-pill.is-live::before { animation: none; }
   .voice-pill.is-opening .voice-pill-label, .voice-pill.is-opening .voice-bar,
-  .ai-fab.is-returning { animation: none; }
+  .ai-fab, .ai-fab.is-returning { animation: none; }
 }

@@ -35,7 +35,7 @@ const SUGGESTIONS = ['mie ayam', 'gaji', 'BBCA', '50000', 'oktober']
 
 const CHIP = 'min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold'
 
-export default function SearchPanel({ txs, trades, investments, accName, catName, catIcon = {}, invName, userId, initialQuery = '', onQueryChange, initialFilter = 'semua', onFilterChange, onOpen, onClose, categories = [], onBulkDelete, onBulkCategory, onDuplicate }) {
+export default function SearchPanel({ txs, trades, investments, accName, catName, catIcon = {}, invName, userId, initialQuery = '', onQueryChange, initialFilter = 'semua', onFilterChange, onOpen, onClose, onScan, categories = [], onBulkDelete, onBulkCategory, onDuplicate }) {
   /* `initialQuery` dipakai saat panel dibuka dari sebuah saran (mis. "Kopi
      Kenangan 5x tanpa kategori"), supaya pengguna langsung melihat baris yang
      dimaksud. Panel selalu di-mount ulang saat dibuka, jadi nilai awal ini
@@ -108,6 +108,14 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
     </button>
   )
 
+  /* Kamera: langsung membuka pemindai struk (kamera terbuka, bukan layar pilihan). */
+  const scanBtn = onScan && (
+    <button type="button" onClick={onScan} aria-label="Scan struk dengan kamera"
+            className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink">
+      <Icon name="camera" size={22} />
+    </button>
+  )
+
   const idle = q.trim() === ''
   const shown = allRecent ? recent : recent.slice(0, RECENT_SHOWN)
 
@@ -143,6 +151,7 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
                   <Icon name="x" size={18} />
                 </button>
               )}
+              {scanBtn}
               {micBtn}
             </>
           )}

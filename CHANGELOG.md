@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.5.2] — 2026-12-10
+
+### Baru
+- Kolom cari kini punya tombol kamera untuk langsung memindai struk.
+- Notifikasi bisa ditutup dengan menggesernya ke atas.
+- Tombol Avara AI kini bergradasi warna yang bergerak pelan.
+- Tepi gelembung jawaban dan pil Avara AI menyala lembut saat dibuka.
+
 ## [2.5.1] — 2026-12-10
 
 ### Diperbaiki

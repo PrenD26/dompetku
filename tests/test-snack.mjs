@@ -147,4 +147,34 @@ check('CSS lama (chip, progres, nada per jenis) sudah tidak ada', () => {
   assert.match(css, /\.snack-host \{/)
 })
 
+/* ── geser ke atas untuk menutup ──────────────────────── */
+check('geser toast ke atas menutupnya: ambang, tangkap penunjuk lambat, dan kartu mengikuti jari', () => {
+  assert.match(toaster, /const SWIPE_START = \d+/)
+  assert.match(toaster, /const SWIPE_CLOSE = \d+/)
+  assert.match(toaster, /const SWIPE_FLICK = 0\.\d+/)
+  assert.match(toaster, /setPointerCapture/)
+  assert.match(toaster, /dismiss\(t\.key, 'swipe'/)
+  assert.match(toaster, /touchAction: 'none'/)
+  assert.match(toaster, /t\.leaving === 'swipe' \? 'anim-toast-swipe'/)
+})
+
+check('penunjuk baru ditangkap setelah jari bergeser, supaya ketukan tombol aksi tetap sampai', () => {
+  const down = toaster.slice(toaster.indexOf('const onDown'), toaster.indexOf('const onMove'))
+  assert.doesNotMatch(down, /setPointerCapture/)
+})
+
+check('keluar dengan geseran: meluncur ke atas dari posisi jari, memudar, tanpa menyembunyikan isi', () => {
+  const k = keyframes('toast-swipe-out')
+  assert.match(k, /from \{[^}]*translateY\(var\(--sw, 0px\)\)/)
+  assert.match(k, /to \{[^}]*opacity: 0/)
+  assert.match(css0, /\.anim-toast-swipe \{ animation: toast-swipe-out \.2s[^}]*forwards/)
+  assert.doesNotMatch(css0, /\.anim-toast-swipe > \*/)
+})
+
+check('geser tutup menghormati gerak dikurangi dan tingkat animasi Halus/Mati', () => {
+  assert.match(css0, /\.anim-toast-swipe \{ animation: toast-fade-out \.12s/)
+  assert.match(css0, /data-gerak="halus"\] :is\(\.anim-toast-out, \.anim-toast-swipe\)/)
+  assert.match(css0, /\.anim-toast-out, \.anim-toast-swipe, \.fab-item\.is-out\n\) \{ opacity: 0; \}/)
+})
+
 console.log(`\n${n} pemeriksaan lolos`)

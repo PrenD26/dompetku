@@ -373,7 +373,7 @@ function ScanResult({
 
 /* `askAi(body)` memanggil Edge Function `baca-struk` (lihat `lib/scan/receiptAi.js`); `categories` dan
    `accounts` dipakai untuk memvalidasi kategori/wallet hasil AI. Tanpa keduanya scan tetap berjalan lokal. */
-export default function ScanReceipt({ onDone, onClose, askAi, categories = [], accounts = [] }) {
+export default function ScanReceipt({ onDone, onClose, askAi, categories = [], accounts = [], startCamera = false }) {
   const [step, setStep] = useState('pick') // pick | camera | read | weak | done
   const [preview, setPreview] = useState('')
   const [pct, setPct] = useState(0)
@@ -389,6 +389,9 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
   const weakCanvas = useRef(null)
 
   useEffect(() => () => { stopOcr() }, [])
+  /* Dibuka dari tombol kamera di kolom cari: langsung ke kamera. Dilakukan di efek (bukan nilai awal
+     state) supaya entri riwayat kamera didorong SESUDAH entri panel milik Dashboard. */
+  useEffect(() => { if (startCamera) setStep('camera') }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!preview) return
     return () => URL.revokeObjectURL(preview)

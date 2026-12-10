@@ -20,7 +20,10 @@
    `onAsk`, jalur yang sama dengan ucapan, sehingga \"kalau bulan lalu\" tetap memakai jawaban yang
    sedang tampil. Kartu hanya disembunyikan (`hidden`) selama pil tahan tampil, jadi membatalkan pil
    mengembalikan jawaban lama. Tumpukan naik di atas keyboard (`--vv-bottom`, lihat
-   `lib/view/viewport.js`). Jawaban `bars` (perbandingan) menampilkan dua batang. */
+   `lib/view/viewport.js`). Jawaban `bars` (perbandingan) menampilkan dua batang.
+
+   Kartu jawaban (bukan hasil cari) berbingkai tepi bercahaya gradasi yang memudar masuk dan mengalir
+   pelan, sama dengan pil AI. */
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon'
@@ -186,6 +189,17 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
     </div>
   )
 
+  /* Tepi bercahaya gradasi yang memudar masuk saat jawaban muncul (gaya sama dengan pil AI; lihat
+     `.voice-pill`/`.ask-edge` di index.css). Pembungkus, bukan pseudo-elemen kartu, karena kartu
+     jawaban utuh bisa menggulir (`overflow-y-auto`) dan akan memotong cahayanya. Hasil cari
+     (`cari`) tidak diberi: kartunya sendiri yang menggulir di dalam wadah ber-overflow. */
+  const framed = cari ? card : (
+    <div className="voice-pill ask-edge is-live flex min-h-0 flex-col rounded-3xl">
+      <span aria-hidden="true" className="voice-pill-glow" />
+      {card}
+    </div>
+  )
+
   return (
     <>
       {!hidden && (
@@ -200,7 +214,7 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
                bottom: 'calc(var(--vv-bottom, 0px) + max(0.75rem, env(safe-area-inset-bottom)))',
                maxHeight: 'calc(100dvh - var(--vv-bottom, 0px) - 1.5rem)',
              }}>
-          {card}
+          {framed}
           {!dictating && (
             <div className="ask-rise-2 flex shrink-0 gap-2 overflow-x-auto px-0.5 py-0.5 [scrollbar-width:none]">
               {followChips(answer.follow?.type).map((c) => (
@@ -220,7 +234,7 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
         <div className={'fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[46] mx-auto max-w-md'
                + (cari ? ' max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-3xl' : '')
                + out + (hidden ? ' hidden' : '')}>
-          {card}
+          {framed}
         </div>
       )}
     </>
