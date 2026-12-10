@@ -857,7 +857,7 @@ export default function Dashboard({ session, onReady }) {
     )
     if (!ok) return
     /* Tamu tidak bisa kembali ke datanya: hapus dari server sebelum keluar. */
-    if (guest) await supabase.rpc('wipe_my_data')
+    if (guest) await supabase.rpc('wipe_my_data', { p_all: true })
     if (queue.length > 0) clearQueue(userId)
     await supabase.auth.signOut()
   }
@@ -1616,6 +1616,7 @@ export default function Dashboard({ session, onReady }) {
         <>
           <OneHeader
             windowScroll
+            ready={loaded}
             viewKey={tab}
             title={TITLES[tab] ?? ''}
             subtitle={tab === 'ringkasan' ? `${greet()}, ${name}` : null}

@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.4.8] — 2026-12-10
+
+### Diperbaiki
+- Header ringkas kini langsung tampil saat aplikasi dibuka, tanpa sempat membesar.
+- Hapus semua data kini benar-benar mengosongkan catatan, wallet, hutang, tabungan, dan pengaturan.
+
 ## [2.4.7] — 2026-12-09
 
 ### Diperbaiki

@@ -120,6 +120,14 @@ ok(/viewKey/.test(src) && /arriveRef/.test(src) && /winView/.test(src), 'pindah 
 ok(/sc\.scrollTop = 0/.test(src) && /runAnim\(to, false\)/.test(src) && /paint\(c, true\)/.test(src) && /const c = mode === 'snap'/.test(src), 'pindah menu: mendarat di gulir 0, header mengecil dengan animasi dan judul memudar silang')
 ok(/const winView = \{ mini: true \}/.test(src), 'header mulai kecil saat halaman baru dibuka')
 ok(/const keepMini = y <= EXPAND_AT && \(!win \|\| winView\.mini\)/.test(src), 'di gulir 0 header dipulihkan kecil (panel) atau mengikuti keadaan terakhir (jendela)')
+/* Data pertama belum siap: isi masih kosong sehingga pengukuran akan memilih
+   judul besar. Header mode jendela harus ditahan kecil sampai data masuk,
+   supaya tidak ada kedipan judul besar di balik layar pembuka. */
+ok(/ready = true/.test(src) && /readyRef\.current = ready/.test(src) && /runRef\.current = run/.test(src),
+  'OneHeader menerima prop ready dan menyimpannya di ref')
+const standby = /if \(win && !readyRef\.current\) \{[\s\S]*?paint\(true, false\)[\s\S]*?setH\(collH\)[\s\S]*?setP\(0\)[\s\S]*?return[\s\S]*?\n      \}/.exec(src)?.[0] ?? ''
+ok(standby.length > 0, 'selama data belum siap, header jendela digambar kecil dan pengukuran diabaikan')
+ok(/ready && !wasReady\.current\) runRef\.current\?\.\(true\)/.test(src), 'begitu data siap, ukuran sebenarnya dihitung ulang')
 ok(!/arrivalScroll/.test(src) && !/winView\.memo/.test(src), 'pindah menu tidak lagi memulihkan gulir/keadaan per menu')
 /* kolom Cari melipat bersama header kecil, dan judul besar/kecil tak pernah tampil bersamaan di KEDUA arah */
 ok(/fold = null/.test(src) && /ref=\{foldRef\}/.test(src) && /ref=\{foldInnerRef\}/.test(src), 'OneHeader punya slot fold')
@@ -145,6 +153,7 @@ ok(!/data-on=/.test(dash) && /hdr-pop/.test(dash), 'Dashboard: ikon cari muncul 
 const css = readFileSync(new URL('../src/styles/index.css', import.meta.url), 'utf8')
 ok(/\[data-mini="true"\] button\.hdr-pop/.test(css) && !/hdr-pop\[data-on/.test(css), 'CSS: ikon cari mengikuti data-mini')
 ok(/viewKey=\{tab\}/.test(dash), 'Dashboard memberi tahu OneHeader menu yang aktif')
+ok(/ready=\{loaded\}/.test(dash), 'Dashboard menahan header kecil sampai data pertama siap')
 ok(/if \(!desktopNow\.current\) return/.test(dash), 'HP: pemulihan gulir per menu dipegang OneHeader, bukan Dashboard')
 ok(!/region\.style\.transition/.test(src), 'tidak ada lagi transisi tinggi CSS yang bisa tidak sinkron dengan gulir')
 

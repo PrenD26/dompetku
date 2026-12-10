@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { supabase } from '../../lib/data/supabase'
 import { useToastFrom } from '../../lib/view/toast'
 import { saveProfile } from '../../lib/data/offline'
+import { clearLocalSettings } from '../../lib/data/reset'
 import { sfxOn, setSfx, playSfx } from '../../lib/view/sfx'
 import { ttsOn, setTts, speak } from '../../lib/view/speak'
 import { aiOn, setAi, shareOn, setShare } from '../../lib/view/avaraAi'
@@ -330,13 +331,16 @@ export default function Settings({ user, name, avatar, online, summary, onChange
 
   const wipe = async () => {
     setBusy('wipe')
-    const { error } = await supabase.rpc('wipe_my_data')
-    setBusy('')
-    if (error) return setError(error.message)
-    setWipeText('')
-    setMsg('Semua data keuanganmu sudah dihapus.')
-    onDataChanged()
-    goBack()
+    const { error } = await supabase.rpc('wipe_my_data', { p_all: true })
+    if (error) {
+      setBusy('')
+      return setError(error.message)
+    }
+    /* Data akun sudah bersih; kembalikan juga pengaturan di perangkat ini ke
+       bawaan, lalu muat ulang supaya tema, huruf, tata letak, dan sakelar lain
+       langsung memakai nilai awal. Identitas akun dan cadangan Drive tetap. */
+    await clearLocalSettings(user.id)
+    window.location.reload()
   }
 
   if (cropFile) return <PhotoCrop file={cropFile} onCancel={() => setCropFile(null)} onDone={uploadPhoto} />
@@ -641,8 +645,11 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           <div className="flex items-start gap-3">
             <IconTile icon="alert" tint="red" size={38} />
             <p className="m-0 text-[12px] leading-relaxed text-muted">
-              Menghapus semua transaksi, wallet, investasi, anggaran, dan jadwal berulang milikmu. Tabungan bersama
-              dan akun Google-mu tidak ikut terhapus. Cadangan di Drive tetap ada — sebaiknya cadangkan dulu.
+              Menghapus semua data keuanganmu: transaksi, wallet buatanmu, investasi, anggaran, jadwal
+              berulang, tujuan tabungan, hutang/piutang, tabungan bersama yang kamu buat, kategori
+              buatanmu, riwayat kekayaan, dan catatan suara. Pengaturan aplikasi di perangkat ini juga
+              kembali ke bawaan. Akun Google-mu tidak terhapus, dan cadangan di Drive tetap ada —
+              sebaiknya cadangkan dulu.
             </p>
           </div>
           <label className={label}>Ketik HAPUS untuk melanjutkan</label>

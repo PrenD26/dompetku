@@ -110,7 +110,12 @@ import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bez
    `windowScroll`: halaman digulir oleh jendela (tab utama di Dashboard), bukan
    oleh panel yang punya scroller sendiri. Tanpa ini efek dimatikan bila tak
    ada scroller (perilaku lama untuk panel). Pasang hanya SATU OneHeader mode
-   ini dalam satu waktu: ruang kosong tambahan dipasang di `<body>`. */
+   ini dalam satu waktu: ruang kosong tambahan dipasang di `<body>`.
+
+   `ready`: data pertama sudah siap. Selama masih false, mode jendela menahan
+   header dalam keadaan kecil supaya judul besar tidak sempat tergambar di balik
+   layar pembuka; setelah true (atau kunci gulir dilepas) ukuran sebenarnya
+   dihitung ulang. */
 /* `lg` Tailwind v4 = 64rem. Dipakai untuk memilih kepala HP (OneHeader) atau kepala
    laptop; bila keduanya dipasang, hitungan gulirnya saling mengganggu. */
 const LG = '(min-width: 64rem)'
@@ -139,7 +144,7 @@ const scrollParentOf = (el) => {
    Awalnya `true`: halaman baru membuka header dalam keadaan kecil. */
 const winView = { mini: true }
 
-export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', backIcon = 'chevron-left', left = null, right = null, fold = null, bleed = true, windowScroll = false }) {
+export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', backIcon = 'chevron-left', left = null, right = null, fold = null, bleed = true, windowScroll = false, ready = true }) {
   const rootRef = useRef(null)
   const barRef = useRef(null)
   const regionRef = useRef(null)
@@ -150,6 +155,13 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
   const foldInnerRef = useRef(null)
   const arriveRef = useRef(null)
   const keyRef = useRef(viewKey)
+  /* Data pertama sudah siap? Selama belum, mode jendela menahan header dalam
+     keadaan kecil (lihat `run`) supaya judul besar tidak sempat tergambar di
+     atas layar pembuka. Disimpan di ref agar perubahan prop ini tidak memasang
+     ulang seluruh efek. */
+  const readyRef = useRef(ready)
+  useLayoutEffect(() => { readyRef.current = ready }, [ready])
+  const runRef = useRef(null)
 
   useLayoutEffect(() => {
     const root = rootRef.current
@@ -384,6 +396,20 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       if (anim) return
       setVar('--rw', (rightRef.current ? rightRef.current.offsetWidth + 24 : 0) + 'px')
       fit()
+      /* Data pertama belum siap: isi masih kosong, jadi `fit` akan memilih mode
+         'flat' dan menggambar judul BESAR. Di balik layar pembuka itu tidak
+         terlihat sampai overlay memudar — dan karena kunci gulir aktif, header
+         tidak pernah mengecil lagi sebelum fade. Jadi selama belum siap, tahan
+         header dalam keadaan kecil; `run(true)` setelah data masuk (atau setelah
+         kunci dilepas) yang menentukan keadaan sebenarnya. */
+      if (win && !readyRef.current) {
+        collapsed = false
+        pinned = false
+        paint(true, false)
+        setH(collH)
+        setP(0)
+        return
+      }
       /* Pertama kali dipasang / kunci gulir dilepas: ikuti posisi gulir yang dipulihkan, tanpa animasi.
          Di gulir 0 header mulai kecil (panel) atau mengikuti keadaan terakhir (jendela); tarik ke bawah
          untuk membesarkannya. */
@@ -467,6 +493,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     }
     const pullTarget = win ? document : sc
 
+    runRef.current = run
     run(true)
     arriveRef.current = arrive
     evTarget.addEventListener('scroll', update, { passive: true })
@@ -494,6 +521,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       cancelAnimationFrame(raf)
       stopAnim()
       arriveRef.current = null
+      runRef.current = null
       clearTimeout(settleTimer)
       evTarget.removeEventListener('scroll', update)
       pullTarget.removeEventListener('touchstart', onTouchStart)
@@ -518,6 +546,15 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     keyRef.current = viewKey
     arriveRef.current?.()
   }, [viewKey])
+
+  /* Data pertama baru siap setelah header sempat ditahan kecil: hitung ulang
+     keadaan sebenarnya (tanpa animasi). Bila kunci gulir masih aktif, `run`
+     mengabaikannya dan `SCROLL_UNLOCKED` yang melanjutkan. */
+  const wasReady = useRef(ready)
+  useLayoutEffect(() => {
+    if (ready && !wasReady.current) runRef.current?.(true)
+    wasReady.current = ready
+  }, [ready])
 
   const flat = String(title ?? '').replace('\n', ' ')
   return (

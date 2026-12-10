@@ -258,6 +258,7 @@ const idb = async (mode, fn) => {
 export const saveCache = (uid, data) =>
   idb('readwrite', (s) => s.put({ at: Date.now(), data }, cKey(uid))).catch(() => {})
 export const loadCache = (uid) => idb('readonly', (s) => s.get(cKey(uid))).catch(() => null)
+export const clearCache = (uid) => idb('readwrite', (s) => s.delete(cKey(uid))).catch(() => {})
 
 /* Profil ringkas di localStorage: dibaca sinkron saat app dibuka supaya nama & foto
    tidak sempat tampil sebagai default sebelum tabel profiles selesai diambil. */
