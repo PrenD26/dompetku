@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.7.7] — 2026-12-11
+
+### Baru
+- Notifikasi pendek kini lebih ringkas, lebarnya mengikuti panjang teksnya.
+
+### Diperbaiki
+- Notifikasi yang digeser ke atas kini menutup dengan animasi tetes yang sama.
+
 ## [2.7.6] — 2026-12-11
 
 ### Diperbaiki

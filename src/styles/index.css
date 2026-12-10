@@ -587,7 +587,7 @@ html[data-gerak="halus"] :is(.anim-swipe-out, .anim-sheet-out, .anim-fade-out, .
 html[data-gerak="halus"] .anim-fade { animation: fade-in .12s ease-out; }
 html[data-gerak="halus"] .anim-toast { animation: fade-in .12s ease-out; }
 html[data-gerak="halus"] :is(.anim-toast-out, .anim-toast-swipe) { animation: fade-out .12s ease-in forwards; }
-html[data-gerak="halus"] :is(.anim-toast > *, .anim-toast-out > *) { animation: none; }
+html[data-gerak="halus"] :is(.anim-toast > *, .anim-toast-out > *, .anim-toast-swipe > *) { animation: none; }
 html[data-gerak="halus"] .anim-spark { animation: none; stroke-dashoffset: 0; }
 html[data-gerak="halus"] .anim-spark-area { animation: fade-in .12s ease-out; }
 html[data-gerak="halus"] button:not(:disabled):active { transform: none; }
@@ -810,21 +810,18 @@ input, select, textarea { font-size: max(16px, 1em); }
   100% { transform: none; clip-path: inset(0 round 28px); }
 }
 /* Keluar (.44 s): 0-42% pil menyusut jadi tetesan; 42-100% tetesan tertarik naik ke lubang sambil
-   mengecil dan memudar. `forwards` menahan keadaan akhir sampai kartu dilepas Toaster (EXIT_MS). */
+   mengecil dan memudar. `forwards` menahan keadaan akhir sampai kartu dilepas Toaster (EXIT_MS).
+   Ditutup dengan geseran: `--sw` (px, negatif) dan `--so` adalah posisi dan kepekatan kartu saat jari
+   dilepas, jadi animasi lanjut dari situ (tanpa variabel itu: 0px dan 1, yaitu tutup otomatis). Tetesan
+   tidak naik lebih tinggi dari lubang (`max`), jadi geseran yang melewatinya ditarik balik pelan, bukan melonjak. */
 @keyframes toast-drip-out {
-  0%   { transform: none; clip-path: inset(0 round 28px); opacity: 1; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
-  42%  { transform: none; clip-path: inset(calc(50% - 10px) calc(50% - 5px) round 999px); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
-  88%  { opacity: 1; }
+  0%   { transform: translateY(var(--sw, 0px)); clip-path: inset(0 round 28px); opacity: var(--so, 1); animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  42%  { transform: translateY(max(var(--sw, 0px), var(--snack-hole))); clip-path: inset(calc(50% - 10px) calc(50% - 5px) round 999px); opacity: var(--so, 1); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  88%  { opacity: var(--so, 1); }
   100% { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 2px) calc(50% - 2px) round 999px); opacity: 0; }
 }
 @keyframes toast-fade-out { to { opacity: 0; } }
-/* Ditutup dengan geseran ke atas: lanjut dari posisi jari (`--sw`, px negatif) lalu meluncur keluar ke
-   arah lubang kamera sambil memudar. Isi kartu tetap terlihat (tidak ada fase tetesan). */
-@keyframes toast-swipe-out {
-  from { transform: translateY(var(--sw, 0px)); opacity: 1; }
-  to { transform: translateY(calc(var(--sw, 0px) - 72px)); opacity: 0; }
-}
-.anim-toast-swipe { animation: toast-swipe-out .2s cubic-bezier(.4, 0, 1, 1) forwards; }
+.anim-toast-swipe { animation: toast-drip-out .44s linear forwards; }
 /* Isi kartu (titik, teks, aksi) disembunyikan selama fase tetesan. Titik tetesan selalu di TENGAH kartu,
    tempat huruf teks berada, jadi tanpa ini satu huruf ikut terlihat di dalam tetesan. Masuk: isi baru
    muncul setelah tetesan mendarat dan mulai melebar (70%). Keluar: isi sudah hilang sebelum pil
@@ -834,12 +831,12 @@ input, select, textarea { font-size: max(16px, 1em); }
 .anim-toast { animation: toast-drip-in .64s linear; }
 .anim-toast-out { animation: toast-drip-out .44s linear forwards; }
 .anim-toast > * { animation: toast-kids-in .64s linear; }
-.anim-toast-out > * { animation: toast-kids-out .44s linear forwards; }
+.anim-toast-out > *, .anim-toast-swipe > * { animation: toast-kids-out .44s linear forwards; }
 @media (prefers-reduced-motion: reduce) {
   .pfill { transition: none; }
   .pfill::after { animation: none; opacity: 0; }
   .pwave-move { animation: none; }
-  .anim-toast, .anim-toast > *, .anim-toast-out > * { animation: none; }
+  .anim-toast, .anim-toast > *, .anim-toast-out > *, .anim-toast-swipe > * { animation: none; }
   .anim-toast-out { animation: toast-fade-out .12s linear forwards; }
   .anim-toast-swipe { animation: toast-fade-out .12s linear forwards; }
 }

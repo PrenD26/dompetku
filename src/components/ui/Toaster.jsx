@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EVENT } from '../../lib/view/toast'
 import { playSfx } from '../../lib/view/sfx'
 
-/* Snackbar gaya Material 3 / One UI: pil gelap setinggi 56 px, satu baris teks,
+/* Snackbar gaya Material 3 / One UI: pil gelap setinggi 56 px selebar teksnya (pesan pendek ringkas,
+   pesan panjang melebar sampai lebar maksimum host), satu baris teks,
    satu aksi teks di kanan (area ketuk 44 px). Tidak ada ikon per jenis, garis
    progres, atau tombol X; pesan hilang sendiri. Jenis hanya terbaca dari titik
    kecil di kiri teks: merah untuk galat, kuning untuk peringatan. Sukses dan info
@@ -18,7 +19,8 @@ import { playSfx } from '../../lib/view/sfx'
    index.css. Kartu terbaru di paling atas, kartu lama turun satu tingkat.
 
    Gestur: geser kartu KE ATAS untuk menutupnya (ke arah lubang kamera tempat kartu menetes). Kartu
-   mengikuti jari, lalu meluncur keluar bila sudah cukup jauh atau cukup cepat; kalau tidak, kembali
+   mengikuti jari, lalu bila sudah cukup jauh atau cukup cepat ia menyusut jadi tetesan dan tertarik ke
+   lubang, animasi yang sama dengan tutup otomatis tetapi dimulai dari posisi jari; kalau tidak, kembali
    ke tempatnya. Selama digeser timernya berhenti (alasan jeda 'press'). Ketukan biasa dan tombol aksi
    tidak terpengaruh: jari baru "mengambil" kartu setelah bergeser > SWIPE_START px ke atas. */
 const DOT = {
@@ -27,16 +29,19 @@ const DOT = {
 }
 
 const MAX = 2
-/* Selaras dengan `toast-drip-out` (.44 s) di index.css, ditambah sedikit ekor. */
+/* Selaras dengan `toast-drip-out` (.44 s) di index.css, ditambah sedikit ekor. Dipakai juga oleh geseran. */
 const EXIT_MS = 460
 /* Geser tutup: jarak (px) sebelum jari dianggap menyeret, jarak minimal untuk menutup, dan
-   kecepatan (px/ms) yang menutup walau jaraknya pendek. Selaras dengan `toast-swipe-out` (.2 s). */
+   kecepatan (px/ms) yang menutup walau jaraknya pendek. */
 const SWIPE_START = 6
 const SWIPE_CLOSE = 36
 const SWIPE_FLICK = 0.45
-const SWIPE_EXIT_MS = 240
 const MIN_MS = 1600
 const MAX_MS = 10000
+
+/* Kepekatan kartu saat ditarik ke atas sejauh `dy` px (<= 0). Dipakai saat menyeret dan sebagai titik awal
+   animasi keluar, supaya tidak ada lonjakan. */
+const fadeAt = (dy) => Math.max(0.35, 1 + Math.min(0, dy) / 160)
 
 const clampDuration = (ms) => {
   const n = Number(ms)
@@ -63,7 +68,7 @@ export default function Toaster() {
   const leaving = useRef(new Set())
   const nonce = useRef(0)
 
-  /* `how`: 'swipe' bila ditutup dengan geseran (kartu meluncur ke atas), selain itu menetes ke lubang. */
+  /* `how`: 'swipe' bila ditutup dengan geseran: animasi tetes keluar yang sama, tetapi mulai dari posisi jari (`offset`). */
   const dismiss = (key, how = 'drip', offset = 0) => {
     if (leaving.current.has(key)) return
     leaving.current.add(key)
@@ -75,7 +80,7 @@ export default function Toaster() {
       exits.current.delete(key)
       leaving.current.delete(key)
       setItems((l) => l.filter((x) => x.key !== key))
-    }, how === 'swipe' ? SWIPE_EXIT_MS : EXIT_MS))
+    }, EXIT_MS))
   }
 
   useEffect(() => {
@@ -207,7 +212,7 @@ function Snack({ t, dismiss, setHold }) {
     /* Ke atas mengikuti jari; ke bawah ditahan seperti karet (maks. 10 px). */
     const y = dy < 0 ? dy : Math.min(10, dy * 0.25)
     el.style.transform = `translateY(${y}px)`
-    el.style.opacity = String(Math.max(0.35, 1 + Math.min(0, dy) / 160))
+    el.style.opacity = String(fadeAt(dy))
   }
   const rest = () => {
     const el = card.current
@@ -277,13 +282,13 @@ function Snack({ t, dismiss, setHold }) {
       onBlurCapture={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setHold(t.key, 'focus', false)
       }}
-      className={'snack pointer-events-auto flex min-h-14 w-full items-center gap-3 rounded-[28px] py-3 pl-5 '
+      className={'snack pointer-events-auto flex min-h-14 w-fit max-w-full self-center items-center gap-3 rounded-[28px] py-3 pl-5 '
         + (action ? 'pr-2 ' : 'pr-5 ')
         + (t.leaving === 'swipe' ? 'anim-toast-swipe' : t.leaving ? 'anim-toast-out' : 'anim-toast')}
       style={{
         /* Geseran vertikal di kartu milik kartu, bukan halaman (kalau tidak, browser membatalkan gestur). */
         touchAction: 'none',
-        ...(t.leaving === 'swipe' ? { '--sw': `${t.offset ?? 0}px` } : null),
+        ...(t.leaving === 'swipe' ? { '--sw': `${t.offset ?? 0}px`, '--so': String(fadeAt(t.offset ?? 0)) } : null),
       }}
     >
       {dot && <span aria-hidden="true" className={'snack-dot h-2 w-2 shrink-0 rounded-full ' + dot.cls} />}
