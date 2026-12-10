@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Icon from '../ui/Icon'
 import SegTabs from '../ui/SegTabs'
 import { useDocCamera } from '../../lib/scan/camera'
+import { aiOn } from '../../lib/view/avaraAi'
 
 const poly = (quad) => quad.map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(' ')
 
@@ -164,7 +165,7 @@ export default function DocCamera({ onCapture, onClose, onFallback }) {
         </div>
 
         <p className="mb-0 mt-4 text-center text-[12.5px] font-semibold text-muted">
-          {busy ? 'Memproses…' : 'Ketuk layar untuk fokus · Dibaca di HP, tidak diunggah'}
+          {busy ? 'Memproses…' : `Ketuk layar untuk fokus · ${aiOn() ? 'Dibaca Avara AI' : 'Dibaca di HP, tidak diunggah'}`}
         </p>
         {stats.label && <p className="m-0 mt-1 truncate text-center text-[11px] text-muted opacity-70">{stats.label}</p>}
       </div>

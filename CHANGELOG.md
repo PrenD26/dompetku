@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.7.1] — 2026-12-11
+
+### Baru
+- Avara AI menyala: foto struk kini dibaca langsung oleh AI, hasilnya lebih akurat.
+- Bila Avara AI offline atau gagal, struk otomatis dibaca di HP.
+
+### Diperbaiki
+- Keterangan scan struk kini jujur: foto dikirim hanya saat Avara AI menyala.
+
 ## [2.7.0] — 2026-12-10
 
 ### Diperbaiki

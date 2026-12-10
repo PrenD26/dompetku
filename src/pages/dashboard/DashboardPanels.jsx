@@ -136,7 +136,7 @@ export default function DashboardPanels({
               categoryId: r.categoryId || guess?.id || '',
               ...(r.accountId ? { accountId: r.accountId } : {}),
               hint: r.ai?.status === 'ok'
-                ? 'Diisi dari scan struk dan dirapikan Avara AI. Periksa dulu sebelum menyimpan.'
+                ? `Diisi dari scan struk dan ${r.ai.mode === 'vision' ? 'dibaca' : 'dirapikan'} Avara AI. Periksa dulu sebelum menyimpan.`
                 : 'Diisi dari scan struk. Periksa dulu sebelum menyimpan.',
             })
             /* Scan bukan lingkaran: jangan warisi origin panel Catat yang

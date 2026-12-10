@@ -205,9 +205,16 @@ Probe CDP-nya sudah dihapus bersama folder `mockups/`.
 ## Scan struk
 
 Menu **Scan struk** (tahan tombol **+** di HP, atau tombol **Scan** di laptop) membuka kamera dokumen di dalam app: bingkai panduan, garis
-deteksi kertas, senter, zoom, dan ketuk-layar-untuk-fokus. Ada dua jalur pemrosesan.
-Bila Avara AI mati, struk dibaca sepenuhnya di perangkat dengan pustaka lokal.
-Bila Avara AI menyala, struk diproses Avara AI sepenuhnya untuk keakuratan tinggi.
+deteksi kertas, senter, zoom, dan ketuk-layar-untuk-fokus. Foto dipotong dan diratakan cahayanya di perangkat,
+lalu dibaca lewat **dua jalur** sesuai saklar **Profil → Pengaturan → Avara AI**:
+
+| Saklar | Jalur baca | Foto |
+| --- | --- | --- |
+| Mati | Library lokal: Tesseract + parser di HP (langkah 3 di bawah) | Tidak pernah dikirim; dibuang setelah dibaca |
+| Menyala | Avara AI membaca foto sepenuhnya (keakuratan tinggi), tanpa OCR lokal | Dikirim ke Edge Function `baca-struk` dan diteruskan ke model; tidak disimpan |
+
+Bila Avara AI menyala tetapi offline, gagal, lambat (45 dtk), atau keluarannya ditolak, scan jatuh ke jalur lokal dan
+layar hasil memberi catatan.
 
 Alurnya:
 
@@ -221,34 +228,38 @@ Alurnya:
    lintasan pertama tidak menemukan nominal. Baris disusun ulang dari TSV (label dan angka
    yang terpisah disatukan), lalu `parseReceipt` memilih `Jumlah Transfer` di atas `Total`,
    membuang biaya/admin/PPN, dan menolak NPWP/NIK/nomor rekening.
-4. Bila saklar **Profil → Pengaturan → Avara AI** menyala dan ada internet, `src/lib/scan/receiptAi.js`
-   mengirim hasil baca beserta daftar kategori ke Edge Function `baca-struk`
-   (model dan rahasia sama dengan `paham`) agar diproses Avara AI sepenuhnya. Hasilnya: pedagang yang rapi, daftar item (nama, jumlah,
+4. Bila saklar **Profil → Pengaturan → Avara AI** menyala dan ada internet, langkah 3 dilewati:
+   `toJpegDataUrl` (`scan.js`) mengekspor foto yang sudah dipotong/diratakan (maks 1600 px, JPEG) dan
+   `readReceiptImage` (`receiptAi.js`) mengirimnya beserta daftar kategori ke Edge Function `baca-struk`
+   (rahasia sama dengan `paham`). Hasilnya: pedagang yang rapi, daftar item (nama, jumlah,
    harga), subtotal/pajak/layanan/diskon, metode bayar, dan usulan kategori. Hasil itu mengisi kartu
    **Rincian** di layar hasil, dan catatan transaksi berisi pedagang + item.
 
 Hal yang disengaja:
 
-- Keluaran AI tidak dipercaya begitu saja (`validateReceipt`): angka (total, item, pajak) hanya dipakai
-  bila benar-benar tercetak di teks OCR, item berangka karangan dibuang, id kategori dicek ke daftar
-  pengguna, dan total lokal yang yakin tidak ditimpa kecuali rincian item cocok dengan total AI.
-  Jumlah item dicocokkan dengan total; bila berselisih, layar hasil memberi peringatan.
+- Keluaran AI tidak dipercaya begitu saja. Jalur foto (`validateVisionReceipt`) tidak punya teks OCR untuk
+  dicocokkan, jadi angkanya diuji silang: jumlah item (± pajak, layanan, diskon) atau subtotal harus
+  menghasilkan total. Cocok → "Yakin"; selisih atau tanpa pembanding → "Perlu dicek" (selisih juga
+  diperingatkan); total yang tak terbaca tidak diisikan otomatis. Id kategori dicek ke daftar pengguna.
+  Jalur teks lama (`validateReceipt`, tetap ada untuk klien yang belum diperbarui) memakai aturan yang
+  lebih ketat: angka hanya dipakai bila benar-benar tercetak di teks OCR.
 - Salah baca **huruf** ditangani dua lapis. Kata berhuruf yang keyakinan Tesseract-nya < 65 ditandai
   `⟨…⟩` pada teks yang dikirim (`markedText`), dan prompt `baca-struk` menyuruh AI memperbaikinya dengan
   konteks toko/merek Indonesia, hanya huruf, tidak pernah angka. Lalu `src/lib/scan/letters.js`
   (`fixLetters`) menukar angka yang terselip di tengah kata huruf ("G0RENG" → GORENG, "ALF4MART") sebagai
   jaring pengaman; kata berformat ukuran (`600ML`, `3IN1`, `H2O`) tidak disentuh. Parser lokal ikut
   memakainya untuk nama pedagang.
-- AI mati, offline, lambat (15 dtk), atau keluarannya ditolak → hasil baca di HP dipakai apa adanya,
-  tanpa pesan galat. Dites lewat `npm run test:struk`.
+- AI mati → jalur lokal sejak awal. AI offline, gagal, lambat, atau keluarannya ditolak → hasil baca di HP
+  dipakai tanpa pesan galat, dengan catatan kecil di layar hasil. Dites lewat `npm run test:struk`.
 
 - Foto yang kurang tajam (rasio Laplacian < `SHARP_WARN`) ditolak lebih dulu dengan
   tawaran "Foto ulang" — angka salah lebih berbahaya daripada tidak terbaca.
 - Nominal yang tidak yakin **tidak** diisikan otomatis. Angka lain ditampilkan sebagai chip
   untuk dipilih sendiri, dan form transaksi tetap menjadi tempat terakhir sebelum simpan.
 - Kamera hanya jalan di HTTPS (Vercel) atau `localhost`.
-- Edge Function `baca-struk` harus dideploy sekali: `supabase functions deploy baca-struk`. Tanpa itu scan
-  tetap jalan, hanya tanpa rincian AI.
+- Edge Function `baca-struk` harus dideploy ulang setelah versi ini: `supabase functions deploy baca-struk`.
+  Mode foto memakai `AI_VISION_MODEL` (kosong = `AI_MODEL`), jadi modelnya harus bisa membaca gambar.
+  Tanpa deploy atau model yang cocok, scan tetap jalan lewat jalur lokal.
 - Pemakaian pertama mengunduh mesin OCR ±4 MB; asetnya lalu di-cache service worker.
 
 Korpus sintetis untuk mengukur deteksi dan perbaikan cahaya tanpa foto asli:

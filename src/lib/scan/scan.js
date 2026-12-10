@@ -1,5 +1,6 @@
 /* Deteksi dokumen, crop, dan perbaikan gambar struk.
-   Persiapan gambar sebelum OCR (crop dokumen, rapikan kontras).
+   Semuanya berjalan di perangkat. Sesudahnya gambar dibaca OCR lokal (Avara AI mati) atau, bila Avara AI
+   menyala, diekspor lewat `toJpegDataUrl` dan dikirim ke Avara AI untuk dibaca sepenuhnya.
 
    Fungsi inti (toGray/detectDocument/enhanceImage/sharpness) bekerja pada
    objek mirip ImageData { data, width, height } dan tidak menyentuh DOM,
@@ -365,6 +366,18 @@ export function cropQuad(source, quad, srcW, srcH) {
   ctx.translate(-p[0][0], -p[0][1])
   ctx.drawImage(source, 0, 0)
   return canvas
+}
+
+/* JPEG (data URL) dari canvas untuk dikirim ke Avara AI. Sisi terpanjang dibatasi `maxSide`; kualitas
+   diturunkan bertahap sampai muat di `limit` karakter. String kosong bila tidak ada yang muat. */
+export function toJpegDataUrl(canvas, { maxSide = 1600, limit = 1_800_000 } = {}) {
+  const { w, h } = scaledSize(canvas.width, canvas.height, maxSide)
+  const src = w === canvas.width && h === canvas.height ? canvas : drawTo(canvas, w, h)
+  for (const quality of [0.85, 0.75, 0.65, 0.5]) {
+    const url = src.toDataURL('image/jpeg', quality)
+    if (url.length <= limit) return url
+  }
+  return ''
 }
 
 /* Siapkan foto untuk OCR: deteksi → potong → ratakan cahaya → perbesar bila

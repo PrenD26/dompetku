@@ -1,21 +1,24 @@
-/* Perapi hasil OCR struk dengan AI (Edge Function `baca-struk`).
+/* Perapi hasil baca struk dengan AI (Edge Function `baca-struk`).
 
-   Dua jalur scan struk:
-   - Avara AI mati → seluruh proses memakai pustaka lokal di perangkat (OCR + parser).
-   - Avara AI menyala → struk diproses Avara AI sepenuhnya (keakuratan tinggi) lewat Edge Function
-     `baca-struk`: hasil baca disusun menjadi rincian pedagang, item, pajak, metode bayar, kategori.
+   Scan struk punya DUA jalur, dipilih oleh saklar Avara AI:
+   - Avara AI MATI: seluruhnya di HP. OCR lokal → parser lokal (`parseReceipt`) → `enrichReceipt`
+     dengan `enabled: false`. Foto tidak pernah meninggalkan perangkat.
+   - Avara AI MENYALA: foto (sudah dipotong dan diratakan di HP) dikirim ke `baca-struk` dan dibaca
+     Avara AI sepenuhnya (`readReceiptImage`), tanpa OCR lokal. Foto hanya diteruskan ke model, tidak
+     disimpan. Bila AI offline, gagal, lambat, atau keluarannya ditolak, layar scan jatuh ke jalur lokal.
 
    Prinsip utamanya sama dengan seluruh fitur scan: angka yang salah lebih berbahaya daripada tidak
    terbaca. Karena itu keluaran AI tidak pernah dipercaya begitu saja:
-   - nominal (total, item, pajak) hanya dipakai bila angkanya benar-benar tercetak di teks OCR;
-   - item yang angkanya tidak ada di teks dibuang, bukan diperbaiki;
-   - total dari parser lokal yang yakin tidak ditimpa AI kecuali rincian item cocok dengan total AI;
+   - jalur foto tidak punya teks OCR untuk dicocokkan, jadi angkanya diuji silang: jumlah item (dengan
+     pajak, layanan, diskon) harus sama dengan total, atau subtotal + pajak + layanan − diskon = total.
+     Cocok → yakin; selisih atau tak ada pembanding → "perlu dicek" dan nominal tetap bisa dikoreksi;
+   - total yang tidak terbaca tidak diisikan otomatis (hanya jadi usulan);
    - id kategori divalidasi ke daftar milik pengguna;
-   - AI mati, offline, lambat, atau keluarannya ditolak → hasil lokal dipakai apa adanya.
+   - jalur teks lama (`enrichReceipt` dengan AI menyala, `validateReceipt`) tetap ada untuk klien lama yang
+     masih mengirim teks OCR: di sana nominal hanya dipakai bila benar-benar tercetak di teks OCR.
 
-   Salah baca HURUF (mis. "1NDOM1E") ditangani dua lapis: kata berkeyakinan rendah ditandai ⟨…⟩ pada teks
-   yang dikirim supaya AI memperbaikinya dengan konteks, lalu `fixLetters` menjadi jaring pengaman untuk
-   huruf/angka tertukar yang lolos. Keduanya hanya menyentuh nama, tidak pernah nominal.
+   Salah baca HURUF (mis. "1NDOM1E") di jalur lokal ditangani `fixLetters`; di jalur teks lama kata berkeyakinan
+   rendah ditandai ⟨…⟩ supaya AI memperbaikinya dengan konteks. Keduanya hanya menyentuh nama, tidak pernah nominal.
 
    Murni (tanpa React/DOM/jaringan): pemanggilan Supabase di-inject, jadi bisa diuji lewat
    `node tests/test-receipt-ai.mjs`. */
@@ -28,6 +31,8 @@ const MAX_ITEMS = 40
 const MAX_NAME = 40
 const MAX_NOTE = 120
 const TIMEOUT_MS = 15_000
+const IMAGE_TIMEOUT_MS = 50_000
+const MAX_IMAGE_CHARS = 3_000_000
 const MAX_AMOUNT = 1e10
 const DAY = 864e5
 const PAYMENTS = new Set(['tunai', 'debit', 'kredit', 'qris', 'transfer', 'ewallet'])
@@ -36,15 +41,28 @@ export const PAYMENT_LABEL = {
   tunai: 'Tunai', debit: 'Debit', kredit: 'Kartu kredit', qris: 'QRIS', transfer: 'Transfer', ewallet: 'E-wallet',
 }
 
-/** Isi permintaan ke Edge Function: teks OCR dan kategori (id, nama, jenis). Tanpa foto, wallet, atau transaksi. */
+/* Kategori yang boleh dipilih AI: id, nama, jenis. Yang diarsipkan tidak ikut. */
+const categoryList = (ctx) => (ctx.categories ?? [])
+  .filter((c) => !c.archived_at)
+  .map((c) => ({ id: c.id, name: c.name, kind: c.kind }))
+
+/** Isi permintaan jalur teks (klien lama): teks OCR dan kategori. Tanpa foto, wallet, atau transaksi. */
 export function receiptPayload(text, ctx = {}, today = '') {
   return {
     text: String(text ?? '').trim().slice(0, MAX_TEXT),
     today,
     source: 'scan',
-    categories: (ctx.categories ?? [])
-      .filter((c) => !c.archived_at)
-      .map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
+    categories: categoryList(ctx),
+  }
+}
+
+/** Isi permintaan jalur foto: gambar (data URL JPEG) dan kategori. Tanpa wallet atau transaksi. */
+export function receiptImagePayload(image, ctx = {}, today = '') {
+  return {
+    image: String(image ?? ''),
+    today,
+    source: 'scan-foto',
+    categories: categoryList(ctx),
   }
 }
 
@@ -258,4 +276,106 @@ export async function enrichReceipt(local, { text = '', marked = '', enabled = t
   const merged = validateReceipt(out, local, ctx, today, text)
   if (!merged) return { ...base, ai: { status: 'rejected' } }
   return { ...merged, ai: { status: 'ok' } }
+}
+
+/* ---------- Jalur Avara AI penuh: foto → rincian ---------- */
+
+/* Jam "HH:MM" untuk jalur foto: tanpa teks OCR, hanya bentuknya yang diperiksa. */
+function clock(value) {
+  const m = String(value ?? '').match(/^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/)
+  return m ? `${m[1]}:${m[2]}` : ''
+}
+
+/**
+ * Validasi keluaran `baca-struk` untuk jalur foto. Tidak ada teks OCR sebagai pembanding, jadi angka
+ * diuji silang satu sama lain: item (± pajak, layanan, diskon) atau subtotal harus menghasilkan total.
+ * Mengembalikan hasil yang aman dipakai, atau null bila tak ada total maupun item (→ jatuh ke jalur lokal).
+ */
+export function validateVisionReceipt(out, ctx = {}, today = '') {
+  if (!out || typeof out !== 'object' || Array.isArray(out) || out.error) return null
+
+  const kind = out.kind === 'pemasukan' ? 'pemasukan' : 'pengeluaran'
+
+  const items = []
+  for (const raw of Array.isArray(out.items) ? out.items.slice(0, MAX_ITEMS) : []) {
+    const name = neat(raw?.name, MAX_NAME)
+    const amount = int(raw?.amount)
+    if (!name || amount == null) continue
+    const qty = Math.min(9999, Math.max(1, Math.round(Number(raw?.qty)) || 1))
+    items.push({ name, qty, price: unitPrice(int(raw?.price), qty, amount), amount })
+  }
+
+  const extras = {}
+  for (const k of ['subtotal', 'tax', 'service', 'discount']) {
+    const v = int(out[k])
+    if (v != null) extras[k] = v
+  }
+
+  const total = int(out.total)
+  const sum = items.reduce((s, i) => s + i.amount, 0)
+  const adjust = (extras.tax ?? 0) + (extras.service ?? 0) - (extras.discount ?? 0)
+  const withExtras = sum + adjust
+  const itemsMatch = (t) => items.length > 0 && t != null && (sum === t || withExtras === t)
+  const subtotalMatch = (t) => extras.subtotal != null && t != null && extras.subtotal + adjust === t
+  const verified = itemsMatch(total) || subtotalMatch(total)
+
+  if (total == null && !items.length) return null
+
+  /* Total tak terbaca tidak diisikan sendiri; jumlah item hanya jadi usulan yang dipilih pengguna. */
+  const candidates = total == null && sum > 0 ? [{ value: sum, conf: 60, tier: 2, label: 'Jumlah item' }] : []
+
+  const check = !items.length || total == null
+    ? { status: 'none', sum, diff: 0 }
+    : itemsMatch(total)
+      ? { status: 'match', sum, diff: 0 }
+      : { status: 'diff', sum, diff: Math.abs(total - (withExtras || sum)) }
+
+  const merchant = neat(out.merchant, 42)
+  const payment = PAYMENTS.has(out.payment) ? out.payment : null
+  const category = (ctx.categories ?? []).find((c) => c.id === out.category_id && !c.archived_at && c.kind === kind)
+  const cash = payment === 'tunai' ? (ctx.accounts ?? []).find((a) => a.kind === 'tunai' && !a.archived_at) : null
+  const ref = String(out.receipt_no ?? '').trim()
+
+  return {
+    amount: total,
+    confidence: total == null ? 'low' : verified ? 'high' : 'medium',
+    candidates,
+    date: validDate(out.date, today) || null,
+    time: clock(out.time) || null,
+    merchant,
+    address: neat(out.address, 80),
+    receiptNo: /^[A-Za-z0-9][A-Za-z0-9\-/.]{3,29}$/.test(ref) ? ref : '',
+    kind,
+    items,
+    extras,
+    payment,
+    categoryId: category?.id ?? '',
+    accountId: cash?.id ?? '',
+    check,
+    note: buildNote(merchant, items),
+    ai: { status: 'ok', mode: 'vision' },
+  }
+}
+
+/**
+ * Baca foto struk sepenuhnya dengan Avara AI. Tidak pernah melempar. Mengembalikan
+ * `{ result, status }`: `result` hasil yang lolos validasi, atau null dengan `status`
+ * 'skip' | 'offline' | 'failed' | 'rejected' supaya pemanggil jatuh ke jalur lokal.
+ *   image   data URL JPEG/PNG/WEBP (foto yang sudah dipotong dan diratakan di HP)
+ *   invoke  (body) => Promise<json> — pemanggil Edge Function, di-inject
+ */
+export async function readReceiptImage(image, { online = true, invoke, ctx = {}, today = '', timeoutMs = IMAGE_TIMEOUT_MS } = {}) {
+  const url = String(image ?? '')
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(url) || url.length > MAX_IMAGE_CHARS || typeof invoke !== 'function') {
+    return { result: null, status: 'skip' }
+  }
+  if (!online) return { result: null, status: 'offline' }
+  let out
+  try {
+    out = await withTimeout(Promise.resolve(invoke(receiptImagePayload(url, ctx, today))), timeoutMs)
+  } catch {
+    return { result: null, status: 'failed' }
+  }
+  const result = validateVisionReceipt(out, ctx, today)
+  return result ? { result, status: 'ok' } : { result: null, status: 'rejected' }
 }

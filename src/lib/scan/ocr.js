@@ -1,7 +1,7 @@
-/* OCR struk (pustaka lokal).
-   Jalur Avara AI mati: seluruh pembacaan struk memakai mesin OCR + parser di perangkat.
-   Jalur Avara AI menyala: hasil baca diteruskan agar diproses Avara AI sepenuhnya
-   (keakuratan tinggi); lihat `receiptAi.js`. */
+/* OCR struk (jalur lokal): seluruh proses berjalan di perangkat. Foto hanya dipakai untuk
+   membaca teks, lalu dibuang — tidak diunggah dan tidak disimpan di mana pun.
+   Jalur ini dipakai bila Avara AI mati, atau sebagai cadangan bila Avara AI gagal membaca foto
+   (lihat `receiptAi.js`: bila Avara AI menyala, foto dibaca AI sepenuhnya dan OCR ini tidak jalan). */
 
 /* ---------- OCR ---------- */
 

@@ -6,9 +6,9 @@ import DocCamera from './DocCamera'
 import ProgressBar from '../ui/ProgressBar'
 import { Tint } from '../ui/PanelParts'
 import { readText, stopOcr } from '../../lib/scan/ocr'
-import { PAYMENT_LABEL, enrichReceipt } from '../../lib/scan/receiptAi'
+import { PAYMENT_LABEL, enrichReceipt, readReceiptImage } from '../../lib/scan/receiptAi'
 import { aiOn } from '../../lib/view/avaraAi'
-import { SHARP_WARN, prepare } from '../../lib/scan/scan'
+import { SHARP_WARN, prepare, toJpegDataUrl } from '../../lib/scan/scan'
 import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
 import { KelolaTitle } from '../layout/KelolaFrame'
@@ -23,7 +23,7 @@ const steps = {
   api: 'Menyiapkan pembaca…',
   text: 'Membaca teks struk…',
   retry: 'Membaca ulang dengan cara lain…',
-  ai: 'Merapikan rincian dengan Avara AI…',
+  ai: 'Avara AI membaca struk…',
 }
 
 /* Persen HANYA ditampilkan di kanan kartu (satu angka). Label tidak lagi memuat
@@ -90,7 +90,7 @@ function ScanArt() {
 }
 
 /* Layar pilihan: ilustrasi, dua tombol pil besar di dasar halaman (`mt-auto`),
-   info privasi sebagai dua chip. Tingginya diisi sampai dasar layar supaya
+   info jalur baca sebagai chip: Avara AI menyala = foto dibaca Avara AI (dikirim), mati = dibaca di HP. Tingginya diisi sampai dasar layar supaya
    tombol utama selalu dekat jempol. */
 function ScanIntro({ error = '', ai = false, tipsOpen = false, onTips, onCamera, onGallery }) {
   return (
@@ -99,16 +99,23 @@ function ScanIntro({ error = '', ai = false, tipsOpen = false, onTips, onCamera,
         <ScanArt />
       </div>
       <p className="mb-0 mt-5 px-2 text-[15px] leading-6 text-muted">
-        Foto struk belanja, slip gaji, atau bukti transfer.
+        Foto struk belanja, slip gaji, atau bukti transfer.{' '}
         {ai
-          ? ' Dengan Avara AI menyala, struk diproses Avara AI sepenuhnya agar rinciannya lebih akurat.'
-          : ' Dengan Avara AI mati, struk dibaca sepenuhnya di HP ini memakai pustaka lokal.'}
+          ? 'Fotonya dibaca Avara AI sepenuhnya, jadi rincian item dan nominalnya lebih akurat.'
+          : 'Fotonya dibaca langsung di HP ini. Nyalakan Avara AI di Profil → Pengaturan untuk hasil yang lebih akurat.'}
       </p>
       <div className="mt-4 flex flex-wrap gap-2 px-0.5">
-        {ai
-          ? <Pill icon="ai">Avara AI penuh</Pill>
-          : <Pill icon="lock">Baca lokal di HP</Pill>}
-        <Pill icon="cloud">±4 MB pertama kali</Pill>
+        {ai ? (
+          <>
+            <Pill icon="ai">Dibaca Avara AI</Pill>
+            <Pill icon="cloud">Foto dikirim ke Avara AI</Pill>
+          </>
+        ) : (
+          <>
+            <Pill icon="lock">Foto tidak diunggah</Pill>
+            <Pill icon="cloud">±4 MB pertama kali</Pill>
+          </>
+        )}
       </div>
       {error && (
         <p role="alert" className="mb-0 mt-4 rounded-2xl bg-[var(--alert-bg)] px-3.5 py-2.5 text-sm text-neg">{error}</p>
@@ -206,14 +213,18 @@ function Row({ label, children }) {
 
 const EXTRA_ROWS = [['subtotal', 'Subtotal'], ['service', 'Layanan'], ['tax', 'Pajak'], ['discount', 'Diskon']]
 
-/* Catatan kecil tentang peran Avara AI di hasil ini, supaya pengguna tahu rincian itu dari mana. */
-function AiNote({ status }) {
+/* Catatan kecil tentang jalur baca hasil ini, supaya pengguna tahu rincian itu dari mana:
+   Avara AI (foto dibaca AI sepenuhnya) atau pembaca di HP (saklar mati, offline, atau AI gagal). */
+function AiNote({ status, mode }) {
   const text = {
-    ok: 'Rincian disusun Avara AI sepenuhnya dari struk. Angkanya dicocokkan dengan teks yang terbaca.',
-    failed: 'Avara AI belum bisa memproses struk ini, jadi dipakai hasil baca pustaka lokal di HP.',
-    rejected: 'Avara AI belum bisa memproses struk ini, jadi dipakai hasil baca pustaka lokal di HP.',
-    offline: 'Tidak ada internet, jadi struk diproses pustaka lokal di HP.',
-    off: 'Avara AI mati, jadi struk diproses pustaka lokal di HP. Nyalakan di Profil → Pengaturan → Avara AI.',
+    ok: mode === 'vision'
+      ? 'Struk dibaca Avara AI langsung dari foto. Periksa nominalnya sebelum menyimpan.'
+      : 'Rincian disusun Avara AI dari teks struk. Angkanya dicocokkan dengan teks yang terbaca.',
+    failed: 'Avara AI belum bisa membaca struk ini, jadi dipakai hasil baca di HP.',
+    rejected: 'Avara AI belum bisa membaca struk ini, jadi dipakai hasil baca di HP.',
+    skip: 'Avara AI belum bisa membaca struk ini, jadi dipakai hasil baca di HP.',
+    offline: 'Tidak ada internet, jadi struk dibaca di HP tanpa Avara AI.',
+    off: 'Struk dibaca di HP. Nyalakan Avara AI di Profil → Pengaturan untuk hasil yang lebih akurat.',
   }[status]
   if (!text) return null
   return (
@@ -296,7 +307,7 @@ function ScanResult({
         )}
       </div>
 
-      <AiNote status={result.ai?.status} />
+      <AiNote status={result.ai?.status} mode={result.ai?.mode} />
 
       {shown.length > 0 && (
         <div className="mt-4">
@@ -404,7 +415,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
   const job = useRef(0)
   const weakCanvas = useRef(null)
 
-  useEffect(() => () => { stopOcr() }, [])
+  useEffect(() => () => { job.current++; stopOcr() }, [])
   /* Dibuka dari tombol kamera di kolom cari: langsung ke kamera. Dilakukan di efek (bukan nilai awal
      state) supaya entri riwayat kamera didorong SESUDAH entri panel milik Dashboard. */
   useEffect(() => { if (startCamera) setStep('camera') }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -433,7 +444,9 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
   const leaveCamera = () => { navTransition('back', reset) }
   useViewLayer(step === 'camera', leaveCamera)
 
-  const ocr = async (canvas, id) => {
+  /* Jalur lokal (Avara AI mati, atau cadangan bila Avara AI gagal): OCR + parser di HP. `fallback` berisi
+     alasan jatuh dari jalur Avara AI ('offline' | 'failed' | 'rejected' | 'skip') untuk catatan di hasil. */
+  const ocr = async (canvas, id, fallback = '') => {
     const alive = () => job.current === id
     setStep('read')
     setPct(0)
@@ -451,20 +464,15 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
         setPct(Math.round((m.index || 1) > 1 ? 85 + frac * 14 : frac * 85))
       })
       if (!alive()) return
-      /* Jalur Avara AI penuh bila saklarnya menyala; gagal apa pun → hasil pustaka lokal. */
-      const useAi = aiOn() && typeof askAi === 'function'
-      if (useAi) { setPct(96); setStatus(steps.ai) }
+      /* Jalur lokal tidak memanggil AI sama sekali: Avara AI menyala berarti foto sudah dibaca lewat `aiRead`. */
       const rich = await enrichReceipt(out.parsed, {
         text: out.text,
-        marked: out.marked,
-        enabled: useAi,
-        online: navigator.onLine,
-        invoke: askAi,
+        enabled: false,
         ctx: { categories, accounts },
         today: new Date().toLocaleDateString('en-CA'),
       })
       if (!alive()) return
-      setResult(rich)
+      setResult(fallback ? { ...rich, ai: { status: fallback } } : rich)
       setPct(100)
       setStep('done')
     } catch (e) {
@@ -474,6 +482,40 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
       setPreview('')
     }
   }
+
+  /* Jalur Avara AI (saklar menyala): foto yang sudah dipotong dan diratakan di HP dikirim dan dibaca Avara AI
+     sepenuhnya, tanpa OCR lokal. Offline, gagal, lambat, atau keluarannya ditolak → jatuh ke `ocr`. */
+  const aiRead = async (canvas, id) => {
+    const alive = () => job.current === id
+    setStep('read')
+    setPct(4)
+    setStatus(steps.ai)
+    /* Panggilan jaringan tak punya progres: bilah merayap pelan sampai jawaban datang (maks 92%). */
+    const tick = setInterval(() => {
+      if (!alive()) { clearInterval(tick); return }
+      setPct((p) => (p < 92 ? p + Math.max(0.5, (92 - p) * 0.06) : p))
+    }, 400)
+    let got = { result: null, status: 'failed' }
+    try {
+      got = await readReceiptImage(toJpegDataUrl(canvas), {
+        online: navigator.onLine,
+        invoke: askAi,
+        ctx: { categories, accounts },
+        today: new Date().toLocaleDateString('en-CA'),
+      })
+    } catch { /* tetap jatuh ke jalur lokal */ } finally { clearInterval(tick) }
+    if (!alive()) return
+    if (got.result) {
+      setResult(got.result)
+      setPct(100)
+      setStep('done')
+      return
+    }
+    await ocr(canvas, id, got.status)
+  }
+
+  /* Satu pintu: saklar Avara AI menentukan jalur baca. */
+  const read = (canvas, id) => (aiOn() && typeof askAi === 'function' ? aiRead(canvas, id) : ocr(canvas, id))
 
   const run = async (file) => {
     if (!file) return
@@ -497,7 +539,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
         setStep('weak')
         return
       }
-      await ocr(shot.canvas, id)
+      await read(shot.canvas, id)
     } catch (e) {
       if (!alive()) return
       setError(e?.message || 'Foto tidak bisa dibaca')
@@ -551,7 +593,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
           onContinue={() => {
             const canvas = weakCanvas.current
             weakCanvas.current = null
-            if (canvas) ocr(canvas, job.current)
+            if (canvas) read(canvas, job.current)
           }}
         />
       )}

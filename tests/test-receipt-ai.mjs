@@ -1,13 +1,17 @@
 /* Uji perapi struk AI tanpa browser dan tanpa Supabase: `node tests/test-receipt-ai.mjs`.
 
    Yang dijaga:
-   - hanya TEKS OCR + kategori yang dikirim (tanpa foto, wallet, atau transaksi);
+   - jalur teks (klien lama): hanya TEKS OCR + kategori yang dikirim (tanpa foto, wallet, atau transaksi);
+   - jalur foto (Avara AI menyala): hanya foto + kategori yang dikirim, angka diuji silang
+     (item/subtotal ↔ total), total yang tak terbaca tidak diisikan, gagal apa pun → status untuk jatuh ke lokal;
    - angka keluaran AI yang tidak tercetak di teks dibuang (tidak bisa mengarang nominal);
    - total lokal yang yakin tidak ditimpa begitu saja;
    - AI mati / offline / gagal / lambat → hasil lokal tetap dipakai, tanpa melempar;
    - id kategori divalidasi ke daftar pengguna. */
 
-import { enrichReceipt, receiptPayload, validateReceipt, buildNote } from '../src/lib/scan/receiptAi.js'
+import {
+  enrichReceipt, receiptPayload, receiptImagePayload, validateReceipt, validateVisionReceipt, readReceiptImage, buildNote,
+} from '../src/lib/scan/receiptAi.js'
 import { markedText, parseReceipt } from '../src/lib/scan/ocr.js'
 import { fixLetters, fixToken } from '../src/lib/scan/letters.js'
 
@@ -200,6 +204,73 @@ check(local.amount === 30250, 'parser lokal membaca total', local.amount)
   let plain = null
   await enrichReceipt(local, { text: TEXT, invoke: async (b) => { plain = b; return GOOD }, ctx: CTX, today: TODAY })
   check(plain?.text === TEXT, 'tanpa teks bertanda: teks polos dikirim')
+}
+
+// ---- jalur foto: payload ----
+const IMG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=='
+{
+  const p = receiptImagePayload(IMG, { ...CTX, text: 'bocor' }, TODAY)
+  check(p.image === IMG && p.today === TODAY && p.source === 'scan-foto', 'payload foto memuat gambar, tanggal, sumber', Object.keys(p))
+  check(Object.keys(p).sort().join() === 'categories,image,source,today', 'payload foto hanya 4 kunci (tanpa teks/wallet)', Object.keys(p))
+  check(p.categories.length === 2 && p.categories.every((c) => Object.keys(c).sort().join() === 'id,kind,name'), 'payload foto: kategori id/nama/jenis, arsip dibuang', p.categories)
+}
+
+// ---- jalur foto: validasi (tanpa teks OCR, angka diuji silang) ----
+const VGOOD = { ...GOOD, time: '14:01', receipt_no: 'INV-2026-0042', address: 'Jl. Merdeka No 5' }
+{
+  const r = validateVisionReceipt(VGOOD, CTX, TODAY)
+  check(r?.amount === 30250 && r.confidence === 'high', 'item + PPN = total → yakin', [r?.amount, r?.confidence])
+  check(r?.check.status === 'match', 'rincian cocok dengan total', r?.check)
+  check(r?.merchant === 'Indomaret' && r.items[0].name === 'Indomie Goreng' && r.items.length === 3, 'nama dirapikan', r?.items)
+  check(r?.date === '2026-11-12' && r.time === '14:01' && r.receiptNo === 'INV-2026-0042', 'tanggal, jam, nomor struk', [r?.date, r?.time, r?.receiptNo])
+  check(r?.categoryId === 'c-makan' && r.payment === 'tunai' && r.accountId === 'w-tunai', 'kategori valid dan wallet tunai', [r?.categoryId, r?.accountId])
+  check(r?.ai?.status === 'ok' && r.ai.mode === 'vision', 'ditandai jalur foto', r?.ai)
+  check(r?.note === 'Indomaret — Indomie Goreng ×2, Aqua 600ml, Roti Tawar', 'catatan dari pedagang + item', r?.note)
+}
+{
+  const r = validateVisionReceipt({ ...VGOOD, total: 30000 }, CTX, TODAY)
+  check(r?.amount === 30000 && r.confidence === 'medium', 'total tidak cocok rincian → perlu dicek', [r?.amount, r?.confidence])
+  check(r?.check.status === 'diff' && r.check.diff === 250, 'selisih dilaporkan', r?.check)
+}
+{
+  const single = validateVisionReceipt({ merchant: 'Transfer BCA', kind: 'pengeluaran', total: 50000, items: [] }, CTX, TODAY)
+  check(single?.amount === 50000 && single.confidence === 'medium' && single.check.status === 'none', 'total tanpa pembanding → perlu dicek', [single?.amount, single?.confidence])
+  const sub = validateVisionReceipt({ total: 30250, subtotal: 27500, tax: 2750, items: [] }, CTX, TODAY)
+  check(sub?.confidence === 'high', 'subtotal + pajak = total → yakin walau tanpa item', sub?.confidence)
+  const noTotal = validateVisionReceipt({ merchant: 'Indomaret', total: null, items: VGOOD.items }, CTX, TODAY)
+  check(noTotal?.amount === null && noTotal.confidence === 'low', 'total tak terbaca tidak diisikan sendiri', [noTotal?.amount, noTotal?.confidence])
+  check(noTotal?.candidates.length === 1 && noTotal.candidates[0].value === 27500, 'jumlah item jadi usulan, bukan isian', noTotal?.candidates)
+}
+{
+  check(validateVisionReceipt({ merchant: 'Toko', total: null, items: [] }, CTX, TODAY) === null, 'tanpa total dan item → ditolak')
+  check(validateVisionReceipt({ error: 'bad_output' }, CTX, TODAY) === null, 'galat dari fungsi → ditolak')
+  check(validateVisionReceipt(null, CTX, TODAY) === null && validateVisionReceipt([], CTX, TODAY) === null, 'bukan objek → ditolak')
+  const junk = validateVisionReceipt({ total: 1000, items: [{ name: 'A', amount: 0 }, { name: '', amount: 500 }, { name: 'Roti', amount: -5 }], category_id: 'c-gaji', payment: 'koin', date: '2010-01-01', time: '25:99', receipt_no: '??' }, CTX, TODAY)
+  check(junk?.items.length === 0, 'item tak valid dibuang', junk?.items)
+  check(junk?.categoryId === '' && junk.payment === null && junk.date === null && junk.time === null && junk.receiptNo === '', 'kategori beda jenis, bayar asing, tanggal basi, jam dan nomor rusak → kosong', junk)
+}
+
+// ---- jalur foto: readReceiptImage ----
+{
+  let sent = null
+  const ok = await readReceiptImage(IMG, { invoke: async (b) => { sent = b; return VGOOD }, ctx: CTX, today: TODAY })
+  check(ok.status === 'ok' && ok.result?.amount === 30250, 'AI membaca foto → hasil dipakai', [ok.status, ok.result?.amount])
+  check(sent?.image === IMG && !('text' in sent), 'yang dikirim foto, bukan teks', Object.keys(sent ?? {}))
+  let calls = 0
+  const invoke = async () => { calls++; return VGOOD }
+  const skip = await readReceiptImage('', { invoke, ctx: CTX, today: TODAY })
+  const bad = await readReceiptImage('http://x/y.jpg', { invoke, ctx: CTX, today: TODAY })
+  const noInvoke = await readReceiptImage(IMG, { ctx: CTX, today: TODAY })
+  const huge = await readReceiptImage('data:image/jpeg;base64,' + 'A'.repeat(3_100_000), { invoke, ctx: CTX, today: TODAY })
+  check([skip, bad, noInvoke, huge].every((x) => x.status === 'skip' && x.result === null) && calls === 0, 'gambar kosong/salah/terlalu besar → skip tanpa memanggil AI', [skip, bad, noInvoke, huge].map((x) => x.status))
+  const off = await readReceiptImage(IMG, { online: false, invoke, ctx: CTX, today: TODAY })
+  check(off.status === 'offline' && off.result === null && calls === 0, 'offline → tidak memanggil AI', off.status)
+  const boom = await readReceiptImage(IMG, { invoke: async () => { throw new Error('x') }, ctx: CTX, today: TODAY })
+  check(boom.status === 'failed' && boom.result === null, 'invoke melempar → failed', boom.status)
+  const slow = await readReceiptImage(IMG, { invoke: () => new Promise(() => {}), ctx: CTX, today: TODAY, timeoutMs: 20 })
+  check(slow.status === 'failed' && slow.result === null, 'terlalu lambat → failed', slow.status)
+  const junk = await readReceiptImage(IMG, { invoke: async () => ({ error: 'bad_output' }), ctx: CTX, today: TODAY })
+  check(junk.status === 'rejected' && junk.result === null, 'keluaran rusak → rejected', junk.status)
 }
 
 if (fails) {
