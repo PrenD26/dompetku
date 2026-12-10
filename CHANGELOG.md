@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.7.6] — 2026-12-11
+
+### Diperbaiki
+- Scan struk lewat Avara AI tidak lagi gagal karena model terlalu lama berpikir.
+
 ## [2.7.5] — 2026-12-11
 
 ### Baru

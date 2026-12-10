@@ -169,6 +169,8 @@ Deno.serve(async (req) => {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
     body: JSON.stringify({
+      /* Mode berpikir dimatikan di kedua mode supaya jawaban tidak kosong; AI_VISION_PARAMS (mode foto) boleh menimpanya. */
+      chat_template_kwargs: { enable_thinking: false },
       ...extra,
       model,
       temperature: 0,
