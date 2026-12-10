@@ -1,9 +1,10 @@
 /* Perapi teks struk → rincian terstruktur, memakai model yang sama dengan `paham`.
 
-   Klien mengirim TEKS hasil OCR (foto tidak pernah dikirim) plus daftar kategori milik pengguna.
-   Fungsi ini tidak menulis database. Hasilnya JSON rincian (pedagang, tanggal, total, item, pajak,
-   metode bayar, kategori) yang SELALU divalidasi ulang di `src/lib/scan/receiptAi.js`: angka yang
-   tidak ada di teks OCR dibuang, jadi model tidak bisa mengarang nominal.
+   Jalur Avara AI penuh: klien mengirim hasil baca struk plus daftar kategori milik pengguna
+   agar diproses Avara AI sepenuhnya (keakuratan tinggi). Fungsi ini tidak menulis database.
+   Hasilnya JSON rincian (pedagang, tanggal, total, item, pajak, metode bayar, kategori) yang
+   SELALU divalidasi ulang di `src/lib/scan/receiptAi.js`: angka yang tidak ada di teks OCR
+   dibuang, jadi model tidak bisa mengarang nominal.
 
    Deploy:
      supabase functions deploy baca-struk

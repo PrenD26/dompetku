@@ -1,8 +1,9 @@
 /* Perapi hasil OCR struk dengan AI (Edge Function `baca-struk`).
 
-   Urutan kerja: OCR di HP → parser lokal (`parseReceipt`) → bila saklar Avara AI menyala, TEKS hasil
-   OCR (bukan foto) dikirim untuk disusun menjadi rincian: pedagang, item, pajak, metode bayar,
-   kategori. Foto tidak pernah meninggalkan perangkat.
+   Dua jalur scan struk:
+   - Avara AI mati → seluruh proses memakai pustaka lokal di perangkat (OCR + parser).
+   - Avara AI menyala → struk diproses Avara AI sepenuhnya (keakuratan tinggi) lewat Edge Function
+     `baca-struk`: hasil baca disusun menjadi rincian pedagang, item, pajak, metode bayar, kategori.
 
    Prinsip utamanya sama dengan seluruh fitur scan: angka yang salah lebih berbahaya daripada tidak
    terbaca. Karena itu keluaran AI tidak pernah dipercaya begitu saja:

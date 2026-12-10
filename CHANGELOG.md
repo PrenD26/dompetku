@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.6.9] — 2026-12-10
+
+### Baru
+- Scan struk punya dua jalur jelas: baca lokal, atau Avara AI penuh.
+- Bila Avara AI menyala, struk diproses Avara AI untuk keakuratan tinggi.
+
+### Dihapus
+- Janji bahwa foto struk tidak pernah meninggalkan perangkat.
+
 ## [2.6.8] — 2026-12-10
 
 ### Baru

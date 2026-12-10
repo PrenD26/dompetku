@@ -99,12 +99,15 @@ function ScanIntro({ error = '', ai = false, tipsOpen = false, onTips, onCamera,
         <ScanArt />
       </div>
       <p className="mb-0 mt-5 px-2 text-[15px] leading-6 text-muted">
-        Foto struk belanja, slip gaji, atau bukti transfer. Fotonya dibaca langsung di HP ini
-        {ai ? ', lalu teks hasil bacanya dirapikan Avara AI menjadi rincian item.' : '.'}
+        Foto struk belanja, slip gaji, atau bukti transfer.
+        {ai
+          ? ' Dengan Avara AI menyala, struk diproses Avara AI sepenuhnya agar rinciannya lebih akurat.'
+          : ' Dengan Avara AI mati, struk dibaca sepenuhnya di HP ini memakai pustaka lokal.'}
       </p>
       <div className="mt-4 flex flex-wrap gap-2 px-0.5">
-        <Pill icon="lock">Foto tidak diunggah</Pill>
-        {ai && <Pill icon="ai">Teks dirapikan AI</Pill>}
+        {ai
+          ? <Pill icon="ai">Avara AI penuh</Pill>
+          : <Pill icon="lock">Baca lokal di HP</Pill>}
         <Pill icon="cloud">±4 MB pertama kali</Pill>
       </div>
       {error && (
@@ -206,11 +209,11 @@ const EXTRA_ROWS = [['subtotal', 'Subtotal'], ['service', 'Layanan'], ['tax', 'P
 /* Catatan kecil tentang peran Avara AI di hasil ini, supaya pengguna tahu rincian itu dari mana. */
 function AiNote({ status }) {
   const text = {
-    ok: 'Rincian disusun Avara AI dari teks struk. Angkanya dicocokkan dengan teks yang terbaca.',
-    failed: 'Avara AI belum bisa merapikan struk ini, jadi hanya hasil baca di HP yang dipakai.',
-    rejected: 'Avara AI belum bisa merapikan struk ini, jadi hanya hasil baca di HP yang dipakai.',
-    offline: 'Tidak ada internet, jadi rincian item tidak disusun Avara AI.',
-    off: 'Avara AI mati, jadi rincian item tidak disusun. Nyalakan di Profil → Pengaturan → Avara AI.',
+    ok: 'Rincian disusun Avara AI sepenuhnya dari struk. Angkanya dicocokkan dengan teks yang terbaca.',
+    failed: 'Avara AI belum bisa memproses struk ini, jadi dipakai hasil baca pustaka lokal di HP.',
+    rejected: 'Avara AI belum bisa memproses struk ini, jadi dipakai hasil baca pustaka lokal di HP.',
+    offline: 'Tidak ada internet, jadi struk diproses pustaka lokal di HP.',
+    off: 'Avara AI mati, jadi struk diproses pustaka lokal di HP. Nyalakan di Profil → Pengaturan → Avara AI.',
   }[status]
   if (!text) return null
   return (
@@ -448,7 +451,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
         setPct(Math.round((m.index || 1) > 1 ? 85 + frac * 14 : frac * 85))
       })
       if (!alive()) return
-      /* Teks (bukan foto) dirapikan Avara AI bila saklarnya menyala; gagal apa pun → hasil lokal. */
+      /* Jalur Avara AI penuh bila saklarnya menyala; gagal apa pun → hasil pustaka lokal. */
       const useAi = aiOn() && typeof askAi === 'function'
       if (useAi) { setPct(96); setStatus(steps.ai) }
       const rich = await enrichReceipt(out.parsed, {

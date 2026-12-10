@@ -205,9 +205,9 @@ Probe CDP-nya sudah dihapus bersama folder `mockups/`.
 ## Scan struk
 
 Menu **Scan struk** (tahan tombol **+** di HP, atau tombol **Scan** di laptop) membuka kamera dokumen di dalam app: bingkai panduan, garis
-deteksi kertas, senter, zoom, dan ketuk-layar-untuk-fokus. Semua proses berjalan di
-perangkat — foto tidak pernah diunggah atau disimpan, hanya teksnya yang dibaca lalu
-fotonya dibuang.
+deteksi kertas, senter, zoom, dan ketuk-layar-untuk-fokus. Ada dua jalur pemrosesan.
+Bila Avara AI mati, struk dibaca sepenuhnya di perangkat dengan pustaka lokal.
+Bila Avara AI menyala, struk diproses Avara AI sepenuhnya untuk keakuratan tinggi.
 
 Alurnya:
 
@@ -222,8 +222,8 @@ Alurnya:
    yang terpisah disatukan), lalu `parseReceipt` memilih `Jumlah Transfer` di atas `Total`,
    membuang biaya/admin/PPN, dan menolak NPWP/NIK/nomor rekening.
 4. Bila saklar **Profil → Pengaturan → Avara AI** menyala dan ada internet, `src/lib/scan/receiptAi.js`
-   mengirim **teks hasil OCR** (bukan foto) beserta daftar kategori ke Edge Function `baca-struk`
-   (model dan rahasia sama dengan `paham`). Hasilnya: pedagang yang rapi, daftar item (nama, jumlah,
+   mengirim hasil baca beserta daftar kategori ke Edge Function `baca-struk`
+   (model dan rahasia sama dengan `paham`) agar diproses Avara AI sepenuhnya. Hasilnya: pedagang yang rapi, daftar item (nama, jumlah,
    harga), subtotal/pajak/layanan/diskon, metode bayar, dan usulan kategori. Hasil itu mengisi kartu
    **Rincian** di layar hasil, dan catatan transaksi berisi pedagang + item.
 

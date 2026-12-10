@@ -1,7 +1,7 @@
-/* OCR struk: seluruh proses berjalan di perangkat. Foto hanya dipakai untuk
-   membaca teks, lalu dibuang — tidak diunggah dan tidak disimpan di mana pun.
-   Bila Avara AI menyala, TEKS hasil baca (bukan foto) boleh dikirim untuk dirapikan
-   menjadi rincian; lihat `receiptAi.js`. */
+/* OCR struk (pustaka lokal).
+   Jalur Avara AI mati: seluruh pembacaan struk memakai mesin OCR + parser di perangkat.
+   Jalur Avara AI menyala: hasil baca diteruskan agar diproses Avara AI sepenuhnya
+   (keakuratan tinggi); lihat `receiptAi.js`. */
 
 /* ---------- OCR ---------- */
 
