@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.7.0] — 2026-12-10
+
+### Diperbaiki
+- Foto struk dari HP tidak lagi sering ditolak sebagai kurang tajam.
+- Total belanja dipilih, bukan nominal "Bayar" yang sudah termasuk kembalian.
+
 ## [2.6.9] — 2026-12-10
 
 ### Baru

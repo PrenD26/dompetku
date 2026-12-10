@@ -248,11 +248,14 @@ function pickAmount(rows) {
     const nums = numbersIn(line, row.conf)
     if (!nums.length) return
     const strong = TOTAL_STRONG.test(line)
+    /* "Total Belanja / Grand Total" lebih dipercaya daripada "Bayar" (uang diserahkan, sering + kembalian). */
+    const isTotalWord = /\b(grand\s*total|total\s*belanja|total\s*tagihan|total\s*harga|total)\b/i.test(line)
+    const isPayOnly = /\b(bayar|dibayar)\b/i.test(line) && !isTotalWord
     const best = nums.reduce((a, b) => (b.value > a.value ? b : a))
     labeled.push({
       value: best.value,
       conf: Math.min(row.conf, best.conf),
-      tier: strong ? 1 : 2,
+      tier: strong ? 1 : isTotalWord ? 2 : isPayOnly ? 4 : 3,
       label: line.slice(0, 40),
       index: i,
     })

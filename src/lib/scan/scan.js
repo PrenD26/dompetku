@@ -1,13 +1,14 @@
 /* Deteksi dokumen, crop, dan perbaikan gambar struk.
-   Semua proses berjalan di perangkat — gambar tidak pernah dikirim keluar.
+   Persiapan gambar sebelum OCR (crop dokumen, rapikan kontras).
 
    Fungsi inti (toGray/detectDocument/enhanceImage/sharpness) bekerja pada
    objek mirip ImageData { data, width, height } dan tidak menyentuh DOM,
    supaya bisa diuji tanpa browser. Bagian bawah file adalah perekat canvas. */
 
 /* Ambang "kurang tajam". Diukur dari rasio mean|Laplacian| / simpangan baku:
-   screenshot tajam ≈ 1,9–2,7; foto nota yang blur ≈ 0,09–0,29. */
-export const SHARP_WARN = 0.45
+   screenshot tajam ≈ 1,9–2,7; foto struk HP yang masih terbaca ≈ 0,12–0,40;
+   foto benar-benar blur ≈ 0,05–0,11. Ambang ini hanya menolak yang parah. */
+export const SHARP_WARN = 0.12
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v)
 
