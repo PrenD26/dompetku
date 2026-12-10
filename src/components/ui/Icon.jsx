@@ -408,6 +408,16 @@ export const CATEGORY_ICONS = [
   { key: 'question', label: 'Lainnya' },
 ]
 
+/* Bintang AI sebagai cetakan (mask) untuk latar bergradasi `.ai-star` (index.css): bentuknya sama persis
+   dengan ikon `ai`, tetapi warnanya gradasi yang bergerak, bukan `currentColor`. */
+const AI_MASK = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 -920 880 880">${AI_SPARKLE.map((d) => `<path d="${d}"/>`).join('')}</svg>`,
+)}")`
+
+export function AiStar({ size = 22, className = '' }) {
+  return <span aria-hidden="true" className={'ai-star ' + className} style={{ width: size, height: size, '--ai-mask': AI_MASK }} />
+}
+
 export default function Icon({ name, size = 22, className = '', outline = false }) {
   const paths = (outline && OUTLINE[name]) || ICONS[name]
   if (!paths) return null

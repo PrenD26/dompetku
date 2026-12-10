@@ -604,7 +604,7 @@ html[data-gerak="halus"] .dock-fabs.is-hidden { transform: none; }
 html[data-gerak="halus"] :is(
   .voice-pill.is-live .voice-pill-glow, .voice-pill.is-live::before,
   .voice-pill.is-opening .voice-pill-label, .voice-pill.is-opening .voice-bar,
-  .ai-fab, .ai-fab.is-returning
+  .ai-star, .ai-fab.is-returning
 ) { animation: none; }
 
 /* Intro boot adalah hiasan sekali jalan: dimatikan di Halus dan Sedang. */
@@ -1243,28 +1243,22 @@ html.input-locked #root { pointer-events: none; }
    Terang: lingkaran gelap (`--ink`) dengan bintang aksen terang (`--atd`, dibuat untuk latar gelap).
    Gelap: `--ink` berbalik jadi terang, bintangnya aksen tua. Jadi di kedua mode tombol ini jelas
    berbeda dari bilah bawah (putih/tint) dan dari tombol Catat (aksen penuh), apa pun aksennya. */
-/* Gradasi bergerak: warna aksen mengalir perlahan di lingkaran (titik awal dan akhir sama, jadi
-   putarannya tanpa sambungan). Terang: aksen tua supaya bintang putih tetap terbaca di semua aksen.
-   Gelap: permukaan terang (`--ink`) bercampur aksen muda dengan bintang aksen tua. Saat ditekan,
-   lingkaran diberi pendar gradasi halus di tepinya. */
-.ai-fab {
-  --ai-a: var(--a600);
-  --ai-b: color-mix(in srgb, var(--a500) 55%, var(--a600));
-  --ai-c: color-mix(in srgb, var(--a400) 40%, var(--a600));
-  color: #fff;
-  background: linear-gradient(120deg, var(--ai-a), var(--ai-b), var(--ai-c), var(--ai-b), var(--ai-a)) 0 0 / 200% 100%;
-  animation: ai-fab-flow 5s linear infinite;
+.ai-fab { background-color: var(--ink); color: var(--atd); }
+.dark .ai-fab { color: var(--a600); }
+/* Hanya BINTANGNYA yang bergradasi (bukan lingkaran tombol): bintang dipakai sebagai cetakan (`mask`,
+   lihat `AiStar` di Icon.jsx) dan warna aksen mengalir di dalamnya. Titik awal dan akhir sama, jadi
+   putarannya tanpa sambungan. Terang: lingkaran gelap, bintang aksen muda-putih. Gelap: lingkaran
+   terang, bintang aksen tua. */
+.ai-star {
+  --ai-a: var(--atd); --ai-b: #fff; --ai-c: var(--a400);
+  display: inline-block;
+  background: linear-gradient(120deg, var(--ai-a), var(--ai-b), var(--ai-c), var(--ai-a)) 0 0 / 200% 100%;
+  -webkit-mask: var(--ai-mask) center / contain no-repeat;
+  mask: var(--ai-mask) center / contain no-repeat;
+  animation: ai-star-flow 3.2s linear infinite;
 }
-.dark .ai-fab {
-  --ai-a: var(--ink);
-  --ai-b: var(--atd);
-  --ai-c: color-mix(in srgb, var(--a300) 70%, var(--ink));
-  color: var(--a600);
-}
-.ai-fab:not(:disabled):active {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--a300) 55%, transparent), 0 0 18px 3px color-mix(in srgb, var(--a400) 55%, transparent);
-}
-@keyframes ai-fab-flow { to { background-position: 200% 0; } }
+.dark .ai-star { --ai-a: var(--a600); --ai-b: var(--a400); --ai-c: var(--a500); }
+@keyframes ai-star-flow { to { background-position: 200% 0; } }
 
 /* FAB AI + Catat: sembunyi ke bawah saat gulir turun, muncul saat naik.
    Transform + opacity (bukan display) supaya motion halus; pointer-events
@@ -1323,7 +1317,7 @@ html.input-locked #root { pointer-events: none; }
 @keyframes voice-bar-rise { from { opacity: .25; transform: scaleY(.12) } to { opacity: 1; transform: none } }
 
 /* Tombol AI kembali setelah pil menyusut ke tempatnya: memantul kecil, bukan muncul mendadak. */
-.ai-fab.is-returning { animation: ai-fab-return .32s cubic-bezier(.2, .8, .2, 1), ai-fab-flow 5s linear infinite; }
+.ai-fab.is-returning { animation: ai-fab-return .32s cubic-bezier(.2, .8, .2, 1); }
 @keyframes ai-fab-return {
   0% { transform: scale(1); }
   38% { transform: scale(.86); }
@@ -1333,5 +1327,5 @@ html.input-locked #root { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .voice-pill.is-live .voice-pill-glow, .voice-pill.is-live::before { animation: none; }
   .voice-pill.is-opening .voice-pill-label, .voice-pill.is-opening .voice-bar,
-  .ai-fab, .ai-fab.is-returning { animation: none; }
+  .ai-star, .ai-fab.is-returning { animation: none; }
 }

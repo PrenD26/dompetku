@@ -238,7 +238,7 @@ function CategoryCard({ kind, lines, month, total, prev, prevMap = {}, catName =
 }
 
 export default function Riwayat({
- onEdit, onBulkDelete, onBulkCategory, onDuplicate, liveGroup = 0,categories, wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail,
+ onEdit, onScan, onBulkDelete, onBulkCategory, onDuplicate, liveGroup = 0,categories, wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail,
 }) {
   const current = monthOf(new Date())
   const [range, setRange] = useState('6')
@@ -595,10 +595,15 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 <input id="riwayat-cari" type="search" value={q} onChange={(e) => setQ(e.target.value)}
                        enterKeyHint="search" autoComplete="off" placeholder="Cari nama, kategori, atau nominal"
                        className="h-12 w-full appearance-none rounded-full border border-line bg-white pl-11 pr-11 text-[16px] text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-400 [&::-webkit-search-cancel-button]:appearance-none" />
-                {q && (
+                {q ? (
                   <button type="button" aria-label="Hapus pencarian" onClick={() => setQ('')}
                           className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-muted">
                     <Icon name="x" size={16} />
+                  </button>
+                ) : onScan && (
+                  <button type="button" aria-label="Scan struk dengan kamera" onClick={onScan}
+                          className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-brand-600">
+                    <Icon name="camera" size={22} />
                   </button>
                 )}
               </div>

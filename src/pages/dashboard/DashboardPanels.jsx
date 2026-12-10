@@ -44,7 +44,7 @@ export default function DashboardPanels({
   focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
   holdings, importFile, insights, invName, investTotal, kelolaTab,
   leaveTransfer, load, menuY, name, needOnline, online, openCategories,
-  openFromSearch, openScanFromSearch, scanFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
+  openFromSearch, scanCamera, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
   profileSummary, remove, rules, runInsight, safe, saldoWallet,
   saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
   setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
@@ -72,7 +72,7 @@ export default function DashboardPanels({
                      accName={accName} catName={catName} catIcon={catIcon} invName={invName} userId={userId}
                      initialQuery={searchQuery} onQueryChange={setSearchQuery}
                      initialFilter={searchFilter} onFilterChange={setSearchFilter}
-                     onOpen={openFromSearch} onClose={close} onScan={openScanFromSearch}
+                     onOpen={openFromSearch} onClose={close}
                      categories={base.categories} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory}
                      onDuplicate={duplicateFromSearch} />
       )}
@@ -114,7 +114,7 @@ export default function DashboardPanels({
                      onSaved={saved} onClose={close} />
       )}
       {panel === 'scan' && (
-        <ScanReceipt onClose={scanFromSearch ? goBack : close} startCamera={scanFromSearch} categories={base.categories} accounts={accounts}
+        <ScanReceipt onClose={close} startCamera={scanCamera} categories={base.categories} accounts={accounts}
           askAi={(body) => supabase.functions.invoke('baca-struk', { body }).then(({ data, error }) => {
             if (error) throw error
             return data

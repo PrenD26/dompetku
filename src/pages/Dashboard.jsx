@@ -641,17 +641,16 @@ export default function Dashboard({ session, onReady }) {
     fromSearch.current = true
     onEdit(t)
   }
-  /* Tombol kamera di kolom cari: buka pemindai struk dengan kamera langsung menyala. Back dari
-     pemindai kembali ke Cari (sama seperti membuka hasil pencarian). `scanFromSearch` ikut
-     bertahan sampai panel scan ditutup supaya tombol tutupnya tahu harus kembali ke Cari. */
-  const [scanFromSearch, setScanFromSearch] = useState(false)
-  const openScanFromSearch = () => {
-    fromSearch.current = true
-    setScanFromSearch(true)
+  /* Tombol kamera di kolom cari (di atas kartu): buka pemindai struk dengan kamera langsung menyala,
+     bukan layar pilihan kamera/galeri. Penanda dibersihkan begitu panel scan ditutup. */
+  const [scanCamera, setScanCamera] = useState(false)
+  const openScanCamera = () => {
+    if (voice.on) voice.cancel()
     setScanPrefill(null)
+    setScanCamera(true)
     setPanel('scan')
   }
-  useEffect(() => { if (panelNow !== 'scan' && panelNow !== 'transaksi' && scanFromSearch) setScanFromSearch(false) }, [panelNow, scanFromSearch])
+  useEffect(() => { if (panelNow !== 'scan' && scanCamera) setScanCamera(false) }, [panelNow, scanCamera])
    const saved = (flag) => {
     fromMenu.current = false
     fromSearch.current = false
@@ -1645,6 +1644,10 @@ export default function Dashboard({ session, onReady }) {
                     <Icon name="search" size={20} />
                     <span className="truncate">Cari transaksi</span>
                   </button>
+                  <button type="button" disabled={!loaded} onClick={openScanCamera} aria-label="Scan struk dengan kamera"
+                          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+                    <Icon name="camera" size={22} />
+                  </button>
                 </div>
               </div>
             )}
@@ -1682,7 +1685,7 @@ export default function Dashboard({ session, onReady }) {
             `position: sticky` di dalam tab tetap bekerja. */}
         {mounted.includes('riwayat') && (
           <div hidden={tab !== 'riwayat'} className={tab === 'riwayat' ? tabAnim : undefined}>
-            <Riwayat liveGroup={groupNow} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
+            <Riwayat onScan={openScanCamera} liveGroup={groupNow} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
                      trades={view.trades} txs={sortedTxs} openings={base.openings}
                      liveSaldo={total} liveInvest={investTotal} />
           </div>
@@ -1792,7 +1795,7 @@ export default function Dashboard({ session, onReady }) {
           focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
           holdings, importFile, insights, invName, investTotal, kelolaTab,
           leaveTransfer, load, menuY, name, needOnline, online, openCategories,
-          openFromSearch, openScanFromSearch, scanFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
+          openFromSearch, scanCamera, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
           profileSummary, remove, rules, runInsight, safe, saldoWallet,
           saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
           setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,

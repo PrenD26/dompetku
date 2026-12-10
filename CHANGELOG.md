@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.5.3] — 2026-12-10
+
+### Baru
+- Tombol kamera pindah ke kolom cari di atas kartu, dan ada juga di Riwayat.
+- Gradasi bergerak kini hanya pada bintang di tombol Avara AI.
+
+### Dihapus
+- Tombol kamera di dalam halaman Cari, karena sudah ada di kolom cari.
+
 ## [2.5.2] — 2026-12-10
 
 ### Baru

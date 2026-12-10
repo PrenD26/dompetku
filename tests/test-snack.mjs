@@ -174,7 +174,24 @@ check('keluar dengan geseran: meluncur ke atas dari posisi jari, memudar, tanpa 
 check('geser tutup menghormati gerak dikurangi dan tingkat animasi Halus/Mati', () => {
   assert.match(css0, /\.anim-toast-swipe \{ animation: toast-fade-out \.12s/)
   assert.match(css0, /data-gerak="halus"\] :is\(\.anim-toast-out, \.anim-toast-swipe\)/)
-  assert.match(css0, /\.anim-toast-out, \.anim-toast-swipe, \.fab-item\.is-out\n\) \{ opacity: 0; \}/)
+  assert.match(css0, /\.anim-toast-out, \.anim-toast-swipe, \.fab-item\.is-out\r?\n\) \{ opacity: 0; \}/)
+})
+
+/* ── tombol AI: hanya bintangnya yang bergradasi ──────── */
+check('tombol AI tetap polos; bintangnya bergradasi bergerak lewat mask', () => {
+  assert.match(css0, /\.ai-fab \{ background-color: var\(--ink\); color: var\(--atd\); \}/)
+  assert.doesNotMatch(css0, /\.ai-fab \{[^}]*animation/)
+  const star = css0.slice(css0.indexOf('.ai-star {'), css0.indexOf('}', css0.indexOf('.ai-star {')))
+  assert.match(star, /linear-gradient\(/)
+  assert.match(star, /mask: var\(--ai-mask\)/)
+  assert.match(star, /animation: ai-star-flow/)
+  assert.match(read('src/components/layout/Dock.jsx'), /<AiStar size=\{22\} \/>/)
+})
+
+check('kamera scan ada di search bar atas kartu (Dashboard) dan kolom cari Riwayat, bukan panel Cari', () => {
+  assert.match(read('src/pages/Dashboard.jsx'), /onClick=\{openScanCamera\} aria-label="Scan struk dengan kamera"/)
+  assert.match(read('src/pages/Riwayat.jsx'), /aria-label="Scan struk dengan kamera" onClick=\{onScan\}/)
+  assert.doesNotMatch(read('src/components/transaction/SearchPanel.jsx'), /camera/)
 })
 
 console.log(`\n${n} pemeriksaan lolos`)

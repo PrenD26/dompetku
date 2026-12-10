@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import Icon from '../ui/Icon'
+import Icon, { AiStar } from '../ui/Icon'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
@@ -295,7 +295,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
                     disabled={voiceDisabled} aria-label={onVoice ? 'Asisten AI Avara: ketuk untuk mengetik, tahan untuk bicara' : 'Asisten AI Avara: ketuk untuk mengetik'}
                     className={'ai-fab pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer touch-none select-none place-items-center rounded-full pop-shadow disabled:cursor-not-allowed disabled:opacity-60'
                       + (returning ? ' is-returning' : '')}>
-              <Icon name="ai" size={22} />
+              <AiStar size={22} />
             </button>
           )}
           <button type="button" onPointerDown={down} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
