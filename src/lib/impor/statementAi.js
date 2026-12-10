@@ -206,6 +206,7 @@ const eligible = (r) => Boolean(
 export async function enrichRows(rows, {
   categories = [], enabled = true, online = true, invoke, today = '',
   chunk = CHUNK, maxRows = MAX_ROWS, timeoutMs = TIMEOUT_MS, totalMs = TOTAL_MS, onProgress,
+  onChunk, shouldStop,
 } = {}) {
   const base = { rows, noted: 0, categorized: 0, skipped: 0, failed: false }
   if (!enabled || !online || typeof invoke !== 'function' || !Array.isArray(rows) || !rows.length) return base
@@ -222,7 +223,11 @@ export async function enrichRows(rows, {
   let failed = false
   const started = Date.now()
 
+  /* `onChunk(patches, { done, all })` dipanggil sesudah tiap paket, termasuk paket yang gagal (patches kosong),
+     supaya pemanggil bisa menerapkan hasil sedikit demi sedikit. `patches` = [{ i, note?, category_id? }] dengan
+     `i` indeks di `rows` masukan. `shouldStop()` bernilai benar = berhenti sebelum paket berikutnya. */
   for (let s = 0; s < take.length; s += chunk) {
+    if (shouldStop?.()) break
     if (Date.now() - started > totalMs) { failed = true; break }
     const part = take.slice(s, s + chunk)
     const slice = part.map((i) => rows[i])
@@ -232,21 +237,28 @@ export async function enrichRows(rows, {
       out = await withTimeout(invoke(enrichPayload(slice, categories, today)), timeoutMs)
     } catch {
       failed = true
+      onChunk?.([], { done: Math.min(s + chunk, take.length), all: take.length })
       continue
     }
     const ok = validateEnrich(out, slice, categories)
+    const patches = []
     for (const [k, e] of ok) {
       const at = part[k]
       const r = next[at]
+      const p = { i: at }
       if (e.note) {
         next[at] = { ...r, rawNote: r.note, note: e.note, noteAi: true }
+        p.note = e.note
         noted++
       }
       if (e.category_id && !next[at].category_id) {
         next[at] = { ...next[at], category_id: e.category_id, categoryGuessed: true, categoryAi: true }
+        p.category_id = e.category_id
         categorized++
       }
+      if (p.note || p.category_id) patches.push(p)
     }
+    onChunk?.(patches, { done: Math.min(s + chunk, take.length), all: take.length })
   }
   return { rows: next, noted, categorized, skipped, failed }
 }

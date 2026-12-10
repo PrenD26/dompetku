@@ -6,7 +6,7 @@ import { useToastFrom } from '../../lib/view/toast'
 import { downloadCsv } from '../../lib/impor/csv'
 import { rulesFromTransactions, suggestCategory } from '../../lib/finance/rules'
 import {
-  parseImportFile, finalizeRows, markDuplicates, markAiDuplicates, reparseDates,
+  parseImportFile, finalizeRows, markDuplicates, dedupeKey, reparseDates,
   findTransferPairs, planSaldo, matchName,
 } from '../../lib/impor/impor'
 import { enrichRows, headText, identifyWallet, matchWallet, revertAi } from '../../lib/impor/statementAi'
@@ -98,6 +98,17 @@ const remapRow = (r, map) => {
   return next
 }
 
+const fileSize = (n) => {
+  const b = Number(n) || 0
+  if (b >= 1024 * 1024) return `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+  return `${Math.max(1, Math.round(b / 1024))} KB`
+}
+const fileType = (name = '') => (/\.([a-z0-9]+)$/i.exec(name)?.[1] || 'berkas').toUpperCase()
+
+/* Langkah membaca berkas. Merapikan dengan Avara AI tidak di sini: berjalan di latar
+   sesudah layar periksa terbuka, jadi pengguna tidak menunggu. */
+const READ_STEPS = ['Membaca isi berkas', 'Mengenali bank atau e-wallet', 'Mencari duplikat dan transfer']
+
 /* `impor_transaksi` belum ada di database (migrasi belum dijalankan). */
 const rpcMissing = (err) =>
   err?.code === 'PGRST202' || err?.code === '42883' || /impor_transaksi/.test(err?.message || '') && /could not find|does not exist/i.test(err?.message || '')
@@ -130,6 +141,21 @@ export default function ImportTransactions({
   const [newKind, setNewKind] = useState(null)
   const fileRef = useRef(null)
   const autoRan = useRef(false)
+  /* Layar membaca: { name, size, step (0..3), rows, bank, dup, pair }. */
+  const [reading, setReading] = useState(null)
+  /* Avara AI di latar: null | { done, all }. Nomor putaran menghentikan putaran lama
+     (berkas diganti, Lewati, panel ditutup); hasilnya yang terlambat dibuang. */
+  const [aiRun, setAiRun] = useState(null)
+  const aiId = useRef(0)
+  const parseId = useRef(0)
+  /* Panel ditutup: hentikan Avara AI. parseId sengaja tidak dinaikkan di sini (StrictMode menjalankan
+     cleanup sekali saat mount, padahal berkas awal sudah mulai dibaca). */
+  useEffect(() => () => { aiId.current++ }, [])
+  const seenKeys = useMemo(() => new Set((txs || []).map(dedupeKey)), [txs])
+  const aiCount = useMemo(() => ({
+    noted: rows.filter((r) => r.noteAi).length,
+    categorized: rows.filter((r) => r.categoryAi).length,
+  }), [rows])
 
   const walletList = useMemo(
     () => [...accounts, ...extra.filter((w) => !accounts.some((a) => a.id === w.id))],
@@ -146,12 +172,55 @@ export default function ImportTransactions({
 
   useEffect(() => { setAccount((v) => v || defaultAccount) }, [defaultAccount])
 
+  const stopAi = () => { aiId.current++; setAiRun(null) }
+
+  /* Hasil satu paket Avara AI diterapkan ke baris yang sedang diperiksa. Baris dicocokkan lewat `_k`, bukan
+     indeks. Keterangan yang sudah diubah pengguna dan kategori yang sudah terisi tidak ditimpa. */
+  const applyAi = (base, patches) => {
+    if (!patches.length) return
+    const byKey = new Map(patches.map((p) => [base[p.i]?._k, { p, orig: base[p.i] }]))
+    setRows((rs) => rs.map((r) => {
+      const hit = byKey.get(r._k)
+      if (!hit) return r
+      let o = r
+      if (hit.p.note && !r.noteAi && r.note === hit.orig.note) o = { ...o, rawNote: r.note, note: hit.p.note, noteAi: true }
+      if (hit.p.category_id && !o.category_id) o = { ...o, category_id: hit.p.category_id, categoryGuessed: true, categoryAi: true }
+      /* Impor lama dengan AI menyimpan keterangan yang sudah rapi: cek duplikat lagi dengan keterangan baru. */
+      if (o !== r && o.noteAi && o.include && !o.duplicate && seenKeys.has(dedupeKey(o))) o = { ...o, duplicate: true, include: false }
+      return o
+    }))
+  }
+
+  const startAi = async (base) => {
+    const id = ++aiId.current
+    const live = () => id === aiId.current
+    setAiRun({ done: 0, all: 0 })
+    const res = await enrichRows(base, {
+      categories, online, invoke: askAi, today: new Date().toLocaleDateString('en-CA'),
+      shouldStop: () => !live(),
+      onChunk: (patches, prog) => {
+        if (!live()) return
+        applyAi(base, patches)
+        setAiRun(prog)
+      },
+    })
+    if (!live()) return
+    setAiRun(null)
+    setAiInfo(res.failed || res.skipped ? { failed: res.failed, skipped: res.skipped } : null)
+  }
+
   const parse = async (file) => {
+    const run = ++parseId.current
+    const stale = () => run !== parseId.current
+    stopAi()
+    setReading({ name: file.name || 'berkas', size: file.size, step: 0 })
     setStage('busy')
     setError('')
     setProgress('')
     try {
       const res = await parseImportFile(file, { fallbackKind: unsigned })
+      if (stale()) return
+      setReading((r) => ({ ...r, step: 1, rows: res.rows.length }))
       const ai = aiOn() && online && typeof askAi === 'function'
 
       /* Wallet dari berkas. Nama di kolom "wallet" yang belum ada dibuatkan wallet baru; kepala dokumen
@@ -172,8 +241,8 @@ export default function ImportTransactions({
         const n = String(r.wallet_name || '').trim()
         if (n && !matchName(known, n)) prepare(n)
       }
-      setProgress(ai ? 'Mengenali bank atau e-wallet…' : '')
       const found = await identifyWallet(headText(res.head || []), { enabled: ai, online, invoke: askAi })
+      if (stale()) return
       let target = null
       let info = null
       if (found) {
@@ -182,6 +251,7 @@ export default function ImportTransactions({
         if (target) info = { id: target.id, name: have?.name || found.name, kind: found.kind, existing: !!have }
       }
       setDetected(info)
+      setReading((r) => ({ ...r, step: 2, bank: info?.name || null }))
       const pool = [...known, ...made.values()]
       const fallbackAccount = target?.id || account || defaultAccount
       if (target) setAccount(target.id)
@@ -211,19 +281,9 @@ export default function ImportTransactions({
         r.kind === 'transfer' && !r.pair ? { ...r, kind: 'pengeluaran', wasTransfer: true } : r
       ))
 
-      /* Avara AI terakhir, SETELAH duplikat dan pasangan transfer dicari: keduanya bergantung pada
-         keterangan asli bank. Keterangan yang dirapikan lalu dicek lagi terhadap catatan lama, karena impor
-         sebelumnya (dengan AI) menyimpan keterangan yang sudah rapi. */
-      let aiRes = null
-      if (ai && ready.length) {
-        setProgress('Avara AI merapikan keterangan…')
-        aiRes = await enrichRows(ready, {
-          categories, online, invoke: askAi, today: new Date().toLocaleDateString('en-CA'),
-          onProgress: (done, all) => setProgress(`Avara AI merapikan ${done}/${all} baris…`),
-        })
-        ready = markAiDuplicates(aiRes.rows, txs)
-      }
-      setAiInfo(aiRes && (aiRes.noted || aiRes.categorized || aiRes.failed || aiRes.skipped) ? aiRes : null)
+      ready = ready.map((r, i) => ({ ...r, _k: i }))
+      setReading((r) => ({ ...r, step: 3, dup: ready.filter((x) => x.duplicate).length, pair: ready.filter((x) => x.pair).length }))
+      setAiInfo(null)
       setRows(ready)
       setMeta(res.meta ?? null)
       setWarnings(res.warnings || [])
@@ -236,7 +296,11 @@ export default function ImportTransactions({
       setNewFor(null)
       setProgress('')
       setStage('review')
+      /* Avara AI terakhir, SETELAH duplikat dan pasangan transfer dicari (keduanya bergantung pada keterangan asli
+         bank), dan di latar: layar periksa sudah terbuka, barisnya berganti sedikit demi sedikit. */
+      if (ai && ready.length) startAi(ready)
     } catch (e) {
+      if (stale()) return
       setProgress('')
       setError(e?.message || 'Gagal membaca berkas.')
       setStage('pick')
@@ -382,6 +446,7 @@ export default function ImportTransactions({
   )))
 
   const openSaldo = () => {
+    if (aiRun) return setError('Tunggu Avara AI selesai merapikan, atau ketuk Lewati.')
     if (!picked.length) return setError('Belum ada baris yang dipilih.')
     if (!online) return setError('Impor butuh internet.')
     setEdit(-1)
@@ -554,6 +619,7 @@ export default function ImportTransactions({
   )
 
   const reset = () => {
+    stopAi()
     setRows([]); setMeta(null); setWarnings([]); setFileName(''); setDetected(null); setAiInfo(null); setNewFor(null)
     setSaldoMode('samakan'); setEdit(-1); setResult(null); setShowAll(false); setShowWarn(false)
     setStage('pick')
@@ -606,13 +672,75 @@ export default function ImportTransactions({
   }
 
   if (stage === 'busy') {
+    const step = reading?.step ?? 0
+    const details = [
+      reading?.rows != null ? `${reading.rows} baris transaksi ditemukan` : 'Mengambil tanggal, nominal, dan keterangan',
+      step < 2 ? 'Dicocokkan dengan wallet yang sudah ada' : (reading?.bank ? reading.bank : 'Tidak dikenali, pakai wallet tujuan'),
+      step < 3 ? 'Supaya tidak ada transaksi yang tercatat dua kali'
+        : [reading?.dup ? `${reading.dup} duplikat` : 'Tanpa duplikat', reading?.pair ? `${reading.pair} baris transfer` : null].filter(Boolean).join(' · '),
+    ]
+    const aiNote = aiOn() && online && typeof askAi === 'function'
     return (
       <div data-import-stage="busy">
-        <h3 className="text-lg font-extrabold">Membaca berkas</h3>
-        <p className="mt-3 flex items-center gap-2 text-sm text-muted">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-          {progress || `Menganalisis ${fileName || 'berkas'}...`}
+        <h3 className="m-0 text-lg font-extrabold">Membaca berkas</h3>
+        <p className="mb-0 mt-0.5 text-xs text-muted">Sebentar, barisnya disiapkan untuk kamu periksa.</p>
+
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white p-3">
+          <IconTile icon="file" tint="accent" size={44} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-bold">{reading?.name || 'berkas'}</div>
+            <div className="mt-0.5 text-xs text-muted">
+              {fileType(reading?.name)}{reading?.size ? ` · ${fileSize(reading.size)}` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 rounded-2xl bg-white px-4 pb-1 pt-3.5">
+          <div className="flex items-baseline justify-between text-xs">
+            <span className="font-bold text-muted">Langkah {Math.min(step + 1, READ_STEPS.length)} dari {READ_STEPS.length}</span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Kemajuan membaca berkas"
+               aria-valuemin={0} aria-valuemax={READ_STEPS.length} aria-valuenow={step}>
+            <div className="h-full rounded-full bg-brand-500 transition-[width] duration-500 motion-reduce:transition-none"
+                 style={{ width: `${Math.max(8, (step / READ_STEPS.length) * 100)}%` }} />
+          </div>
+          <ol className="m-0 mt-2 list-none p-0">
+            {READ_STEPS.map((t, i) => {
+              const done = i < step
+              const now = i === step
+              return (
+                <li key={t} className="flex gap-3 border-t border-line py-3" aria-current={now ? 'step' : undefined}>
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center">
+                    {done && (
+                      <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-500 text-white">
+                        <Icon name="check" size={14} />
+                      </span>
+                    )}
+                    {now && <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-brand-500 border-t-transparent motion-reduce:animate-none" />}
+                    {!done && !now && <span className="h-5 w-5 rounded-full border-2 border-line" />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className={'block text-sm font-bold ' + (done || now ? '' : 'text-muted')}>{t}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{details[i]}</span>
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+
+        <p className="mb-0 mt-3 flex gap-2 rounded-2xl bg-brand-100 px-3 py-2.5 text-[11.5px]">
+          <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
+          <span>
+            {aiNote
+              ? 'Berkas dibaca di perangkatmu. Hanya kepala dokumen dan teks keterangan yang dikirim ke Avara AI.'
+              : 'Berkas dibaca di perangkatmu dan tidak diunggah.'}
+          </span>
         </p>
+
+        <div className="mt-4 flex justify-end">
+          <button className={btn2} onClick={() => { parseId.current++; setReading(null); setStage('pick') }}>Batal</button>
+        </div>
       </div>
     )
   }
@@ -622,7 +750,7 @@ export default function ImportTransactions({
       ['Pilih berkas', 'Dibaca di perangkatmu; wallet baru dibuat otomatis'],
       ['Periksa baris', 'Tidak ada data masuk tanpa persetujuan'],
       ['Atur saldo', 'Cocokkan dengan saldo statement'],
-      ['Simpan', 'Disimpan per 200 baris'],
+      ['Simpan', 'Semua baris masuk sekaligus, atau tidak sama sekali'],
     ]
     return (
       <div data-import-stage="pick" className="mx-auto w-full max-w-md">
@@ -826,7 +954,7 @@ export default function ImportTransactions({
           <h3 className="m-0 text-lg font-extrabold">Periksa sebelum menyimpan</h3>
           <p className="mb-0 mt-0.5 truncate text-xs text-muted">{fileName} · {rows.length} baris terbaca</p>
         </div>
-        <button className={btn2 + ' !min-h-9 !px-3 !py-1.5 !text-xs'} onClick={() => setStage('pick')}>Ganti</button>
+        <button className={btn2 + ' !min-h-9 !px-3 !py-1.5 !text-xs'} onClick={() => { stopAi(); setStage('pick') }}>Ganti</button>
       </div>
 
       {warnings.length > 0 && (
@@ -844,13 +972,34 @@ export default function ImportTransactions({
         </div>
       )}
 
-      {aiInfo && (
+      {aiRun && (
+        <div className="mt-3 rounded-2xl bg-brand-100 p-3 text-xs" data-ai-running>
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-brand-500 border-t-transparent motion-reduce:animate-none" />
+              <span className="min-w-0">
+                <b>Avara AI</b> merapikan keterangan{aiRun.all ? ` ${aiRun.done}/${aiRun.all} baris` : ''}…
+              </span>
+            </span>
+            <button className="shrink-0 cursor-pointer font-bold text-brand-600 underline" onClick={stopAi}>
+              Lewati
+            </button>
+          </div>
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/70">
+            <div className="h-full rounded-full bg-brand-500 transition-[width] duration-500 motion-reduce:transition-none"
+                 style={{ width: `${aiRun.all ? Math.max(6, (aiRun.done / aiRun.all) * 100) : 6}%` }} />
+          </div>
+          <p className="mb-0 mt-1.5 text-[11.5px] text-muted">Kamu bisa mulai memeriksa. Baris yang sudah kamu ubah tidak ditimpa.</p>
+        </div>
+      )}
+
+      {!aiRun && (aiInfo || aiCount.noted > 0 || aiCount.categorized > 0) && (
         <div className="mt-3 rounded-2xl bg-brand-100 p-3 text-xs" data-ai-info>
-          {(aiInfo.noted > 0 || aiInfo.categorized > 0) && (
+          {(aiCount.noted > 0 || aiCount.categorized > 0) && (
             <div className="flex items-center justify-between gap-3">
               <span className="min-w-0">
-                <b>Avara AI</b> merapikan {aiInfo.noted} keterangan
-                {aiInfo.categorized > 0 ? ` dan mengisi ${aiInfo.categorized} kategori` : ''}. Periksa sebelum menyimpan.
+                <b>Avara AI</b> merapikan {aiCount.noted} keterangan
+                {aiCount.categorized > 0 ? ` dan mengisi ${aiCount.categorized} kategori` : ''}. Periksa sebelum menyimpan.
               </span>
               <button className="shrink-0 cursor-pointer font-bold text-brand-600 underline"
                       onClick={() => { setRows((rs) => revertAi(rs)); setAiInfo(null) }}>
@@ -858,12 +1007,12 @@ export default function ImportTransactions({
               </button>
             </div>
           )}
-          {aiInfo.failed && (
-            <p className={'mb-0 text-[11.5px] text-[var(--amber)] ' + (aiInfo.noted > 0 || aiInfo.categorized > 0 ? 'mt-1.5' : '')}>
+          {aiInfo?.failed && (
+            <p className={'mb-0 text-[11.5px] text-[var(--amber)] ' + (aiCount.noted > 0 || aiCount.categorized > 0 ? 'mt-1.5' : '')}>
               Sebagian baris tidak sempat dirapikan Avara AI dan dipakai apa adanya.
             </p>
           )}
-          {aiInfo.skipped > 0 && (
+          {aiInfo?.skipped > 0 && (
             <p className="mb-0 mt-1.5 text-[11.5px] text-muted">
               {aiInfo.skipped} baris melewati batas rapikan otomatis dan dipakai apa adanya.
             </p>
@@ -1110,8 +1259,8 @@ export default function ImportTransactions({
         </div>
         <div className="flex shrink-0 gap-2">
           <button className={btn2} onClick={onClose}>Batal</button>
-          <button className={btn} disabled={!picked.length || !online} onClick={openSaldo}>
-            Lanjut ke saldo
+          <button className={btn} disabled={!picked.length || !online || !!aiRun} onClick={openSaldo}>
+            {aiRun ? 'Menunggu Avara AI…' : 'Lanjut ke saldo'}
           </button>
         </div>
       </div>

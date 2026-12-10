@@ -146,7 +146,9 @@ Pengguna baru tidak perlu menyiapkan wallet dulu, dan saldo 0 bukan halangan.
 - **Merapikan baris.** Sesudah duplikat dan pasangan transfer dicari (keduanya butuh keterangan asli bank),
   `baca-statement` (mode `rapikan`, paket 60 baris, maksimal 300 baris) merapikan keterangan dan mengisi kategori yang
   masih kosong. Kategori dari kolom berkas dan aturan riwayat tidak ditimpa. Keterangan asli disimpan di baris
-  ("Asli dari bank") dan semuanya bisa dikembalikan lewat tombol **Kembalikan**.
+  ("Asli dari bank") dan semuanya bisa dikembalikan lewat tombol **Kembalikan**. Langkah ini berjalan di latar
+  sesudah layar periksa terbuka: baris berganti per paket, keterangan yang sudah diubah pengguna dan kategori yang
+  sudah terisi tidak ditimpa, dan **Lanjut ke saldo** menunggu sampai selesai atau sampai pengguna mengetuk **Lewati**.
 - **Keluaran AI tidak dipercaya begitu saja** (`src/lib/impor/statementAi.js`): nominal, tanggal, dan jenis tidak pernah
   dibaca dari AI; keterangan baru ditolak bila memuat angka yang tidak ada di keterangan asli atau katanya tidak
   bisa ditelusuri; id kategori harus ada di daftar pengguna dan sejenis dengan barisnya. AI mati, offline, lambat,

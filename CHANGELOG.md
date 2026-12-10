@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.6.1] — 2026-12-10
+
+### Baru
+- Layar membaca berkas kini menampilkan langkah, jumlah baris, dan bank yang dikenali.
+- Baris hasil impor bisa langsung diperiksa sambil Avara AI merapikan keterangan.
+- Merapikan dengan Avara AI bisa dilewati kapan saja.
+
+### Diperbaiki
+- Keterangan yang sudah kamu ubah tidak ditimpa hasil Avara AI.
+
 ## [2.6.0] — 2026-12-10
 
 ### Diperbaiki
