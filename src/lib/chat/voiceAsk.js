@@ -21,6 +21,7 @@ import { searchTxs } from '../finance/cariHasil.js'
 import { buildHoldings, totalOf, TYPE_LABEL } from '../finance/investasi.js'
 import { netWorth } from '../finance/networth.js'
 import { dayFromSpec, findAmount, searchWithAmounts, tokenize } from './voiceCapture.js'
+import { nearWords } from './voiceBunyi.js'
 import { normalizeAsk } from './voiceNorm.js'
 import { fullMatches, nearCandidates, sameWord } from './voicePick.js'
 
@@ -669,9 +670,20 @@ function txQuery(raw, today) {
     .join(' ')
 }
 
+/* Kosakata catatan pengguna (keterangan, nama kategori, nama wallet): kata → jumlah. Dipakai untuk
+   membedakan "kata itu ada tetapi bukan di periode ini" dari "kata itu tidak pernah ada" (salah dengar). */
+function vocabOf(data) {
+  const m = new Map()
+  const add = (text) => { for (const w of words(text)) if (w.length >= 3 && !/^\d+$/.test(w)) m.set(w, (m.get(w) ?? 0) + 1) }
+  for (const t of data.txs) add(t.note)
+  for (const c of data.categories) add(c.name)
+  for (const a of data.accounts) add(a.name)
+  return m
+}
+
 /* Pertanyaan tentang transaksi (bukan kategori/anggaran/saldo): jumlah, total,
    terbesar, atau terakhir — dengan kata kunci, jenis, dan periode. */
-function txAnswer(raw, n, data, today) {
+function txAnswer(raw, n, data, today, opts = {}) {
   if (/(kategori|kategorinya)/.test(n)) return null
   const txWord = /(transaksi|transaksinya|riwayat|catatan)/.test(n)
   const income = /(pemasukan|pendapatan|income)/.test(n)
@@ -695,7 +707,9 @@ function txAnswer(raw, n, data, today) {
      tetap dijawab jawaban total pengeluaran yang sudah ada. */
   if (!txWord && kind && !query && !largest && !latest) return null
 
-  const period = periodFor(raw, data, today)
+  const period = opts.allTime
+    ? { test: null, label: 'semua waktu', phrase: null, from: undefined, to: undefined }
+    : periodFor(raw, data, today)
   const follow = { type: 'tx', kind, query, metric, period: period.phrase }
   const withFollow = (answer) => ({ ...answer, follow })
   const accName = Object.fromEntries(data.accounts.map((a) => [a.id, a.name]))
@@ -727,12 +741,67 @@ function txAnswer(raw, n, data, today) {
     res = { list: rows, count: rows.length, top: topOf(rows), ...sums(rows) }
   }
 
-  const empty = () => ({
+  const emptyBase = () => ({
     title: metric === 'largest' ? 'Transaksi terbesar' : metric === 'latest' ? 'Transaksi terakhir' : 'Transaksi',
     value: 'Tidak ada',
     detail: `Tidak ada transaksi${query ? ` "${query}"` : ''} · ${period.label}`,
     speak: `Tidak ada transaksi${query ? ` ${query}` : ''}`,
   })
+
+  /* Jawaban kosong yang jujur. "Tidak ada" saja menyembunyikan kemungkinan salah dengar, jadi bila ada kata
+     kunci kita periksa dulu MENGAPA kosong:
+       - kata kunci ada di catatanmu tetapi di periode/jenis lain → tawarkan "Semua waktu";
+       - kata kunci tidak pernah muncul → tawarkan kata mirip (huruf atau bunyi) dari catatanmu, atau
+         katakan terus terang bahwa kata itu tidak ada, bukan pura-pura "tidak ada transaksi". */
+  const empty = () => {
+    const base = emptyBase()
+    if (!query || opts.noSuggest) return base
+    const vocab = vocabOf(data)
+    const unknown = words(query).filter((w) => w.length >= 3 && !/^\d+$/.test(w) && !vocab.has(w))
+    const again = (more = {}, swap = null) => {
+      let r2 = raw
+      if (swap) r2 = r2.replace(new RegExp(`(^|[^a-z0-9])${swap[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i'), `$1${swap[1]}`)
+      return txAnswer(r2, ' ' + words(r2).join(' ') + ' ', data, today, { ...more, noSuggest: true })
+    }
+
+    if (!unknown.length) {
+      if (opts.allTime || !period.test) return base
+      const elsewhere = searchTxs(query, { txs: data.txs.filter((t) => !kind || t.kind === kind), accName, catName, today })
+      if (!elsewhere?.count) return base
+      const all = again({ allTime: true })
+      if (!all) return base
+      return {
+        kind: 'clarify',
+        title: base.title,
+        value: 'Tidak ada',
+        detail: `Tidak ada transaksi "${query}" di ${period.label}, tapi ada ${elsewhere.count} di waktu lain.`,
+        speak: `Tidak ada transaksi ${query} di periode itu, tapi ada ${elsewhere.count} di waktu lain.`,
+        heard: query,
+        options: [{ id: 'semua-waktu', kind: 'scope', label: 'Semua waktu', answer: all }],
+      }
+    }
+
+    const token = unknown[0]
+    const near = nearWords(token, vocab, 3)
+    if (!near.length) {
+      return {
+        ...base,
+        detail: `Kata "${token}" tidak ada di catatanmu. Mungkin salah dengar.`,
+        speak: `Kata ${token} tidak ada di catatanmu. Mungkin salah dengar.`,
+      }
+    }
+    const options = near.map((w) => ({ id: w, kind: 'term', label: w, answer: again({}, [token, w]) })).filter((o) => o.answer)
+    if (!options.length) return base
+    return {
+      kind: 'clarify',
+      title: base.title,
+      value: 'Maksudmu?',
+      detail: `Tidak ada "${token}" di catatanmu. Mungkin salah dengar.`,
+      speak: 'Maksudnya yang mana?',
+      heard: token,
+      options,
+    }
+  }
 
   if (metric === 'largest') {
     const t = res.top
@@ -1244,8 +1313,17 @@ export function followChips(type) {
  * `prev` = `answer.follow` jawaban sebelumnya, untuk pertanyaan lanjutan.
  */
 export function askVoice(text, ctx = {}, now = new Date(), prev = null) {
-  /* "transaksiku", "terbesarku", "ke bulan lalu": ejaan lisan dirapikan dulu supaya tidak dibaca sebagai kata kunci. */
-  const raw = normalizeAsk(text)
+  /* "transaksiku", "terbesarku", "ke bulan lalu", "transaksih": ejaan lisan dirapikan dulu supaya tidak
+     dibaca sebagai kata kunci. Kata milik pengguna (wallet, kategori, catatan) tidak pernah diubah. */
+  const keep = new Set()
+  for (const x of [...(ctx.accounts ?? []), ...(ctx.categories ?? [])]) for (const w of words(x.name)) keep.add(w)
+  for (const t of ctx.txs ?? []) for (const w of words(t.note)) keep.add(w)
+  const fixed = normalizeAsk(text, { keep })
+  const a = answerVoice(fixed, ctx, now, prev)
+  return a && fixed && fixed !== String(text ?? '').trim() ? { ...a, understood: a.understood ?? fixed } : a
+}
+
+function answerVoice(raw, ctx, now, prev) {
   if (!raw) return null
   const low = lower(raw)
 
@@ -1309,7 +1387,11 @@ export function askVoice(text, ctx = {}, now = new Date(), prev = null) {
     : new Date().toLocaleDateString('en-CA')
   if (prev) {
     const synth = followText(prev, followSpec(raw, today))
-    if (synth) return askVoice(synth, ctx, now, null)
+    if (synth) {
+      /* Kalimat lanjutan dijawab sebagai kalimat utuhnya; tampilkan kalimat utuh itu supaya jelas yang dimaksud. */
+      const a = askVoice(synth, ctx, now, null)
+      return a ? { ...a, understood: synth } : a
+    }
   }
   const cycle = cycleFor(ctx.payday, now)
   const data = {

@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.6.4] — 2026-12-10
+
+### Baru
+- Kartu jawaban suara menampilkan apa yang didengar dan bagaimana Avara memahaminya.
+- Nama wallet yang salah dengar, seperti "bisi" untuk BCA, kini ditawarkan sebagai pilihan.
+- Kata yang salah dengar bisa kamu betulkan dengan satu ketukan, dan Avara mengingatnya.
+- Bila tidak ada hasil, Avara menawarkan kata mirip atau "Semua waktu".
+
+### Diperbaiki
+- Salah ucap kecil pada kata perintah, seperti "transaksih", kini dipahami.
+
 ## [2.6.3] — 2026-12-10
 
 ### Diperbaiki

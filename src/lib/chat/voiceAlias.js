@@ -1,5 +1,5 @@
 /* Alias koreksi suara: kata yang sering salah didengar → wallet/kategori yang
-   dimaksud. Hanya dicatat saat pengguna MENEKAN pilihan, bukan dari tebakan
+   dimaksud (kind `account`/`category`), atau kata biasa yang dibetulkan (kind `term`, mis. "kopo" → "kopi"). Hanya dicatat saat pengguna MENEKAN pilihan, bukan dari tebakan
    parser; diterapkan pada kata utuh sebelum ucapan dibaca.
 
    Bagian peta (rememberAlias/applyAliases kecil) murni supaya bisa diuji di
@@ -58,7 +58,10 @@ export function applyAliases(text, map, ctx = {}) {
   const used = []
   for (const [heard, ref] of Object.entries(map || {})) {
     const pool = ref?.kind === 'account' ? ctx.accounts : ref?.kind === 'category' ? ctx.categories : null
-    const item = (pool ?? []).find((x) => x.id === ref?.id)
+    /* `term`: kata biasa yang dikoreksi pengguna ("kopo" → "kopi"); `id` memuat kata penggantinya. */
+    const item = ref?.kind === 'term' && typeof ref.id === 'string' && ref.id
+      ? { name: ref.id }
+      : (pool ?? []).find((x) => x.id === ref?.id)
     if (!item) continue
     const parts = heard.split(' ').filter(Boolean).map(escapeRe)
     if (!parts.length) continue

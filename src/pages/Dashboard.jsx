@@ -1134,7 +1134,13 @@ export default function Dashboard({ session, onReady }) {
       onEdit(a.tx)
       return
     }
-    if (a) { setVoiceAnswer({ ...a, heard: a.heard || heardText, asked: said }); return }
+    /* Tampilkan apa yang didengar mikrofon (`spoken`) dan, bila berbeda, bagaimana Avara memahaminya
+       (`understood`: setelah koreksi, perapi AI, dan perapi ejaan), supaya salah dengar langsung terlihat. */
+    if (a) {
+      const understood = a.understood || (said !== spoken ? said : '')
+      setVoiceAnswer({ ...a, heard: a.heard || spoken, understood: understood && understood !== (a.heard || spoken) ? understood : '', asked: said })
+      return
+    }
 
     const d = parseDebtVoice(said, { accounts, debts: view.debts || [] })
     if (d) {
@@ -1282,7 +1288,8 @@ export default function Dashboard({ session, onReady }) {
       if (a.prefill) { setScanPrefill(a.prefill); setPanel('transaksi') }
       return
     }
-    saveAlias(userId, a.heard, opt.kind, opt.id)
+    /* `scope` (mis. "Semua waktu") hanya melebarkan jawaban, bukan koreksi kata: tidak diingat. */
+    if (opt.kind !== 'scope') saveAlias(userId, a.heard, opt.kind, opt.id)
     if (opt.answer?.kind === 'editTx') { onEdit(opt.answer.tx); return }
     if (opt.answer) { setVoiceAnswer(opt.answer); return }
     if (opt.prefill) { setScanPrefill(opt.prefill); setPanel('transaksi') }

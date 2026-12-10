@@ -58,6 +58,7 @@ export function wordRows(store, ctx = {}) {
 /** Koreksi nama → baris. */
 export function aliasRows(map, ctx = {}) {
   return Object.entries(map ?? {}).map(([heard, ref]) => {
+    if (ref?.kind === 'term') return { heard, name: String(ref.id ?? ''), type: 'Kata', stale: !ref.id }
     const item = find(ref?.kind === 'account' ? ctx.accounts : ctx.categories, ref?.id)
     return {
       heard,

@@ -124,6 +124,11 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
           Kamu bilang <span className="font-semibold text-ink">“{answer.heard}”</span>
         </p>
       )}
+      {chat && answer.understood && (
+        <p className="m-0 mt-0.5 text-[13px] text-muted">
+          Dipahami sebagai <span className="font-semibold text-ink">“{answer.understood}”</span>
+        </p>
+      )}
       {cari && answer.chips?.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {answer.chips.map((c) => (

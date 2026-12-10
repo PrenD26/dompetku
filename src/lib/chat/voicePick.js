@@ -7,6 +7,7 @@
    Murni, tanpa DOM, supaya bisa diuji di Node. */
 
 import { lev, tolerance } from '../finance/cari.js'
+import { bunyiCocok } from './voiceBunyi.js'
 
 const words = (s) => String(s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
 
@@ -28,11 +29,20 @@ export function fullMatches(text, items) {
 export function nearCandidates(phrase, items, limit = 3) {
   const tokens = words(phrase)
   if (!tokens.length) return []
+  /* Ucapan eja ("be ce a") ditulis pengenal suara sebagai kata-kata pendek terpisah: coba juga disambung. */
+  const probes = [...tokens]
+  for (const n of [2, 3]) {
+    for (let i = 0; i + n <= tokens.length; i += 1) {
+      const part = tokens.slice(i, i + n)
+      if (part.every((t) => t.length <= 3 && !/^\d+$/.test(t))) probes.push(part.join(''))
+    }
+  }
   const scored = []
   for (const it of items ?? []) {
     const nw = words(it.name)
+    const raw = String(it.name ?? '').split(/[^A-Za-z0-9]+/).filter(Boolean)
     let best = 0
-    for (const t of tokens) {
+    for (const t of probes) {
       if (t.length < 3 || /^\d+$/.test(t)) continue
       for (const w of nw) {
         if (w.length < 3) continue
@@ -40,6 +50,8 @@ export function nearCandidates(phrase, items, limit = 3) {
         const k = Math.max(tolerance(t.length), tolerance(w.length))
         if (k && lev(t, w, k) <= k) best = Math.max(best, 2)
       }
+      /* Kemiripan bunyi ("bisi" ~ BCA, "beri" ~ BRI): peringkat di bawah kemiripan huruf. */
+      if (best < 2 && raw.some((w) => w.length >= 3 && bunyiCocok(t, w))) best = Math.max(best, 1)
     }
     if (best) scored.push({ item: it, score: best })
   }
