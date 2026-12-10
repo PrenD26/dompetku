@@ -59,6 +59,16 @@ export function spacerFor(natural, full, collH, fold = 0) {
 }
 
 /**
+ * Kelebihan isi (px) saat header sudah KECIL dan tanpa ruang tambahan.
+ * `natural` diukur seolah header dan `fold` masih penuh, jadi keduanya dikurangkan.
+ * Nilai > 0 berarti halaman benar-benar bisa digulir dalam keadaan mini; bila tidak,
+ * judul besar tidak boleh dibuka karena tak ada gulir yang bisa menutupnya lagi.
+ */
+export function miniOverflow(natural, full, collH, fold = 0) {
+  return natural - (full - collH) - Math.max(0, fold)
+}
+
+/**
  * Tinggi area judul saat kecil: baris aksi (atau bilah, bila tak ada baris aksi) harus tepat di tempat
  * menempelnya pada gulir 0. `regionTop` = jarak atas area judul dari tepi atas isi scroller.
  */

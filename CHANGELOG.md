@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.5.0] — 2026-12-10
+
+### Diperbaiki
+- Judul besar tidak lagi terbuka di halaman yang isinya muat, jadi header tidak buka-tutup.
+
 ## [2.4.9] — 2026-12-10
 
 ### Diperbaiki

@@ -1,7 +1,7 @@
 /* Aturan dua keadaan judul OneHeader (besar <-> kecil). Jalankan: `node tests/test-header.mjs` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { COLLAPSE_AT, EXPAND_AT, MIN_ROOM, SETTLE_MS, SNAP_EASE, nextCollapsed, planMode, spacerFor, collapsedHeight, keptScroll, fadeRange, fadeLevels, bezier } from '../src/lib/view/headerSnap.js'
+import { COLLAPSE_AT, EXPAND_AT, MIN_ROOM, SETTLE_MS, SNAP_EASE, miniOverflow, nextCollapsed, planMode, spacerFor, collapsedHeight, keptScroll, fadeRange, fadeLevels, bezier } from '../src/lib/view/headerSnap.js'
 
 let n = 0
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
@@ -50,6 +50,16 @@ for (const natural of [50, 100, 168, 236, 300, 5000]) {
 eq(spacerFor(100, 196, 28, 0), spacerFor(100, 196, 28), 'tanpa fold = perilaku lama')
 eq(spacerFor(100, 196, 28, 68) - spacerFor(100, 196, 28), 68, 'fold menambah ruang sebesar tingginya')
 eq(spacerFor(100, 196, 28, -9), spacerFor(100, 196, 28), 'fold negatif diabaikan')
+
+/* kelebihan isi saat header mini (tanpa ruang tambahan): dasar boleh-tidaknya judul besar */
+eq(miniOverflow(300, 196, 28), 132, 'natural dikurangi selisih tinggi header')
+eq(miniOverflow(300, 196, 28, 68), 64, 'fold yang ikut melipat mengurangi kelebihan')
+eq(miniOverflow(230, 196, 28, 68), -6, 'isi muat saat mini: halaman tidak bisa digulir')
+eq(miniOverflow(20, 196, 28, 68), -216, 'isi pendek: jelas tidak bisa digulir')
+for (const natural of [237, 300, 5000]) {
+  const room = miniOverflow(natural, 196, 28, 68)
+  ok(room > 0, `natural=${natural}: isi lebih tinggi dari layar saat mini`)
+}
 
 /* tinggi area judul saat kecil */
 eq(collapsedHeight({ hasRow: true, dock: 30, safeTop: 24 }), 30, 'baris aksi menempel di gulir 0')
@@ -110,7 +120,7 @@ ok(!/ease\(clamp\(p \/ 0\.95\)\)/.test(src), 'rumus memudar mengikuti gulir suda
 ok(/addEventListener\('touchend'/.test(src) && /addEventListener\('touchcancel'/.test(src), 'jari lepas/batal didengar')
 /* KECIL → BESAR seketika begitu sampai paling atas, walau jari masih menempel (dulu tertahan sampai jari lepas) */
 const touchMove = /const onTouchMove = [^]*?\r?\n    \}\r?\n/.exec(src)?.[0] ?? ''
-ok(/y - touchY >= 14 && sc\.scrollTop <= EXPAND_AT/.test(touchMove) && /collapsed && mode === 'snap'/.test(touchMove) && touchMove.includes('toggle(false, true)'), 'tarik ke bawah >= 14 px di paling atas membesarkan header seketika, tanpa menunggu jari lepas')
+ok(/y - touchY >= 14 && sc\.scrollTop <= EXPAND_AT/.test(touchMove) && /collapsed && mode === 'snap' && bigOk/.test(touchMove) && touchMove.includes('toggle(false, true)'), 'tarik ke bawah >= 14 px di paling atas membesarkan header seketika, tanpa menunggu jari lepas')
 ok(/if \(collapsed && !anim && sc\.scrollTop <= EXPAND_AT && !\(pinned && !pulled\)\)/.test(src), 'gulir naik sampai paling atas membesarkan header walau jari masih menempel (tanpa syarat !touching)')
 ok(/if \(!touching\) schedule\(\)/.test(src), 'gulir saat jari menempel tidak menjadwalkan snap')
 ok(/keptScroll\(/.test(src), 'snap menjaga isi tetap diam')
@@ -130,7 +140,12 @@ ok(standby.length > 0, 'selama data belum siap, header jendela digambar kecil da
 ok(/ready && !wasReady\.current\) runRef\.current\?\.\(true\)/.test(src), 'begitu data siap, ukuran sebenarnya dihitung ulang')
 /* Isi kosong/pendek di mode jendela tak punya gulir yang bisa memicu snap:
    header harus langsung mini, bukan judul besar yang menggantung. */
-ok(/const staticMini = win && mode !== 'snap'/.test(src), 'mode jendela tanpa snap (flat/short) memakai header mini')
+ok(/const scrolls = miniOverflow\(natural, full, collH, foldFull\) >= MIN_ROOM/.test(src), 'judul besar hanya bila isi benar-benar bisa digulir saat mini')
+ok(/const staticMini = win && \(mode !== 'snap' \|\| !scrolls\)/.test(src), 'mode jendela tanpa gulir nyata (flat/short) memakai header mini')
+ok(/let bigOk = false/.test(src) && /bigOk = !staticMini/.test(src), 'judul besar ditandai boleh/tidak saat mengukur')
+ok(/mode !== 'snap' \|\| !bigOk/.test(src), 'snap diabaikan saat judul besar dimatikan')
+ok(/if \(restore && mode === 'snap' && bigOk\)/.test(src), 'pemulihan gulir tidak membuka header di halaman tak bisa digulir')
+ok(/e\.deltaY < 0 && collapsed && mode === 'snap' && bigOk/.test(src), 'roda tetikus tidak membuka header di halaman tak bisa digulir')
 ok(/if \(!arriving\) paint\(staticMini, false\)/.test(src), 'static mini digambar kecil, bukan judul besar')
 ok(/if \(staticMini\) \{ h = collH; p = 0 \}/.test(src), 'static mini memakai tinggi kecil dan fold terlipat')
 ok(/if \(staticMini\) pinned = sc\.scrollTop <= EXPAND_AT/.test(src), 'static mini tidak membesar sendiri di paling atas')
