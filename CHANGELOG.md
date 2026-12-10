@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.6.0] — 2026-12-10
+
+### Diperbaiki
+- Impor e-statement ke wallet bersaldo 0 tidak lagi gagal "saldo tidak mencukupi".
+- Impor kini tersimpan utuh atau tidak sama sekali, tidak berhenti di tengah.
+- Pilihan "jangan ubah saldo" saat impor boleh membuat saldo wallet minus.
+
+## [2.5.9] — 2026-12-10
+
 ### Baru
 - Impor e-statement mengenali bank atau e-wallet dari berkas dan menyiapkan wallet-nya.
 - Wallet baru bisa dibuat langsung dari daftar wallet di layar impor.

@@ -80,7 +80,7 @@ Dashboard → **Pengaturan → Impor, ekspor & cadangan → Impor transaksi**. B
 Supabase hanya baris transaksi, bukan berkasnya. Bila Avara AI menyala, teks keterangan baris dan kepala dokumen
 (nomor panjang disamarkan) ikut dikirim ke Edge Function `baca-statement`; lihat "Wallet otomatis dan Avara AI" di bawah.
 
-Alurnya: pilih berkas → periksa baris → **atur saldo** → simpan (per 200 baris). Tidak ada data yang
+Alurnya: pilih berkas → periksa baris → **atur saldo** → simpan (sekaligus, lewat RPC `impor_transaksi`). Tidak ada data yang
 masuk tanpa persetujuan.
 
 Yang dikenali:
@@ -175,6 +175,14 @@ opening_balance baru = saldo akhir statement
 Dengan rumus ini saldo wallet pada tanggal statement persis sama dengan bank, sementara transaksi
 yang sudah tercatat setelah periode itu tetap dihitung di atasnya. Statement periode lampau tetap
 aman. Pilihan lain di layar saldo: **isi saldo awal dari berkas** atau **jangan ubah saldo**.
+
+Impor **tidak** tunduk pada aturan "saldo wallet tidak boleh minus". Baris statement adalah riwayat yang sudah
+terjadi, dan saldo awal baru diatur sesudah semua baris masuk, jadi wallet bersaldo 0 akan selalu ditolak di
+pengeluaran pertama. Migrasi `20261210120000_impor_transaksi.sql` menambahkan RPC `impor_transaksi` yang menyimpan
+baris baru, transfer lama, dan saldo awal dalam satu transaksi database (gagal = tidak ada yang tersimpan), dan
+memberi pemeriksa saldo wallet pengecualian `dompetku.impor` yang hanya berlaku di dalam panggilan itu. Pilihan
+**jangan ubah saldo** karena itu boleh menghasilkan saldo minus; layar saldo tetap memperingatkannya. Selama migrasi
+belum dijalankan, aplikasi kembali ke cara lama (per 200 baris, pemeriksa saldo aktif).
 
 Kalau rekonsiliasi terasa meleset (mis. berkas hanya memuat sebagian riwayat), saldo wallet bisa
 disetel manual dari **Pengaturan → Wallet dan kategori → Sesuaikan saldo**: masukkan saldo sebenarnya, aplikasi menghitung

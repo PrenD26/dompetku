@@ -98,6 +98,10 @@ const remapRow = (r, map) => {
   return next
 }
 
+/* `impor_transaksi` belum ada di database (migrasi belum dijalankan). */
+const rpcMissing = (err) =>
+  err?.code === 'PGRST202' || err?.code === '42883' || /impor_transaksi/.test(err?.message || '') && /could not find|does not exist/i.test(err?.message || '')
+
 export default function ImportTransactions({
   accounts = [], categories = [], txs = [], trades = [], openings = [], takenNames = [],
   online = true, initialFile = null, askAi, onDone, onClose,
@@ -431,8 +435,6 @@ export default function ImportTransactions({
     }
     const real = (id) => idMap.get(id) || id
     const destReal = real(destId)
-    setProgress(`Menyimpan 0/${chosen.length}...`)
-
     const payload = chosen.map((r) => {
       const transfer = r.pair
       return {
@@ -446,10 +448,25 @@ export default function ImportTransactions({
         occurred_on: r.date,
       }
     })
+    /* Transaksi lama yang jadi pasangan diubah MENJADI transfer. Baris pasangan
+       berstatus `include:false` (tidak ikut disimpan), jadi yang dipindai adalah
+       seluruh `rows`, bukan `chosen`. */
+    const pairs = rows
+      .filter((r) => r.pair?.source === 'existing' && r.pair.txId)
+      .map((r) => ({ id: r.pair.txId, account_id: real(r.pair.fromAccountId), to_account_id: real(r.pair.toAccountId) }))
+    const setOpening = saldoMode !== 'tetap' && !planNow?.failed && Number.isFinite(planNow?.opening)
+    const opening = setOpening ? Math.round(Number(planNow.opening)) : null
+
+    const finish = (count, updated) => {
+      setResult({ count, updated, total, after, wallet: wallet?.name || 'wallet', mode: saldoMode, created: idMap.size })
+      setStage('done')
+      onDone?.()
+    }
 
     /* Baris yang sudah terlanjur masuk saat gagal di tengah ditandai supaya
        percobaan berikutnya tidak menyimpannya dua kali. */
     const markDone = (done) => {
+      if (!done) return
       let n = 0
       setRows((rs) => rs.map((r) => {
         if (!isPicked(r)) return r
@@ -457,6 +474,28 @@ export default function ImportTransactions({
       }))
     }
 
+    /* Jalur utama: satu panggilan, satu transaksi database. Baris baru, transfer
+       lama, dan saldo awal masuk bersamaan atau tidak sama sekali, dan pemeriksa
+       "saldo tidak boleh minus" tidak berlaku untuk impor (riwayat bank memang
+       bisa dimulai dari wallet bersaldo 0). */
+    setProgress(`Menyimpan ${payload.length} transaksi…`)
+    const { error: rpcErr } = await supabase.rpc('impor_transaksi', {
+      p_rows: payload,
+      p_pairs: pairs,
+      p_account: setOpening ? destReal : null,
+      p_opening: opening,
+    })
+    if (!rpcErr) return finish(payload.length, pairs.length)
+    if (!rpcMissing(rpcErr)) {
+      setStage('review')
+      setError(`Gagal menyimpan, belum ada transaksi yang masuk: ${rpcErr.message}`)
+      if (idMap.size) onDone?.()
+      return
+    }
+
+    /* Cadangan bila migrasi `impor_transaksi` belum dijalankan: cara lama, per
+       200 baris. Di sini pemeriksa saldo masih aktif. */
+    setProgress(`Menyimpan 0/${chosen.length}...`)
     let done = 0
     for (let i = 0; i < payload.length; i += 200) {
       const chunk = payload.slice(i, i + 200)
@@ -464,7 +503,7 @@ export default function ImportTransactions({
       if (err) {
         setStage('review')
         setError(`Gagal menyimpan setelah ${done} transaksi: ${err.message}`)
-        if (done) markDone(done)
+        markDone(done)
         if (done || idMap.size) onDone?.()
         return
       }
@@ -472,18 +511,11 @@ export default function ImportTransactions({
       setProgress(`Menyimpan ${done}/${payload.length}...`)
     }
 
-    /* Transaksi lama yang jadi pasangan diubah MENJADI transfer — sesudah
-       semua baris baru masuk, sebelum saldo awal disentuh. Baris pasangan
-       berstatus `include:false` (tidak ikut disimpan), jadi yang dipindai
-       adalah seluruh `rows`, bukan `chosen`. */
     let updated = 0
-    for (const r of rows) {
-      if (r.pair?.source !== 'existing' || !r.pair.txId) continue
-      const { error: err } = await supabase.from('transactions').update({
-        kind: 'transfer',
-        account_id: real(r.pair.fromAccountId),
-        to_account_id: real(r.pair.toAccountId),
-      }).eq('id', r.pair.txId)
+    for (const p of pairs) {
+      const { error: err } = await supabase.from('transactions')
+        .update({ kind: 'transfer', account_id: p.account_id, to_account_id: p.to_account_id })
+        .eq('id', p.id)
       if (err) {
         markDone(done)
         setStage('review')
@@ -496,9 +528,9 @@ export default function ImportTransactions({
 
     /* Saldo awal paling akhir: kalau ada yang gagal di atas, opening_balance
        tetap seperti sebelumnya sehingga saldo tidak "melompat" sendiri. */
-    if (saldoMode !== 'tetap' && !planNow?.failed && Number.isFinite(planNow?.opening)) {
+    if (setOpening) {
       const { error: err } = await supabase.from('accounts')
-        .update({ opening_balance: Math.round(Number(planNow.opening)) })
+        .update({ opening_balance: opening })
         .eq('id', destReal)
       if (err) {
         markDone(done)
@@ -509,9 +541,7 @@ export default function ImportTransactions({
       }
     }
 
-    setResult({ count: done, updated, total, after, wallet: wallet?.name || 'wallet', mode: saldoMode, created: idMap.size })
-    setStage('done')
-    onDone?.()
+    finish(done, updated)
   }
 
   const template = () => downloadCsv(
