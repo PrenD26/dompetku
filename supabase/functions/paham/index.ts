@@ -281,6 +281,7 @@ Deno.serve(async (req) => {
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model,
+        chat_template_kwargs: { enable_thinking: false },
         temperature: saranMode ? 0.5 : 0.1,
         max_tokens: saranMode ? 500 : body.mode === 'tanya' ? 300 : 400,
         response_format: { type: 'json_object' },
