@@ -17,6 +17,7 @@ import {
 } from '../../lib/impor/statementAi'
 import { smartParse } from '../../lib/impor/bacaTabel'
 import { walletKind } from '../../lib/util/walletLogo'
+import { planInduk } from '../../lib/finance/walletInduk'
 import { walletKey } from '../../lib/util/walletDraft'
 import { aiOn } from '../../lib/view/avaraAi'
 import Icon, { hasIcon } from '../ui/Icon'
@@ -691,6 +692,16 @@ export default function ImportTransactions({
         for (const k of kantongPlans) {
           if (newIds.has(k.id) || walletList.find((a) => a.id === k.id)?.induk) continue
           await supabase.from('accounts').update({ induk: bank }).eq('id', real(k.id))
+        }
+      }
+      /* Kantong menunjuk wallet induknya (kantong utama statement, atau wallet bernama bank yang sudah ada).
+         Per baris dan diam-diam: migrasi kantong_induk_id belum dijalankan, atau server menolak (mis. wallet
+         itu sudah punya kantong), tidak boleh menggagalkan impor yang sudah tersimpan. */
+      if (pockets) {
+        const plan = planInduk(pockets.map((p) => ({ id: real(p.accountId), name: p.name })),
+          walletList.map((a) => ({ ...a, id: real(a.id) })), bank || '')
+        for (const id of plan?.kantongIds || []) {
+          await supabase.from('accounts').update({ induk_id: plan.mainId }).eq('id', id).is('induk_id', null)
         }
       }
       return ''

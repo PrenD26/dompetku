@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
-import { groupByInduk } from '../../lib/finance/walletInduk'
+import { groupByInduk, kantongName } from '../../lib/finance/walletInduk'
 import { pillBtn2 } from '../../lib/view/ui'
 import { SPRING_LIST } from '../../lib/view/motion'
 import { motion } from 'motion/react'
@@ -28,14 +28,15 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived 
     else next.add(k)
     return next
   })
-  const row = (a) => (
+  /* `label`/`sub`: di dalam kelompok kantong, nama tanpa awalan bank dan keterangan Utama/Kantong. */
+  const row = (a, label = a.name, sub = WALLET_KIND[a.kind]) => (
     <motion.button key={a.id} layout transition={SPRING_LIST} type="button" onClick={() => onOpen(a)}
             aria-label={`Opsi ${a.name}, saldo ${rupiah(a.balance)}`}
             className={'relative flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
       <WalletMark name={a.name} kind={a.kind} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[17px] font-bold leading-tight">{a.name}</span>
-        <span className="block text-[13.5px] text-muted">{WALLET_KIND[a.kind]}</span>
+        <span className="block truncate text-[17px] font-bold leading-tight">{label}</span>
+        <span className="block text-[13.5px] text-muted">{sub}</span>
       </span>
       <b className="shrink-0 text-[16px] font-extrabold tabular-nums">{rupiah(a.balance)}</b>
     </motion.button>
@@ -57,7 +58,7 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived 
               <button type="button" onClick={() => toggle(e.key)} aria-expanded={open.has(e.key)}
                       aria-label={`${e.name}, ${e.items.length} kantong, saldo ${rupiah(e.total)}`}
                       className="flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left">
-                <WalletMark name={e.name} kind={e.items[0].kind} />
+                <WalletMark name={e.main?.name || e.name} kind={(e.main || e.items[0]).kind} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[17px] font-bold leading-tight">{e.name}</span>
                   <span className="block text-[13.5px] text-muted">{e.items.length} kantong</span>
@@ -66,7 +67,11 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived 
                 <Icon name="chevron-down" size={16}
                       className={'shrink-0 text-muted opacity-70 transition-transform ' + (open.has(e.key) ? 'rotate-180' : '')} />
               </button>
-              {open.has(e.key) && <div className="bg-[var(--inset)]">{e.items.map(row)}</div>}
+              {open.has(e.key) && (
+                <div className="bg-[var(--inset)]">
+                  {e.items.map((a) => row(a, kantongName(a, e.name), e.main?.id === a.id ? 'Utama' : 'Kantong'))}
+                </div>
+              )}
             </div>
           )))}
         </motion.section>

@@ -1,0 +1,95 @@
+# Kantong wallet — arah pekerjaan
+
+Dokumen kerja untuk fitur kantong (pocket). Dibaca oleh siapa pun (manusia atau agent AI) yang melanjutkan
+pekerjaan ini. Perbarui bagian **Status** setiap kali satu fase selesai.
+
+## Keputusan (sudah disepakati pemilik proyek)
+
+1. **Kantong tetap wallet sendiri** (satu baris di `accounts`), bukan label di transaksi. Alasannya: saldo per
+   kantong, rantai saldo impor per kantong, dan pindah antar kantong sebagai transfer biasa tetap bekerja tanpa
+   perubahan di tempat lain.
+2. **Wallet utama adalah induknya.** Kantong menunjuk induk lewat `accounts.induk_id`. Saldo wallet induk = saldo
+   kantong utama. Total bank/wallet = induk + semua kantongnya. Tidak ada entitas "bank" terpisah.
+3. **Semua jenis wallet boleh punya kantong**, termasuk tunai (contoh: Dompet → "Uang belanja").
+4. **Satu tingkat saja.** Kantong tidak bisa punya kantong; wallet yang punya kantong tidak bisa jadi kantong.
+   Dijaga trigger `accounts_cek_induk` di database.
+5. Kolom teks lama `accounts.induk` (dari impor 2.8.x) hanya cadangan untuk kelompok yang belum punya induk.
+   Jangan dipakai untuk fitur baru. Dihapus di fase 5.
+6. Dikerjakan bertahap, **satu patch per fase**.
+
+## Model data
+
+| Kolom | Arti |
+|---|---|
+| `accounts.induk_id uuid null` | Wallet induk. `null` = wallet biasa atau wallet induk. FK `on delete set null`. |
+| `accounts.induk text null` | Lama, cadangan. Jangan ditulis lagi kecuali oleh impor sampai fase 5. **Bisa tidak ada** di database (migrasi 20261211130000 tidak wajib); semua kode dan SQL harus tetap jalan tanpa kolom ini. |
+
+Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`induk_id`, label di dalam kelompok:
+"Utama" untuk induk, "Kantong" untuk anggota lain. Nama tampil kantong hasil impor dipotong awalan banknya
+(`kantongName`: "Krom · Tumbas Rokok" → "Tumbas Rokok").
+
+## Peta berkas
+
+- `src/lib/finance/walletInduk.js` — logika murni: `groupByInduk`, `orderByInduk`, `kantongName`, `indukName`,
+  `planInduk` (impor), `mergeInduk`. Semua fase memakai fungsi di sini; tambah fungsi baru di sini juga.
+- `tests/test-wallet-induk.mjs` — uji logika di atas. Tambahkan uji untuk setiap aturan baru.
+- `src/lib/finance/wealthGroups.js` — Total Kekayaan memakai `groupByInduk`.
+- `src/components/wallet/WalletList.jsx` — daftar wallet di Kelola (kelompok bisa dibuka).
+- `src/components/transaction/AddTransaction.jsx` — pemilih wallet (fase 2).
+- `src/components/transaction/ImportTransactions.jsx` — impor statement berkantong; mengisi `induk_id` setelah simpan.
+- `src/pages/Dashboard.jsx` — `fetchOpenings` membaca `induk` dan `induk_id` (dengan cadangan bila migrasi belum jalan).
+- `supabase/migrations/20261212100000_kantong_induk_id.sql` — kolom, trigger, isi awal dari teks lama.
+
+## Fase
+
+### Fase 1 — Fondasi data (build 2.8.7) ✅
+- Kolom `induk_id`, trigger aturan satu tingkat, isi awal dari kelompok teks lama (induk = wallet bernama sama
+  dengan bank, atau anggota bernama "Tabungan Utama"/"Utama").
+- `groupByInduk` mengenali induk_id (induk lebih dulu, lalu kantong), cadangan teks tetap jalan.
+- Daftar wallet di Kelola: kelompok dibuka menampilkan "Utama" dan "Kantong" dengan nama pendek.
+- Total Kekayaan: wallet berkantong satu baris.
+- Impor berkantong: setelah simpan, kantong diberi `induk_id` (lihat `planInduk`).
+
+### Fase 2 — Mencatat transaksi
+- Pemilih wallet di `AddTransaction.jsx`: tampilkan kelompok (induk sebagai baris utama, kantong menjorok di
+  bawahnya dengan nama pendek). Memilih kelompok = memilih induk (Utama).
+- Label wallet di riwayat dan detail transaksi: "Induk · Kantong" (mis. "BCA · Liburan"), "Induk" untuk utama.
+  Buat fungsi `walletLabel(account, accounts)` di `walletInduk.js`.
+- Transfer antara dua wallet satu kelompok tampil sebagai "Pindah kantong" (data tetap `kind = 'transfer'`).
+- Uji: label, urutan pemilih.
+
+### Fase 3 — Dashboard dan ringkasan
+- Kartu saldo/daftar wallet di dashboard memakai `groupByInduk` (total kelompok, bisa dibuka).
+- Pastikan semua analisis (pemasukan/pengeluaran, anggaran, insight) tidak menghitung pindah kantong sebagai
+  pemasukan/pengeluaran (cek setiap tempat yang memfilter `kind === 'transfer'`).
+- Cari semua pemakaian `accounts` yang menampilkan nama wallet: `grep -rn "\.name" src/components | grep -i account`.
+
+### Fase 4 — Kelola kantong (bisa dibuat manual, termasuk tunai)
+- Sheet opsi wallet: "Tambah kantong" (buat wallet baru dengan `induk_id`, jenis sama dengan induk, saldo awal 0
+  atau pindahkan sebagian saldo dari induk lewat transfer).
+- Kantong: ganti nama, "Lepas dari induk" (`induk_id = null`), arsipkan (tawarkan pindah sisa saldo ke induk
+  lewat transfer sebelum diarsip).
+- Induk: tidak bisa diarsip/dihapus selama punya kantong aktif (tampilkan alasan); kelompok teks lama tanpa induk
+  diberi pilihan "Pilih wallet utama" yang mengisi `induk_id` anggota lain.
+- Tambah wallet baru: opsi "Jadikan kantong dari…".
+
+### Fase 5 — Bersih-bersih
+- Impor berhenti menulis `accounts.induk`; migrasi memindahkan sisa kelompok teks (bila masih ada) lalu
+  `alter table accounts drop column induk`. Hapus cadangan teks di `groupByInduk` dan `fetchOpenings`.
+
+## Aturan kerja proyek (wajib)
+
+- Hasil kerja diserahkan sebagai **berkas patch** (bukan zip), **naikkan versi build** di `package.json` dan
+  `package-lock.json` (dua tempat), dan **tambah catatan di `CHANGELOG.md`** dengan bahasa awam (lihat aturan di
+  kepala berkas itu). Jalankan `node tests/test-changelog.mjs`.
+- Berkas memakai akhir baris CRLF; jaga tetap CRLF.
+- Logika baru dibuat murni di `src/lib/...` dan diuji dengan `node tests/<nama>.mjs`. Build: `npx vite build`.
+- Migrasi SQL harus aman dijalankan ulang, dan klien harus tetap jalan bila migrasi belum dijalankan.
+
+## Status
+
+- [x] Fase 1 — build 2.8.7 (perbaikan migrasi tanpa kolom `induk`: build 2.8.8)
+- [ ] Fase 2
+- [ ] Fase 3
+- [ ] Fase 4
+- [ ] Fase 5

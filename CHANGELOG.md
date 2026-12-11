@@ -15,6 +15,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.8.8] — 2026-12-11
+
+### Diperbaiki
+- Pembaruan kantong wallet kini bisa dipasang di semua database.
+
+## [2.8.7] — 2026-12-11
+
+### Baru
+- Kantong kini menempel pada wallet utamanya, termasuk dompet tunai.
+- Daftar wallet menampilkan wallet utama dan kantongnya dalam satu kelompok.
+- Impor statement berkantong langsung mengelompokkan kantong di bawah rekening utama.
+
 ## [2.8.6] — 2026-12-11
 
 ### Baru

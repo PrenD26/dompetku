@@ -124,9 +124,14 @@ const writeSaranAi = (uid, value) => {
 /* Saldo awal tiap wallet beserta induknya (kantong satu bank). Kolom `induk` baru ada setelah migrasi
    wallet_induk dijalankan; sebelum itu pembacaan jatuh ke kolom lama supaya aplikasi tidak error. */
 async function fetchOpenings() {
-  const r = await supabase.from('accounts').select('id, opening_balance, induk')
-  if (r.error && /induk/i.test(r.error.message || '')) return supabase.from('accounts').select('id, opening_balance')
-  return r
+  /* Kolom kantong ditambah bertahap (induk, lalu induk_id); migrasi yang belum dijalankan tidak boleh
+     membuat daftar wallet kosong. */
+  const tries = ['id, opening_balance, induk, induk_id', 'id, opening_balance, induk_id', 'id, opening_balance, induk']
+  for (const cols of tries) {
+    const r = await supabase.from('accounts').select(cols)
+    if (!r.error || !/induk/i.test(r.error.message || '')) return r
+  }
+  return supabase.from('accounts').select('id, opening_balance')
 }
 
 export default function Dashboard({ session, onReady }) {
