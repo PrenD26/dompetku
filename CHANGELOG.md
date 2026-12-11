@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.8.0] — 2026-12-11
+
+### Baru
+- Menu impor, ekspor, dan cadangan ditata ulang menjadi tiga kelompok.
+- Daftar cadangan Google Drive kini dibuka dari halaman sendiri, tidak langsung tampil.
+- Pemulihan data kini memakai lembar bawah dengan ringkasan isi cadangan.
+
+### Diperbaiki
+- Ikon impor dan ekspor tidak lagi tertukar.
+
 ## [2.7.9] — 2026-12-11
 
 ### Baru

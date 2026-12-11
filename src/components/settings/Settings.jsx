@@ -17,7 +17,7 @@ import PhotoCrop from '../ui/PhotoCrop'
 import PhotoViewer from '../ui/PhotoViewer'
 import SegTabs from '../ui/SegTabs'
 import { Section, Row, SliderRow, Switch } from '../ui/Controls'
-import { DriveBackup, FileBackup } from './BackupPages'
+import { DriveBackup, DriveList, ImportSection, ExportSection } from './BackupPages'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ColorPicker from '../ui/ColorPicker'
@@ -50,6 +50,7 @@ const TITLES = {
   avara: 'Avara AI',
   memori: 'Kebiasaan suara',
   data: 'Impor, ekspor & cadangan',
+  drive: 'Cadangan di Drive',
   wipe: 'Hapus data',
   lock: 'Keamanan',
 }
@@ -72,7 +73,7 @@ const KELOLA = [
 
 /* Nama sub-halaman sebelum digabung → halaman penggantinya. Entri riwayat peramban
    yang dipulihkan setelah pembaruan aplikasi bisa masih membawa nama lama. */
-const PAGE_ALIAS = { look: 'prefs', gajian: 'main', font: 'prefs', drive: 'data', file: 'data' }
+const PAGE_ALIAS = { look: 'prefs', gajian: 'main', font: 'prefs', file: 'data' }
 
 /* Panel Pengaturan: gabungan Profil dan menu Kelola, dibuka dari foto profil di bilah bawah
    (Dock) atau baris profil di Rail. Halaman utamanya (`main`) berisi kartu akun, menu Kelola
@@ -622,22 +623,20 @@ export default function Settings({ user, name, avatar, online, summary, onChange
 
       {page === 'data' && (
         <>
-          {/* Impor membuka panel milik Dashboard (kembali ke menu Pengaturan);
-              ekspor mengunduh seluruh transaksi tanpa filter. */}
-          <Section label="Impor & ekspor">
-            <Row icon="upload" tint="amber" title="Impor transaksi" disabled={!!busy}
-                 onClick={() => { if (!closing) onOpen('impor', mainScroll.current) }} />
-            <Row icon="download" tint="blue" title="Ekspor semua transaksi (CSV)" disabled={!!busy}
-                 onClick={() => runExport('csv')} />
-          </Section>
-          <DriveBackup user={user} online={online} onRestored={onDataChanged}
+          {/* Impor transaksi membuka panel milik Dashboard (kembali ke menu Pengaturan);
+              ekspor CSV mengunduh seluruh transaksi tanpa filter. Daftar cadangan Drive
+              baru dimuat setelah halamannya dibuka. */}
+          <DriveBackup user={user} online={online} onOpenList={() => go('drive')}
                        auto={auto} onAuto={(v) => { setAutoState(v); saveAuto(user.id, v) }} />
-          <FileBackup user={user} online={online} onRestored={onDataChanged} />
+          <ImportSection online={online} disabled={!!busy} onRestored={onDataChanged}
+                         onImportCsv={() => { if (!closing) onOpen('impor', mainScroll.current) }} />
+          <ExportSection user={user} online={online} disabled={!!busy} onExportCsv={() => runExport('csv')} />
           <Section>
             <Row danger icon="trash" title="Hapus semua data" onClick={() => go('wipe')} />
           </Section>
         </>
       )}
+      {page === 'drive' && <DriveList user={user} online={online} onRestored={onDataChanged} />}
       {page === 'lock' && <LockSettings user={user} />}
 
       {page === 'wipe' && (
