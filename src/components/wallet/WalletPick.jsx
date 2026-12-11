@@ -9,6 +9,7 @@ import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { BottomSheet } from './WalletSheets'
 import WalletMark from './WalletMark'
+import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
 /* Pemilih wallet untuk form di dalam Modal (tabungan bersama, jual-beli investasi).
 
@@ -47,12 +48,12 @@ export default function WalletPick({ wallets, value, onChange, title, need = 0, 
     <>
       <label className={label}>{title}</label>
       <button type="button" onClick={() => setOpen(true)} disabled={wallets.length === 0} aria-haspopup="dialog"
-              aria-label={`${title}: ${w?.name ?? (none ? 'Tidak dari wallet' : 'belum dipilih')}`}
+              aria-label={`${title}: ${w ? walletLabel(w, wallets) : (none ? 'Tidak dari wallet' : 'belum dipilih')}`}
               className={input + ' flex !min-h-14 cursor-pointer items-center gap-3 text-left disabled:cursor-not-allowed disabled:opacity-60'}>
         {w ? <WalletMark name={w.name} kind={w.kind} size={34} /> : <IconTile icon="wallet" tint="slate" size={34} />}
         <span className="min-w-0 flex-1">
           <span className={'block truncate text-[15px] font-bold leading-tight ' + (w || none ? 'text-ink' : 'text-muted')}>
-            {w?.name ?? (none ? 'Tidak dari wallet' : wallets.length === 0 ? 'Belum ada wallet' : 'Pilih wallet')}
+            {w ? walletLabel(w, wallets) : (none ? 'Tidak dari wallet' : wallets.length === 0 ? 'Belum ada wallet' : 'Pilih wallet')}
           </span>
           {w && <span className="block text-[12.5px] tabular-nums text-muted">Saldo {rupiah(w.balance)}</span>}
         </span>
@@ -74,13 +75,13 @@ export default function WalletPick({ wallets, value, onChange, title, need = 0, 
           <BottomSheet label={title} layer="z-[55]" onClose={() => setOpen(false)} closing={held.closing}>
             <h3 className="m-0 text-[22px] font-extrabold tracking-tight">{title}</h3>
             <div className="mt-4 overflow-hidden rounded-card bg-[var(--inset)]">
-              {wallets.map((a) => {
+              {orderByInduk(wallets).map((a) => {
                 const on = a.id === value
                 return (
                   <button key={a.id} type="button" aria-pressed={on} onClick={() => pick(a.id)} className={ROW}>
                     <WalletMark name={a.name} kind={a.kind} size={40} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[16px] font-bold leading-tight">{a.name}</span>
+                      <span className="block truncate text-[16px] font-bold leading-tight">{walletLabel(a, wallets)}</span>
                       <span className="block text-[13.5px] tabular-nums text-muted">{rupiah(a.balance)}</span>
                     </span>
                     {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}

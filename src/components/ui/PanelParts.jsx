@@ -9,6 +9,7 @@ import Icon, { hasIcon } from './Icon'
 import WalletMark from '../wallet/WalletMark'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
+import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
 /* Potongan panel layar-penuh yang dipakai lebih dari satu tempat:
    `PanelHead` (bilah judul + tombol kembali), `Sheet` (lembar di atas form),
@@ -160,7 +161,7 @@ export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onCl
   return (
     <Sheet title={title} onClose={onClose}>
       <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
-        {wallets.map((w) => {
+        {orderByInduk(wallets).map((w) => {
           const on = value === w.id
           return (
             <button type="button" key={w.id} aria-pressed={on}
@@ -168,7 +169,7 @@ export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onCl
                     className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left">
               <WalletMark name={w.name} kind={w.kind} size={30} />
               <span className="min-w-0 flex-1">
-                <span className={'block truncate text-[13px] font-bold ' + (on ? 'text-brand-600' : 'text-ink')}>{w.name}</span>
+                <span className={'block truncate text-[13px] font-bold ' + (on ? 'text-brand-600' : 'text-ink')}>{walletLabel(w, wallets)}</span>
                 <span className="block text-[10.5px] text-muted">{rupiah(w.balance)}</span>
               </span>
               {on && <Icon name="check" size={14} className="shrink-0 text-brand-600" />}

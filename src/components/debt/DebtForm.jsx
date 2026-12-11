@@ -16,6 +16,7 @@ import WalletMark from '../wallet/WalletMark'
 import KelolaHead, { KCARD } from '../layout/KelolaHead'
 import { Switch } from '../ui/Controls'
 import { BottomSheet } from '../wallet/WalletSheets'
+import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
 /* Halaman Tambah dan Edit Hutang & Piutang (satu bentuk, gaya One UI): kartu
    berisi kolom-kolom bulat, kartu "Masukkan ke saldo" dengan baris Wallet, dan
@@ -229,7 +230,7 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
               <span className="text-[16px] text-muted">Wallet</span>
               <span className="flex min-w-0 items-center gap-2">
                 {wallet && <WalletMark name={wallet.name} kind={wallet.kind} size={28} />}
-                <b className="truncate text-[17px] font-extrabold">{wallet?.name ?? 'Pilih wallet'}</b>
+                <b className="truncate text-[17px] font-extrabold">{wallet ? walletLabel(wallet, wallets) : 'Pilih wallet'}</b>
                 <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
               </span>
             </button>
@@ -243,7 +244,7 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
         <BottomSheet label="Pilih wallet" onClose={() => setPick(false)} closing={held.closing}>
           <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Pilih wallet</h3>
           <div className="mt-4 overflow-hidden rounded-card bg-[var(--inset)]">
-            {wallets.map((a) => {
+            {orderByInduk(wallets).map((a) => {
               const on = a.id === walletId
               return (
                 <button key={a.id} type="button" aria-pressed={on}
@@ -251,7 +252,7 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
                         className="relative flex min-h-[68px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line">
                   <WalletMark name={a.name} kind={a.kind} size={40} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16px] font-bold leading-tight">{a.name}</span>
+                    <span className="block truncate text-[16px] font-bold leading-tight">{walletLabel(a, wallets)}</span>
                     <span className="block text-[13.5px] tabular-nums text-muted">{rupiah(a.balance)}</span>
                   </span>
                   {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}

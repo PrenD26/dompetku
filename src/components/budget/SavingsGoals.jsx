@@ -20,6 +20,7 @@ import MoneyInput from '../ui/MoneyInput'
 import ProgressBar from '../ui/ProgressBar'
 import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
 import { TINTS } from '../../lib/view/tints'
+import { walletLabel } from '../../lib/finance/walletInduk'
 
 /* Isi panel Kelola → Tujuan tabungan. Panel dibungkus Modal oleh pemanggil.
    Uang sebuah tujuan adalah jumlah alokasinya: "Tambah dana" menyisihkan
@@ -167,7 +168,7 @@ function GoalForm({ editing, patch, error, busy, canSave, onSubmit, onCancel, on
    dengan `checkAllocation`, yang dipakai juga saat menyimpan. */
 function FundForm({ funding, patch, goal, wallets, balances, allocated, error, busy, onSubmit, onCancel }) {
   const tarik = funding.mode === 'tarik'
-  const walletName = (id) => wallets.find((w) => w.id === id)?.name ?? 'Wallet lama'
+  const walletName = (id) => { const w = wallets.find((x) => x.id === id); return w ? walletLabel(w, wallets) : 'Wallet lama' }
   const options = tarik
     ? Object.entries(goal.byWallet).map(([id, amount]) => ({
       id, name: id ? walletName(id) : 'Wallet yang sudah dihapus', note: `Dialokasikan ${rupiah(amount)}`, limit: amount, disabled: false,
@@ -175,7 +176,7 @@ function FundForm({ funding, patch, goal, wallets, balances, allocated, error, b
     : wallets.map((w) => {
       const free = freeBalance(w.id, balances, allocated)
       return {
-        id: w.id, name: w.name, limit: Math.max(0, free), disabled: free <= 0,
+        id: w.id, name: walletLabel(w, wallets), limit: Math.max(0, free), disabled: free <= 0,
         note: free > 0 ? `Saldo bebas ${rupiah(free)}` : 'Tidak ada saldo bebas',
       }
     })
@@ -316,7 +317,7 @@ export default function SavingsGoals({
     () => overAllocated(balances, allocated).filter((w) => wallets.some((x) => x.id === w.id)),
     [balances, allocated, wallets],
   )
-  const walletName = (id) => wallets.find((w) => w.id === id)?.name ?? 'Wallet lama'
+  const walletName = (id) => { const w = wallets.find((x) => x.id === id); return w ? walletLabel(w, wallets) : 'Wallet lama' }
   const patchEdit = (p) => { setEditing((e) => ({ ...e, ...p })); setError('') }
   const patchFund = (p) => { setFunding((f) => ({ ...f, ...p })); setError('') }
 

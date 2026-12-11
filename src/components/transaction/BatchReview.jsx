@@ -20,6 +20,7 @@ import {
 } from '../../lib/chat/voiceBatchEdit'
 import Icon from '../ui/Icon'
 import BatchEdit from './BatchEdit'
+import { walletLabel } from '../../lib/finance/walletInduk'
 
 const KIND = { pengeluaran: 'Pengeluaran', pemasukan: 'Pemasukan', transfer: 'Transfer' }
 const UNDO_MS = 8000
@@ -34,7 +35,7 @@ export default function BatchReview({ userId, items: initial, heard, accounts, c
   const [error, setError] = useState('')
   const undoTimer = useRef(0)
 
-  const accName = (id) => accounts.find((a) => a.id === id)?.name ?? '—'
+  const accName = (id) => { const a = accounts.find((x) => x.id === id); return a ? walletLabel(a, accounts) : '—' }
   const catName = (id) => categories.find((c) => c.id === id)?.name ?? ''
   const { out: totalOut, in: totalIn } = totals(items)
   const flagged = flaggedRows(items)
@@ -77,7 +78,7 @@ export default function BatchReview({ userId, items: initial, heard, accounts, c
     if (problem) return setError(problem)
     /* Saldo diperiksa untuk SELURUH baris sekaligus, supaya dua pengeluaran
        dari wallet yang sama tidak lolos satu per satu lalu jadi minus. */
-    if (short.length) return setError(`Saldo ${short[0].account.name} tidak cukup untuk semua transaksi ini.`)
+    if (short.length) return setError(`Saldo ${walletLabel(short[0].account, accounts)} tidak cukup untuk semua transaksi ini.`)
 
     setError('')
     setBusy(true)
@@ -134,7 +135,7 @@ export default function BatchReview({ userId, items: initial, heard, accounts, c
           {short.map((s) => (
             <div key={s.account.id}>
               <p className="m-0 flex items-center gap-2 text-[14px] font-extrabold text-neg">
-                <Icon name="alert" size={18} /> Saldo {s.account.name} tidak cukup
+                <Icon name="alert" size={18} /> Saldo {walletLabel(s.account, accounts)} tidak cukup
               </p>
               <div className="mt-2 flex gap-4 text-[12.5px]">
                 <span><span className="block text-muted">Saldo</span><b>{rupiah(s.balance)}</b></span>

@@ -58,7 +58,7 @@ Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`indu
 - Transfer antara dua wallet satu kelompok tampil sebagai "Pindah kantong" (data tetap `kind = 'transfer'`).
 - Uji: label, urutan pemilih.
 
-### Fase 3 — Dashboard dan ringkasan
+### Fase 3 — Dashboard dan ringkasan (build 2.9.0) ✅
 - Kartu saldo/daftar wallet di dashboard memakai `groupByInduk` (total kelompok, bisa dibuka).
 - Pastikan semua analisis (pemasukan/pengeluaran, anggaran, insight) tidak menghitung pindah kantong sebagai
   pemasukan/pengeluaran (cek setiap tempat yang memfilter `kind === 'transfer'`).
@@ -90,6 +90,6 @@ Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`indu
 
 - [x] Fase 1 — build 2.8.7 (perbaikan migrasi tanpa kolom `induk`: build 2.8.8)
 - [x] Fase 2 — build 2.8.9 (`walletLabel`, `pickerRows`, `kelompokMap`/`isPindahKantong` di `walletInduk.js`; baris wallet berkantong di Total Kekayaan bisa dibuka)
-- [ ] Fase 3
+- [x] Fase 3 — build 2.9.0 (`WalletDetail` dan `DashWallets` berkelompok; label `walletLabel` + urutan `orderByInduk` di semua pemilih wallet; audit pindah kantong di `tests/test-kantong-analisis.mjs` — semua agregasi sudah memakai kind pemasukan/pengeluaran, jadi tidak ada yang perlu diubah)
 - [ ] Fase 4
 - [ ] Fase 5

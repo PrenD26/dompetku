@@ -4,6 +4,7 @@ import { rupiah } from '../../lib/util/format'
 import { pillDanger, pillBtn2, input, label } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
 import { toast } from '../../lib/view/toast'
+import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
 export default function GroupLeave({ group, wallets, estimate, onDone, onClose }) {
   const [walletId, setWalletId] = useState((wallets.find((w) => w.kind === 'tunai') ?? wallets[0])?.id ?? '')
@@ -37,7 +38,7 @@ export default function GroupLeave({ group, wallets, estimate, onDone, onClose }
       </div>
       <label className={label}>Masuk ke wallet</label>
       <select className={input} value={walletId} onChange={(e) => setWalletId(e.target.value)}>
-        {wallets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+        {orderByInduk(wallets).map((w) => <option key={w.id} value={w.id}>{walletLabel(w, wallets)}</option>)}
       </select>
       {error && <p role="alert" className="mt-3 rounded-xl bg-[var(--alert-bg)] px-3 py-2 text-sm text-neg">{error}</p>}
       <div className="mt-6 flex gap-2">

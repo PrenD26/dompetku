@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.9.0] — 2026-12-11
+
+### Baru
+- Rincian Total Saldo menampilkan wallet berkantong dalam satu baris yang bisa dibuka.
+- Daftar wallet di dashboard menampilkan wallet berkantong dengan total gabungan.
+- Nama kantong tampil lengkap, seperti "BCA · Liburan", di hutang, tujuan, dan investasi.
+- Pilihan wallet di semua form mengurutkan kantong tepat di bawah wallet utamanya.
+
 ## [2.8.9] — 2026-12-11
 
 ### Baru

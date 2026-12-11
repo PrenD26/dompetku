@@ -22,6 +22,7 @@ import MoneyInput from '../ui/MoneyInput'
 import SegTabs from '../ui/SegTabs'
 import { VoiceWave } from '../ui/VoiceWave'
 import Icon from '../ui/Icon'
+import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
 const KINDS = [
   { key: 'pengeluaran', label: 'Pengeluaran' },
@@ -193,7 +194,7 @@ export default function BatchEdit({
       <label htmlFor="batch-wallet" className={label}>{draft.kind === 'pemasukan' ? 'Masuk ke' : 'Dari wallet'}</label>
       <select id="batch-wallet" className={input} value={draft.accountId} onChange={(e) => set({ accountId: e.target.value })}>
         <option value="">Pilih wallet</option>
-        {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {rupiah(a.balance)}</option>)}
+        {orderByInduk(accounts).map((a) => <option key={a.id} value={a.id}>{walletLabel(a, accounts)} · {rupiah(a.balance)}</option>)}
       </select>
       {wallet && <p className="mb-0 mt-1 text-xs text-muted">Saldo: {rupiah(wallet.balance)}</p>}
       {isTransfer && (
@@ -201,7 +202,7 @@ export default function BatchEdit({
           <label htmlFor="batch-to" className={label}>Ke wallet</label>
           <select id="batch-to" className={input} value={draft.toId} onChange={(e) => set({ toId: e.target.value })}>
             <option value="">Pilih wallet tujuan</option>
-            {accounts.filter((a) => a.id !== draft.accountId).map((a) => <option key={a.id} value={a.id}>{a.name} · {rupiah(a.balance)}</option>)}
+            {orderByInduk(accounts).filter((a) => a.id !== draft.accountId).map((a) => <option key={a.id} value={a.id}>{walletLabel(a, accounts)} · {rupiah(a.balance)}</option>)}
           </select>
         </>
       )}

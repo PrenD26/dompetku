@@ -12,6 +12,7 @@ import { CatTile, KCARD, KLABEL, KROW, KTile } from '../layout/KelolaHead'
 import { Sheet } from '../ui/PanelParts'
 import WalletMark from '../wallet/WalletMark'
 import OneHeader from '../layout/OneHeader'
+import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
 /* Gaya One UI: tombol bulat di kepala, nominal besar di kartu sendiri, lalu
    baris pengaturan (wallet, kategori, tanggal, keterangan) dengan kotak ikon,
@@ -112,7 +113,7 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
             {account ? <WalletMark name={account.name} kind={account.kind} size={42} /> : <KTile icon="wallet" tint="slate" />}
             <span className="min-w-0 flex-1 text-[16px] font-semibold">Wallet</span>
             <span className={val}>
-              <span className={'truncate ' + (account ? '' : 'opacity-70')}>{account?.name ?? 'Pilih'}</span>
+              <span className={'truncate ' + (account ? '' : 'opacity-70')}>{account ? walletLabel(account, accounts) : 'Pilih'}</span>
               <Icon name="chevron-right" size={16} className="shrink-0 opacity-70" />
             </span>
           </button>
@@ -176,18 +177,18 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
         <Sheet title="Wallet" onClose={() => setSheet(null)}>
           {accounts.length > 6 && <Search value={q} onChange={setQ} />}
           <div className={'rounded-card bg-[var(--inset)] ' + SCROLL}>
-            {accounts.filter((a) => has(a.name, q)).map((a) => (
+            {orderByInduk(accounts).filter((a) => has(walletLabel(a, accounts), q)).map((a) => (
               <button key={a.id} type="button" className={KROW + ' cursor-pointer'}
                       onClick={() => { setAccountId(a.id); setSheet(null); setError('') }}>
                 <WalletMark name={a.name} kind={a.kind} size={36} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-semibold">{a.name}</span>
+                  <span className="block truncate text-[16px] font-semibold">{walletLabel(a, accounts)}</span>
                   {a.balance != null && <span className="block text-[13px] text-muted">{rupiah(a.balance)}</span>}
                 </span>
                 {accountId === a.id && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
               </button>
             ))}
-            {!accounts.some((a) => has(a.name, q)) && <Empty />}
+            {!accounts.some((a) => has(walletLabel(a, accounts), q)) && <Empty />}
           </div>
         </Sheet>
       )}

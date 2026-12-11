@@ -4,6 +4,7 @@ import { cashWalletIds, dueLabel, isOverdue, statusChip, typeText } from '../../
 import Icon from '../ui/Icon'
 import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
 import ProgressBar from '../ui/ProgressBar'
+import { walletLabel } from '../../lib/finance/walletInduk'
 
 /* Pemisah baris simetris 16 px, pola yang sama dengan WalletList/Controls. */
 const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 '
@@ -71,7 +72,7 @@ export default function DebtDetail({ debt, accounts, payments, onBack, onPay, on
                    tone={overdue ? 'text-neg' : ''} />
         )}
         <InfoRow label="Pengaruh kas" value={debt.affects_cashflow ? 'Ya' : 'Tidak'} />
-        {debt.affects_cashflow && <InfoRow label="Wallet" value={wallet?.name || '—'} />}
+        {debt.affects_cashflow && <InfoRow label="Wallet" value={wallet ? walletLabel(wallet, accounts) : '—'} />}
         {debt.description && <InfoRow label="Catatan" value={debt.description} />}
       </section>
 

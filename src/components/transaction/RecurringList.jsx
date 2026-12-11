@@ -9,6 +9,7 @@ import { ask } from '../../lib/view/confirm'
 import { pillBtn } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
+import { walletLabels } from '../../lib/finance/walletInduk'
 
 /* Gaya One UI: kepala dengan tombol bulat, kartu "Berikutnya" berisi blok
    tanggal + total per bulan, lalu daftar dalam kartu radius 28 dengan kotak
@@ -40,7 +41,7 @@ const whenLabel = (n) => (n == null ? '' : n < 0 ? 'Terlewat' : n === 0 ? 'Hari 
 export default function RecurringList({ items, accounts, allWallets, categories, reload, tabs = null, onClose }) {
   const [view, setView] = useState(null)
   const [error, setError] = useState('')
-  const walletName = Object.fromEntries(allWallets.map((w) => [w.id, w.name]))
+  const walletName = walletLabels(allWallets)
   const catName = Object.fromEntries(categories.map((c) => [c.id, c.name]))
   const catIcon = Object.fromEntries(categories.map((c) => [c.id, c.icon]))
 

@@ -5,6 +5,7 @@ import { card } from '../../lib/view/ui'
 import ProgressBar from '../ui/ProgressBar'
 import Icon from '../ui/Icon'
 import { EYEBROW } from '../ui/PanelParts'
+import { walletLabel } from '../../lib/finance/walletInduk'
 
 /* Ringkasan tujuan tabungan di Ringkasan. Maksimal dua tujuan supaya kartu
    tetap pendek berdampingan dengan kartu anggaran di layar 320 px. Uang tujuan
@@ -43,7 +44,7 @@ export default function GoalCard({ goals = [], balances = {}, wallets = [], onOp
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px] font-bold">{goal.name}</div>
-                {wallet?.name && <div className="truncate text-[10.5px] text-muted">{wallet.name}</div>}
+                {wallet?.name && <div className="truncate text-[10.5px] text-muted">{walletLabel(wallet, wallets)}</div>}
               </div>
               <button type="button" className={sisihkan} onClick={() => onTransfer?.(goal)}>
                 <Icon name="plus" size={12} />Sisihkan

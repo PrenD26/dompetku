@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { walletLabel } from '../../lib/finance/walletInduk'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
 import { pillBtn, pillBtn2, pillDanger } from '../../lib/view/ui'
@@ -131,7 +132,7 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
 
   const hint = !affects
     ? 'Hanya dicatat, saldo tidak berubah'
-    : `Uang ${piutang ? 'masuk ke' : 'keluar dari'} ${wallet?.name ?? 'wallet'}`
+    : `Uang ${piutang ? 'masuk ke' : 'keluar dari'} ${wallet ? walletLabel(wallet, usable) : 'wallet'}`
 
   return (
     <div>

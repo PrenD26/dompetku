@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "2.8.9",
+  "version": "2.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,6 +15,7 @@
     "test:impor": "node tests/test-impor.mjs",
     "test:kantong": "node tests/test-impor-kantong.mjs",
     "test:induk": "node tests/test-wallet-induk.mjs",
+    "test:analisis": "node tests/test-kantong-analisis.mjs",
     "test:statement": "node tests/test-statement-ai.mjs",
     "test:gold": "node tests/test-gold.mjs",
     "test:chart": "node tests/test-chart.mjs",

@@ -62,6 +62,7 @@ import { attachSwipe, neighbor } from '../lib/view/swipe'
 import NavDebug from '../components/layout/NavDebug'
 import WealthHero from '../components/wallet/WealthHero'
 import GoalCard from '../components/budget/GoalCard'
+import DashWallets from '../components/wallet/DashWallets'
 import InsightCard from '../components/budget/InsightCard'
 import CashflowCard from '../components/budget/CashflowCard'
 import CycleCard from '../components/budget/CycleCard'
@@ -85,7 +86,6 @@ const NAV_KEYS = NAV_ITEMS.map(([key]) => key)
 /* Gestur geser tidak boleh berangkat dari kolom isian atau dari elemen yang
    menggulir sendiri — selektornya tinggal di `lib/swipe.js` (`attachSwipe`),
    satu tempat dengan logika gesturnya. */
-const KIND_LABEL = { tunai: 'Tunai', bank: 'Bank', ewallet: 'E-wallet' }
 const TITLES = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', investasi: 'Investasi' }
 /* Judul pita di Ringkasan. Kecil dan redup supaya tidak bersaing dengan angka,
    tapi cukup tegas untuk memecah halaman jadi tiga bagian yang terbaca. */
@@ -1649,20 +1649,7 @@ export default function Dashboard({ session, onReady }) {
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
             <section className={card + ' hidden md:block'}>
               <h2 className="m-0 mb-1 font-bold">Wallet</h2>
-              {accounts.map((a) => (
-                <div key={a.id} className="flex items-center justify-between border-t border-line py-3">
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-600">
-                      {a.name[0]?.toUpperCase()}
-                    </span>
-                    <div>
-                      <div className="text-sm font-bold">{a.name}</div>
-                      <div className="text-xs text-muted">{KIND_LABEL[a.kind]}</div>
-                    </div>
-                  </div>
-                  <b>{rupiah(a.balance)}</b>
-                </div>
-              ))}
+              <DashWallets accounts={accounts} />
             </section>
 
             <section className={card + ' !py-3'}>

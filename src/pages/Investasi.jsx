@@ -32,6 +32,7 @@ import { ask } from '../lib/view/confirm'
 import { useViewLayer } from '../lib/view/history'
 import { navTransition } from '../lib/view/vt'
 import { useHeldPanel } from '../lib/view/panel'
+import { walletLabels } from '../lib/finance/walletInduk'
 
 /* Jenis aset di ringkasan. */
 const LABEL = TYPE_LABEL
@@ -265,7 +266,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   /* Grafik muncul di halaman jenisnya sendiri. */
   const goldTab = kelas === 'emas'
   const sahamTab = kelas === 'saham'
-  const walletName = Object.fromEntries(wallets.map((w) => [w.id, w.name]))
+  const walletName = walletLabels(wallets)
   const balanceOf = (id) => Number(wallets.find((w) => w.id === id)?.balance ?? 0)
 
   /* Mengembalikan true hanya kalau aset benar-benar terhapus. Panel ubah aset

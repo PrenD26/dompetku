@@ -17,6 +17,7 @@ import CoinPicker from './CoinPicker'
 import FundPicker from './FundPicker'
 import { DateSheet, FL, Sheet, TimeSheet, WalletSheet, dateLabel } from '../ui/PanelParts'
 import { clock } from '../../lib/util/dates'
+import { walletLabel } from '../../lib/finance/walletInduk'
 
 /* Tambah investasi sebagai FORM biasa yang menggulir, bukan papan angka.
 
@@ -559,7 +560,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
                 )}
               </div>
               <Hair />
-              <button type="button" onClick={() => setView('wallet')} aria-label={`Wallet: ${wallet?.name ?? 'Tanpa wallet'}`}
+              <button type="button" onClick={() => setView('wallet')} aria-label={`Wallet: ${wallet ? walletLabel(wallet, wallets) : 'Tanpa wallet'}`}
                       className={ROW + ' min-h-16'}>
                 <span className="min-w-0">
                   <span className="block text-[16px]">Wallet</span>
@@ -570,7 +571,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
                   )}
                 </span>
                 <span className="flex min-w-0 items-center gap-1.5 text-[16px] font-medium text-brand-600">
-                  <span className="truncate">{wallet?.name ?? 'Tanpa wallet'}</span>
+                  <span className="truncate">{wallet ? walletLabel(wallet, wallets) : 'Tanpa wallet'}</span>
                   <Chev />
                 </span>
               </button>

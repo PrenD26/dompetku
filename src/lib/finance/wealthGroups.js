@@ -43,7 +43,7 @@ export function groupWallets(accounts = []) {
 
 /* Wallet berkantong (induk + kantongnya, atau kantong satu bank berteks induk sama) tampil sebagai SATU baris:
    nama induknya, jumlah kantong di keterangan, di jenis wallet induknya. Totalnya tetap sama. */
-function foldInduk(accounts) {
+export function foldInduk(accounts) {
   return groupByInduk(accounts).map((e) => {
     if (e.type === 'wallet') {
       const a = e.wallet
