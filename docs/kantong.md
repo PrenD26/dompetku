@@ -50,7 +50,7 @@ Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`indu
 - Total Kekayaan: wallet berkantong satu baris.
 - Impor berkantong: setelah simpan, kantong diberi `induk_id` (lihat `planInduk`).
 
-### Fase 2 — Mencatat transaksi
+### Fase 2 — Mencatat transaksi (build 2.8.9) ✅
 - Pemilih wallet di `AddTransaction.jsx`: tampilkan kelompok (induk sebagai baris utama, kantong menjorok di
   bawahnya dengan nama pendek). Memilih kelompok = memilih induk (Utama).
 - Label wallet di riwayat dan detail transaksi: "Induk · Kantong" (mis. "BCA · Liburan"), "Induk" untuk utama.
@@ -89,7 +89,7 @@ Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`indu
 ## Status
 
 - [x] Fase 1 — build 2.8.7 (perbaikan migrasi tanpa kolom `induk`: build 2.8.8)
-- [ ] Fase 2
+- [x] Fase 2 — build 2.8.9 (`walletLabel`, `pickerRows`, `kelompokMap`/`isPindahKantong` di `walletInduk.js`; baris wallet berkantong di Total Kekayaan bisa dibuka)
 - [ ] Fase 3
 - [ ] Fase 4
 - [ ] Fase 5

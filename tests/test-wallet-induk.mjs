@@ -1,6 +1,9 @@
 /* Wallet berinduk (kantong satu bank) tanpa browser: `node tests/test-wallet-induk.mjs` */
 import assert from 'node:assert/strict'
-import { groupByInduk, mergeInduk, orderByInduk, indukKey, kantongName, planInduk } from '../src/lib/finance/walletInduk.js'
+import {
+  groupByInduk, mergeInduk, orderByInduk, indukKey, kantongName, planInduk,
+  indukRoot, kelompokMap, walletLabel, walletLabels, isPindahKantong, pickerRows,
+} from '../src/lib/finance/walletInduk.js'
 import { groupWallets } from '../src/lib/finance/wealthGroups.js'
 
 let n = 0
@@ -116,6 +119,89 @@ check('impor berkantong: wallet yang sudah berinduk tidak diubah', () => {
 check('induk_id ikut ditempel dari baris accounts', () => {
   const m = mergeInduk([{ id: 'x' }], [{ id: 'x', induk: null, induk_id: 'y' }])
   assert.equal(m[0].induk_id, 'y')
+})
+
+/* ---- Fase 2: label, pemilih, Pindah kantong ---- */
+const f2 = [
+  { id: 'bca', name: 'BCA', kind: 'bank', balance: 1000000, induk_id: null },
+  { id: 'lib', name: 'Liburan', kind: 'bank', balance: 500000, induk_id: 'bca' },
+  { id: 'dar', name: 'BCA · Darurat', kind: 'bank', balance: 250000, induk_id: 'bca' },
+  { id: 'cash', name: 'Dompet', kind: 'tunai', balance: 90000, induk_id: null },
+  { id: 'jago', name: 'Jago', kind: 'bank', balance: 7, induk_id: null },
+]
+
+check('label wallet: induk, kantong, wallet biasa', () => {
+  assert.equal(walletLabel(f2[0], f2), 'BCA')
+  assert.equal(walletLabel(f2[1], f2), 'BCA · Liburan')
+  assert.equal(walletLabel(f2[2], f2), 'BCA · Darurat')
+  assert.equal(walletLabel(f2[3], f2), 'Dompet')
+  assert.equal(walletLabel(null, f2), '')
+  assert.equal(walletLabels(f2).lib, 'BCA · Liburan')
+})
+
+check('label wallet: induk hasil impor tampil sebagai nama banknya', () => {
+  const krom = [
+    { id: 'm', name: 'Krom · Tabungan Utama', kind: 'bank', balance: 1, induk: 'Krom', induk_id: null },
+    { id: 'k', name: 'Krom · Tumbas Rokok', kind: 'bank', balance: 2, induk: 'Krom', induk_id: 'm' },
+  ]
+  assert.equal(walletLabel(krom[0], krom), 'Krom')
+  assert.equal(walletLabel(krom[1], krom), 'Krom · Tumbas Rokok')
+})
+
+check('label wallet: induk yang diarsipkan tetap terbaca bila ikut di daftar, kalau tidak nama polos', () => {
+  assert.equal(walletLabel(f2[1], f2), 'BCA · Liburan')
+  assert.equal(walletLabel(f2[1], f2.filter((a) => a.id !== 'bca')), 'Liburan')
+})
+
+check('kelompok: induk dan kantong satu kunci, wallet lepas tidak punya', () => {
+  const k = kelompokMap(f2)
+  assert.equal(k.bca, k.lib)
+  assert.equal(k.lib, k.dar)
+  assert.equal(k.cash, undefined)
+  assert.equal(indukRoot(f2[3], f2), null)
+  const text = [{ id: 'x', induk: 'Sea Bank' }, { id: 'y', induk: 'seabank' }]
+  assert.equal(kelompokMap(text).x, kelompokMap(text).y)
+})
+
+check('Pindah kantong: hanya transfer dua wallet satu kelompok', () => {
+  const k = kelompokMap(f2)
+  assert.equal(isPindahKantong({ kind: 'transfer', account_id: 'bca', to_account_id: 'lib' }, k), true)
+  assert.equal(isPindahKantong({ kind: 'transfer', account_id: 'lib', to_account_id: 'dar' }, k), true)
+  assert.equal(isPindahKantong({ kind: 'transfer', account_id: 'bca', to_account_id: 'jago' }, k), false)
+  assert.equal(isPindahKantong({ kind: 'transfer', account_id: 'cash', to_account_id: 'jago' }, k), false)
+  assert.equal(isPindahKantong({ kind: 'transfer', account_id: 'bca', to_account_id: 'lib', group_id: 'g' }, k), false)
+  assert.equal(isPindahKantong({ kind: 'transfer', account_id: 'bca', to_account_id: null }, k), false)
+  assert.equal(isPindahKantong({ kind: 'pengeluaran', account_id: 'bca', to_account_id: 'lib' }, k), false)
+  assert.equal(isPindahKantong({ kind: 'transfer', account_id: 'bca', to_account_id: 'lib' }), false)
+})
+
+check('pemilih wallet: induk utama, kantong menjorok dengan nama pendek', () => {
+  const rows = pickerRows(f2)
+  assert.deepEqual(rows.map((r) => r.role), ['utama', 'kantong', 'kantong', 'wallet', 'wallet'])
+  assert.deepEqual(rows.map((r) => r.name), ['BCA', 'Liburan', 'Darurat', 'Dompet', 'Jago'])
+  assert.equal(rows[0].wallet.id, 'bca')
+  assert.equal(rows[0].sub, 'Utama')
+  assert.equal(rows[1].sub, 'Kantong')
+})
+
+check('pemilih wallet: kelompok teks lama tanpa induk diberi judul yang tak bisa dipilih', () => {
+  const rows = pickerRows([
+    { id: 'x', name: 'Seabank · A', kind: 'bank', balance: 3, induk: 'SeaBank', induk_id: null },
+    { id: 'y', name: 'Seabank · B', kind: 'bank', balance: 4, induk: 'seabank', induk_id: null },
+  ])
+  assert.deepEqual(rows.map((r) => r.role), ['judul', 'kantong', 'kantong'])
+  assert.equal(rows[0].wallet, null)
+  assert.deepEqual(rows.slice(1).map((r) => r.name), ['A', 'B'])
+})
+
+check('Total Kekayaan: wallet berkantong satu baris yang membawa isinya (Utama dulu)', () => {
+  const g = groupWallets(f2).find((x) => x.key === 'bank')
+  const bca = g.items.find((i) => i.name === 'BCA')
+  assert.equal(bca.amount, 1750000)
+  assert.deepEqual(bca.children.map((c) => c.name), ['BCA', 'Liburan', 'Darurat'])
+  assert.deepEqual(bca.children.map((c) => c.sub), ['Utama', 'Kantong', 'Kantong'])
+  assert.equal(bca.children.reduce((s, c) => s + c.amount, 0), bca.amount)
+  assert.equal(g.items.find((i) => i.name === 'Jago').children, undefined)
 })
 
 console.log(`OK — ${n} pemeriksaan`)

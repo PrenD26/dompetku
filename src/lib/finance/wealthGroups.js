@@ -6,7 +6,7 @@
    itulah yang dibuka bawaan: daftar tetap pendek walau wallet-nya banyak, tapi
    angka yang paling menjelaskan total langsung terlihat. */
 import { TYPE_LABEL, SUBTYPE_LABEL, qtyText } from './investasi.js'
-import { groupByInduk } from './walletInduk.js'
+import { groupByInduk, kantongName } from './walletInduk.js'
 
 /* Kelompok berisi satu baris tidak perlu dropdown: membukanya hanya menampilkan
    satu baris yang sudah bisa ditulis langsung. Ubah di sini bila ambangnya mau
@@ -55,6 +55,15 @@ function foldInduk(accounts) {
       kind: (e.main || e.items[0]).kind,
       amount: e.total,
       sub: `${e.items.length} kantong`,
+      /* Isi kelompok (Utama lebih dulu) supaya barisnya bisa dibuka di rincian Total Kekayaan. */
+      children: e.items.map((a) => ({
+        id: a.id,
+        name: kantongName(a, e.name),
+        markName: a.name,
+        kind: a.kind,
+        amount: Number(a.balance) || 0,
+        sub: e.main?.id === a.id ? 'Utama' : 'Kantong',
+      })),
     }
   })
 }

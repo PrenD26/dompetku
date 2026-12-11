@@ -31,7 +31,7 @@ import { dayLabel, groupByDay, newestFirst } from '../lib/util/dates'
 import { ask } from '../lib/view/confirm'
 import { CSV_HEADER, csvRows, deleteEffects } from '../lib/finance/riwayat'
 import { groupShares } from '../lib/data/local'
-import { mergeInduk } from '../lib/finance/walletInduk'
+import { kelompokMap, mergeInduk, walletLabels } from '../lib/finance/walletInduk'
 import { cycleFor, safeToSpend } from '../lib/finance/budget'
 import { netWorth } from '../lib/finance/networth'
 import { learnRules } from '../lib/finance/rules'
@@ -956,7 +956,9 @@ export default function Dashboard({ session, onReady }) {
     return d.due_date <= today
   }).sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''))
 
-  const accName = Object.fromEntries(everyWallet.map((a) => [a.id, a.name]))
+  /* Label wallet "Induk · Kantong" (docs/kantong.md fase 2); `kelompok` mengenali transfer "Pindah kantong". */
+  const accName = walletLabels(everyWallet)
+  const kelompok = kelompokMap(everyWallet)
   const catName = Object.fromEntries(base.categories.map((c) => [c.id, c.name]))
   const catIcon = Object.fromEntries(base.categories.map((c) => [c.id, c.icon]))
   const invName = Object.fromEntries(base.investments.map((i) => [i.id, i.name]))
@@ -1676,7 +1678,7 @@ export default function Dashboard({ session, onReady }) {
                   <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
                   <div className="[&>*:first-child]:border-t-0">
                     {g.rows.map((t) => (
-                      <TxRow key={t.id} x={t} accName={accName} catName={catName} catIcon={catIcon} onOpen={onEdit} />
+                      <TxRow key={t.id} x={t} accName={accName} kelompok={kelompok} catName={catName} catIcon={catIcon} onOpen={onEdit} />
                     ))}
                   </div>
                 </div>
@@ -1892,7 +1894,7 @@ export default function Dashboard({ session, onReady }) {
 
       {panel && loaded && (
         <DashboardPanels {...{
-          OfflineNote, accName, accounts, archived, avatar, balances,
+          OfflineNote, accName, kelompok, accounts, archived, avatar, balances,
           base, batch, bersamaDetail, budgetMap, budgetPrefill, cashflow,
           catIcon, catName, categoryPrefill, closing, confirmItem, confirmTitle,
           cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,

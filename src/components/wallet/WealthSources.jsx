@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from '../ui/Icon'
 import WalletMark from './WalletMark'
-import WealthGroup, { WealthRow } from './WealthGroup'
+import WealthGroup, { WealthPocket, WealthRow } from './WealthGroup'
 import AssetLogo from '../invest/AssetLogo'
 import { initialsOf, maskedRupiah, useMasked } from '../../lib/util/format'
 import { defaultOpenKey, groupHoldings, groupWallets, isCollapsible } from '../../lib/finance/wealthGroups'
@@ -43,6 +43,21 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
     return next
   })
 
+  /* Wallet berkantong: satu baris yang bisa dibuka (Utama + tiap kantong). Wallet biasa: baris polos. */
+  const walletRow = (a, sub) => (a.children ? (
+    <WealthPocket key={a.id} id={'wealth-p-' + a.id} name={a.name} sub={sub} amount={a.amount}
+                  mark={<WalletMark name={a.name} kind={a.kind} size={36} />}
+                  open={open.has('p:' + a.id)} onToggle={() => toggle('p:' + a.id)}>
+      {a.children.map((c) => (
+        <WealthRow key={c.id} name={c.name} sub={c.sub} amount={c.amount}
+                   mark={<WalletMark name={c.markName} kind={c.kind} size={30} />} />
+      ))}
+    </WealthPocket>
+  ) : (
+    <WealthRow key={a.id} name={a.name} sub={sub} amount={a.amount}
+               mark={<WalletMark name={a.name} kind={a.kind} size={36} />} />
+  ))
+
   return (
     <div>
       <KelolaTitle title="Total Kekayaan" onClose={onClose} closeIcon={<Icon name="x" size={18} />} />
@@ -58,7 +73,7 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
           <div className="mt-4 border-t border-line pt-1">
             {receivable > 0 && <StatRow label="Piutang" sub="uang di tangan orang lain" value={'+' + maskedRupiah(receivable)} tone="text-pos" />}
             {payable > 0 && <StatRow label="Hutang" sub="sisa yang harus dibayar" value={'\u2212' + maskedRupiah(payable)} tone="text-neg" />}
-            <StatRow label="Kekayaan bersih" sub="Total aset + piutang \u2212 hutang"
+            <StatRow label="Kekayaan bersih" sub={'Total aset + piutang \u2212 hutang'}
                      value={maskedRupiah(net)} tone={net < 0 ? 'text-neg' : ''} />
           </div>
         )}
@@ -67,16 +82,12 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
       <GroupCard title="Saldo wallet" total={saldo}>
         {wallets.length === 0 && <EmptyNote>Belum ada wallet.</EmptyNote>}
         {wallets.map((g) => (!isCollapsible(g) ? (
-          <WealthRow key={g.key} name={g.items[0].name} sub={g.items[0].sub ?? (g.items[0].name === g.label ? undefined : g.label)}
-                     amount={g.total} mark={<WalletMark name={g.items[0].name} kind={g.items[0].kind} size={36} />} />
+          walletRow(g.items[0], g.items[0].sub ?? (g.items[0].name === g.label ? undefined : g.label))
         ) : (
           <WealthGroup key={g.key} id={'wealth-w-' + g.key} label={g.label} count={g.items.length + ' wallet'} total={g.total}
                        previews={g.items.map((a) => <WalletMark key={a.id} name={a.name} kind={a.kind} size={24} />)}
                        open={open.has('w:' + g.key)} onToggle={() => toggle('w:' + g.key)}>
-            {g.items.map((a) => (
-              <WealthRow key={a.id} name={a.name} sub={a.sub} amount={a.amount}
-                         mark={<WalletMark name={a.name} kind={a.kind} size={36} />} />
-            ))}
+            {g.items.map((a) => walletRow(a, a.sub))}
           </WealthGroup>
         )))}
       </GroupCard>

@@ -2,6 +2,7 @@ import Icon, { hasIcon } from '../ui/Icon'
 import { rupiah } from '../../lib/util/format'
 import { timeLabel } from '../../lib/util/dates'
 import { CatTile } from '../layout/KelolaHead'
+import { isPindahKantong } from '../../lib/finance/walletInduk'
 
 /* Warna ikon mengikuti arah, bukan kategori: masuk hijau, keluar merah,
    transfer/tabungan bersama biru, investasi abu-biru. */
@@ -12,7 +13,9 @@ import { CatTile } from '../layout/KelolaHead'
 /* `select` (opsional) = { can, checked, toggle } menyalakan mode pilih: baris
    menampilkan kotak centang dan mengetuknya mengganti pilihan, bukan membuka
    layar ubah. Baris yang tidak bisa dipilih diredupkan dan tidak bisa ditekan. */
-export default function TxRow({ x, accName, catName, catIcon = {}, invName = {}, onOpen, select = null, card = false }) {
+/* `kelompok` (opsional) = { [id wallet]: kunci kelompok } dari `kelompokMap()`: transfer antar dua wallet satu kelompok
+   tampil "Pindah kantong". Tanpa itu, tampil "Transfer" seperti biasa. */
+export default function TxRow({ x, accName, catName, catIcon = {}, invName = {}, onOpen, select = null, card = false, kelompok = null }) {
   const trade = x.type === 'investasi'
   let title, sub, amount, tone = '', icon, tint
   if (trade) {
@@ -32,7 +35,7 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
     tone = back ? 'text-pos' : 'text-neg'
     icon = 'users'; tint = 'blue'
   } else if (x.kind === 'transfer') {
-    title = x.note || 'Transfer'
+    title = x.note || (isPindahKantong(x, kelompok) ? 'Pindah kantong' : 'Transfer')
     sub = `${accName[x.account_id]} → ${accName[x.to_account_id]}`
     amount = rupiah(x.amount)
     icon = 'swap'; tint = 'blue'

@@ -24,6 +24,7 @@ import { LINE_REST, LINE_STYLES } from '../components/budget/CategoryLines'
 import { useHeldPanel } from '../lib/view/panel'
 import { newestFirst } from '../lib/util/dates'
 import { searchTxs } from '../lib/finance/cariHasil'
+import { kelompokMap, walletLabels } from '../lib/finance/walletInduk'
 const ymd = (d) => d.toLocaleDateString('en-CA')
 const monthOf = (d) => ymd(d).slice(0, 7) + '-01'
 const shift = (m, n) => {
@@ -310,7 +311,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
     return searchTxs(q, {
       txs, trades,
       inv: Object.fromEntries(investments.map((i) => [i.id, i])),
-      accName: Object.fromEntries(wallets.map((w) => [w.id, w.name])),
+      accName: walletLabels(wallets),
       catName: Object.fromEntries(categories.map((c) => [c.id, c.name])),
     })
   }, [q, txs, trades, investments, wallets, categories])
@@ -328,7 +329,8 @@ const [pdfBusy, setPdfBusy] = useState(false)
 
      const catName = { ...Object.fromEntries(categories.map((c) => [c.id, c.name])), __inv_beli: 'Investasi (beli)', __inv_jual: 'Investasi (jual)' }
   const catIcon = Object.fromEntries(categories.map((c) => [c.id, c.icon]))
-  const walletName = Object.fromEntries(wallets.map((w) => [w.id, w.name]))
+  const walletName = walletLabels(wallets)
+  const kelompok = kelompokMap(wallets)
   const invName = Object.fromEntries(investments.map((i) => [i.id, i.name]))
   const sum = (k) => cats.filter((c) => c.kind === k).reduce((s, c) => s + Number(c.total), 0)
   const income = sum('pemasukan')
@@ -674,7 +676,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 </div>
                 <div className="overflow-hidden rounded-card border border-line bg-white">
                   {g.rows.map((x) => (
-                    <TxRow card key={x.type + x.id} x={x} accName={walletName} catName={catName} catIcon={catIcon} invName={invName} onOpen={onEdit}
+                    <TxRow card key={x.type + x.id} x={x} accName={walletName} kelompok={kelompok} catName={catName} catIcon={catIcon} invName={invName} onOpen={onEdit}
                            select={bulk.rowSelect(x)} />
                   ))}
                 </div>
@@ -861,7 +863,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                       <div key={gr.date} className="mt-3 first:mt-0">
                         <div className="text-[12px] font-bold text-muted">{dayLabel(gr.date)}</div>
                         <div className="[&>*:first-child]:border-t-0">
-                          {gr.rows.map((x) => <TxRow key={x.type + x.id} x={x} accName={walletName} catName={catName} catIcon={catIcon} invName={invName} onOpen={onEdit} />)}
+                          {gr.rows.map((x) => <TxRow key={x.type + x.id} x={x} accName={walletName} kelompok={kelompok} catName={catName} catIcon={catIcon} invName={invName} onOpen={onEdit} />)}
                         </div>
                       </div>
                     ))}
@@ -916,7 +918,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                         </div>
                         <div className="[&>*:first-child]:border-t-0">
                           {gr.rows.map((x) => (
-                            <TxRow key={x.type + x.id} x={x} accName={walletName} catName={catName} catIcon={catIcon} invName={invName} onOpen={onEdit} />
+                            <TxRow key={x.type + x.id} x={x} accName={walletName} kelompok={kelompok} catName={catName} catIcon={catIcon} invName={invName} onOpen={onEdit} />
                           ))}
                         </div>
                       </div>

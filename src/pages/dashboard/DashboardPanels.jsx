@@ -37,7 +37,7 @@ import { navTransition } from '../../lib/view/vt'
 import { KELOLA_FULL, PANEL_LABEL } from './panelMeta'
 
 export default function DashboardPanels({
-  OfflineNote, accName, accounts, archived, avatar, balances,
+  OfflineNote, accName, kelompok, accounts, archived, avatar, balances,
   base, batch, bersamaDetail, budgetMap, budgetPrefill, cashflow,
   catIcon, catName, categoryPrefill, closing, confirmItem, confirmTitle,
   cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
@@ -69,7 +69,7 @@ export default function DashboardPanels({
       <KelolaFrame on={KELOLA_FULL.has(panel) && panel !== 'menu'}>
                         {panel === 'cari' && (
         <SearchPanel txs={sortedTxs} trades={view.trades} investments={view.investments}
-                     accName={accName} catName={catName} catIcon={catIcon} invName={invName} userId={userId}
+                     accName={accName} kelompok={kelompok} catName={catName} catIcon={catIcon} invName={invName} userId={userId}
                      initialQuery={searchQuery} onQueryChange={setSearchQuery}
                      initialFilter={searchFilter} onFilterChange={setSearchFilter}
                      onOpen={openFromSearch} onClose={close}

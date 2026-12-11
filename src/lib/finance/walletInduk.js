@@ -120,3 +120,75 @@ export function planInduk(pockets = [], accounts = [], bank = '') {
   const kantong = list.map((p) => p.id).filter((id) => id !== main && free(id) && !hasKids(id))
   return kantong.length ? { mainId: main, kantongIds: kantong } : null
 }
+
+/* ---- Fase 2: mencatat transaksi (docs/kantong.md) ---- */
+
+/** Kunci kelompok sebuah wallet: induk_id (atau id-nya sendiri bila ia punya kantong), cadangan teks `induk`. Null bila tak berkelompok. */
+export function indukRoot(a, accounts = []) {
+  if (!a) return null
+  const list = accounts || []
+  if (a.induk_id && a.induk_id !== a.id && list.some((x) => x.id === a.induk_id)) return 'id:' + a.induk_id
+  if (list.some((x) => x.induk_id === a.id)) return 'id:' + a.id
+  const k = a.induk ? indukKey(a.induk) : ''
+  return k ? 't:' + k : null
+}
+
+/** { [id wallet]: kunci kelompok } hanya untuk wallet yang berkelompok. Dipakai untuk mengenali "Pindah kantong". */
+export function kelompokMap(accounts = []) {
+  const list = (accounts || []).filter(Boolean)
+  const out = {}
+  for (const a of list) {
+    const r = indukRoot(a, list)
+    if (r) out[a.id] = r
+  }
+  return out
+}
+
+/**
+ * Label wallet di riwayat dan detail transaksi: "BCA · Liburan" untuk kantong, nama induk untuk wallet utama
+ * ("Krom · Tabungan Utama" → "Krom"), nama biasa untuk wallet lain. `accounts` sebaiknya termasuk wallet arsip.
+ */
+export function walletLabel(a, accounts = []) {
+  if (!a) return ''
+  const name = String(a.name ?? '').trim()
+  const list = accounts || []
+  const parent = a.induk_id && a.induk_id !== a.id ? list.find((x) => x.id === a.induk_id) : null
+  if (parent) {
+    const g = indukName(parent)
+    const k = kantongName(a, g)
+    return g && k && indukKey(k) !== indukKey(g) ? `${g}${SEP}${k}` : name
+  }
+  if (list.some((x) => x.induk_id === a.id)) return indukName(a) || name
+  return name
+}
+
+/** { [id wallet]: label } untuk seluruh daftar (pengganti peta id → nama polos). */
+export function walletLabels(accounts = []) {
+  const list = (accounts || []).filter(Boolean)
+  return Object.fromEntries(list.map((a) => [a.id, walletLabel(a, list)]))
+}
+
+/** Transfer dua wallet di satu kelompok = "Pindah kantong" (data tetap kind = 'transfer'). Tabungan bersama bukan. */
+export function isPindahKantong(x, kelompok = {}) {
+  if (!x || x.kind !== 'transfer' || x.group_id) return false
+  const a = x.account_id
+  const b = x.to_account_id
+  if (!a || !b || a === b) return false
+  return !!kelompok?.[a] && kelompok[a] === kelompok[b]
+}
+
+/**
+ * Baris pemilih wallet (transaksi): kelompok dengan induk jadi baris "utama" (nama induk), kantongnya menjorok
+ * di bawahnya dengan nama pendek. Kelompok teks lama tanpa induk diberi `judul` yang tidak bisa dipilih.
+ * Elemen: `{ role: 'wallet' | 'utama' | 'kantong' | 'judul', wallet?, name, sub }`; memilih `utama` = memilih induk.
+ */
+export function pickerRows(accounts = []) {
+  const rows = []
+  for (const e of groupByInduk(accounts)) {
+    if (e.type === 'wallet') { rows.push({ role: 'wallet', wallet: e.wallet, name: e.wallet.name, sub: null }); continue }
+    if (e.main) rows.push({ role: 'utama', wallet: e.main, name: e.name, sub: 'Utama' })
+    else rows.push({ role: 'judul', wallet: null, name: e.name, sub: null })
+    for (const a of e.kantong) rows.push({ role: 'kantong', wallet: a, name: kantongName(a, e.name), sub: 'Kantong' })
+  }
+  return rows
+}

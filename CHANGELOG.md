@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.8.9] — 2026-12-11
+
+### Baru
+- Pemilih wallet mengelompokkan kantong di bawah wallet utamanya.
+- Riwayat dan detail transaksi menampilkan kantong sebagai "BCA · Liburan".
+- Transfer antar kantong satu wallet tampil sebagai "Pindah kantong".
+- Wallet berkantong di Total Kekayaan bisa dibuka untuk melihat tiap kantong.
+
+### Diperbaiki
+- Keterangan di bawah Kekayaan bersih kini tampil rapi, tidak lagi berupa kode.
+
 ## [2.8.8] — 2026-12-11
 
 ### Diperbaiki

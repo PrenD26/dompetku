@@ -35,7 +35,7 @@ const SUGGESTIONS = ['mie ayam', 'gaji', 'BBCA', '50000', 'oktober']
 
 const CHIP = 'min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold'
 
-export default function SearchPanel({ txs, trades, investments, accName, catName, catIcon = {}, invName, userId, initialQuery = '', onQueryChange, initialFilter = 'semua', onFilterChange, onOpen, onClose, categories = [], onBulkDelete, onBulkCategory, onDuplicate }) {
+export default function SearchPanel({ txs, trades, investments, accName, kelompok = null, catName, catIcon = {}, invName, userId, initialQuery = '', onQueryChange, initialFilter = 'semua', onFilterChange, onOpen, onClose, categories = [], onBulkDelete, onBulkCategory, onDuplicate }) {
   /* `initialQuery` dipakai saat panel dibuka dari sebuah saran (mis. "Kopi
      Kenangan 5x tanpa kategori"), supaya pengguna langsung melihat baris yang
      dimaksud. Panel selalu di-mount ulang saat dibuka, jadi nilai awal ini
@@ -257,7 +257,7 @@ export default function SearchPanel({ txs, trades, investments, accName, catName
           <div className={DAY}>{dayLabel(g.date)}</div>
           <div className={KCARD}>
             {g.rows.map((x) => (
-              <TxRow card key={x.type + x.id} x={x} accName={accName} catName={catName} catIcon={catIcon} invName={invName} onOpen={open} select={bulk.rowSelect(x)} />
+              <TxRow card key={x.type + x.id} x={x} accName={accName} kelompok={kelompok} catName={catName} catIcon={catIcon} invName={invName} onOpen={open} select={bulk.rowSelect(x)} />
             ))}
           </div>
         </div>

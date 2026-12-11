@@ -13,7 +13,7 @@ import SegTabs from '../ui/SegTabs'
 import TimeWheel from '../ui/TimeWheel'
 import { editTransaction, saveTransaction } from '../../lib/data/offline'
 import { useViewLayer } from '../../lib/view/history'
-import { orderByInduk } from '../../lib/finance/walletInduk'
+import { pickerRows, walletLabel } from '../../lib/finance/walletInduk'
 import { EMPTY, press, valueOf } from '../../lib/util/kalkulator'
 import { clock, timeLabel } from '../../lib/util/dates'
 
@@ -300,7 +300,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       <>
         <div className="mt-3 flex shrink-0 items-center gap-3 rounded-card bg-white py-3 pl-5 pr-3">
           <div className="min-w-0 flex-1">
-            <p className="m-0 truncate text-xs font-medium text-muted">Jumlah · {wallet?.name} · {dateTimeChip(date, time)}</p>
+            <p className="m-0 truncate text-xs font-medium text-muted">Jumlah · {wallet ? walletLabel(wallet, accounts) : ''} · {dateTimeChip(date, time)}</p>
             <p className="m-0 mt-0.5 truncate text-[26px] font-extrabold tabular-nums tracking-tight">Rp {amountText}</p>
           </div>
           <button type="button" onClick={() => setView('form')} aria-label="Ubah nominal"
@@ -344,13 +344,13 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       const a = accounts.find((x) => x.id === id)
       return (
         <button type="button" onClick={() => { setTarget(targetKey); setView('wallet') }}
-                aria-label={`${label}: ${a?.name ?? 'belum dipilih'}`}
+                aria-label={`${label}: ${a ? walletLabel(a, accounts) : 'belum dipilih'}`}
                 className="flex min-h-0 w-full flex-1 cursor-pointer items-center gap-3.5 px-5 text-left">
           {a ? <WalletMark name={a.name} kind={a.kind} size={48} /> : mono('?', false, 'h-12 w-12')}
           <span className="min-w-0 flex-1">
             <span className={'block ' + LABEL}>{label}</span>
             <span className={'block truncate text-[17px] font-bold ' + (a ? 'text-ink' : 'text-muted')}>
-              {a?.name ?? 'Pilih wallet'}
+              {a ? walletLabel(a, accounts) : 'Pilih wallet'}
             </span>
             {a && (
               <span className="block text-xs text-muted [@media(max-height:640px)]:hidden">Saldo {rupiah(a.balance)}</span>
@@ -434,7 +434,16 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       <div className="overflow-hidden rounded-card bg-white">
         {/* Wallet sumber tidak ditawarkan sebagai tujuan — dulu muncul lalu
             ditolak validasi "Pilih wallet tujuan yang berbeda". */}
-        {orderByInduk(accounts).filter((a) => target === 'from' || a.id !== accountId).map((a) => {
+        {/* Kelompok kantong: induk sebagai baris Utama, kantongnya menjorok di bawahnya dengan nama pendek.
+            Memilih baris Utama = memilih wallet induk. Judul kelompok teks lama (tanpa induk) tidak bisa dipilih. */}
+        {pickerRows(accounts).filter((r) => r.role === 'judul' || target === 'from' || r.wallet.id !== accountId).map((r) => {
+          if (r.role === 'judul') {
+            return (
+              <div key={'judul-' + r.name} className="px-4 pb-1 pt-3 text-[12.5px] font-semibold uppercase tracking-wide text-muted">{r.name}</div>
+            )
+          }
+          const a = r.wallet
+          const kid = r.role === 'kantong'
           const on = target === 'from' ? accountId === a.id : toId === a.id
           return (
             <button type="button" key={a.id} aria-pressed={on}
@@ -443,11 +452,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                       else setToId(a.id)
                       setView('form')
                     }}
-                    className={walletRow}>
-              <WalletMark name={a.name} kind={a.kind} size={40} />
+                    className={walletRow + (kid ? 'pl-9 ' : '')}>
+              <WalletMark name={a.name} kind={a.kind} size={kid ? 34 : 40} />
               <span className="min-w-0 flex-1">
-                <span className={'block truncate text-[16px] ' + (on ? 'font-semibold text-brand-600' : 'font-medium text-ink')}>{a.name}</span>
-                <span className="block text-[13px] tabular-nums text-muted">{rupiah(a.balance)}</span>
+                <span className={'block truncate text-[16px] ' + (on ? 'font-semibold text-brand-600' : 'font-medium text-ink')}>{r.name}</span>
+                <span className="block text-[13px] tabular-nums text-muted">{r.sub ? r.sub + ' · ' : ''}{rupiah(a.balance)}</span>
               </span>
               {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
             </button>
@@ -557,11 +566,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           <div className="mt-3 flex gap-2">
             {kind !== 'transfer' && (
               <button type="button" onClick={() => { setWalletSeen(true); setTarget('from'); setView('wallet') }}
-                      aria-label={`Wallet: ${wallet?.name ?? 'pilih'}${fromVoice && !walletSeen ? ' (dari suara, cek dulu)' : ''}`} title={wallet?.name}
+                      aria-label={`Wallet: ${wallet ? walletLabel(wallet, accounts) : 'pilih'}${fromVoice && !walletSeen ? ' (dari suara, cek dulu)' : ''}`} title={wallet ? walletLabel(wallet, accounts) : undefined}
                       className={'flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 rounded-full bg-brand-100 pl-1.5 pr-2.5 text-[14px] font-medium text-brand-600'
                         + (fromVoice && !walletSeen ? ' ring-2 ring-[var(--amber)]' : '')}>
                 {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={22} /> : <Icon name="wallet" size={16} className="shrink-0" />}
-                <span className="truncate">{wallet?.name}</span>
+                <span className="truncate">{wallet ? walletLabel(wallet, accounts) : ''}</span>
                 <Icon name="chevron-down" size={12} className="shrink-0" />
               </button>
             )}

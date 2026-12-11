@@ -66,3 +66,35 @@ export function WealthRow({ mark, name, sub, amount }) {
     </div>
   )
 }
+
+/* Satu wallet berkantong (induk + kantongnya) di rincian Total Kekayaan: satu baris yang bisa dibuka untuk
+   melihat Utama dan tiap kantong. Nominal tetap lewat `maskedRupiah()`. */
+export function WealthPocket({ id, mark, name, sub, amount, open, onToggle, children }) {
+  const settle = useGerak() === 'mati'
+  return (
+    <div>
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id}
+              className="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--chip2)]">
+        <span className="shrink-0">{mark}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[14px] font-semibold">{name}</span>
+          {sub && <span className="block truncate text-[11.5px] text-muted">{sub}</span>}
+        </span>
+        <b className="shrink-0 text-right text-[13.5px] tabular-nums">{maskedRupiah(amount)}</b>
+        <Icon name="chevron-down" size={16} className={'shrink-0 text-muted transition-transform ' + (open ? 'rotate-180' : '')} />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div id={id} key="body"
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={settle ? { duration: 0 } : COLLAPSE}
+                      className="overflow-hidden bg-[var(--inset)] pl-5 [&>*+*]:border-t [&>*+*]:border-line">
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
