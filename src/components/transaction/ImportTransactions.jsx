@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
 import { btn, input, label, pillBtn, pillBtn2 } from '../../lib/view/ui'
-import { useToastFrom } from '../../lib/view/toast'
+import { toast, useToastFrom } from '../../lib/view/toast'
 import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { downloadCsv } from '../../lib/impor/csv'
@@ -618,6 +618,7 @@ export default function ImportTransactions({
         opened: setOpening, created: idMap.size,
       })
       setStage('done')
+      toast.success(`${count} transaksi berhasil diimpor`)
       onDone?.()
     }
 
@@ -810,9 +811,13 @@ export default function ImportTransactions({
           )}
         </div>
 
-        <div className={barCls} data-import-bar>
-          <button className={pillBtn2 + ' !min-h-[52px] shrink-0 !px-5 !text-[16px]'} onClick={reset}>Impor lagi</button>
-          <button className={pillBtn + ' !min-h-[52px] flex-1 !text-[16px]'} onClick={onClose}>Selesai</button>
+        {/* Bilah tombol dipaku ke dasar layar (bukan sticky): isi layar ini pendek, jadi sticky ikut naik saat digulir. */}
+        <div className="h-24" aria-hidden="true" />
+        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white" data-import-bar>
+          <div className="mx-auto flex max-w-md items-center gap-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+            <button className={pillBtn2 + ' !min-h-[52px] shrink-0 !px-5 !text-[16px]'} onClick={reset}>Impor lagi</button>
+            <button className={pillBtn + ' !min-h-[52px] flex-1 !text-[16px]'} onClick={onClose}>Selesai</button>
+          </div>
         </div>
       </div>
     )

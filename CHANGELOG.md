@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.8.4] — 2026-12-11
+
+### Baru
+- Impor transaksi kini menampilkan pemberitahuan saat berhasil.
+
+### Diperbaiki
+- Tombol Selesai di akhir impor tetap di dasar layar saat digulir.
+
 ## [2.8.3] — 2026-12-11
 
 ### Baru
