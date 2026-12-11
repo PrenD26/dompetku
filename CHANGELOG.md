@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.8.1] — 2026-12-11
+
+### Baru
+- Menu Impor, ekspor & cadangan kini bernama Data & Cadangan.
+
+### Diperbaiki
+- Kembali dari Impor transaksi kini mendarat di menu Data & Cadangan.
+
 ## [2.8.0] — 2026-12-11
 
 ### Baru

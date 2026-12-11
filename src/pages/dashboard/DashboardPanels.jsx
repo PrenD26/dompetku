@@ -43,7 +43,7 @@ export default function DashboardPanels({
   cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
   focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
   holdings, importFile, insights, invName, investTotal, kelolaTab,
-  leaveTransfer, load, menuY, name, needOnline, online, openCategories,
+  leaveTransfer, load, menuPage, menuY, name, needOnline, online, openCategories,
   openFromSearch, scanCamera, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
   profileSummary, remove, rules, runInsight, safe, saldoWallet, saranNarasi, status,
   saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
@@ -92,13 +92,14 @@ export default function DashboardPanels({
         <Settings user={session.user} name={name} avatar={avatar} online={online}
                   summary={profileSummary} accounts={accounts} categories={base.categories}
                   closing={closing} initialScroll={menuY.current}
-                  initialPage={settingsPage || 'main'}
+                  initialPage={settingsPage || menuPage.current}
                   onChanged={load}
                   onDataChanged={async () => { clearQueue(userId); await load() }}
                   onSignOut={signOut} onClose={close} onExport={exportAll}
                   /* Baris Kelola membuka panel lain; kembali dari sana mendarat di Pengaturan (`fromMenu`). */
-                  onOpen={(key, y = 0) => needOnline(() => {
+                  onOpen={(key, y = 0, from = 'main') => needOnline(() => {
                     fromMenu.current = true
+                    menuPage.current = from
                     menuY.current = y
                     navTransition('push', () => (key === 'impor' ? openImport() : setPanel(key)))
                   })()} />

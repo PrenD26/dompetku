@@ -344,6 +344,8 @@ export default function Dashboard({ session, onReady }) {
   const fromMenu = useRef(false)
   /* Gulir Pengaturan saat salah satu baris Kelola dibuka; dipulihkan saat kembali ke menu. 0 = buka baru. */
   const menuY = useRef(0)
+  /* Sub-halaman Pengaturan yang sedang dibuka saat sebuah panel Kelola dibuka darinya (mis. 'data'); kembali dari panel itu mendarat di sana, bukan di menu utama. */
+  const menuPage = useRef('main')
   /* true bila sub-halaman Kelola punya entri riwayat sendiri di atas entri menu. */
   const menuExtra = useRef(false)
   /* true selama layar ubah transaksi dibuka dari hasil pencarian: kembali
@@ -646,7 +648,7 @@ export default function Dashboard({ session, onReady }) {
   /* Tutup form Catat: dari hasil pencarian kembali ke pencarian; selain itu
      menutup panel seperti biasa. */
   const leaveTransfer = () => { if (fromSearch.current) goBack(); else close() }
-  const close = () => { fromMenu.current = false; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryPrefill(null); setWalletPrefill(null); setBudgetPrefill(null); setBatch(null); setDebtVoice(null) }
+  const close = () => { fromMenu.current = false; menuPage.current = 'main'; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryPrefill(null); setWalletPrefill(null); setBudgetPrefill(null); setBatch(null); setDebtVoice(null) }
   const goBack = () => {
     if (fromMenu.current && menuExtra.current) history.back() // popstate mengembalikan ke menu
     else if (fromMenu.current) navTransition('back', () => setPanel('menu'))
@@ -1077,6 +1079,7 @@ export default function Dashboard({ session, onReady }) {
     if (m.tab) { changeTab(m.tab); return }
     if (m.panel === 'menu') {
       menuY.current = 0
+      menuPage.current = 'main'
       setProfileOrigin(null)
       setProfileOriginEl(null)
       fromMenu.current = false
@@ -1400,7 +1403,7 @@ export default function Dashboard({ session, onReady }) {
     setPanel('impor')
   }
 
-  /* Ekspor CSV dari Pengaturan → Impor, ekspor & cadangan: seluruh transaksi, tanpa
+  /* Ekspor CSV dari Pengaturan → Data & Cadangan: seluruh transaksi, tanpa
      filter. Laporan PDF ada di lembar unduh Riwayat. Galat dilempar ke Settings. */
   const exportAll = async () => {
     const countInv = localStorage.getItem('avara:inv:count') !== 'off'
@@ -1474,6 +1477,7 @@ export default function Dashboard({ session, onReady }) {
   const openSettings = (el) => {
     if (!loaded) return
     menuY.current = 0
+    menuPage.current = 'main'
     setSettingsPage(null)
     openPanelFrom(el, 'menu')
   }
@@ -1880,7 +1884,7 @@ export default function Dashboard({ session, onReady }) {
           cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
           focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
           holdings, importFile, insights, invName, investTotal, kelolaTab,
-          leaveTransfer, load, menuY, name, needOnline, online, openCategories,
+          leaveTransfer, load, menuPage, menuY, name, needOnline, online, openCategories,
           openFromSearch, scanCamera, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
           profileSummary, remove, rules, runInsight, safe, saldoWallet, saranNarasi, status,
           saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,

@@ -76,7 +76,7 @@ VITE_GOOGLE_CLIENT_ID=...   # opsional, untuk cadangan ke Google Drive
 
 ## Impor e-statement (CSV, XLSX, PDF)
 
-Dashboard → **Pengaturan → Impor, ekspor & cadangan → Impor transaksi**. Berkas tetap dibaca di perangkat; yang dikirim ke
+Dashboard → **Pengaturan → Data & Cadangan → Impor transaksi**. Berkas tetap dibaca di perangkat; yang dikirim ke
 Supabase hanya baris transaksi, bukan berkasnya. Bila Avara AI menyala, teks keterangan baris dan kepala dokumen
 (nomor panjang disamarkan) ikut dikirim ke Edge Function `baca-statement`; lihat "Wallet otomatis dan Avara AI" di bawah.
 

@@ -49,7 +49,7 @@ const TITLES = {
   prefs: 'Preferensi',
   avara: 'Avara AI',
   memori: 'Kebiasaan suara',
-  data: 'Impor, ekspor & cadangan',
+  data: 'Data & Cadangan',
   drive: 'Cadangan di Drive',
   wipe: 'Hapus data',
   lock: 'Keamanan',
@@ -430,7 +430,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           </Section>
 
           <Section label="Aplikasi">
-            <Row icon="cloud" tint="blue" title="Impor, ekspor & cadangan" onClick={() => go('data')} />
+            <Row icon="cloud" tint="blue" title="Data & Cadangan" onClick={() => go('data')} />
           </Section>
 
           <Section>
@@ -629,7 +629,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           <DriveBackup user={user} online={online} onOpenList={() => go('drive')}
                        auto={auto} onAuto={(v) => { setAutoState(v); saveAuto(user.id, v) }} />
           <ImportSection online={online} disabled={!!busy} onRestored={onDataChanged}
-                         onImportCsv={() => { if (!closing) onOpen('impor', mainScroll.current) }} />
+                         onImportCsv={() => { if (!closing) onOpen('impor', mainScroll.current, 'data') }} />
           <ExportSection user={user} online={online} disabled={!!busy} onExportCsv={() => runExport('csv')} />
           <Section>
             <Row danger icon="trash" title="Hapus semua data" onClick={() => go('wipe')} />
