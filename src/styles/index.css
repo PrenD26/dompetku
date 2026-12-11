@@ -371,6 +371,7 @@ html.theme-fade .bg-white,
 html.theme-fade .surface,
 html.theme-fade .dock,
 html.theme-fade .nav-bar,
+html.theme-fade .nav-float,
 html.theme-fade .dock-seg,
 html.theme-fade [data-panel-full] {
   transition: background-color .24s ease, color .24s ease, border-color .24s ease, box-shadow .24s ease;
@@ -1032,6 +1033,22 @@ html.input-locked #root { pointer-events: none; }
 }
 .nav-pill.is-on::before { opacity: 1; transform: none; }
 .nav-pill > * { position: relative; }
+
+/* ===== Bilah navigasi HP (Dock, gaya One UI) =====
+   Dipakai Dock.jsx bila Preferensi → Navigasi = Dock. Kapsul putih melayang (±68 px) dengan
+   bayangan lembut dan garis tepi tipis; tab aktif = kapsul tonal `--chip` selebar satu item. */
+.nav-float {
+  height: 68px;
+  border-radius: 34px;
+  background-color: var(--surface);
+  box-shadow: 0 2px 16px rgba(15, 23, 42, .12), 0 0 0 1px var(--line);
+}
+.nav-cap {
+  border-radius: 28px;
+  margin: 0 2px;
+  transition: background-color .2s ease, color .2s ease;
+}
+.nav-cap.is-on { background-color: var(--chip); }
 /* Pilihan menu tahan-+: masuk naik sedikit, berurutan dari yang terdekat ke tombol.
    Keluar (`.is-out`, dipasang Dock saat menu menutup): turun kembali ke tombol sambil
    memudar, berurutan dari yang terjauh (kebalikan urutan masuk). `forwards` menahan

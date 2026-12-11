@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.9.3] — 2026-12-12
+
+### Baru
+- Di Preferensi, pilih gaya navigasi: Dock atau Klasik (Material 3).
+- Dock berupa bilah melayang dengan empat menu: Ringkasan, Riwayat, Rencana, Kekayaan.
+- Menu Rencana mengumpulkan anggaran, arus kas, dan tabungan dalam satu ketukan.
+- Menu Kekayaan mengumpulkan total kekayaan, wallet, investasi, serta hutang dan piutang.
+- Di Dock, foto profil pindah ke kanan atas dan membuka Pengaturan.
+
 ## [2.9.2] — 2026-12-11
 
 ### Diperbaiki

@@ -25,6 +25,10 @@ import { NAV_ITEMS } from './items'
    keempat pilihan turun kembali ke tombol (yang terjauh lebih dulu, kebalikan urutan
    muncul) dan latar gelap memudar. `open` tetap sumber kebenaran untuk logika
    (riwayat, Esc, aria); hanya penggambarannya yang menunggu.
+   Prop `variant="dock"` (Preferensi → Navigasi) mengganti bilah menjadi Dock gaya One UI: kapsul
+   melayang membulat penuh dengan `items` (empat menu, tanpa tombol Pengaturan; profil pindah ke
+   header), tab aktif = kapsul tonal selebar satu item (`NavCap`, kelas `.nav-float` / `.nav-cap`),
+   dan tombol Catat bulat. Logika Catat, menu tahan-+, dan tombol AI sama di kedua varian.
    Warna dari `--dock-pill` dan token tema lain; kelasnya `.nav-bar` / `.nav-pill` /
    `.fab-item` ada di index.css (blok "Bilah navigasi HP"). Kelas `.dock*` lama hanya
    dipakai Rail (laptop) dan SegTabs.
@@ -79,6 +83,20 @@ function NavButton({ icon, label, active = false, onClick, itemKey }) {
   )
 }
 
+/* Varian Dock: ikon di atas label, tab aktif ditandai kapsul tonal (`--chip`) di belakang
+   seluruh item, bukan pil kecil di belakang ikon. */
+function NavCap({ icon, label, active = false, onClick, itemKey }) {
+  return (
+    <button type="button" onClick={onClick} data-nav-item={itemKey}
+            aria-current={active ? 'page' : undefined}
+            className={'nav-cap flex h-14 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[12px] leading-none '
+              + (active ? 'is-on text-brand-600' : 'text-muted')}>
+      <Icon name={icon} size={24} outline={!active} />
+      <span className={'max-w-full truncate leading-4 ' + (active ? 'font-bold' : 'font-medium')}>{label}</span>
+    </button>
+  )
+}
+
 /* Tujuan terakhir: foto profil dalam lingkaran bercincin tipis, selalu tampil sebagai tombol
    Pengaturan. Tanpa foto, inisial nama di atas latar aksen lembut (sama dengan avatar lain). */
 function SettingsButton({ avatar, name, onClick }) {
@@ -102,7 +120,7 @@ function SettingsButton({ avatar, name, onClick }) {
   )
 }
 
-export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady = false, onVoice, onVoiceTap, onVoiceRelease, voiceDisabled = false, voiceOn = false }) {
+export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady = false, onVoice, onVoiceTap, onVoiceRelease, voiceDisabled = false, voiceOn = false, variant = 'classic', items = NAV_ITEMS }) {
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
   const [returning, setReturning] = useState(false)
@@ -302,7 +320,8 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
                   onClick={click} onContextMenu={(e) => e.preventDefault()}
                   onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); setOpen(true) } }}
                   aria-label={open ? 'Tutup menu catat' : 'Catat transaksi'} aria-haspopup="menu" aria-expanded={open}
-                  className="pointer-events-auto grid h-[52px] w-[52px] shrink-0 cursor-pointer select-none place-items-center rounded-[15px] bg-brand-500 text-white pop-shadow"
+                  className={'pointer-events-auto grid h-[52px] w-[52px] shrink-0 cursor-pointer select-none place-items-center bg-brand-500 text-white pop-shadow '
+                    + (variant === 'dock' ? 'rounded-full' : 'rounded-[15px]')}
                   style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}>
             <span className="grid place-items-center transition-transform duration-200" style={{ transform: open ? 'rotate(45deg)' : 'none' }}>
               <Icon name="plus" size={24} />
@@ -310,13 +329,22 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
           </button>
         </div>
       </div>
-      <nav aria-label="Menu utama"
-           className="nav-bar pointer-events-auto relative z-30 flex w-full px-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5">
-        {NAV_ITEMS.map(([key, label, icon]) => (
-          <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
-        ))}
-        <SettingsButton avatar={avatar} name={name} onClick={onSettings} />
-      </nav>
+      {variant === 'dock' ? (
+        <nav aria-label="Menu utama"
+             className="nav-float pointer-events-auto relative z-30 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex w-[calc(100%-1.5rem)] items-center self-center px-2">
+          {items.map(([key, label, icon]) => (
+            <NavCap key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
+          ))}
+        </nav>
+      ) : (
+        <nav aria-label="Menu utama"
+             className="nav-bar pointer-events-auto relative z-30 flex w-full px-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5">
+          {items.map(([key, label, icon]) => (
+            <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
+          ))}
+          <SettingsButton avatar={avatar} name={name} onClick={onSettings} />
+        </nav>
+      )}
     </div>
   )
 }

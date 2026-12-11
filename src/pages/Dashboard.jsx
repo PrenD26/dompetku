@@ -19,9 +19,12 @@ import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
 import { computeBootFacts, saveBootInsight } from '../lib/view/bootInsight'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
-import { NAV_ITEMS } from '../components/layout/items'
+import { NAV_ITEMS, NAV_ITEMS_DOCK } from '../components/layout/items'
+import ProfileButton from '../components/layout/ProfileButton'
 import Settings from '../components/settings/Settings'
 import Investasi from './Investasi'
+import Rencana from './Rencana'
+import Kekayaan from './Kekayaan'
 import Riwayat from './Riwayat'
 import Bersama from './Bersama'
 import { toast, useToastFrom } from '../lib/view/toast'
@@ -59,6 +62,7 @@ import { aiOn } from '../lib/view/avaraAi'
 import { CONTEXT_MS, askRapi, needsRapi, recallRapi, saveRapi } from '../lib/chat/voiceRapi'
 import { askTanya, historyFor, pushTurn, readTanya, runPlan, usesTanya } from '../lib/chat/voiceTanya'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
+import { useNavStyle } from '../lib/view/navStyle'
 import NavDebug from '../components/layout/NavDebug'
 import WealthHero from '../components/wallet/WealthHero'
 import GoalCard from '../components/budget/GoalCard'
@@ -82,11 +86,10 @@ import DashboardPanels from './dashboard/DashboardPanels'
 
 /* Diagnosa kedip ganti tab: buka dengan `?navdebug=1`. Lihat NavDebug.jsx. */
 const NAVDEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('navdebug')
-const NAV_KEYS = NAV_ITEMS.map(([key]) => key)
 /* Gestur geser tidak boleh berangkat dari kolom isian atau dari elemen yang
    menggulir sendiri — selektornya tinggal di `lib/swipe.js` (`attachSwipe`),
    satu tempat dengan logika gesturnya. */
-const TITLES = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', investasi: 'Investasi' }
+const TITLES = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', investasi: 'Investasi', rencana: 'Rencana', kekayaan: 'Kekayaan' }
 /* Judul pita di Ringkasan. Kecil dan redup supaya tidak bersaing dengan angka,
    tapi cukup tegas untuk memecah halaman jadi tiga bagian yang terbaca. */
 const ZONE = 'm-0 px-1 text-[13px] font-semibold text-muted'
@@ -321,15 +324,36 @@ export default function Dashboard({ session, onReady }) {
     lockScroll()
     return unlockScroll
   }, [pillScrim.mounted])
-  const changeTab = useCallback((k) => {
+  /* Gaya navigasi HP (Preferensi → Tampilan → Navigasi). `dock` = bilah melayang dengan empat menu
+     (Ringkasan, Riwayat, Rencana, Kekayaan) dan foto profil di header; `classic` = bilah Material 3
+     (tiga menu + Pengaturan). Laptop selalu memakai Rail klasik, apa pun pilihannya. */
+  const navStyle = useNavStyle()
+  const dockMode = navStyle === 'dock' && !isDesktop
+  const navItems = dockMode ? NAV_ITEMS_DOCK : NAV_ITEMS
+  /* Bagian aktif menu Kekayaan (mode dock): `ikhtisar` atau `investasi`. */
+  const [kekSub, setKekSub] = useState('ikhtisar')
+  const changeTab = useCallback((want) => {
+    /* Mode dock tidak punya menu Investasi sendiri: ia bagian dari Kekayaan. Perintah suara atau
+       tautan lama yang meminta `investasi` mendarat di sana. */
+    const k = dockMode && want === 'investasi' ? 'kekayaan' : want
+    if (k !== want) setKekSub('investasi')
     if (k === tab) return
     /* Arah geser pindah menu = urutan di `nav/items.js` (sumber tunggal daftar
        menu). Naik urutan → konten masuk dari kanan, turun → dari kiri. */
-    setDir(NAV_ITEMS.findIndex(([key]) => key === k) < NAV_ITEMS.findIndex(([key]) => key === tab) ? -1 : 1)
+    setDir(navItems.findIndex(([key]) => key === k) < navItems.findIndex(([key]) => key === tab) ? -1 : 1)
     scrollByTab.current[tab] = window.scrollY
     setTab(k)
     setMounted((m) => (m.includes(k) ? m : [...m, k]))
-  }, [tab])
+  }, [tab, dockMode, navItems])
+  /* Pilihan navigasi atau lebar layar berubah saat tab aktif tidak ada di daftar baru (mis. Rencana
+     setelah pindah ke Klasik, Investasi setelah pindah ke Dock): pindahkan ke menu yang ada. */
+  useEffect(() => {
+    if (navItems.some(([key]) => key === tab)) return
+    const to = dockMode && tab === 'investasi' ? 'kekayaan' : 'ringkasan'
+    if (to === 'kekayaan') setKekSub('investasi')
+    setTab(to)
+    setMounted((m) => (m.includes(to) ? m : [...m, to]))
+  }, [navItems, dockMode, tab])
   useLayoutEffect(() => {
     if (scrollFirst.current) { scrollFirst.current = false; return }
     if (!desktopNow.current) return
@@ -1494,6 +1518,13 @@ export default function Dashboard({ session, onReady }) {
     openPanelFrom(el, 'menu')
   }
 
+  /* Menu Rencana dan Kekayaan (mode dock): satu ketukan ke halaman yang di mode Klasik tersembunyi
+     di Pengaturan → Kelola keuangan. Aturan online dan animasi lingkaran sama dengan baris Kelola. */
+  const openFromHub = (key, el) => {
+    if (!loaded) return
+    needOnline(() => openPanelFrom(el, key))()
+  }
+
   /* Lingkaran dari elemen asal berlaku untuk seluruh tumpukan panel yang dibuka dari situ
      (Pengaturan dan halaman di dalamnya, rincian kekayaan). Cari dan Scan punya Modal sendiri
      (kunci berbeda) dan tidak memakai asal ini. */
@@ -1695,11 +1726,11 @@ export default function Dashboard({ session, onReady }) {
     return attachSwipe(el, {
       blocked: () => !!panelNow || editing,
       onIntent: (step) => {
-        const next = neighbor(NAV_KEYS, tab, step)
+        const next = neighbor(navItems.map(([key]) => key), tab, step)
         if (next) changeTab(next)
       },
     })
-  }, [tab, panelNow, editing, changeTab])
+  }, [tab, panelNow, editing, changeTab, navItems])
 
   return (
     <div>
@@ -1707,8 +1738,8 @@ export default function Dashboard({ session, onReady }) {
 
       <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
         {/* HP: header menempel di atas saat gulir (latar --base opak, z-30 di bawah dock z-40 dan
-            Modal z-50). Laptop tetap statis. Foto profil tidak ada di header: ia jadi tombol
-            Pengaturan di Dock (HP) / Rail (laptop). Kolom Cari (`fold`) ikut terlipat saat header
+            Modal z-50). Laptop tetap statis. Foto profil: mode Klasik tidak menaruhnya di header (ia
+            tombol Pengaturan di Dock HP / Rail laptop); mode Dock menaruhnya di kanan baris aksi (`ProfileButton`). Kolom Cari (`fold`) ikut terlipat saat header
             kecil dan digantikan ikon cari di kanan baris aksi (slot `right`, muncul lewat
             `data-mini` dari OneHeader). */}
         {!isDesktop ? (
@@ -1720,10 +1751,13 @@ export default function Dashboard({ session, onReady }) {
             title={TITLES[tab] ?? ''}
             subtitle={tab === 'ringkasan' ? `${greet()}, ${name}` : null}
             right={(
-              <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.cancel(); setPanel('cari') }} aria-label="Cari transaksi"
-                      className={ICON_BTN + ' hdr-pop'}>
-                <Icon name="search" size={20} />
-              </button>
+              <>
+                <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.cancel(); setPanel('cari') }} aria-label="Cari transaksi"
+                        className={ICON_BTN + ' hdr-pop'}>
+                  <Icon name="search" size={20} />
+                </button>
+                {dockMode && <ProfileButton avatar={avatar} name={name} disabled={!loaded} onOpen={openSettings} />}
+              </>
             )}
             fold={(
               <div className="voice-shell mb-3 h-14 rounded-full">
@@ -1780,9 +1814,25 @@ export default function Dashboard({ session, onReady }) {
           </div>
         )}
 
-        {mounted.includes('investasi') && (
+        {!dockMode && mounted.includes('investasi') && (
           <div hidden={tab !== 'investasi'} className={tab === 'investasi' ? tabAnim : undefined}>
             <Investasi userId={userId} holdings={holdings} wallets={accounts} snapshots={base.snapshots} online={online} reload={load} />
+          </div>
+        )}
+
+        {dockMode && tab === 'rencana' && (
+          <div className={tabAnim}>
+            <Rencana onOpen={openFromHub} budgetCount={base.budgets?.length ?? 0}
+                     goalCount={goals.length} groupCount={groupParts.length} />
+          </div>
+        )}
+
+        {dockMode && mounted.includes('kekayaan') && (
+          <div hidden={tab !== 'kekayaan'} className={tab === 'kekayaan' ? tabAnim : undefined}>
+            <Kekayaan sub={kekSub} onSub={setKekSub} onOpen={openFromHub}
+                      total={wealthTotal} net={wealthNet.net} receivable={wealthNet.receivable} payable={wealthNet.payable}
+                      walletCount={accounts.length}
+                      investasi={<Investasi userId={userId} holdings={holdings} wallets={accounts} snapshots={base.snapshots} online={online} reload={load} />} />
           </div>
         )}
 
@@ -1871,6 +1921,7 @@ export default function Dashboard({ session, onReady }) {
 </div>
       {NAVDEBUG && <NavDebug />}
       <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onSettings={openSettings}
+            variant={dockMode ? 'dock' : 'classic'} items={navItems}
             avatar={avatar} name={name} hintReady={loaded && !panel}
             onVoice={voice.supported ? startVoice : undefined} onVoiceTap={openAsk} onVoiceRelease={releaseVoice}
             voiceDisabled={!loaded} voiceOn={pillUp || pill.mounted} />

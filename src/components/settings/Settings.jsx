@@ -27,6 +27,7 @@ import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, pr
 import { fontOf } from '../../lib/view/font'
 import { FS_MIN, FS_MAX, FS_STEP, FS_DEFAULT, FW_MIN, FW_MAX, FW_STEP, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
 import { GERAK, getGerak, setGerak, effectiveGerak, gerakDesc } from '../../lib/view/gerak'
+import { NAV_STYLES, useNavStyle, setNavStyle } from '../../lib/view/navStyle'
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
@@ -132,6 +133,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
      Terapkan ditekan; menyimpan saat itu juga akan membuat pilihan berlaku
      sebelum aplikasi dimuat ulang. */
   const [gerakAwal] = useState(getGerak)
+  const navStyle = useNavStyle()
   const [fontOpen, setFontOpen] = useState(false)
   /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
   const heldFont = useHeldPanel(fontOpen || null)
@@ -609,6 +611,13 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                   ? 'Perangkat meminta gerak dikurangi, jadi animasi dibatasi ke Halus.'
                   : 'Aplikasi dimuat ulang setelah diterapkan.'}
               </span>
+            </Row>
+            <Row icon="home" tint="blue" title="Navigasi" stack
+                 desc={navStyle === 'dock'
+                   ? 'Dock: bilah melayang dengan Ringkasan, Riwayat, Rencana, dan Kekayaan.'
+                   : 'Klasik: bilah Material 3 dengan Ringkasan, Riwayat, Investasi, dan Pengaturan.'}>
+              <SegTabs items={NAV_STYLES} value={navStyle} onChange={setNavStyle} label="Gaya navigasi" />
+              <span className="mt-2 block text-[12px] leading-snug text-muted">Berlaku di HP dan langsung dipakai. Laptop selalu memakai menu samping.</span>
             </Row>
           </Section>
 
