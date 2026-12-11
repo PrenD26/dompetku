@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.9.7] — 2026-12-12
+
+### Baru
+- Menu Rencana kini berkartu: cincin sisa bulan ini, kotak terpakai dan batas anggaran.
+- Kategori yang perlu perhatian tampil dengan ikon dan keterangan sisa atau kelebihannya.
+- Tujuan tabungan tampil dengan ikon, persen, progres berwarna, dan sisa hari.
+- Tagihan berulang, arus kas, dan saran kini berupa tiga kotak di Lainnya.
+
+### Diperbaiki
+- Isi menu Rencana dan Kekayaan kini berjarak seperti Ringkasan, tidak ikut pudar di bawah header.
+
 ## [2.9.6] — 2026-12-12
 
 ### Baru

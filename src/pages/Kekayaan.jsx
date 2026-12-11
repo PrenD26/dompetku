@@ -26,7 +26,7 @@ export default function Kekayaan({ sub, onSub, active, onOpen, d, investasi }) {
   if (active && sub === 'investasi' && !invSeen) setInvSeen(true)
   return (
     <div data-flat="">
-      <SegTabs items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Kekayaan" />
+      <SegTabs className="mt-6" items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Kekayaan" />
 
       {active && sub === 'wallet' && (
         <EmbedContext.Provider value>

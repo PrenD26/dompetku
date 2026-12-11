@@ -17,8 +17,9 @@ const TOP = [
 ]
 
 /* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
-   Segmen atas memilih Anggaran | Tabungan. Masing-masing menampilkan SATU angka besar lalu daftar polos
-   (tiga kategori yang perlu dilihat / tiga tujuan), lalu bagian "Lainnya" untuk yang jarang dibuka.
+   Segmen atas memilih Anggaran | Tabungan. Masing-masing berupa kartu: Anggaran = cincin sisa bulan ini, dua kotak
+   (terpakai, batas), tiga kategori yang perlu dilihat; Tabungan = total terkumpul dan tiga tujuan. Lalu bagian
+   "Lainnya" untuk yang jarang dibuka.
    Semua yang lain membuka layar sendiri (`view`) dengan tombol kembali:
    - 'semua'    daftar lengkap kategori anggaran (ubah, tambah, tanggal gajian),
    - 'tujuan'   daftar lengkap tujuan tabungan (buat, ubah, tambah/tarik dana),
@@ -28,7 +29,9 @@ const TOP = [
    state lokal: pindah menu dan kembali selalu mendarat di halaman utama (Dashboard menutup lapisannya dulu).
    Pilihan segmen diangkat ke Dashboard (`sub`) supaya bertahan saat pindah menu.
    `EmbedContext` memberi tahu `KelolaHead` agar tidak memasang header kedua; tombol kembali hanya
-   muncul di layar kedua. `d` = data dan fungsi dari Dashboard (nama sama dengan yang dipakai panel). */
+   muncul di layar kedua. `d` = data dan fungsi dari Dashboard (nama sama dengan yang dipakai panel).
+   Segmen atas diberi jarak `mt-6` dari baris aksi header, sama dengan isi pertama di Ringkasan: bilah header
+   memudar sekitar 44-88 px di bawahnya, jadi isi yang mepet akan ikut pudar saat header kecil. */
 export default function Rencana({ sub, onSub, d }) {
   const { OfflineNote } = d
   const [view, setView] = useState(null)
@@ -42,13 +45,13 @@ export default function Rencana({ sub, onSub, d }) {
   const activeRecurring = (d.base.recurring ?? []).filter((r) => r.active).length
   const budgetMore = (
     <MoreList items={[
-      { key: 'berulang', label: 'Tagihan berulang', count: activeRecurring, onClick: () => go('berulang') },
-      { key: 'arus-kas', label: 'Arus kas', count: 0, onClick: () => go('arus-kas') },
-      { key: 'saran', label: 'Saran', count: d.insights?.length ?? 0, onClick: () => go('saran') },
-    ]} />
+      { key: 'berulang', label: 'Tagihan berulang', icon: 'repeat', tint: 'teal', count: activeRecurring, onClick: () => go('berulang') },
+      { key: 'arus-kas', label: 'Arus kas', icon: 'chart', tint: 'purple', count: 0, onClick: () => go('arus-kas') },
+      { key: 'saran', label: 'Saran', icon: 'lightbulb', tint: 'orange', count: d.insights?.length ?? 0, onClick: () => go('saran') },
+    ]} grid />
   )
   const savingsMore = (
-    <MoreList items={[{ key: 'bersama', label: 'Tabungan bersama', count: 0, onClick: () => go('bersama') }]} />
+    <MoreList items={[{ key: 'bersama', label: 'Tabungan bersama', icon: 'users', tint: 'pink', count: 0, onClick: () => go('bersama') }]} />
   )
 
   let body
@@ -100,7 +103,7 @@ export default function Rencana({ sub, onSub, d }) {
   return (
     <EmbedContext.Provider value>
       <div data-flat="">
-        {!view && <SegTabs items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
+        {!view && <SegTabs className="mt-6" items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
         {body}
       </div>
     </EmbedContext.Provider>

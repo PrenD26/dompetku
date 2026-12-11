@@ -505,6 +505,7 @@ export default function SavingsGoals({
                      warning={over.length > 0
                        ? over.map((w) => `Saldo ${walletName(w.id)} kurang ${rupiah(w.over)} dari dana yang dialokasikan.`).join(' ')
                        : ''}
+                     lookOf={(goal) => goalLook(goal, goals.indexOf(goal))}
                      onOpenGoal={(goal) => (isAllocGoal(goal) ? startFund(goal) : onSeeAll?.())}
                      onSeeAll={onSeeAll} onCreate={startCreate} more={more} />
       ) : goals.length === 0 ? (

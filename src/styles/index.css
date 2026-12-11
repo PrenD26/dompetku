@@ -679,7 +679,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .pbar-hero { background: rgba(255, 255, 255, .28); }
 .pfill { position: relative; overflow: hidden; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--g1), var(--g2)); transition: width .7s cubic-bezier(.2, .8, .2, 1); }
 .plan-bar .pfill::after { display: none; }
-.plan-bar .pfill:not(.pfill-warn):not(.pfill-bad):not(.pfill-good) { background: var(--a500); }
+.plan-bar .pfill:not(.pfill-warn):not(.pfill-bad):not(.pfill-good):not(.pfill-purple):not(.pfill-orange):not(.pfill-red):not(.pfill-teal) { background: var(--a500); }
 .pfill-warn { background: linear-gradient(90deg, #E0A526, #F2C766); }
 .pfill-bad { background: linear-gradient(90deg, #B4443C, #E0746C); }
 .pfill-good { background: linear-gradient(90deg, #1F8A5F, #3FB586); }
@@ -689,6 +689,11 @@ input, select, textarea { font-size: max(16px, 1em); }
 .dark .ring-ok { stroke: var(--atd); }
 .ring-warn { stroke: var(--amber); }
 .ring-bad { stroke: var(--neg); }
+/* Pil status di kartu sisa anggaran (menu Rencana): hijau aman, kuning hati-hati, merah lewat batas. */
+.plan-pill { display: inline-flex; max-width: 100%; align-items: center; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 700; line-height: 1.25; }
+.plan-pill-ok { color: var(--pos); background: var(--ok-bg); }
+.plan-pill-warn { color: var(--amber); background: var(--warn-bg); }
+.plan-pill-bad { color: var(--neg); background: var(--alert-bg); }
 .pfill-purple { background: linear-gradient(90deg, #7B61C9, #A28BE3); }
 .pfill-orange { background: linear-gradient(90deg, #D9701F, #F0A064); }
 .pfill-red { background: linear-gradient(90deg, #C23B3B, #E0746C); }
