@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.8.2] — 2026-12-11
+
+### Baru
+- Halaman Impor transaksi tampil lebih bersih, hanya memuat kartu pilih berkas.
+- Mengetuk transaksi kini membuka lembar dari bawah, tidak lagi melebar di daftar.
+- Kategori dan wallet di lembar ubah transaksi kini tampil dengan ikonnya.
+- Ganti wallet tujuan kini lewat daftar berlogo, termasuk membuat wallet baru.
+- Tombol Simpan impor kini menempel di dasar layar saat daftar digulir.
+- Pilihan cara mencocokkan saldo kini lebih ringkas.
+
 ## [2.8.1] — 2026-12-11
 
 ### Baru

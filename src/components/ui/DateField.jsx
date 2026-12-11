@@ -11,6 +11,8 @@ import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 const ymd = (d) => d.toLocaleDateString('en-CA')
 const pretty = (v) =>
   new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+const compactDate = (v) =>
+  new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
 const headline = (v) =>
   new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const chip = 'min-h-11 cursor-pointer rounded-full bg-[var(--chip)] px-4 text-[13px] font-bold text-brand-600 hover:brightness-95'
@@ -27,7 +29,7 @@ const defaultShortcuts = () => [
    Escape, atau tombol back perangkat = batal.
    `shortcuts` = [{ label, date }]; bawaannya Hari ini / Kemarin.
    `bare` + `label` memakai tampilan baris ala One UI (tanpa kotak border). */
-export default function DateField({ value, onChange, onClear, placeholder = 'Pilih tanggal', title = 'Pilih tanggal', shortcuts, bare = false, label }) {
+export default function DateField({ value, onChange, onClear, placeholder = 'Pilih tanggal', title = 'Pilih tanggal', shortcuts, bare = false, label, short = false }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
 
@@ -44,7 +46,7 @@ export default function DateField({ value, onChange, onClear, placeholder = 'Pil
       <span className="flex min-w-0 flex-col">
         {bare && label && <span className="text-xs font-semibold text-muted">{label}</span>}
         <span className={'truncate ' + (bare ? 'text-[17px] font-semibold ' : '') + (value ? '' : 'text-muted')}>
-          {value ? pretty(value) : placeholder}
+          {value ? (short ? compactDate(value) : pretty(value)) : placeholder}
         </span>
       </span>
       {/* Kotak grid setinggi baris, sama seperti tombol hapus: ikon sebaris di

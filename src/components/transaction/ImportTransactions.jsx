@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
-import { btn, btn2, input, label } from '../../lib/view/ui'
+import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
 import { useToastFrom } from '../../lib/view/toast'
+import { useHeldPanel } from '../../lib/view/panel'
+import { useViewLayer } from '../../lib/view/history'
 import { downloadCsv } from '../../lib/impor/csv'
 import { rulesFromTransactions, suggestCategory } from '../../lib/finance/rules'
 import {
@@ -16,15 +18,22 @@ import { walletKey } from '../../lib/util/walletDraft'
 import { aiOn } from '../../lib/view/avaraAi'
 import Icon, { hasIcon } from '../ui/Icon'
 import IconTile from '../ui/IconTile'
-import KelolaHead, { KCARD, KLABEL, CatTile } from '../layout/KelolaHead'
+import KelolaHead, { KLABEL, CatTile } from '../layout/KelolaHead'
 import DateField from '../ui/DateField'
 import MoneyInput from '../ui/MoneyInput'
 import WalletMark from '../wallet/WalletMark'
+import { PickerLayer, ROW as SHEET_ROW } from '../wallet/WalletPick'
+import { BottomSheet } from '../wallet/WalletSheets'
 
 const fmtDay = (d) =>
   d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }) : 'Tanpa tanggal'
 
 const chipCls = 'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold'
+/* Kapsul pilihan di kartu "Urutan tanggal": terpilih = biru penuh, lainnya = biru lembut. */
+const pickCls = (on) => 'min-h-10 cursor-pointer rounded-full px-3.5 text-[14px] font-bold '
+  + (on ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')
+/* Pilihan jenis (segmen) di lembar bawah: terpilih = biru penuh, di atas alas biru sangat lembut. */
+const segCls = (on) => 'min-h-12 flex-1 cursor-pointer rounded-xl text-[15px] font-extrabold ' + (on ? 'bg-brand-500 text-white' : 'text-ink')
 const PAGE = 60
 const MODES = [
   ['samakan', 'Samakan ke saldo akhir', 'Saldo awal wallet digeser supaya cocok dengan akhir statement.', 'sliders'],
@@ -137,6 +146,7 @@ export default function ImportTransactions({
   const [detected, setDetected] = useState(null) // wallet yang dikenali dari berkas: { id, name, kind, existing }
   const [aiInfo, setAiInfo] = useState(null)
   const [newFor, setNewFor] = useState(null)    // null | 'default' | indeks baris
+  const [pickFor, setPickFor] = useState(null)  // daftar wallet berikon terbuka: null | 'default' | indeks baris
   const [newName, setNewName] = useState('')
   const [newKind, setNewKind] = useState(null)
   const fileRef = useRef(null)
@@ -315,6 +325,7 @@ export default function ImportTransactions({
       setResult(null)
       setEdit(-1)
       setNewFor(null)
+      setPickFor(null)
       setProgress('')
       setStage('review')
       /* Avara AI terakhir, SETELAH duplikat dan pasangan transfer dicari (keduanya bergantung pada keterangan asli
@@ -355,18 +366,29 @@ export default function ImportTransactions({
     if (target === 'default') changeDefaultAccount(id)
     else patch(target, { account_id: id, accountMatched: true })
   }
+  /* Wallet dipilih (atau dibuat): daftar wallet menutup. Dari kartu wallet seluruh lembar ikut menutup;
+     dari lembar ubah baris, isinya kembali ke formulir baris. */
   const addNew = () => {
     const name = newName.replace(/\s+/g, ' ').trim().slice(0, 30)
     if (!name) return
     const same = walletList.find((w) => walletKey(w.name) === walletKey(name))
-    if (same) { assignWallet(newFor, same.id); closeNew(); return }
+    if (same) { assignWallet(newFor, same.id); closeNew(); setPickFor(null); return }
     if (isTaken(name)) return setError('Nama itu dipakai wallet yang diarsipkan. Pulihkan wallet itu atau pakai nama lain.')
     const w = makePending(name, newKind || walletKind(name))
     setExtra((e) => [...e, w])
     assignWallet(newFor, w.id)
     closeNew()
+    setPickFor(null)
   }
   const flipKind = (id, kind) => setExtra((e) => e.map((w) => (w.id === id ? { ...w, kind } : w)))
+
+  /* Lembar bawah: ubah satu baris, atau (dari kartu wallet) pilih wallet tujuan. Seluruh lembar satu entri
+     riwayat, jadi tombol back perangkat menutupnya. Isinya dirender dari `held.data` (potret terakhir) supaya
+     tetap utuh selama animasi turun. */
+  const sheetOpen = edit >= 0 || pickFor === 'default'
+  const held = useHeldPanel(sheetOpen ? { edit, pickFor, newFor } : null)
+  const closeSheet = () => { setEdit(-1); setPickFor(null); closeNew() }
+  useViewLayer(sheetOpen, closeSheet, 'baris')
 
   const changeDayOrder = (first) => {
     setDayFirst(first)
@@ -641,7 +663,7 @@ export default function ImportTransactions({
 
   const reset = () => {
     stopAi()
-    setRows([]); setMeta(null); setWarnings([]); setFileName(''); setDetected(null); setAiInfo(null); setNewFor(null)
+    setRows([]); setMeta(null); setWarnings([]); setFileName(''); setDetected(null); setAiInfo(null); setNewFor(null); setPickFor(null)
     setSaldoMode('samakan'); setEdit(-1); setResult(null); setShowAll(false); setShowWarn(false)
     setStage('pick')
   }
@@ -770,53 +792,28 @@ export default function ImportTransactions({
   }
 
   if (stage === 'pick') {
-    const steps = [
-      ['Pilih berkas', 'Dibaca di perangkatmu; wallet baru dibuat otomatis'],
-      ['Periksa & cocokkan saldo', 'Pilih baris dan cara saldo dicocokkan, tanpa data masuk tanpa persetujuan'],
-      ['Simpan', 'Semua baris masuk sekaligus, atau tidak sama sekali'],
-    ]
     return (
       <div data-import-stage="pick" className="mx-auto w-full max-w-md">
         <KelolaHead title="Impor transaksi" onBack={onClose} />
 
         <div className="mt-4 rounded-card border-2 border-dashed border-[#B9C6E8] bg-white p-5 text-center">
-          <IconTile icon="upload" tint="accent" size={56} className="mx-auto" />
-          <p className="mb-0 mt-3 text-[18px] font-extrabold">Pilih berkas e-statement</p>
-          <p className="mb-0 mt-1 text-[14px] text-muted">Dari rekening atau e-wallet kamu</p>
+          <IconTile icon="download" tint="accent" size={64} className="mx-auto" />
+          <p className="mb-0 mt-4 text-[20px] font-extrabold">Pilih berkas e-statement</p>
           <div className="mt-3 flex justify-center gap-2">
             {['CSV', 'XLSX', 'PDF'].map((t) => (
-              <span key={t} className="rounded-full bg-brand-100 px-3 py-1 text-[12px] font-bold text-brand-600">{t}</span>
+              <span key={t} className="rounded-full bg-brand-100 px-3.5 py-1 text-[14px] font-bold text-brand-600">{t}</span>
             ))}
           </div>
-          <button className={btn + ' mt-4 w-full !rounded-full'} onClick={() => fileRef.current?.click()} disabled={!online}>
+          <button className={btn + ' mt-5 w-full !min-h-12 !rounded-full !text-[17px]'} onClick={() => fileRef.current?.click()} disabled={!online}>
             Pilih berkas
           </button>
           <input ref={fileRef} type="file"
                  accept=".csv,.pdf,.xlsx,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                  className="hidden" onChange={pickFile} />
           {!online && <p className="mb-0 mt-2 text-xs text-neg">Impor butuh internet.</p>}
-          <p className="mb-0 mt-3 text-[12px] leading-snug text-muted" data-ai-note>
-            {aiOn()
-              ? 'Avara AI aktif: mengenali bank atau e-wallet, merapikan keterangan, dan mengisi kategori. Yang dikirim hanya teks keterangan, bukan berkasnya.'
-              : 'Avara AI sedang mati di Pengaturan, jadi berkas dibaca tanpa AI.'}
-          </p>
         </div>
 
-        <h2 className={KLABEL}>Langkahnya</h2>
-        <div className={KCARD}>
-          {steps.map(([t, d], i) => (
-            <div key={t} className={'flex items-center gap-3 px-4 py-3 ' + (i ? 'border-t border-line' : '')}>
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-500 text-[14px] font-extrabold text-[var(--on-accent)]">
-                {i + 1}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[16px] font-semibold">{t}</span>
-                <span className="block text-[13px] text-muted">{d}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-        <button className="mx-auto mt-2 block cursor-pointer text-xs font-bold text-brand-600 underline" onClick={template}>
+        <button className="mx-auto mt-5 block min-h-11 cursor-pointer text-[15px] font-bold text-brand-600 underline" onClick={template}>
           Unduh contoh CSV
         </button>
       </div>
@@ -825,34 +822,38 @@ export default function ImportTransactions({
 
   const visible = showAll ? rows : rows.slice(0, PAGE)
 
-  /* Satu formulir kecil untuk membuat wallet dari pilihan "+ Buat wallet baru…" di mana pun (wallet tujuan atau
-     wallet satu baris). Jenis ditebak dari nama (katalog logo), bisa diubah. */
+  /* Formulir wallet baru, tampil di dalam lembar bawah (dari "Buat wallet baru" di daftar wallet). Jenis ditebak
+     dari nama (katalog logo), bisa diubah. */
   function newWalletForm() {
     const kind = newKind || walletKind(newName)
     return (
-      <div className="mt-2 rounded-2xl border-2 border-brand-500 bg-white p-3" data-new-wallet>
+      <div data-new-wallet>
         <label className={label + ' !mt-0'}>Nama wallet baru</label>
-        <div className="flex items-center gap-2">
-          {newName.trim() && <WalletMark name={newName.trim()} kind={kind} size={32} />}
+        <div className="flex items-center gap-3">
+          {newName.trim()
+            ? <WalletMark name={newName.trim()} kind={kind} size={40} />
+            : <IconTile icon="wallet" tint="slate" size={40} />}
           <input className={input} value={newName} maxLength={30} autoFocus placeholder="mis. SeaBank, GoPay, BCA"
                  onChange={(e) => setNewName(e.target.value)}
                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addNew() } }} />
         </div>
-        <div className="mt-2 flex items-center gap-1.5">
+        <label className={label}>Jenis</label>
+        <div className="flex gap-1 rounded-2xl bg-[var(--chip2)] p-1" role="radiogroup" aria-label="Jenis wallet">
           {Object.entries(KIND_TEXT).map(([k, text]) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setNewKind(k)}
-                    className={chipCls + ' ' + (kind === k ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
+            <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setNewKind(k)} className={segCls(kind === k)}>
               {text}
             </button>
           ))}
         </div>
-        <p className="mb-0 mt-2 text-[11px] text-muted">
+        <p className="mb-0 mt-3 text-[12.5px] leading-snug text-muted">
           Wallet baru dibuat saat kamu menyimpan impor. Saldo 0 tidak masalah; saldo awalnya dihitung dari cara mencocokkan saldo.
         </p>
-        <div className="mt-2 flex justify-end gap-2">
-          <button type="button" className={btn2 + ' !min-h-9 !px-3 !py-1.5 !text-xs'} onClick={closeNew}>Batal</button>
-          <button type="button" className={btn + ' !min-h-9 !px-3 !py-1.5 !text-xs'} onClick={addNew} disabled={!newName.trim()}>
-            Tambah
+        <div className="mt-5 flex flex-col gap-1">
+          <button type="button" className={pillBtn + ' w-full !min-h-14 !text-[17px]'} onClick={addNew} disabled={!newName.trim()}>
+            Tambah wallet
+          </button>
+          <button type="button" className="min-h-11 cursor-pointer text-[15px] font-extrabold text-brand-600" onClick={closeNew}>
+            Batal
           </button>
         </div>
       </div>
@@ -866,11 +867,13 @@ export default function ImportTransactions({
   const tagWarn = tag + ' bg-[var(--warn-bg)] text-[var(--amber)]'
   const deltaSign = delta > 0 ? '+' : delta < 0 ? '−' : ''
   const walletName = wallet?.name || 'Wallet tidak dikenal'
-  const known = detected && account === detected.id
-  const mode = MODES.find((m) => m[0] === saldoMode) ?? MODES[0]
   const openingText = saldoMode === 'tetap' || plan?.opening == null
     ? `Saldo awal wallet tetap ${rupiah(openingNow)}`
     : `Saldo awal wallet jadi ${rupiah(plan.opening)}`
+
+  const otherNameOf = (r) => (r.pair
+    ? (r.pairedWith || walletList.find((a) => a.id === pairOtherId(r))?.name || 'wallet lain')
+    : '')
 
   const tileFor = (r) => {
     if (r.pair) return <IconTile soft icon="swap" tint="blue" size={36} />
@@ -879,6 +882,157 @@ export default function ImportTransactions({
     const icon = cat?.icon && hasIcon(cat.icon) ? cat.icon : (isIn ? 'arrow-down' : 'arrow-up')
     return <CatTile icon={icon} tint={isIn ? 'green' : 'red'} size={36} />
   }
+
+  /* ISI LEMBAR BAWAH — tiga tampilan dalam satu lembar: formulir baris, daftar wallet, wallet baru. */
+  const backBtn = (onClick) => (
+    <button type="button" aria-label="Kembali" onClick={onClick}
+            className="-ml-1 grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--chip)] text-brand-600">
+      <Icon name="chevron-left" size={20} />
+    </button>
+  )
+
+  /* Daftar wallet berikon (logo bank/e-wallet) + "Buat wallet baru". `target` = 'default' (kartu wallet) atau indeks baris. */
+  const walletView = (target) => {
+    const current = target === 'default' ? account : rows[target]?.account_id
+    return (
+      <div data-wallet-pick>
+        <div className="flex items-center gap-2.5">
+          {target !== 'default' && backBtn(() => setPickFor(null))}
+          <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Pilih wallet</h3>
+        </div>
+        <div className="mt-4 overflow-hidden rounded-card bg-[var(--inset)]">
+          {walletList.map((a) => {
+            const on = a.id === current
+            return (
+              <button key={a.id} type="button" aria-pressed={on} data-wallet-option={a.id}
+                      onClick={() => { assignWallet(target, a.id); setPickFor(null) }} className={SHEET_ROW}>
+                <WalletMark name={a.name} kind={a.kind} size={40} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-bold leading-tight">{a.name}</span>
+                  <span className="block text-[13.5px] tabular-nums text-muted">
+                    {a.pending ? 'Baru, dibuat saat menyimpan' : rupiah(a.balance)}
+                  </span>
+                </span>
+                {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+              </button>
+            )
+          })}
+          <button type="button" onClick={() => openNew(target)} className={SHEET_ROW} data-wallet-new>
+            <IconTile soft icon="plus" tint="accent" size={40} />
+            <span className="min-w-0 flex-1 text-[16px] font-bold">Buat wallet baru</span>
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  /* Formulir satu baris: kategori berikon dan wallet berlogo, bukan teks polos. */
+  const rowView = (idx) => {
+    const r = rows[idx]
+    if (!r) return null
+    const w = walletList.find((a) => a.id === r.account_id)
+    const otherName = otherNameOf(r)
+    const plus = r.pair ? r.pair.fromAccountId !== r.account_id : r.kind === 'pemasukan'
+    const kindNow = r.pair ? 'transfer' : r.kind
+    const kinds = [['pengeluaran', 'Pengeluaran'], ['pemasukan', 'Pemasukan'], ...(r.pair ? [['transfer', 'Transfer']] : [])]
+    const cats = categories.filter((c) => c.kind === r.kind)
+    return (
+      <div data-row-sheet>
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="m-0 min-w-0 truncate text-[22px] font-extrabold tracking-tight">{r.note || '(tanpa keterangan)'}</h3>
+          <b className={'shrink-0 text-[22px] tracking-tight tabular-nums ' + (plus ? 'text-pos' : 'text-ink')}>
+            {plus ? '+' : '−'}{rupiah(r.amount)}
+          </b>
+        </div>
+
+        <label className={label}>Jenis</label>
+        <div className="flex gap-1 rounded-2xl bg-[var(--chip2)] p-1" role="radiogroup" aria-label="Jenis transaksi">
+          {kinds.map(([k, text]) => (
+            <button key={k} type="button" role="radio" aria-checked={kindNow === k} onClick={() => changeKind(idx, k)}
+                    className={segCls(kindNow === k)}>
+              {text}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="min-w-0">
+            <label className={label}>Nominal</label>
+            <MoneyInput value={String(r.amount)} onChange={(v) => patch(idx, { amount: Number(v) || 0 })} />
+          </div>
+          <div className="min-w-0">
+            <label className={label}>Tanggal</label>
+            <DateField short value={r.date} onChange={(d) => patch(idx, { date: d })} />
+          </div>
+        </div>
+
+        <label className={label}>Wallet</label>
+        <button type="button" onClick={() => setPickFor(idx)} aria-haspopup="dialog" data-row-wallet
+                aria-label={`Wallet: ${w?.name ?? 'belum dipilih'}`}
+                className={input + ' flex !min-h-12 cursor-pointer items-center gap-3 text-left'}>
+          {w ? <WalletMark name={w.name} kind={w.kind} size={32} /> : <IconTile icon="wallet" tint="slate" size={34} />}
+          <span className={'min-w-0 flex-1 truncate text-[15px] font-bold ' + (w ? 'text-ink' : 'text-muted')}>
+            {w ? `${w.name}${w.pending ? ' · baru' : ''}` : 'Pilih wallet'}
+          </span>
+          <Icon name="chevron-down" size={14} className="shrink-0 text-muted" />
+        </button>
+
+        <label className={label}>Keterangan</label>
+        <textarea className={input + ' min-h-16 resize-none'} rows={2} value={r.note || ''}
+                  onChange={(e) => patch(idx, { note: e.target.value, categoryGuessed: false, categoryAi: false })} />
+        {r.noteAi && r.rawNote && (
+          <p className="mb-0 mt-1.5 text-xs text-muted">
+            Asli dari bank: {r.rawNote}{' '}
+            <button type="button" className="cursor-pointer font-bold text-brand-600 underline"
+                    onClick={() => patch(idx, { note: r.rawNote, noteAi: false })}>
+              Pakai yang asli
+            </button>
+          </p>
+        )}
+
+        <div className={label + ' flex items-center gap-2'}>
+          Kategori{r.categoryGuessed && <span className={tagSoft}>ditebak</span>}
+        </div>
+        {r.pair ? (
+          <p className="mb-0 text-xs text-muted">
+            Baris ini menjadi satu transaksi transfer ke {otherName}. Lepas chip transfer kalau
+            maksudnya transaksi biasa.
+          </p>
+        ) : cats.length === 0 ? (
+          <p className="mb-0 text-xs text-muted">Belum ada kategori {r.kind}.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Kategori">
+            {cats.map((c) => {
+              const on = r.category_id === c.id
+              return (
+                <button key={c.id} type="button" role="radio" aria-checked={on} data-cat={c.id}
+                        onClick={() => patch(idx, { category_id: on ? '' : c.id, categoryGuessed: false })}
+                        className={'inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border-[1.5px] py-0.5 pl-1 pr-3.5 text-[14px] font-bold '
+                          + (on ? 'border-brand-500 bg-[var(--chip)] text-brand-600' : 'border-line bg-white text-ink')}>
+                  <CatTile name={c.name} icon={c.icon} size={28} />{c.name}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        <div className="mt-6 flex flex-col gap-1">
+          <button className={pillBtn + ' w-full !min-h-14 !text-[17px]'} onClick={() => setEdit(-1)}>Selesai</button>
+          {r.include && (
+            <button className="min-h-11 cursor-pointer text-[15px] font-extrabold text-neg"
+                    onClick={() => { patch(idx, { include: false }); setEdit(-1) }}>
+              Jangan sertakan baris ini
+            </button>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  const sd = held.data
+  const sView = !sd ? null : sd.newFor != null ? 'new' : sd.pickFor != null ? 'wallet' : 'edit'
+  const SHEET_LABEL = { edit: 'Ubah transaksi', wallet: 'Pilih wallet', new: 'Wallet baru' }
+  const SHEET_DEPTH = { edit: 0, wallet: 1, new: 2 }
 
   return (
     <div data-import-stage="review" className="mx-auto w-full max-w-md">
@@ -891,7 +1045,7 @@ export default function ImportTransactions({
       </p>
 
       <ol className="m-0 mt-4 grid list-none grid-cols-3 gap-1.5 p-0" aria-label="Langkah impor">
-        {[['Berkas', 'done'], ['Periksa & saldo', 'now'], ['Simpan', 'next']].map(([text, st]) => (
+        {[['Berkas', 'done'], ['Periksa data', 'now'], ['Simpan', 'next']].map(([text, st]) => (
           <li key={text} aria-current={st === 'now' ? 'step' : undefined}>
             <div className={'h-1 rounded-full ' + (st === 'next' ? 'bg-line' : 'bg-brand-500')} />
             <div className={'mt-1.5 flex items-center gap-1 text-xs '
@@ -924,24 +1078,14 @@ export default function ImportTransactions({
         <div className="hero-wash" aria-hidden="true" />
         <div className="relative">
           <div className="flex items-center gap-3">
-            <WalletMark name={walletName} kind={wallet?.kind || detected?.kind} size={44} />
+            <WalletMark name={walletName} kind={wallet?.kind || detected?.kind} size={48} />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[17px] font-extrabold">{walletName}{wallet?.pending ? ' · baru' : ''}</div>
-              <div className="flex items-center gap-1 text-[13px] text-muted">
-                {known && <Icon name="check" size={13} className="text-pos" />}
-                {known ? 'Dikenali dari berkas' : 'Wallet tujuan'}
-              </div>
+              <div className="truncate text-[20px] font-extrabold">{walletName}{wallet?.pending ? ' · baru' : ''}</div>
             </div>
-            <label className="relative shrink-0">
-              <span className="pointer-events-none inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-white pl-4 pr-3 text-sm font-bold">
-                Ganti<Icon name="chevron-down" size={16} />
-              </span>
-              <select aria-label="Wallet tujuan" value={account} onChange={(e) => changeDefaultAccount(e.target.value)}
-                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
-                {walletList.map((a) => <option key={a.id} value={a.id}>{a.name}{a.pending ? ' (baru)' : ''}</option>)}
-                <option value={NEW}>+ Buat wallet baru…</option>
-              </select>
-            </label>
+            <button type="button" onClick={() => setPickFor('default')} aria-haspopup="dialog" aria-label="Ganti wallet tujuan"
+                    className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border border-line bg-white px-5 text-[15px] font-bold">
+              Ganti
+            </button>
           </div>
 
           {wallet?.pending && (
@@ -957,12 +1101,12 @@ export default function ImportTransactions({
           )}
 
           <div className="mt-5">
-            <div className="text-[13px] font-bold text-muted">Saldo setelah impor</div>
-            <div className="mt-1 text-[34px] font-extrabold leading-tight tracking-tight tabular-nums" data-saldo-predicted>
+            <div className="text-[14px] text-muted">Saldo setelah impor</div>
+            <div className="mt-1 text-[38px] font-extrabold leading-tight tracking-tight tabular-nums" data-saldo-predicted>
               {rupiah(after)}
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px]">
-              <span className={'inline-flex h-7 items-center rounded-full bg-brand-100 px-2.5 font-extrabold tabular-nums '
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-[14px]">
+              <span className={'inline-flex h-8 items-center rounded-full bg-brand-100 px-3 font-extrabold tabular-nums '
                 + (delta < 0 ? 'text-neg' : 'text-brand-600')} data-saldo-delta>
                 {deltaSign}{rupiah(Math.abs(delta))}
               </span>
@@ -970,7 +1114,7 @@ export default function ImportTransactions({
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-[var(--chip2)] px-4 py-3.5" data-saldo-meta>
+          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 rounded-2xl bg-[var(--chip2)] px-4 py-4" data-saldo-meta>
             {[
               ['Saldo awal statement', saldoMeta?.awal, ''],
               ['Saldo akhir statement', saldoMeta?.akhir, ''],
@@ -978,8 +1122,8 @@ export default function ImportTransactions({
               ['Total keluar', saldoTotals.keluar, '−'],
             ].map(([text, value, sign]) => (
               <div key={text} className="min-w-0">
-                <div className="text-xs text-muted">{text}</div>
-                <b className={'block truncate text-sm tabular-nums ' + (sign === '+' ? 'text-pos' : sign === '−' ? 'text-neg' : '')}>
+                <div className="text-[13px] text-muted">{text}</div>
+                <b className={'block truncate text-[16px] tabular-nums ' + (sign === '+' ? 'text-pos' : sign === '−' ? 'text-neg' : '')}>
                   {value == null ? '—' : sign + rupiah(value)}
                 </b>
               </div>
@@ -987,8 +1131,6 @@ export default function ImportTransactions({
           </div>
         </div>
       </section>
-
-      {newFor === 'default' && newWalletForm()}
 
       {saldoMeta?.valid === false && (
         <p className="mb-0 mt-3 rounded-2xl bg-[var(--warn-bg)] px-3 py-2.5 text-[12px] text-[var(--amber)]" data-saldo-warning>
@@ -999,22 +1141,23 @@ export default function ImportTransactions({
       )}
 
       {/* TIGA CARA MENCOCOKKAN SALDO */}
-      <section aria-label="Cara mencocokkan saldo" className="mt-6">
-        <h2 className="m-0 px-1 text-xs font-extrabold uppercase tracking-[0.08em] text-muted">Cara mencocokkan saldo</h2>
-        <div className="mt-2.5 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Cara mencocokkan saldo">
-          {MODES.map(([key, title, , icon]) => {
+      <section aria-label="Cara mencocokkan saldo">
+        <h2 className={KLABEL}>Cara mencocokkan saldo</h2>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Cara mencocokkan saldo">
+          {MODES.map(([key, title, desc, icon]) => {
             const on = saldoMode === key
             return (
               <button key={key} type="button" role="radio" aria-checked={on} data-mode={key}
                       onClick={() => setSaldoMode(key)}
-                      className={'relative flex min-h-[124px] cursor-pointer flex-col items-start gap-2 rounded-box border-2 p-2.5 text-left '
-                        + (on ? 'border-brand-500 bg-[var(--chip)]' : 'border-line bg-white')}>
+                      className={'relative flex min-h-[124px] cursor-pointer flex-col items-start gap-2.5 rounded-box border-2 p-3 text-left '
+                        + (on ? 'border-brand-500 bg-brand-100' : 'border-line bg-white')}>
                 <span aria-hidden="true"
-                      className={'grid h-9 w-9 place-items-center rounded-xl '
+                      className={'grid h-10 w-10 place-items-center rounded-xl '
                         + (on ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}>
                   <Icon name={icon} size={20} />
                 </span>
-                <span className="text-[12.5px] font-extrabold leading-4">{title}</span>
+                <span className="text-[13px] font-extrabold leading-[17px]">{title}</span>
+                <span className="sr-only">{desc}</span>
                 <span aria-hidden="true"
                       className={'absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full border-2 '
                         + (on ? 'border-brand-500 bg-brand-500 text-white' : 'border-line')}>
@@ -1024,11 +1167,7 @@ export default function ImportTransactions({
             )
           })}
         </div>
-        <div className="mt-2 rounded-box bg-[var(--chip)] p-3.5" aria-live="polite">
-          <div className="text-sm font-extrabold">{mode[1]}</div>
-          <p className="mb-0 mt-1 text-[13px] leading-snug text-muted">{mode[2]}</p>
-          <p className="mb-0 mt-2 text-[13px] font-extrabold text-brand-600" data-saldo-opening>{openingText}</p>
-        </div>
+        <p className="mb-0 mt-3 px-1 text-[14px] font-extrabold text-brand-600" aria-live="polite" data-saldo-opening>{openingText}</p>
         {saldoWarnings.length > 0 && (
           <ul className="mb-0 mt-2 list-disc rounded-2xl bg-[var(--warn-bg)] py-2 pl-7 pr-3 text-[11.5px] text-[var(--amber)]">
             {saldoWarnings.map((w, i) => <li key={i}>{w}</li>)}
@@ -1037,25 +1176,29 @@ export default function ImportTransactions({
       </section>
 
       {/* CARA MEMBACA BERKAS */}
-      <div className="mt-4 flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold text-muted">Urutan tanggal</span>
-          {[[true, 'Hari/bulan'], [false, 'Bulan/hari']].map(([v, text]) => (
-            <button key={text} type="button" onClick={() => changeDayOrder(v)} aria-pressed={dayFirst === v}
-                    className={chipCls + ' ' + (dayFirst === v ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
-              {text}
-            </button>
-          ))}
-        </div>
-        {guessed && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-muted">Nominal tanpa tanda dianggap</span>
-            {[['pengeluaran', 'Pengeluaran'], ['pemasukan', 'Pemasukan']].map(([v, text]) => (
-              <button key={v} type="button" onClick={() => changeUnsigned(v)} aria-pressed={unsigned === v}
-                      className={chipCls + ' ' + (unsigned === v ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
+      <div className="mt-4 rounded-card border border-line bg-white px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <span className="text-[15px]">Urutan tanggal</span>
+          <div className="flex gap-2">
+            {[[true, 'Hari/bulan'], [false, 'Bulan/hari']].map(([v, text]) => (
+              <button key={text} type="button" onClick={() => changeDayOrder(v)} aria-pressed={dayFirst === v}
+                      className={pickCls(dayFirst === v)}>
                 {text}
               </button>
             ))}
+          </div>
+        </div>
+        {guessed && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-3">
+            <span className="text-[15px]">Nominal tanpa tanda dianggap</span>
+            <div className="flex gap-2">
+              {[['pengeluaran', 'Pengeluaran'], ['pemasukan', 'Pemasukan']].map(([v, text]) => (
+                <button key={v} type="button" onClick={() => changeUnsigned(v)} aria-pressed={unsigned === v}
+                        className={pickCls(unsigned === v)}>
+                  {text}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -1128,13 +1271,9 @@ export default function ImportTransactions({
             const idx = i
             const merged = r.pairedInto != null
             const off = !r.include
-            const otherName = r.pair
-              ? (r.pairedWith || walletList.find((a) => a.id === pairOtherId(r))?.name || 'wallet lain')
-              : ''
+            const otherName = otherNameOf(r)
             const plus = r.pair ? r.pair.fromAccountId !== r.account_id : r.kind === 'pemasukan'
             const newDay = i === 0 || r.date !== visible[i - 1].date
-            const kindNow = r.pair ? 'transfer' : r.kind
-            const kinds = [['pengeluaran', 'Pengeluaran'], ['pemasukan', 'Pemasukan'], ...(r.pair ? [['transfer', 'Transfer']] : [])]
             return (
               <div key={`${r.date}-${r.amount}-${i}`} data-row-kind={r.pair ? 'transfer' : r.kind}>
                 {newDay && (
@@ -1153,19 +1292,23 @@ export default function ImportTransactions({
                     ) : (
                       <label className="-my-1 -ml-3 -mr-1.5 grid h-11 w-11 shrink-0 cursor-pointer place-items-center">
                         <input type="checkbox" checked={r.include} onChange={(e) => patch(idx, { include: e.target.checked })}
-                               className="h-[22px] w-[22px] cursor-pointer accent-brand-500" aria-label={`Sertakan ${r.note || 'baris ini'}`} />
+                               className="peer sr-only" aria-label={`Sertakan ${r.note || 'baris ini'}`} />
+                        <span aria-hidden="true"
+                              className="grid h-[22px] w-[22px] place-items-center rounded-md border-2 border-muted/50 text-white peer-checked:border-brand-500 peer-checked:bg-brand-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400 [&_svg]:opacity-0 peer-checked:[&_svg]:opacity-100">
+                          <Icon name="check" size={14} />
+                        </span>
                       </label>
                     )}
                     {tileFor(r)}
-                    <button className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => !merged && setEdit(edit === idx ? -1 : idx)}
-                            aria-expanded={edit === idx} disabled={merged}>
+                    <button className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => !merged && setEdit(idx)}
+                            aria-haspopup="dialog" disabled={merged}>
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className={'truncate text-sm font-bold ' + (off ? 'text-muted' : '')}>{r.note || '(tanpa keterangan)'}</span>
-                        <b className={'shrink-0 text-sm tabular-nums ' + (off ? 'text-muted' : plus ? 'text-pos' : 'text-ink')}>
+                        <span className={'truncate text-[15px] font-bold ' + (off ? 'text-muted' : '')}>{r.note || '(tanpa keterangan)'}</span>
+                        <b className={'shrink-0 text-[15px] tabular-nums ' + (off ? 'text-muted' : plus ? 'text-pos' : 'text-ink')}>
                           {plus ? '+' : '−'}{rupiah(r.amount)}
                         </b>
                       </div>
-                      <div className="truncate text-xs text-muted">
+                      <div className="truncate text-[13px] text-muted">
                         {r.pair ? `Transfer ↔ ${otherName}` : (categories.find((c) => c.id === r.category_id)?.name || 'Tanpa kategori')}
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 empty:hidden">
@@ -1190,95 +1333,6 @@ export default function ImportTransactions({
                       </div>
                     </button>
                   </div>
-
-                  {edit === idx && !merged && (
-                    <div className="anim-drop flex flex-col gap-4 border-t border-line bg-[var(--chip2)] px-4 py-4">
-                      <div>
-                        <div className="text-xs font-extrabold text-muted">Jenis</div>
-                        <div className="mt-1.5 flex gap-1 rounded-2xl bg-white p-1" role="radiogroup" aria-label="Jenis transaksi">
-                          {kinds.map(([k, text]) => (
-                            <button key={k} type="button" role="radio" aria-checked={kindNow === k} onClick={() => changeKind(idx, k)}
-                                    className={'min-h-11 flex-1 cursor-pointer rounded-xl text-[13px] font-extrabold '
-                                      + (kindNow === k ? 'bg-brand-500 text-white' : 'text-ink')}>
-                              {text}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className={label + ' !mb-1.5 !mt-0 !text-xs !font-extrabold'}>Nominal</label>
-                        <MoneyInput value={String(r.amount)} onChange={(v) => patch(idx, { amount: Number(v) || 0 })} />
-                      </div>
-
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div>
-                          <label className={label + ' !mb-1.5 !mt-0 !text-xs !font-extrabold'}>Tanggal</label>
-                          <DateField value={r.date} onChange={(d) => patch(idx, { date: d })} />
-                        </div>
-                        <div>
-                          <label className={label + ' !mb-1.5 !mt-0 !text-xs !font-extrabold'}>Wallet</label>
-                          <select className={input} value={r.account_id}
-                                  onChange={(e) => (e.target.value === NEW
-                                    ? openNew(idx)
-                                    : patch(idx, { account_id: e.target.value, accountMatched: true }))}>
-                            {walletList.map((a) => <option key={a.id} value={a.id}>{a.name}{a.pending ? ' (baru)' : ''}</option>)}
-                            <option value={NEW}>+ Buat wallet baru…</option>
-                          </select>
-                        </div>
-                      </div>
-                      {newFor === idx && newWalletForm()}
-
-                      <div>
-                        <label className={label + ' !mb-1.5 !mt-0 !text-xs !font-extrabold'}>Keterangan</label>
-                        <textarea className={input + ' min-h-[76px] resize-none'} rows={2} value={r.note || ''}
-                                  onChange={(e) => patch(idx, { note: e.target.value, categoryGuessed: false, categoryAi: false })} />
-                        {r.noteAi && r.rawNote && (
-                          <p className="mb-0 mt-1.5 text-xs text-muted">
-                            Asli dari bank: {r.rawNote}{' '}
-                            <button type="button" className="cursor-pointer font-bold text-brand-600 underline"
-                                    onClick={() => patch(idx, { note: r.rawNote, noteAi: false })}>
-                              Pakai yang asli
-                            </button>
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <div className="flex items-center gap-2 text-xs font-extrabold text-muted">
-                          Kategori{r.categoryGuessed && <span className={tagSoft}>ditebak</span>}
-                        </div>
-                        {r.pair ? (
-                          <p className="mb-0 mt-1.5 text-xs text-muted">
-                            Baris ini menjadi satu transaksi transfer ke {otherName}. Lepas chip transfer kalau
-                            maksudnya transaksi biasa.
-                          </p>
-                        ) : (
-                          <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Kategori">
-                            {categories.filter((c) => c.kind === r.kind).map((c) => {
-                              const on = r.category_id === c.id
-                              return (
-                                <button key={c.id} type="button" role="radio" aria-checked={on}
-                                        onClick={() => patch(idx, { category_id: on ? '' : c.id, categoryGuessed: false })}
-                                        className={'min-h-10 cursor-pointer rounded-full border-[1.5px] px-3.5 text-[13.5px] font-bold '
-                                          + (on ? 'border-brand-500 bg-[var(--chip)] text-brand-600' : 'border-line bg-white text-ink')}>
-                                  {c.name}
-                                </button>
-                              )
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex flex-col gap-1">
-                        <button className={btn + ' !min-h-12 !rounded-full'} onClick={() => setEdit(-1)}>Selesai</button>
-                        <button className="min-h-11 cursor-pointer text-sm font-extrabold text-neg"
-                                onClick={() => { patch(idx, { include: false }); setEdit(-1) }}>
-                          Jangan sertakan baris ini
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
             )
@@ -1292,16 +1346,38 @@ export default function ImportTransactions({
         </div>
       </section>
 
-      {/* AKSI */}
-      <div className="mt-4 flex items-center gap-3 rounded-card border border-line bg-white p-4">
+      {/* AKSI: menempel di dasar layar, selalu terlihat saat daftar digulir. `-mx-3`/`-mb-…` membatalkan padding
+          KelolaFrame supaya bilah selebar layar (pola yang sama dengan bilah Simpan di form Hutang). */}
+      <div className="sticky bottom-0 z-10 -mx-3 -mb-[max(1.75rem,env(safe-area-inset-bottom))] mt-5 flex items-center gap-3 border-t border-line bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"
+           data-import-bar>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[15px] font-extrabold tabular-nums">{picked.length} transaksi baru</div>
-          <div className="truncate text-[12.5px] tabular-nums text-muted">Saldo jadi {rupiah(after)}</div>
+          <div className="truncate text-[17px] font-extrabold tabular-nums">{picked.length} transaksi baru</div>
+          <div className="truncate text-[13.5px] tabular-nums text-muted">Saldo jadi {rupiah(after)}</div>
         </div>
-        <button className={btn + ' !min-h-[52px] shrink-0 !rounded-full !px-6'} disabled={!picked.length || !online || !!aiRun} onClick={save}>
-          <Icon name="save" size={18} />{aiRun ? 'Menunggu AI…' : 'Simpan impor'}
+        <button className={pillBtn + ' !min-h-[52px] shrink-0 !px-6 !text-[16px]'} disabled={!picked.length || !online || !!aiRun} onClick={save}>
+          <Icon name="check" size={18} />{aiRun ? 'Menunggu AI…' : 'Simpan impor'}
         </button>
       </div>
+
+      {/* LEMBAR BAWAH: ubah baris / pilih wallet / wallet baru. Lewat portal ke <body> (lihat WalletPick). */}
+      {held.mounted && sd && (
+        <PickerLayer>
+          <BottomSheet label={SHEET_LABEL[sView]} layer="z-[55]" onClose={closeSheet} closing={held.closing}
+                       contentKey={sView} depth={SHEET_DEPTH[sView]}>
+            {sView === 'new' && (
+              <>
+                <div className="mb-4 flex items-center gap-2.5">
+                  {backBtn(closeNew)}
+                  <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Wallet baru</h3>
+                </div>
+                {newWalletForm()}
+              </>
+            )}
+            {sView === 'wallet' && walletView(sd.pickFor)}
+            {sView === 'edit' && rowView(sd.edit)}
+          </BottomSheet>
+        </PickerLayer>
+      )}
     </div>
   )
 }
