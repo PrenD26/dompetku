@@ -22,7 +22,7 @@
    Murni (tanpa React/DOM/jaringan): pemanggilan Supabase di-inject, jadi bisa diuji lewat
    `node tests/test-statement-ai.mjs`. */
 
-import { walletKind, walletLabel } from '../util/walletLogo.js'
+import { walletKind, walletLabel, walletAliasLabel } from '../util/walletLogo.js'
 import { walletKey } from '../util/walletDraft.js'
 
 export const MAX_HEAD = 1200
@@ -71,7 +71,7 @@ function* candidates(text) {
 export function detectWalletLocal(text) {
   for (const c of candidates(text)) {
     if (c.single && c.raw === c.raw.toLowerCase() && /\p{L}/u.test(c.raw)) continue
-    const label = walletLabel(c.text)
+    const label = walletLabel(c.text) || walletAliasLabel(c.text)
     if (label) return { name: label, kind: walletKind(label), source: 'lokal' }
   }
   return null

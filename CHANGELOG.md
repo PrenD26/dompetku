@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.7.8] — 2026-12-11
+
+### Diperbaiki
+- E-statement PDF dari blu by BCA Digital kini bisa diimpor.
+- Setoran tanpa tanda minus di e-statement kini tercatat sebagai pemasukan.
+- Wallet hasil impor tidak lagi tertebak dari nama merchant di daftar transaksi.
+
 ## [2.7.7] — 2026-12-11
 
 ### Baru

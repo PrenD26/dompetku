@@ -11,6 +11,7 @@ import {
   finalizeRows, reparseDates, markDuplicates, dedupeKey, cleanNote, cleanPdfText, composePdfNote, cellText, dateText,
   withSaldoChain, saldoMeta, sumWalletEffects, rowEffect, planSaldo, findTransferPairs,
   roleOfLabel, parseStatementDate, findStatementPeriod,
+  headFromPages,
 } from '../src/lib/impor/impor.js'
 import { readXlsxMatrix } from '../src/lib/impor/imporXlsx.js'
 
@@ -569,6 +570,117 @@ console.log('--- Perilaku teks jenis ---')
   const res = rowsFromCsv('tanggal;keterangan;jumlah\n01/10/2025;TRSF E-BANKING DB 500.000;500000\n')
   eq(res.rows[0].kind, 'pengeluaran', 'jenis: "banking" tidak dianggap "in"')
   eq(res.rows[0].note, 'TRSF E-BANKING', 'jenis: keterangan dibersihkan')
+}
+
+console.log('--- PDF blu by BCA Digital (nominal di tengah baris, pemasukan tanpa tanda) ---')
+{
+  /* Koordinat asli e-statement blu (nama & nomor rekening diganti). Tanggal ada di baris
+     judul transaksi, nominal & saldo sekitar 8pt di bawahnya; keluar bertanda "- ", masuk tanpa tanda. */
+  const items = [
+    ["Nama /",30,741.5,25.6],
+    ["Name",57.4,741.5,22.1],
+    ["Nama Contoh",30,727.8,96.4],
+    ["Rekening /",30,705.5,38],
+    ["Account",69.9,705.5,29.6],
+    ["bluAccount",30,694.5,40.9],
+    ["Periode /",195,741.5,31.5],
+    ["Period",228.3,741.5,23.1],
+    ["01 - 11 Des 2026 06:45",195,727.8,73.3],
+    ["Mata Uang /",195,706.5,43],
+    ["Currency",239.8,706.5,32],
+    ["IDR (Rp)",195,692.8,29.2],
+    ["Total Pemasukan /",329,741.5,65.3],
+    ["Total Income",396.1,741.5,46.5],
+    ["Total Pengeluaran /",329,707.5,68.7],
+    ["Total Expense",399.5,707.5,49.5],
+    ["Saldo Awal /",462,741.5,42.7],
+    ["Initial Balance",506.5,741.5,51.5],
+    ["153.540,88",473,727.8,35.6],
+    ["Saldo Akhir /",462,707.5,44.1],
+    ["Ending Balance",507.9,707.5,57],
+    ["1.347.500,88",473,693.8,41.8],
+    ["3.550.000,00",340,727.8,44.1],
+    ["2.356.040,00",340,693.8,43.8],
+    ["Rp",328.2,728.5,9.8],
+    ["Rp",328.2,694.5,9.8],
+    ["Rp",461.2,728.5,9.8],
+    ["Rp",461.2,694.5,9.8],
+    ["bluAccount",503.1,799.3,54.8],
+    ["Halaman 1 dari 2",458.7,788.5,57.7],
+    ["/ Page 1 of 2",518.3,788.5,41.7],
+    ["Keterangan /",141,623.9,68.6],
+    ["Remarks",212.4,623.9,46.5],
+    ["Detail Transaksi | Ref /",141,610.1,87.9],
+    ["Transaction Details | Ref",231,610.1,98.6],
+    ["Nominal",429.8,623.9,44.2],
+    ["Sisa Saldo",512.3,623.9,52.7],
+    ["Tanggal & Jam",27,623.9,77.4],
+    ["Date & Time",27,610.1,49.7],
+    ["Amount",440.7,610.1,33.3],
+    ["Remaining Balance",484,610.1,81],
+    ["bluAccount - 0000 0000 1234",205.1,654.7,179.9],
+    ["01 Dec 2026",26,586.6,49.4],
+    ["03:50",26,574.3,21.3],
+    ["1120261130205002XCFvvIFFRpID1",140,569.3,130.5],
+    ["Gopay",140,584.1,26.6],
+    ["- 25.900,00",423.9,578.3,49.1],
+    ["127.640,88",517.6,578.3,46.4],
+    ["01 Dec 2026",26,532.6,49.4],
+    ["08:37",26,520.3,21.3],
+    ["PT INDOSAT Tbk OP1D01285277 | d7zwnk70019037562886",140,515.3,231.8],
+    ["Pembayaran QRIS",140,530.1,76],
+    ["- 34.000,00",422.6,524.3,50.4],
+    ["93.640,88",520.8,524.3,43.2],
+    ["01 Dec 2026",26,478.6,49.4],
+    ["08:51",26,466.3,19.5],
+    ["ATM BCA | 1796089788725811",140,461.3,116.3],
+    ["Setoran Tunai",140,476.1,58.4],
+    ["2.200.000,00",415.4,470.3,57.7],
+    ["2.293.640,88",508.6,470.3,55.4],
+    ["01 Dec 2026",26,424.6,49.4],
+    ["09:00",26,412.3,22.5],
+    ["SEABANK | 1796090413473471",140,407.3,119.4],
+    ["Transfer ke NAMA CONTOH",140,422.1,179.4],
+    ["- 2.292.640,00",411.4,416.3,61.6],
+    ["1.000,88",527.6,416.3,36.4],
+    ["10 Dec 2026",26,370.6,49.4],
+    ["13:40",26,358.3,19.7],
+    ["ATM BCA | 1796884727748628",140,353.3,120.6],
+    ["Setoran Tunai",140,368.1,58.4],
+    ["1.350.000,00",418.1,362.3,54.9],
+    ["1.351.000,88",512.3,362.3,51.8],
+    ["10 Dec 2026",26,316.6,49.4],
+    ["13:40",26,304.3,19.7],
+    ["ATM BCA | 1796884727748628",140,299.3,120.6],
+    ["Biaya Admin Setor Tunai",140,314.1,103.6],
+    ["- 3.500,00",429.4,308.3,43.6],
+    ["1.347.500,88",510.2,308.3,53.8],
+    ["Total Pemasukan /",38,233.6,74.6],
+    ["Total Income",114.7,233.6,53.2],
+    ["Total Pengeluaran /",38,208.6,78.5],
+    ["Total Expense",118.6,208.6,56.6],
+    ["Saldo Awal /",38,256.6,48.7],
+    ["Initial Balance",88.8,256.6,58.8],
+    ["1.347.500,88",516.2,184.6,50.8],
+    ["153.540,88",522.9,256.6,43.1],
+    ["Saldo Akhir /",38,184.6,50.4],
+    ["Ending Balance",90.5,184.6,65.1],
+    ["-2.356.040,00",511.1,208.6,55.9],
+    ["3.550.000,00",512.9,233.6,53.1],
+  ].map(([str, x, y, w]) => ({ str, x, y, w, h: 8 }))
+  const res = rowsFromPdfPages([items])
+  eq(res.rows.length, 6, 'blu: jumlah baris')
+  eq(res.rows[0].kind, 'pengeluaran', 'blu: Gopay keluar')
+  eq(res.rows[0].amount, 25900, 'blu: nominal Gopay')
+  eq(res.rows[0].date, '2026-12-01', 'blu: tanggal')
+  eq(res.rows[2].kind, 'pemasukan', 'blu: setoran tunai tanpa tanda = masuk')
+  eq(res.rows[2].amount, 2200000, 'blu: nominal setoran')
+  eq(res.rows[1].note, 'Pembayaran QRIS PT INDOSAT Tbk', 'blu: keterangan dua baris, ref dibuang')
+  eq(res.meta.masuk, 3550000, 'blu: total masuk = ringkasan bank')
+  eq(res.meta.keluar, 2356040, 'blu: total keluar = ringkasan bank')
+  eq(res.meta.valid, true, 'blu: rantai saldo cocok')
+  const head = headFromPages([items])
+  eq(head.some((l) => /Gopay/.test(l)), false, 'blu: kepala dokumen berhenti di judul tabel')
 }
 
 console.log(fails ? `\n${fails} GAGAL` : '\nSEMUA LULUS')

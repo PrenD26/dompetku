@@ -705,6 +705,76 @@ function readCells(cells, dateCell, bounds) {
   return { nums, notes, kinds }
 }
 
+/* Beberapa bank (blu by BCA Digital) menaruh nominal di tengah-tengah tinggi
+   baris, sedangkan tanggal di baris teks paling atas. Selisih tingginya cukup
+   untuk membuat keduanya terbaca sebagai dua baris: satu bertanggal tanpa
+   nominal, satu bernominal tanpa tanggal. Pasangan terdekat (paling jauh
+   MAX_PAIR_GAP) digabung menjadi satu jangkar transaksi. Yang tidak punya
+   pasangan kembali menjadi teks lepas seperti sebelumnya. */
+const MAX_PAIR_GAP = 20
+
+function pairSplitRows(dateOnly, numOnly, anchors, loose) {
+  const pairs = []
+  for (let i = 0; i < dateOnly.length; i++) {
+    for (let j = 0; j < numOnly.length; j++) {
+      const d = Math.abs(dateOnly[i].y - numOnly[j].y)
+      if (d <= MAX_PAIR_GAP) pairs.push({ d, i, j })
+    }
+  }
+  pairs.sort((a, b) => a.d - b.d)
+  const usedD = new Set()
+  const usedN = new Set()
+  for (const { i, j } of pairs) {
+    if (usedD.has(i) || usedN.has(j)) continue
+    usedD.add(i)
+    usedN.add(j)
+    const a = dateOnly[i]
+    const n = numOnly[j]
+    anchors.push({
+      date: a.date, dateCell: a.dateCell, pocket: a.pocket, bounds: a.bounds,
+      cells: [...a.cells, ...n.cells],
+      nums: n.nums,
+      notes: [...a.notes, ...n.notes],
+      kinds: [...a.kinds, ...n.kinds],
+      text: `${a.text} ${n.text}`,
+      y: (a.y + n.y) / 2,
+      at: Math.min(a.at, n.at),
+    })
+  }
+  anchors.sort((x, y) => x.at - y.at) // urutan baca dokumen, penting untuk rantai saldo
+  dateOnly.forEach((a, i) => { if (!usedD.has(i) && a.notes.length) loose.push({ notes: a.notes, y: a.y }) })
+  numOnly.forEach((n, j) => { if (!usedN.has(j) && n.notes.length) loose.push({ notes: n.notes, y: n.y }) })
+}
+
+/* Kolom nominal tunggal yang hanya menandai pengeluaran ("- 25.900,00") dan
+   menulis pemasukan tanpa tanda ("2.200.000,00", hanya diberi warna hijau).
+   Arah baris tanpa tanda dipastikan dari bukti terkuat lebih dulu:
+   1. Saldo berjalan: selisih dengan saldo baris sebelumnya (statement urut
+      naik) atau sesudahnya (urut turun) sama dengan +nominal atau −nominal.
+   2. Konvensi tabel: ada baris bertanda minus dan tidak ada yang bertanda
+      plus, berarti baris tanpa tanda adalah pemasukan (kecuali jenisnya sudah
+      jelas dari teks). */
+function settleUnsignedKinds(rows, signs) {
+  const dirOf = (cur, other) => {
+    if (!other || cur.saldo == null || other.saldo == null) return 0
+    if (cur.wallet_name && other.wallet_name && norm(cur.wallet_name) !== norm(other.wallet_name)) return 0
+    const d = cur.saldo - other.saldo
+    if (Math.abs(d - cur.amount) <= 1) return 1
+    if (Math.abs(d + cur.amount) <= 1) return -1
+    return 0
+  }
+  const minusOnly = signs.minus > 0 && signs.plus === 0
+  return rows.map((r, i) => {
+    if (!r._unsigned || r.kind === 'transfer') return r
+    const ev = [dirOf(r, rows[i - 1]), dirOf(r, rows[i + 1])].filter(Boolean)
+    const up = ev.includes(1)
+    const down = ev.includes(-1)
+    if (up !== down) return { ...r, kind: up ? 'pemasukan' : 'pengeluaran', kindGuessed: false }
+    if (minusOnly && !r._textKind) return { ...r, kind: 'pemasukan' }
+    return r
+  })
+}
+
 const idrCents = (cents) => {
   const [i, f] = (Math.abs(cents) / 100).toFixed(2).split('.')
   return `Rp${i.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${f}`
@@ -727,6 +797,7 @@ export function rowsFromPdfPages(pages, opts = {}) {
   const warnings = []
   const summary = {}      // awal/akhir/masuk/keluar dalam sen
   const totals = { masukCents: 0, keluarCents: 0 }
+  const signs = { minus: 0, plus: 0 } // tanda eksplisit di kolom nominal tunggal
   const skipped = []      // transaksi < Rp1: tidak diimpor, tetap dipakai validasi total
   let pocket = null       // nama kantong berjalan; bertahan lintas halaman
   let pocketCandidate = null
@@ -738,6 +809,8 @@ export function rowsFromPdfPages(pages, opts = {}) {
     const lines = linesByPage[p]
     const anchors = []
     const loose = []
+    const dateOnly = []   // baris bertanggal tanpa nominal
+    const numOnly = []    // baris bernominal tanpa tanggal
     let waiting = []      // label ringkasan yang nilainya ada di baris berikutnya
 
     for (let i = 0; i < lines.length; i++) {
@@ -810,11 +883,17 @@ export function rowsFromPdfPages(pages, opts = {}) {
       const read = readCells(cells, dateCell, bounds)
 
       if (date && read.nums.length) {
-        anchors.push({ date, dateCell, cells, pocket, bounds, nums: read.nums, notes: read.notes, kinds: read.kinds, text, y: line.y })
+        anchors.push({ date, dateCell, cells, pocket, bounds, nums: read.nums, notes: read.notes, kinds: read.kinds, text, y: line.y, at: i })
+      } else if (date) {
+        dateOnly.push({ date, dateCell, cells, pocket, bounds, notes: read.notes, kinds: read.kinds, text, y: line.y, at: i })
+      } else if (read.nums.length) {
+        numOnly.push({ cells, nums: read.nums, notes: read.notes, kinds: read.kinds, text, y: line.y, at: i })
       } else if (read.notes.length) {
         loose.push({ notes: read.notes, y: line.y })
       }
     }
+
+    pairSplitRows(dateOnly, numOnly, anchors, loose)
 
     if (!anchors.length) continue
 
@@ -876,7 +955,11 @@ export function rowsFromPdfPages(pages, opts = {}) {
       }
 
       const cents = chosen ? Math.abs(parseAmountCents(chosen.cell.text) ?? 0) : 0
-      if (!kind) kind = kindOfText(kindText) || kindOfText(note) || null
+      if (singleN && explicitSign < 0) signs.minus++
+      if (singleN && explicitSign > 0) signs.plus++
+      const unsigned = !!singleN && explicitSign === 0 && singleN.value >= 0
+      const textKind = kind ? null : kindOfText(kindText) || kindOfText(note) || null
+      if (!kind) kind = textKind
       if (kind === 'pemasukan') totals.masukCents += cents
       else if (kind === 'pengeluaran') totals.keluarCents += cents
 
@@ -905,6 +988,10 @@ export function rowsFromPdfPages(pages, opts = {}) {
         saldo: balN ? Math.round(balN.value) : null,
         saldoOk: null,
         raw: a.cells.map((c) => c.text),
+        _unsigned: unsigned,
+        _textKind: !!textKind,
+        _cents: cents,
+        _counted: kind,
       })
     }
   }
@@ -918,7 +1005,18 @@ export function rowsFromPdfPages(pages, opts = {}) {
   }
   if (!out.length && !skipped.length) throw new Error('Tabel ditemukan, tetapi tidak ada nominal yang bisa dibaca.')
 
-  const chained = withSaldoChain(out)
+  const directed = settleUnsignedKinds(out, signs)
+  /* Total pembanding ringkasan bank ikut arah baris yang baru dipastikan. */
+  const bucket = (k) => (k === 'pemasukan' ? 'masukCents' : k === 'pengeluaran' ? 'keluarCents' : null)
+  for (const r of directed) {
+    if (r._counted === r.kind) continue
+    const from = bucket(r._counted)
+    const to = bucket(r.kind)
+    if (from) totals[from] -= r._cents
+    if (to) totals[to] += r._cents
+  }
+  const clean = directed.map(({ _unsigned, _textKind, _cents, _counted, ...r }) => r)
+  const chained = withSaldoChain(clean)
   let meta = saldoMeta(chained.rows)
 
   /* Tidak ada saldo per baris: pakai ringkasan rekening (saldo sebelumnya,
@@ -1270,7 +1368,16 @@ export const HEAD_LINES = 18
 export function headFromPages(pages) {
   const first = pages?.[0]
   if (!first) return []
-  return linesFromItems(first).slice(0, HEAD_LINES).map((l) => l.cells.map((c) => c.text).join(' '))
+  /* Berhenti di judul tabel: nama merchant di baris transaksi ("Gopay") tidak
+     boleh terbaca sebagai nama bank pemilik statement. */
+  const lines = linesFromItems(first).slice(0, HEAD_LINES)
+  const out = []
+  for (const l of lines) {
+    const h = headerFields(l.cells)
+    if (h.map.date && (h.map.balance || h.map.debit || h.map.credit || h.map.amount) && h.score >= 2) break
+    out.push(l.cells.map((c) => c.text).join(' '))
+  }
+  return out
 }
 
 export function headFromMatrix(matrix, header = 0) {

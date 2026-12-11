@@ -198,7 +198,7 @@ const ALIASES = {
   bale: 'btn', balebybtn: 'btn',
   cimb: 'cimb-niaga', octo: 'cimb-niaga', octomobile: 'cimb-niaga',
   neo: 'bnc', neocommerce: 'bnc', bankneo: 'bnc', bankneocommerce: 'bnc',
-  blu: 'blu-bca', blubybca: 'blu-bca',
+  blu: 'blu-bca', blubybca: 'blu-bca', bluaccount: 'blu-bca', blubybcadigital: 'blu-bca', bcadigital: 'blu-bca',
   ocbc: 'ocbc-nisp', nisp: 'ocbc-nisp',
   panin: 'paninbank',
   permatabank: 'permata', permatame: 'permata', permatamobilex: 'permata',
@@ -312,6 +312,15 @@ export function walletKind(name) {
 
 /** Nama tampil resmi dari katalog bila `name` persis nama/slug-nya (mis. "bca" → "BCA", "gopay" → "GoPay"), selain itu null. */
 export const walletLabel = (name) => CANON.get(squash(name)) ?? null
+
+/** Nama tampil resmi dari sebutan lain yang persis ("bluAccount" → "blu by BCA Digital"). Hanya sebutan
+ *  minimal 6 huruf, supaya singkatan pendek ("neo", "dki") di kepala dokumen tidak salah terbaca. */
+export function walletAliasLabel(name) {
+  const key = squash(name)
+  if (key.length < 6) return null
+  const slug = ALIASES[key]
+  return slug && SLUGS.has(slug) ? NAME_OF.get(slug) ?? null : null
+}
 
 /* Sebutan lain per slug, dibalik dari ALIASES, dipakai pencarian saran. */
 const ALIAS_KEYS = new Map()
