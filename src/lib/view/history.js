@@ -65,7 +65,7 @@ export function strayViews() {
   return (st.view ? 1 : 0) + (st.grup ? 1 : 0)
 }
 
-/* Jumlah lapisan di DALAM halaman (`view`, `sheet`, `grup`) yang masih terbuka di puncak riwayat.
+/* Jumlah lapisan di DALAM halaman (`sub`, `view`, `sheet`, `grup`) yang masih terbuka di puncak riwayat.
    Lapisan ini dilepas `useViewLayer` hanya saat `active` jadi salah, bukan saat komponennya dicopot.
    Menu Rencana/Kekayaan (HP) dicopot saat pindah menu, jadi Dashboard menutup lapisan itu lebih
    dulu dengan `history.go(-n)`; kalau tidak, entri hantunya membuat back berikutnya seolah tidak
@@ -76,7 +76,7 @@ export function openLayers() {
   if (backing > 0 && Date.now() - backingAt < 500) return 0
   const st = history.state
   if (!st || typeof st !== 'object' || st.panel) return 0
-  return ['view', 'sheet', 'grup'].filter((k) => st[k]).length
+  return ['sub', 'view', 'sheet', 'grup'].filter((k) => st[k]).length
 }
 
 /* Semua kunci lapisan yang kita dorong sendiri.
@@ -84,7 +84,7 @@ export function openLayers() {
    popstate selama state baru masih membawa kuncinya, jadi dua lapisan
    berkunci sama tidak akan pernah bisa ditutup (dulu: panel Investasi `view`
    + lembar wallet/kalender di dalamnya `view`). */
-const LAYER_KEYS = ['panel', 'profil', 'photo', 'view', 'sheet', 'grup', 'inv', 'cal', 'fab', 'ai', 'upd', 'updcl']
+const LAYER_KEYS = ['panel', 'profil', 'photo', 'sub', 'view', 'sheet', 'grup', 'inv', 'cal', 'fab', 'ai', 'upd', 'updcl']
 
 /* Dipanggil sekali saat aplikasi mulai (main.jsx).
 

@@ -678,6 +678,8 @@ input, select, textarea { font-size: max(16px, 1em); }
 .pbar { height: 8px; overflow: hidden; border-radius: 999px; background: var(--chip); }
 .pbar-hero { background: rgba(255, 255, 255, .28); }
 .pfill { position: relative; overflow: hidden; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--g1), var(--g2)); transition: width .7s cubic-bezier(.2, .8, .2, 1); }
+.plan-bar .pfill::after { display: none; }
+.plan-bar .pfill:not(.pfill-warn):not(.pfill-bad):not(.pfill-good) { background: var(--a500); }
 .pfill-warn { background: linear-gradient(90deg, #E0A526, #F2C766); }
 .pfill-bad { background: linear-gradient(90deg, #B4443C, #E0746C); }
 .pfill-good { background: linear-gradient(90deg, #1F8A5F, #3FB586); }

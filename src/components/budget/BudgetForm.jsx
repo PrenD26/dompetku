@@ -13,6 +13,8 @@ import ProgressBar from '../ui/ProgressBar'
 import Ring from './BudgetRing'
 import KelolaHead, { KCARD, KLABEL, KROW, CatTile } from '../layout/KelolaHead'
 import PaydayCard from './PaydayCard'
+import { BudgetHome } from './PlanHome'
+import { sisaSiklus } from '../../lib/finance/rencana'
 
 /* Halaman Anggaran gaya One UI.
 
@@ -130,7 +132,10 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
   )
 }
 
-export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, tabs = null, payday = null, online = true, onChanged, onOpenCategories, onClose }) {
+/* `home` = halaman utama menu Rencana (HP): angka sisa + tiga kategori teratas (`BudgetHome`), dengan
+   lembar ubah/tambah yang sama. Tanpa `home` = daftar lengkap per kategori (layar "Lihat semua").
+   `cycle` memberi sisa hari siklus, `more` = bagian "Lainnya", `onSeeAll` membuka daftar lengkap. */
+export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, tabs = null, payday = null, online = true, home = false, cycle = null, more = null, title = 'Anggaran', onSeeAll, onChanged, onOpenCategories, onClose }) {
   const cats = categories.filter((c) => c.kind === 'pengeluaran')
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
   /* voicePrefill: { name, amount } dari asisten suara — buka lembar tambah dengan kategori terdekat. */
@@ -181,9 +186,32 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
      `sheet` harus tiba dulu, kalau tidak entri itu tertinggal di riwayat. */
   const toCategories = () => { closeSheet(); setTimeout(() => onOpenCategories?.(), 320) }
 
+  const sheetNode = sheet.mounted && (
+    <Modal closing={sheet.closing} label={sheet.data.mode === 'edit' ? 'Ubah batas anggaran' : 'Tambah anggaran'} onClose={closeSheet}>
+      <BudgetSheet key={sheet.data.mode + (sheet.data.id ?? '') + String(sheet.data.amount ?? '')}
+                   mode={sheet.data.mode} id={sheet.data.id}
+                   cats={cats} limitOf={limitOf} spent={spent} userId={userId}
+                   defaultAmount={sheet.data.amount ?? null}
+                   onClose={closeSheet} onDone={done} onOpenCategories={toCategories} />
+    </Modal>
+  )
+
+  if (home) {
+    return (
+      <div className="mx-auto w-full max-w-md">
+        <BudgetHome rows={rows} sisa={sisaSiklus(totalLimit, totalUsed, cycle?.daysLeft)}
+                    categoryCount={cats.length} monthly={!payday || payday === 1}
+                    onEdit={(id) => setTarget({ mode: 'edit', id })}
+                    onAdd={() => setTarget({ mode: 'add', id: null })}
+                    onCategories={onOpenCategories} onSeeAll={onSeeAll} more={more} />
+        {sheetNode}
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto w-full max-w-md">
-      <KelolaHead title="Anggaran" onBack={onClose} onAdd={() => setTarget({ mode: 'add', id: null })} addLabel="Tambah anggaran" />
+      <KelolaHead title={title} onBack={onClose} onAdd={() => setTarget({ mode: 'add', id: null })} addLabel="Tambah anggaran" />
       {tabs}
 
       {cats.length === 0 && (
@@ -265,15 +293,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
 
       <PaydayCard userId={userId} payday={payday} online={online} onChanged={onChanged} />
 
-      {sheet.mounted && (
-        <Modal closing={sheet.closing} label={sheet.data.mode === 'edit' ? 'Ubah batas anggaran' : 'Tambah anggaran'} onClose={closeSheet}>
-          <BudgetSheet key={sheet.data.mode + (sheet.data.id ?? '') + String(sheet.data.amount ?? '')}
-                       mode={sheet.data.mode} id={sheet.data.id}
-                       cats={cats} limitOf={limitOf} spent={spent} userId={userId}
-                       defaultAmount={sheet.data.amount ?? null}
-                       onClose={closeSheet} onDone={done} onOpenCategories={toCategories} />
-        </Modal>
-      )}
+      {sheetNode}
     </div>
   )
 }

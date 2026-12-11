@@ -21,6 +21,8 @@ import ProgressBar from '../ui/ProgressBar'
 import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
 import { TINTS } from '../../lib/view/tints'
 import { walletLabel } from '../../lib/finance/walletInduk'
+import { SavingsHome } from './PlanHome'
+import { orderGoals } from '../../lib/finance/rencana'
 
 /* Isi panel Kelola → Tujuan tabungan. Panel dibungkus Modal oleh pemanggil.
    Uang sebuah tujuan adalah jumlah alokasinya: "Tambah dana" menyisihkan
@@ -292,9 +294,12 @@ function FundForm({ funding, patch, goal, wallets, balances, allocated, error, b
 
 const today = () => new Date().toLocaleDateString('en-CA')
 
+/* `home` = halaman utama menu Rencana (HP): total terkumpul + tiga tujuan (`SavingsHome`); mengetuk tujuan
+   membuka form Tambah dana. Form Buat/Ubah/Dana tetap sama dan kembali ke halaman utama. Tanpa `home` =
+   daftar lengkap berkartu (layar "Lihat semua"). `more` = bagian "Lainnya", `onSeeAll` membuka daftar lengkap. */
 export default function SavingsGoals({
   userId, goals = [], entries = [], wallets = [], balances = {}, tabs = null,
-  focusGoalId = null, onFocusHandled, onChanged, onClose,
+  focusGoalId = null, home = false, more = null, listTitle = 'Tabungan', onSeeAll, onFocusHandled, onChanged, onClose,
 }) {
   const [editing, setEditing] = useState(null)
   const [funding, setFunding] = useState(null)
@@ -475,14 +480,16 @@ export default function SavingsGoals({
 
   const fundGoal = funding ? goals.find((g) => g.id === funding.goalId) : null
   const title = funding ? (funding.mode === 'tarik' ? 'Tarik dana' : 'Tambah dana')
-    : editing ? (editing.id ? 'Ubah tujuan' : 'Buat tujuan') : 'Tabungan'
+    : editing ? (editing.id ? 'Ubah tujuan' : 'Buat tujuan') : listTitle
   const canSave = Boolean(editing?.name.trim()) && Number(editing?.target) > 0 && !busy
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <KelolaHead title={title}
-                  onBack={editing || funding ? closeForm : onClose}
-                  onAdd={editing || funding ? undefined : startCreate} addLabel="Buat tujuan" />
+      {!(home && !editing && !funding) && (
+        <KelolaHead title={title}
+                    onBack={editing || funding ? closeForm : onClose}
+                    onAdd={editing || funding ? undefined : startCreate} addLabel="Buat tujuan" />
+      )}
       {!editing && !funding && tabs}
 
       {editing ? (
@@ -492,6 +499,14 @@ export default function SavingsGoals({
       ) : funding && fundGoal ? (
         <FundForm funding={funding} patch={patchFund} goal={fundGoal} wallets={wallets} balances={balances}
                   allocated={allocated} error={error} busy={busy} onSubmit={saveFund} onCancel={closeForm} />
+      ) : home ? (
+        <SavingsHome goals={orderGoals(goals)} total={goals.reduce((sum, g) => sum + (g.saved ?? 0), 0)}
+                     perMonth={goals.reduce((sum, g) => sum + (targetInfo(g, g.saved ?? 0)?.perMonth ?? 0), 0)}
+                     warning={over.length > 0
+                       ? over.map((w) => `Saldo ${walletName(w.id)} kurang ${rupiah(w.over)} dari dana yang dialokasikan.`).join(' ')
+                       : ''}
+                     onOpenGoal={(goal) => (isAllocGoal(goal) ? startFund(goal) : onSeeAll?.())}
+                     onSeeAll={onSeeAll} onCreate={startCreate} more={more} />
       ) : goals.length === 0 ? (
         <div className="mt-3 rounded-card border border-dashed border-line bg-white px-4 py-8 text-center">
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-brand-100 text-brand-600">

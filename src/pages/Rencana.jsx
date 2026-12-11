@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import SegTabs from '../components/ui/SegTabs'
 import KelolaHead, { EmbedContext } from '../components/layout/KelolaHead'
-import SiklusTabs from '../components/budget/SiklusTabs'
-import TabunganTabs from '../components/budget/TabunganTabs'
 import BudgetForm from '../components/budget/BudgetForm'
 import CashflowPanel from '../components/budget/CashflowPanel'
 import Insights from '../components/budget/Insights'
 import SavingsGoals from '../components/budget/SavingsGoals'
+import { MoreList } from '../components/budget/PlanHome'
 import RecurringList from '../components/transaction/RecurringList'
+import { useViewLayer } from '../lib/view/history'
+import { navTransition } from '../lib/view/vt'
 import Bersama from './Bersama'
 
 const TOP = [
@@ -15,61 +16,91 @@ const TOP = [
   { key: 'tabungan', label: 'Tabungan' },
 ]
 
-/* Menu Rencana (HP): anggaran dan tabungan LANGSUNG di halamannya, tanpa panel.
-   Segmen atas memilih Anggaran | Tabungan; di bawahnya halaman Kelola yang sama dengan panel lama,
-   lengkap dengan tab bawaannya (Anggaran, Berulang, Arus kas, Saran / Tujuan, Bersama).
-   Pilihan segmen diangkat ke Dashboard (`sub`, `siklus`, `tabungan`) supaya bertahan saat pindah menu.
+/* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
+   Segmen atas memilih Anggaran | Tabungan. Masing-masing menampilkan SATU angka besar lalu daftar polos
+   (tiga kategori yang perlu dilihat / tiga tujuan), lalu bagian "Lainnya" untuk yang jarang dibuka.
+   Semua yang lain membuka layar sendiri (`view`) dengan tombol kembali:
+   - 'semua'    daftar lengkap kategori anggaran (ubah, tambah, tanggal gajian),
+   - 'tujuan'   daftar lengkap tujuan tabungan (buat, ubah, tambah/tarik dana),
+   - 'berulang', 'arus-kas', 'saran', 'bersama'  halaman Kelola yang sama dengan panel di laptop.
+   Layar itu punya satu entri riwayat (kunci `sub`), jadi back sistem kembali ke halaman utama; form dan
+   lembar di dalamnya memakai kunci sendiri (`view`, `sheet`, `grup`) dan bersarang di atasnya. `view` sengaja
+   state lokal: pindah menu dan kembali selalu mendarat di halaman utama (Dashboard menutup lapisannya dulu).
+   Pilihan segmen diangkat ke Dashboard (`sub`) supaya bertahan saat pindah menu.
    `EmbedContext` memberi tahu `KelolaHead` agar tidak memasang header kedua; tombol kembali hanya
-   muncul di layar kedua (form, detail), dan back sistem mundur selangkah lewat lapisan riwayatnya.
-   `d` = data dan fungsi dari Dashboard (nama sama dengan yang dipakai panel). */
-export default function Rencana({ sub, onSub, siklus, onSiklus, tabungan, onTabungan, d }) {
+   muncul di layar kedua. `d` = data dan fungsi dari Dashboard (nama sama dengan yang dipakai panel). */
+export default function Rencana({ sub, onSub, d }) {
   const { OfflineNote } = d
+  const [view, setView] = useState(null)
   /* Detail satu tabungan bersama yang sedang terbuka: `{ name, back }` atau `false` (dilaporkan Bersama). */
   const [bersamaDetail, setBersamaDetail] = useState(false)
-  const siklusTabs = <SiklusTabs value={siklus} onChange={onSiklus} insightCount={d.insights?.length ?? 0} />
-  const tabunganTabs = <TabunganTabs value={tabungan} onChange={onTabungan} />
+
+  const go = (next) => navTransition(next ? 'push' : 'back', () => setView(next))
+  const back = () => go(null)
+  useViewLayer(!!view, back, 'sub')
+
+  const activeRecurring = (d.base.recurring ?? []).filter((r) => r.active).length
+  const budgetMore = (
+    <MoreList items={[
+      { key: 'berulang', label: 'Tagihan berulang', count: activeRecurring, onClick: () => go('berulang') },
+      { key: 'arus-kas', label: 'Arus kas', count: 0, onClick: () => go('arus-kas') },
+      { key: 'saran', label: 'Saran', count: d.insights?.length ?? 0, onClick: () => go('saran') },
+    ]} />
+  )
+  const savingsMore = (
+    <MoreList items={[{ key: 'bersama', label: 'Tabungan bersama', count: 0, onClick: () => go('bersama') }]} />
+  )
 
   let body
-  if (sub === 'anggaran') {
-    if (siklus === 'berulang') {
-      body = (
-        <RecurringList items={d.base.recurring} accounts={d.accounts} allWallets={d.everyWallet}
-                       categories={d.base.categories} reload={d.load} tabs={siklusTabs} />
-      )
-    } else if (siklus === 'arus-kas') {
-      body = <CashflowPanel forecast={d.cashflow} tabs={siklusTabs} />
-    } else if (siklus === 'saran') {
-      body = (
-        <Insights insights={d.insights} status={d.status} narasi={d.saranNarasi} safe={d.safe} cycle={d.cycle}
-                  tabs={siklusTabs} onAction={d.runInsight} onDismiss={d.dismissInsight} />
-      )
-    } else {
-      body = (
-        <BudgetForm userId={d.userId} categories={d.base.categories} budgets={d.base.budgets} spent={d.spent}
-                    tabs={siklusTabs} payday={d.base.profile?.payday_day ?? null} online={d.online}
-                    onChanged={d.load} onOpenCategories={d.openCategories} />
-      )
-    }
-  } else if (tabungan === 'bersama') {
+  if (view === 'semua') {
+    body = (
+      <BudgetForm userId={d.userId} categories={d.base.categories} budgets={d.base.budgets} spent={d.spent}
+                  title="Semua kategori" payday={d.base.profile?.payday_day ?? null} online={d.online}
+                  onChanged={d.load} onOpenCategories={d.openCategories} onClose={back} />
+    )
+  } else if (view === 'tujuan') {
+    body = (
+      <SavingsGoals userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
+                    balances={d.balances} listTitle="Semua tujuan" onChanged={d.load} onClose={back} />
+    )
+  } else if (view === 'berulang') {
+    body = (
+      <RecurringList items={d.base.recurring} accounts={d.accounts} allWallets={d.everyWallet}
+                     categories={d.base.categories} reload={d.load} onClose={back} />
+    )
+  } else if (view === 'arus-kas') {
+    body = <CashflowPanel forecast={d.cashflow} onClose={back} />
+  } else if (view === 'saran') {
+    body = (
+      <Insights insights={d.insights} status={d.status} narasi={d.saranNarasi} safe={d.safe} cycle={d.cycle}
+                onAction={d.runInsight} onDismiss={d.dismissInsight} onClose={back} />
+    )
+  } else if (view === 'bersama') {
     body = (
       <div>
-        <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan'}
-                    onBack={bersamaDetail ? bersamaDetail.back : undefined} />
-        {!bersamaDetail && tabunganTabs}
+        <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan bersama'}
+                    onBack={bersamaDetail ? bersamaDetail.back : back} />
         {d.online ? <Bersama userId={d.userId} wallets={d.accounts} onDetail={setBersamaDetail} /> : <OfflineNote />}
       </div>
     )
+  } else if (sub === 'anggaran') {
+    body = (
+      <BudgetForm home userId={d.userId} categories={d.base.categories} budgets={d.base.budgets} spent={d.spent}
+                  cycle={d.cycle} payday={d.base.profile?.payday_day ?? null} online={d.online}
+                  more={budgetMore} onSeeAll={() => go('semua')}
+                  onChanged={d.load} onOpenCategories={d.openCategories} />
+    )
   } else {
     body = (
-      <SavingsGoals userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
-                    balances={d.balances} tabs={tabunganTabs} onChanged={d.load} />
+      <SavingsGoals home userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
+                    balances={d.balances} more={savingsMore} onSeeAll={() => go('tujuan')} onChanged={d.load} />
     )
   }
 
   return (
     <EmbedContext.Provider value>
       <div data-flat="">
-        <SegTabs items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />
+        {!view && <SegTabs items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
         {body}
       </div>
     </EmbedContext.Provider>

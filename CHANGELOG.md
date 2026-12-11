@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.9.6] — 2026-12-12
+
+### Baru
+- Menu Rencana kini ringkas: satu angka sisa bulan ini, lalu tiga kategori yang perlu dilihat.
+- Tab Tabungan menampilkan total terkumpul dan tiga tujuan dengan progresnya.
+- Tagihan berulang, arus kas, saran, dan tabungan bersama pindah ke bagian Lainnya.
+- Lihat semua kategori dan tujuan membuka daftar lengkap dengan tombol kembali.
+
 ## [2.9.5] — 2026-12-12
 
 ### Baru

@@ -332,11 +332,9 @@ export default function Dashboard({ session, onReady }) {
   const hubNav = !isDesktop
   const navItems = hubNav ? NAV_ITEMS_MOBILE : NAV_ITEMS
   /* Pilihan segmen di menu Rencana dan Kekayaan (HP), diangkat ke sini supaya bertahan saat pindah
-     menu. Rencana: `rencSub` anggaran|tabungan, `siklusSub` (tab Anggaran: anggaran, berulang, arus-kas,
-     saran), `tabunganSub` tujuan|bersama. Kekayaan: `kekSub` wallet|investasi|hutang. */
+     menu. Rencana: `rencSub` anggaran|tabungan (layar kedua seperti tagihan berulang, arus kas, dan saran
+     dipegang Rencana sendiri). Kekayaan: `kekSub` wallet|investasi|hutang. */
   const [rencSub, setRencSub] = useState('anggaran')
-  const [siklusSub, setSiklusSub] = useState('anggaran')
-  const [tabunganSub, setTabunganSub] = useState('tujuan')
   const [kekSub, setKekSub] = useState('wallet')
   const changeTab = useCallback((want) => {
     /* HP tidak punya menu Investasi sendiri: ia bagian dari Kekayaan. Perintah suara atau
@@ -1840,8 +1838,7 @@ export default function Dashboard({ session, onReady }) {
 
         {hubNav && tab === 'rencana' && (
           <div className={tabAnim}>
-            <Rencana sub={rencSub} onSub={setRencSub} siklus={siklusSub} onSiklus={setSiklusSub}
-                     tabungan={tabunganSub} onTabungan={setTabunganSub}
+            <Rencana sub={rencSub} onSub={setRencSub}
                      d={{ userId, base, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, runInsight, dismissInsight, openCategories, OfflineNote }} />
           </div>
         )}
