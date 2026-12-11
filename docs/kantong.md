@@ -13,8 +13,7 @@ pekerjaan ini. Perbarui bagian **Status** setiap kali satu fase selesai.
 3. **Semua jenis wallet boleh punya kantong**, termasuk tunai (contoh: Dompet → "Uang belanja").
 4. **Satu tingkat saja.** Kantong tidak bisa punya kantong; wallet yang punya kantong tidak bisa jadi kantong.
    Dijaga trigger `accounts_cek_induk` di database.
-5. Kolom teks lama `accounts.induk` (dari impor 2.8.x) hanya cadangan untuk kelompok yang belum punya induk.
-   Jangan dipakai untuk fitur baru. Dihapus di fase 5.
+5. Kolom teks lama `accounts.induk` (dari impor 2.8.x) sudah dihapus di fase 5; jangan dihidupkan lagi.
 6. Dikerjakan bertahap, **satu patch per fase**.
 
 ## Model data
@@ -22,7 +21,7 @@ pekerjaan ini. Perbarui bagian **Status** setiap kali satu fase selesai.
 | Kolom | Arti |
 |---|---|
 | `accounts.induk_id uuid null` | Wallet induk. `null` = wallet biasa atau wallet induk. FK `on delete set null`. |
-| `accounts.induk text null` | Lama, cadangan. Jangan ditulis lagi kecuali oleh impor sampai fase 5. **Bisa tidak ada** di database (migrasi 20261211130000 tidak wajib); semua kode dan SQL harus tetap jalan tanpa kolom ini. |
+| `accounts.induk text null` | Dihapus di fase 5 (migrasi 20261212120000). Kode tidak boleh membaca atau menulisnya. |
 
 Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`induk_id`, label di dalam kelompok:
 "Utama" untuk induk, "Kantong" untuk anggota lain. Nama tampil kantong hasil impor dipotong awalan banknya
@@ -37,7 +36,7 @@ Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`indu
 - `src/components/wallet/WalletList.jsx` — daftar wallet di Kelola (kelompok bisa dibuka).
 - `src/components/transaction/AddTransaction.jsx` — pemilih wallet (fase 2).
 - `src/components/transaction/ImportTransactions.jsx` — impor statement berkantong; mengisi `induk_id` setelah simpan.
-- `src/pages/Dashboard.jsx` — `fetchOpenings` membaca `induk` dan `induk_id` (dengan cadangan bila migrasi belum jalan).
+- `src/pages/Dashboard.jsx` — `fetchOpenings` membaca `induk_id` (dengan cadangan bila migrasi belum jalan).
 - `supabase/migrations/20261212100000_kantong_induk_id.sql` — kolom, trigger, isi awal dari teks lama.
 
 ## Fase
@@ -73,7 +72,7 @@ Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`indu
   diberi pilihan "Pilih wallet utama" yang mengisi `induk_id` anggota lain.
 - Tambah wallet baru: opsi "Jadikan kantong dari…".
 
-### Fase 5 — Bersih-bersih
+### Fase 5 — Bersih-bersih (build 2.9.2) ✅
 - Impor berhenti menulis `accounts.induk`; migrasi memindahkan sisa kelompok teks (bila masih ada) lalu
   `alter table accounts drop column induk`. Hapus cadangan teks di `groupByInduk` dan `fetchOpenings`.
 
@@ -92,4 +91,4 @@ Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`indu
 - [x] Fase 2 — build 2.8.9 (`walletLabel`, `pickerRows`, `kelompokMap`/`isPindahKantong` di `walletInduk.js`; baris wallet berkantong di Total Kekayaan bisa dibuka)
 - [x] Fase 3 — build 2.9.0 (`WalletDetail` dan `DashWallets` berkelompok; label `walletLabel` + urutan `orderByInduk` di semua pemilih wallet; audit pindah kantong di `tests/test-kantong-analisis.mjs` — semua agregasi sudah memakai kind pemasukan/pengeluaran, jadi tidak ada yang perlu diubah)
 - [x] Fase 4 — build 2.9.1. Logika di `walletInduk.js` (`kantongInfo`, `newKantong`, `planPindahSaldo`, `bisaArsip`, `archiveTargets`, `planRenameInduk`, `planPilihUtama`, …); lembar `AddKantong` dan `PilihWallet` di `components/wallet/KantongSheets.jsx`; opsi wallet di `WalletSheets.jsx`/`Manage.jsx`; "Jadikan kantong dari…" di `AddWallet.jsx`. Nama simpanan kantong selalu berawalan induk ("BCA · Liburan", `kantongStoredName`), jadi tidak bentrok antar induk; induk diganti nama → kantongnya ikut. Migrasi `20261212110000_kantong_arsip.sql` menolak mengarsipkan induk yang masih punya kantong aktif.
-- [ ] Fase 5
+- [x] Fase 5 — build 2.9.2. Migrasi `20261212120000_kantong_bersih.sql` memindahkan sisa kelompok teks lalu `drop column induk` (bila masih dipakai objek lain, kolom dibiarkan dan hanya muncul catatan). Kode: `groupByInduk`, `indukRoot`, `indukName`, `mergeInduk`, `pickerRows`, `fetchOpenings` tidak lagi membaca teks `induk`; impor tidak lagi menulisnya; "Pilih wallet utama" (fase 4) dan peran `judul` di pemilih wallet dihapus. Jalankan migrasi fase 5 bersama atau sebelum memasang build 2.9.2: sebelum itu kelompok yang hanya berteks `induk` tampil sebagai wallet biasa.

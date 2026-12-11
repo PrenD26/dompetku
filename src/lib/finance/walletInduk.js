@@ -2,30 +2,24 @@
    `accounts.induk_id`; wallet induk itu sendiri adalah kantong utama ("BCA" = saldo utama BCA, dengan kantong
    "Liburan" dan "Darurat"). Semua jenis wallet boleh punya kantong, termasuk tunai. Hanya satu tingkat.
 
-   Cadangan lama: kolom teks `accounts.induk` ("Krom"). Wallet yang belum punya induk_id tapi berteks induk sama
-   (tanpa peduli huruf besar dan tanda baca) tetap dikelompokkan seperti sebelumnya, tanpa wallet induk.
-
    Murni (tanpa React/DOM/jaringan): diuji lewat `node tests/test-wallet-induk.mjs`. */
 
 /** Kunci perbandingan nama induk: huruf kecil tanpa spasi/tanda baca. */
 export const indukKey = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
 
-/** Menempelkan `induk` dan `induk_id` dari baris `accounts` ke daftar wallet (yang berasal dari `account_balances`). */
+/** Menempelkan `induk_id` dari baris `accounts` ke daftar wallet (yang berasal dari `account_balances`). */
 export function mergeInduk(accounts = [], rows = []) {
   const byId = new Map((rows || []).map((r) => [r.id, r]))
-  return (accounts || []).map((a) => {
-    const r = byId.get(a.id)
-    return { ...a, induk: r?.induk ?? a.induk ?? null, induk_id: r?.induk_id ?? a.induk_id ?? null }
-  })
+  return (accounts || []).map((a) => ({ ...a, induk_id: byId.get(a.id)?.induk_id ?? a.induk_id ?? null }))
 }
 
 const SEP = ' · '
 /** Nama bank dari nama wallet kantong hasil impor ("Krom · Tumbas Rokok" → "Krom"). */
 const bankPart = (name) => String(name ?? '').split(SEP)[0].trim()
 
-/** Nama kelompok: teks induk lama bila ada, kalau tidak nama wallet induk tanpa nama kantongnya. */
+/** Nama kelompok: nama wallet induk tanpa nama kantongnya ("Krom · Tabungan Utama" → "Krom"). */
 export function indukName(main) {
-  return String(main?.induk || bankPart(main?.name) || '').trim()
+  return String(bankPart(main?.name) || '').trim()
 }
 
 /** Nama pendek kantong di dalam kelompoknya: awalan nama bank dibuang ("Krom · Tumbas Rokok" → "Tumbas Rokok"). */
@@ -41,8 +35,7 @@ export function kantongName(a, groupName) {
  * Daftar wallet → entri berurutan: `{ type: 'wallet', wallet }` atau
  * `{ type: 'induk', key, name, main, items, kantong, total }`.
  *
- * - `main`: wallet induk (null untuk kelompok cadangan berteks `induk`).
- * - `items`: semua anggota, induk lebih dulu; `kantong`: anggota selain induk.
+ * - `main`: wallet induk; `items`: semua anggota, induk lebih dulu; `kantong`: anggota selain induk.
  * Kelompok menempati posisi anggota pertamanya. Kantong yang induknya tidak ada di daftar (diarsipkan)
  * tampil sebagai wallet biasa.
  */
@@ -56,38 +49,20 @@ export function groupByInduk(accounts = []) {
     children.get(a.induk_id).push(a)
   }
   const isMain = (a) => children.has(a.id) && !(a.induk_id && ids.has(a.induk_id))
-  const linked = (a) => isMain(a) || (a.induk_id && ids.has(a.induk_id) && isMain(list.find((x) => x.id === a.induk_id)))
-
-  /* Cadangan teks: hanya wallet yang belum masuk kelompok induk_id. */
-  const textMembers = new Map()
-  for (const a of list) {
-    if (linked(a)) continue
-    const k = a.induk ? indukKey(a.induk) : ''
-    if (!k) continue
-    if (!textMembers.has(k)) textMembers.set(k, [])
-    textMembers.get(k).push(a)
-  }
+  const mainOf = (a) => (isMain(a) ? a : a.induk_id && ids.has(a.induk_id) ? list.find((x) => x.id === a.induk_id) : null)
 
   const out = []
   const done = new Set()
   const total = (items) => items.reduce((s, x) => s + (Number(x.balance) || 0), 0)
   for (const a of list) {
-    if (linked(a)) {
-      const main = isMain(a) ? a : list.find((x) => x.id === a.induk_id)
-      const key = 'id:' + main.id
-      if (done.has(key)) continue
-      done.add(key)
-      const kantong = children.get(main.id)
-      const items = [main, ...kantong]
-      out.push({ type: 'induk', key, name: indukName(main), main, items, kantong, total: total(items) })
-      continue
-    }
-    const k = a.induk ? indukKey(a.induk) : ''
-    const members = k ? textMembers.get(k) : null
-    if (!members || members.length < 2) { out.push({ type: 'wallet', wallet: a }); continue }
-    if (done.has(k)) continue
-    done.add(k)
-    out.push({ type: 'induk', key: k, name: String(members[0].induk).trim(), main: null, items: members, kantong: members, total: total(members) })
+    const main = mainOf(a)
+    if (!main || !isMain(main)) { out.push({ type: 'wallet', wallet: a }); continue }
+    const key = 'id:' + main.id
+    if (done.has(key)) continue
+    done.add(key)
+    const kantong = children.get(main.id)
+    const items = [main, ...kantong]
+    out.push({ type: 'induk', key, name: indukName(main), main, items, kantong, total: total(items) })
   }
   return out
 }
@@ -123,14 +98,13 @@ export function planInduk(pockets = [], accounts = [], bank = '') {
 
 /* ---- Fase 2: mencatat transaksi (docs/kantong.md) ---- */
 
-/** Kunci kelompok sebuah wallet: induk_id (atau id-nya sendiri bila ia punya kantong), cadangan teks `induk`. Null bila tak berkelompok. */
+/** Kunci kelompok sebuah wallet: induk_id (atau id-nya sendiri bila ia punya kantong). Null bila tak berkelompok. */
 export function indukRoot(a, accounts = []) {
   if (!a) return null
   const list = accounts || []
   if (a.induk_id && a.induk_id !== a.id && list.some((x) => x.id === a.induk_id)) return 'id:' + a.induk_id
   if (list.some((x) => x.induk_id === a.id)) return 'id:' + a.id
-  const k = a.induk ? indukKey(a.induk) : ''
-  return k ? 't:' + k : null
+  return null
 }
 
 /** { [id wallet]: kunci kelompok } hanya untuk wallet yang berkelompok. Dipakai untuk mengenali "Pindah kantong". */
@@ -178,16 +152,14 @@ export function isPindahKantong(x, kelompok = {}) {
 }
 
 /**
- * Baris pemilih wallet (transaksi): kelompok dengan induk jadi baris "utama" (nama induk), kantongnya menjorok
- * di bawahnya dengan nama pendek. Kelompok teks lama tanpa induk diberi `judul` yang tidak bisa dipilih.
- * Elemen: `{ role: 'wallet' | 'utama' | 'kantong' | 'judul', wallet?, name, sub }`; memilih `utama` = memilih induk.
+ * Baris pemilih wallet (transaksi): induk jadi baris "utama" (nama induk), kantongnya menjorok di bawahnya
+ * dengan nama pendek. Elemen: `{ role: 'wallet' | 'utama' | 'kantong', wallet, name, sub }`; memilih `utama` = memilih induk.
  */
 export function pickerRows(accounts = []) {
   const rows = []
   for (const e of groupByInduk(accounts)) {
     if (e.type === 'wallet') { rows.push({ role: 'wallet', wallet: e.wallet, name: e.wallet.name, sub: null }); continue }
-    if (e.main) rows.push({ role: 'utama', wallet: e.main, name: e.name, sub: 'Utama' })
-    else rows.push({ role: 'judul', wallet: null, name: e.name, sub: null })
+    rows.push({ role: 'utama', wallet: e.main, name: e.name, sub: 'Utama' })
     for (const a of e.kantong) rows.push({ role: 'kantong', wallet: a, name: kantongName(a, e.name), sub: 'Kantong' })
   }
   return rows
@@ -209,20 +181,14 @@ export function kantongStoredName(groupName, short) {
 /**
  * Peran sebuah wallet di daftar `accounts` (yang aktif saja):
  * `role`: 'kantong' (punya induk aktif), 'induk' (punya kantong aktif), atau 'biasa';
- * `parent`: wallet induk (kantong); `kids`: kantong aktifnya (induk);
- * `legacy`: kelompok teks lama tanpa wallet utama, `{ key, name, items }`, bila wallet ini anggotanya.
+ * `parent`: wallet induk (kantong); `kids`: kantong aktifnya (induk).
  */
 export function kantongInfo(a, accounts = []) {
   const list = (accounts || []).filter((x) => x && aktif(x))
   const parent = a?.induk_id && a.induk_id !== a.id ? list.find((x) => x.id === a.induk_id) || null : null
   const kids = a ? list.filter((x) => x.induk_id === a.id && x.id !== a.id) : []
   const role = parent ? 'kantong' : kids.length ? 'induk' : 'biasa'
-  let legacy = null
-  if (a && role === 'biasa') {
-    const g = groupByInduk(list).find((e) => e.type === 'induk' && !e.main && e.items.some((x) => x.id === a.id))
-    if (g) legacy = { key: g.key, name: g.name, items: g.items }
-  }
-  return { role, parent, kids, legacy }
+  return { role, parent, kids }
 }
 
 /** Wallet yang boleh menampung `a` sebagai kantong: aktif, bukan `a` sendiri, belum jadi kantong. Kosong bila `a` sendiri sudah berkantong atau berinduk. */
@@ -309,11 +275,4 @@ export function planRenameInduk(main, newName, accounts = []) {
       return short === String(k.name ?? '').trim() ? null : { id: k.id, name: kantongStoredName(newG, short) }
     })
     .filter(Boolean)
-}
-
-/** Kelompok teks lama memilih wallet utama: id anggota lain yang diberi `induk_id`. Kosong bila pilihan tidak sah. */
-export function planPilihUtama(group, mainId) {
-  const items = group?.items || []
-  if (!items.some((x) => x.id === mainId)) return []
-  return items.filter((x) => x.id !== mainId && !x.induk_id).map((x) => x.id)
 }

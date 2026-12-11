@@ -41,7 +41,7 @@ export function groupWallets(accounts = []) {
   return bucket(foldInduk(accounts), (r) => r.kind ?? 'lainnya', (k) => WALLET_KIND_LABEL[k] ?? 'Lainnya')
 }
 
-/* Wallet berkantong (induk + kantongnya, atau kantong satu bank berteks induk sama) tampil sebagai SATU baris:
+/* Wallet berkantong (induk + kantongnya) tampil sebagai SATU baris:
    nama induknya, jumlah kantong di keterangan, di jenis wallet induknya. Totalnya tetap sama. */
 export function foldInduk(accounts) {
   return groupByInduk(accounts).map((e) => {
@@ -52,7 +52,7 @@ export function foldInduk(accounts) {
     return {
       id: `induk:${e.key}`,
       name: e.name,
-      kind: (e.main || e.items[0]).kind,
+      kind: e.main.kind,
       amount: e.total,
       sub: `${e.items.length} kantong`,
       /* Isi kelompok (Utama lebih dulu) supaya barisnya bisa dibuka di rincian Total Kekayaan. */
@@ -62,7 +62,7 @@ export function foldInduk(accounts) {
         markName: a.name,
         kind: a.kind,
         amount: Number(a.balance) || 0,
-        sub: e.main?.id === a.id ? 'Utama' : 'Kantong',
+        sub: e.main.id === a.id ? 'Utama' : 'Kantong',
       })),
     }
   })

@@ -435,13 +435,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
         {/* Wallet sumber tidak ditawarkan sebagai tujuan — dulu muncul lalu
             ditolak validasi "Pilih wallet tujuan yang berbeda". */}
         {/* Kelompok kantong: induk sebagai baris Utama, kantongnya menjorok di bawahnya dengan nama pendek.
-            Memilih baris Utama = memilih wallet induk. Judul kelompok teks lama (tanpa induk) tidak bisa dipilih. */}
-        {pickerRows(accounts).filter((r) => r.role === 'judul' || target === 'from' || r.wallet.id !== accountId).map((r) => {
-          if (r.role === 'judul') {
-            return (
-              <div key={'judul-' + r.name} className="px-4 pb-1 pt-3 text-[12.5px] font-semibold uppercase tracking-wide text-muted">{r.name}</div>
-            )
-          }
+            Memilih baris Utama = memilih wallet induk. */}
+        {pickerRows(accounts).filter((r) => target === 'from' || r.wallet.id !== accountId).map((r) => {
           const a = r.wallet
           const kid = r.role === 'kantong'
           const on = target === 'from' ? accountId === a.id : toId === a.id

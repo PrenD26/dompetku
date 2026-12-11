@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.9.2] — 2026-12-11
+
+### Diperbaiki
+- Kelompok kantong lama kini otomatis punya wallet utama.
+
+### Dihapus
+- Pilihan memilih wallet utama untuk kelompok lama, karena sudah otomatis.
+
 ## [2.9.1] — 2026-12-11
 
 ### Baru

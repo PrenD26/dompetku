@@ -18,9 +18,9 @@ const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:
 
 /* Tab Wallet di Kelola: total saldo, satu kartu berisi wallet aktif (ketuk
    baris = buka sheet opsi), dan baris "Diarsipkan" bila ada. */
-export default function WalletList({ accounts, archived, onOpen, onOpenArchived, onPickMain }) {
+export default function WalletList({ accounts, archived, onOpen, onOpenArchived }) {
   const total = accounts.reduce((s, a) => s + Number(a.balance || 0), 0)
-  /* Kantong satu bank (induk sama) jadi satu kartu yang bisa dibuka; wallet lain tampil seperti biasa. */
+  /* Wallet berkantong (induk + kantongnya) jadi satu kartu yang bisa dibuka; wallet lain tampil seperti biasa. */
   const [open, setOpen] = useState(() => new Set())
   const toggle = (k) => setOpen((s) => {
     const next = new Set(s)
@@ -58,7 +58,7 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived,
               <button type="button" onClick={() => toggle(e.key)} aria-expanded={open.has(e.key)}
                       aria-label={`${e.name}, ${e.items.length} kantong, saldo ${rupiah(e.total)}`}
                       className="flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left">
-                <WalletMark name={e.main?.name || e.name} kind={(e.main || e.items[0]).kind} />
+                <WalletMark name={e.main.name} kind={e.main.kind} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[17px] font-bold leading-tight">{e.name}</span>
                   <span className="block text-[13.5px] text-muted">{e.items.length} kantong</span>
@@ -70,13 +70,6 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived,
               {open.has(e.key) && (
                 <div className="bg-[var(--inset)]">
                   {e.items.map((a) => row(a, kantongName(a, e.name), e.main?.id === a.id ? 'Utama' : 'Kantong'))}
-                  {!e.main && onPickMain && (
-                    <button type="button" onClick={() => onPickMain(e)}
-                            className={'relative flex min-h-[56px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-[15px] font-bold text-brand-600 ' + SEP}>
-                      <Icon name="landmark" size={16} className="shrink-0" />
-                      Pilih wallet utama
-                    </button>
-                  )}
                 </div>
               )}
             </div>

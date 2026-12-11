@@ -11,8 +11,7 @@ import CategoryList, { DefaultCategories } from '../category/CategoryList'
 import { CategoryOptions, RemoveCategory, countCategoryUse } from '../category/CategorySheets'
 import IconPicker from '../ui/IconPicker'
 import {
-  archiveTargets, bisaArsip, groupByInduk, indukCandidates, isTetap, kantongInfo, kantongName,
-  kantongRenamed, kantongShort, planPilihUtama, planRenameInduk,
+  archiveTargets, bisaArsip, indukCandidates, isTetap, kantongInfo, kantongRenamed, kantongShort, planRenameInduk,
 } from '../../lib/finance/walletInduk'
 import SegTabs from '../ui/SegTabs'
 import KelolaHead from '../layout/KelolaHead'
@@ -30,7 +29,6 @@ const sheetLabel = (s) => ({
   'add-wallet': 'Tambah wallet',
   'add-kantong': 'Tambah kantong',
   'to-kantong': 'Jadikan kantong',
-  'pick-main': 'Pilih wallet utama',
   'add-cat': 'Tambah kategori',
   'cat-options': `Opsi ${s.item?.name}`,
   'cat-icon': 'Pilih ikon',
@@ -43,13 +41,12 @@ const sheetLabel = (s) => ({
 const parentOf = (s) => {
   if (!s) return null
   if (s.type === 'adjust' || s.type === 'archive' || s.type === 'add-kantong' || s.type === 'to-kantong') return { type: 'options', item: s.item }
-  if (s.type === 'pick-main') return s.from === 'list' ? null : { type: 'options', item: s.item }
   if (s.type === 'rename') return s.from === 'archived' ? null : { type: 'options', item: s.item }
   if (s.type === 'cat-icon' || s.type === 'cat-rename' || s.type === 'cat-remove') return { type: 'cat-options', item: s.item }
   return null
 }
 const isDialog = (s) => s?.type === 'archive' || s?.type === 'cat-remove'
-const WALLET_T = ['options', 'adjust', 'rename', 'archive', 'add-kantong', 'to-kantong', 'pick-main']
+const WALLET_T = ['options', 'adjust', 'rename', 'archive', 'add-kantong', 'to-kantong']
 const CAT_T = ['cat-options', 'cat-icon', 'cat-rename', 'cat-remove']
 
 export default function Manage({ accounts, archived, categories, reload, onClose, txs = [], trades = [], online = true, initialTab = 'wallet' }) {
@@ -140,7 +137,6 @@ export default function Manage({ accounts, archived, categories, reload, onClose
   /* Kantong (docs/kantong.md, fase 4). Hanya wallet aktif yang dihitung sebagai anggota kelompok. */
   const everyWallet = [...accounts, ...archived]
   const infoOf = (w) => kantongInfo(w, accounts)
-  const groupOf = (key) => groupByInduk(accounts).find((e) => e.type === 'induk' && !e.main && e.key === key)
   const release = async (w) => {
     const { error } = await supabase.from('accounts').update({ induk_id: null }).eq('id', w.id)
     if (error) return setError(error.message)
@@ -148,14 +144,6 @@ export default function Manage({ accounts, archived, categories, reload, onClose
   }
   const makeKantong = async (w, indukId) => {
     const { error } = await supabase.from('accounts').update({ induk_id: indukId }).eq('id', w.id)
-    if (error) return error.message
-    await sheetDone()
-    return ''
-  }
-  const pickMain = async (group, mainId) => {
-    const ids = planPilihUtama(group, mainId)
-    if (!ids.length) return 'Pilihan itu tidak bisa dipakai.'
-    const { error } = await supabase.from('accounts').update({ induk_id: mainId }).in('id', ids)
     if (error) return error.message
     await sheetDone()
     return ''
@@ -189,7 +177,6 @@ export default function Manage({ accounts, archived, categories, reload, onClose
         {tab === 'wallet' && (
           <WalletList accounts={accounts} archived={archived}
                       onOpen={(a) => setSheet({ type: 'options', item: a })}
-                      onPickMain={(g) => setSheet({ type: 'pick-main', groupKey: g.key, from: 'list' })}
                       onOpenArchived={() => swap({ type: 'archived' })} />
         )}
 
@@ -221,7 +208,6 @@ export default function Manage({ accounts, archived, categories, reload, onClose
                              onArchive={() => setSheet({ type: 'archive', item: shown.item, count })}
                              onAddKantong={() => setSheet({ type: 'add-kantong', item: shown.item })}
                              onMakeKantong={() => setSheet({ type: 'to-kantong', item: shown.item })}
-                             onPickMain={() => setSheet({ type: 'pick-main', item: shown.item, groupKey: info.legacy?.key })}
                              onRelease={() => release(w)} />
             )
           })()}
@@ -252,15 +238,6 @@ export default function Manage({ accounts, archived, categories, reload, onClose
                            .map((a) => ({ id: a.id, name: a.name, kind: a.kind, sub: `${WALLET_KIND[a.kind]} · ${rupiah(a.balance)}` }))}
                          onConfirm={(id) => makeKantong(liveWallet(shown.item), id)} />
           )}
-          {shown.type === 'pick-main' && (() => {
-            const g = groupOf(shown.groupKey)
-            return g ? (
-              <PilihWallet title="Pilih wallet utama" confirmLabel="Jadikan wallet utama"
-                           desc={`Wallet utama jadi induk kelompok ${g.name}. Yang lain menjadi kantongnya.`}
-                           options={g.items.map((a) => ({ id: a.id, name: kantongName(a, g.name), kind: a.kind, sub: WALLET_KIND[a.kind] }))}
-                           onConfirm={(id) => pickMain(g, id)} />
-            ) : <p className="m-0 text-[14px] text-muted">Kelompok ini sudah punya wallet utama.</p>
-          })()}
           {shown.type === 'add-wallet' && (
             <AddWallet accounts={[...accounts, ...archived]} onSaved={sheetDone} onClose={closeSheet} />
           )}

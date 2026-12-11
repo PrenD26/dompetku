@@ -107,12 +107,11 @@ export async function countWalletUse(id) {
    Kantong (docs/kantong.md, fase 4): `info` = `kantongInfo` wallet ini, `arsip` = `bisaArsip`.
    - induk berkantong: tidak bisa diarsipkan/dihapus (alasannya tampil);
    - kantong: "Lepas dari induk" menjadikannya wallet biasa;
-   - wallet biasa: "Tambah kantong" dan, bila ada calon induk, "Jadikan kantong dari…";
-   - anggota kelompok teks lama: "Pilih wallet utama". */
+   - wallet biasa: "Tambah kantong" dan, bila ada calon induk, "Jadikan kantong dari…". */
 export function WalletOptions({
-  wallet, count = null, fixed = false, info = { role: 'biasa', parent: null, kids: [], legacy: null },
+  wallet, count = null, fixed = false, info = { role: 'biasa', parent: null, kids: [] },
   arsip = { ok: true, reason: '' }, canMakeKantong = false,
-  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease, onPickMain,
+  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease,
 }) {
   const loading = count == null
   const del = !loading && walletFate(wallet.balance, count) === 'delete'
@@ -122,9 +121,8 @@ export function WalletOptions({
     ? `Kantong ${indukName(info.parent)} · ${rupiah(wallet.balance)}`
     : `${WALLET_KIND[wallet.kind]}${info.role === 'induk' ? ` · ${info.kids.length} kantong` : ''} · ${rupiah(wallet.balance)}`
   const kantongItems = (isKantong ? [] : [
-    !info.legacy && onAddKantong && <Item key="add" icon="plus" title="Tambah kantong" desc={`Pisahkan sebagian uang ${wallet.name}`} onClick={onAddKantong} />,
-    !info.legacy && canMakeKantong && info.role === 'biasa' && <Item key="make" icon="piggy-bank" title="Jadikan kantong dari…" desc="Masukkan wallet ini ke wallet lain" onClick={onMakeKantong} />,
-    info.legacy && <Item key="main" icon="landmark" title="Pilih wallet utama" desc={`Kelompok ${info.legacy.name} belum punya wallet utama`} onClick={onPickMain} />,
+    onAddKantong && <Item key="add" icon="plus" title="Tambah kantong" desc={`Pisahkan sebagian uang ${wallet.name}`} onClick={onAddKantong} />,
+    canMakeKantong && info.role === 'biasa' && <Item key="make" icon="piggy-bank" title="Jadikan kantong dari…" desc="Masukkan wallet ini ke wallet lain" onClick={onMakeKantong} />,
   ]).filter(Boolean)
   return (
     <div>
