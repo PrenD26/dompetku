@@ -6,10 +6,11 @@ import { useToastFrom } from '../../lib/view/toast'
 import { downloadCsv } from '../../lib/impor/csv'
 import { rulesFromTransactions, suggestCategory } from '../../lib/finance/rules'
 import {
-  parseImportFile, finalizeRows, markDuplicates, dedupeKey, reparseDates,
+  readImportFile, finalizeRows, markDuplicates, dedupeKey, reparseDates,
   findTransferPairs, planSaldo, matchName,
 } from '../../lib/impor/impor'
 import { enrichRows, headText, identifyWallet, matchWallet, revertAi } from '../../lib/impor/statementAi'
+import { smartParse } from '../../lib/impor/bacaTabel'
 import { walletKind } from '../../lib/util/walletLogo'
 import { walletKey } from '../../lib/util/walletDraft'
 import { aiOn } from '../../lib/view/avaraAi'
@@ -217,10 +218,31 @@ export default function ImportTransactions({
     setError('')
     setProgress('')
     try {
-      const res = await parseImportFile(file, { fallbackKind: unsigned })
+      const ai = aiOn() && online && typeof askAi === 'function'
+      /* Pembaca lokal dulu; bila susunan berkas belum dikenal: susunan bank yang pernah dipelajari, lalu
+         Avara AI (hasilnya dicocokkan dengan saldo/ringkasan bank sebelum dipakai). */
+      const doc = await readImportFile(file)
+      if (stale()) return
+      const res = await smartParse(doc, {
+        opts: { fallbackKind: unsigned },
+        ai: { enabled: ai, invoke: askAi },
+        profiles: online ? {
+          find: async (prints) => {
+            if (!prints.length) return []
+            const { data, error } = await supabase.from('impor_profil').select('profil')
+              .in('fp', prints.slice(0, 60)).order('dibuat', { ascending: false }).limit(10)
+            if (error) throw error
+            return (data || []).map((d) => d.profil)
+          },
+          save: async (layout) => {
+            const { error } = await supabase.from('impor_profil').upsert({ fp: layout.fp, profil: layout }, { onConflict: 'fp,dibuat_oleh' })
+            if (error) throw error
+          },
+        } : {},
+        onStage: (via, prog) => { if (!stale()) setReading((r) => ({ ...r, via, prog: prog || null })) },
+      })
       if (stale()) return
       setReading((r) => ({ ...r, step: 1, rows: res.rows.length }))
-      const ai = aiOn() && online && typeof askAi === 'function'
 
       /* Wallet dari berkas. Nama di kolom "wallet" yang belum ada dibuatkan wallet baru; kepala dokumen
          ("SeaBank", "GoPay", …) menentukan wallet bawaan bagi baris yang tidak menyebut wallet. Wallet yang
@@ -673,7 +695,10 @@ export default function ImportTransactions({
   if (stage === 'busy') {
     const step = reading?.step ?? 0
     const details = [
-      reading?.rows != null ? `${reading.rows} baris transaksi ditemukan` : 'Mengambil tanggal, nominal, dan keterangan',
+      reading?.rows != null ? `${reading.rows} baris transaksi ditemukan`
+        : reading?.via === 'ai' ? `Susunan belum dikenal, Avara AI membaca tabelnya${reading.prog?.all > 1 ? ` (${reading.prog.done}/${reading.prog.all})` : ''}`
+          : reading?.via === 'profil' ? 'Memakai susunan bank yang sudah dikenal'
+            : 'Mengambil tanggal, nominal, dan keterangan',
       step < 2 ? 'Dicocokkan dengan wallet yang sudah ada' : (reading?.bank ? reading.bank : 'Tidak dikenali, pakai wallet tujuan'),
       step < 3 ? 'Supaya tidak ada transaksi yang tercatat dua kali'
         : [reading?.dup ? `${reading.dup} duplikat` : 'Tanpa duplikat', reading?.pair ? `${reading.pair} baris transfer` : null].filter(Boolean).join(' · '),

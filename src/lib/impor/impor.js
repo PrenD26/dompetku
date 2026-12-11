@@ -209,6 +209,10 @@ export function splitDelimited(text, delim = ',') {
 
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
+/* Sidik susunan: huruf saja dari baris judul tabel ("Tanggal & Jam | Nominal" → "tanggaljamnominal").
+   Sama untuk semua pemilik rekening, karena nama dan angka tidak ikut. */
+export const letterKey = (s) => String(s ?? '').toLowerCase().replace(/[^a-z]+/g, '')
+
 const COLUMNS = [
   ['date', ['tanggal', 'tgl', 'date', 'tanggal transaksi', 'tgl transaksi', 'waktu', 'waktu transaksi', 'transaction date', 'posting date', 'hari']],
   ['note', ['keterangan', 'deskripsi', 'description', 'uraian', 'memo', 'berita', 'detail', 'note', 'catatan', 'keterangan transaksi', 'narasi', 'transaksi', 'uraian transaksi']],
@@ -344,11 +348,27 @@ export function saldoMeta(rows) {
 
 /* ---------------- Matriks sel → baris transaksi (CSV & XLSX) ---------------- */
 
+/* Judul kolom CSV/XLSX dari susunan tersimpan: baris judul dicari lewat sidiknya, peran kolom dari
+   posisinya (kolom ke-n tersimpan sebagai x = n × 100). */
+const MATRIX_ROLES = new Set(['date', 'note', 'amount', 'debit', 'credit', 'balance'])
+function headerFromLayout(rows, layout) {
+  const index = rows.findIndex((r) => letterKey(r.join(' ')) === layout.fp)
+  if (index < 0) return null
+  const map = {}
+  for (const b of layout.bounds || []) {
+    if (MATRIX_ROLES.has(b.role) && map[b.role] == null) map[b.role] = Math.round((b.lo + b.hi) / 2 / 100)
+  }
+  if (map.date == null || (map.amount == null && map.debit == null && map.credit == null)) return null
+  return { index, map, score: Object.keys(map).length, dayFirst: layout.dayFirst ?? true }
+}
+
 export function rowsFromMatrix(matrix, opts = {}) {
-  const { fallbackKind = 'pengeluaran', assumePositive = '' } = opts
+  const { fallbackKind = 'pengeluaran' } = opts
+  const assumePositive = opts.assumePositive || (opts.layout?.src === 'tabel' ? opts.layout.unsigned || '' : '')
   const raw = (matrix || []).map((r) => (Array.isArray(r) ? r : []))
   const rows = raw.map((r) => r.map(cellText))
-  const header = findHeader(rows)
+  const layout = opts.layout?.src === 'tabel' ? opts.layout : null
+  const header = layout ? headerFromLayout(rows, layout) : findHeader(rows)
   if (!header) throw new Error('Judul kolom tidak dikenali. Pastikan ada kolom tanggal dan nominal.')
 
   const { map, index } = header
@@ -538,7 +558,7 @@ function roleOfCell(bounds, cell) {
 /* Baris jam ("11.04 WIB") bukan keterangan transaksi. */
 const TIME_ONLY_RE = /^\d{1,2}[.:]\d{2}\s*(?:WIB|WITA|WIT)?$/i
 
-const isNoiseLine = (text) =>
+export const isNoiseLine = (text) =>
   !text || TIME_ONLY_RE.test(text) || /^halaman\b/i.test(text) || /^\d{1,3}$/.test(text) || /dibuat otomatis/i.test(text) || NOISE.test(text)
 
 const FOOTER_RE = /^(ketentuan umum|syarat (dan ketentuan|layanan)|e-statement ini dibuat|silakan merujuk|info penting|disclaimer|pt bank)\b/i
@@ -619,7 +639,7 @@ const SUMMARY_KEYS = [
 
 /* Sel nominal pada baris ringkasan: "Rp804.070,11", "+Rp3.876.302,88".
    Sel tanggal ("01 OCT") dan nomor rekening panjang tidak dianggap nominal. */
-function isMoneyCell(text) {
+export function isMoneyCell(text) {
   const bare = String(text).replace(/\brp\.?\s*/gi, '').replace(/\bidr\b/gi, '').replace(/[+\-−–—()\s]/g, '')
   if (!/^\d[\d.,]*$/.test(bare)) return false
   if (/^\d{1,2}[./]\d{1,2}$/.test(bare)) return false
@@ -746,6 +766,44 @@ function pairSplitRows(dateOnly, numOnly, anchors, loose) {
   numOnly.forEach((n, j) => { if (!usedN.has(j) && n.notes.length) loose.push({ notes: n.notes, y: n.y }) })
 }
 
+/* Ringkasan rekening (saldo awal/akhir, total masuk/keluar) dalam sen, dari baris mana pun di dokumen.
+   Dipakai untuk memeriksa hasil bacaan Avara AI. Label boleh berisi nilainya sendiri atau nilainya ada
+   di baris berikutnya pada posisi yang sama (kepala statement blu, SeaBank). */
+export function findSummary(linesByPage) {
+  const summary = {}
+  for (const lines of linesByPage || []) {
+    let waiting = []
+    for (const line of lines) {
+      const cells = line.cells || []
+      const labels = []
+      for (const c of cells) {
+        const key = SUMMARY_KEYS.find(([, re]) => re.test(c.text))
+        if (key) labels.push({ key: key[0], cell: c })
+      }
+      if (labels.length) {
+        waiting = []
+        for (const { key, cell } of labels) {
+          if (summary[key] != null) continue
+          const cents = valueNear(cells, cell)
+          if (cents != null) summary[key] = cents
+          else waiting.push({ key, x: cell.x })
+        }
+        continue
+      }
+      if (waiting.length) {
+        waiting = waiting.filter((w) => {
+          if (summary[w.key] != null) return false
+          const cents = valueNear(cells, { x: w.x })
+          if (cents == null) return true
+          summary[w.key] = cents
+          return false
+        })
+      }
+    }
+  }
+  return summary
+}
+
 /* Kolom nominal tunggal yang hanya menandai pengeluaran ("- 25.900,00") dan
    menulis pemasukan tanpa tanda ("2.200.000,00", hanya diberi warna hijau).
    Arah baris tanpa tanda dipastikan dari bukti terkuat lebih dulu:
@@ -754,7 +812,7 @@ function pairSplitRows(dateOnly, numOnly, anchors, loose) {
    2. Konvensi tabel: ada baris bertanda minus dan tidak ada yang bertanda
       plus, berarti baris tanpa tanda adalah pemasukan (kecuali jenisnya sudah
       jelas dari teks). */
-function settleUnsignedKinds(rows, signs) {
+function settleUnsignedKinds(rows, signs, fallback = null) {
   const dirOf = (cur, other) => {
     if (!other || cur.saldo == null || other.saldo == null) return 0
     if (cur.wallet_name && other.wallet_name && norm(cur.wallet_name) !== norm(other.wallet_name)) return 0
@@ -771,6 +829,7 @@ function settleUnsignedKinds(rows, signs) {
     const down = ev.includes(-1)
     if (up !== down) return { ...r, kind: up ? 'pemasukan' : 'pengeluaran', kindGuessed: false }
     if (minusOnly && !r._textKind) return { ...r, kind: 'pemasukan' }
+    if (fallback && !r._textKind) return { ...r, kind: fallback }
     return r
   })
 }
@@ -790,7 +849,8 @@ const idrCents = (cents) => {
    jenis transaksi) ditempelkan ke jangkar terdekat. Ringkasan rekening dipakai
    sebagai sumber saldo bila bank tidak menulis saldo per baris. */
 export function rowsFromPdfPages(pages, opts = {}) {
-  const dayFirst = opts.dayFirst ?? true
+  const layout = opts.layout?.src === 'pdf' ? opts.layout : null
+  const dayFirst = opts.dayFirst ?? layout?.dayFirst ?? true
   const linesByPage = pages.map((p) => linesFromItems(p))
   const period = opts.period || findStatementPeriod(linesByPage)
   const out = []
@@ -821,11 +881,22 @@ export function rowsFromPdfPages(pages, opts = {}) {
       if (FOOTER_RE.test(text)) break
       if (isNoiseLine(text)) continue
 
+      /* Susunan tersimpan (dipelajari dari bacaan Avara AI yang lolos pemeriksaan): baris judul dikenali dari
+         sidiknya, batas kolom dari susunan itu. */
+      if (layout && letterKey(text) === layout.fp) {
+        bounds = layout.bounds
+        tableOpen = true
+        waiting = []
+        continue
+      }
+
       /* Setiap baris judul tabel membuka blok baru dengan batas kolomnya sendiri. */
       const header = headerFields(cells)
       if (header.map.date && (header.map.balance || header.map.debit || header.map.credit || header.map.amount) && header.score >= 2) {
-        bounds = header.bounds
-        tableOpen = true
+        if (!layout) {
+          bounds = header.bounds
+          tableOpen = true
+        }
         waiting = []
         continue
       }
@@ -1005,7 +1076,7 @@ export function rowsFromPdfPages(pages, opts = {}) {
   }
   if (!out.length && !skipped.length) throw new Error('Tabel ditemukan, tetapi tidak ada nominal yang bisa dibaca.')
 
-  const directed = settleUnsignedKinds(out, signs)
+  const directed = settleUnsignedKinds(out, signs, layout?.unsigned || null)
   /* Total pembanding ringkasan bank ikut arah baris yang baru dipastikan. */
   const bucket = (k) => (k === 'pemasukan' ? 'masukCents' : k === 'pengeluaran' ? 'keluarCents' : null)
   for (const r of directed) {
@@ -1387,20 +1458,19 @@ export function headFromMatrix(matrix, header = 0) {
     .filter(Boolean)
 }
 
-export async function parseImportFile(file, opts = {}) {
+/* Berkas → dokumen mentah ({ src: 'pdf', pages } atau { src: 'tabel', matrix, delimiter }). Dipisah dari
+   pembacaan baris supaya dokumen yang sama bisa dibaca ulang dengan susunan tersimpan atau Avara AI. */
+export async function readImportFile(file) {
   const name = (file?.name || '').toLowerCase()
   const type = file?.type || ''
 
   if (name.endsWith('.pdf') || type === 'application/pdf') {
-    const pages = await extractPdfPages(file)
-    return { ...rowsFromPdfPages(pages, opts), head: headFromPages(pages) }
+    return { src: 'pdf', pages: await extractPdfPages(file) }
   }
 
   if (name.endsWith('.xlsx') || name.endsWith('.xlsm') || type.includes('spreadsheetml')) {
     const { readXlsxMatrix } = await import('./imporXlsx.js')
-    const matrix = await readXlsxMatrix(file)
-    const res = rowsFromMatrix(matrix, opts)
-    return { ...res, head: headFromMatrix(matrix, res.header) }
+    return { src: 'tabel', matrix: await readXlsxMatrix(file) }
   }
 
   if (name.endsWith('.xls')) {
@@ -1408,11 +1478,24 @@ export async function parseImportFile(file, opts = {}) {
   }
 
   if (name.endsWith('.csv') || name.endsWith('.txt') || type === 'text/csv' || type === 'text/plain') {
-    const text = await file.text()
-    const res = rowsFromCsv(text, opts)
-    const matrix = splitDelimited(text.replace(/^\uFEFF/, ''), res.delimiter)
-    return { ...res, head: headFromMatrix(matrix, res.header) }
+    const text = (await file.text()).replace(/^\uFEFF/, '')
+    const delimiter = detectDelimiter(text)
+    return { src: 'tabel', matrix: splitDelimited(text, delimiter), text, delimiter }
   }
 
   throw new Error('Format berkas harus .csv, .xlsx, atau .pdf.')
+}
+
+/* Dokumen mentah → baris, dengan pembaca lokal (opsional memakai `opts.layout`). */
+export function parseDoc(doc, opts = {}) {
+  if (doc.src === 'pdf') {
+    return { ...rowsFromPdfPages(doc.pages, opts), head: headFromPages(doc.pages) }
+  }
+  if (doc.text != null && !doc.text.trim()) throw new Error('Berkas CSV kosong.')
+  const res = rowsFromMatrix(doc.matrix, opts)
+  return { ...res, head: headFromMatrix(doc.matrix, res.header) }
+}
+
+export async function parseImportFile(file, opts = {}) {
+  return parseDoc(await readImportFile(file), opts)
 }

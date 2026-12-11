@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.7.9] — 2026-12-11
+
+### Baru
+- E-statement dari bank yang belum dikenal kini bisa dibaca Avara AI.
+- Hasil bacaan Avara AI dicocokkan dulu dengan saldo dan ringkasan bank.
+- Susunan bank yang berhasil dibaca diingat, impor berikutnya tanpa AI.
+
 ## [2.7.8] — 2026-12-11
 
 ### Diperbaiki
