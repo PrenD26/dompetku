@@ -192,3 +192,128 @@ export function pickerRows(accounts = []) {
   }
   return rows
 }
+
+/* ---- Fase 4: kelola kantong (docs/kantong.md) ---- */
+
+const aktif = (a) => !a?.archived_at
+
+/** Nama simpanan kantong: "BCA · Liburan". Awalan induk yang sudah diketik pengguna tidak digandakan. */
+export function kantongStoredName(groupName, short) {
+  const g = String(groupName ?? '').trim()
+  let s = String(short ?? '').trim()
+  if (g && s.startsWith(g + SEP)) s = s.slice(g.length + SEP.length).trim()
+  if (!s) return ''
+  return g ? `${g}${SEP}${s}` : s
+}
+
+/**
+ * Peran sebuah wallet di daftar `accounts` (yang aktif saja):
+ * `role`: 'kantong' (punya induk aktif), 'induk' (punya kantong aktif), atau 'biasa';
+ * `parent`: wallet induk (kantong); `kids`: kantong aktifnya (induk);
+ * `legacy`: kelompok teks lama tanpa wallet utama, `{ key, name, items }`, bila wallet ini anggotanya.
+ */
+export function kantongInfo(a, accounts = []) {
+  const list = (accounts || []).filter((x) => x && aktif(x))
+  const parent = a?.induk_id && a.induk_id !== a.id ? list.find((x) => x.id === a.induk_id) || null : null
+  const kids = a ? list.filter((x) => x.induk_id === a.id && x.id !== a.id) : []
+  const role = parent ? 'kantong' : kids.length ? 'induk' : 'biasa'
+  let legacy = null
+  if (a && role === 'biasa') {
+    const g = groupByInduk(list).find((e) => e.type === 'induk' && !e.main && e.items.some((x) => x.id === a.id))
+    if (g) legacy = { key: g.key, name: g.name, items: g.items }
+  }
+  return { role, parent, kids, legacy }
+}
+
+/** Wallet yang boleh menampung `a` sebagai kantong: aktif, bukan `a` sendiri, belum jadi kantong. Kosong bila `a` sendiri sudah berkantong atau berinduk. */
+export function indukCandidates(a, accounts = []) {
+  if (!a) return []
+  const list = (accounts || []).filter((x) => x && aktif(x))
+  if (a.induk_id && list.some((x) => x.id === a.induk_id)) return []
+  if (list.some((x) => x.induk_id === a.id)) return []
+  return list.filter((x) => x.id !== a.id && !(x.induk_id && list.some((y) => y.id === x.induk_id)))
+}
+
+/** Wallet utama tunai bawaan tidak bisa diganti nama atau diarsipkan; kantong tunai bisa. */
+export function isTetap(a, accounts = []) {
+  return a?.kind === 'tunai' && kantongInfo(a, accounts).role !== 'kantong'
+}
+
+/** Induk dengan kantong aktif tidak boleh diarsipkan atau dihapus. `{ ok, reason }`. */
+export function bisaArsip(a, accounts = []) {
+  const { role, kids } = kantongInfo(a, accounts)
+  if (role !== 'induk') return { ok: true, reason: '' }
+  const n = kids.length
+  return { ok: false, reason: `Masih punya ${n} kantong. Arsipkan atau lepas kantongnya dulu.` }
+}
+
+/** Wallet tujuan sisa saldo saat `a` diarsipkan: induknya lebih dulu (kantong), lalu wallet lain berurutan. */
+export function archiveTargets(a, accounts = []) {
+  const list = orderByInduk((accounts || []).filter((x) => x && aktif(x) && x.id !== a?.id))
+  const pid = a?.induk_id
+  const i = pid ? list.findIndex((x) => x.id === pid) : -1
+  return i > 0 ? [list[i], ...list.slice(0, i), ...list.slice(i + 1)] : list
+}
+
+/** Nama pendek kantong untuk ditampilkan/diedit. */
+export function kantongShort(a, parent) {
+  return parent ? kantongName(a, indukName(parent)) : String(a?.name ?? '').trim()
+}
+
+/**
+ * Baris `accounts` untuk kantong baru di bawah `induk`. Jenis sama dengan induk. `{ error }` bila nama kosong,
+ * sudah dipakai (nama simpanan atau nama pendek di kelompok yang sama), atau saldo awal tidak sah.
+ */
+export function newKantong(induk, short, accounts = [], opening = 0) {
+  const group = indukName(induk)
+  const stored = kantongStoredName(group, short)
+  if (!stored) return { error: 'Nama kantong wajib diisi' }
+  const shortKey = indukKey(kantongName({ name: stored }, group))
+  const clash = (accounts || []).some((x) => indukKey(x.name) === indukKey(stored)
+    || (x.induk_id === induk.id && indukKey(kantongName(x, group)) === shortKey))
+  if (clash) return { error: 'Nama itu sudah dipakai' }
+  const open = Number(opening) || 0
+  if (open < 0) return { error: 'Saldo awal tidak boleh minus' }
+  return { row: { name: stored, kind: induk.kind, opening_balance: Math.round(open), induk_id: induk.id } }
+}
+
+/** Jumlah yang dipindahkan dari induk ke kantong baru: kosong = 0; tak boleh melebihi saldo induk. `{ amount }` atau `{ error }`. */
+export function planPindahSaldo(induk, amount) {
+  const n = Math.round(Number(amount) || 0)
+  if (n <= 0) return { amount: 0 }
+  const saldo = Number(induk?.balance) || 0
+  if (n > saldo) return { error: 'Saldo wallet induk tidak cukup untuk dipindahkan' }
+  return { amount: n }
+}
+
+/**
+ * Nama simpanan kantong saat namanya diganti. `short` = nama pendek baru; `parent` induknya (null bila tak berinduk,
+ * lalu nama dipakai apa adanya).
+ */
+export function kantongRenamed(parent, short) {
+  return parent ? kantongStoredName(indukName(parent), short) : String(short ?? '').trim()
+}
+
+/**
+ * Induk diganti nama: kantong yang awalan namanya sama dengan nama kelompok lama ikut diganti ("BCA · Liburan" →
+ * "BCA Utama · Liburan"). Mengembalikan `[{ id, name }]` untuk yang berubah.
+ */
+export function planRenameInduk(main, newName, accounts = []) {
+  const list = (accounts || []).filter((x) => x && x.induk_id === main?.id)
+  const oldG = indukName(main)
+  const newG = indukName({ ...main, name: newName })
+  if (!oldG || !newG || indukKey(oldG) === indukKey(newG)) return []
+  return list
+    .map((k) => {
+      const short = kantongName(k, oldG)
+      return short === String(k.name ?? '').trim() ? null : { id: k.id, name: kantongStoredName(newG, short) }
+    })
+    .filter(Boolean)
+}
+
+/** Kelompok teks lama memilih wallet utama: id anggota lain yang diberi `induk_id`. Kosong bila pilihan tidak sah. */
+export function planPilihUtama(group, mainId) {
+  const items = group?.items || []
+  if (!items.some((x) => x.id === mainId)) return []
+  return items.filter((x) => x.id !== mainId && !x.induk_id).map((x) => x.id)
+}

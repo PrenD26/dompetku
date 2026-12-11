@@ -15,6 +15,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.9.1] — 2026-12-11
+
+### Baru
+- Setiap wallet, termasuk dompet tunai, bisa diberi kantong sendiri.
+- Saat membuat kantong, sebagian saldo wallet utama bisa langsung dipindahkan.
+- Kantong bisa diganti nama, dilepas dari induknya, atau diarsipkan.
+- Sisa saldo kantong yang diarsipkan ditawarkan pindah ke wallet induknya.
+- Wallet yang masih punya kantong tidak bisa diarsipkan atau dihapus.
+- Wallet biasa bisa dijadikan kantong dari wallet lain.
+- Wallet baru bisa langsung ditambahkan sebagai kantong wallet lain.
+- Kelompok kantong lama bisa memilih wallet utamanya.
+
 ## [2.9.0] — 2026-12-11
 
 ### Baru

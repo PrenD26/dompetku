@@ -5,6 +5,7 @@ import { pillBtn, pillBtn2, pillDanger, input } from '../../lib/view/ui'
 import { useToastFrom } from '../../lib/view/toast'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
+import { indukName, kantongShort } from '../../lib/finance/walletInduk'
 import Icon from '../ui/Icon'
 import WalletMark from './WalletMark'
 import AnimatedHeight from '../ui/AnimatedHeight'
@@ -98,21 +99,40 @@ export async function countWalletUse(id) {
   return (a.count ?? 0) + (b.count ?? 0)
 }
 
-/* Isi lembar opsi satu wallet. Tunai hanya boleh disesuaikan saldonya: tidak
-   bisa diganti nama atau diarsipkan (sama seperti daftar lama). `count` =
+/* Isi lembar opsi satu wallet. Wallet tunai bawaan hanya boleh disesuaikan saldonya dan diberi kantong:
+   tidak bisa diganti nama atau diarsipkan (`fixed`); kantong tunai bisa. `count` =
    jumlah transaksi wallet ini (null selagi dimuat): baris terakhir tampil
-   "Arsipkan" atau "Hapus" sesuai nasib wallet, sebelum dialog dibuka. */
-export function WalletOptions({ wallet, count = null, onAdjust, onRename, onArchive }) {
-  const fixed = wallet.kind === 'tunai'
+   "Arsipkan" atau "Hapus" sesuai nasib wallet, sebelum dialog dibuka.
+
+   Kantong (docs/kantong.md, fase 4): `info` = `kantongInfo` wallet ini, `arsip` = `bisaArsip`.
+   - induk berkantong: tidak bisa diarsipkan/dihapus (alasannya tampil);
+   - kantong: "Lepas dari induk" menjadikannya wallet biasa;
+   - wallet biasa: "Tambah kantong" dan, bila ada calon induk, "Jadikan kantong dari…";
+   - anggota kelompok teks lama: "Pilih wallet utama". */
+export function WalletOptions({
+  wallet, count = null, fixed = false, info = { role: 'biasa', parent: null, kids: [], legacy: null },
+  arsip = { ok: true, reason: '' }, canMakeKantong = false,
+  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease, onPickMain,
+}) {
   const loading = count == null
   const del = !loading && walletFate(wallet.balance, count) === 'delete'
+  const isKantong = info.role === 'kantong'
+  const title = isKantong ? kantongShort(wallet, info.parent) : wallet.name
+  const sub = isKantong
+    ? `Kantong ${indukName(info.parent)} · ${rupiah(wallet.balance)}`
+    : `${WALLET_KIND[wallet.kind]}${info.role === 'induk' ? ` · ${info.kids.length} kantong` : ''} · ${rupiah(wallet.balance)}`
+  const kantongItems = (isKantong ? [] : [
+    !info.legacy && onAddKantong && <Item key="add" icon="plus" title="Tambah kantong" desc={`Pisahkan sebagian uang ${wallet.name}`} onClick={onAddKantong} />,
+    !info.legacy && canMakeKantong && info.role === 'biasa' && <Item key="make" icon="piggy-bank" title="Jadikan kantong dari…" desc="Masukkan wallet ini ke wallet lain" onClick={onMakeKantong} />,
+    info.legacy && <Item key="main" icon="landmark" title="Pilih wallet utama" desc={`Kelompok ${info.legacy.name} belum punya wallet utama`} onClick={onPickMain} />,
+  ]).filter(Boolean)
   return (
     <div>
       <div className="flex items-center gap-4">
         <WalletMark name={wallet.name} kind={wallet.kind} size={52} />
         <div className="min-w-0 flex-1">
-          <h3 className="m-0 truncate text-[24px] font-extrabold leading-tight tracking-tight">{wallet.name}</h3>
-          <p className="m-0 text-[16px] text-muted">{WALLET_KIND[wallet.kind]} · {rupiah(wallet.balance)}</p>
+          <h3 className="m-0 truncate text-[24px] font-extrabold leading-tight tracking-tight">{title}</h3>
+          <p className="m-0 text-[16px] text-muted">{sub}</p>
         </div>
       </div>
 
@@ -121,13 +141,20 @@ export function WalletOptions({ wallet, count = null, onAdjust, onRename, onArch
         {!fixed && <Item icon="pencil" title="Ganti nama" onClick={onRename} />}
       </div>
 
+      {kantongItems.length > 0 && (
+        <div className="mt-3 overflow-hidden rounded-card bg-[var(--inset)]">{kantongItems}</div>
+      )}
+
       {!fixed && (
         <div className="mt-3 overflow-hidden rounded-card bg-[var(--inset)]">
-          {loading
-            ? <Item icon="archive" title="Arsipkan" desc="Memeriksa…" disabled />
-            : del
-              ? <Item icon="trash" title="Hapus" desc="Belum ada transaksi · dihapus permanen" danger onClick={onArchive} />
-              : <Item icon="archive" title="Arsipkan" desc="Riwayat tetap tersimpan" onClick={onArchive} />}
+          {isKantong && <Item icon="swap" title="Lepas dari induk" desc={`Jadi wallet biasa, saldo ikut. Tidak lagi di ${indukName(info.parent)}`} onClick={onRelease} />}
+          {!arsip.ok
+            ? <Item icon="archive" title="Arsipkan" desc={arsip.reason} disabled />
+            : loading
+              ? <Item icon="archive" title="Arsipkan" desc="Memeriksa…" disabled />
+              : del
+                ? <Item icon="trash" title="Hapus" desc="Belum ada transaksi · dihapus permanen" danger onClick={onArchive} />
+                : <Item icon="archive" title="Arsipkan" desc={isKantong ? 'Sisa saldo bisa dipindah ke induknya' : 'Riwayat tetap tersimpan'} onClick={onArchive} />}
         </div>
       )}
     </div>
@@ -221,7 +248,7 @@ export function ArchiveWallet({ wallet, others, count, onDone, onClose, closing 
 /* Isi lembar "Ganti nama" (wallet dan kategori): satu isian + satu tombol,
    di dalam `BottomSheet` yang sama dengan Opsi dan Sesuaikan saldo. Bukan
    halaman terpisah, jadi tidak ada geseran layar dan back mundur ke Opsi. */
-export function RenameSheet({ title = 'Ganti nama', current, taken, table, id, onDone }) {
+export function RenameSheet({ title = 'Ganti nama', current, taken, table, id, onDone, compose = null, currentStored = current, cascade = null }) {
   const [name, setName] = useState(current)
   const [error, setError] = useState('')
   useToastFrom(error, setError)
@@ -232,12 +259,19 @@ export function RenameSheet({ title = 'Ganti nama', current, taken, table, id, o
     const n = name.trim()
     if (!n) return setError('Nama wajib diisi')
     if (n === current) return onDone(false)
-    if (n.toLowerCase() !== current.toLowerCase() && taken.some((x) => x.toLowerCase() === n.toLowerCase()))
+    const stored = compose ? compose(n) : n
+    if (!stored) return setError('Nama wajib diisi')
+    if (stored.toLowerCase() !== currentStored.toLowerCase() && taken.some((x) => x.toLowerCase() === stored.toLowerCase()))
       return setError('Nama itu sudah dipakai')
     setBusy(true)
-    const { error } = await supabase.from(table).update({ name: n }).eq('id', id)
+    const { error } = await supabase.from(table).update({ name: stored }).eq('id', id)
+    if (error) { setBusy(false); return setError(error.message) }
+    /* Induk diganti nama: kantongnya ikut supaya awalan namanya tetap sama ("BCA Utama · Liburan"). */
+    for (const k of cascade ? cascade(stored) : []) {
+      const r = await supabase.from('accounts').update({ name: k.name }).eq('id', k.id)
+      if (r.error) { setBusy(false); return setError(`Nama diganti, tetapi kantong ${k.name} gagal diperbarui: ${r.error.message}`) }
+    }
     setBusy(false)
-    if (error) return setError(error.message)
     onDone(true)
   }
 

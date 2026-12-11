@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
 import { MAX_WALLETS, applySuggestion, parseWalletDraft, removePart, splitParts, suggestWallets, toggleName, walletKey } from '../../lib/util/walletDraft'
-import { pillBtn } from '../../lib/view/ui'
+import { pillBtn, input } from '../../lib/view/ui'
+import { indukCandidates, indukName, kantongName, kantongStoredName, orderByInduk } from '../../lib/finance/walletInduk'
 import MoneyInput from '../ui/MoneyInput'
 import Icon from '../ui/Icon'
 import WalletMark from './WalletMark'
@@ -22,6 +23,8 @@ import WalletMark from './WalletMark'
    - Satu wallet saja: kolom Saldo awal ditampilkan. Banyak wallet: saldo ditulis di belakang nama.
    - Nama yang sudah ada (termasuk arsip) atau dobel di isian dilewati dan diberi tanda, tidak diam-diam.
    - Semua wallet disimpan dalam SATU permintaan, jadi hasilnya semua atau tidak sama sekali.
+   - "Jadikan kantong dari…" (docs/kantong.md, fase 4): wallet yang ditambahkan menjadi kantong wallet pilihan.
+     Jenisnya mengikuti induk, namanya berawalan induk ("BCA · Liburan"), saldo awalnya 0.
 
    Wadah pemakainya beda-beda (panel Kelola, sheet `Modal` Dashboard, dan `Sheet` di dalam panel Catat);
    pegangan lembar milik wadahnya, jadi di sini tidak ada. Jangan memakai `PanelHead`: latarnya `--base`
@@ -49,11 +52,18 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
   const [opening, setOpening] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [indukId, setIndukId] = useState('')
   const field = useRef(null)
 
   /* Wallet arsip ikut dihitung (`accounts` dari pemanggil sudah memuatnya): namanya masih dipakai
      dan bisa dipulihkan, jadi tidak boleh dibuat lagi. */
+  const candidates = orderByInduk(indukCandidates({ id: '' }, accounts))
+  const induk = candidates.find((a) => a.id === indukId) ?? null
+  const group = induk ? indukName(induk) : ''
+  const prefix = group ? `${group} · ` : ''
+  /* Sebagai kantong, nama yang dibandingkan adalah nama pendeknya di dalam kelompok itu. */
   const taken = accounts.map((a) => a.name)
+    .concat(induk ? accounts.filter((a) => a.name.startsWith(prefix)).map((a) => kantongName(a, group)) : [])
   const entries = parseWalletDraft(text, { taken, over })
   const todo = entries.filter((e) => !e.dup)
   const single = todo.length === 1 && entries.length === 1
@@ -81,7 +91,12 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
     ev?.preventDefault?.()
     if (todo.length === 0) return setError(entries.length ? 'Semua nama itu sudah dipakai' : 'Nama wallet wajib diisi')
     setBusy(true)
-    const rows = todo.map((e) => ({
+    const rows = todo.map((e) => (induk ? {
+      name: kantongStoredName(group, e.name),
+      kind: induk.kind,
+      opening_balance: 0,
+      induk_id: induk.id,
+    } : {
       name: e.name,
       kind: e.kind,
       opening_balance: e.opening || (single ? Number(opening) || 0 : 0),
@@ -162,10 +177,10 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[16px] font-bold leading-tight">{e.name}</span>
                 <span className={'block truncate text-[13px] leading-tight ' + (e.dup ? 'font-semibold text-neg' : 'text-muted')}>
-                  {e.dup ? DUP_TEXT[e.dup] : e.opening > 0 ? `Saldo awal ${rupiah(e.opening)}` : 'Otomatis dikenali'}
+                  {e.dup ? DUP_TEXT[e.dup] : induk ? `Kantong ${group}` : e.opening > 0 ? `Saldo awal ${rupiah(e.opening)}` : 'Otomatis dikenali'}
                 </span>
               </span>
-              {!e.dup && (
+              {!e.dup && !induk && (
                 <button type="button" onClick={() => flip(e)}
                         aria-label={`Jenis ${KIND_TEXT[e.kind]}. Ketuk untuk ubah ke ${e.kind === 'ewallet' ? 'Bank' : 'E-wallet'}`}
                         className="flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--chip)] px-3 text-[13px] font-bold text-brand-600">
@@ -183,7 +198,19 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
       )}
       {overflow && <p className="m-0 mt-2 px-1 text-[13px] text-muted">Maksimal {MAX_WALLETS} wallet sekali tambah. Sisanya diabaikan.</p>}
 
-      {single && (
+      {todo.length > 0 && candidates.length > 0 && (
+        <div className="mt-4">
+          <label htmlFor="aw-induk" className="mb-2 block px-1 text-[14px] font-bold text-muted">Jadikan kantong dari…</label>
+          <div className="soft-form">
+            <select id="aw-induk" className={input + ' !min-h-12 font-bold'} value={indukId} onChange={(e) => { setIndukId(e.target.value); setError('') }}>
+              <option value="">Bukan kantong, wallet biasa</option>
+              {candidates.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </div>
+        </div>
+      )}
+
+      {single && !induk && (
         <div className="mt-4 rounded-card bg-[var(--inset)] px-5">
           <div className="flex min-h-16 items-center justify-between gap-3">
             <span className="shrink-0">
@@ -198,7 +225,10 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
           </div>
         </div>
       )}
-      {entries.length > 1 && (
+      {induk && (
+        <p className="m-0 mt-3 px-1 text-[13px] text-muted">Kantong baru mulai dari Rp 0. Pindahkan saldo lewat transfer dari {group}.</p>
+      )}
+      {entries.length > 1 && !induk && (
         <p className="m-0 mt-3 px-1 text-[13px] text-muted">Saldo awal: tulis di belakang nama, contoh “OVO 150rb” atau “Jago 2jt”.</p>
       )}
 

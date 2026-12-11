@@ -4,14 +4,20 @@ import { useToastFrom } from '../../lib/view/toast'
 import AddWallet from '../wallet/AddWallet'
 import WalletBalance from '../wallet/WalletBalance'
 import WalletList, { ArchivedWallets } from '../wallet/WalletList'
+import { AddKantong, PilihWallet } from '../wallet/KantongSheets'
 import { ArchiveWallet, BottomSheet, RenameSheet, WalletOptions, countWalletUse } from '../wallet/WalletSheets'
 import AddCategory from '../category/AddCategory'
 import CategoryList, { DefaultCategories } from '../category/CategoryList'
 import { CategoryOptions, RemoveCategory, countCategoryUse } from '../category/CategorySheets'
 import IconPicker from '../ui/IconPicker'
+import {
+  archiveTargets, bisaArsip, groupByInduk, indukCandidates, isTetap, kantongInfo, kantongName,
+  kantongRenamed, kantongShort, planPilihUtama, planRenameInduk,
+} from '../../lib/finance/walletInduk'
 import SegTabs from '../ui/SegTabs'
 import KelolaHead from '../layout/KelolaHead'
 import { toast } from '../../lib/view/toast'
+import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { navTransition } from '../../lib/view/vt'
@@ -22,6 +28,9 @@ const sheetLabel = (s) => ({
   adjust: 'Sesuaikan saldo',
   rename: 'Ganti nama wallet',
   'add-wallet': 'Tambah wallet',
+  'add-kantong': 'Tambah kantong',
+  'to-kantong': 'Jadikan kantong',
+  'pick-main': 'Pilih wallet utama',
   'add-cat': 'Tambah kategori',
   'cat-options': `Opsi ${s.item?.name}`,
   'cat-icon': 'Pilih ikon',
@@ -33,13 +42,14 @@ const sheetLabel = (s) => ({
    semuanya. Ganti nama dari daftar Diarsipkan tidak punya induk (tidak lewat Opsi). */
 const parentOf = (s) => {
   if (!s) return null
-  if (s.type === 'adjust' || s.type === 'archive') return { type: 'options', item: s.item }
+  if (s.type === 'adjust' || s.type === 'archive' || s.type === 'add-kantong' || s.type === 'to-kantong') return { type: 'options', item: s.item }
+  if (s.type === 'pick-main') return s.from === 'list' ? null : { type: 'options', item: s.item }
   if (s.type === 'rename') return s.from === 'archived' ? null : { type: 'options', item: s.item }
   if (s.type === 'cat-icon' || s.type === 'cat-rename' || s.type === 'cat-remove') return { type: 'cat-options', item: s.item }
   return null
 }
 const isDialog = (s) => s?.type === 'archive' || s?.type === 'cat-remove'
-const WALLET_T = ['options', 'adjust', 'rename', 'archive']
+const WALLET_T = ['options', 'adjust', 'rename', 'archive', 'add-kantong', 'to-kantong', 'pick-main']
 const CAT_T = ['cat-options', 'cat-icon', 'cat-rename', 'cat-remove']
 
 export default function Manage({ accounts, archived, categories, reload, onClose, txs = [], trades = [], online = true, initialTab = 'wallet' }) {
@@ -101,7 +111,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
      detik. Kuncinya tetap selama lembar bertingkat terbuka, jadi tidak dimuat ulang
      tiap pindah lembar dan baru dimuat lagi setelah lembar ditutup. */
   const [usage, setUsage] = useState(null)
-  const useKey = !sheet?.item || sheet.from === 'archived' || sheet.item.kind === 'tunai' ? null
+  const useKey = !sheet?.item || sheet.from === 'archived' || isTetap(sheet.item, accounts) ? null
     : WALLET_T.includes(sheet.type) ? `w:${sheet.item.id}`
       : CAT_T.includes(sheet.type) ? `c:${sheet.item.id}` : null
   useEffect(() => {
@@ -126,6 +136,30 @@ export default function Manage({ accounts, archived, categories, reload, onClose
 
   const liveWallet = (it) => accounts.find((a) => a.id === it.id) ?? archived.find((a) => a.id === it.id) ?? it
   const liveCat = (it) => categories.find((c) => c.id === it.id) ?? it
+
+  /* Kantong (docs/kantong.md, fase 4). Hanya wallet aktif yang dihitung sebagai anggota kelompok. */
+  const everyWallet = [...accounts, ...archived]
+  const infoOf = (w) => kantongInfo(w, accounts)
+  const groupOf = (key) => groupByInduk(accounts).find((e) => e.type === 'induk' && !e.main && e.key === key)
+  const release = async (w) => {
+    const { error } = await supabase.from('accounts').update({ induk_id: null }).eq('id', w.id)
+    if (error) return setError(error.message)
+    await sheetDone()
+  }
+  const makeKantong = async (w, indukId) => {
+    const { error } = await supabase.from('accounts').update({ induk_id: indukId }).eq('id', w.id)
+    if (error) return error.message
+    await sheetDone()
+    return ''
+  }
+  const pickMain = async (group, mainId) => {
+    const ids = planPilihUtama(group, mainId)
+    if (!ids.length) return 'Pilihan itu tidak bisa dipakai.'
+    const { error } = await supabase.from('accounts').update({ induk_id: mainId }).in('id', ids)
+    if (error) return error.message
+    await sheetDone()
+    return ''
+  }
   const renamed = (changed) => (changed ? sheetDone() : closeSheet())
 
   /* Dialog arsip/hapus tampil DI ATAS lembar induknya (Opsi), jadi lembar tidak
@@ -155,6 +189,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
         {tab === 'wallet' && (
           <WalletList accounts={accounts} archived={archived}
                       onOpen={(a) => setSheet({ type: 'options', item: a })}
+                      onPickMain={(g) => setSheet({ type: 'pick-main', groupKey: g.key, from: 'list' })}
                       onOpenArchived={() => swap({ type: 'archived' })} />
         )}
 
@@ -175,21 +210,57 @@ export default function Manage({ accounts, archived, categories, reload, onClose
       {shown && (
         <BottomSheet onClose={closeSheet} closing={held.closing} label={sheetLabel(shown)}
                      contentKey={shown.type} depth={parentOf(shown) ? 1 : 0}>
-          {shown.type === 'options' && (
-            <WalletOptions wallet={liveWallet(shown.item)} count={count}
-                           onAdjust={() => setSheet({ type: 'adjust', item: shown.item })}
-                           onRename={() => setSheet({ type: 'rename', item: shown.item })}
-                           onArchive={() => setSheet({ type: 'archive', item: shown.item, count })} />
-          )}
+          {shown.type === 'options' && (() => {
+            const w = liveWallet(shown.item)
+            const info = infoOf(w)
+            return (
+              <WalletOptions wallet={w} count={count} info={info} fixed={isTetap(w, accounts)}
+                             arsip={bisaArsip(w, accounts)} canMakeKantong={indukCandidates(w, accounts).length > 0}
+                             onAdjust={() => setSheet({ type: 'adjust', item: shown.item })}
+                             onRename={() => setSheet({ type: 'rename', item: shown.item })}
+                             onArchive={() => setSheet({ type: 'archive', item: shown.item, count })}
+                             onAddKantong={() => setSheet({ type: 'add-kantong', item: shown.item })}
+                             onMakeKantong={() => setSheet({ type: 'to-kantong', item: shown.item })}
+                             onPickMain={() => setSheet({ type: 'pick-main', item: shown.item, groupKey: info.legacy?.key })}
+                             onRelease={() => release(w)} />
+            )
+          })()}
           {shown.type === 'adjust' && (
             <WalletBalance account={liveWallet(shown.item)}
                            txs={txs} trades={trades} online={online}
                            onSaved={async () => { await reload(); setSheet(null) }} />
           )}
-          {shown.type === 'rename' && (
-            <RenameSheet current={shown.item.name} table="accounts" id={shown.item.id}
-                         taken={[...accounts, ...archived].map((a) => a.name)} onDone={renamed} />
+          {shown.type === 'rename' && (() => {
+            const w = liveWallet(shown.item)
+            const info = shown.from === 'archived' ? { role: 'biasa', parent: null } : infoOf(w)
+            const isKid = info.role === 'kantong'
+            return (
+              <RenameSheet current={isKid ? kantongShort(w, info.parent) : w.name} currentStored={w.name}
+                           compose={isKid ? (n) => kantongRenamed(info.parent, n) : null}
+                           cascade={info.role === 'induk' ? (n) => planRenameInduk(w, n, accounts) : null}
+                           table="accounts" id={w.id}
+                           taken={everyWallet.map((a) => a.name)} onDone={renamed} />
+            )
+          })()}
+          {shown.type === 'add-kantong' && (
+            <AddKantong induk={liveWallet(shown.item)} accounts={everyWallet} onDone={sheetDone} />
           )}
+          {shown.type === 'to-kantong' && (
+            <PilihWallet title="Jadikan kantong dari…" confirmLabel="Jadikan kantong"
+                         desc={`${liveWallet(shown.item).name} akan tampil sebagai kantong wallet pilihanmu. Saldonya tetap sama.`}
+                         options={indukCandidates(liveWallet(shown.item), accounts)
+                           .map((a) => ({ id: a.id, name: a.name, kind: a.kind, sub: `${WALLET_KIND[a.kind]} · ${rupiah(a.balance)}` }))}
+                         onConfirm={(id) => makeKantong(liveWallet(shown.item), id)} />
+          )}
+          {shown.type === 'pick-main' && (() => {
+            const g = groupOf(shown.groupKey)
+            return g ? (
+              <PilihWallet title="Pilih wallet utama" confirmLabel="Jadikan wallet utama"
+                           desc={`Wallet utama jadi induk kelompok ${g.name}. Yang lain menjadi kantongnya.`}
+                           options={g.items.map((a) => ({ id: a.id, name: kantongName(a, g.name), kind: a.kind, sub: WALLET_KIND[a.kind] }))}
+                           onConfirm={(id) => pickMain(g, id)} />
+            ) : <p className="m-0 text-[14px] text-muted">Kelompok ini sudah punya wallet utama.</p>
+          })()}
           {shown.type === 'add-wallet' && (
             <AddWallet accounts={[...accounts, ...archived]} onSaved={sheetDone} onClose={closeSheet} />
           )}
@@ -219,7 +290,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
       )}
       {dialog && hs.type === 'archive' && (
         <ArchiveWallet wallet={liveWallet(hs.item)} count={hs.count ?? 0}
-                       others={accounts.filter((a) => a.id !== hs.item.id)}
+                       others={archiveTargets(liveWallet(hs.item), accounts)}
                        closing={held.closing} onDone={sheetDone} onClose={stepBack} />
       )}
     </div>

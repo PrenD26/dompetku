@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {
   groupByInduk, mergeInduk, orderByInduk, indukKey, kantongName, planInduk,
   indukRoot, kelompokMap, walletLabel, walletLabels, isPindahKantong, pickerRows,
+  kantongStoredName, kantongInfo, indukCandidates, isTetap, bisaArsip, archiveTargets, kantongShort,
+  newKantong, planPindahSaldo, kantongRenamed, planRenameInduk, planPilihUtama,
 } from '../src/lib/finance/walletInduk.js'
 import { groupWallets } from '../src/lib/finance/wealthGroups.js'
 
@@ -202,6 +204,130 @@ check('Total Kekayaan: wallet berkantong satu baris yang membawa isinya (Utama d
   assert.deepEqual(bca.children.map((c) => c.sub), ['Utama', 'Kantong', 'Kantong'])
   assert.equal(bca.children.reduce((s, c) => s + c.amount, 0), bca.amount)
   assert.equal(g.items.find((i) => i.name === 'Jago').children, undefined)
+})
+
+
+/* ---------- Fase 4: kelola kantong ---------- */
+const f4 = [
+  { id: 'bca', name: 'BCA', kind: 'bank', balance: 1000000, induk_id: null },
+  { id: 'lib', name: 'BCA · Liburan', kind: 'bank', balance: 500000, induk_id: 'bca' },
+  { id: 'dar', name: 'BCA · Darurat', kind: 'bank', balance: 0, induk_id: 'bca' },
+  { id: 'dom', name: 'Dompet', kind: 'tunai', balance: 50000, induk_id: null },
+  { id: 'jag', name: 'Jago', kind: 'bank', balance: 10, induk_id: null },
+  { id: 'old', name: 'Krom · Tabungan Utama', kind: 'bank', balance: 5, induk: 'Krom', induk_id: null },
+  { id: 'ex', name: 'Krom · Extra', kind: 'bank', balance: 6, induk: 'Krom', induk_id: null },
+]
+
+check('nama simpanan kantong memakai awalan induk dan tidak digandakan', () => {
+  assert.equal(kantongStoredName('BCA', 'Liburan'), 'BCA · Liburan')
+  assert.equal(kantongStoredName('BCA', 'BCA · Liburan'), 'BCA · Liburan')
+  assert.equal(kantongStoredName('BCA', '  '), '')
+  assert.equal(kantongStoredName('', 'Liburan'), 'Liburan')
+})
+
+check('peran wallet: induk, kantong, biasa, dan kelompok teks lama', () => {
+  assert.equal(kantongInfo(f4[0], f4).role, 'induk')
+  assert.deepEqual(kantongInfo(f4[0], f4).kids.map((k) => k.id), ['lib', 'dar'])
+  const k = kantongInfo(f4[1], f4)
+  assert.equal(k.role, 'kantong')
+  assert.equal(k.parent.id, 'bca')
+  assert.equal(kantongInfo(f4[3], f4).role, 'biasa')
+  assert.equal(kantongInfo(f4[3], f4).legacy, null)
+  const old = kantongInfo(f4[5], f4)
+  assert.equal(old.role, 'biasa')
+  assert.equal(old.legacy.name, 'Krom')
+  assert.deepEqual(old.legacy.items.map((x) => x.id), ['old', 'ex'])
+})
+
+check('kantong yang diarsipkan tidak dihitung sebagai kantong aktif', () => {
+  const l = f4.map((a) => (a.id === 'lib' || a.id === 'dar' ? { ...a, archived_at: '2026-12-01' } : a))
+  assert.equal(kantongInfo(l[0], l).role, 'biasa')
+  assert.equal(bisaArsip(l[0], l).ok, true)
+})
+
+check('induk dengan kantong aktif tidak bisa diarsip atau dihapus; kantong dan wallet biasa bisa', () => {
+  const r = bisaArsip(f4[0], f4)
+  assert.equal(r.ok, false)
+  assert.match(r.reason, /2 kantong/)
+  assert.equal(bisaArsip(f4[1], f4).ok, true)
+  assert.equal(bisaArsip(f4[4], f4).ok, true)
+})
+
+check('wallet tunai bawaan tetap, kantong tunai tidak', () => {
+  const l = [...f4, { id: 'ub', name: 'Dompet · Uang belanja', kind: 'tunai', balance: 0, induk_id: 'dom' }]
+  assert.equal(isTetap(l[3], l), true)
+  assert.equal(isTetap(l[7], l), false)
+  assert.equal(isTetap(l[0], l), false)
+})
+
+check('calon induk: bukan diri sendiri, bukan kantong; kosong bila wallet sudah berkantong atau berinduk', () => {
+  assert.deepEqual(indukCandidates(f4[4], f4).map((a) => a.id), ['bca', 'dom', 'old', 'ex'])
+  assert.deepEqual(indukCandidates(f4[0], f4), [])
+  assert.deepEqual(indukCandidates(f4[1], f4), [])
+  assert.deepEqual(indukCandidates(null, f4), [])
+})
+
+check('sisa saldo kantong yang diarsipkan ditawarkan ke induknya dulu', () => {
+  assert.deepEqual(archiveTargets(f4[2], f4).map((a) => a.id), ['bca', 'lib', 'dom', 'jag', 'old', 'ex'])
+  assert.deepEqual(archiveTargets(f4[4], f4).map((a) => a.id), ['bca', 'lib', 'dar', 'dom', 'old', 'ex'])
+})
+
+check('nama pendek kantong', () => {
+  assert.equal(kantongShort(f4[1], f4[0]), 'Liburan')
+  assert.equal(kantongShort(f4[4], null), 'Jago')
+})
+
+check('kantong baru: jenis sama dengan induk, nama berawalan induk, tunai boleh', () => {
+  const r = newKantong(f4[0], 'Mobil', f4, 250000)
+  assert.deepEqual(r.row, { name: 'BCA · Mobil', kind: 'bank', opening_balance: 250000, induk_id: 'bca' })
+  const t = newKantong(f4[3], 'Uang belanja', f4)
+  assert.deepEqual(t.row, { name: 'Dompet · Uang belanja', kind: 'tunai', opening_balance: 0, induk_id: 'dom' })
+})
+
+check('kantong baru ditolak: nama kosong, kembar (huruf besar/kecil), saldo minus', () => {
+  assert.match(newKantong(f4[0], '  ', f4).error, /wajib/)
+  assert.match(newKantong(f4[0], 'liburan', f4).error, /sudah dipakai/)
+  assert.match(newKantong(f4[0], 'BCA · DARURAT', f4).error, /sudah dipakai/)
+  assert.match(newKantong(f4[0], 'Mobil', f4, -1).error, /minus/)
+})
+
+check('pindah saldo ke kantong baru: boleh sampai habis, tidak lebih', () => {
+  assert.deepEqual(planPindahSaldo(f4[0], ''), { amount: 0 })
+  assert.deepEqual(planPindahSaldo(f4[0], '250000'), { amount: 250000 })
+  assert.deepEqual(planPindahSaldo(f4[0], 1000000), { amount: 1000000 })
+  assert.match(planPindahSaldo(f4[0], 1000001).error, /tidak cukup/)
+  assert.match(planPindahSaldo(f4[4], 11).error, /tidak cukup/)
+})
+
+check('ganti nama kantong tetap berawalan induknya', () => {
+  assert.equal(kantongRenamed(f4[0], 'Liburan Bali'), 'BCA · Liburan Bali')
+  assert.equal(kantongRenamed(null, ' Baru '), 'Baru')
+})
+
+check('induk diganti nama: kantong berawalan lama ikut, yang tanpa awalan tidak', () => {
+  const l = [...f4, { id: 'x', name: 'Bonus', kind: 'bank', balance: 0, induk_id: 'bca' }]
+  assert.deepEqual(planRenameInduk(l[0], 'BCA Utama', l), [
+    { id: 'lib', name: 'BCA Utama · Liburan' },
+    { id: 'dar', name: 'BCA Utama · Darurat' },
+  ])
+  assert.deepEqual(planRenameInduk(l[0], 'bca', l), [])
+  assert.deepEqual(planRenameInduk(l[4], 'Jago 2', l), [])
+})
+
+check('kelompok teks lama memilih wallet utama: anggota lain diberi induk_id', () => {
+  const g = kantongInfo(f4[5], f4).legacy
+  assert.deepEqual(planPilihUtama(g, 'old'), ['ex'])
+  assert.deepEqual(planPilihUtama(g, 'ex'), ['old'])
+  assert.deepEqual(planPilihUtama(g, 'zzz'), [])
+  assert.deepEqual(planPilihUtama(null, 'old'), [])
+})
+
+check('setelah utama dipilih, kelompok teks lama menjadi kelompok berinduk', () => {
+  const l = f4.map((a) => (a.id === 'ex' ? { ...a, induk_id: 'old' } : a))
+  const k = groupByInduk(l).find((e) => e.key === 'id:old')
+  assert.equal(k.main.id, 'old')
+  assert.equal(kantongInfo(l[5], l).role, 'induk')
+  assert.equal(kantongInfo(l[6], l).role, 'kantong')
 })
 
 console.log(`OK — ${n} pemeriksaan`)

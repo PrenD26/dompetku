@@ -64,7 +64,7 @@ Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`indu
   pemasukan/pengeluaran (cek setiap tempat yang memfilter `kind === 'transfer'`).
 - Cari semua pemakaian `accounts` yang menampilkan nama wallet: `grep -rn "\.name" src/components | grep -i account`.
 
-### Fase 4 — Kelola kantong (bisa dibuat manual, termasuk tunai)
+### Fase 4 — Kelola kantong (bisa dibuat manual, termasuk tunai) (build 2.9.1) ✅
 - Sheet opsi wallet: "Tambah kantong" (buat wallet baru dengan `induk_id`, jenis sama dengan induk, saldo awal 0
   atau pindahkan sebagian saldo dari induk lewat transfer).
 - Kantong: ganti nama, "Lepas dari induk" (`induk_id = null`), arsipkan (tawarkan pindah sisa saldo ke induk
@@ -91,5 +91,5 @@ Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`indu
 - [x] Fase 1 — build 2.8.7 (perbaikan migrasi tanpa kolom `induk`: build 2.8.8)
 - [x] Fase 2 — build 2.8.9 (`walletLabel`, `pickerRows`, `kelompokMap`/`isPindahKantong` di `walletInduk.js`; baris wallet berkantong di Total Kekayaan bisa dibuka)
 - [x] Fase 3 — build 2.9.0 (`WalletDetail` dan `DashWallets` berkelompok; label `walletLabel` + urutan `orderByInduk` di semua pemilih wallet; audit pindah kantong di `tests/test-kantong-analisis.mjs` — semua agregasi sudah memakai kind pemasukan/pengeluaran, jadi tidak ada yang perlu diubah)
-- [ ] Fase 4
+- [x] Fase 4 — build 2.9.1. Logika di `walletInduk.js` (`kantongInfo`, `newKantong`, `planPindahSaldo`, `bisaArsip`, `archiveTargets`, `planRenameInduk`, `planPilihUtama`, …); lembar `AddKantong` dan `PilihWallet` di `components/wallet/KantongSheets.jsx`; opsi wallet di `WalletSheets.jsx`/`Manage.jsx`; "Jadikan kantong dari…" di `AddWallet.jsx`. Nama simpanan kantong selalu berawalan induk ("BCA · Liburan", `kantongStoredName`), jadi tidak bentrok antar induk; induk diganti nama → kantongnya ikut. Migrasi `20261212110000_kantong_arsip.sql` menolak mengarsipkan induk yang masih punya kantong aktif.
 - [ ] Fase 5
