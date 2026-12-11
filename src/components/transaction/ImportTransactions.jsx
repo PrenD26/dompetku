@@ -79,9 +79,10 @@ const KIND_TEXT = { bank: 'Bank', ewallet: 'E-wallet' }
 /* Wallet yang BELUM ada di database. Id-nya sementara (`baru:…`); wallet dibuat sungguhan saat menyimpan, jadi
    membatalkan impor tidak meninggalkan wallet kosong. Saldo awal 0 itu wajar: pengguna baru memang mulai dari
    nol, dan saldo awal yang sebenarnya dihitung lewat pilihan cara mencocokkan saldo. */
-const makePending = (name, kind) => ({
+const makePending = (name, kind, induk = '') => ({
   id: `baru:${walletKey(name)}`,
   name,
+  induk: induk || null,
   kind: kind || walletKind(name),
   balance: 0,
   opening_balance: 0,
@@ -303,8 +304,8 @@ export default function ImportTransactions({
         const k = walletKey(name)
         return takenNames.some((n) => walletKey(n) === k) || known.some((a) => walletKey(a.name) === k)
       }
-      const prepare = (name, kind) => {
-        const w = makePending(name, kind)
+      const prepare = (name, kind, induk) => {
+        const w = makePending(name, kind, induk)
         if (!made.has(w.id) && !takenNow(name)) made.set(w.id, w)
         return made.get(w.id) || null
       }
@@ -324,7 +325,7 @@ export default function ImportTransactions({
       if (sp.split) {
         const list = sp.pockets.map((p) => {
           const have = known.find((a) => walletKey(a.name) === walletKey(p.walletName))
-          const w = have || prepare(p.walletName, bankFound?.kind || 'bank')
+          const w = have || prepare(p.walletName, bankFound?.kind || 'bank', p.bank)
           return w ? { ...p, accountId: w.id } : null
         })
         if (list.every(Boolean)) { rowsIn = sp.rows; pocketList = list }
@@ -618,9 +619,15 @@ export default function ImportTransactions({
     const idMap = new Map()
     if (toMake.length) {
       setProgress('Membuat wallet baru…')
-      const { data, error: err } = await supabase.from('accounts')
-        .insert(toMake.map((w) => ({ name: w.name, kind: w.kind, opening_balance: openingFor(w.id) })))
-        .select('id, name')
+      const newRows = toMake.map((w) => ({
+        name: w.name, kind: w.kind, opening_balance: openingFor(w.id), ...(w.induk ? { induk: w.induk } : {}),
+      }))
+      let made = await supabase.from('accounts').insert(newRows).select('id, name')
+      /* Migrasi wallet_induk belum dijalankan: wallet tetap dibuat, hanya tanpa induk. */
+      if (made.error && /induk/i.test(made.error.message || '')) {
+        made = await supabase.from('accounts').insert(newRows.map(({ induk, ...r }) => r)).select('id, name') // eslint-disable-line no-unused-vars
+      }
+      const { data, error: err } = made
       if (err || !data?.length) {
         setStage('review')
         setError(`Wallet baru gagal dibuat: ${err?.message || 'tidak ada balasan dari server'}`)
@@ -676,6 +683,15 @@ export default function ImportTransactions({
           .update({ opening_balance: Math.round(k.opening) })
           .eq('id', real(k.id))
         if (err) return `Transaksi sudah tersimpan, tetapi saldo awal ${k.name} gagal diperbarui: ${err.message}`
+      }
+      /* Kantong lama yang belum berinduk ikut dikelompokkan di bawah nama bank (gagal diam-diam bila migrasi
+         wallet_induk belum dijalankan). */
+      const bank = pockets?.[0]?.bank
+      if (bank && kantongPlans) {
+        for (const k of kantongPlans) {
+          if (newIds.has(k.id) || walletList.find((a) => a.id === k.id)?.induk) continue
+          await supabase.from('accounts').update({ induk: bank }).eq('id', real(k.id))
+        }
       }
       return ''
     }

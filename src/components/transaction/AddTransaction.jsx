@@ -13,6 +13,7 @@ import SegTabs from '../ui/SegTabs'
 import TimeWheel from '../ui/TimeWheel'
 import { editTransaction, saveTransaction } from '../../lib/data/offline'
 import { useViewLayer } from '../../lib/view/history'
+import { orderByInduk } from '../../lib/finance/walletInduk'
 import { EMPTY, press, valueOf } from '../../lib/util/kalkulator'
 import { clock, timeLabel } from '../../lib/util/dates'
 
@@ -433,7 +434,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       <div className="overflow-hidden rounded-card bg-white">
         {/* Wallet sumber tidak ditawarkan sebagai tujuan — dulu muncul lalu
             ditolak validasi "Pilih wallet tujuan yang berbeda". */}
-        {accounts.filter((a) => target === 'from' || a.id !== accountId).map((a) => {
+        {orderByInduk(accounts).filter((a) => target === 'from' || a.id !== accountId).map((a) => {
           const on = target === 'from' ? accountId === a.id : toId === a.id
           return (
             <button type="button" key={a.id} aria-pressed={on}

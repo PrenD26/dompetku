@@ -6,6 +6,7 @@
    itulah yang dibuka bawaan: daftar tetap pendek walau wallet-nya banyak, tapi
    angka yang paling menjelaskan total langsung terlihat. */
 import { TYPE_LABEL, SUBTYPE_LABEL, qtyText } from './investasi.js'
+import { indukKey } from './walletInduk.js'
 
 /* Kelompok berisi satu baris tidak perlu dropdown: membukanya hanya menampilkan
    satu baris yang sudah bisa ditulis langsung. Ubah di sini bila ambangnya mau
@@ -37,8 +38,37 @@ function bucket(rows, keyOf, labelOf) {
 
 /* accounts: [{ id, name, kind, balance }] → [{ key, label, total, items: [{ id, name, kind, amount }] }] */
 export function groupWallets(accounts = []) {
-  const rows = accounts.map((a) => ({ id: a.id, name: a.name, kind: a.kind, amount: Number(a.balance) || 0 }))
-  return bucket(rows, (r) => r.kind ?? 'lainnya', (k) => WALLET_KIND_LABEL[k] ?? 'Lainnya')
+  const rows = accounts.map((a) => ({ id: a.id, name: a.name, kind: a.kind, amount: Number(a.balance) || 0, induk: a.induk }))
+  return bucket(foldInduk(rows), (r) => r.kind ?? 'lainnya', (k) => WALLET_KIND_LABEL[k] ?? 'Lainnya')
+}
+
+/* Kantong satu bank (induk sama, jenis sama, dua atau lebih) tampil sebagai SATU baris: nama induknya, jumlah
+   kantong di keterangan. Totalnya tetap sama, hanya cara menampilkannya yang lebih ringkas. */
+function foldInduk(rows) {
+  const groups = new Map()
+  for (const r of rows) {
+    const k = r.induk ? `${r.kind}|${indukKey(r.induk)}` : ''
+    if (!k) continue
+    if (!groups.has(k)) groups.set(k, [])
+    groups.get(k).push(r)
+  }
+  const out = []
+  const done = new Set()
+  for (const r of rows) {
+    const k = r.induk ? `${r.kind}|${indukKey(r.induk)}` : ''
+    const list = k ? groups.get(k) : null
+    if (!list || list.length < 2) { out.push(r); continue }
+    if (done.has(k)) continue
+    done.add(k)
+    out.push({
+      id: `induk:${k}`,
+      name: String(list[0].induk).trim(),
+      kind: r.kind,
+      amount: list.reduce((s, x) => s + x.amount, 0),
+      sub: `${list.length} kantong`,
+    })
+  }
+  return out
 }
 
 /* Hanya aset yang benar-benar dimiliki (qty > 0), sama dengan yang dijumlah

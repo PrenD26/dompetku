@@ -31,6 +31,7 @@ import { dayLabel, groupByDay, newestFirst } from '../lib/util/dates'
 import { ask } from '../lib/view/confirm'
 import { CSV_HEADER, csvRows, deleteEffects } from '../lib/finance/riwayat'
 import { groupShares } from '../lib/data/local'
+import { mergeInduk } from '../lib/finance/walletInduk'
 import { cycleFor, safeToSpend } from '../lib/finance/budget'
 import { netWorth } from '../lib/finance/networth'
 import { learnRules } from '../lib/finance/rules'
@@ -118,6 +119,14 @@ const readSaranAi = (uid) => {
 }
 const writeSaranAi = (uid, value) => {
   try { localStorage.setItem(saranAiKey(uid), JSON.stringify(value)) } catch { /* penyimpanan penuh */ }
+}
+
+/* Saldo awal tiap wallet beserta induknya (kantong satu bank). Kolom `induk` baru ada setelah migrasi
+   wallet_induk dijalankan; sebelum itu pembacaan jatuh ke kolom lama supaya aplikasi tidak error. */
+async function fetchOpenings() {
+  const r = await supabase.from('accounts').select('id, opening_balance, induk')
+  if (r.error && /induk/i.test(r.error.message || '')) return supabase.from('accounts').select('id, opening_balance')
+  return r
 }
 
 export default function Dashboard({ session, onReady }) {
@@ -494,7 +503,7 @@ export default function Dashboard({ session, onReady }) {
 
     const results = await Promise.all([
       supabase.from('account_balances').select('*'),
-      supabase.from('accounts').select('id, opening_balance'),
+      fetchOpenings(),
       supabase.from('categories').select('*').order('name'),
       supabase.from('investments').select('*').order('created_at'),
       supabase.from('investment_trades').select('*'),
@@ -513,7 +522,7 @@ export default function Dashboard({ session, onReady }) {
     const err = results.find((r) => r.error)?.error
     setError(err ? err.message : '')
     const data = {
-      accounts: a.data ?? [],
+      accounts: mergeInduk(a.data ?? [], o.data ?? []),
       openings: o.data ?? [],
       txs,
       categories: c.data ?? [],

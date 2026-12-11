@@ -67,14 +67,14 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
       <GroupCard title="Saldo wallet" total={saldo}>
         {wallets.length === 0 && <EmptyNote>Belum ada wallet.</EmptyNote>}
         {wallets.map((g) => (!isCollapsible(g) ? (
-          <WealthRow key={g.key} name={g.items[0].name} sub={g.items[0].name === g.label ? undefined : g.label}
+          <WealthRow key={g.key} name={g.items[0].name} sub={g.items[0].sub ?? (g.items[0].name === g.label ? undefined : g.label)}
                      amount={g.total} mark={<WalletMark name={g.items[0].name} kind={g.items[0].kind} size={36} />} />
         ) : (
           <WealthGroup key={g.key} id={'wealth-w-' + g.key} label={g.label} count={g.items.length + ' wallet'} total={g.total}
                        previews={g.items.map((a) => <WalletMark key={a.id} name={a.name} kind={a.kind} size={24} />)}
                        open={open.has('w:' + g.key)} onToggle={() => toggle('w:' + g.key)}>
             {g.items.map((a) => (
-              <WealthRow key={a.id} name={a.name} amount={a.amount}
+              <WealthRow key={a.id} name={a.name} sub={a.sub} amount={a.amount}
                          mark={<WalletMark name={a.name} kind={a.kind} size={36} />} />
             ))}
           </WealthGroup>

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
+import { groupByInduk } from '../../lib/finance/walletInduk'
 import { pillBtn2 } from '../../lib/view/ui'
 import { SPRING_LIST } from '../../lib/view/motion'
 import { motion } from 'motion/react'
@@ -18,6 +20,26 @@ const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:
    baris = buka sheet opsi), dan baris "Diarsipkan" bila ada. */
 export default function WalletList({ accounts, archived, onOpen, onOpenArchived }) {
   const total = accounts.reduce((s, a) => s + Number(a.balance || 0), 0)
+  /* Kantong satu bank (induk sama) jadi satu kartu yang bisa dibuka; wallet lain tampil seperti biasa. */
+  const [open, setOpen] = useState(() => new Set())
+  const toggle = (k) => setOpen((s) => {
+    const next = new Set(s)
+    if (next.has(k)) next.delete(k)
+    else next.add(k)
+    return next
+  })
+  const row = (a) => (
+    <motion.button key={a.id} layout transition={SPRING_LIST} type="button" onClick={() => onOpen(a)}
+            aria-label={`Opsi ${a.name}, saldo ${rupiah(a.balance)}`}
+            className={'relative flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
+      <WalletMark name={a.name} kind={a.kind} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[17px] font-bold leading-tight">{a.name}</span>
+        <span className="block text-[13.5px] text-muted">{WALLET_KIND[a.kind]}</span>
+      </span>
+      <b className="shrink-0 text-[16px] font-extrabold tabular-nums">{rupiah(a.balance)}</b>
+    </motion.button>
+  )
   return (
     <div>
       <div className="px-2">
@@ -30,18 +52,23 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived 
 
       {accounts.length > 0 && (
         <motion.section layout transition={SPRING_LIST} className={KCARD + ' mt-5'}>
-          {accounts.map((a) => (
-            <motion.button key={a.id} layout transition={SPRING_LIST} type="button" onClick={() => onOpen(a)}
-                    aria-label={`Opsi ${a.name}, saldo ${rupiah(a.balance)}`}
-                    className={'relative flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
-              <WalletMark name={a.name} kind={a.kind} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[17px] font-bold leading-tight">{a.name}</span>
-                <span className="block text-[13.5px] text-muted">{WALLET_KIND[a.kind]}</span>
-              </span>
-              <b className="shrink-0 text-[16px] font-extrabold tabular-nums">{rupiah(a.balance)}</b>
-            </motion.button>
-          ))}
+          {groupByInduk(accounts).map((e) => (e.type === 'wallet' ? row(e.wallet) : (
+            <div key={'induk-' + e.key} className={'relative ' + SEP}>
+              <button type="button" onClick={() => toggle(e.key)} aria-expanded={open.has(e.key)}
+                      aria-label={`${e.name}, ${e.items.length} kantong, saldo ${rupiah(e.total)}`}
+                      className="flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left">
+                <WalletMark name={e.name} kind={e.items[0].kind} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[17px] font-bold leading-tight">{e.name}</span>
+                  <span className="block text-[13.5px] text-muted">{e.items.length} kantong</span>
+                </span>
+                <b className="shrink-0 text-[16px] font-extrabold tabular-nums">{rupiah(e.total)}</b>
+                <Icon name="chevron-down" size={16}
+                      className={'shrink-0 text-muted opacity-70 transition-transform ' + (open.has(e.key) ? 'rotate-180' : '')} />
+              </button>
+              {open.has(e.key) && <div className="bg-[var(--inset)]">{e.items.map(row)}</div>}
+            </div>
+          )))}
         </motion.section>
       )}
 

@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.8.6] — 2026-12-11
+
+### Baru
+- Kantong satu bank, seperti kantong Krom, tampil dalam satu kartu dengan total gabungan.
+- Total Kekayaan menampilkan kantong satu bank sebagai satu baris.
+- Kantong satu bank berdampingan di daftar pilihan wallet saat transfer.
+- Impor statement Krom otomatis menaruh tiap kantong di bawah nama banknya.
+
 ## [2.8.5] — 2026-12-11
 
 ### Baru
