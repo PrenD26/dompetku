@@ -134,10 +134,10 @@ export default function Settings({ user, name, avatar, online, summary, onChange
      sebelum aplikasi dimuat ulang. */
   const [gerakAwal] = useState(getGerak)
   const navStyle = useNavStyle()
-  /* Mode Dock di HP: anggaran, tabungan, wallet, dan hutang sudah punya menu sendiri (Rencana, Kekayaan),
-     jadi baris Kelola keuangan tidak perlu lagi di sini. Laptop dan mode Klasik tetap menampilkannya. */
+  /* Di HP, untuk kedua gaya bilah: anggaran, tabungan, wallet, dan hutang sudah punya menu sendiri
+     (Rencana, Kekayaan), jadi baris Kelola keuangan tidak perlu lagi di sini. Laptop tetap menampilkannya. */
   const isDesktop = useIsDesktop()
-  const kelolaOut = navStyle === 'dock' && !isDesktop
+  const kelolaOut = !isDesktop
   const [fontOpen, setFontOpen] = useState(false)
   /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
   const heldFont = useHeldPanel(fontOpen || null)
@@ -622,10 +622,10 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             </Row>
             <Row icon="home" tint="blue" title="Navigasi" stack
                  desc={navStyle === 'dock'
-                   ? 'Dock: bilah melayang dengan Ringkasan, Riwayat, Rencana, dan Kekayaan.'
-                   : 'Klasik: bilah Material 3 dengan Ringkasan, Riwayat, Investasi, dan Pengaturan.'}>
+                   ? 'Dock: bilah melayang gaya One UI.'
+                   : 'Klasik: bilah penuh gaya Material 3.'}>
               <SegTabs items={NAV_STYLES} value={navStyle} onChange={setNavStyle} label="Gaya navigasi" />
-              <span className="mt-2 block text-[12px] leading-snug text-muted">Berlaku di HP dan langsung dipakai. Laptop selalu memakai menu samping.</span>
+              <span className="mt-2 block text-[12px] leading-snug text-muted">Hanya mengubah bentuk bilah; menunya sama. Berlaku di HP dan langsung dipakai. Laptop selalu memakai menu samping.</span>
             </Row>
           </Section>
 

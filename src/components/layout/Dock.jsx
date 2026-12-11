@@ -8,11 +8,10 @@ import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
-   (±68 px), empat tujuan (tiga tab dari `items.js` + Pengaturan), label selalu tampil,
-   penanda aktif berupa pil 64 x 32 di belakang ikon. Pengaturan bukan tab: ia membuka
-   panel (profil + menu Kelola), jadi tidak pernah berstatus aktif di sini. Ikonnya foto
-   profil pengguna (`SettingsButton`) dalam lingkaran bercincin; lingkaran itu juga asal
-   animasi panel Pengaturan, yang menyebar dari sana dan menyusut kembali ke sana.
+   (±68 px), empat menu dari `items` (Ringkasan, Riwayat, Rencana, Kekayaan), label selalu
+   tampil, penanda aktif berupa pil 64 x 32 di belakang ikon. Menunya sama persis dengan
+   varian Dock; yang beda hanya bentuk bilahnya. Pengaturan tidak ada di bilah: ia dibuka
+   dari foto profil di header (`ProfileButton`), yang juga asal animasi panelnya.
 
    Tombol Catat (FAB persegi membulat 52 px) melayang di kanan atas bilah. Ketuk =
    form Catat seperti biasa. Tahan ±0,4 detik = menu cepat (Scan struk, Transfer,
@@ -26,8 +25,7 @@ import { NAV_ITEMS } from './items'
    muncul) dan latar gelap memudar. `open` tetap sumber kebenaran untuk logika
    (riwayat, Esc, aria); hanya penggambarannya yang menunggu.
    Prop `variant="dock"` (Preferensi → Navigasi) mengganti bilah menjadi Dock gaya One UI: kapsul
-   melayang membulat penuh dengan `items` (empat menu, tanpa tombol Pengaturan; profil pindah ke
-   header), tab aktif = kapsul tonal selebar satu item (`NavCap`, kelas `.nav-float` / `.nav-cap`),
+   melayang membulat penuh dengan `items` yang sama, tab aktif = kapsul tonal selebar satu item (`NavCap`, kelas `.nav-float` / `.nav-cap`),
    dan tombol Catat bulat. Logika Catat, menu tahan-+, dan tombol AI sama di kedua varian.
    Warna dari `--dock-pill` dan token tema lain; kelasnya `.nav-bar` / `.nav-pill` /
    `.fab-item` ada di index.css (blok "Bilah navigasi HP"). Kelas `.dock*` lama hanya
@@ -50,10 +48,9 @@ import { NAV_ITEMS } from './items'
    Saat pil selesai menyusut, `voiceOn` baru kembali false: tombol AI muncul dan
    memantul kecil di tempat asalnya.
 
-   Props: { tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady, onVoice, onVoiceTap,
-   onVoiceRelease, voiceDisabled, voiceOn }. `onQuick` menerima
-   'scan' | 'transfer' | 'pemasukan' | 'pengeluaran'. `onSettings` menerima ELEMEN lingkaran
-   foto (bukan tombolnya) untuk diukur sebagai asal animasi. */
+   Props: { tab, onTab, onAdd, onQuick, hintReady, onVoice, onVoiceTap, onVoiceRelease,
+   voiceDisabled, voiceOn, variant, items }. `onQuick` menerima
+   'scan' | 'transfer' | 'pemasukan' | 'pengeluaran'. */
 const QUICK = [
   ['scan', 'Scan struk', 'camera'],
   ['transfer', 'Transfer', 'swap'],
@@ -97,30 +94,7 @@ function NavCap({ icon, label, active = false, onClick, itemKey }) {
   )
 }
 
-/* Tujuan terakhir: foto profil dalam lingkaran bercincin tipis, selalu tampil sebagai tombol
-   Pengaturan. Tanpa foto, inisial nama di atas latar aksen lembut (sama dengan avatar lain). */
-function SettingsButton({ avatar, name, onClick }) {
-  const disc = useRef(null)
-  return (
-    <button type="button" onClick={() => onClick(disc.current)} aria-haspopup="dialog" aria-label="Pengaturan"
-            className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 text-[12px] leading-none">
-      <span className="nav-pill">
-        <span className="grid h-8 w-8 place-items-center rounded-full ring-2 ring-[var(--dock-pill)]">
-          {avatar ? (
-            <img ref={disc} src={avatar} alt="" referrerPolicy="no-referrer" className="h-7 w-7 rounded-full object-cover" />
-          ) : (
-            <span ref={disc} className="grid h-7 w-7 place-items-center rounded-full bg-brand-100 text-[13px] font-bold text-brand-600">
-              {name?.[0]?.toUpperCase()}
-            </span>
-          )}
-        </span>
-      </span>
-      <span className="max-w-full truncate font-medium leading-4 text-muted">Pengaturan</span>
-    </button>
-  )
-}
-
-export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, name, hintReady = false, onVoice, onVoiceTap, onVoiceRelease, voiceDisabled = false, voiceOn = false, variant = 'classic', items = NAV_ITEMS }) {
+export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, onVoice, onVoiceTap, onVoiceRelease, voiceDisabled = false, voiceOn = false, variant = 'classic', items = NAV_ITEMS }) {
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
   const [returning, setReturning] = useState(false)
@@ -342,7 +316,6 @@ export default function Dock({ tab, onTab, onAdd, onQuick, onSettings, avatar, n
           {items.map(([key, label, icon]) => (
             <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
           ))}
-          <SettingsButton avatar={avatar} name={name} onClick={onSettings} />
         </nav>
       )}
     </div>

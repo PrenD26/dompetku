@@ -1,8 +1,9 @@
 /* Gaya navigasi bawah di HP (Preferensi → Tampilan → Navigasi).
 
-   - `dock`: bilah melayang gaya One UI dengan empat menu (Ringkasan, Riwayat, Rencana,
-     Kekayaan); foto profil pindah ke kanan atas header dan membuka Pengaturan.
-   - `classic`: bilah penuh Material 3 yang lama (Ringkasan, Riwayat, Investasi, Pengaturan).
+   Hanya BENTUK bilahnya yang beda; menu dan layout halamannya sama (Ringkasan, Riwayat,
+   Rencana, Kekayaan; foto profil di kanan atas header membuka Pengaturan), mengikuti One UI.
+   - `dock`: kapsul melayang gaya One UI.
+   - `classic`: bilah penuh Material 3.
 
    Pilihan disimpan per perangkat di localStorage dan berlaku seketika (tanpa muat ulang):
    `useNavStyle` berlangganan perubahan, termasuk dari tab lain lewat event `storage`.

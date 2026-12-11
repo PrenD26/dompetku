@@ -17,7 +17,7 @@ const ADD_TONE = {
 }
 
 /* Penanda "tertanam": halaman Kelola (anggaran, tabungan, wallet, hutang, dst.) yang dipasang LANGSUNG
-   di dalam menu Rencana / Kekayaan (mode navigasi Dock), bukan di panel layar penuh. Header halaman
+   di dalam menu Rencana / Kekayaan (HP), bukan di panel layar penuh. Header halaman
    sudah dipegang OneHeader milik Dashboard, jadi `KelolaHead` tidak boleh memasang OneHeader kedua. */
 export const EmbedContext = createContext(false)
 export const useEmbedded = () => useContext(EmbedContext)

@@ -302,7 +302,7 @@ pemilik.
 
 Dock HP tidak lagi kaca beku melayang. Sekarang bilah penuh di dasar layar (`.nav-bar`): permukaan solid
 `a500` 8% di atas `--surface`, garis tepi atas `--dock-edge`, tanpa blur (jadi tidak ada risiko kedip saat gulir).
-Lima tujuan: empat tab dari `items.js` + **Kelola** (membuka panel `menu`, tidak pernah aktif). Label selalu tampil;
+Isi menunya sama dengan varian Dock: empat menu `NAV_ITEMS_MOBILE` di `items.js` (Ringkasan, Riwayat, Rencana, Kekayaan), tanpa tombol Pengaturan; foto profil di header yang membukanya. Pilihan Dock/Klasik hanya mengganti bentuk bilah, bukan layout menu. Label selalu tampil;
 penanda aktif `.nav-pill` 60 x 30 memakai `--dock-pill`; tinggi bilah ±62 px. Tombol Catat: FAB persegi membulat 52 px di kanan
 atas bilah; **tahan 400 ms** membuka menu cepat (Scan struk, Transfer, Pemasukan, Pengeluaran). Menu itu mendorong satu entri riwayat
 (kunci `fab`), jadi back menutup menu dulu; pilihan menunggu popstate sebelum membuka panelnya. Petunjuk "Tahan + untuk pilihan cepat"

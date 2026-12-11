@@ -15,6 +15,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.9.5] — 2026-12-12
+
+### Baru
+- Gaya Klasik kini memakai menu yang sama dengan Dock: Ringkasan, Riwayat, Rencana, Kekayaan.
+- Di gaya Klasik, foto profil kini di kanan atas dan membuka Pengaturan.
+- Menu Rencana dan Kekayaan kini tampil langsung juga di gaya Klasik.
+
+### Diperbaiki
+- Pilihan Dock atau Klasik kini hanya mengubah bentuk bilah, bukan isi menunya.
+
+### Dihapus
+- Tombol Pengaturan dan menu Investasi terpisah di bilah gaya Klasik.
+
 ## [2.9.4] — 2026-12-12
 
 ### Baru

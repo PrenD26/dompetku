@@ -1,8 +1,7 @@
 import { useRef } from 'react'
 
-/* Foto profil di kanan baris aksi OneHeader (mode navigasi Dock). Ketuk = buka Pengaturan.
-   Lingkaran fotonya (`disc`) diteruskan ke `onOpen` sebagai asal animasi panel, sama seperti
-   tombol Pengaturan di Dock klasik. Tanpa foto, inisial nama di atas latar aksen lembut. */
+/* Foto profil di kanan baris aksi OneHeader di HP (kedua gaya bilah). Ketuk = buka Pengaturan.
+   Lingkaran fotonya (`disc`) diteruskan ke `onOpen` sebagai asal animasi panel. Tanpa foto, inisial nama di atas latar aksen lembut. */
 export default function ProfileButton({ avatar, name, onOpen, disabled = false }) {
   const disc = useRef(null)
   return (

@@ -67,7 +67,7 @@ export function strayViews() {
 
 /* Jumlah lapisan di DALAM halaman (`view`, `sheet`, `grup`) yang masih terbuka di puncak riwayat.
    Lapisan ini dilepas `useViewLayer` hanya saat `active` jadi salah, bukan saat komponennya dicopot.
-   Menu Rencana/Kekayaan (mode Dock) dicopot saat pindah menu, jadi Dashboard menutup lapisan itu lebih
+   Menu Rencana/Kekayaan (HP) dicopot saat pindah menu, jadi Dashboard menutup lapisan itu lebih
    dulu dengan `history.go(-n)`; kalau tidak, entri hantunya membuat back berikutnya seolah tidak
    melakukan apa pun. Kuncinya sengaja berbeda per tingkat, jadi jumlah kunci = jumlah lapisan.
    Panel Dashboard (`panel`) bukan urusan di sini. */

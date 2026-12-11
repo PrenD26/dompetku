@@ -12,7 +12,7 @@ const SUBS = [
   { key: 'hutang', label: 'Hutang' },
 ]
 
-/* Menu Kekayaan (mode navigasi Dock): wallet (dan kategori), investasi, serta hutang dan piutang
+/* Menu Kekayaan (HP): wallet (dan kategori), investasi, serta hutang dan piutang
    LANGSUNG di halamannya. Segmen: Wallet | Investasi | Hutang. Wallet memuat kartu total kekayaan (ketuk
    = rincian, panel lama) lalu halaman Wallet & kategori; Hutang = halaman Hutang & piutang; Investasi =
    halaman Investasi utuh (`investasi`).

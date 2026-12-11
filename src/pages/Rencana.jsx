@@ -15,7 +15,7 @@ const TOP = [
   { key: 'tabungan', label: 'Tabungan' },
 ]
 
-/* Menu Rencana (mode navigasi Dock): anggaran dan tabungan LANGSUNG di halamannya, tanpa panel.
+/* Menu Rencana (HP): anggaran dan tabungan LANGSUNG di halamannya, tanpa panel.
    Segmen atas memilih Anggaran | Tabungan; di bawahnya halaman Kelola yang sama dengan panel lama,
    lengkap dengan tab bawaannya (Anggaran, Berulang, Arus kas, Saran / Tujuan, Bersama).
    Pilihan segmen diangkat ke Dashboard (`sub`, `siklus`, `tabungan`) supaya bertahan saat pindah menu.

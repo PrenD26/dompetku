@@ -19,7 +19,7 @@ import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
 import { computeBootFacts, saveBootInsight } from '../lib/view/bootInsight'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
-import { NAV_ITEMS, NAV_ITEMS_DOCK } from '../components/layout/items'
+import { NAV_ITEMS, NAV_ITEMS_MOBILE } from '../components/layout/items'
 import ProfileButton from '../components/layout/ProfileButton'
 import Settings from '../components/settings/Settings'
 import Investasi from './Investasi'
@@ -324,13 +324,14 @@ export default function Dashboard({ session, onReady }) {
     lockScroll()
     return unlockScroll
   }, [pillScrim.mounted])
-  /* Gaya navigasi HP (Preferensi → Tampilan → Navigasi). `dock` = bilah melayang dengan empat menu
-     (Ringkasan, Riwayat, Rencana, Kekayaan) dan foto profil di header; `classic` = bilah Material 3
-     (tiga menu + Pengaturan). Laptop selalu memakai Rail klasik, apa pun pilihannya. */
+  /* Layout menu HP satu saja, apa pun gaya bilahnya: empat menu (Ringkasan, Riwayat, Rencana,
+     Kekayaan), foto profil di header yang membuka Pengaturan, dan halaman Rencana/Kekayaan langsung.
+     Gaya navigasi (Preferensi → Tampilan → Navigasi) hanya mengganti tampilan bilah: `dock` = kapsul
+     melayang One UI, `classic` = bilah penuh Material 3. Laptop selalu memakai Rail. */
   const navStyle = useNavStyle()
-  const dockMode = navStyle === 'dock' && !isDesktop
-  const navItems = dockMode ? NAV_ITEMS_DOCK : NAV_ITEMS
-  /* Pilihan segmen di menu Rencana dan Kekayaan (mode dock), diangkat ke sini supaya bertahan saat pindah
+  const hubNav = !isDesktop
+  const navItems = hubNav ? NAV_ITEMS_MOBILE : NAV_ITEMS
+  /* Pilihan segmen di menu Rencana dan Kekayaan (HP), diangkat ke sini supaya bertahan saat pindah
      menu. Rencana: `rencSub` anggaran|tabungan, `siklusSub` (tab Anggaran: anggaran, berulang, arus-kas,
      saran), `tabunganSub` tujuan|bersama. Kekayaan: `kekSub` wallet|investasi|hutang. */
   const [rencSub, setRencSub] = useState('anggaran')
@@ -338,9 +339,9 @@ export default function Dashboard({ session, onReady }) {
   const [tabunganSub, setTabunganSub] = useState('tujuan')
   const [kekSub, setKekSub] = useState('wallet')
   const changeTab = useCallback((want) => {
-    /* Mode dock tidak punya menu Investasi sendiri: ia bagian dari Kekayaan. Perintah suara atau
+    /* HP tidak punya menu Investasi sendiri: ia bagian dari Kekayaan. Perintah suara atau
        tautan lama yang meminta `investasi` mendarat di sana. */
-    const k = dockMode && want === 'investasi' ? 'kekayaan' : want
+    const k = hubNav && want === 'investasi' ? 'kekayaan' : want
     if (k !== want) setKekSub('investasi')
     if (k === tab) return
     const goTab = () => {
@@ -354,23 +355,23 @@ export default function Dashboard({ session, onReady }) {
     /* Form atau lembar yang terbuka di dalam Rencana/Kekayaan punya entri riwayat sendiri, dan entri itu tidak
        dilepas saat halamannya dicopot. Tutup dulu lewat back, baru pindah menu, supaya back berikutnya tidak
        "kosong" dan tidak ada form yang tertinggal terbuka. */
-    const layers = dockMode && (tab === 'rencana' || tab === 'kekayaan') ? openLayers() : 0
+    const layers = hubNav && (tab === 'rencana' || tab === 'kekayaan') ? openLayers() : 0
     if (layers) {
       history.go(-layers)
       afterBack(goTab)
       return
     }
     goTab()
-  }, [tab, dockMode, navItems])
-  /* Pilihan navigasi atau lebar layar berubah saat tab aktif tidak ada di daftar baru (mis. Rencana
-     setelah pindah ke Klasik, Investasi setelah pindah ke Dock): pindahkan ke menu yang ada. */
+  }, [tab, hubNav, navItems])
+  /* Lebar layar berubah saat tab aktif tidak ada di daftar baru (mis. Rencana setelah layar melebar
+     ke laptop, Investasi setelah menyempit ke HP): pindahkan ke menu yang ada. */
   useEffect(() => {
     if (navItems.some(([key]) => key === tab)) return
-    const to = dockMode && tab === 'investasi' ? 'kekayaan' : 'ringkasan'
+    const to = hubNav && tab === 'investasi' ? 'kekayaan' : 'ringkasan'
     if (to === 'kekayaan') setKekSub('investasi')
     setTab(to)
     setMounted((m) => (m.includes(to) ? m : [...m, to]))
-  }, [navItems, dockMode, tab])
+  }, [navItems, hubNav, tab])
   useLayoutEffect(() => {
     if (scrollFirst.current) { scrollFirst.current = false; return }
     if (!desktopNow.current) return
@@ -1535,8 +1536,8 @@ export default function Dashboard({ session, onReady }) {
     openPanelFrom(el, 'menu')
   }
 
-  /* Menu Rencana dan Kekayaan (mode dock): satu ketukan ke halaman yang di mode Klasik tersembunyi
-     di Pengaturan → Kelola keuangan. Aturan online dan animasi lingkaran sama dengan baris Kelola. */
+  /* Menu Rencana dan Kekayaan (HP): satu ketukan ke halaman yang di laptop ada di
+     Pengaturan → Kelola keuangan. Aturan online dan animasi lingkaran sama dengan baris Kelola. */
   const openFromHub = (key, el) => {
     if (!loaded) return
     needOnline(() => openPanelFrom(el, key))()
@@ -1755,8 +1756,8 @@ export default function Dashboard({ session, onReady }) {
 
       <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
         {/* HP: header menempel di atas saat gulir (latar --base opak, z-30 di bawah dock z-40 dan
-            Modal z-50). Laptop tetap statis. Foto profil: mode Klasik tidak menaruhnya di header (ia
-            tombol Pengaturan di Dock HP / Rail laptop); mode Dock menaruhnya di kanan baris aksi (`ProfileButton`). Kolom Cari (`fold`) ikut terlipat saat header
+            Modal z-50). Laptop tetap statis. Foto profil: di HP ia di kanan baris aksi (`ProfileButton`, buka
+            Pengaturan) untuk kedua gaya bilah; di laptop ia tombol Pengaturan di Rail. Kolom Cari (`fold`) ikut terlipat saat header
             kecil dan digantikan ikon cari di kanan baris aksi (slot `right`, muncul lewat
             `data-mini` dari OneHeader). */}
         {!isDesktop ? (
@@ -1773,7 +1774,7 @@ export default function Dashboard({ session, onReady }) {
                         className={ICON_BTN + ' hdr-pop'}>
                   <Icon name="search" size={20} />
                 </button>
-                {dockMode && <ProfileButton avatar={avatar} name={name} disabled={!loaded} onOpen={openSettings} />}
+                {hubNav && <ProfileButton avatar={avatar} name={name} disabled={!loaded} onOpen={openSettings} />}
               </>
             )}
             fold={(
@@ -1831,13 +1832,13 @@ export default function Dashboard({ session, onReady }) {
           </div>
         )}
 
-        {!dockMode && mounted.includes('investasi') && (
+        {!hubNav && mounted.includes('investasi') && (
           <div hidden={tab !== 'investasi'} className={tab === 'investasi' ? tabAnim : undefined}>
             <Investasi userId={userId} holdings={holdings} wallets={accounts} snapshots={base.snapshots} online={online} reload={load} />
           </div>
         )}
 
-        {dockMode && tab === 'rencana' && (
+        {hubNav && tab === 'rencana' && (
           <div className={tabAnim}>
             <Rencana sub={rencSub} onSub={setRencSub} siklus={siklusSub} onSiklus={setSiklusSub}
                      tabungan={tabunganSub} onTabungan={setTabunganSub}
@@ -1845,7 +1846,7 @@ export default function Dashboard({ session, onReady }) {
           </div>
         )}
 
-        {dockMode && mounted.includes('kekayaan') && (
+        {hubNav && mounted.includes('kekayaan') && (
           <div hidden={tab !== 'kekayaan'} className={tab === 'kekayaan' ? tabAnim : undefined}>
             <Kekayaan sub={kekSub} onSub={setKekSub} active={tab === 'kekayaan'} onOpen={openFromHub}
                       d={{ userId, base, accounts, archived, everyWallet, view, sortedTxs, online, load, wealthTotal, net: wealthNet.net }}
@@ -1937,9 +1938,9 @@ export default function Dashboard({ session, onReady }) {
       </div>
 </div>
       {NAVDEBUG && <NavDebug />}
-      <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick} onSettings={openSettings}
-            variant={dockMode ? 'dock' : 'classic'} items={navItems}
-            avatar={avatar} name={name} hintReady={loaded && !panel}
+      <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick}
+            variant={navStyle === 'dock' ? 'dock' : 'classic'} items={navItems}
+            hintReady={loaded && !panel}
             onVoice={voice.supported ? startVoice : undefined} onVoiceTap={openAsk} onVoiceRelease={releaseVoice}
             voiceDisabled={!loaded} voiceOn={pillUp || pill.mounted} />
 
