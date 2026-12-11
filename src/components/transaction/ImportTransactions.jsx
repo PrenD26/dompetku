@@ -10,8 +10,11 @@ import { rulesFromTransactions, suggestCategory } from '../../lib/finance/rules'
 import {
   readImportFile, finalizeRows, markDuplicates, dedupeKey, reparseDates,
   findTransferPairs, planSaldo, matchName,
+  pairByRef, markPairDuplicates, splitPockets, planKantong,
 } from '../../lib/impor/impor'
-import { enrichRows, headText, identifyWallet, matchWallet, revertAi } from '../../lib/impor/statementAi'
+import {
+  detectWalletFromLegal, enrichRows, headText, identifyWallet, matchWallet, revertAi,
+} from '../../lib/impor/statementAi'
 import { smartParse } from '../../lib/impor/bacaTabel'
 import { walletKind } from '../../lib/util/walletLogo'
 import { walletKey } from '../../lib/util/walletDraft'
@@ -180,6 +183,7 @@ export default function ImportTransactions({
   useToastFrom(error, setError)
   const [extra, setExtra] = useState([])        // wallet baru (belum/sudah dibuat) di luar `accounts`
   const [detected, setDetected] = useState(null) // wallet yang dikenali dari berkas: { id, name, kind, existing }
+  const [pockets, setPockets] = useState(null)  // statement berkantong (Krom): daftar kantong, tiap kantong satu wallet
   const [aiInfo, setAiInfo] = useState(null)
   const [newFor, setNewFor] = useState(null)    // null | 'default' | indeks baris
   const [pickFor, setPickFor] = useState(null)  // daftar wallet berikon terbuka: null | 'default' | indeks baris
@@ -310,21 +314,39 @@ export default function ImportTransactions({
       }
       const found = await identifyWallet(headText(res.head || []), { enabled: ai, online, invoke: askAi })
       if (stale()) return
+
+      /* Statement berkantong (Krom): tiap kantong jadi wallet sendiri ("Krom · Tumbas Rokok"). Nama bank untuk
+         awalannya dari kepala dokumen, atau dari baris "PT … Bank" di kaki halaman bila namanya hanya logo. */
+      const bankFound = found || (doc.src === 'pdf' ? detectWalletFromLegal(doc.pages) : null)
+      let rowsIn = res.rows
+      let pocketList = null
+      const sp = splitPockets(res.rows, res.meta, { bank: bankFound?.name || '' })
+      if (sp.split) {
+        const list = sp.pockets.map((p) => {
+          const have = known.find((a) => walletKey(a.name) === walletKey(p.walletName))
+          const w = have || prepare(p.walletName, bankFound?.kind || 'bank')
+          return w ? { ...p, accountId: w.id } : null
+        })
+        if (list.every(Boolean)) { rowsIn = sp.rows; pocketList = list }
+      }
+
       let target = null
       let info = null
-      if (found) {
+      if (found && !pocketList) {
         const have = matchWallet(known, found.name)
         target = have || prepare(found.name, found.kind)
         if (target) info = { id: target.id, name: have?.name || found.name, kind: found.kind, existing: !!have }
       }
       setDetected(info)
-      setReading((r) => ({ ...r, step: 2, bank: info?.name || null }))
+      setPockets(pocketList)
+      setReading((r) => ({ ...r, step: 2, bank: info?.name || (pocketList && bankFound?.name) || null }))
       const pool = [...known, ...made.values()]
-      const fallbackAccount = target?.id || account || defaultAccount
+      const fallbackAccount = pocketList ? pocketList[0].accountId : (target?.id || account || defaultAccount)
       if (target) setAccount(target.id)
+      else if (pocketList) setAccount(pocketList[0].accountId)
       setExtra([...made.values()])
 
-      const fin = finalizeRows(res.rows, {
+      const fin = finalizeRows(rowsIn, {
         accounts: pool,
         categories,
         fallbackAccount,
@@ -342,7 +364,10 @@ export default function ImportTransactions({
         if (!cat || cat.kind !== r.kind) return r
         return { ...r, category_id: id, categoryGuessed: true }
       })
-      const withDup = markDuplicates(withCat, txs)
+      /* Pemindahan saldo antar kantong dipasangkan lewat kode referensi SEBELUM mencari duplikat, supaya kedua
+         sisinya tidak dinilai sendiri-sendiri. */
+      const withRef = pairByRef(withCat, pool)
+      const withDup = markPairDuplicates(markDuplicates(withRef, txs), txs)
       const withPairs = findTransferPairs(withDup, txs, pool)
       let ready = withPairs.map((r) => (
         r.kind === 'transfer' && !r.pair ? { ...r, kind: 'pengeluaran', wasTransfer: true } : r
@@ -482,7 +507,7 @@ export default function ImportTransactions({
   )
 
   const plan = useMemo(() => {
-    if (!meta) return null
+    if (!meta || pockets) return null
     try {
       return planSaldo({ mode: saldoMode, meta, accountId: destId, account: wallet, txs, trades, rows: balanceRows })
     } catch (e) {
@@ -496,17 +521,48 @@ export default function ImportTransactions({
         failed: true,
       }
     }
-  }, [meta, saldoMode, destId, wallet, txs, trades, balanceRows])
+  }, [meta, pockets, saldoMode, destId, wallet, txs, trades, balanceRows])
 
-  const before = Number(plan?.before ?? wallet?.balance ?? 0)
-  const after = Number(plan?.after ?? before)
-  const delta = Number(plan?.delta ?? (after - before))
-  const saldoWarnings = plan?.warnings || []
+  /* Statement berkantong: saldo dihitung per wallet kantong, lalu dijumlahkan untuk kartu di atas. */
+  const kantongPlans = useMemo(() => {
+    if (!pockets) return null
+    const full = walletList.map((a) => (a.opening_balance != null
+      ? a
+      : { ...a, opening_balance: openings.find((o) => o.id === a.id)?.opening_balance ?? 0 }))
+    try {
+      return planKantong({ mode: saldoMode, pockets, rows: balanceRows, accounts: full, txs, trades })
+    } catch (e) {
+      return pockets.map((p) => ({
+        id: p.accountId, name: p.walletName, pocket: p.name, akhir: p.akhir, opening: null, openingNow: 0,
+        before: 0, after: 0, delta: 0, selisih: 0, pending: false, failed: true,
+        warnings: [e?.message || 'Rincian saldo tidak terbaca.'],
+      }))
+    }
+  }, [pockets, saldoMode, walletList, openings, balanceRows, txs, trades])
+  const bankLabel = pockets
+    ? (pockets[0].bank ? `${pockets[0].bank} · ${pockets.length} kantong` : `${pockets.length} kantong`)
+    : ''
+  const sumKantong = (key) => (kantongPlans || []).reduce((s, k) => s + (Number(k[key]) || 0), 0)
+
+  const before = kantongPlans ? sumKantong('before') : Number(plan?.before ?? wallet?.balance ?? 0)
+  const after = kantongPlans ? sumKantong('after') : Number(plan?.after ?? before)
+  const delta = kantongPlans ? after - before : Number(plan?.delta ?? (after - before))
+  const saldoWarnings = kantongPlans ? kantongPlans.flatMap((k) => k.warnings || []) : (plan?.warnings || [])
   const openingNow = plan?.openingNow ?? Number(openings.find((o) => o.id === destId)?.opening_balance ?? 0)
 
   const saldoTotals = useMemo(() => {
     let masuk = 0
     let keluar = 0
+    /* Berkantong: total seluruh statement; perpindahan antar kantong tidak dihitung sebagai masuk/keluar. */
+    if (pockets) {
+      for (const r of balanceRows) {
+        if (r.pair) continue
+        const n = Number(r.amount) || 0
+        if (r.kind === 'pemasukan') masuk += n
+        else keluar += n
+      }
+      return { masuk, keluar }
+    }
     for (const r of balanceRows) {
       if (r.account_id !== destId) continue
       const e = rowEffect(r, destId)
@@ -514,7 +570,7 @@ export default function ImportTransactions({
       else keluar += -e
     }
     return { masuk, keluar }
-  }, [balanceRows, destId])
+  }, [balanceRows, destId, pockets])
 
   const allSelected = rows.length > 0 && rows.every(
     (r) => r.include || r.pairedInto != null || r.pair?.source === 'existing'
@@ -551,12 +607,19 @@ export default function ImportTransactions({
       if (r.pair?.source === 'existing') { used.add(r.pair.fromAccountId); used.add(r.pair.toAccountId) }
     }
     if (saldoMode !== 'tetap') used.add(destId)
+    if (pockets && saldoMode !== 'tetap') pockets.forEach((p) => used.add(p.accountId))
+    /* Wallet kantong baru dibuat langsung dengan saldo awal hasil rencana saldo. */
+    const openingFor = (id) => {
+      if (!kantongPlans || saldoMode === 'tetap') return 0
+      const k = kantongPlans.find((p) => p.id === id)
+      return k && Number.isFinite(k.opening) ? Math.round(k.opening) : 0
+    }
     const toMake = extra.filter((w) => w.pending && used.has(w.id))
     const idMap = new Map()
     if (toMake.length) {
       setProgress('Membuat wallet baru…')
       const { data, error: err } = await supabase.from('accounts')
-        .insert(toMake.map((w) => ({ name: w.name, kind: w.kind, opening_balance: 0 })))
+        .insert(toMake.map((w) => ({ name: w.name, kind: w.kind, opening_balance: openingFor(w.id) })))
         .select('id, name')
       if (err || !data?.length) {
         setStage('review')
@@ -601,6 +664,22 @@ export default function ImportTransactions({
     const setOpening = saldoMode !== 'tetap' && !planNow?.failed && Number.isFinite(planNow?.opening)
     const opening = setOpening ? Math.round(Number(planNow.opening)) : null
 
+    /* Wallet kantong yang sudah ada: saldo awalnya disesuaikan setelah transaksi masuk. */
+    const newIds = new Set(toMake.map((w) => w.id))
+    const reopen = kantongPlans && saldoMode !== 'tetap'
+      ? kantongPlans.filter((k) => !newIds.has(k.id) && !k.failed && Number.isFinite(k.opening)
+        && Math.round(k.opening) !== Math.round(k.openingNow))
+      : []
+    const applyReopen = async () => {
+      for (const k of reopen) {
+        const { error: err } = await supabase.from('accounts')
+          .update({ opening_balance: Math.round(k.opening) })
+          .eq('id', real(k.id))
+        if (err) return `Transaksi sudah tersimpan, tetapi saldo awal ${k.name} gagal diperbarui: ${err.message}`
+      }
+      return ''
+    }
+
     const finish = (count, updated) => {
       /* Rincian untuk layar selesai: pemasukan, pengeluaran, dan transfer dihitung terpisah. */
       const sums = { inc: { n: 0, sum: 0 }, out: { n: 0, sum: 0 }, tr: { n: 0, sum: 0 } }
@@ -614,8 +693,9 @@ export default function ImportTransactions({
       setResult({
         count, updated, total, before, after, ...sums,
         from: days[0] || '', to: days[days.length - 1] || '',
-        wallet: wallet?.name || 'wallet', kind: wallet?.kind, mode: saldoMode,
-        opened: setOpening, created: idMap.size,
+        wallet: kantongPlans ? bankLabel : (wallet?.name || 'wallet'),
+        kind: kantongPlans ? 'bank' : wallet?.kind, mode: saldoMode,
+        opened: setOpening || (!!kantongPlans && saldoMode !== 'tetap'), created: idMap.size,
       })
       setStage('done')
       toast.success(`${count} transaksi berhasil diimpor`)
@@ -644,7 +724,17 @@ export default function ImportTransactions({
       p_account: setOpening ? destReal : null,
       p_opening: opening,
     })
-    if (!rpcErr) return finish(payload.length, pairs.length)
+    if (!rpcErr) {
+      const msg = await applyReopen()
+      if (msg) {
+        markDone(payload.length)
+        setStage('review')
+        setError(msg)
+        onDone?.()
+        return
+      }
+      return finish(payload.length, pairs.length)
+    }
     if (!rpcMissing(rpcErr)) {
       setStage('review')
       setError(`Gagal menyimpan, belum ada transaksi yang masuk: ${rpcErr.message}`)
@@ -700,6 +790,15 @@ export default function ImportTransactions({
       }
     }
 
+    const reMsg = await applyReopen()
+    if (reMsg) {
+      markDone(done)
+      setStage('review')
+      setError(reMsg)
+      onDone?.()
+      return
+    }
+
     finish(done, updated)
   }
 
@@ -714,7 +813,7 @@ export default function ImportTransactions({
 
   const reset = () => {
     stopAi()
-    setRows([]); setMeta(null); setWarnings([]); setFileName(''); setDetected(null); setAiInfo(null); setNewFor(null); setPickFor(null)
+    setRows([]); setMeta(null); setWarnings([]); setFileName(''); setDetected(null); setPockets(null); setAiInfo(null); setNewFor(null); setPickFor(null)
     setSaldoMode('samakan'); setEdit(-1); setResult(null); setShowAll(false); setShowWarn(false)
     setStage('pick')
   }
@@ -1019,9 +1118,11 @@ export default function ImportTransactions({
   const tagWarn = tag + ' bg-[var(--warn-bg)] text-[var(--amber)]'
   const deltaSign = delta > 0 ? '+' : delta < 0 ? '−' : ''
   const walletName = wallet?.name || 'Wallet tidak dikenal'
-  const openingText = saldoMode === 'tetap' || plan?.opening == null
-    ? `Saldo awal wallet tetap ${rupiah(openingNow)}`
-    : `Saldo awal wallet jadi ${rupiah(plan.opening)}`
+  const openingText = kantongPlans
+    ? (saldoMode === 'tetap' ? 'Saldo awal tiap kantong tetap' : 'Saldo awal tiap kantong disesuaikan dengan statement')
+    : saldoMode === 'tetap' || plan?.opening == null
+      ? `Saldo awal wallet tetap ${rupiah(openingNow)}`
+      : `Saldo awal wallet jadi ${rupiah(plan.opening)}`
 
   const otherNameOf = (r) => (r.pair
     ? (r.pairedWith || walletList.find((a) => a.id === pairOtherId(r))?.name || 'wallet lain')
@@ -1219,6 +1320,52 @@ export default function ImportTransactions({
                className="relative mt-4 overflow-hidden rounded-card border border-line bg-white p-5">
         <div className="hero-wash" aria-hidden="true" />
         <div className="relative">
+          {kantongPlans ? (
+            <>
+              <div className="flex items-center gap-3">
+                <WalletMark name={pockets[0].bank || bankLabel} kind="bank" size={48} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[20px] font-extrabold">{pockets[0].bank || 'Kantong'}</div>
+                  <div className="text-[13px] text-muted">{pockets.length} kantong, masing-masing jadi wallet sendiri</div>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <div className="text-[14px] text-muted">Total saldo setelah impor</div>
+                <div className="mt-1 text-[38px] font-extrabold leading-tight tracking-tight tabular-nums" data-saldo-predicted>
+                  {rupiah(after)}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[14px]">
+                  <span className={'inline-flex h-8 items-center rounded-full bg-brand-100 px-3 font-extrabold tabular-nums '
+                    + (delta < 0 ? 'text-neg' : 'text-brand-600')} data-saldo-delta>
+                    {deltaSign}{rupiah(Math.abs(delta))}
+                  </span>
+                  <span className="text-muted">dari {rupiah(before)} sekarang</span>
+                </div>
+              </div>
+
+              <ul className="m-0 mt-4 list-none p-0" data-kantong>
+                {kantongPlans.map((k) => (
+                  <li key={k.id} className="flex items-center gap-3 border-t border-line py-3">
+                    <WalletMark name={pockets[0].bank || k.name} kind="bank" size={36} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[15px] font-bold">{k.pocket}{k.pending ? ' · baru' : ''}</div>
+                      <div className="truncate text-[12.5px] tabular-nums text-muted">
+                        Akhir statement {k.akhir == null ? '—' : rupiah(k.akhir)}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <b className="block text-[15px] tabular-nums">{rupiah(k.after)}</b>
+                      {k.selisih === 0
+                        ? <span className="text-[11.5px] font-bold text-pos">Cocok</span>
+                        : <span className="text-[11.5px] font-bold text-neg">Selisih {rupiah(Math.abs(k.selisih))}</span>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+          <>
           <div className="flex items-center gap-3">
             <WalletMark name={walletName} kind={wallet?.kind || detected?.kind} size={48} />
             <div className="min-w-0 flex-1">
@@ -1255,6 +1402,8 @@ export default function ImportTransactions({
               <span className="text-muted">dari {rupiah(before)} sekarang</span>
             </div>
           </div>
+          </>
+          )}
 
           <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 rounded-2xl bg-[var(--chip2)] px-4 py-4" data-saldo-meta>
             {[

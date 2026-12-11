@@ -77,6 +77,25 @@ export function detectWalletLocal(text) {
   return null
 }
 
+/**
+ * Wallet dari baris badan hukum di kaki halaman ("PT Krom Bank Indonesia Tbk …"), untuk statement yang nama
+ * banknya hanya berupa logo sehingga tidak ada di kepala dokumen. `pages` = potongan teks per halaman.
+ */
+export function detectWalletFromLegal(pages = []) {
+  const seen = new Set()
+  for (const items of pages) {
+    for (const it of items || []) {
+      const s = String(it?.str ?? '')
+      if (!/^PT\s+[A-Z]/.test(s) || seen.has(s)) continue
+      seen.add(s)
+      const found = detectWalletLocal(s)
+      if (found) return found
+      if (seen.size >= 8) return null
+    }
+  }
+  return null
+}
+
 /** Wallet yang sudah ada dan cocok dengan `name` (nama sama, atau salah satunya memuat yang lain, min. 3 huruf). */
 export function matchWallet(accounts = [], name = '') {
   const k = walletKey(name)

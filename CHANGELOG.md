@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.8.5] — 2026-12-11
+
+### Baru
+- Impor statement Krom memisahkan tiap kantong menjadi wallet sendiri.
+- Pemindahan saldo antar kantong dicatat sebagai satu transfer, bukan pemasukan dan pengeluaran.
+- Saldo awal tiap kantong diisi otomatis dari statement.
+
+### Diperbaiki
+- Impor ulang statement berkantong tidak lagi membuat transfer ganda.
+
 ## [2.8.4] — 2026-12-11
 
 ### Baru

@@ -839,6 +839,51 @@ const idrCents = (cents) => {
   return `Rp${i.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${f}`
 }
 
+/* Kode referensi pertama di keterangan ("4004E931792641885691"). Pemindahan saldo antar kantong ditulis dua
+   kali, di kantong asal dan kantong tujuan, dengan kode yang sama: itulah yang memasangkan keduanya. */
+function refOf(detail) {
+  const word = String(detail ?? '').split(/\s+/)
+    .map((w) => w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ''))
+    .find((w) => isRefWord(w))
+  return word || null
+}
+
+/* Ringkasan per kantong (saldo awal/akhir, total masuk/keluar) dari baris "Saldo Sebelumnya … Total Pemasukan …"
+   di bawah judul tiap kantong, lalu dicocokkan dengan jumlah baris kantong itu (dalam sen, termasuk transaksi
+   di bawah Rp1 yang tidak diimpor). `valid` false bila totalnya tidak sama. */
+function buildKantong(sums, rows, skipped) {
+  const out = []
+  for (const [name, s] of sums) {
+    if (s.akhir == null) continue
+    let masuk = 0
+    let keluar = 0
+    let n = 0
+    for (const r of rows) {
+      if (r.pocket !== name) continue
+      n++
+      if (r.kind === 'pemasukan') masuk += r._cents
+      else if (r.kind === 'pengeluaran') keluar += r._cents
+    }
+    for (const x of skipped) {
+      if (x.pocket !== name) continue
+      if (x.kind === 'pemasukan') masuk += x.cents
+      else if (x.kind === 'pengeluaran') keluar += x.cents
+    }
+    const cocok = (key, cents) => s[key] == null || Math.abs(cents - Math.abs(s[key])) <= 1
+    out.push({
+      name,
+      awal: s.awal == null ? null : Math.round(s.awal / 100),
+      akhir: Math.round(s.akhir / 100),
+      masuk: Math.round((s.masuk == null ? masuk : Math.abs(s.masuk)) / 100),
+      keluar: Math.round((s.keluar == null ? keluar : Math.abs(s.keluar)) / 100),
+      baris: n,
+      tanggal: null,
+      valid: cocok('masuk', masuk) && cocok('keluar', keluar),
+    })
+  }
+  return out
+}
+
 /* Membaca tabel dari halaman PDF. `pages` = array berisi daftar potongan teks
    { str, x, y, w, h } dengan koordinat asli PDF (y membesar ke atas).
 
@@ -859,6 +904,12 @@ export function rowsFromPdfPages(pages, opts = {}) {
   const totals = { masukCents: 0, keluarCents: 0 }
   const signs = { minus: 0, plus: 0 } // tanda eksplisit di kolom nominal tunggal
   const skipped = []      // transaksi < Rp1: tidak diimpor, tetap dipakai validasi total
+  const pocketSums = new Map() // nama kantong → { awal, akhir, masuk, keluar } dalam sen
+  const pocketSum = (name, key, cents) => {
+    const s = pocketSums.get(name) || {}
+    if (s[key] == null) s[key] = cents
+    pocketSums.set(name, s)
+  }
   let pocket = null       // nama kantong berjalan; bertahan lintas halaman
   let pocketCandidate = null
   let bounds = null
@@ -879,6 +930,21 @@ export function rowsFromPdfPages(pages, opts = {}) {
       const text = cells.map((c) => c.text).join(' ').trim()
       if (!text) continue
       if (FOOTER_RE.test(text)) break
+
+      /* Ringkasan di bawah judul kantong ("Saldo Sebelumnya … Total Pemasukan …") dibaca sebelum disaring sebagai
+         baris noise (kata "saldo" dan "total"), dan dicatat untuk kantong itu saja. Hanya saat tabel belum
+         terbuka, supaya keterangan transaksi yang kebetulan memuat kata itu tidak ikut terbaca. */
+      if (pocket && !tableOpen) {
+        let hit = false
+        for (const c of cells) {
+          const key = SUMMARY_KEYS.find(([, re]) => re.test(c.text))
+          const cents = key ? valueNear(cells, c) : null
+          if (cents == null) continue
+          pocketSum(pocket, key[0], cents)
+          hit = true
+        }
+        if (hit) continue
+      }
       if (isNoiseLine(text)) continue
 
       /* Susunan tersimpan (dipelajari dari bacaan Avara AI yang lolos pemeriksaan): baris judul dikenali dari
@@ -1036,7 +1102,7 @@ export function rowsFromPdfPages(pages, opts = {}) {
 
       if (!amount) {
         /* Nilai sen tetap dipakai memeriksa total ringkasan bank. */
-        if (cents > 0) skipped.push({ date: a.date, note, cents })
+        if (cents > 0) skipped.push({ date: a.date, note, cents, pocket: a.pocket || null, kind })
         else warnings.push(`Halaman ${p + 1}: nominal tidak terbaca pada "${a.text.slice(0, 60)}"`)
         continue
       }
@@ -1047,6 +1113,8 @@ export function rowsFromPdfPages(pages, opts = {}) {
         amount,
         kind: kind || opts.fallbackKind || 'pengeluaran',
         note,
+        pocket: a.pocket || null,
+        ref: refOf(detail),
         kindGuessed: !debitN && !creditN && explicitSign === 0 && !(singleN && singleN.value < 0),
         category_name: a.cells
           .filter((c) => (a.bounds ? roleOfCell(a.bounds, c) === 'category' : false))
@@ -1086,6 +1154,7 @@ export function rowsFromPdfPages(pages, opts = {}) {
     if (from) totals[from] -= r._cents
     if (to) totals[to] += r._cents
   }
+  const kantong = buildKantong(pocketSums, directed, skipped)
   const clean = directed.map(({ _unsigned, _textKind, _cents, _counted, ...r }) => r)
   const chained = withSaldoChain(clean)
   let meta = saldoMeta(chained.rows)
@@ -1115,6 +1184,18 @@ export function rowsFromPdfPages(pages, opts = {}) {
       walletNames: [],
       sumber: 'ringkasan',
     }
+  }
+
+  /* Statement dengan kantong (Krom): ringkasan tiap kantong ikut di meta, dipakai memisahkan kantong menjadi
+     wallet sendiri (`splitPockets`). Tanggal saldo akhir = hari terakhir statement, sama untuk semua kantong. */
+  if (kantong.length) {
+    const days = out.map((r) => r.date).filter(Boolean).sort()
+    const cutoff = days[days.length - 1] || null
+    for (const k of kantong) {
+      k.tanggal = cutoff
+      if (!k.valid) warnings.push(`Total kantong ${k.name} di ringkasan bank tidak sama dengan jumlah barisnya.`)
+    }
+    meta = { ...meta, kantong, valid: meta.valid !== false && kantong.every((k) => k.valid) }
   }
 
   return {
@@ -1169,6 +1250,9 @@ export async function extractPdfPages(file) {
 
 /* ---------------- Penyatuan ---------------- */
 
+/* Kunci nama wallet untuk pencocokan persis (sama dengan `walletKey`): "Krom · Tumbas Rokok" bukan wallet "Krom". */
+const exactKey = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+
 export const matchName = (list, name) => {
   if (!name) return null
   const n = norm(name)
@@ -1185,7 +1269,9 @@ export function finalizeRows(raw, { accounts = [], categories = [], fallbackAcco
   return raw.map((r) => {
     /* `accountMatched` = wallet disebut berkas dan cocok namanya. Wallet cadangan (pilihan \"Wallet tujuan\")
        BUKAN kecocokan: baris seperti itu harus ikut berpindah saat pengguna mengganti wallet tujuan. */
-    const byName = matchName(accounts, r.wallet_name)
+    const byName = r.walletExact
+      ? accounts.find((a) => exactKey(a.name) === exactKey(r.wallet_name)) || null
+      : matchName(accounts, r.wallet_name)
     const wallet = byName || accounts.find((a) => a.id === fallbackAccount) || null
     const catByName = matchName(categories.filter((c) => c.kind === r.kind), r.category_name)
     const guessed = r.note ? matchName(categories.filter((c) => c.kind === r.kind), r.note) : null
@@ -1220,6 +1306,7 @@ export function dedupeKey(t) {
 export function markDuplicates(rows, existing) {
   const seen = new Set((existing || []).map(dedupeKey))
   return rows.map((r) => {
+    if (r.pairedInto != null) return r
     const dup = seen.has(dedupeKey(r))
     if (!dup) seen.add(dedupeKey(r))
     return dup ? { ...r, duplicate: true, include: false } : r
@@ -1265,6 +1352,7 @@ export function findTransferPairs(rows, existing = [], accounts = []) {
       const p = out[j]
       if (!p.include || !p.date || p.amount !== r.amount) continue
       if (p.kind === 'transfer' || p.pair) continue
+      if (r.pocket && p.pocket) continue
       if (!opposite(r.kind, p.kind)) continue
       if (p.account_id === r.account_id) continue
       if (dayGap(r.date, p.date) > 1) continue
@@ -1428,6 +1516,178 @@ export function planSaldo({
     saldoAkhir: akhir,
     warnings,
   }
+}
+
+/* ---------------- Kantong: satu kantong = satu wallet ---------------- */
+
+/* Nama wallet untuk sebuah kantong: "Krom · Tumbas Rokok". Tanpa nama bank, nama kantongnya saja. */
+export function pocketWalletName(bank, pocket) {
+  const p = String(pocket ?? '').replace(/\s+/g, ' ').trim()
+  const b = String(bank ?? '').replace(/\s+/g, ' ').trim()
+  const name = b && exactKey(p) !== exactKey(b) ? `${b} · ${p}` : p
+  return name.slice(0, 30).trim()
+}
+
+/* Keterangan baris kantong berbentuk "kantong · merchant · jenis". Begitu tiap kantong jadi wallet sendiri,
+   awalan kantongnya tidak perlu lagi. */
+function stripPocket(note, pocket) {
+  if (!note) return note
+  const parts = String(note).split(' · ')
+  if (parts.length > 1 && norm(parts[0]) === norm(cleanPdfText(pocket) || pocket)) parts.shift()
+  return parts.join(' · ') || null
+}
+
+/* Statement yang punya kantong (Krom) dipisah: tiap kantong jadi wallet sendiri, baris diarahkan ke wallet
+   kantongnya (dicocokkan persis, `walletExact`). Hanya bila ada dua kantong atau lebih dan ringkasan tiap
+   kantong terbaca (`meta.kantong`). Mengembalikan { split, rows, pockets }; `pockets[i].walletName` adalah nama
+   wallet, `akhir`/`awal`/`tanggal` ringkasan kantong itu. */
+export function splitPockets(rows, meta, { bank = '' } = {}) {
+  const kantong = Array.isArray(meta?.kantong) ? meta.kantong : []
+  if (kantong.length < 2) return { split: false, rows, pockets: [] }
+  const label = (name) => pocketWalletName(bank, name)
+  const labels = kantong.map((k) => label(k.name))
+  if (new Set(labels.map(exactKey)).size !== labels.length) return { split: false, rows, pockets: [] }
+  const names = new Set(kantong.map((k) => k.name))
+  const out = rows.map((r) => (
+    r.pocket && names.has(r.pocket)
+      ? { ...r, wallet_name: label(r.pocket), walletExact: true, note: stripPocket(r.note, r.pocket) }
+      : r
+  ))
+  return { split: true, rows: out, pockets: kantong.map((k, i) => ({ ...k, bank, walletName: labels[i] })) }
+}
+
+/* Pemindahan saldo antar kantong tertulis dua kali (kantong asal dan tujuan) dengan kode referensi yang sama.
+   Dua baris itu dijadikan SATU transfer antar wallet, jadi bukan pemasukan dan pengeluaran palsu. Dipanggil
+   sebelum `markDuplicates`. Keterangannya dibuat tetap ("Pindah saldo A → B") supaya impor ulang dikenali. */
+export function pairByRef(rows, accounts = []) {
+  const out = rows.map((r) => ({ ...r }))
+  const nameOf = (id) => accounts.find((a) => a.id === id)?.name || ''
+  const byRef = new Map()
+  out.forEach((r, i) => {
+    if (!r.ref) return
+    if (!byRef.has(r.ref)) byRef.set(r.ref, [])
+    byRef.get(r.ref).push(i)
+  })
+  for (const idx of byRef.values()) {
+    if (idx.length < 2) continue
+    for (const i of idx) {
+      const r = out[i]
+      if (r.pair || r.kind === 'transfer' || !r.include || !r.account_id || !r.amount) continue
+      const j = idx.find((k) => {
+        if (k === i) return false
+        const p = out[k]
+        return !p.pair && p.kind !== 'transfer' && p.include && p.account_id && p.account_id !== r.account_id
+          && p.amount === r.amount && opposite(r.kind, p.kind)
+      })
+      if (j == null) continue
+      const p = out[j]
+      const outRow = r.kind === 'pengeluaran' ? r : p
+      const inRow = r.kind === 'pengeluaran' ? p : r
+      r.pair = {
+        source: 'file',
+        by: 'ref',
+        partnerIndex: j,
+        fromAccountId: outRow.account_id,
+        toAccountId: inRow.account_id,
+      }
+      r.kind = 'transfer'
+      r.pairedWith = nameOf(inRow.account_id)
+      if (outRow.pocket && inRow.pocket) r.note = `Pindah saldo ${outRow.pocket} → ${inRow.pocket}`
+      p.include = false
+      p.pairedInto = i
+      p.pair = r.pair
+    }
+  }
+  return out
+}
+
+/* Impor ulang: transfer dari berkas yang sudah tercatat (wallet asal, wallet tujuan, nominal, dan tanggal sama)
+   ditandai duplikat. Perlu dipisah dari `markDuplicates` karena transfer tersimpan di wallet asal saja. */
+export function markPairDuplicates(rows, existing = []) {
+  const used = new Set()
+  return rows.map((r) => {
+    if (!r.include || r.kind !== 'transfer' || r.pair?.source !== 'file') return r
+    const t = (existing || []).find((x) => x && x.id && !used.has(x.id) && x.kind === 'transfer' && x.to_account_id
+      && x.account_id === r.pair.fromAccountId && x.to_account_id === r.pair.toAccountId
+      && Math.round(Number(x.amount)) === Math.round(Number(r.amount)) && x.occurred_on === r.date)
+    if (!t) return r
+    used.add(t.id)
+    return { ...r, duplicate: true, include: false }
+  })
+}
+
+/* Efek satu baris impor pada saldo wallet `accountId`. Transfer dari berkas memengaruhi DUA wallet (asal −,
+   tujuan +), baris biasa hanya wallet-nya sendiri. */
+export function effectOn(r, accountId) {
+  if (!r || !accountId) return 0
+  if (r.pair && r.pair.source !== 'existing') {
+    const { fromAccountId: from, toAccountId: to } = r.pair
+    if (from === to) return 0
+    if (to === accountId) return amountOf(r)
+    if (from === accountId) return -amountOf(r)
+    return 0
+  }
+  return r.account_id === accountId ? rowEffect(r) : 0
+}
+
+/* Rencana saldo tiap wallet kantong sebelum menyimpan, dengan tiga cara yang sama seperti `planSaldo`
+   ('samakan', 'awal', 'tetap'). `pockets[i].accountId` = wallet kantongnya (boleh wallet baru yang belum dibuat),
+   `accounts` = semua wallet termasuk yang baru, `rows` = baris yang mengubah saldo. */
+export function planKantong({ mode = 'samakan', pockets = [], rows = [], accounts = [], txs = [], trades = [] } = {}) {
+  return pockets.map((p) => {
+    const id = p.accountId
+    const account = accounts.find((a) => a.id === id)
+    const warnings = []
+    const akhir = p.akhir ?? null
+    const awal = p.awal ?? null
+    const cutoff = p.tanggal ?? null
+    const openingNow = Math.round(Number(account?.opening_balance) || 0)
+    const balanceNow = account && account.balance != null && Number.isFinite(Number(account.balance))
+      ? Math.round(Number(account.balance))
+      : null
+    const effects = rows.map((r) => ({ r, e: effectOn(r, id) })).filter((x) => x.e !== 0)
+    const pickedSum = effects.reduce((s, x) => s + x.e, 0)
+    const before = balanceNow != null ? balanceNow : openingNow + sumWalletEffects({ accountId: id, txs, trades })
+
+    let opening = openingNow
+    if (mode === 'samakan') {
+      if (akhir == null) {
+        warnings.push(`Saldo akhir ${p.name} tidak terbaca, saldo awalnya tidak diubah.`)
+      } else {
+        const uptoExisting = sumWalletEffects({ accountId: id, txs, trades, upto: cutoff })
+        const uptoPicked = effects
+          .filter((x) => cutoff && String(x.r.date || '') <= cutoff)
+          .reduce((s, x) => s + x.e, 0)
+        opening = Math.round(akhir - uptoExisting - uptoPicked)
+      }
+    } else if (mode === 'awal') {
+      if (awal == null) warnings.push(`Saldo awal ${p.name} tidak terbaca, saldo awalnya tidak diubah.`)
+      else opening = Math.round(awal)
+    }
+
+    const after = before + (opening - openingNow) + pickedSum
+    if (cutoff) {
+      const late = effects.filter((x) => String(x.r.date || '') > cutoff).length
+      if (late) warnings.push(`${p.name}: ${late} baris bertanggal setelah saldo akhir statement tidak direkonsiliasi.`)
+    }
+    if (after < 0) warnings.push(`Saldo ${p.name} setelah impor jadi negatif (${after}); periksa baris yang dipilih.`)
+
+    return {
+      id,
+      name: p.walletName,
+      pocket: p.name,
+      akhir,
+      awal,
+      opening,
+      openingNow,
+      before,
+      after,
+      delta: after - before,
+      selisih: akhir == null ? 0 : after - akhir,
+      warnings,
+      pending: !!account?.pending,
+    }
+  })
 }
 
 /* ---------------- Titik masuk ---------------- */
