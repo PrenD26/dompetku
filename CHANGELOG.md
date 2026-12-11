@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.8.3] — 2026-12-11
+
+### Baru
+- Layar membaca berkas, menyimpan, dan impor selesai tampil dengan gaya yang sama dengan layar periksa.
+- Tiga langkah impor kini terlihat di setiap layar, dari berkas sampai selesai.
+- Layar selesai merinci pemasukan, pengeluaran, transfer, dan perubahan saldo wallet.
+
 ## [2.8.2] — 2026-12-11
 
 ### Baru

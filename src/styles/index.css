@@ -1341,3 +1341,27 @@ html.input-locked #root { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .scan-beam { animation: none; transform: translateY(90px); }
 }
+
+/* ===== Layar impor: membaca, menyimpan, selesai ===== */
+@keyframes imp-sweep { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+@keyframes imp-slide { from { transform: translateX(-110%) } to { transform: translateX(260%) } }
+@keyframes imp-pop { from { opacity: 0; transform: scale(.7) } to { opacity: 1; transform: none } }
+/* Kerangka baris yang sedang dibaca: alas aksen tipis dengan kilau yang menyapu pelan. */
+.imp-skel { position: relative; overflow: hidden; border-radius: 9999px; background: var(--chip); }
+.imp-skel::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 75%, transparent), transparent);
+  animation: imp-sweep 1.5s ease-in-out infinite; animation-delay: var(--d, 0s);
+}
+.imp-indet { animation: imp-slide 1.2s ease-in-out infinite; }
+.imp-pop { animation: imp-pop .42s cubic-bezier(.22, .9, .3, 1.15) both; }
+.imp-rise { animation: rise-in .5s cubic-bezier(.22, .61, .36, 1) both; }
+/* Centang selesai menggambar dirinya (pathLength 1). */
+.imp-ring { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-line .6s ease-out .15s forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .imp-skel::after, .imp-indet, .imp-pop, .imp-rise, .imp-ring { animation: none; }
+  .imp-ring { stroke-dashoffset: 0; }
+  .imp-indet { transform: translateX(80%); }
+}
+html[data-gerak="mati"] .imp-ring { stroke-dashoffset: 0; }
+html[data-gerak="mati"] .imp-indet { transform: translateX(80%); }
