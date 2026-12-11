@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.9.4] — 2026-12-12
+
+### Baru
+- Menu Rencana kini menampilkan anggaran, arus kas, dan tabungan langsung di halamannya.
+- Menu Kekayaan kini menampilkan wallet, kategori, investasi, serta hutang dan piutang langsung.
+- Pindah menu saat formulir masih terbuka kini menutup formulirnya dulu, jadi tombol kembali tetap benar.
+
+### Dihapus
+- Baris anggaran, tabungan, wallet, serta hutang dan piutang di Pengaturan, bila memakai Dock.
+
 ## [2.9.3] — 2026-12-12
 
 ### Baru

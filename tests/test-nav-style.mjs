@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { NAV_STYLES, DEFAULT_NAV_STYLE, normalizeNavStyle, getNavStyle, setNavStyle, subscribeNavStyle, NAV_STYLE_KEY } from '../src/lib/view/navStyle.js'
 import { NAV_ITEMS, NAV_ITEMS_DOCK } from '../src/components/layout/items.js'
+import { openLayers } from '../src/lib/view/history.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -52,6 +53,21 @@ check('menu dock: empat tujuan, tanpa Investasi dan Pengaturan', () => {
 
 check('menu klasik tidak berubah', () => {
   assert.deepEqual(NAV_ITEMS.map(([k]) => k), ['ringkasan', 'riwayat', 'investasi'])
+})
+
+check('lapisan riwayat di dalam halaman dihitung per kunci', () => {
+  globalThis.history = { state: null }
+  assert.equal(openLayers(), 0)
+  globalThis.history = { state: { foo: 1 } }
+  assert.equal(openLayers(), 0)
+  globalThis.history = { state: { view: true } }
+  assert.equal(openLayers(), 1)
+  globalThis.history = { state: { view: true, sheet: true } }
+  assert.equal(openLayers(), 2)
+  globalThis.history = { state: { grup: true, view: true, sheet: true } }
+  assert.equal(openLayers(), 3)
+  globalThis.history = { state: { panel: 'menu', view: true } } // panel terbuka: bukan urusan pindah menu
+  assert.equal(openLayers(), 0)
 })
 
 console.log(`\n${n} pemeriksaan lulus`)

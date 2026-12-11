@@ -38,7 +38,7 @@ import { kelompokMap, mergeInduk, walletLabels } from '../lib/finance/walletIndu
 import { cycleFor, safeToSpend } from '../lib/finance/budget'
 import { netWorth } from '../lib/finance/networth'
 import { learnRules } from '../lib/finance/rules'
-import { afterBack, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
+import { afterBack, openLayers, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { reduced } from '../lib/view/smooth'
 import { lockScroll, unlockScroll } from '../lib/view/scrolllock'
@@ -330,20 +330,37 @@ export default function Dashboard({ session, onReady }) {
   const navStyle = useNavStyle()
   const dockMode = navStyle === 'dock' && !isDesktop
   const navItems = dockMode ? NAV_ITEMS_DOCK : NAV_ITEMS
-  /* Bagian aktif menu Kekayaan (mode dock): `ikhtisar` atau `investasi`. */
-  const [kekSub, setKekSub] = useState('ikhtisar')
+  /* Pilihan segmen di menu Rencana dan Kekayaan (mode dock), diangkat ke sini supaya bertahan saat pindah
+     menu. Rencana: `rencSub` anggaran|tabungan, `siklusSub` (tab Anggaran: anggaran, berulang, arus-kas,
+     saran), `tabunganSub` tujuan|bersama. Kekayaan: `kekSub` wallet|investasi|hutang. */
+  const [rencSub, setRencSub] = useState('anggaran')
+  const [siklusSub, setSiklusSub] = useState('anggaran')
+  const [tabunganSub, setTabunganSub] = useState('tujuan')
+  const [kekSub, setKekSub] = useState('wallet')
   const changeTab = useCallback((want) => {
     /* Mode dock tidak punya menu Investasi sendiri: ia bagian dari Kekayaan. Perintah suara atau
        tautan lama yang meminta `investasi` mendarat di sana. */
     const k = dockMode && want === 'investasi' ? 'kekayaan' : want
     if (k !== want) setKekSub('investasi')
     if (k === tab) return
-    /* Arah geser pindah menu = urutan di `nav/items.js` (sumber tunggal daftar
-       menu). Naik urutan → konten masuk dari kanan, turun → dari kiri. */
-    setDir(navItems.findIndex(([key]) => key === k) < navItems.findIndex(([key]) => key === tab) ? -1 : 1)
-    scrollByTab.current[tab] = window.scrollY
-    setTab(k)
-    setMounted((m) => (m.includes(k) ? m : [...m, k]))
+    const goTab = () => {
+      /* Arah geser pindah menu = urutan di `nav/items.js` (sumber tunggal daftar
+         menu). Naik urutan → konten masuk dari kanan, turun → dari kiri. */
+      setDir(navItems.findIndex(([key]) => key === k) < navItems.findIndex(([key]) => key === tab) ? -1 : 1)
+      scrollByTab.current[tab] = window.scrollY
+      setTab(k)
+      setMounted((m) => (m.includes(k) ? m : [...m, k]))
+    }
+    /* Form atau lembar yang terbuka di dalam Rencana/Kekayaan punya entri riwayat sendiri, dan entri itu tidak
+       dilepas saat halamannya dicopot. Tutup dulu lewat back, baru pindah menu, supaya back berikutnya tidak
+       "kosong" dan tidak ada form yang tertinggal terbuka. */
+    const layers = dockMode && (tab === 'rencana' || tab === 'kekayaan') ? openLayers() : 0
+    if (layers) {
+      history.go(-layers)
+      afterBack(goTab)
+      return
+    }
+    goTab()
   }, [tab, dockMode, navItems])
   /* Pilihan navigasi atau lebar layar berubah saat tab aktif tidak ada di daftar baru (mis. Rencana
      setelah pindah ke Klasik, Investasi setelah pindah ke Dock): pindahkan ke menu yang ada. */
@@ -1822,16 +1839,16 @@ export default function Dashboard({ session, onReady }) {
 
         {dockMode && tab === 'rencana' && (
           <div className={tabAnim}>
-            <Rencana onOpen={openFromHub} budgetCount={base.budgets?.length ?? 0}
-                     goalCount={goals.length} groupCount={groupParts.length} />
+            <Rencana sub={rencSub} onSub={setRencSub} siklus={siklusSub} onSiklus={setSiklusSub}
+                     tabungan={tabunganSub} onTabungan={setTabunganSub}
+                     d={{ userId, base, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, runInsight, dismissInsight, openCategories, OfflineNote }} />
           </div>
         )}
 
         {dockMode && mounted.includes('kekayaan') && (
           <div hidden={tab !== 'kekayaan'} className={tab === 'kekayaan' ? tabAnim : undefined}>
-            <Kekayaan sub={kekSub} onSub={setKekSub} onOpen={openFromHub}
-                      total={wealthTotal} net={wealthNet.net} receivable={wealthNet.receivable} payable={wealthNet.payable}
-                      walletCount={accounts.length}
+            <Kekayaan sub={kekSub} onSub={setKekSub} active={tab === 'kekayaan'} onOpen={openFromHub}
+                      d={{ userId, base, accounts, archived, everyWallet, view, sortedTxs, online, load, wealthTotal, net: wealthNet.net }}
                       investasi={<Investasi userId={userId} holdings={holdings} wallets={accounts} snapshots={base.snapshots} online={online} reload={load} />} />
           </div>
         )}

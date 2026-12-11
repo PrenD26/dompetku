@@ -33,7 +33,7 @@ import LockSettings from '../auth/LockSettings'
 import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
 import { useUpdateStatus } from '../../lib/view/pwa'
 import { navTransition } from '../../lib/view/vt'
-import OneHeader from '../layout/OneHeader'
+import OneHeader, { useIsDesktop } from '../layout/OneHeader'
 import ScrollSeed from '../layout/ScrollSeed'
 import ChangelogSheet from './ChangelogSheet'
 import VoiceMemory from './VoiceMemory'
@@ -134,6 +134,10 @@ export default function Settings({ user, name, avatar, online, summary, onChange
      sebelum aplikasi dimuat ulang. */
   const [gerakAwal] = useState(getGerak)
   const navStyle = useNavStyle()
+  /* Mode Dock di HP: anggaran, tabungan, wallet, dan hutang sudah punya menu sendiri (Rencana, Kekayaan),
+     jadi baris Kelola keuangan tidak perlu lagi di sini. Laptop dan mode Klasik tetap menampilkannya. */
+  const isDesktop = useIsDesktop()
+  const kelolaOut = navStyle === 'dock' && !isDesktop
   const [fontOpen, setFontOpen] = useState(false)
   /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
   const heldFont = useHeldPanel(fontOpen || null)
@@ -420,16 +424,20 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             <Row icon="ai" tint="blue" title="Avara AI" onClick={() => go('avara')} />
           </Section>
 
-          <Section label="Kelola keuangan">
-            {KELOLA[0].map(([key, icon, tint, title]) => (
-              <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) { saveMainScroll(); onOpen(key, mainScroll.current) } }} />
-            ))}
-          </Section>
-          <Section>
-            {KELOLA[1].map(([key, icon, tint, title]) => (
-              <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) { saveMainScroll(); onOpen(key, mainScroll.current) } }} />
-            ))}
-          </Section>
+          {!kelolaOut && (
+            <>
+              <Section label="Kelola keuangan">
+                {KELOLA[0].map(([key, icon, tint, title]) => (
+                  <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) { saveMainScroll(); onOpen(key, mainScroll.current) } }} />
+                ))}
+              </Section>
+              <Section>
+                {KELOLA[1].map(([key, icon, tint, title]) => (
+                  <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) { saveMainScroll(); onOpen(key, mainScroll.current) } }} />
+                ))}
+              </Section>
+            </>
+          )}
 
           <Section label="Aplikasi">
             <Row icon="cloud" tint="blue" title="Data & Cadangan" onClick={() => go('data')} />

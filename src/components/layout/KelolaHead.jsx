@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import Icon, { hasIcon } from '../ui/Icon'
 import { initialsOf } from '../../lib/util/format'
 import IconTile, { glyphSize } from '../ui/IconTile'
@@ -15,7 +16,14 @@ const ADD_TONE = {
   chip: 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-transparent bg-[var(--chip)] text-brand-600',
 }
 
+/* Penanda "tertanam": halaman Kelola (anggaran, tabungan, wallet, hutang, dst.) yang dipasang LANGSUNG
+   di dalam menu Rencana / Kekayaan (mode navigasi Dock), bukan di panel layar penuh. Header halaman
+   sudah dipegang OneHeader milik Dashboard, jadi `KelolaHead` tidak boleh memasang OneHeader kedua. */
+export const EmbedContext = createContext(false)
+export const useEmbedded = () => useContext(EmbedContext)
+
 export default function KelolaHead({ title, onBack, onAdd, addLabel = 'Tambah', addTone = 'plain' }) {
+  const embedded = useEmbedded()
   const add = onAdd
     ? (
       <button type="button" className={ADD_TONE[addTone] ?? circle} onClick={onAdd} aria-label={addLabel}>
@@ -23,6 +31,22 @@ export default function KelolaHead({ title, onBack, onAdd, addLabel = 'Tambah', 
       </button>
     )
     : null
+  if (embedded) {
+    /* Tertanam: di halaman utama (tanpa `onBack`) judul sudah ada di header, jadi hanya tombol tambah yang
+       tersisa, rata kanan. Di layar kedua (form, detail; `onBack` ada) tampil baris kecil: kembali + judul. */
+    if (!onBack && !add) return null
+    return (
+      <div className="mt-4 flex items-center gap-3">
+        {onBack && (
+          <button type="button" className={circle} onClick={onBack} aria-label="Kembali">
+            <Icon name="chevron-left" size={18} />
+          </button>
+        )}
+        <h2 className="m-0 min-w-0 flex-1 truncate text-[20px] font-bold">{onBack ? title : ''}</h2>
+        {add}
+      </div>
+    )
+  }
   return <OneHeader title={title} onBack={onBack} right={add} />
 }
 

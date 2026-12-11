@@ -1,4 +1,5 @@
 import OneHeader from './OneHeader'
+import KelolaHead, { useEmbedded } from './KelolaHead'
 
 /* Bingkai halaman penuh untuk menu Kelola dan semua sub-halamannya, supaya
    tampilannya sama dengan Profil: panel layar penuh berlatar `--base`, kartu
@@ -21,5 +22,7 @@ export default function KelolaFrame({ on = true, children }) {
 /* Judul besar menu Kelola, meniru kepala halaman Profil: judul 32 px di kiri dan tombol
    tutup bulat di kanan, satu baris dan sama-sama rata tengah vertikal. */
 export function KelolaTitle({ title, onClose }) {
+  /* Tertanam di menu Rencana/Kekayaan: kepala diurus `KelolaHead` (tanpa OneHeader kedua). */
+  if (useEmbedded()) return <KelolaHead title={title} onBack={onClose} />
   return <OneHeader title={title} onBack={onClose} backLabel="Kembali" />
 }

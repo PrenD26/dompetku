@@ -65,6 +65,20 @@ export function strayViews() {
   return (st.view ? 1 : 0) + (st.grup ? 1 : 0)
 }
 
+/* Jumlah lapisan di DALAM halaman (`view`, `sheet`, `grup`) yang masih terbuka di puncak riwayat.
+   Lapisan ini dilepas `useViewLayer` hanya saat `active` jadi salah, bukan saat komponennya dicopot.
+   Menu Rencana/Kekayaan (mode Dock) dicopot saat pindah menu, jadi Dashboard menutup lapisan itu lebih
+   dulu dengan `history.go(-n)`; kalau tidak, entri hantunya membuat back berikutnya seolah tidak
+   melakukan apa pun. Kuncinya sengaja berbeda per tingkat, jadi jumlah kunci = jumlah lapisan.
+   Panel Dashboard (`panel`) bukan urusan di sini. */
+export function openLayers() {
+  if (typeof history === 'undefined') return 0
+  if (backing > 0 && Date.now() - backingAt < 500) return 0
+  const st = history.state
+  if (!st || typeof st !== 'object' || st.panel) return 0
+  return ['view', 'sheet', 'grup'].filter((k) => st[k]).length
+}
+
 /* Semua kunci lapisan yang kita dorong sendiri.
    Kunci lapisan yang BERSARANG wajib berbeda: `useViewLayer` mengabaikan
    popstate selama state baru masih membawa kuncinya, jadi dua lapisan

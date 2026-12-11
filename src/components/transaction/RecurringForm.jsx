@@ -8,7 +8,7 @@ import MoneyInput from '../ui/MoneyInput'
 import SegTabs from '../ui/SegTabs'
 import Icon, { hasIcon } from '../ui/Icon'
 import IconTile from '../ui/IconTile'
-import { CatTile, KCARD, KLABEL, KROW, KTile } from '../layout/KelolaHead'
+import KelolaHead, { CatTile, KCARD, KLABEL, KROW, KTile, useEmbedded } from '../layout/KelolaHead'
 import { Sheet } from '../ui/PanelParts'
 import WalletMark from '../wallet/WalletMark'
 import OneHeader from '../layout/OneHeader'
@@ -38,6 +38,7 @@ const Empty = () => <p className="px-4 py-6 text-center text-[13px] text-muted">
 const has = (name, q) => String(name ?? '').toLowerCase().includes(q.trim().toLowerCase())
 
 export default function RecurringForm({ item, accounts, categories, onSaved, onBack, onClose }) {
+  const embedded = useEmbedded()
   const [kind, setKind] = useState(item?.kind ?? 'pengeluaran')
   const [accountId, setAccountId] = useState(
     item?.account_id ?? (accounts.find((a) => a.kind === 'tunai') ?? accounts[0])?.id ?? ''
@@ -88,12 +89,16 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
   return (
     <>
       <form onSubmit={submit}>
-        <OneHeader title={edit ? 'Edit jadwal' : 'Tambah jadwal'} onBack={onBack} backLabel="Kembali ke daftar"
-                   right={(
-                     <button type="button" className={circle + ' !text-muted'} onClick={onClose} aria-label="Tutup">
-                       <Icon name="x" size={15} />
-                     </button>
-                   )} />
+        {embedded ? (
+          <KelolaHead title={edit ? 'Edit jadwal' : 'Tambah jadwal'} onBack={onBack} />
+        ) : (
+          <OneHeader title={edit ? 'Edit jadwal' : 'Tambah jadwal'} onBack={onBack} backLabel="Kembali ke daftar"
+                     right={(
+                       <button type="button" className={circle + ' !text-muted'} onClick={onClose} aria-label="Tutup">
+                         <Icon name="x" size={15} />
+                       </button>
+                     )} />
+        )}
 
         <div className="mt-4">
           <SegTabs label="Jenis jadwal" items={[{ key: 'pengeluaran', label: 'Pengeluaran' }, { key: 'pemasukan', label: 'Pemasukan' }]}

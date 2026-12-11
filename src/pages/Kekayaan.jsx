@@ -1,47 +1,56 @@
 import { useState } from 'react'
 import SegTabs from '../components/ui/SegTabs'
 import Icon from '../components/ui/Icon'
-import { Section, Row } from '../components/ui/Controls'
+import { EmbedContext } from '../components/layout/KelolaHead'
+import Manage from '../components/settings/Manage'
+import DebtReceivable from '../components/debt/DebtReceivable'
 import { maskedRupiah } from '../lib/util/format'
 
 const SUBS = [
-  { key: 'ikhtisar', label: 'Ikhtisar' },
+  { key: 'wallet', label: 'Wallet' },
   { key: 'investasi', label: 'Investasi' },
+  { key: 'hutang', label: 'Hutang' },
 ]
 
-/* Menu Kekayaan (mode navigasi Dock). Dua bagian lewat segmen: Ikhtisar (total kekayaan, wallet,
-   hutang dan piutang, pintu ke Investasi) dan Investasi (halaman Investasi utuh, diteruskan lewat
-   `investasi`). Investasi baru dipasang saat pertama dibuka lalu ditahan (disembunyikan), supaya
-   data pasar tidak dimuat sebelum dibutuhkan dan filternya tidak hilang saat pindah segmen.
-   Baris Ikhtisar membuka panel yang sama dengan Pengaturan → Kelola (`onOpen(kunciPanel, elemenAsal)`). */
-export default function Kekayaan({ sub, onSub, onOpen, total, net, receivable, payable, walletCount = 0, investasi }) {
-  const [invSeen, setInvSeen] = useState(sub === 'investasi')
-  if (sub === 'investasi' && !invSeen) setInvSeen(true)
-  const open = (key) => (e) => onOpen(key, e.currentTarget)
+/* Menu Kekayaan (mode navigasi Dock): wallet (dan kategori), investasi, serta hutang dan piutang
+   LANGSUNG di halamannya. Segmen: Wallet | Investasi | Hutang. Wallet memuat kartu total kekayaan (ketuk
+   = rincian, panel lama) lalu halaman Wallet & kategori; Hutang = halaman Hutang & piutang; Investasi =
+   halaman Investasi utuh (`investasi`).
+
+   Wallet dan Hutang hanya terpasang selagi menu ini aktif (`active`): lapisan riwayat dan langganannya
+   tidak boleh hidup di latar. Investasi dipasang saat pertama dibuka lalu hanya disembunyikan, supaya
+   data pasar tidak dimuat ulang dan filternya tidak hilang. `EmbedContext` mencegah header kedua; tombol
+   kembali hanya muncul di layar kedua. `d` = data dan fungsi dari Dashboard. */
+export default function Kekayaan({ sub, onSub, active, onOpen, d, investasi }) {
+  const [invSeen, setInvSeen] = useState(sub === 'investasi' && active)
+  if (active && sub === 'investasi' && !invSeen) setInvSeen(true)
   return (
-    <div>
-      <SegTabs items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Kekayaan" className="mb-1" />
-      <div hidden={sub === 'investasi'}>
-        <button type="button" onClick={open('kekayaan')} aria-label="Buka rincian kekayaan"
-                className="mt-4 flex w-full cursor-pointer items-center gap-3 overflow-hidden rounded-card border border-line bg-white p-4 text-left">
-          <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-semibold text-muted">Total kekayaan</span>
-            <span className="mt-1 block text-[28px] font-extrabold leading-tight">{maskedRupiah(total)}</span>
-            <span className="mt-1 block text-[12.5px] text-muted">Setelah hutang dan piutang {maskedRupiah(net)}</span>
-          </span>
-          <Icon name="chevron-right" size={18} className="shrink-0 text-muted opacity-70" />
-        </button>
-        <Section label="Kelola">
-          <Row icon="wallet" tint="blue" title="Wallet dan kategori"
-               desc="Rekening, dompet tunai, kantong, dan kategori transaksi."
-               value={walletCount ? `${walletCount} wallet` : null} onClick={open('kelola')} />
-          <Row icon="invest" tint="green" title="Investasi"
-               desc="Saham, reksa dana, emas, dan kripto." onClick={() => onSub('investasi')} />
-          <Row icon="hand-holding-dollar" tint="orange" title="Hutang dan piutang"
-               desc={`Piutang ${maskedRupiah(receivable)} · Hutang ${maskedRupiah(payable)}`} onClick={open('hutang-piutang')} />
-        </Section>
-      </div>
-      {invSeen && <div hidden={sub !== 'investasi'} className="mt-4">{investasi}</div>}
+    <div data-flat="">
+      <SegTabs items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Kekayaan" />
+
+      {active && sub === 'wallet' && (
+        <EmbedContext.Provider value>
+          <button type="button" onClick={(e) => onOpen('kekayaan', e.currentTarget)} aria-label="Buka rincian kekayaan"
+                  className="mt-4 flex w-full cursor-pointer items-center gap-3 overflow-hidden rounded-card border border-line bg-white p-4 text-left">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-semibold text-muted">Total kekayaan</span>
+              <span className="mt-1 block text-[28px] font-extrabold leading-tight">{maskedRupiah(d.wealthTotal)}</span>
+              <span className="mt-1 block text-[12.5px] text-muted">Setelah hutang dan piutang {maskedRupiah(d.net)}</span>
+            </span>
+            <Icon name="chevron-right" size={18} className="shrink-0 text-muted opacity-70" />
+          </button>
+          <Manage accounts={d.accounts} archived={d.archived} categories={d.base.categories} reload={d.load}
+                  txs={d.sortedTxs} trades={d.base.trades} online={d.online} />
+        </EmbedContext.Provider>
+      )}
+
+      {active && sub === 'hutang' && (
+        <EmbedContext.Provider value>
+          <DebtReceivable accounts={d.everyWallet} debts={d.view.debts || []} userId={d.userId} reload={d.load} />
+        </EmbedContext.Provider>
+      )}
+
+      {invSeen && <div hidden={!active || sub !== 'investasi'} className="mt-4">{investasi}</div>}
     </div>
   )
 }
