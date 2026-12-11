@@ -9,9 +9,9 @@ import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
 import MoneyInput from '../ui/MoneyInput'
 import { EYEBROW } from '../ui/PanelParts'
-import ProgressBar from '../ui/ProgressBar'
 import Ring from './BudgetRing'
-import KelolaHead, { KCARD, KLABEL, KROW, CatTile } from '../layout/KelolaHead'
+import BudgetRow from './BudgetRow'
+import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
 import PaydayCard from './PaydayCard'
 import { BudgetHome } from './PlanHome'
 import { sisaSiklus } from '../../lib/finance/rencana'
@@ -28,9 +28,6 @@ import { sisaSiklus } from '../../lib/finance/rencana'
    Setiap lembar menyimpan satu kategori saja (upsert / delete satu baris), jadi
    tidak ada lagi tombol "Simpan semua". Lembar punya entri riwayat sendiri
    (kunci `sheet`): back menutup lembar, bukan panel Anggaran. */
-
-const tone = (pct) => (pct >= 100 ? 'pfill-bad' : pct >= 80 ? 'pfill-warn' : '')
-const txt = (pct) => (pct >= 100 ? 'text-neg' : pct >= 80 ? 'text-[var(--amber)]' : 'text-muted')
 
 const CHIP = 'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-semibold '
 const CHIP_ON = 'border-brand-500 bg-[var(--chip)] text-brand-600'
@@ -259,19 +256,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
           <h2 className={KLABEL}>Per kategori · ketuk untuk ubah</h2>
           <div className={KCARD}>
             {rows.map((r) => (
-              <button key={r.id} type="button" onClick={() => setTarget({ mode: 'edit', id: r.id })}
-                      className={KROW + ' cursor-pointer !items-center'}>
-                <CatTile name={r.name} icon={r.icon} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-[15.5px] font-semibold">{r.name}</span>
-                    <span className={'shrink-0 text-[12.5px] font-bold tabular-nums ' + txt(r.pct)}>{Math.round(r.pct)}%</span>
-                  </span>
-                  <span className="mt-1.5 block"><ProgressBar thin value={Math.min(100, r.pct)} tone={tone(r.pct)} /></span>
-                  <span className="mt-1 block text-[12.5px] tabular-nums text-muted">{rupiah(r.used)} dari {rupiah(r.limit)}</span>
-                </span>
-                <Icon name="chevron-right" size={12} className="shrink-0 text-muted" />
-              </button>
+              <BudgetRow key={r.id} row={r} chevron onClick={() => setTarget({ mode: 'edit', id: r.id })} />
             ))}
           </div>
 

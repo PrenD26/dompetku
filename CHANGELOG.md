@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.9.8] — 2026-12-12
+
+### Baru
+- Daftar anggaran terpakai kini menampilkan persen, progres, dan sisa.
+- Ringkasan punya kartu kotak berisi cincin pemakaian anggaran.
+
+### Dihapus
+- Tab Anggaran di kartu Siklus ini, diganti kartu cincin tersendiri.
+
 ## [2.9.7] — 2026-12-12
 
 ### Baru

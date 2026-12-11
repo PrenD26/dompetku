@@ -10,7 +10,7 @@ import {
 } from '../lib/data/offline'
 import { btn, btn2, card } from '../lib/view/ui'
 import Modal from '../components/ui/Modal'
-import BudgetCard from '../components/budget/BudgetCard'
+import BudgetChart from '../components/budget/BudgetChart'
 import DueCard from '../components/budget/DueCard'
 import PendingCard from '../components/transaction/PendingCard'
 import DataStatus from '../components/layout/DataStatus'
@@ -976,13 +976,15 @@ export default function Dashboard({ session, onReady }) {
   const budgetMap = Object.fromEntries(
     base.budgets.map((b) => [b.category_id, { limit: Number(b.amount), spent: spent[b.category_id] ?? 0 }])
   )
+  /* Angka total dipakai dua tempat: cincin anggaran di Ringkasan dan "Aman
+     sampai gajian". Anggaran bernilai 0 tidak dihitung, sama dengan daftar
+     per kategori. */
+  const budgetLimit = base.budgets.reduce((s, b) => s + Math.max(0, Number(b.amount || 0)), 0)
+  const budgetUsed = base.budgets.reduce((s, b) => s + (Number(b.amount || 0) > 0 ? (spent[b.category_id] ?? 0) : 0), 0)
+  const budgetPct = budgetLimit ? (budgetUsed / budgetLimit) * 100 : 0
   /* "Aman sampai gajian" hanya masuk akal kalau ada anggaran. Pengeluaran
-     yang dihitung adalah yang punya baris anggaran, sama dengan total kartu. */
-  const safe = safeToSpend(
-    base.budgets.reduce((s, b) => s + Number(b.amount || 0), 0),
-    base.budgets.reduce((s, b) => s + (spent[b.category_id] ?? 0), 0),
-    cycle,
-  )
+     yang dihitung adalah yang punya baris anggaran, sama dengan total cincin. */
+  const safe = safeToSpend(budgetLimit, budgetUsed, cycle)
 
   const today = new Date().toLocaleDateString('en-CA')
   const due = base.recurring.filter((r) => r.active && r.next_due <= today)
@@ -1059,7 +1061,9 @@ export default function Dashboard({ session, onReady }) {
      kartu "Siklus ini". Dengan begitu tidak ada saran yang tampil dua kali. */
   const urgentInsights = insights.filter((i) => i.tone === 'urgent').slice(0, 2)
   const cycleInsights = insights.filter((i) => i.tone !== 'urgent')
-  const hasCycle = base.budgets.length > 0 || cashflow.enough || insights.length > 0
+  /* Anggaran punya kartu sendiri, jadi "Siklus ini" hanya ada bila salah satu
+     tabnya (arus kas atau saran) punya isi. */
+  const hasCycle = cashflow.enough || !!status || cycleInsights.length > 0
 
   /* Narasi AI hanya untuk angka yang sedang tampil. Saat mode privasi menyala,
      kalimat AI disembunyikan juga — teks bebas tidak bisa disamarkan per digit. */
@@ -1564,6 +1568,7 @@ export default function Dashboard({ session, onReady }) {
   const avail = new Set([
     'kekayaan', 'terbaru',
     ...(hasCycle ? ['siklus'] : []),
+    ...(budgetLimit > 0 ? ['anggaran'] : []),
     ...(hasDebtCard ? ['hutang'] : []),
     ...(base.goals.length > 0 ? ['tujuan'] : []),
     ...(groupParts.length > 0 ? ['bersama'] : []),
@@ -1631,15 +1636,11 @@ export default function Dashboard({ session, onReady }) {
       case 'siklus':
         /* Tanpa judul zona: judulnya membuat kartu ini lebih rendah dari kartu lain
            di tumpukan. Kartunya langsung (bukan dibungkus <section>) supaya `mt-3`
-           kartu ikut dinolkan oleh `[&>*]:!mt-0` di tumpukan dan baris Ringkasan. */
+           kartu ikut dinolkan oleh `[&>*]:!mt-0` di tumpukan dan baris Ringkasan.
+           Anggaran tidak lagi di sini: ia kartu cincin sendiri (`case 'anggaran'`). */
         return (
             <CycleCard insightCount={cycleInsights.length}
               panels={{
-                anggaran: (
-                  <BudgetCard embedded budgets={base.budgets} spent={spent} categories={base.categories}
-                              cycle={cycle} safe={safe}
-                              onEdit={needOnline(() => setPanel('anggaran'))} />
-                ),
                 'arus-kas': cashflow.enough
                   ? (
                     <CashflowCard embedded forecast={cashflow} onOpen={() => setPanel('arus-kas')} />
@@ -1661,6 +1662,8 @@ export default function Dashboard({ session, onReady }) {
                   ),
               }} />
         )
+      case 'anggaran':
+        return <BudgetChart pct={budgetPct} onOpen={needOnline(() => setPanel('anggaran'))} />
       case 'kekayaan':
         /* Tanpa judul zona: kartunya sudah menulis "Total Kekayaan" sendiri. */
         return (
@@ -1911,11 +1914,11 @@ export default function Dashboard({ session, onReady }) {
               const first = lead.kind === 'stack' ? lead.ids[0] : lead.id
               const gap = first === 'siklus' || first === 'kekayaan' ? 'mt-6' : 'mt-4'
 
-              if (row.items.length === 2) {
+              if (row.half) {
                 return (
-                  <div key={key} className="mt-4 grid grid-cols-2 gap-3 lg:gap-4">
+                  <div key={key} className={gap + ' grid grid-cols-2 gap-3 lg:gap-4'}>
                     {row.items.map((it) => (
-                      <div key={it.id} className="flex min-w-0">{renderWidget(it.id, it.size)}</div>
+                      <div key={it.id} className="flex min-w-0 [&>*]:!mt-0">{renderWidget(it.id, it.size)}</div>
                     ))}
                   </div>
                 )

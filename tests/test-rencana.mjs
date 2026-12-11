@@ -1,6 +1,6 @@
 /* Bahan halaman Rencana: `node tests/test-rencana.mjs` */
 import assert from 'node:assert/strict'
-import { fitSize, goalNote, goalPct, orderGoals, ringkas, rowNote, sisaPill, sisaSiklus, statusOf, topRows } from '../src/lib/finance/rencana.js'
+import { fitSize, goalNote, goalPct, orderGoals, ringkas, sisaPill, sisaSiklus, statusOf, topRows } from '../src/lib/finance/rencana.js'
 import { openLayers } from '../src/lib/view/history.js'
 
 let n = 0
@@ -80,13 +80,6 @@ check('sisa siklus: total terpakai dan batas ikut dikembalikan untuk dua kotak',
   assert.equal(s.limit, 6000000)
   assert.equal(ringkas(s.used), '3,66 jt')
   assert.equal(ringkas(s.limit), '6 jt')
-})
-
-check('keterangan kategori sama dengan mockup', () => {
-  assert.deepEqual(rowNote({ used: 1450000, limit: 1200000 }), { tone: 'bad', text: 'Lewat Rp 250 rb' })
-  assert.deepEqual(rowNote({ used: 1200000, limit: 1500000 }), { tone: 'warn', text: 'Hampir habis · sisa 300 rb' })
-  assert.deepEqual(rowNote({ used: 450000, limit: 800000 }), { tone: 'ok', text: 'Aman · sisa 350 rb' })
-  assert.deepEqual(rowNote({ used: 800000, limit: 800000 }), { tone: 'bad', text: 'Anggaran habis' })
 })
 
 check('pil sisa anggaran: aman, hati-hati, lewat batas', () => {

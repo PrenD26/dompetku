@@ -3,37 +3,37 @@ import SegTabs from '../ui/SegTabs'
 import AnimatedHeight from '../ui/AnimatedHeight'
 import { card } from '../../lib/view/ui'
 
-/* Satu kartu untuk tiga topik yang sama-sama "siklus ini": anggaran, arus kas,
-   dan saran. Dulu ketiganya kartu terpisah yang ditumpuk, jadi Ringkasan makin
-   panjang setiap kali ada topik baru. Dengan tab, menambah topik berikutnya
-   cukup satu entri — bukan satu kartu lagi.
+/* Satu kartu untuk dua topik yang sama-sama "siklus ini": arus kas dan saran.
+   Dulu ketiganya kartu terpisah yang ditumpuk, jadi Ringkasan makin panjang
+   setiap kali ada topik baru. Dengan tab, menambah topik berikutnya cukup satu
+   entri — bukan satu kartu lagi. Anggaran punya kartunya sendiri (chart cincin)
+   di Ringkasan, jadi tidak lagi jadi tab di sini.
 
-   `panels` berisi elemen siap-render (pemanggil yang tahu propsnya). Ketiganya
+   `panels` berisi elemen siap-render (pemanggil yang tahu propsnya). Keduanya
    dibuat sekaligus, tapi hanya tab aktif yang terlihat; kartu turunannya sudah
    menerima prop `embedded` supaya tidak jadi kartu di dalam kartu.
 
-   Tinggi tiga panel itu berbeda. `AnimatedHeight` membuat pergantian tab
+   Tinggi dua panel itu berbeda. `AnimatedHeight` membuat pergantian tab
    mengalir (tinggi kartu mengembang/menyusut), bukan melompat dan menyentak
    isi di bawahnya. Di dalam `CardStack` ia otomatis diam: wadah tumpukan yang
    menganimasikan tingginya. */
 
 const KEY = 'avara:siklus:tab'
 const BASE = [
-  { key: 'anggaran', label: 'Anggaran' },
   { key: 'arus-kas', label: 'Arus kas' },
   { key: 'saran', label: 'Saran' },
 ]
 
 export default function CycleCard({ panels = {}, insightCount = 0 }) {
-  /* Tab terakhir diingat supaya pengguna yang selalu membuka Arus kas tidak
+  /* Tab terakhir diingat supaya pengguna yang selalu membuka Saran tidak
      harus memilih ulang tiap kembali ke Ringkasan. Nilai tak dikenal (mis. tab
-     dihapus di versi berikutnya) jatuh ke Anggaran. */
+     yang dihapus di versi berikutnya) jatuh ke Arus kas. */
   const [tab, setTab] = useState(() => {
     try {
       const saved = localStorage.getItem(KEY)
       if (BASE.some((t) => t.key === saved)) return saved
     } catch { /* penyimpanan diblokir */ }
-    return 'anggaran'
+    return 'arus-kas'
   })
 
   const pick = (key) => {

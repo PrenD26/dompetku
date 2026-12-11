@@ -1,5 +1,5 @@
 import { rupiah } from '../../lib/util/format'
-import { fitSize, goalNote, goalPct, ringkas, rowNote, sisaPill, topRows } from '../../lib/finance/rencana'
+import { fitSize, goalNote, goalPct, ringkas, sisaPill, topRows } from '../../lib/finance/rencana'
 import { goalLook } from '../../lib/finance/goalLook'
 import { targetInfo } from '../../lib/data/groups'
 import { pillBtn } from '../../lib/view/ui'
@@ -7,7 +7,8 @@ import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ProgressBar from '../ui/ProgressBar'
 import Ring from './BudgetRing'
-import { CatTile, KCARD, KLABEL, KROW } from '../layout/KelolaHead'
+import BudgetRow from './BudgetRow'
+import { KCARD, KLABEL, KROW } from '../layout/KelolaHead'
 
 /* Halaman utama menu Rencana (HP), berkartu seperti mockup.
    Anggaran: kartu cincin (sisa bulan ini, hari lagi, pil aman per hari), dua kotak (terpakai, batas), kartu
@@ -22,8 +23,6 @@ import { CatTile, KCARD, KLABEL, KROW } from '../layout/KelolaHead'
 const AMOUNT_RING = [[12, 'text-[clamp(20px,6.2vw,24px)]'], [14, 'text-[clamp(17px,5.2vw,21px)]'], [99, 'text-[clamp(14px,4.4vw,18px)]']]
 const AMOUNT_HERO = [[13, 'text-[clamp(28px,9.2vw,36px)]'], [15, 'text-[clamp(24px,7.4vw,30px)]'], [99, 'text-[clamp(20px,6vw,24px)]']]
 const AMOUNT_STAT = [[10, 'text-[22px]'], [12, 'text-[19px]'], [99, 'text-[16px]']]
-
-const NOTE_TONE = { bad: 'font-semibold text-neg', warn: 'font-semibold text-[color:var(--amber)]', ok: 'text-muted' }
 
 /* Label kecil di atas kartu. */
 function Label({ children }) {
@@ -141,20 +140,9 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
 
         <Label>{alarming ? 'Perlu perhatian dulu' : 'Paling banyak terpakai'}</Label>
         <div className={KCARD}>
-          {shown.map((r) => {
-            const note = rowNote(r)
-            return (
-              <button key={r.id} type="button" onClick={() => onEdit(r.id)} className={KROW + ' cursor-pointer'}
-                      aria-label={`${r.name}, terpakai ${rupiah(r.used)} dari batas ${rupiah(r.limit)}. Ketuk untuk ubah batas`}>
-                <CatTile name={r.name} icon={r.icon} size={40} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[17px] font-bold leading-snug">{r.name}</span>
-                  <span className={'block truncate text-[14px] leading-snug ' + NOTE_TONE[note.tone]}>{note.text}</span>
-                </span>
-                <span className="shrink-0 text-[15px] tabular-nums text-muted">{ringkas(r.used)} / {ringkas(r.limit)}</span>
-              </button>
-            )
-          })}
+          {shown.map((r) => (
+            <BudgetRow key={r.id} row={r} large onClick={() => onEdit(r.id)} />
+          ))}
           <SeeAll onClick={onSeeAll}>Lihat semua {categoryCount} kategori</SeeAll>
         </div>
       </>

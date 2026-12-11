@@ -14,7 +14,13 @@
    sama (Siklus, Hutang, Tujuan); kartu yang jauh lebih pendek atau lebih tinggi
    (mis. Total kekayaan) membuat tumpukannya terus berubah tinggi saat digeser. */
 export const WIDGETS = {
-  siklus: { label: 'Siklus ini', desc: 'Anggaran dan aman dibelanjakan', stackable: true },
+  siklus: { label: 'Siklus ini', desc: 'Arus kas dan saran', stackable: true },
+  /* Kartu chart: isinya hanya cincin anggaran, jadi tingginya pendek dan
+     lebarnya setengah baris (`half`) — cukup satu kotak kecil. Ia tidak ikut
+     tumpukan karena tingginya jauh berbeda dari kartu tumpuk. `after` hanya
+     dipakai saat tata letak lama (tanpa kartu ini) dimigrasi: kartunya muncul
+     di bawah Siklus ini, bukan di ujung halaman. */
+  anggaran: { label: 'Anggaran', desc: 'Cincin pemakaian anggaran', def: 'half', after: 'siklus' },
   kekayaan: { label: 'Total kekayaan', desc: 'Saldo, investasi, dan kekayaan bersih', def: 'full', sizes: [['full', 'Grafik'], ['compact', 'Ringkas']] },
   hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', stackable: true },
   tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', stackable: true },
@@ -26,7 +32,7 @@ export const WIDGETS = {
    dan Total Investasi (sudah dijabarkan di kartu Total Kekayaan). Tata letak
    tersimpan yang masih memuat id lama dibersihkan `sanitize` (id asing dibuang),
    jadi pengguna lama tidak perlu migrasi. */
-export const DEFAULT_ORDER = ['siklus', 'kekayaan', 'hutang', 'tujuan', 'bersama', 'terbaru']
+export const DEFAULT_ORDER = ['siklus', 'anggaran', 'kekayaan', 'hutang', 'tujuan', 'bersama', 'terbaru']
 export const STACKABLE = DEFAULT_ORDER.filter((id) => WIDGETS[id].stackable)
 
 export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stack: false })
@@ -36,7 +42,9 @@ const validSize = (id, v) => !!WIDGETS[id]?.sizes?.some(([val]) => val === v)
 
 /* Data dari localStorage tidak dipercaya: id asing dibuang, duplikat dibuang,
    ukuran yang tak dikenal dibuang. Widget baru (ada di DEFAULT_ORDER tapi belum
-   di data lama) ditambahkan di akhir supaya muncul setelah pembaruan aplikasi. */
+   di data lama) ditambahkan supaya muncul setelah pembaruan aplikasi — di
+   belakang `after`-nya bila widget itu menyebut satu (mis. kartu chart anggaran
+   di bawah Siklus ini), selain itu di akhir. */
 export function sanitize(raw) {
   const out = defaultLayout()
   if (!raw || typeof raw !== 'object') return out
@@ -44,7 +52,12 @@ export function sanitize(raw) {
   for (const id of Array.isArray(raw.order) ? raw.order : []) {
     if (known(id) && !order.includes(id)) order.push(id)
   }
-  for (const id of DEFAULT_ORDER) if (!order.includes(id)) order.push(id)
+  for (const id of DEFAULT_ORDER) {
+    if (order.includes(id)) continue
+    const at = order.indexOf(WIDGETS[id].after)
+    if (at >= 0) order.splice(at + 1, 0, id)
+    else order.push(id)
+  }
   out.order = order
   out.hidden = [...new Set(Array.isArray(raw.hidden) ? raw.hidden.filter(known) : [])]
   if (raw.sizes && typeof raw.sizes === 'object') {

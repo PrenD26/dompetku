@@ -64,19 +64,6 @@ export function orderGoals(goals = []) {
     .map((x) => x.g)
 }
 
-/* Keterangan di bawah nama kategori pada kartu "Perlu perhatian dulu":
-   lewat batas → "Lewat Rp 250 rb" (merah), 80% ke atas → "Hampir habis · sisa 300 rb" (kuning),
-   selain itu "Aman · sisa 350 rb" (polos). `tone` = 'bad' | 'warn' | 'ok'. */
-export function rowNote({ used, limit }) {
-  const over = (Number(used) || 0) - (Number(limit) || 0)
-  const st = statusOf(limit > 0 ? ((Number(used) || 0) / limit) * 100 : 0)
-  if (st === 'bad') return { tone: 'bad', text: over > 0 ? `Lewat Rp ${ringkas(over)}` : 'Anggaran habis' }
-  const left = ringkas(-over)
-  return st === 'warn'
-    ? { tone: 'warn', text: `Hampir habis · sisa ${left}` }
-    : { tone: 'ok', text: `Aman · sisa ${left}` }
-}
-
 /* Pil status di kartu sisa anggaran. `sisa` = hasil `sisaSiklus`; `perDay` sudah berupa teks rupiah.
    Lewat batas → merah, 80% ke atas → kuning, selain itu hijau "Aman Rp 123.157/hari". */
 export function sisaPill(sisa, perDay) {
