@@ -8,7 +8,8 @@ import { putarKe } from '../../lib/finance/walletKartu'
      kecil dan makin tinggi). Geser kartu depan ke KIRI = kartu depan melayang ke samping lalu menyelip ke
      paling belakang; geser ke KANAN = kartu paling belakang keluar ke samping lalu mendarat di depan.
      Sengaja horizontal: geseran vertikal di kartu terlalu mudah memicu gulir halaman.
-   - Ketuk kartu depan = membalik kartu (sisi belakang berisi grafik saldo). Ketuk lagi = balik ke depan.
+   - Ketuk kartu depan = memutar kartu 3D pada sumbu tegak (sisi belakang berisi grafik saldo). Ketuk lagi =
+     balik ke depan.
      Kartu yang bukan di depan tidak bisa diketuk. Kartu otomatis kembali ke sisi depan begitu urutan berubah.
    - Gestur dikunci arahnya (`LOCK_AT`): sentuhan yang mulai mendatar milik kartu SEPENUHNYA. Selama
      terkunci, `touchmove` di-preventDefault (halaman tidak ikut menggulir) dan seluruh wadah bertanda
@@ -54,6 +55,17 @@ const T_PULL = `transform ${PULL_MS}ms cubic-bezier(.4,0,.2,1), opacity 160ms ea
 const T_LAND = `transform ${LAND_MS}ms ${EASE_SPRING}, opacity 200ms ease`
 const SHADOW = '0 -5px 12px -7px rgba(0,0,0,.4), 0 10px 24px -14px rgba(0,0,0,.35)'
 
+/* Putaran ketuk-balik. Easing simetris (titik kontrol saling mencerminkan): tepat di setengah durasi kartu
+   berada di 90°, jadi kedipan `DIP` bisa diletakkan di sana tanpa menghitung sudut. Di 90° kartu tegak lurus
+   layar dan hanya setipis garis; garis itulah yang dulu muncul di tengah layar. Karena itu pembungkus kartu
+   dipudarkan sebentar (hanya 12% durasi, kartu sudah menyempit) lewat WAAPI, dan kartu yang mengintip di
+   belakangnya disembunyikan selama putaran supaya tidak tampak lewat celah kartu depan yang menyempit. */
+const FLIP_MS = 560
+const EASE_FLIP = 'cubic-bezier(.45,.05,.55,.95)'
+const PERSPECTIVE = 1100
+const DIP = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.44 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.56 }, { opacity: 1, offset: 1 }]
+const PEEK = [{ opacity: 1, offset: 0 }, { opacity: 0, offset: 0.2 }, { opacity: 0, offset: 0.8 }, { opacity: 1, offset: 1 }]
+
 /* Semua transform memakai daftar fungsi yang sama (translateX, translateY, rotate, scale) supaya browser
    menginterpolasinya mulus di antara posisi mana pun. Skala berporos di tengah, jadi `slotY` mengimbangi
    penyusutan agar tepi ATAS kartu belakang tepat `STEP` px di atas kartu di depannya. */
@@ -71,6 +83,10 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
   const gesture = useRef(null)
   const timers = useRef([])
   const box = useRef(null)
+  const cardEls = useRef({}) // id -> elemen kartu (kartu yang mengintip disembunyikan selama putaran)
+  const dipEls = useRef({}) // id -> pembungkus perspektif (dipudarkan sesaat di 90°)
+  const prevFlip = useRef(null)
+  const prevTop = useRef(null)
 
   const ids = cards.map((c) => c.id)
   const byId = new Map(cards.map((c) => [c.id, c]))
@@ -85,6 +101,21 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
   const has = n > 0
   const calm = reduced()
   const later = (fn, ms) => { timers.current.push(setTimeout(fn, ms)) }
+
+  /* Putaran ketuk-balik/papan ketik: kedip di 90° dan sembunyikan kartu yang mengintip. Hanya bila kartu depan
+     tetap sama; kalau urutan berubah (geser, pilihan dari grid) kartu yang tadi terbalik kembali ke sisi depan
+     seketika saat ia sudah melayang pergi, tanpa putaran. */
+  useLayoutEffect(() => {
+    const before = prevFlip.current
+    const sameTop = prevTop.current === topId
+    prevFlip.current = flipped
+    prevTop.current = topId
+    if (calm || !sameTop || before === flipped) return
+    const dip = dipEls.current[topId]
+    dip?.getAnimations?.().forEach((a) => a.cancel())
+    dip?.animate?.(DIP, { duration: FLIP_MS })
+    live.forEach((id, pos) => { if (pos > 0 && pos < 3) cardEls.current[id]?.animate?.(PEEK, { duration: FLIP_MS }) })
+  }, [flipped, topId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Penjaga gulir: begitu gestur terkunci mendatar, browser dilarang menggulir halaman. Harus pendengar
      native non-passive (React memasang `touchmove` sebagai passive, preventDefault-nya diabaikan). */
@@ -220,7 +251,7 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
           }
           const turned = flipped === id
           return (
-            <div key={id}
+            <div key={id} ref={(el) => { cardEls.current[id] = el }}
                  {...(top ? {
                    role: 'button', tabIndex: 0,
                    'aria-label': `${c.label}. ${turned ? 'Sisi grafik. Ketuk untuk kembali ke saldo' : 'Ketuk untuk melihat grafik'}${n > 1 ? '. Geser kiri atau kanan untuk ganti wallet' : ''}`,
@@ -228,25 +259,31 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
                  } : { 'aria-hidden': true })}
                  className="absolute inset-x-0 select-none rounded-card text-white outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                  style={{
-                   top: rise, height: CARD_H, zIndex: z, transform, opacity, transition, boxShadow: SHADOW,
+                   top: rise, height: CARD_H, zIndex: z, transform, opacity, transition,
                    touchAction: top ? 'pan-y' : undefined,
                    pointerEvents: top && !fly ? 'auto' : 'none', cursor: top ? (dragging ? 'grabbing' : 'grab') : undefined,
                    willChange: 'transform',
                  }}>
-              {/* Membalik kartu = sisi depan memudar dan mengecil sedikit, memperlihatkan sisi belakang di bawahnya.
-                  Sengaja BUKAN putaran 3D: kartu yang berputar pada sumbu tegak sempat jadi garis vertikal di
-                  tengah layar (dan memperlihatkan kartu di belakangnya). Sisi belakang selalu buram penuh supaya
-                  kartu tidak pernah tembus pandang di tengah peralihan. */}
-              <div className="relative h-full w-full">
-                <div aria-hidden={!turned} className="absolute inset-0 rounded-card p-5" style={{ background: c.tone }}>
-                  {c.back}
-                </div>
-                <div aria-hidden={turned} className="absolute inset-0 flex flex-col overflow-hidden rounded-card p-5"
+              {/* Membalik kartu = putaran 3D pada sumbu tegak: pembungkus berperspektif -> kartu berputar
+                  (`preserve-3d`) -> dua sisi dengan `backface-visibility: hidden` (belakang sudah diputar 180°).
+                  Bayangan ada di tiap SISI (bukan di kartu datar) supaya ikut berputar; kalau tidak, bingkai
+                  bayangan kosong tertinggal saat kartu tegak lurus layar. Kartu yang bukan di depan tidak punya
+                  transisi putar, jadi kartu yang tadi terbalik langsung kembali ke sisi depan saat melayang pergi. */}
+              <div ref={(el) => { dipEls.current[id] = el }} className="relative h-full w-full" style={{ perspective: PERSPECTIVE }}>
+                <div className="absolute inset-0"
                      style={{
-                       background: c.tone, opacity: turned ? 0 : 1, transform: `scale(${turned ? 0.95 : 1})`,
-                       transition: calm ? 'none' : `opacity 260ms ease, transform 320ms ${EASE_OUT}`,
+                       transformStyle: 'preserve-3d',
+                       transform: turned ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                       transition: calm || !top ? 'none' : `transform ${FLIP_MS}ms ${EASE_FLIP}`,
                      }}>
-                  {c.front}
+                  <div aria-hidden={!turned} className="absolute inset-0 rounded-card p-5"
+                       style={{ background: c.tone, boxShadow: SHADOW, transform: 'rotateY(180deg)', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}>
+                    {c.back}
+                  </div>
+                  <div aria-hidden={turned} className="absolute inset-0 flex flex-col overflow-hidden rounded-card p-5"
+                       style={{ background: c.tone, boxShadow: SHADOW, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}>
+                    {c.front}
+                  </div>
                 </div>
               </div>
             </div>

@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.1.8] — 2026-12-13
+
+### Diperbaiki
+- Mengetuk kartu wallet kembali memutar kartu seperti dibalik, bukan memudar.
+
 ## [3.1.7] — 2026-12-13
 
 ### Baru
