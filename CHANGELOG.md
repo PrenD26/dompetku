@@ -15,6 +15,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.0.9] — 2026-12-12
+
+### Baru
+- Tumpukan kartu wallet kini mengintip ke atas, bukan ke bawah.
+- Kartu wallet berpindah depan dan belakang dengan gerak yang mengalir dan selalu terlihat.
+
+### Diperbaiki
+- Menggeser kartu wallet tidak lagi ikut menggulir halaman atau pindah menu.
+
+### Dihapus
+- Total kekayaan di atas wallet, karena sudah ada di Beranda.
+
 ## [3.0.8] — 2026-12-12
 
 ### Baru

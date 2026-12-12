@@ -12,7 +12,7 @@ import WalletFocus from './WalletFocus'
 import { KCARD, KLABEL } from '../layout/KelolaHead'
 
 /* Tab Wallet di menu Kekayaan (HP): wallet tampil sebagai tumpukan kartu berwarna (WalletStack). Geser kartu
-   depan ke atas/bawah untuk ganti wallet, ketuk untuk membaliknya dan melihat grafik saldo 30 hari. Wallet
+   depan ke kiri/kanan untuk ganti wallet, ketuk untuk membaliknya dan melihat grafik saldo 30 hari. Wallet
    berkantong (induk + kantongnya) jadi SATU kartu berisi total gabungan; kantongnya terdaftar di rincian
    di bawah kartu (WalletFocus), bersama aksi cepat, masuk/keluar bulan ini, dan transaksi terakhir.
    Ketuk satu baris kantong = buka sheet opsi (sama dengan WalletList). `children` tampil di bawah rincian
