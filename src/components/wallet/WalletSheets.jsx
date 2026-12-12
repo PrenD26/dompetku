@@ -6,7 +6,7 @@ import { useToastFrom } from '../../lib/view/toast'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { indukName, kantongShort } from '../../lib/finance/walletInduk'
-import { cleanAkhir } from '../../lib/finance/walletKartu'
+import { PALET, cleanAkhir, kartuWarna } from '../../lib/finance/walletKartu'
 import Icon from '../ui/Icon'
 import WalletMark from './WalletMark'
 import AnimatedHeight from '../ui/AnimatedHeight'
@@ -113,7 +113,7 @@ export async function countWalletUse(id) {
 export function WalletOptions({
   wallet, count = null, fixed = false, info = { role: 'biasa', parent: null, kids: [] },
   arsip = { ok: true, reason: '' }, canMakeKantong = false,
-  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease, onKartu,
+  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease, onKartu, onWarna,
 }) {
   const loading = count == null
   const del = !loading && walletFate(wallet.balance, count) === 'delete'
@@ -139,6 +139,7 @@ export function WalletOptions({
       <div className="mt-5 overflow-hidden rounded-card bg-[var(--inset)]">
         <Item icon="sliders" title="Sesuaikan saldo" desc="Samakan dengan angka di rekening" onClick={onAdjust} />
         {!fixed && <Item icon="pencil" title="Ganti nama" onClick={onRename} />}
+        {onWarna && !isKantong && <Item icon="palette" title="Warna kartu" desc={PALET.find((p) => p.key === wallet.warna)?.label ?? 'Otomatis'} onClick={onWarna} />}
         {onKartu && wallet.kind !== 'tunai' && !isKantong && (
           <Item icon="wallet" title="4 digit terakhir"
                 desc={cleanAkhir(wallet.kartu_akhir) ? `\u2022\u2022\u2022\u2022 ${wallet.kartu_akhir}` : 'Tampil di kartu wallet'} onClick={onKartu} />
@@ -244,6 +245,49 @@ export function ArchiveWallet({ wallet, others, count, onDone, onClose, closing 
             {busy ? 'Memproses…' : archive ? 'Arsipkan' : 'Hapus permanen'}
           </button>
         </div>
+      </div>
+    </div>
+  )
+}
+
+/* Isi lembar "Warna kartu" (docs/kartu-wallet.md, fase 3): memilih satu warna dari PALET untuk kartu wallet,
+   atau "Otomatis" (mengikuti merek, lalu nama). Menyentuh satu warna langsung menyimpan. Wallet berkantong
+   memakai warna induknya, jadi lembar ini hanya muncul di wallet utama. */
+export function WarnaSheet({ wallet, onDone }) {
+  const [error, setError] = useState('')
+  useToastFrom(error, setError)
+  const [busy, setBusy] = useState(false)
+  const current = PALET.some((p) => p.key === wallet.warna) ? wallet.warna : null
+  const auto = kartuWarna({ ...wallet, warna: null })
+
+  const pick = async (key) => {
+    if (busy) return
+    if (key === current) return onDone(false)
+    setBusy(true)
+    const { error } = await supabase.from('accounts').update({ warna: key }).eq('id', wallet.id)
+    setBusy(false)
+    if (error) return setError(/warna/i.test(error.message) ? 'Fitur ini belum aktif di server. Jalankan migrasi terbaru dulu.' : error.message)
+    onDone(true)
+  }
+
+  return (
+    <div>
+      <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Warna kartu</h3>
+      <p className="m-0 mt-1 text-[14px] text-muted">Warna kartu {wallet.name}. Otomatis mengikuti merek wallet.</p>
+      <button type="button" onClick={() => pick(null)} aria-pressed={current === null} disabled={busy}
+              className="mt-4 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card bg-[var(--inset)] px-4 text-left">
+        <span aria-hidden="true" className="h-6 w-6 shrink-0 rounded-full" style={{ background: auto.hex }} />
+        <span className="min-w-0 flex-1 text-[16px] font-bold">Otomatis <span className="font-medium text-muted">{'\u00B7'} {auto.label}</span></span>
+        {current === null && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+      </button>
+      <div className="mt-4 grid grid-cols-5 gap-3">
+        {PALET.map((p) => (
+          <button key={p.key} type="button" onClick={() => pick(p.key)} aria-pressed={current === p.key} aria-label={p.label} disabled={busy}
+                  className="grid aspect-square min-h-12 cursor-pointer place-items-center rounded-full text-white ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-brand-500"
+                  style={{ background: p.hex }}>
+            {current === p.key && <Icon name="check" size={20} />}
+          </button>
+        ))}
       </div>
     </div>
   )

@@ -98,6 +98,36 @@ export function maskNomor(account) {
   return gaya === 'bank' ? `\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 ${akhir}` : `\u2022\u2022\u2022\u2022 ${akhir}`
 }
 
+/* ---- Fase 5: 4 digit terakhir dari kepala dokumen e-statement ----
+   Dijalankan di perangkat pada baris kepala MENTAH, sebelum `maskDigits` menyamarkannya untuk AI. Hanya 4 digit
+   yang keluar dari fungsi ini; nomor penuh tidak pernah disimpan atau dikirim. Konservatif: angka harus
+   mengikuti label (no. rekening, no. kartu, atau no. HP untuk e-wallet) di baris yang sama, dan bila kepala
+   memuat dua angka berbeda hasilnya kosong (lebih baik tidak mengisi daripada salah). */
+const LABEL_BANK = /(no\.?\s*rek(?:ening)?|no\.?\s*kartu|no\.?\s*akun|nomor\s+(?:rekening|kartu|akun)|rekening|account\s*(?:no\.?|number)|card\s*(?:no\.?|number))/i
+const LABEL_HP = /(no\.?\s*(?:hp|handphone|ponsel|telepon|telp)|nomor\s+(?:hp|handphone|ponsel|telepon)|phone|mobile)/i
+const RUN = /^[^\d\u2022*]{0,24}(\d[\d .\-]{6,}\d)/
+const MASKED = /^[^\d\u2022*]{0,24}[\u2022*xX\s-]{3,}(\d{4})(?!\d)/
+
+/** 4 digit terakhir dari baris kepala dokumen mentah, atau ''. `kind` = jenis wallet yang dikenali (bank/ewallet). */
+export function akhirDariKepala(lines = [], kind = 'bank') {
+  const labels = kind === 'ewallet' ? [LABEL_BANK, LABEL_HP] : kind === 'bank' ? [LABEL_BANK] : []
+  const found = new Set()
+  for (const raw of lines || []) {
+    const line = String(raw ?? '')
+    for (const re of labels) {
+      const m = re.exec(line)
+      if (!m) continue
+      const rest = line.slice(m.index + m[0].length)
+      const run = RUN.exec(rest)
+      const digits = run ? run[1].replace(/\D/g, '') : ''
+      if (digits.length >= 8 && digits.length <= 19 && !/^(\d)\1+$/.test(digits)) { found.add(digits.slice(-4)); continue }
+      const mask = MASKED.exec(rest)
+      if (mask) found.add(mask[1])
+    }
+  }
+  return found.size === 1 ? [...found][0] : ''
+}
+
 /** Menempelkan `kartu_akhir` dan `warna` dari baris `accounts` ke daftar wallet (dari `account_balances`). */
 export function mergeKartu(accounts = [], rows = []) {
   const byId = new Map((rows || []).map((r) => [r.id, r]))

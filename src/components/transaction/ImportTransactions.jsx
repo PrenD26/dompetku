@@ -27,6 +27,7 @@ import DateField from '../ui/DateField'
 import MoneyInput from '../ui/MoneyInput'
 import AnimatedRupiah from '../ui/AnimatedRupiah'
 import WalletMark from '../wallet/WalletMark'
+import { akhirDariKepala } from '../../lib/finance/walletKartu'
 import { PickerLayer, ROW as SHEET_ROW } from '../wallet/WalletPick'
 import { BottomSheet } from '../wallet/WalletSheets'
 
@@ -336,7 +337,8 @@ export default function ImportTransactions({
       if (found && !pocketList) {
         const have = matchWallet(known, found.name)
         target = have || prepare(found.name, found.kind)
-        if (target) info = { id: target.id, name: have?.name || found.name, kind: found.kind, existing: !!have }
+        /* 4 digit terakhir dari kepala MENTAH (sebelum disamarkan) di perangkat ini; hanya 4 digit yang dipakai. */
+        if (target) info = { id: target.id, name: have?.name || found.name, kind: found.kind, existing: !!have, akhir: akhirDariKepala(res.head || [], found.kind) }
       }
       setDetected(info)
       setPockets(pocketList)
@@ -678,6 +680,12 @@ export default function ImportTransactions({
           .update({ opening_balance: Math.round(k.opening) })
           .eq('id', real(k.id))
         if (err) return `Transaksi sudah tersimpan, tetapi saldo awal ${k.name} gagal diperbarui: ${err.message}`
+      }
+      /* Kartu wallet: 4 digit terakhir dari statement mengisi wallet tujuan HANYA bila isiannya masih kosong
+         (tidak pernah menimpa isian pengguna). Diam-diam: migrasi kartu_wallet belum jalan tidak boleh
+         menggagalkan impor yang sudah tersimpan. */
+      if (detected?.akhir && detected.kind !== 'tunai' && destId === detected.id) {
+        await supabase.from('accounts').update({ kartu_akhir: detected.akhir }).eq('id', real(detected.id)).is('kartu_akhir', null)
       }
       const bank = pockets?.[0]?.bank
       /* Kantong menunjuk wallet induknya (kantong utama statement, atau wallet bernama bank yang sudah ada).
@@ -1390,6 +1398,11 @@ export default function ImportTransactions({
             </button>
           </div>
 
+          {detected?.akhir && wallet?.id === detected.id && !wallet?.kartu_akhir && (
+            <p className="m-0 mt-3 text-xs text-muted">
+              4 digit terakhir {'\u2022\u2022\u2022\u2022'} {detected.akhir} dari statement akan diisi ke kartu wallet ini.
+            </p>
+          )}
           {wallet?.pending && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">
               <span>Belum ada di daftarmu, dibuat saat menyimpan. Jenis:</span>

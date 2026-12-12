@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.1.2] — 2026-12-12
+
+### Baru
+- Warna kartu wallet bisa diganti lewat Opsi wallet, atau dibiarkan otomatis mengikuti merek.
+- Impor e-statement mengisi 4 digit terakhir wallet bila tercantum di statement dan isiannya masih kosong.
+
 ## [3.1.1] — 2026-12-12
 
 ### Baru

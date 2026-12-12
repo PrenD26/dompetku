@@ -1,7 +1,7 @@
 /* Kartu wallet fase 1 tanpa browser: `node tests/test-wallet-kartu.mjs` */
 import assert from 'node:assert/strict'
 import {
-  PALET, MERK, kartuGaya, kartuWarna, kartuWarnaKey, kartuTeks, kontras, cleanAkhir, akhirDigits, maskNomor, mergeKartu,
+  PALET, MERK, kartuGaya, kartuWarna, kartuWarnaKey, kartuTeks, kontras, akhirDariKepala, cleanAkhir, akhirDigits, maskNomor, mergeKartu,
 } from '../src/lib/finance/walletKartu.js'
 
 let n = 0
@@ -94,6 +94,35 @@ check('warna terang otomatis memakai teks gelap', () => {
 check('kartuWarna mengembalikan entri palet lengkap', () => {
   const c = kartuWarna(w('BCA'))
   assert.deepEqual(Object.keys(c).sort(), ['hex', 'key', 'label'])
+})
+
+check('kepala statement: 4 digit dari nomor rekening berlabel', () => {
+  assert.equal(akhirDariKepala(['PT Bank Central Asia Tbk', 'No. Rekening : 123-456-7890'], 'bank'), '7890')
+  assert.equal(akhirDariKepala(['Nomor Rekening 1234 5678 9012'], 'bank'), '9012')
+  assert.equal(akhirDariKepala(['Rekening Tabungan 0987654321'], 'bank'), '4321')
+  assert.equal(akhirDariKepala(['Account No. 8800112233'], 'bank'), '2233')
+})
+
+check('kepala statement: nomor yang sudah disamarkan bank tetap terbaca', () => {
+  assert.equal(akhirDariKepala(['Rekening ******4821'], 'bank'), '4821')
+  assert.equal(akhirDariKepala(['No. Rekening \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 4821'], 'bank'), '4821')
+})
+
+check('kepala statement: nomor HP hanya dipakai untuk e-wallet', () => {
+  assert.equal(akhirDariKepala(['No. HP 0812-3456-7890'], 'ewallet'), '7890')
+  assert.equal(akhirDariKepala(['No. HP 0812-3456-7890'], 'bank'), '')
+  assert.equal(akhirDariKepala(['Phone: +62 812 3456 7890'], 'ewallet'), '7890')
+})
+
+check('kepala statement: ragu = kosong (tanpa label, dua angka beda, terlalu pendek, jenis tunai)', () => {
+  assert.equal(akhirDariKepala(['Dicetak 081234567890'], 'bank'), '')
+  assert.equal(akhirDariKepala(['No. Rekening 1234567890', 'No. Rekening 1234567899'], 'bank'), '')
+  assert.equal(akhirDariKepala(['No. Rekening 1234567890', 'Rekening 1234567890'], 'bank'), '7890')
+  assert.equal(akhirDariKepala(['Rekening 12345'], 'bank'), '')
+  assert.equal(akhirDariKepala(['Periode rekening 01 Des 2026 - 31 Des 2026'], 'bank'), '')
+  assert.equal(akhirDariKepala(['Rekening 0000000000'], 'bank'), '')
+  assert.equal(akhirDariKepala(['No. Rekening 1234567890'], 'tunai'), '')
+  assert.equal(akhirDariKepala(undefined), '')
 })
 
 check('mergeKartu menempelkan kolom kartu, aman untuk data kosong', () => {

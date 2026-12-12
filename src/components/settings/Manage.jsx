@@ -6,7 +6,7 @@ import WalletBalance from '../wallet/WalletBalance'
 import WalletList, { ArchivedWallets } from '../wallet/WalletList'
 import WalletCards from '../wallet/WalletCards'
 import { AddKantong, PilihWallet } from '../wallet/KantongSheets'
-import { ArchiveWallet, BottomSheet, KartuSheet, RenameSheet, WalletOptions, countWalletUse } from '../wallet/WalletSheets'
+import { ArchiveWallet, BottomSheet, KartuSheet, RenameSheet, WalletOptions, WarnaSheet, countWalletUse } from '../wallet/WalletSheets'
 import AddCategory from '../category/AddCategory'
 import CategoryList, { DefaultCategories } from '../category/CategoryList'
 import { CategoryOptions, RemoveCategory, countCategoryUse } from '../category/CategorySheets'
@@ -28,6 +28,7 @@ const sheetLabel = (s) => ({
   adjust: 'Sesuaikan saldo',
   rename: 'Ganti nama wallet',
   kartu: '4 digit terakhir',
+  warna: 'Warna kartu',
   'add-wallet': 'Tambah wallet',
   'add-kantong': 'Tambah kantong',
   'to-kantong': 'Jadikan kantong',
@@ -44,13 +45,13 @@ const parentOf = (s) => {
   if (!s) return null
   /* Sesuaikan saldo yang dibuka langsung dari rincian kartu (`direct`) tidak lewat Opsi, jadi tidak punya induk. */
   if (s.type === 'adjust' && s.direct) return null
-  if (s.type === 'adjust' || s.type === 'archive' || s.type === 'add-kantong' || s.type === 'to-kantong' || s.type === 'kartu') return { type: 'options', item: s.item }
+  if (s.type === 'adjust' || s.type === 'archive' || s.type === 'add-kantong' || s.type === 'to-kantong' || s.type === 'kartu' || s.type === 'warna') return { type: 'options', item: s.item }
   if (s.type === 'rename') return s.from === 'archived' ? null : { type: 'options', item: s.item }
   if (s.type === 'cat-icon' || s.type === 'cat-rename' || s.type === 'cat-remove') return { type: 'cat-options', item: s.item }
   return null
 }
 const isDialog = (s) => s?.type === 'archive' || s?.type === 'cat-remove'
-const WALLET_T = ['options', 'adjust', 'rename', 'archive', 'add-kantong', 'to-kantong', 'kartu']
+const WALLET_T = ['options', 'adjust', 'rename', 'archive', 'add-kantong', 'to-kantong', 'kartu', 'warna']
 const CAT_T = ['cat-options', 'cat-icon', 'cat-rename', 'cat-remove']
 
 /* `tab`/`onTab` (opsional): bila diisi, pilihan Wallet | Kategori dipegang pemanggil (menu Kekayaan menaruh
@@ -225,6 +226,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
                              onAdjust={() => setSheet({ type: 'adjust', item: shown.item })}
                              onRename={() => setSheet({ type: 'rename', item: shown.item })}
                              onKartu={() => setSheet({ type: 'kartu', item: shown.item })}
+                             onWarna={() => setSheet({ type: 'warna', item: shown.item })}
                              onArchive={() => setSheet({ type: 'archive', item: shown.item, count })}
                              onAddKantong={() => setSheet({ type: 'add-kantong', item: shown.item })}
                              onMakeKantong={() => setSheet({ type: 'to-kantong', item: shown.item })}
@@ -249,6 +251,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
             )
           })()}
           {shown.type === 'kartu' && <KartuSheet wallet={liveWallet(shown.item)} onDone={renamed} />}
+          {shown.type === 'warna' && <WarnaSheet wallet={liveWallet(shown.item)} onDone={renamed} />}
           {shown.type === 'add-kantong' && (
             <AddKantong induk={liveWallet(shown.item)} accounts={everyWallet} onDone={sheetDone} />
           )}
