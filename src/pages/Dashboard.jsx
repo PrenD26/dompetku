@@ -1860,7 +1860,7 @@ export default function Dashboard({ session, onReady }) {
         {hubNav && mounted.includes('kekayaan') && (
           <div hidden={tab !== 'kekayaan'} className={tab === 'kekayaan' ? tabAnim : undefined}>
             <Kekayaan sub={kekSub} onSub={setKekSub} active={tab === 'kekayaan'} onOpen={openFromHub}
-                      d={{ userId, base, accounts, archived, everyWallet, view, sortedTxs, online, load, wealthTotal, net: wealthNet.net }}
+                      d={{ userId, base, accounts, archived, everyWallet, view, sortedTxs, online, load, wealthTotal, net: wealthNet.net, saldo: total, investTotal, groupNow, wealthSeries }}
                       investasi={<Investasi userId={userId} holdings={holdings} wallets={accounts} snapshots={base.snapshots} online={online} reload={load} />} />
           </div>
         )}

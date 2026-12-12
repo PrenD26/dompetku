@@ -51,22 +51,32 @@ const sum = (list) => list.reduce((s, i) => s + Number(i.remaining), 0)
 
 function DebtRow({ item, onOpen }) {
   const chip = statusChip(item)
+  const amount = Number(item.amount) || 0
+  const paid = amount > 0 ? Math.min(100, Math.max(0, ((amount - Number(item.remaining)) / amount) * 100)) : 0
+  const tone = item.type === 'piutang' ? 'bg-[var(--pos)]' : 'bg-[var(--a600)]'
   return (
     <button type="button" onClick={onOpen}
-            className={'relative flex min-h-[76px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
-      <span aria-hidden="true"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-[15px] font-extrabold text-brand-600">
-        {walletMono(item.contact_name || '-')}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[17px] font-bold leading-tight">{item.contact_name || '-'}</span>
-        <span className="block truncate text-[13.5px] text-muted">{subLine(item)}</span>
-      </span>
-      <span className="flex shrink-0 flex-col items-end gap-1">
-        <b className="text-[16px] font-extrabold tabular-nums">{rupiah(item.remaining)}</b>
-        <span className={'rounded-full px-3 py-0.5 text-[12.5px] font-bold ' + chip.cls}>
+            className={'relative block w-full cursor-pointer px-4 py-3.5 text-left ' + SEP}>
+      <span className="flex items-center gap-3">
+        <span aria-hidden="true"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-[15px] font-extrabold text-brand-600">
+          {walletMono(item.contact_name || '-')}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[17px] font-bold leading-tight">{item.contact_name || '-'}</span>
+          <span className="block truncate text-[13.5px] text-muted">{subLine(item)}</span>
+        </span>
+        <span className={'shrink-0 rounded-full px-3 py-0.5 text-[12.5px] font-bold ' + chip.cls}>
           {item.pending ? 'Menunggu' : chip.label}
         </span>
+      </span>
+      {/* Bilah = bagian yang sudah dilunasi; angka di bawahnya yang dibaca pembaca layar. */}
+      <span aria-hidden="true" className="mt-3 block h-1.5 overflow-hidden rounded-full bg-[var(--chip)]">
+        <span className={'block h-full rounded-full ' + tone} style={{ width: `${paid}%` }} />
+      </span>
+      <span className="mt-2 flex items-baseline text-[13px] text-muted">
+        <span>Sisa <b className="font-semibold tabular-nums text-ink">{rupiah(item.remaining)}</b></span>
+        <span className="ml-auto tabular-nums">dari {rupiah(amount)}</span>
       </span>
     </button>
   )
@@ -300,6 +310,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     const active = items.filter((i) => i.status !== 'paid')
     const totalPiutang = sum(active.filter((i) => i.type === 'piutang'))
     const totalHutang = sum(active.filter((i) => i.type === 'hutang'))
+    const selisih = totalPiutang - totalHutang
 
     body = (
       <div>
@@ -310,25 +321,36 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
         <SegTabs className="my-4" label="Filter" items={FILTERS} value={filter} onChange={setFilter}
                  itemClass="min-h-11 text-[13px]" />
 
-        <section className={KCARD + ' grid grid-cols-2 p-5'}>
-          <div className="min-w-0">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-muted">Piutang</div>
-            <div className="mt-1 break-words text-[22px] font-extrabold leading-tight tabular-nums text-pos">{rupiah(totalPiutang)}</div>
+        <section className={KCARD + ' px-5 pt-5'}>
+          <div className="grid grid-cols-2">
+            <div className="min-w-0">
+              <div className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-muted">Hutang saya</div>
+              <div className="mt-1 break-words text-[22px] font-extrabold leading-tight tabular-nums text-neg">{rupiah(totalHutang)}</div>
+            </div>
+            <div className="min-w-0 border-l border-line pl-5">
+              <div className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-muted">Piutang</div>
+              <div className="mt-1 break-words text-[22px] font-extrabold leading-tight tabular-nums text-pos">{rupiah(totalPiutang)}</div>
+            </div>
           </div>
-          <div className="min-w-0 border-l border-line pl-5">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-muted">Hutang</div>
-            <div className="mt-1 break-words text-[22px] font-extrabold leading-tight tabular-nums text-neg">{rupiah(totalHutang)}</div>
+          <div className="mt-4 flex min-h-[52px] items-center border-t border-line text-[13px] text-muted">
+            Selisih
+            <b className={'ml-auto text-[15px] font-extrabold tabular-nums ' + (selisih < 0 ? 'text-neg' : 'text-ink')}>
+              {selisih < 0 ? '\u2212' : ''}{rupiah(Math.abs(selisih))}
+            </b>
           </div>
         </section>
 
         {loading && <p className="mt-4 text-center text-[14px] text-muted">Memuat…</p>}
 
-        {[['piutang', 'Piutang'], ['hutang', 'Hutang']].map(([t, text]) => {
+        {[['hutang', 'Hutang saya'], ['piutang', 'Piutang']].map(([t, text]) => {
           const list = filtered.filter((it) => it.type === t)
           if (list.length === 0) return null
           return (
             <section key={t}>
-              <h2 className={KLABEL}>{text}</h2>
+              <div className={KLABEL + ' flex items-baseline'}>
+                <h2 className="m-0 text-[13px] font-semibold">{text}</h2>
+                <span className="ml-auto">{list.length} {filter === 'lunas' ? 'lunas' : 'aktif'}</span>
+              </div>
               <div className={KCARD}>
                 {list.map((item) => (
                   <DebtRow key={item.id} item={item}

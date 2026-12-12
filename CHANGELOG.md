@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.0.2] — 2026-12-12
+
+### Baru
+- Wallet di Kekayaan kini berupa kartu yang bisa digeser ke samping.
+- Total kekayaan tampil lebih lega, lengkap dengan selisih dari hari sebelumnya.
+- Hutang dan piutang kini menampilkan kemajuan pelunasan serta selisihnya.
+
 ## [3.0.1] — 2026-12-12
 
 ### Diperbaiki

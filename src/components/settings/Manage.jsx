@@ -4,6 +4,7 @@ import { useToastFrom } from '../../lib/view/toast'
 import AddWallet from '../wallet/AddWallet'
 import WalletBalance from '../wallet/WalletBalance'
 import WalletList, { ArchivedWallets } from '../wallet/WalletList'
+import WalletCards from '../wallet/WalletCards'
 import { AddKantong, PilihWallet } from '../wallet/KantongSheets'
 import { ArchiveWallet, BottomSheet, RenameSheet, WalletOptions, countWalletUse } from '../wallet/WalletSheets'
 import AddCategory from '../category/AddCategory'
@@ -49,7 +50,7 @@ const isDialog = (s) => s?.type === 'archive' || s?.type === 'cat-remove'
 const WALLET_T = ['options', 'adjust', 'rename', 'archive', 'add-kantong', 'to-kantong']
 const CAT_T = ['cat-options', 'cat-icon', 'cat-rename', 'cat-remove']
 
-export default function Manage({ accounts, archived, categories, reload, onClose, txs = [], trades = [], online = true, initialTab = 'wallet' }) {
+export default function Manage({ accounts, archived, categories, reload, onClose, txs = [], trades = [], online = true, initialTab = 'wallet', cards = false, cardsExtra = null }) {
   const [tab, setTab] = useState(initialTab)
   /* Jenis yang sedang ditampilkan di tab Kategori. Disimpan di sini (bukan di
      CategoryList) supaya tetap sama saat kembali dari layar Kategori bawaan. */
@@ -174,11 +175,17 @@ export default function Manage({ accounts, archived, categories, reload, onClose
                  items={[{ key: 'wallet', label: 'Wallet' }, { key: 'kategori', label: 'Kategori' }]}
                  value={tab} onChange={(k) => { setTab(k); setError('') }} itemClass="min-h-11 text-[13px]" />
 
-        {tab === 'wallet' && (
+        {tab === 'wallet' && (cards ? (
+          <WalletCards accounts={accounts} archived={archived}
+                       onOpen={(a) => setSheet({ type: 'options', item: a })}
+                       onOpenArchived={() => swap({ type: 'archived' })}>
+            {cardsExtra}
+          </WalletCards>
+        ) : (
           <WalletList accounts={accounts} archived={archived}
                       onOpen={(a) => setSheet({ type: 'options', item: a })}
                       onOpenArchived={() => swap({ type: 'archived' })} />
-        )}
+        ))}
 
         {tab === 'kategori' && (
           <CategoryList categories={categories} kind={kind} onKind={setKind}
