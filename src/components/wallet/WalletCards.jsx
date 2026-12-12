@@ -68,7 +68,7 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
             )}
           </div>
           <WalletStack cards={cards} onTop={setTopId} />
-          {top && <WalletFocus key={topId} entry={top} txs={txs} ctx={ctx} onOpen={onOpen} onAdjust={onAdjust} />}
+          {top && <WalletFocus entry={top} txs={txs} ctx={ctx} onOpen={onOpen} onAdjust={onAdjust} />}
         </>
       )}
 

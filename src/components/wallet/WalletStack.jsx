@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { reduced } from '../../lib/view/smooth'
 
 /* Tumpukan kartu wallet di menu Kekayaan (HP), meniru mockup kekayaan_wallet_stack_redesign.html.
@@ -36,7 +36,8 @@ export default function WalletStack({ cards, onTop, label = 'Wallet saya' }) {
   /* Urutan hidup: yang sudah ada dipertahankan, yang baru ditaruh di belakang. */
   const live = [...order.filter((id) => byId.has(id)), ...ids.filter((id) => !order.includes(id))]
   const topId = live[0] ?? null
-  useEffect(() => { onTop?.(topId) }, [topId]) // eslint-disable-line react-hooks/exhaustive-deps
+  /* Layout effect: rincian di bawah kartu sudah milik wallet baru sebelum layar digambar (tanpa kedip). */
+  useLayoutEffect(() => { onTop?.(topId) }, [topId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const n = live.length
   const calm = reduced()

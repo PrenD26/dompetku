@@ -26,7 +26,7 @@ export default function WalletFocus({ entry, txs, ctx, onOpen, onAdjust }) {
   const wallets = entryWallets(entry)
   const main = entryMain(entry)
   const ids = useMemo(() => new Set(wallets.map((w) => w.id)), [wallets])
-  /* Bulan berjalan dipatok saat rincian dipasang (rincian dibuat ulang tiap wallet berganti). */
+  /* Bulan berjalan dipatok saat rincian dipasang (rincian tetap terpasang saat wallet berganti, tanpa animasi masuk supaya tidak berkedip). */
   const [month] = useState(() => new Date().toLocaleDateString('en-CA').slice(0, 7))
   const flow = useMemo(() => monthFlow(txs, ids, month), [txs, ids, month])
   const recent = useMemo(() => recentTxs(txs, ids, 3), [txs, ids])
@@ -39,7 +39,7 @@ export default function WalletFocus({ entry, txs, ctx, onOpen, onAdjust }) {
   }
 
   return (
-    <div className="anim-fade mt-4">
+    <div className="mt-4">
       <div className="flex gap-2">
         {ACTIONS.map(([icon, label]) => (
           <button key={label} type="button" onClick={run[label]}

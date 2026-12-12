@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.0.7] — 2026-12-12
+
+### Diperbaiki
+- Rincian di bawah kartu wallet tidak lagi berkedip saat kartu digeser.
+
 ## [3.0.6] — 2026-12-12
 
 ### Baru
