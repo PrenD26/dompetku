@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.0.1] — 2026-12-12
+
+### Diperbaiki
+- Kartu dan daftar di Semua kategori, Transaksi berulang, Arus kas, dan Saran lebih rapi.
+- Peringatan anggaran hampir penuh kini tampil sebagai pita berwarna.
+
 ## [3.0.0] — 2026-12-12
 
 ### Diperbaiki

@@ -58,7 +58,7 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
       </SummaryCard>
 
       <section className="mt-4 overflow-hidden rounded-card border border-line bg-white">
-        <header className="px-4 pb-1 pt-3.5">
+        <header className="px-[18px] pb-1 pt-3.5">
           <h2 className={'m-0 ' + EYEBROW}>Tagihan &amp; pemasukan terjadwal</h2>
           {byDate.length > 0 && (
             <div className="mt-1 flex gap-4 text-[12px] font-bold tabular-nums">
@@ -68,14 +68,15 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
           )}
         </header>
         {byDate.length === 0 ? (
-          <p className="m-0 px-4 py-3 text-[13px] text-muted">Tidak ada tagihan terjadwal di sisa siklus ini.</p>
+          <p className="m-0 px-[18px] py-3 text-[13px] text-muted">Tidak ada tagihan terjadwal di sisa siklus ini.</p>
         ) : (
           <div className="[&>*+*]:border-t [&>*+*]:border-line">
             {byDate.map((group) => (
-              <div key={group.date} className="flex gap-3 px-4 py-3">
-                <div aria-label={shortDate(group.date)} className="w-9 shrink-0 text-center">
-                  <div className="text-[18px] font-extrabold leading-none tabular-nums">{dayNum(group.date)}</div>
-                  <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">{monthShort(group.date)}</div>
+              <div key={group.date} className="flex gap-3 px-[18px] py-3">
+                <div aria-label={shortDate(group.date)}
+                     className="flex w-10 shrink-0 flex-col items-center justify-center rounded-[14px] bg-[var(--chip)] py-1.5 text-center text-brand-600">
+                  <div className="text-[17px] font-extrabold leading-none tabular-nums">{dayNum(group.date)}</div>
+                  <div className="mt-0.5 text-[9.5px] font-bold uppercase tracking-wide">{monthShort(group.date)}</div>
                 </div>
                 <div className="min-w-0 flex-1 [&>*+*]:mt-2">
                   {group.items.map((e) => (
@@ -97,11 +98,11 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
       </section>
 
       <details className="group mt-4 overflow-hidden rounded-card border border-line bg-white">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-[18px] py-3 [&::-webkit-details-marker]:hidden">
           <span className={EYEBROW}>Cara menghitung</span>
           <Icon name="chevron-right" size={13} className="shrink-0 text-muted transition-transform group-open:rotate-90" />
         </summary>
-        <ul className="m-0 list-disc px-4 pb-4 pl-8 text-[12px] leading-relaxed text-muted">
+        <ul className="m-0 list-disc px-[18px] pb-4 pl-8 text-[12px] leading-relaxed text-muted">
           <li>Belanja harian {maskedRupiah(variablePerDay)}/hari dari median tiga siklus.</li>
           <li>Sisa anggaran {maskedRupiah(budgetPerDay)}/hari untuk kategori tanpa tagihan berulang.</li>
           <li>Transfer antar wallet tidak dihitung karena hanya memindahkan uang.</li>

@@ -98,9 +98,11 @@ export default function RecurringList({ items, accounts, allWallets, categories,
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 text-left">
           <KTile icon={icon} tint={tint} soft />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[16px] font-semibold">{title(r)}</span>
-            <b className={'mt-0.5 block break-words text-[15px] leading-snug ' + (income ? 'text-pos' : 'text-neg')}>{money(r)}</b>
-            <span className="block text-[13px] leading-snug text-muted">
+            <span className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{title(r)}</span>
+              <b className={'shrink-0 text-[15px] tabular-nums ' + (income ? 'text-pos' : 'text-neg')}>{money(r)}</b>
+            </span>
+            <span className="mt-0.5 block truncate text-[13px] leading-snug text-muted">
               Tiap tgl {r.day_of_month} · {walletName[r.account_id] ?? 'Wallet'}
             </span>
           </span>
@@ -152,9 +154,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
 
       {items.length === 0 && (
         <div className={KCARD + ' mt-4 px-5 py-9 text-center'}>
-          <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[var(--chip)] text-brand-600">
-            <Icon name="repeat" size={20} />
-          </span>
+          <span className="mx-auto flex justify-center"><KTile icon="repeat" tint="teal" soft size={44} /></span>
           <p className="mt-3 text-base font-bold">Belum ada jadwal berulang</p>
           <p className="mx-auto mt-1 max-w-[16rem] text-[13px] text-muted">
             Cocok untuk gaji, tagihan, atau cicilan yang datang tiap bulan.

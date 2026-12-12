@@ -8,7 +8,6 @@ import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
 import MoneyInput from '../ui/MoneyInput'
-import { EYEBROW } from '../ui/PanelParts'
 import Ring from './BudgetRing'
 import BudgetRow from './BudgetRow'
 import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
@@ -213,7 +212,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
 
       {cats.length === 0 && (
         <div className={KCARD + ' mt-4 p-5'}>
-          <p className="m-0 text-[15px] font-semibold">Belum ada kategori pengeluaran</p>
+          <p className="m-0 text-[17px] font-semibold">Belum ada kategori pengeluaran</p>
           <p className="mb-0 mt-1 text-sm text-muted">Anggaran dipasang per kategori. Tambahkan kategorinya dulu.</p>
           <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={onOpenCategories}>Buka kategori</button>
         </div>
@@ -221,7 +220,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
 
       {cats.length > 0 && rows.length === 0 && (
         <div className={KCARD + ' mt-4 p-5'}>
-          <p className="m-0 text-[15px] font-semibold">Belum ada anggaran</p>
+          <p className="m-0 text-[17px] font-semibold">Belum ada anggaran</p>
           <p className="mb-0 mt-1 text-sm text-muted">Batasi pengeluaran per kategori supaya terpantau tiap siklus.</p>
           <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={() => setTarget({ mode: 'add', id: null })}>
             <Icon name="plus" size={13} />Tambah anggaran
@@ -231,29 +230,30 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
 
       {rows.length > 0 && (
         <>
-          <div className={KCARD + ' mt-4 flex items-center gap-4 p-4'}>
-            <Ring pct={totalPct} />
-            <div className="min-w-0">
-              <div className={EYEBROW}>Terpakai siklus ini</div>
-              <div className="mt-1 text-[24px] font-extrabold leading-tight tracking-tight tabular-nums">{rupiah(totalUsed)}</div>
-              <p className="mb-0 mt-1 text-[13.5px] text-muted">dari {rupiah(totalLimit)}</p>
-              <p className={'mb-0 mt-0.5 text-[13.5px] font-semibold tabular-nums ' + (left < 0 ? 'text-neg' : '')}>
+          <div className={KCARD + ' mt-4 flex items-center gap-5 p-5'}>
+            <Ring pct={totalPct} size={112} caption="terpakai" className="max-[359px]:h-[92px] max-[359px]:w-[92px]" />
+            <div className="min-w-0 flex-1">
+              <p className="m-0 text-[14px] text-muted">Terpakai siklus ini</p>
+              <div className="mt-0.5 text-[24px] font-extrabold leading-tight tracking-tight tabular-nums">{rupiah(totalUsed)}</div>
+              <p className="m-0 mt-1 text-[13.5px] text-muted">dari {rupiah(totalLimit)}</p>
+              <span className={'plan-pill mt-2.5 ' + (left < 0 ? 'plan-pill-bad' : totalPct >= 80 ? 'plan-pill-warn' : 'plan-pill-ok')}>
                 {left >= 0 ? `Sisa ${rupiah(left)}` : `Lewat ${rupiah(-left)}`}
-              </p>
+              </span>
             </div>
           </div>
 
           {hot && (
-            <p className={'mb-0 mt-3 flex items-center gap-2 px-2 text-[13.5px] font-semibold ' + (hot.pct >= 100 ? 'text-neg' : 'text-[var(--amber)]')}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <div role="status" className={'mt-3 flex items-start gap-2 rounded-[18px] px-4 py-3 text-[13.5px] font-semibold '
+              + (hot.pct >= 100 ? 'bg-[var(--alert-bg)] text-neg' : 'bg-[var(--warn-bg)] text-[var(--amber)]')}>
+              <svg className="mt-px shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
                 <path d="M12 9v4M12 17h.01" />
               </svg>
-              {hot.name} {hot.pct >= 100 ? 'melewati batas' : 'hampir mencapai batas'}
-            </p>
+              <span>{hot.name} {hot.pct >= 100 ? 'melewati batas' : 'hampir mencapai batas'}</span>
+            </div>
           )}
 
-          <h2 className={KLABEL}>Per kategori · ketuk untuk ubah</h2>
+          <h2 className={KLABEL}>Per kategori</h2>
           <div className={KCARD}>
             {rows.map((r) => (
               <BudgetRow key={r.id} row={r} chevron onClick={() => setTarget({ mode: 'edit', id: r.id })} />

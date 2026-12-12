@@ -48,13 +48,13 @@ function Group({ label, items, onAction, onDismiss }) {
                           exit={{ opacity: 0, transition: { duration: 0.18 } }}
                           className="flex items-center">
                 <button type="button" onClick={() => onAction?.(item)}
-                        className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 pl-4 text-left">
-                  <IconTile icon={icon} tint={tint} size={34} />
+                        className="flex min-h-[64px] min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 pl-[18px] text-left">
+                  <IconTile icon={icon} tint={tint} size={40} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold leading-snug">{item.title}</span>
-                    <span className="mt-px block text-[12px] leading-snug text-muted">{item.body}</span>
+                    <span className="block text-[15.5px] font-semibold leading-snug">{item.title}</span>
+                    <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{item.body}</span>
                   </span>
-                  <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+                  <Icon name="chevron-right" size={14} className="shrink-0 text-muted" />
                 </button>
                 <button type="button" onClick={() => onDismiss?.(item.id)} aria-label={`Sembunyikan ${item.title}`}
                         className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center text-muted">
@@ -81,7 +81,7 @@ export default function Insights({ insights = [], status = null, narasi = '', sa
       {tabs}
 
       {status && verdict && (
-        <div className="mt-4 rounded-card border border-line bg-white p-5">
+        <div className={KCARD + ' mt-4 p-5'}>
           <div className="flex items-center justify-between gap-2">
             <span className={EYEBROW}>Kondisi keuangan</span>
             <span className={'rounded-full px-3 py-1 text-[12px] font-bold ' + verdict.badge}>
@@ -101,11 +101,11 @@ export default function Insights({ insights = [], status = null, narasi = '', sa
       )}
 
       {safe && (
-        <div className="mt-4 rounded-card border border-line bg-white p-5">
+        <div className={KCARD + ' mt-4 p-5'}>
           <div className="flex items-center justify-between gap-2">
             <span className={EYEBROW}>{safe.over ? 'Anggaran terlewat' : 'Aman sampai gajian'}</span>
             <span className={'rounded-full px-3 py-1 text-[12px] font-bold '
-              + (safe.over ? 'bg-[var(--alert-bg)] text-neg' : 'bg-[#E3F4EC] text-pos')}>
+              + (safe.over ? 'bg-[var(--alert-bg)] text-neg' : 'bg-[var(--ok-bg)] text-pos')}>
               {safe.over ? 'Lewat' : 'Aman'}
             </span>
           </div>
@@ -125,17 +125,19 @@ export default function Insights({ insights = [], status = null, narasi = '', sa
       )}
 
       {insights.length === 0 ? (
-        <p className="mt-4 rounded-card border border-line bg-white p-4 text-[13px] text-muted">
-          Belum ada saran. Saran muncul dari anggaran, tagihan berulang, dan kebiasaan belanja.
-        </p>
+        <div className={KCARD + ' mt-4 px-5 py-9 text-center'}>
+          <span className="mx-auto flex justify-center"><IconTile icon="lightbulb" tint="orange" soft size={44} /></span>
+          <p className="mt-3 text-base font-bold">Belum ada saran</p>
+          <p className="mx-auto mt-1 max-w-[18rem] text-[13px] text-muted">
+            Saran muncul dari anggaran, tagihan berulang, dan kebiasaan belanja.
+          </p>
+        </div>
       ) : (
         <>
           <Group label="Perlu perhatian" items={attention} onAction={onAction} onDismiss={onDismiss} />
           <Group label="Kebiasaan belanja" items={habits} onAction={onAction} onDismiss={onDismiss} />
         </>
       )}
-
-    
     </div>
   )
 }
