@@ -176,7 +176,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
   } else {
     screen = (
       <div>
-        <KelolaHead title="Wallet & kategori" onBack={onClose}
+        <KelolaHead title="Wallet dan kategori" onBack={onClose}
                     onAdd={cards && tab === 'wallet' ? undefined : () => setSheet({ type: tab === 'wallet' ? 'add-wallet' : 'add-cat' })}
                     addLabel={tab === 'wallet' ? 'Tambah wallet' : 'Tambah kategori'} addTone="chip" />
 

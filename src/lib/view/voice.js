@@ -259,12 +259,15 @@ export function useVoice(onText) {
   }
 
   /* Tombol AI dilepas setelah ditahan (mode tahan, seperti VN WhatsApp): proses semua yang sudah
-     diucapkan. Bila sudah bicara tapi teksnya belum sampai, minta pengenal menutup sesi supaya hasil
-     terakhirnya dikirim, dan tunggu paling lama VOICE_FLUSH_MS. `fn` menerima teks atau null. */
+     diucapkan. Lepas tanpa bicara = tutup, sesuai petunjuk "Lepas untuk kirim" (tidak pindah ke
+     mode dengar terus). Bila sudah bicara tapi teksnya belum sampai, minta pengenal menutup sesi
+     supaya hasil terakhirnya dikirim, dan tunggu paling lama VOICE_FLUSH_MS. `fn` menerima teks atau null. */
   const release = (fn) => {
     if (!active.current) return
-    if (latest.current.trim() || !spoke.current || !rec.current) { fn(finish()); return }
-    pending.current = fn
+    const heard = !!latest.current.trim()
+    if (!heard && (!spoke.current || !rec.current)) { stop(false); fn(null); return }
+    if (heard || !rec.current) { fn(finish()); return }
+    pending.current = (t) => { if (!t) stop(false); fn(t) }
     try { rec.current.stop() } catch { /* sudah berhenti */ }
     waitT.current = window.setTimeout(() => { waitT.current = 0; flushPending() }, VOICE_FLUSH_MS)
   }

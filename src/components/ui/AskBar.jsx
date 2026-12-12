@@ -27,7 +27,7 @@ export function AskRow({ voice, draft, onDraft, onSend, onMic, onStopMic, dictat
   return (
     <form className="relative flex min-h-14 items-center gap-1.5 rounded-[28px] bg-white py-1.5 pl-[18px] pr-1.5"
           onSubmit={(e) => { e.preventDefault(); if (ok) onSend?.(shown) }}>
-      <span className="mr-1 flex shrink-0 text-brand-600"><Icon name="ai" size={20} /></span>
+      <span className="ai-icon-in mr-1 flex shrink-0 text-brand-600"><Icon name="ai" size={20} /></span>
       <input ref={input} value={shown} onChange={(e) => onDraft?.(e.target.value)} readOnly={dictating}
              aria-label={follow ? 'Pertanyaan lanjutan untuk Avara AI' : 'Tanya atau catat untuk Avara AI'}
              placeholder={askPlaceholder({ dictating, follow })}

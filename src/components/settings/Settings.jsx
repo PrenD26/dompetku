@@ -52,7 +52,7 @@ const TITLES = {
   memori: 'Kebiasaan suara',
   data: 'Data & Cadangan',
   drive: 'Cadangan di Drive',
-  wipe: 'Hapus data',
+  wipe: 'Hapus semua data',
   lock: 'Keamanan',
 }
 
@@ -63,7 +63,7 @@ const TITLES = {
    Tabungan (tujuan pribadi + tabungan bersama) satu baris; keduanya tab di panelnya. */
 const KELOLA = [
   [
-    ['anggaran', 'chart', 'blue', 'Anggaran & arus kas'],
+    ['anggaran', 'chart', 'blue', 'Anggaran'],
     ['tujuan', 'piggy-bank', 'green', 'Tabungan'],
   ],
   [

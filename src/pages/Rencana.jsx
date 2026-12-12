@@ -71,7 +71,7 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
   const activeRecurring = (d.base.recurring ?? []).filter((r) => r.active).length
   const budgetMore = (
     <MoreList items={[
-      { key: 'berulang', label: 'Tagihan berulang', icon: 'repeat', tint: 'teal', count: activeRecurring, onClick: () => go('berulang') },
+      { key: 'berulang', label: 'Transaksi berulang', icon: 'repeat', tint: 'teal', count: activeRecurring, onClick: () => go('berulang') },
       { key: 'arus-kas', label: 'Arus kas', icon: 'chart', tint: 'purple', count: 0, onClick: () => go('arus-kas') },
       { key: 'saran', label: 'Saran', icon: 'lightbulb', tint: 'orange', count: d.insights?.length ?? 0, onClick: () => go('saran') },
     ]} grid />

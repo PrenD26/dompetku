@@ -315,7 +315,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
 
     body = (
       <div>
-        <KelolaHead title="Hutang & Piutang" onBack={onClose}
+        <KelolaHead title="Hutang & piutang" onBack={onClose}
                     onAdd={embedded ? undefined : () => { setError(''); swap({ type: 'add' }) }} addLabel="Tambah hutang/piutang" addTone="chip" />
         {tabs}
 

@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.2.0] — 2026-12-13
+
+### Baru
+- Bintang tombol AI bergradasi dua biru yang bergerak tak beraturan.
+- Ikon AI di pil asisten muncul dengan animasi, bukan mendadak.
+
+### Diperbaiki
+- Judul menu kini sama dengan judul halaman yang dibuka.
+- Lepas tombol AI tanpa bicara kini langsung menutup pil.
+
 ## [3.1.9] — 2026-12-13
 
 ### Baru

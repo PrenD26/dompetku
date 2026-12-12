@@ -262,8 +262,8 @@ export default function Dashboard({ session, onReady }) {
     if (desktopNow.current) onVoice(t)
     else afterBack(() => onVoice(t))
   }
-  /* Lepas tombol AI: proses ucapan yang sudah tertangkap. Belum ada ucapan = biarkan pil terbuka
-     (jari sudah terangkat, jadi pil berpindah ke mode dengar terus). */
+  /* Lepas tombol AI: proses ucapan yang sudah tertangkap. Lepas tanpa bicara = pil langsung
+     tertutup (petunjuk "Lepas untuk kirim"), bukan berpindah ke mode dengar terus. */
   const releaseVoice = () => {
     pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
     setHolding(false)
@@ -1616,7 +1616,7 @@ export default function Dashboard({ session, onReady }) {
                }}>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <div className={EYEBROW}>Hutang & Piutang</div>
+            <div className={EYEBROW}>Hutang & piutang</div>
             <h2 className="m-0 text-base font-extrabold">Ringkasan</h2>
           </div>
           {overdue.length > 0 && (

@@ -215,7 +215,7 @@ export default function DashboardPanels({
       )}
       {panel === 'bersama' && (
         <div>
-          <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan'}
+          <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan bersama'}
                       onBack={bersamaDetail ? bersamaDetail.back : goBack} />
           {!bersamaDetail && tabunganTabs}
           {online ? <Bersama userId={userId} wallets={accounts} onDetail={setBersamaDetail} /> : <OfflineNote />}

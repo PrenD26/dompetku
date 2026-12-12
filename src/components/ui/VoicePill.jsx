@@ -2,12 +2,13 @@
    Dashboard, ditahan sebentar saat menutup agar animasi susutnya selesai). Dua mode, satu cangkang:
 
    - Mode tahan (`typing` salah): dibuka dengan menahan tombol AI, mikrofon langsung menyala dan
-     lepas = ucapan diproses. Isi: bintang AI, teks yang sedang didengar ("Mendengarkan…" sebelum
-     ada suara), tiga batang suara di kanan (bukan tombol selama jari masih menahan), dan petunjuk
-     kecil "Lepas untuk kirim" di atas pil. Bila jari sudah terangkat (`holding` salah: dilepas tanpa ucapan,
-     atau "Dengarkan lagi" dari kartu hasil cari) pil tetap mendengarkan, petunjuknya hilang, dan batang
-     suara menjadi tombol "Selesai bicara" (`onFinish`). Kalimat panjang melipat ke bawah dan pilnya memanjang ke
-     atas (dasar pil tetap). Diam tidak menutup pil; scrim/swipe back menutup tanpa proses.
+     lepas = ucapan diproses. Lepas tanpa bicara = pil tertutup. Isi: bintang AI, teks yang sedang
+     didengar ("Mendengarkan…" sebelum ada suara), tiga batang suara di kanan (bukan tombol selama
+     jari masih menahan), dan petunjuk kecil "Lepas untuk kirim" di atas pil. Bila jari sudah terangkat
+     lewat "Dengarkan lagi" dari kartu hasil cari (`holding` salah), pil tetap mendengarkan, petunjuknya
+     hilang, dan batang suara menjadi tombol "Selesai bicara" (`onFinish`). Kalimat panjang melipat ke
+     bawah dan pilnya memanjang ke atas (dasar pil tetap). Diam tidak menutup pil; scrim/swipe back
+     menutup tanpa proses.
    - Mode ketik (`typing` benar): dibuka dengan mengetuk tombol AI sekali. Isinya kolom ketik dengan
      tombol mik (dikte ke kolom) dan tombol kirim (`AskRow`), plus dua contoh pertanyaan di atas pil
      selama kolom kosong. Pil naik di atas keyboard (`--vv-bottom`, lihat `lib/view/viewport.js`).
@@ -91,7 +92,7 @@ export default function VoicePill({ voice, origin = null, closing = false, typin
           <AskRow voice={voice} autoFocus {...ask} />
         ) : (
           <span className="relative flex min-h-14 items-center gap-3 rounded-[28px] bg-white py-1.5 pl-5 pr-1.5">
-            <span className="flex shrink-0 text-brand-600"><Icon name="ai" size={20} /></span>
+            <span className="ai-icon-in flex shrink-0 text-brand-600"><Icon name="ai" size={20} /></span>
             <span role="status" aria-live="polite"
                   className="voice-pill-label min-w-0 flex-1 break-words text-left text-[15px] font-bold leading-snug text-ink">{st.label}</span>
             {holding || !onFinish ? (

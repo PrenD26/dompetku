@@ -605,7 +605,7 @@ html[data-gerak="halus"] .dock-fabs.is-hidden { transform: none; }
 html[data-gerak="halus"] :is(
   .voice-pill.is-live .voice-pill-glow, .voice-pill.is-live::before,
   .voice-pill.is-opening .voice-pill-label, .voice-pill.is-opening .voice-bar,
-  .ai-star, .ai-fab.is-returning
+  .ai-star, .ai-icon-in, .ai-fab.is-returning
 ) { animation: none; }
 
 /* Intro boot adalah hiasan sekali jalan: dimatikan di Halus dan Sedang. */
@@ -1237,27 +1237,52 @@ html.input-locked #root { pointer-events: none; }
 .dark .voice-bar { background: var(--atd); }
 
 /* ===== Tombol asisten AI di Dock (kiri tombol Catat) =====
-   Terang: lingkaran gelap (`--ink`) dengan bintang aksen terang (`--atd`, dibuat untuk latar gelap).
-   Gelap: `--ink` berbalik jadi terang, bintangnya aksen tua. Jadi di kedua mode tombol ini jelas
-   berbeda dari bilah bawah (putih/tint) dan dari tombol Catat (aksen penuh), apa pun aksennya. */
+   Terang: lingkaran gelap (`--ink`), bintang dua warna biru. Gelap: `--ink` berbalik jadi terang,
+   biru tuanya yang menonjol. Jadi di kedua mode tombol ini jelas berbeda dari bilah bawah
+   (putih/tint) dan dari tombol Catat (aksen penuh), apa pun aksennya. */
 .ai-fab { background-color: var(--ink); color: var(--atd); }
 .dark .ai-fab { color: var(--a600); }
-/* Hanya BINTANGNYA yang bergradasi (bukan lingkaran tombol): bintang dipakai sebagai cetakan (`mask`,
-   lihat `AiStar` di Icon.jsx) dan warna aksen mengalir di dalamnya. Titik awal dan akhir sama, jadi
-   putarannya tanpa sambungan. Arahnya harus 90deg (lurus mendatar): pada sudut miring warna di tepi
-   kiri dan kanan satu putaran tidak sama, sehingga tampak garis tegak saat animasi mengulang.
-   Terang: lingkaran gelap, bintang aksen muda-putih. Gelap: lingkaran
-   terang, bintang aksen tua. */
+/* Hanya BINTANGNYA yang berwarna (bukan lingkaran tombol): bintang dipakai sebagai cetakan (`mask`,
+   lihat `AiStar` di Icon.jsx) dan dua biru (tua + muda) mengalir di dalamnya seperti titik embun.
+   Tidak ada putih dan tidak ikut warna aksen. Tiap lapisan punya ukuran berbeda, jadi satu gerak
+   posisi menghasilkan pergeseran yang tidak searah dan tidak beraturan. Keyframe kembali ke titik
+   awal supaya putarannya tanpa sambungan. */
 .ai-star {
-  --ai-a: var(--atd); --ai-b: #fff; --ai-c: var(--a400);
+  --ai-deep: #0b3f8f;
+  --ai-light: #6fc6ff;
   display: inline-block;
-  background: linear-gradient(90deg, var(--ai-a), var(--ai-b), var(--ai-c), var(--ai-a)) 0 0 / 200% 100%;
+  background-color: var(--ai-deep);
+  background-image:
+    radial-gradient(circle at 50% 50%, var(--ai-light) 0%, transparent 42%),
+    radial-gradient(circle at 50% 50%, var(--ai-light) 0%, transparent 38%),
+    radial-gradient(circle at 50% 50%, var(--ai-deep) 0%, transparent 52%),
+    linear-gradient(135deg, var(--ai-deep), var(--ai-light));
+  background-repeat: no-repeat;
+  background-size: 150% 150%, 165% 165%, 140% 140%, 100% 100%;
+  background-position: 8% 88%, 92% 8%, 55% 40%, 0 0;
   -webkit-mask: var(--ai-mask) center / contain no-repeat;
   mask: var(--ai-mask) center / contain no-repeat;
-  animation: ai-star-flow 3.2s linear infinite;
+  animation: ai-star-dew 9s ease-in-out infinite;
 }
-.dark .ai-star { --ai-a: var(--a600); --ai-b: var(--a400); --ai-c: var(--a500); }
-@keyframes ai-star-flow { to { background-position: 200% 0; } }
+@keyframes ai-star-dew {
+  0%   { background-position: 8% 88%, 92% 8%, 55% 40%, 0 0; }
+  14%  { background-position: 46% 62%, 54% 44%, 24% 76%, 0 0; }
+  29%  { background-position: 78% 30%, 22% 70%, 72% 18%, 0 0; }
+  43%  { background-position: 32% 18%, 66% 34%, 40% 68%, 0 0; }
+  58%  { background-position: 88% 58%, 12% 88%, 60% 30%, 0 0; }
+  71%  { background-position: 18% 42%, 82% 62%, 18% 44%, 0 0; }
+  85%  { background-position: 58% 92%, 42% 16%, 84% 60%, 0 0; }
+  100% { background-position: 8% 88%, 92% 8%, 55% 40%, 0 0; }
+}
+
+/* Ikon AI di kiri pil/kolom tanya: tumbuh sambil berputar sedikit saat pil terbuka,
+   bukan muncul mendadak. Dipakai VoicePill dan AskRow (AskBar). */
+.ai-icon-in { animation: ai-icon-in .42s cubic-bezier(.2, .9, .3, 1.15) backwards; }
+@keyframes ai-icon-in {
+  from { opacity: 0; transform: scale(.2) rotate(-45deg); }
+  60% { opacity: 1; transform: scale(1.12) rotate(6deg); }
+  to { opacity: 1; transform: none; }
+}
 
 /* FAB AI + Catat: sembunyi ke bawah saat gulir turun, muncul saat naik.
    Transform + opacity (bukan display) supaya motion halus; pointer-events
@@ -1326,7 +1351,7 @@ html.input-locked #root { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .voice-pill.is-live .voice-pill-glow, .voice-pill.is-live::before { animation: none; }
   .voice-pill.is-opening .voice-pill-label, .voice-pill.is-opening .voice-bar,
-  .ai-star, .ai-fab.is-returning { animation: none; }
+  .ai-star, .ai-icon-in, .ai-fab.is-returning { animation: none; }
 }
 
 /* Garis pindai di layar "Sedang membaca" (ScanReceipt). Kartunya setinggi 300px. */

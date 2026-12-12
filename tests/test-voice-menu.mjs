@@ -28,12 +28,12 @@ ok('buka menu ai', panel('menu', { page: 'avara', label: 'Avara AI' }), 'alias a
 /* Panel Kelola */
 ok('buka menu wallet dan kategori', panel('kelola', { label: 'Wallet dan kategori' }), 'kelola')
 ok('buka kategori', panel('kelola', { kelolaTab: 'kategori', label: 'Kategori' }), 'tab kategori')
-ok('buka menu hutang piutang', panel('hutang-piutang', { label: 'Hutang & Piutang' }), 'hutang piutang')
+ok('buka menu hutang piutang', panel('hutang-piutang', { label: 'Hutang & piutang' }), 'hutang piutang')
 ok('buka menu tabungan bersama', panel('bersama', { label: 'Tabungan bersama' }), 'tabungan bersama')
-ok('buka menu tujuan tabungan', panel('tujuan', { label: 'Tujuan tabungan' }), 'tujuan tabungan')
+ok('buka menu tujuan tabungan', panel('tujuan', { label: 'Tabungan' }), 'tujuan tabungan')
 ok('buka impor transaksi', panel('impor', { label: 'Impor transaksi' }), 'impor')
 ok('buka menu transaksi berulang', panel('berulang', { label: 'Transaksi berulang' }), 'berulang')
-ok('buka menu rincian kekayaan', panel('kekayaan', { label: 'Rincian kekayaan' }), 'kekayaan')
+ok('buka menu rincian kekayaan', panel('kekayaan', { label: 'Total Kekayaan' }), 'kekayaan')
 
 /* Bukan perintah buka menu → null (tetap jalur catat/cari) */
 ok('buka wallet bca', null, 'nama bebas bukan menu')

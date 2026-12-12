@@ -21,7 +21,7 @@ export const WIDGETS = {
      dipakai saat tata letak lama (tanpa kartu ini) dimigrasi: kartunya muncul
      di bawah Siklus ini, bukan di ujung halaman. */
   anggaran: { label: 'Anggaran', desc: 'Cincin pemakaian anggaran', def: 'half', after: 'siklus' },
-  kekayaan: { label: 'Total kekayaan', desc: 'Saldo, investasi, dan kekayaan bersih', def: 'full', sizes: [['full', 'Grafik'], ['compact', 'Ringkas']] },
+  kekayaan: { label: 'Total Kekayaan', desc: 'Saldo, investasi, dan kekayaan bersih', def: 'full', sizes: [['full', 'Grafik'], ['compact', 'Ringkas']] },
   hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', stackable: true },
   tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', stackable: true },
   bersama: { label: 'Tabungan bersama', desc: 'Bagianmu di tabungan bersama' },
