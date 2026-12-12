@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.0.8] — 2026-12-12
+
+### Baru
+- Kartu wallet bergerak lebih hidup: terbang keluar, menyelip ke belakang, dan masuk dengan pegas.
+
+### Dihapus
+- Titik penanda jumlah wallet di bawah kartu.
+
 ## [3.0.7] — 2026-12-12
 
 ### Diperbaiki
