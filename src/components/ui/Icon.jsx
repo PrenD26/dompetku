@@ -113,7 +113,6 @@ import m_pedal_bike from '@material-symbols/svg-500/rounded/pedal_bike-fill.svg?
 import m_percent from '@material-symbols/svg-500/rounded/percent-fill.svg?raw'
 import m_pets from '@material-symbols/svg-500/rounded/pets-fill.svg?raw'
 import m_photo_camera from '@material-symbols/svg-500/rounded/photo_camera-fill.svg?raw'
-import m_pie_chart from '@material-symbols/svg-500/rounded/pie_chart-fill.svg?raw'
 import m_play_arrow from '@material-symbols/svg-500/rounded/play_arrow-fill.svg?raw'
 import m_receipt_long from '@material-symbols/svg-500/rounded/receipt_long-fill.svg?raw'
 import m_redeem from '@material-symbols/svg-500/rounded/redeem-fill.svg?raw'
@@ -156,10 +155,10 @@ import m_work from '@material-symbols/svg-500/rounded/work-fill.svg?raw'
 /* Varian garis (outline) khusus menu utama: Material 3 menandai tab aktif dengan
    ikon berisi dan tab lain dengan ikon garis. Hanya ikon menu yang punya varian ini;
    `<Icon outline />` untuk nama lain jatuh ke ikon berisi. */
+import o_lightbulb from '@material-symbols/svg-500/rounded/lightbulb.svg?raw'
 import o_account_balance_wallet from '@material-symbols/svg-500/rounded/account_balance_wallet.svg?raw'
 import o_candlestick_chart from '@material-symbols/svg-500/rounded/candlestick_chart.svg?raw'
 import o_home from '@material-symbols/svg-500/rounded/home.svg?raw'
-import o_pie_chart from '@material-symbols/svg-500/rounded/pie_chart.svg?raw'
 import o_receipt_long from '@material-symbols/svg-500/rounded/receipt_long.svg?raw'
 
 /* Ambil semua <path d="…"> dari berkas SVG mentah. */
@@ -174,7 +173,7 @@ const AI_SPARKLE = [
 const ICONS = {
   home: G(m_home),
   chart: G(m_bar_chart),
-  plan: G(m_pie_chart),
+  plan: G(m_lightbulb),
   users: G(m_group),
   trend: G(m_trending_up),
   invest: G(m_candlestick_chart),
@@ -319,7 +318,7 @@ export const hasIcon = (name) => Boolean(name && ICONS[name])
 
 const OUTLINE = {
   home: G(o_home),
-  plan: G(o_pie_chart),
+  plan: G(o_lightbulb),
   wallet: G(o_account_balance_wallet),
   receipt: G(o_receipt_long),
   invest: G(o_candlestick_chart),

@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.0.6] — 2026-12-12
+
+### Baru
+- Kartu wallet kini digeser ke kiri atau kanan, supaya tidak ikut menggulir halaman.
+- Kartu wallet menampilkan nama wallet, misalnya BCA atau GOPAY, bukan sekadar jenisnya.
+- Ikon menu Rencana kini berbentuk bohlam.
+
+## [3.0.5] — 2026-12-12
+
 ### Baru
 - Wallet di Kekayaan kini berupa tumpukan kartu yang digeser ke atas atau bawah.
 - Ketuk kartu wallet untuk membaliknya dan melihat grafik saldo 30 hari.

@@ -39,11 +39,11 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
       label: `${name}, saldo ${rupiah(amount)}`,
       front: (
         <>
-          <span className="flex items-center gap-2.5 text-[13.5px] font-semibold">
+          <span className="flex items-center gap-2.5">
             <span className="rounded-xl bg-white p-0.5"><WalletMark name={main.name} kind={main.kind} size={36} /></span>
-            <span className="min-w-0 truncate">{sub}</span>
+            <span className="min-w-0 truncate text-[15px] font-extrabold uppercase tracking-wide">{name}</span>
           </span>
-          <span className="mt-auto block truncate text-[17px] font-semibold">{name}</span>
+          <span className="mt-auto block truncate text-[13.5px] font-semibold text-white/85">{sub}</span>
           <span className="mt-0.5 block truncate text-[28px] font-extrabold leading-tight tracking-tight tabular-nums">{rupiah(amount)}</span>
         </>
       ),
