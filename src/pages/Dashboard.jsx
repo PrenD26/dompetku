@@ -334,7 +334,7 @@ export default function Dashboard({ session, onReady }) {
   const navItems = hubNav ? NAV_ITEMS_MOBILE : NAV_ITEMS
   /* Pilihan segmen di menu Rencana dan Kekayaan (HP), diangkat ke sini supaya bertahan saat pindah
      menu. Rencana: `rencSub` anggaran|tabungan (layar kedua seperti tagihan berulang, arus kas, dan saran
-     dipegang Rencana sendiri). Kekayaan: `kekSub` wallet|hutang. */
+     dipegang Rencana sendiri). Kekayaan: `kekSub` wallet|kategori. */
   const [rencSub, setRencSub] = useState('anggaran')
   /* Judul layar kedua Rencana (mis. "Arus kas"), dilaporkan Rencana sendiri.
      Null = halaman utama, jadi header memakai `TITLES`. */
@@ -1119,6 +1119,13 @@ export default function Dashboard({ session, onReady }) {
     setPanel('transaksi')
   }
 
+  /* Catat/Transfer dari rincian kartu wallet di Kekayaan: form Catat dengan jenis dan wallet sudah dipilih. */
+  const openCatat = (kind, wallet) => {
+    if (!loaded) return
+    setScanPrefill({ kind, accountId: wallet.id, quiet: true })
+    setPanel('transaksi')
+  }
+
   /* Menu cepat tombol + (tahan): Scan struk membuka pemindai, tiga lainnya membuka
      form Catat dengan jenis yang sudah dipilih. `quiet` menyembunyikan catatan
      "Diisi otomatis" karena tidak ada yang diisi selain jenisnya. */
@@ -1856,7 +1863,8 @@ export default function Dashboard({ session, onReady }) {
         {hubNav && mounted.includes('kekayaan') && (
           <div hidden={tab !== 'kekayaan'} className={tab === 'kekayaan' ? tabAnim : undefined}>
             <Kekayaan sub={kekSub} onSub={setKekSub} active={tab === 'kekayaan'} onOpen={openFromHub}
-                      d={{ userId, base, accounts, archived, everyWallet, view, sortedTxs, online, load, wealthTotal, net: wealthNet.net, saldo: total, investTotal, groupNow, wealthSeries }} />
+                      d={{ userId, base, accounts, archived, everyWallet, view, sortedTxs, online, load, wealthTotal, net: wealthNet.net, saldo: total, investTotal, groupNow, wealthSeries,
+                           cardsCtx: { accName, kelompok, catName, catIcon, invName, onEditTx: onEdit, onCatat: openCatat } }} />
           </div>
         )}
 

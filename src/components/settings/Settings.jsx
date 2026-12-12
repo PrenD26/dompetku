@@ -134,8 +134,9 @@ export default function Settings({ user, name, avatar, online, summary, onChange
      sebelum aplikasi dimuat ulang. */
   const [gerakAwal] = useState(getGerak)
   const navStyle = useNavStyle()
-  /* Di HP, untuk kedua gaya bilah: anggaran, tabungan, wallet, dan hutang sudah punya menu sendiri
-     (Rencana, Kekayaan), jadi baris Kelola keuangan tidak perlu lagi di sini. Laptop tetap menampilkannya. */
+  /* Di HP, untuk kedua gaya bilah: anggaran, tabungan, wallet, dan kategori sudah punya menu sendiri
+     (Rencana, Kekayaan), jadi baris Kelola keuangan tidak perlu lagi di sini. Laptop tetap menampilkannya.
+     Pengecualian sementara: Hutang & piutang belum punya menu di HP, jadi barisnya tetap tampil sendirian. */
   const isDesktop = useIsDesktop()
   const kelolaOut = !isDesktop
   const [fontOpen, setFontOpen] = useState(false)
@@ -423,6 +424,14 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           <Section>
             <Row icon="ai" tint="blue" title="Avara AI" onClick={() => go('avara')} />
           </Section>
+
+          {kelolaOut && (
+            <Section label="Kelola keuangan">
+              {KELOLA[1].filter(([key]) => key === 'hutang-piutang').map(([key, icon, tint, title]) => (
+                <Row key={key} icon={icon} tint={tint} title={title} onClick={() => { if (!closing) { saveMainScroll(); onOpen(key, mainScroll.current) } }} />
+              ))}
+            </Section>
+          )}
 
           {!kelolaOut && (
             <>

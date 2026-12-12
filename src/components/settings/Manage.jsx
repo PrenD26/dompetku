@@ -41,6 +41,8 @@ const sheetLabel = (s) => ({
    semuanya. Ganti nama dari daftar Diarsipkan tidak punya induk (tidak lewat Opsi). */
 const parentOf = (s) => {
   if (!s) return null
+  /* Sesuaikan saldo yang dibuka langsung dari rincian kartu (`direct`) tidak lewat Opsi, jadi tidak punya induk. */
+  if (s.type === 'adjust' && s.direct) return null
   if (s.type === 'adjust' || s.type === 'archive' || s.type === 'add-kantong' || s.type === 'to-kantong') return { type: 'options', item: s.item }
   if (s.type === 'rename') return s.from === 'archived' ? null : { type: 'options', item: s.item }
   if (s.type === 'cat-icon' || s.type === 'cat-rename' || s.type === 'cat-remove') return { type: 'cat-options', item: s.item }
@@ -50,8 +52,13 @@ const isDialog = (s) => s?.type === 'archive' || s?.type === 'cat-remove'
 const WALLET_T = ['options', 'adjust', 'rename', 'archive', 'add-kantong', 'to-kantong']
 const CAT_T = ['cat-options', 'cat-icon', 'cat-rename', 'cat-remove']
 
-export default function Manage({ accounts, archived, categories, reload, onClose, txs = [], trades = [], online = true, initialTab = 'wallet', cards = false, cardsExtra = null }) {
-  const [tab, setTab] = useState(initialTab)
+/* `tab`/`onTab` (opsional): bila diisi, pilihan Wallet | Kategori dipegang pemanggil (menu Kekayaan menaruh
+   segmennya di atas, bersama kartu total) dan segmen di sini disembunyikan (`hideTabs`). `cardsCtx` = bahan
+   rincian kartu wallet (nama kategori, ikon, pembuka transaksi, dst.; lihat WalletFocus). */
+export default function Manage({ accounts, archived, categories, reload, onClose, txs = [], trades = [], online = true, initialTab = 'wallet', cards = false, cardsExtra = null, cardsCtx = null, tab: tabProp, onTab, hideTabs = false }) {
+  const [tabOwn, setTabOwn] = useState(initialTab)
+  const tab = tabProp ?? tabOwn
+  const setTab = onTab ?? setTabOwn
   /* Jenis yang sedang ditampilkan di tab Kategori. Disimpan di sini (bukan di
      CategoryList) supaya tetap sama saat kembali dari layar Kategori bawaan. */
   const [kind, setKind] = useState('pengeluaran')
@@ -171,13 +178,16 @@ export default function Manage({ accounts, archived, categories, reload, onClose
                     onAdd={cards && tab === 'wallet' ? undefined : () => setSheet({ type: tab === 'wallet' ? 'add-wallet' : 'add-cat' })}
                     addLabel={tab === 'wallet' ? 'Tambah wallet' : 'Tambah kategori'} addTone="chip" />
 
-        <SegTabs className="my-4" label="Bagian Kelola"
-                 items={[{ key: 'wallet', label: 'Wallet' }, { key: 'kategori', label: 'Kategori' }]}
-                 value={tab} onChange={(k) => { setTab(k); setError('') }} itemClass="min-h-11 text-[13px]" />
+        {!hideTabs && (
+          <SegTabs className="my-4" label="Bagian Kelola"
+                   items={[{ key: 'wallet', label: 'Wallet' }, { key: 'kategori', label: 'Kategori' }]}
+                   value={tab} onChange={(k) => { setTab(k); setError('') }} itemClass="min-h-11 text-[13px]" />
+        )}
 
         {tab === 'wallet' && (cards ? (
-          <WalletCards accounts={accounts} archived={archived}
+          <WalletCards accounts={accounts} archived={archived} txs={txs} ctx={cardsCtx ?? {}}
                        onOpen={(a) => setSheet({ type: 'options', item: a })}
+                       onAdjust={(a) => setSheet({ type: 'adjust', item: a, direct: true })}
                        onOpenArchived={() => swap({ type: 'archived' })}
                        onAdd={() => setSheet({ type: 'add-wallet' })}>
             {cardsExtra}

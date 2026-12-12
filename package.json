@@ -15,6 +15,7 @@
     "test:impor": "node tests/test-impor.mjs",
     "test:kantong": "node tests/test-impor-kantong.mjs",
     "test:induk": "node tests/test-wallet-induk.mjs",
+    "test:aliran": "node tests/test-wallet-flow.mjs",
     "test:analisis": "node tests/test-kantong-analisis.mjs",
     "test:statement": "node tests/test-statement-ai.mjs",
     "test:gold": "node tests/test-gold.mjs",

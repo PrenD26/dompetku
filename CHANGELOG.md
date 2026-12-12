@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Baru
+- Wallet di Kekayaan kini berupa tumpukan kartu yang digeser ke atas atau bawah.
+- Ketuk kartu wallet untuk membaliknya dan melihat grafik saldo 30 hari.
+- Di bawah kartu ada aksi cepat, masuk dan keluar bulan ini, kantong, dan transaksi terakhir.
+- Kekayaan kini punya tab Wallet dan Kategori.
+
+### Dihapus
+- Tab Hutang di Kekayaan, hutang dan piutang sementara dibuka dari Profil.
+
 ## [3.0.4] — 2026-12-12
 
 ### Baru
