@@ -1,7 +1,7 @@
 /* Kartu wallet fase 1 tanpa browser: `node tests/test-wallet-kartu.mjs` */
 import assert from 'node:assert/strict'
 import {
-  PALET, MERK, kartuGaya, kartuWarna, kartuWarnaKey, kartuTeks, kontras, akhirDariKepala, cleanAkhir, akhirDigits, maskNomor, mergeKartu,
+  PALET, MERK, kartuGaya, kartuWarna, kartuWarnaKey, kartuTeks, kontras, akhirDariKepala, cleanAkhir, akhirDigits, maskNomor, mergeKartu, putarKe, tampilSemua, SEMUA_MIN,
 } from '../src/lib/finance/walletKartu.js'
 
 let n = 0
@@ -133,6 +133,48 @@ check('mergeKartu menempelkan kolom kartu, aman untuk data kosong', () => {
   assert.equal(m[1].warna, null)
   assert.deepEqual(mergeKartu(undefined, undefined), [])
   assert.equal(mergeKartu([{ id: 'x', kartu_akhir: '1111' }], [])[0].kartu_akhir, '1111')
+})
+
+check('putarKe: kartu terpilih jadi pertama, urutan siklik tetap', () => {
+  const o = ['a', 'b', 'c', 'd', 'e']
+  assert.deepEqual(putarKe(o, 'a'), ['a', 'b', 'c', 'd', 'e'], 'sudah di depan')
+  assert.deepEqual(putarKe(o, 'c'), ['c', 'd', 'e', 'a', 'b'], 'tengah: yang sebelumnya pindah ke belakang')
+  assert.deepEqual(putarKe(o, 'e'), ['e', 'a', 'b', 'c', 'd'], 'terakhir')
+  assert.deepEqual(putarKe(['a'], 'a'), ['a'])
+})
+
+check('putarKe: id tak dikenal atau urutan kosong tidak mengubah apa pun', () => {
+  assert.deepEqual(putarKe(['a', 'b'], 'x'), ['a', 'b'])
+  assert.deepEqual(putarKe([], 'a'), [])
+  assert.deepEqual(putarKe(undefined, 'a'), [])
+  assert.deepEqual(putarKe(null, 'a'), [])
+})
+
+check('putarKe tidak mengubah array asli dan selalu mengembalikan salinan', () => {
+  const o = ['a', 'b', 'c']
+  const r = putarKe(o, 'b')
+  assert.deepEqual(o, ['a', 'b', 'c'])
+  assert.notEqual(putarKe(o, 'a'), o)
+  assert.notEqual(putarKe(o, 'x'), o)
+  assert.deepEqual(r, ['b', 'c', 'a'])
+})
+
+check('putarKe berulang pada urutan hasil tetap konsisten (pilih semua kartu bergantian)', () => {
+  let o = ['a', 'b', 'c', 'd']
+  for (const id of ['c', 'a', 'd', 'b']) {
+    o = putarKe(o, id)
+    assert.equal(o[0], id)
+    assert.deepEqual([...o].sort(), ['a', 'b', 'c', 'd'])
+  }
+})
+
+check('tombol "Tampilkan semua" hanya muncul bila kartu lebih dari 3', () => {
+  assert.equal(SEMUA_MIN, 3)
+  assert.equal(tampilSemua(0), false)
+  assert.equal(tampilSemua(3), false)
+  assert.equal(tampilSemua(4), true)
+  assert.equal(tampilSemua(15), true)
+  assert.equal(tampilSemua(undefined), false)
 })
 
 console.log(`\nSemua ${n} pemeriksaan kartu wallet lulus`)

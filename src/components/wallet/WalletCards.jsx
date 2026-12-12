@@ -1,12 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { WALLET_KIND, maskedRupiah, useMasked } from '../../lib/util/format'
 import { groupByInduk } from '../../lib/finance/walletInduk'
+import { tampilSemua } from '../../lib/finance/walletKartu'
+import { useHeldPanel } from '../../lib/view/panel'
+import { useViewLayer } from '../../lib/view/history'
 import { balanceSeries, entryMain, entryWallets } from '../../lib/finance/walletFlow'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { SHARE_TONES, ShareBar } from '../ui/DetailParts'
 import WalletCard, { kartuTone } from './WalletCard'
 import WalletStack from './WalletStack'
+import WalletCardMini from './WalletCardMini'
+import WalletGrid from './WalletGrid'
+import { BottomSheet } from './WalletSheets'
 import WalletTrend from './WalletTrend'
 import WalletFocus from './WalletFocus'
 import { KCARD, KLABEL } from '../layout/KelolaHead'
@@ -16,13 +22,21 @@ import { KCARD, KLABEL } from '../layout/KelolaHead'
    berkantong (induk + kantongnya) jadi SATU kartu berisi total gabungan; kantongnya terdaftar di rincian
    di bawah kartu (WalletFocus), bersama aksi cepat, masuk/keluar bulan ini, dan transaksi terakhir.
    Ketuk satu baris kantong = buka sheet opsi (sama dengan WalletList). `children` tampil di bawah rincian
-   (kartu komposisi), sebelum baris "Diarsipkan". */
+   (kartu komposisi), sebelum baris "Diarsipkan".
+
+   Bila kartunya lebih dari 3, tombol "Tampilkan semua" di bawah tumpukan membuka lembar berisi grid kartu mini
+   (WalletGrid). Mengetuk kartu mini menutup lembar, lalu tumpukan memutar supaya kartu itu di depan. Ketuk
+   kartu di tumpukan tetap membalik ke grafik. */
 
 /* Warna dan wajah kartu: lihat WalletCard (gaya bank/e-wallet/tunai) dan lib/finance/walletKartu (warna). */
 const HIST_DAYS = 30
 
 export default function WalletCards({ accounts, archived, txs = [], ctx = {}, onOpen, onAdjust, onOpenArchived, onAdd, children }) {
   const [topId, setTopId] = useState(null)
+  const [openAll, setOpenAll] = useState(false)
+  const [jump, setJump] = useState(null) // { id }: kartu pilihan dari grid, diterapkan WalletStack lalu dikosongkan
+  const pending = useRef(null)
+  const trigger = useRef(null)
   const masked = useMasked()
   const entries = useMemo(() => groupByInduk(accounts), [accounts])
 
@@ -38,12 +52,23 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
       id, entry: e, tone: kartuTone(main),
       label: `${name}, saldo ${maskedRupiah(amount)}`,
       front: <WalletCard main={main} name={name} amount={amount} sub={sub} />,
+      mini: <WalletCardMini main={main} name={name} amount={amount} kantong={e.type === 'wallet' ? 0 : e.items.length} />,
       back: <WalletTrend series={series} name={name} />,
     }
   // `masked` ikut deps: label aksesibel memuat saldo, jadi harus ikut tersamar.
   }), [entries, txs, masked])
 
   const top = cards.find((c) => c.id === topId)?.entry
+
+  /* `|| null`: useHeldPanel menganggap `false` sebagai nilai. Lembar ditahan selama animasi tutupnya; kartu
+     pilihan baru diputar ke depan SETELAH lembar hilang, supaya geraknya terlihat. */
+  const semua = tampilSemua(entries.length)
+  const held = useHeldPanel(openAll && semua ? true : null, 260, () => {
+    if (pending.current) { setJump({ id: pending.current }); pending.current = null }
+    trigger.current?.focus({ preventScroll: true })
+  })
+  useViewLayer(openAll && semua, () => setOpenAll(false), 'sheet')
+  const pick = (id) => { pending.current = id === topId ? null : id; setOpenAll(false) }
 
   return (
     <div>
@@ -59,9 +84,25 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
               </button>
             )}
           </div>
-          <WalletStack cards={cards} onTop={setTopId} />
+          <WalletStack cards={cards} onTop={setTopId} jumpTo={jump} onJumped={() => setJump(null)} />
+          {semua && (
+            <div className="mt-1 flex justify-center">
+              <button ref={trigger} type="button" onClick={() => setOpenAll(true)} aria-haspopup="dialog"
+                      aria-label={`Tampilkan semua wallet, ${entries.length} wallet`}
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-brand-600">
+                <Icon name="grid" size={16} />
+                Tampilkan semua
+              </button>
+            </div>
+          )}
           {top && <WalletFocus entry={top} txs={txs} ctx={ctx} onOpen={onOpen} onAdjust={onAdjust} />}
         </>
+      )}
+
+      {held.mounted && (
+        <BottomSheet label="Semua wallet" onClose={() => setOpenAll(false)} closing={held.closing}>
+          <WalletGrid cards={cards} topId={topId} onPick={pick} />
+        </BottomSheet>
       )}
 
       {children}

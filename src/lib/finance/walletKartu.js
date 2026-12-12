@@ -136,3 +136,20 @@ export function mergeKartu(accounts = [], rows = []) {
     return { ...a, kartu_akhir: r?.kartu_akhir ?? a.kartu_akhir ?? null, warna: r?.warna ?? a.warna ?? null }
   })
 }
+
+/* ---- Fase 4: tombol "Tampilkan semua" dan pemilihan kartu dari grid ---- */
+
+/** Tumpukan menampilkan 3 kartu; tombol "Tampilkan semua" baru muncul bila kartunya lebih dari ini. */
+export const SEMUA_MIN = 3
+
+/** Tombol "Tampilkan semua" hanya muncul bila jumlah kartu (entri, bukan kantong) lebih dari `SEMUA_MIN`. */
+export const tampilSemua = (jumlah) => Number(jumlah) > SEMUA_MIN
+
+/** Urutan yang diputar sehingga `id` jadi pertama dan urutan siklik tetap (sama dengan menggeser berkali-kali).
+    `id` tak dikenal = salinan urutan tanpa perubahan. Array asli tidak diubah. */
+export function putarKe(order = [], id) {
+  const list = Array.isArray(order) ? order : []
+  const i = list.indexOf(id)
+  return i <= 0 ? [...list] : [...list.slice(i), ...list.slice(0, i)]
+}
+

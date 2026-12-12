@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { reduced } from '../../lib/view/smooth'
+import { putarKe } from '../../lib/finance/walletKartu'
 
 /* Tumpukan kartu wallet di menu Kekayaan (HP), meniru mockup kekayaan_wallet_stack_redesign.html.
 
@@ -25,7 +26,11 @@ import { reduced } from '../../lib/view/smooth'
 
    `cards` = [{ id, tone, label, front, back }] (`front`/`back` sudah elemen siap-render). `onTop(id)` dipanggil
    tiap kartu depan berganti (termasuk saat pertama dipasang) supaya rincian di bawah tumpukan mengikuti.
-   Urutan disimpan di sini (bukan di data): wallet baru masuk di belakang, wallet yang hilang dibuang. */
+   Urutan disimpan di sini (bukan di data): wallet baru masuk di belakang, wallet yang hilang dibuang.
+
+   Memilih kartu dari luar (grid "Tampilkan semua"): `jumpTo` = { id } menjadikan kartu itu kartu depan dengan
+   memutar urutan (`putarKe`), sama seperti menggeser berkali-kali, jadi urutan geser tidak berubah. Setelah
+   diterapkan, `onJumped()` dipanggil agar pemanggil mengosongkan `jumpTo`. Tidak menyentuh kunci arah gestur. */
 
 const STEP = 14 // px kartu di belakang naik (mengintip di atas kartu depan)
 const SHRINK = 0.055 // skala yang hilang per lapis
@@ -57,10 +62,11 @@ const tf = (x, y, r, s) => `translateX(${x}) translateY(${y}px) rotate(${r}deg) 
 const slot = (p, x = '0px', r = 0) => tf(x, slotY(p), r, 1 - p * SHRINK)
 const side = (dir, p, lift = 0) => tf(`${dir * SIDE * 100}%`, slotY(p) - lift, dir * 8, 1 - p * SHRINK)
 
-export default function WalletStack({ cards, onTop, label = 'Wallet saya' }) {
+export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, label = 'Wallet saya' }) {
   const [order, setOrder] = useState([])
   const [flipped, setFlipped] = useState(null)
   const [drag, setDrag] = useState(null) // { dx } selama jari menyeret kartu depan
+  const [seenJump, setSeenJump] = useState(null) // `jumpTo` terakhir yang sudah diterapkan
   const [fly, setFly] = useState(null) // { id, kind: 'out' | 'in', dir, phase, lean }
   const gesture = useRef(null)
   const timers = useRef([])
@@ -91,6 +97,15 @@ export default function WalletStack({ cards, onTop, label = 'Wallet saya' }) {
   }, [has])
 
   const commit = (next) => { setOrder(next); setFlipped(null) }
+  /* Pilihan dari luar: putar urutan supaya kartu itu di depan (disesuaikan saat render, tanpa kedip satu frame).
+     Kartu lain bergerak lewat transisi slot biasa. `jumpTo` objek baru tiap pilihan, jadi memilih kartu yang
+     sama dua kali tetap terbaca. */
+  if (jumpTo && jumpTo !== seenJump) {
+    setSeenJump(jumpTo)
+    const next = putarKe(live, jumpTo.id)
+    if (next.some((id, i) => id !== live[i])) commit(next)
+  }
+  useEffect(() => { if (jumpTo) onJumped?.() }, [jumpTo]) // eslint-disable-line react-hooks/exhaustive-deps
   /* Kartu depan melayang ke kiri (dir -1), lalu menyelip ke belakang. */
   const forward = () => {
     if (n < 2 || fly) return

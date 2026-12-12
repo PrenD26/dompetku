@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.1.3] — 2026-12-13
+
+### Baru
+- Tombol "Tampilkan semua" di bawah kartu wallet, muncul bila wallet lebih dari tiga.
+- Semua wallet tampil sebagai kartu kecil berjajar dalam satu layar.
+- Ketuk kartu kecil untuk membawanya ke depan tumpukan kartu.
+
 ## [3.1.2] — 2026-12-12
 
 ### Baru
