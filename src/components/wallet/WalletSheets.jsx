@@ -6,9 +6,11 @@ import { useToastFrom } from '../../lib/view/toast'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { indukName, kantongShort } from '../../lib/finance/walletInduk'
+import { cleanAkhir } from '../../lib/finance/walletKartu'
 import Icon from '../ui/Icon'
 import WalletMark from './WalletMark'
 import AnimatedHeight from '../ui/AnimatedHeight'
+import AkhirField from './AkhirField'
 
 /* Lembar dari bawah untuk halaman Kelola (gaya One UI): pegangan, sudut 32 px,
    latar gelap tipis yang menutup saat diketuk. Dipasang di DALAM panel Kelola
@@ -111,7 +113,7 @@ export async function countWalletUse(id) {
 export function WalletOptions({
   wallet, count = null, fixed = false, info = { role: 'biasa', parent: null, kids: [] },
   arsip = { ok: true, reason: '' }, canMakeKantong = false,
-  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease,
+  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease, onKartu,
 }) {
   const loading = count == null
   const del = !loading && walletFate(wallet.balance, count) === 'delete'
@@ -137,6 +139,10 @@ export function WalletOptions({
       <div className="mt-5 overflow-hidden rounded-card bg-[var(--inset)]">
         <Item icon="sliders" title="Sesuaikan saldo" desc="Samakan dengan angka di rekening" onClick={onAdjust} />
         {!fixed && <Item icon="pencil" title="Ganti nama" onClick={onRename} />}
+        {onKartu && wallet.kind !== 'tunai' && !isKantong && (
+          <Item icon="wallet" title="4 digit terakhir"
+                desc={cleanAkhir(wallet.kartu_akhir) ? `\u2022\u2022\u2022\u2022 ${wallet.kartu_akhir}` : 'Tampil di kartu wallet'} onClick={onKartu} />
+        )}
       </div>
 
       {kantongItems.length > 0 && (
@@ -240,6 +246,45 @@ export function ArchiveWallet({ wallet, others, count, onDone, onClose, closing 
         </div>
       </div>
     </div>
+  )
+}
+
+/* Isi lembar "4 digit terakhir" (docs/kartu-wallet.md): angka yang tampil di kartu wallet. Diisi sendiri oleh
+   pengguna (aplikasi tidak punya akses ke bank), boleh angka rekening, angka kartu, atau 4 digit nomor HP
+   untuk e-wallet. Hanya 4 digit yang disimpan. Kosong = dihapus dari kartu. */
+export function KartuSheet({ wallet, onDone }) {
+  const [v, setV] = useState(cleanAkhir(wallet.kartu_akhir))
+  const [error, setError] = useState('')
+  useToastFrom(error, setError)
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (v && v.length !== 4) return setError('Isi 4 digit, atau kosongkan')
+    const next = v || null
+    if (next === (cleanAkhir(wallet.kartu_akhir) || null)) return onDone(false)
+    setBusy(true)
+    const { error } = await supabase.from('accounts').update({ kartu_akhir: next }).eq('id', wallet.id)
+    setBusy(false)
+    if (error) return setError(/kartu_akhir/i.test(error.message) ? 'Fitur ini belum aktif di server. Jalankan migrasi terbaru dulu.' : error.message)
+    onDone(true)
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <h3 className="m-0 text-[22px] font-extrabold tracking-tight">4 digit terakhir</h3>
+      <p className="m-0 mt-1 text-[14px] text-muted">
+        Tampil di kartu {wallet.name}. Boleh angka rekening, angka kartu, atau 4 digit nomor HP. Hanya 4 digit yang disimpan.
+      </p>
+      <label htmlFor="kt-akhir" className="mb-2 mt-5 block text-[14px] font-bold text-muted">4 digit terakhir</label>
+      <div className="soft-form">
+        <AkhirField id="kt-akhir" value={v} onChange={setV} autoFocus
+                    className={input + ' !min-h-12 font-bold tabular-nums tracking-widest'} />
+      </div>
+      <button className={pillBtn + ' mt-5 w-full !min-h-14 !text-[17px]'} disabled={busy}>
+        {busy ? 'Menyimpan…' : 'Simpan'}
+      </button>
+    </form>
   )
 }
 

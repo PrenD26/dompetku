@@ -1,0 +1,109 @@
+/* Kartu wallet fase 1 tanpa browser: `node tests/test-wallet-kartu.mjs` */
+import assert from 'node:assert/strict'
+import {
+  PALET, MERK, kartuGaya, kartuWarna, kartuWarnaKey, kartuTeks, kontras, cleanAkhir, akhirDigits, maskNomor, mergeKartu,
+} from '../src/lib/finance/walletKartu.js'
+
+let n = 0
+const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
+const w = (name, kind = 'bank', extra = {}) => ({ id: name, name, kind, ...extra })
+
+check('gaya mengikuti jenis wallet, tak dikenal = bank', () => {
+  assert.equal(kartuGaya(w('BCA', 'bank')), 'bank')
+  assert.equal(kartuGaya(w('OVO', 'ewallet')), 'ewallet')
+  assert.equal(kartuGaya(w('Dompet', 'tunai')), 'tunai')
+  assert.equal(kartuGaya({ kind: 'entah' }), 'bank')
+  assert.equal(kartuGaya(undefined), 'bank')
+})
+
+check('4 digit terakhir diambil dari isian apa pun', () => {
+  assert.equal(cleanAkhir('1234 5678 9012 3456'), '3456')
+  assert.equal(cleanAkhir('rek. 0012-3456'), '3456')
+  assert.equal(cleanAkhir('4821'), '4821')
+  assert.equal(cleanAkhir('abc'), '')
+  assert.equal(cleanAkhir('123'), '')
+  assert.equal(cleanAkhir(null), '')
+  assert.equal(cleanAkhir(4821), '4821')
+})
+
+check('menempel angka panjang diringkas, boleh kurang dari 4 saat mengetik', () => {
+  assert.equal(akhirDigits('1234567890123456'), '3456')
+  assert.equal(akhirDigits('12'), '12')
+  assert.equal(akhirDigits(undefined), '')
+})
+
+check('nomor tersamarkan hanya bila ada 4 digit dan bukan tunai', () => {
+  assert.equal(maskNomor(w('BCA', 'bank', { kartu_akhir: '4821' })), '\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 4821')
+  assert.equal(maskNomor(w('OVO', 'ewallet', { kartu_akhir: '0812' })), '\u2022\u2022\u2022\u2022 0812')
+  assert.equal(maskNomor(w('Dompet', 'tunai', { kartu_akhir: '1234' })), '')
+  assert.equal(maskNomor(w('BCA', 'bank')), '')
+  assert.equal(maskNomor(w('BCA', 'bank', { kartu_akhir: '12' })), '')
+})
+
+check('warna merek dikenali, blu menang atas BCA', () => {
+  assert.equal(kartuWarnaKey(w('blu by BCA')), 'langit')
+  assert.equal(kartuWarnaKey(w('BCA')), 'biru')
+  assert.equal(kartuWarnaKey(w('Bank Mandiri')), 'navy')
+  assert.equal(kartuWarnaKey(w('OVO', 'ewallet')), 'ungu')
+  assert.equal(kartuWarnaKey(w('Jago')), 'oranye')
+})
+
+check('kantong memakai warna induknya (bagian sebelum titik tengah)', () => {
+  assert.equal(kartuWarnaKey(w('BCA \u00B7 Liburan')), kartuWarnaKey(w('BCA')))
+  assert.equal(kartuWarnaKey(w('Jago \u00B7 Pocket')), 'oranye')
+})
+
+check('merek di luar tabel: warna dari palet, stabil untuk nama yang sama', () => {
+  const a = kartuWarnaKey(w('Bank Entah'))
+  assert.ok(PALET.some((p) => p.key === a))
+  assert.equal(kartuWarnaKey(w('bank entah')), a)
+  assert.equal(kartuWarnaKey(w('Bank-Entah')), a)
+})
+
+check('pilihan pengguna mengalahkan merek; kunci tak dikenal diabaikan', () => {
+  assert.equal(kartuWarnaKey(w('BCA', 'bank', { warna: 'merah' })), 'merah')
+  assert.equal(kartuWarnaKey(w('BCA', 'bank', { warna: 'tidak-ada' })), 'biru')
+})
+
+check('tunai hijau kecuali dipilih lain', () => {
+  assert.equal(kartuWarnaKey(w('Dompet', 'tunai')), 'hijau')
+  assert.equal(kartuWarnaKey(w('Dompet', 'tunai', { warna: 'abu' })), 'abu')
+})
+
+check('semua merek di tabel menunjuk warna yang ada di palet', () => {
+  const keys = new Set(PALET.map((p) => p.key))
+  for (const [brand, color] of MERK) assert.ok(keys.has(color), `${brand} -> ${color}`)
+  assert.equal(keys.size, PALET.length)
+})
+
+check('semua warna palet terbaca (kontras >= 4,5:1) dengan teks yang dipilih', () => {
+  for (const p of PALET) {
+    const teks = kartuTeks(p.hex)
+    assert.ok(kontras(teks, p.hex) >= 4.5, `${p.key} ${kontras(teks, p.hex).toFixed(2)}`)
+    assert.equal(teks, '#FFFFFF', `${p.key} seharusnya cukup gelap untuk teks putih`)
+  }
+})
+
+check('warna terang otomatis memakai teks gelap', () => {
+  assert.equal(kartuTeks('#FACC15'), '#111827')
+  assert.equal(kartuTeks('#FFFFFF'), '#111827')
+  assert.equal(kartuTeks('#000000'), '#FFFFFF')
+  assert.ok(kontras('#000000', '#FFFFFF') > 20.9)
+})
+
+check('kartuWarna mengembalikan entri palet lengkap', () => {
+  const c = kartuWarna(w('BCA'))
+  assert.deepEqual(Object.keys(c).sort(), ['hex', 'key', 'label'])
+})
+
+check('mergeKartu menempelkan kolom kartu, aman untuk data kosong', () => {
+  const m = mergeKartu([{ id: 'x' }, { id: 'y' }], [{ id: 'x', kartu_akhir: '4821', warna: 'biru' }])
+  assert.equal(m[0].kartu_akhir, '4821')
+  assert.equal(m[0].warna, 'biru')
+  assert.equal(m[1].kartu_akhir, null)
+  assert.equal(m[1].warna, null)
+  assert.deepEqual(mergeKartu(undefined, undefined), [])
+  assert.equal(mergeKartu([{ id: 'x', kartu_akhir: '1111' }], [])[0].kartu_akhir, '1111')
+})
+
+console.log(`\nSemua ${n} pemeriksaan kartu wallet lulus`)

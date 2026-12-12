@@ -5,6 +5,7 @@ import { MAX_WALLETS, applySuggestion, parseWalletDraft, removePart, splitParts,
 import { pillBtn, input } from '../../lib/view/ui'
 import { indukCandidates, indukName, kantongName, kantongStoredName, orderByInduk } from '../../lib/finance/walletInduk'
 import MoneyInput from '../ui/MoneyInput'
+import AkhirField from './AkhirField'
 import Icon from '../ui/Icon'
 import WalletMark from './WalletMark'
 
@@ -50,6 +51,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
       : {}
   ))
   const [opening, setOpening] = useState('')
+  const [akhir, setAkhir] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [indukId, setIndukId] = useState('')
@@ -100,6 +102,8 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
       name: e.name,
       kind: e.kind,
       opening_balance: e.opening || (single ? Number(opening) || 0 : 0),
+      /* Kolom kartu hanya dikirim bila diisi, supaya tambah wallet tetap jalan sebelum migrasi kartu_wallet. */
+      ...(single && e.kind !== 'tunai' && akhir.length === 4 ? { kartu_akhir: akhir } : {}),
     }))
     const { data, error: err } = await supabase.from('accounts').insert(rows).select('id')
     setBusy(false)
@@ -223,6 +227,18 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
               <MoneyInput bare value={opening} onChange={setOpening} />
             </div>
           </div>
+        </div>
+      )}
+      {single && !induk && todo[0].kind !== 'tunai' && (
+        <div className="mt-3 rounded-card bg-[var(--inset)] px-5">
+          <label htmlFor="aw-akhir" className="flex min-h-16 items-center justify-between gap-3">
+            <span className="shrink-0">
+              <span className="block text-[16px] font-bold leading-tight">4 digit terakhir</span>
+              <span className="block text-[13px] text-muted">Opsional · tampil di kartu</span>
+            </span>
+            <AkhirField id="aw-akhir" value={akhir} onChange={setAkhir}
+                        className="w-24 min-w-0 bg-transparent p-0 text-right text-[17px] font-bold tabular-nums tracking-widest text-ink placeholder:font-semibold placeholder:text-muted focus:outline-none" />
+          </label>
         </div>
       )}
       {induk && (

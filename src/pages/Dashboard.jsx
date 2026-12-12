@@ -36,6 +36,7 @@ import { ask } from '../lib/view/confirm'
 import { CSV_HEADER, csvRows, deleteEffects } from '../lib/finance/riwayat'
 import { groupShares } from '../lib/data/local'
 import { kelompokMap, mergeInduk, walletLabels } from '../lib/finance/walletInduk'
+import { mergeKartu } from '../lib/finance/walletKartu'
 import { cycleFor, safeToSpend } from '../lib/finance/budget'
 import { netWorth } from '../lib/finance/networth'
 import { learnRules } from '../lib/finance/rules'
@@ -127,10 +128,13 @@ const writeSaranAi = (uid, value) => {
 
 /* Saldo awal tiap wallet beserta induknya (`induk_id`, lihat docs/kantong.md). Kolom `induk_id` baru ada setelah
    migrasi kantong_induk_id dijalankan; sebelum itu pembacaan jatuh ke saldo awal saja supaya daftar wallet tidak
-   kosong karena galat. */
+   kosong karena galat. Kolom kartu (`kartu_akhir`, `warna`; docs/kartu-wallet.md) diperlakukan sama: bila migrasi
+   kartu_wallet belum jalan, pembacaan mundur satu langkah ke pilihan kolom sebelumnya. */
 async function fetchOpenings() {
-  const r = await supabase.from('accounts').select('id, opening_balance, induk_id')
-  if (!r.error || !/induk/i.test(r.error.message || '')) return r
+  const r = await supabase.from('accounts').select('id, opening_balance, induk_id, kartu_akhir, warna')
+  if (!r.error || !/kartu_akhir|warna|induk/i.test(r.error.message || '')) return r
+  const r2 = await supabase.from('accounts').select('id, opening_balance, induk_id')
+  if (!r2.error || !/induk/i.test(r2.error.message || '')) return r2
   return supabase.from('accounts').select('id, opening_balance')
 }
 
@@ -563,7 +567,7 @@ export default function Dashboard({ session, onReady }) {
     const err = results.find((r) => r.error)?.error
     setError(err ? err.message : '')
     const data = {
-      accounts: mergeInduk(a.data ?? [], o.data ?? []),
+      accounts: mergeKartu(mergeInduk(a.data ?? [], o.data ?? []), o.data ?? []),
       openings: o.data ?? [],
       txs,
       categories: c.data ?? [],

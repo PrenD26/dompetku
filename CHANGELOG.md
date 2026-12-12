@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.1.0] — 2026-12-12
+
+### Baru
+- Wallet bank dan e-wallet bisa diberi 4 digit terakhir lewat Opsi wallet.
+- Tambah wallet punya isian 4 digit terakhir yang boleh dikosongkan.
+
 ## [3.0.9] — 2026-12-12
 
 ### Baru
