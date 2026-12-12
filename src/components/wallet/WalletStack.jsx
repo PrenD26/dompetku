@@ -176,7 +176,9 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
 
   return (
     <div ref={box} data-no-swipe="" style={{ touchAction: 'pan-y' }}>
-      <div role="group" aria-label={label} className="relative" style={{ height: CARD_H + rise }}>
+      {/* `isolate`: z-index kartu (100 sampai 200) berlaku HANYA di dalam tumpukan. Tanpa ini kartu menimpa menu
+          profil, tombol Catat, dan lembar (z-45) karena angkanya lebih besar dari semua layer halaman. */}
+      <div role="group" aria-label={label} className="relative isolate" style={{ height: CARD_H + rise }}>
         {live.map((id, pos) => {
           const c = byId.get(id)
           const top = pos === 0

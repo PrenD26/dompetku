@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.1.4] — 2026-12-13
+
+### Diperbaiki
+- Kartu wallet tidak lagi menutupi menu profil dan tombol Catat.
+- Saat "Tampilkan semua" terbuka, latar kini gelap dan tidak bisa digulir.
+
 ## [3.1.3] — 2026-12-13
 
 ### Baru
