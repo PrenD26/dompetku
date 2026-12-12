@@ -20,7 +20,7 @@ const DUR_SCRIM = 180
 const DUR_CLOSE = 300
 const EASE_OPEN = 'cubic-bezier(.22,.9,.24,1.02)' // sedikit melewati 1 → terasa kenyal
 const EASE_CLOSE = 'cubic-bezier(.4,0,.7,1)' // tanpa overshoot saat menutup
-const SCRIM_MAX = 'rgb(0 0 0 / 0.62)'
+const SCRIM_MAX = 'rgb(0 0 0 / 0.45)'
 
 /* `contain` + `label`: dipakai untuk foto yang tidak boleh terpotong (mis. foto struk). Kartu jadi
    persegi panjang, foto ditampilkan utuh, dan radius awal mengikuti foto kecil yang bersudut. */
@@ -95,7 +95,7 @@ export default function PhotoViewer({ open, avatar, fromRef, onClose, label = 'F
       { duration: DUR_OPEN, easing: EASE_OPEN },
     )
     const scrimAnim = scrim.animate(
-      [{ backgroundColor: 'rgb(0 0 0 / 0)' }, { backgroundColor: SCRIM_MAX }],
+      [{ opacity: 0 }, { opacity: 1 }],
       { duration: DUR_SCRIM, easing: 'ease-out' },
     )
     const btnAnim = closeBtnRef.current
@@ -129,7 +129,7 @@ export default function PhotoViewer({ open, avatar, fromRef, onClose, label = 'F
       { duration: DUR_CLOSE, easing: EASE_CLOSE, fill: 'forwards' },
     )
     const scrimAnim = scrimRef.current?.animate(
-      [{ backgroundColor: SCRIM_MAX }, { backgroundColor: 'rgb(0 0 0 / 0)' }],
+      [{ opacity: 1 }, { opacity: 0 }],
       { duration: DUR_CLOSE, easing: 'ease-in', fill: 'forwards' },
     )
     const btnAnim = closeBtnRef.current
@@ -154,8 +154,9 @@ export default function PhotoViewer({ open, avatar, fromRef, onClose, label = 'F
   return (
     <div className="fixed inset-0 z-[55] touch-none overscroll-contain select-none"
          role="dialog" aria-modal="true" aria-label={label}>
-      {/* Scrim: hitam transparan, tanpa backdrop-filter (mahal saat animasi di HP) */}
-      <div ref={scrimRef} onClick={tutup} className="absolute inset-0" style={{ backgroundColor: SCRIM_MAX }} />
+      {/* Scrim: hitam transparan + blur 7 px lewat kelas `.scrim`. Yang dianimasikan hanya `opacity`
+          (blur tetap), bukan radius blur atau warna, jadi tidak ada hitung ulang blur per frame. */}
+      <div ref={scrimRef} onClick={tutup} className="scrim absolute inset-0" style={{ backgroundColor: SCRIM_MAX }} />
       {/* Kartu foto: fixed di tengah lewat inset-0 + margin auto (tidak memakai
           translate, supaya transform bebas untuk animasi). Ukuran diset eksplisit
           karena tingginya sama dengan lebar. */}

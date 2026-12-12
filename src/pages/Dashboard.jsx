@@ -1983,7 +1983,7 @@ export default function Dashboard({ session, onReady }) {
 
       {pillScrim.mounted && !isDesktop && (
         <button type="button" aria-label="Tutup asisten AI" tabIndex={-1} onClick={() => { if (!canDismiss()) return; if (asking) closeAsk(); else if (voice.on) voice.cancel() }}
-                className={'scrim touch-none fixed inset-0 z-[47] cursor-default bg-black/35 '
+                className={'scrim touch-none fixed inset-0 z-[47] cursor-default bg-black/25 '
                   + (pillScrim.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
       )}
       {pill.mounted && !isDesktop && (

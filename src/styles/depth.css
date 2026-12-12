@@ -2,8 +2,8 @@
    Dim, blur, dan bayangan membangun hierarki dan tidak boleh dipakai
    berlebihan. Aturan yang dipakai di sini:
    - DIM : hitam netral, satu nilai per jenis lapisan supaya perpindahan layar
-           terasa sama. Lembar bawah ~32%, dialog ~40% (terang; terukur dari
-           contoh panduan: 32-40%, sedangkan contoh yang salah 60%). Gelap tetap
+           terasa sama. Lembar bawah ~24%, dialog ~30% (terang). Lebih tipis dari
+           contoh panduan (32-40%) karena latar kini juga dikaburkan 7 px. Gelap tetap
            memakai hitam pekat karena `--ink` di mode gelap itu terang, jadi
            `bg-ink/..` memutihkan layar.
    - Dialog dan lembar yang sudah di bawah dim TIDAK diberi bayangan
@@ -14,14 +14,14 @@
    Dimuat dari main.jsx SETELAH index.css. Aturan lama `.dark .bg-ink\/30` dan
    `.dark .bg-ink\/40` di index.css tidak dipakai lagi dan boleh dihapus. */
 :root {
-  --dim-sheet: rgb(0 0 0 / .32);
-  --dim-dialog: rgb(0 0 0 / .40);
+  --dim-sheet: rgb(0 0 0 / .24);
+  --dim-dialog: rgb(0 0 0 / .30);
   --shadow-pop: 0 2px 14px rgb(0 0 0 / .10), 0 0 0 .5px rgb(0 0 0 / .05);
   --scrim-blur: 7px;
 }
 .dark {
-  --dim-sheet: rgb(0 0 0 / .5);
-  --dim-dialog: rgb(0 0 0 / .62);
+  --dim-sheet: rgb(0 0 0 / .38);
+  --dim-dialog: rgb(0 0 0 / .48);
   --shadow-pop: 0 4px 20px rgb(0 0 0 / .40);
 }
 .scrim-sheet { background-color: var(--dim-sheet); }

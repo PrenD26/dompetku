@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.1.7] — 2026-12-13
+
+### Baru
+- Latar gelap di belakang lembar dan dialog kini lebih tipis.
+- Foto yang dibuka juga punya latar buram.
+
 ## [3.1.6] — 2026-12-13
 
 ### Baru
