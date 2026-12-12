@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.1.6] — 2026-12-13
+
+### Baru
+- Latar di belakang menu catat, lembar, dan dialog kini sedikit buram.
+
 ## [3.1.5] — 2026-12-13
 
 ### Diperbaiki

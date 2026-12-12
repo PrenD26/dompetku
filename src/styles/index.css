@@ -523,7 +523,7 @@ button:not(:disabled):active { transform: scale(.97); }
    menyatu. Sekarang halaman di belakang digelapkan dan sedikit dikaburkan, dan kartu naik satu
    tingkat: --field (lebih terang dari --surface di semua tema), garis tepi dari warna teks, tepi atas
    bercahaya, dan bayangan dalam. */
-.ask-scrim { background: rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.ask-scrim { background: rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(var(--scrim-blur, 7px)); backdrop-filter: blur(var(--scrim-blur, 7px)); }
 .ask-card {
   background-color: var(--field);
   border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
