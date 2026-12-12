@@ -18,10 +18,12 @@ const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:
 
 /* Warna kartu mengikuti jenis wallet; ketiganya cukup gelap untuk teks putih. */
 const TONE = { bank: 'var(--a600)', ewallet: '#6B4BC8', tunai: '#1B7A5A' }
-const STEP = 236 + 12
+/* Lebar kartu: 82% layar (maks 340 px). Deretan diberi padding simetris sehingga kartu yang berhenti
+   (snap-center) tepat di tengah dan kartu tetangganya mengintip di kiri-kanan. */
+const CARD_W = 'min(82vw, 340px)'
 const MAX_DOTS = 8
 
-export default function WalletCards({ accounts, archived, onOpen, onOpenArchived, children }) {
+export default function WalletCards({ accounts, archived, onOpen, onOpenArchived, onAdd, children }) {
   const [open, setOpen] = useState(null)
   const [at, setAt] = useState(0)
   const entries = groupByInduk(accounts)
@@ -43,14 +45,14 @@ export default function WalletCards({ accounts, archived, onOpen, onOpenArchived
 
   const card = ({ key, mark, label, sub, amount, kind, onClick, ...aria }) => (
     <button key={key} type="button" onClick={onClick} {...aria}
-            className="flex h-[136px] w-[236px] shrink-0 snap-start cursor-pointer flex-col rounded-card p-4 text-left text-white"
-            style={{ background: TONE[kind] ?? TONE.bank }}>
-      <span className="flex items-center gap-2 text-[12.5px] font-semibold">
+            className="flex h-[184px] shrink-0 snap-center cursor-pointer flex-col rounded-card p-5 text-left text-white"
+            style={{ background: TONE[kind] ?? TONE.bank, width: CARD_W }}>
+      <span className="flex items-center gap-2.5 text-[13.5px] font-semibold">
         <span className="rounded-xl bg-white p-0.5">{mark}</span>
         <span className="min-w-0 truncate">{sub}</span>
       </span>
-      <span className="mt-auto block truncate text-[15px] font-semibold">{label}</span>
-      <span className="block truncate text-[21px] font-extrabold tracking-tight tabular-nums">{rupiah(amount)}</span>
+      <span className="mt-auto block truncate text-[17px] font-semibold">{label}</span>
+      <span className="mt-0.5 block truncate text-[28px] font-extrabold leading-tight tracking-tight tabular-nums">{rupiah(amount)}</span>
     </button>
   )
 
@@ -58,21 +60,31 @@ export default function WalletCards({ accounts, archived, onOpen, onOpenArchived
     <div>
       {entries.length > 0 && (
         <>
-          <div className={KLABEL + ' flex items-baseline'}>
+          <div className={KLABEL + ' flex items-center'}>
             <h2 className="m-0 text-[13px] font-semibold">Wallet saya</h2>
-            <span className="ml-auto">{accounts.length} wallet aktif</span>
+            {onAdd && (
+              <button type="button" onClick={onAdd} aria-label="Tambah wallet"
+                      className="-my-3 -mr-2 ml-auto min-h-11 cursor-pointer px-2 text-[13px] font-semibold text-brand-600">
+                + Tambah
+              </button>
+            )}
           </div>
-          <div onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / STEP))}
-               className="-mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-3 px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div onScroll={(e) => {
+            const el = e.currentTarget
+            const w = el.firstElementChild?.offsetWidth || 280
+            setAt(Math.round(el.scrollLeft / (w + 12)))
+          }}
+               style={{ paddingInline: `calc((100% + 1.5rem - ${CARD_W}) / 2)`, scrollPaddingInline: `calc((100% + 1.5rem - ${CARD_W}) / 2)` }}
+               className="-mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {entries.map((e) => (e.type === 'wallet'
               ? card({
                 key: e.wallet.id, kind: e.wallet.kind, label: e.wallet.name, sub: WALLET_KIND[e.wallet.kind],
-                amount: e.wallet.balance, mark: <WalletMark name={e.wallet.name} kind={e.wallet.kind} size={30} />,
+                amount: e.wallet.balance, mark: <WalletMark name={e.wallet.name} kind={e.wallet.kind} size={36} />,
                 onClick: () => onOpen(e.wallet), 'aria-label': `Opsi ${e.wallet.name}, saldo ${rupiah(e.wallet.balance)}`,
               })
               : card({
                 key: 'induk-' + e.key, kind: e.main.kind, label: e.name, sub: `${WALLET_KIND[e.main.kind]} \u00B7 ${e.items.length} kantong`,
-                amount: e.total, mark: <WalletMark name={e.main.name} kind={e.main.kind} size={30} />,
+                amount: e.total, mark: <WalletMark name={e.main.name} kind={e.main.kind} size={36} />,
                 onClick: () => setOpen(open === e.key ? null : e.key),
                 'aria-expanded': open === e.key, 'aria-label': `${e.name}, ${e.items.length} kantong, saldo ${rupiah(e.total)}`,
               })))}

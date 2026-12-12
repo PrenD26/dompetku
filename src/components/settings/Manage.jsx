@@ -168,7 +168,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
     screen = (
       <div>
         <KelolaHead title="Wallet & kategori" onBack={onClose}
-                    onAdd={() => setSheet({ type: tab === 'wallet' ? 'add-wallet' : 'add-cat' })}
+                    onAdd={cards && tab === 'wallet' ? undefined : () => setSheet({ type: tab === 'wallet' ? 'add-wallet' : 'add-cat' })}
                     addLabel={tab === 'wallet' ? 'Tambah wallet' : 'Tambah kategori'} addTone="chip" />
 
         <SegTabs className="my-4" label="Bagian Kelola"
@@ -178,7 +178,8 @@ export default function Manage({ accounts, archived, categories, reload, onClose
         {tab === 'wallet' && (cards ? (
           <WalletCards accounts={accounts} archived={archived}
                        onOpen={(a) => setSheet({ type: 'options', item: a })}
-                       onOpenArchived={() => swap({ type: 'archived' })}>
+                       onOpenArchived={() => swap({ type: 'archived' })}
+                       onAdd={() => setSheet({ type: 'add-wallet' })}>
             {cardsExtra}
           </WalletCards>
         ) : (

@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.0.3] — 2026-12-12
+
+### Baru
+- Kartu wallet di Kekayaan lebih besar dan berhenti tepat di tengah layar.
+
+### Diperbaiki
+- Tombol tambah wallet dan hutang kini berupa tautan kecil, bukan tombol bulat.
+
 ## [3.0.2] — 2026-12-12
 
 ### Baru

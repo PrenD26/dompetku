@@ -9,7 +9,7 @@ import { isNetworkError } from '../../lib/data/offline'
 import { cashflowTx, cashWalletIds, statusChip, subLine } from '../../lib/finance/debts'
 import IconTile from '../ui/IconTile'
 import SegTabs from '../ui/SegTabs'
-import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
+import KelolaHead, { KCARD, KLABEL, useEmbedded } from '../layout/KelolaHead'
 import { BottomSheet } from '../wallet/WalletSheets'
 import { DebtForm, DebtEdit } from './DebtForm'
 import DebtDetail from './DebtDetail'
@@ -106,6 +106,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
      satu commit ini urutan riwayatnya terbalik (rincian lebih dulu daripada panel). */
   const [ready, setReady] = useState(!focusDebt)
   useEffect(() => { if (!ready) setReady(true) }, [ready])
+  const embedded = useEmbedded()
   const [filter, setFilter] = useState('semua')
   const [fetched, setFetched] = useState(null)
   const [loading, setLoading] = useState(!propDebts)
@@ -315,11 +316,21 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     body = (
       <div>
         <KelolaHead title="Hutang & Piutang" onBack={onClose}
-                    onAdd={() => { setError(''); swap({ type: 'add' }) }} addLabel="Tambah hutang/piutang" addTone="chip" />
+                    onAdd={embedded ? undefined : () => { setError(''); swap({ type: 'add' }) }} addLabel="Tambah hutang/piutang" addTone="chip" />
         {tabs}
 
         <SegTabs className="my-4" label="Filter" items={FILTERS} value={filter} onChange={setFilter}
                  itemClass="min-h-11 text-[13px]" />
+
+        {embedded && (
+          <div className={KLABEL + ' flex items-center'}>
+            <h2 className="m-0 text-[13px] font-semibold">Ringkasan</h2>
+            <button type="button" onClick={() => { setError(''); swap({ type: 'add' }) }} aria-label="Tambah hutang/piutang"
+                    className="-my-3 -mr-2 ml-auto min-h-11 cursor-pointer px-2 text-[13px] font-semibold text-brand-600">
+              + Catat
+            </button>
+          </div>
+        )}
 
         <section className={KCARD + ' px-5 pt-5'}>
           <div className="grid grid-cols-2">
