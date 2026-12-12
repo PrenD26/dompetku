@@ -16,6 +16,7 @@ import PendingCard from '../components/transaction/PendingCard'
 import DataStatus from '../components/layout/DataStatus'
 import Icon from '../components/ui/Icon'
 import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
+import { HeaderTitleContext } from '../components/layout/KelolaHead'
 import { computeBootFacts, saveBootInsight } from '../lib/view/bootInsight'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
@@ -335,6 +336,9 @@ export default function Dashboard({ session, onReady }) {
      menu. Rencana: `rencSub` anggaran|tabungan (layar kedua seperti tagihan berulang, arus kas, dan saran
      dipegang Rencana sendiri). Kekayaan: `kekSub` wallet|investasi|hutang. */
   const [rencSub, setRencSub] = useState('anggaran')
+  /* Judul layar kedua Rencana (mis. "Arus kas"), dilaporkan Rencana sendiri.
+     Null = halaman utama, jadi header memakai `TITLES`. */
+  const [rencTitle, setRencTitle] = useState(null)
   const [kekSub, setKekSub] = useState('wallet')
   const changeTab = useCallback((want) => {
     /* HP tidak punya menu Investasi sendiri: ia bagian dari Kekayaan. Perintah suara atau
@@ -1663,7 +1667,7 @@ export default function Dashboard({ session, onReady }) {
               }} />
         )
       case 'anggaran':
-        return <BudgetChart pct={budgetPct} onOpen={needOnline(() => setPanel('anggaran'))} />
+        return <BudgetChart pct={budgetPct} left={budgetLimit - budgetUsed} onOpen={needOnline(() => setPanel('anggaran'))} />
       case 'kekayaan':
         /* Tanpa judul zona: kartunya sudah menulis "Total Kekayaan" sendiri. */
         return (
@@ -1751,6 +1755,11 @@ export default function Dashboard({ session, onReady }) {
     })
   }, [tab, panelNow, editing, changeTab, navItems])
 
+  /* Header HP memakai judul layar kedua saat submenu Rencana terbuka. `viewKey`
+     ikut berubah supaya header mendarat kecil di atas (gulir 0) setiap pindah
+     lapisan, sama seperti pindah menu. */
+  const headerTitle = tab === 'rencana' && rencTitle ? rencTitle : (TITLES[tab] ?? '')
+
   return (
     <div>
       <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onSettings={openSettings} />
@@ -1766,8 +1775,8 @@ export default function Dashboard({ session, onReady }) {
           <OneHeader
             windowScroll
             ready={loaded}
-            viewKey={tab}
-            title={TITLES[tab] ?? ''}
+            viewKey={tab === 'rencana' ? tab + ':' + (rencTitle ?? '') : tab}
+            title={headerTitle}
             subtitle={tab === 'ringkasan' ? `${greet()}, ${name}` : null}
             right={(
               <>
@@ -1841,8 +1850,10 @@ export default function Dashboard({ session, onReady }) {
 
         {hubNav && tab === 'rencana' && (
           <div className={tabAnim}>
-            <Rencana sub={rencSub} onSub={setRencSub}
-                     d={{ userId, base, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, runInsight, dismissInsight, openCategories, OfflineNote }} />
+            <HeaderTitleContext.Provider value={headerTitle}>
+              <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle}
+                       d={{ userId, base, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, runInsight, dismissInsight, openCategories, OfflineNote }} />
+            </HeaderTitleContext.Provider>
           </div>
         )}
 

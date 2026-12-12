@@ -59,7 +59,7 @@ export default function DebtDetail({ debt, accounts, payments, onBack, onPay, on
             <div className="text-[17px] font-extrabold tabular-nums">{rupiah(total)}</div>
           </div>
         </div>
-        <div className="mt-4"><ProgressBar variant="wave" value={pct} /></div>
+        <div className="mt-4"><ProgressBar value={pct} /></div>
         <div className="mt-2 flex justify-between gap-3 text-[14px] text-muted">
           <span>{pct}% lunas</span>
           <span className="tabular-nums">Dibayar {rupiah(paid)}</span>

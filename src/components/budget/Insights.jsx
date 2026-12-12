@@ -118,7 +118,7 @@ export default function Insights({ insights = [], status = null, narasi = '', sa
               : `Sisa ${rupiah(safe.left)} · sekitar ${ribu(safe.perDay)} per hari`}
           </p>
           <div className="mt-3">
-            <ProgressBar variant={safe.over ? 'flat' : 'wave'} value={safe.limit > 0 ? (safe.spent / safe.limit) * 100 : 0}
+            <ProgressBar value={safe.limit > 0 ? (safe.spent / safe.limit) * 100 : 0}
                          tone={safe.over ? 'pfill-bad' : 'pfill-good'} />
           </div>
         </div>

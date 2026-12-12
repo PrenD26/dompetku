@@ -205,7 +205,7 @@ function ScanReading({ status = '', pct = 0, ai = false, onCancel }) {
           <span className="min-w-0 truncate text-sm font-bold">{status}</span>
           <span className="shrink-0 text-[13px] font-extrabold tabular-nums text-muted">{Math.round(pct)}%</span>
         </div>
-        <div className="mt-3"><ProgressBar variant="wave" value={pct} /></div>
+        <div className="mt-3"><ProgressBar value={pct} /></div>
         <ul className="m-0 mt-4 flex list-none flex-col gap-3.5 p-0">
           {READ_STEPS.map((label, i) => {
             const state = i < stage ? 'done' : i === stage ? 'now' : 'next'

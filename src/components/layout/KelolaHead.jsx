@@ -22,8 +22,15 @@ const ADD_TONE = {
 export const EmbedContext = createContext(false)
 export const useEmbedded = () => useContext(EmbedContext)
 
+/* Judul yang SEDANG tampil di OneHeader Dashboard. Halaman tertanam yang
+   judulnya sama tidak perlu menuliskannya lagi di baris kecil di bawah header;
+   judul yang berbeda (mis. form "Ubah tujuan" di dalam "Semua tujuan") tetap
+   ditampilkan supaya pengguna tahu lapisan mana yang terbuka. */
+export const HeaderTitleContext = createContext(null)
+
 export default function KelolaHead({ title, onBack, onAdd, addLabel = 'Tambah', addTone = 'plain' }) {
   const embedded = useEmbedded()
+  const headerTitle = useContext(HeaderTitleContext)
   const add = onAdd
     ? (
       <button type="button" className={ADD_TONE[addTone] ?? circle} onClick={onAdd} aria-label={addLabel}>
@@ -42,7 +49,7 @@ export default function KelolaHead({ title, onBack, onAdd, addLabel = 'Tambah', 
             <Icon name="chevron-left" size={18} />
           </button>
         )}
-        <h2 className="m-0 min-w-0 flex-1 truncate text-[20px] font-bold">{onBack ? title : ''}</h2>
+        <h2 className="m-0 min-w-0 flex-1 truncate text-[20px] font-bold">{onBack && title !== headerTitle ? title : ''}</h2>
         {add}
       </div>
     )

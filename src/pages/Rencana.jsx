@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import SegTabs from '../components/ui/SegTabs'
 import KelolaHead, { EmbedContext } from '../components/layout/KelolaHead'
 import BudgetForm from '../components/budget/BudgetForm'
@@ -16,6 +16,18 @@ const TOP = [
   { key: 'tabungan', label: 'Tabungan' },
 ]
 
+/* Judul header untuk layar kedua. Disamakan dengan judul yang dipasang halaman
+   itu sendiri (`BudgetForm`, `RecurringList`, dst.) supaya judulnya tidak
+   tertulis dua kali saat pindah ke submenu. */
+const VIEW_TITLES = {
+  semua: 'Semua kategori',
+  tujuan: 'Semua tujuan',
+  berulang: 'Transaksi berulang',
+  'arus-kas': 'Arus kas',
+  saran: 'Saran',
+  bersama: 'Tabungan bersama',
+}
+
 /* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
    Segmen atas memilih Anggaran | Tabungan. Masing-masing berupa kartu: Anggaran = cincin sisa bulan ini, dua kotak
    (terpakai, batas), tiga kategori yang perlu dilihat; Tabungan = total terkumpul dan tiga tujuan. Lalu bagian
@@ -32,13 +44,27 @@ const TOP = [
    muncul di layar kedua. `d` = data dan fungsi dari Dashboard (nama sama dengan yang dipakai panel).
    Segmen atas diberi jarak `mt-6` dari baris aksi header, sama dengan isi pertama di Ringkasan: bilah header
    memudar sekitar 44-88 px di bawahnya, jadi isi yang mepet akan ikut pudar saat header kecil. */
-export default function Rencana({ sub, onSub, d }) {
+export default function Rencana({ sub, onSub, onTitle, d }) {
   const { OfflineNote } = d
   const [view, setView] = useState(null)
   /* Detail satu tabungan bersama yang sedang terbuka: `{ name, back }` atau `false` (dilaporkan Bersama). */
   const [bersamaDetail, setBersamaDetail] = useState(false)
 
-  const go = (next) => navTransition(next ? 'push' : 'back', () => setView(next))
+  /* Detail tabungan bersama bisa berganti tanpa pindah layar; nama grupnya
+     menjadi judul header. Halaman dilepas (pindah menu) mengembalikan judul ke
+     Dashboard supaya menu lain tidak mewarisi judul submenu. */
+  useEffect(() => {
+    if (view === 'bersama') onTitle?.(bersamaDetail ? bersamaDetail.name : 'Tabungan bersama')
+  }, [view, bersamaDetail, onTitle])
+  useEffect(() => () => onTitle?.(null), [onTitle])
+
+  /* Judul header ikut berganti pada commit yang sama dengan isi barunya, jadi
+     tidak ada satu frame judul lama di atas halaman baru. Detail tabungan
+     bersama diperbarui efek di bawah saat grupnya dibuka. */
+  const go = (next) => navTransition(next ? 'push' : 'back', () => {
+    setView(next)
+    onTitle?.(VIEW_TITLES[next] ?? null)
+  })
   const back = () => go(null)
   useViewLayer(!!view, back, 'sub')
 

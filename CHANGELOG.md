@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [2.9.9] — 2026-12-12
+
+### Baru
+- Kartu anggaran di Ringkasan kini menampilkan sisa anggaran.
+- Judul header mengikuti submenu yang dibuka, misalnya Arus kas.
+
+### Diperbaiki
+- Bilah progres kini tampil lurus di semua halaman.
+
 ## [2.9.8] — 2026-12-12
 
 ### Baru
