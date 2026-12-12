@@ -8,8 +8,8 @@ import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
-   (±68 px), empat menu dari `items` (Ringkasan, Riwayat, Rencana, Kekayaan), label selalu
-   tampil, penanda aktif berupa pil 64 x 32 di belakang ikon. Menunya sama persis dengan
+   (±68 px), empat menu dari `items` (Ringkasan, Riwayat, Rencana, Kekayaan), ikon saja
+   tanpa label, penanda aktif berupa pil 64 x 32 di belakang ikon. Menunya sama persis dengan
    varian Dock; yang beda hanya bentuk bilahnya. Pengaturan tidak ada di bilah: ia dibuka
    dari foto profil di header (`ProfileButton`), yang juga asal animasi panelnya.
 
@@ -67,29 +67,27 @@ const markHintSeen = () => {
   try { localStorage.setItem(HINT_KEY, '1') } catch { /* penyimpanan penuh atau diblokir */ }
 }
 
-/* Label memakai `leading-4`, bukan `leading-none` milik tombolnya: `truncate` memotong di tepi kotak
-   teks, jadi dengan tinggi baris 1 ekor huruf (g, y, p) ikut terpotong. */
+/* Label tombol hanya untuk pembaca layar: bilah kini ikon saja, tanpa teks di
+   bawahnya. */
 function NavButton({ icon, label, active = false, onClick, itemKey }) {
   return (
     <button type="button" onClick={onClick} data-nav-item={itemKey}
-            aria-current={active ? 'page' : undefined}
-            className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 text-[12px] leading-none">
+            aria-label={label} aria-current={active ? 'page' : undefined}
+            className="flex min-w-0 flex-1 cursor-pointer items-center justify-center">
       <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} outline={!active} /></span>
-      <span className={'max-w-full truncate leading-4 ' + (active ? 'font-bold text-ink' : 'font-medium text-muted')}>{label}</span>
     </button>
   )
 }
 
-/* Varian Dock: ikon di atas label, tab aktif ditandai kapsul tonal (`--chip`) di belakang
-   seluruh item, bukan pil kecil di belakang ikon. */
+/* Varian Dock: tab aktif ditandai kapsul tonal (`--chip`) di belakang seluruh
+   item, bukan pil kecil di belakang ikon. */
 function NavCap({ icon, label, active = false, onClick, itemKey }) {
   return (
     <button type="button" onClick={onClick} data-nav-item={itemKey}
-            aria-current={active ? 'page' : undefined}
-            className={'nav-cap flex h-14 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[12px] leading-none '
+            aria-label={label} aria-current={active ? 'page' : undefined}
+            className={'nav-cap flex h-14 min-w-0 flex-1 cursor-pointer items-center justify-center '
               + (active ? 'is-on text-brand-600' : 'text-muted')}>
       <Icon name={icon} size={24} outline={!active} />
-      <span className={'max-w-full truncate leading-4 ' + (active ? 'font-bold' : 'font-medium')}>{label}</span>
     </button>
   )
 }

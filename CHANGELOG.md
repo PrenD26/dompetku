@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.0.0] — 2026-12-12
+
+### Diperbaiki
+- Ikon Rencana dan Kekayaan kini bergaris biasa, berisi saat dipilih.
+- Menu bawah kini hanya menampilkan ikon tanpa judul.
+
 ## [2.9.9] — 2026-12-12
 
 ### Baru

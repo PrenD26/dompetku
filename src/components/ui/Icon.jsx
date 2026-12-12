@@ -155,6 +155,8 @@ import m_work from '@material-symbols/svg-500/rounded/work-fill.svg?raw'
 /* Varian garis (outline) khusus menu utama: Material 3 menandai tab aktif dengan
    ikon berisi dan tab lain dengan ikon garis. Hanya ikon menu yang punya varian ini;
    `<Icon outline />` untuk nama lain jatuh ke ikon berisi. */
+import o_account_balance_wallet from '@material-symbols/svg-500/rounded/account_balance_wallet.svg?raw'
+import o_bar_chart from '@material-symbols/svg-500/rounded/bar_chart.svg?raw'
 import o_candlestick_chart from '@material-symbols/svg-500/rounded/candlestick_chart.svg?raw'
 import o_home from '@material-symbols/svg-500/rounded/home.svg?raw'
 import o_receipt_long from '@material-symbols/svg-500/rounded/receipt_long.svg?raw'
@@ -315,6 +317,8 @@ export const hasIcon = (name) => Boolean(name && ICONS[name])
 
 const OUTLINE = {
   home: G(o_home),
+  chart: G(o_bar_chart),
+  wallet: G(o_account_balance_wallet),
   receipt: G(o_receipt_long),
   invest: G(o_candlestick_chart),
 }
