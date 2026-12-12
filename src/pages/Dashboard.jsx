@@ -325,8 +325,8 @@ export default function Dashboard({ session, onReady }) {
     lockScroll()
     return unlockScroll
   }, [pillScrim.mounted])
-  /* Layout menu HP satu saja, apa pun gaya bilahnya: empat menu (Ringkasan, Riwayat, Rencana,
-     Kekayaan), foto profil di header yang membuka Pengaturan, dan halaman Rencana/Kekayaan langsung.
+  /* Layout menu HP satu saja, apa pun gaya bilahnya: lima menu (Ringkasan, Riwayat, Rencana,
+     Kekayaan, Investasi), foto profil di header yang membuka Pengaturan, dan halaman Rencana/Kekayaan langsung.
      Gaya navigasi (Preferensi → Tampilan → Navigasi) hanya mengganti tampilan bilah: `dock` = kapsul
      melayang One UI, `classic` = bilah penuh Material 3. Laptop selalu memakai Rail. */
   const navStyle = useNavStyle()
@@ -334,17 +334,14 @@ export default function Dashboard({ session, onReady }) {
   const navItems = hubNav ? NAV_ITEMS_MOBILE : NAV_ITEMS
   /* Pilihan segmen di menu Rencana dan Kekayaan (HP), diangkat ke sini supaya bertahan saat pindah
      menu. Rencana: `rencSub` anggaran|tabungan (layar kedua seperti tagihan berulang, arus kas, dan saran
-     dipegang Rencana sendiri). Kekayaan: `kekSub` wallet|investasi|hutang. */
+     dipegang Rencana sendiri). Kekayaan: `kekSub` wallet|hutang. */
   const [rencSub, setRencSub] = useState('anggaran')
   /* Judul layar kedua Rencana (mis. "Arus kas"), dilaporkan Rencana sendiri.
      Null = halaman utama, jadi header memakai `TITLES`. */
   const [rencTitle, setRencTitle] = useState(null)
   const [kekSub, setKekSub] = useState('wallet')
   const changeTab = useCallback((want) => {
-    /* HP tidak punya menu Investasi sendiri: ia bagian dari Kekayaan. Perintah suara atau
-       tautan lama yang meminta `investasi` mendarat di sana. */
-    const k = hubNav && want === 'investasi' ? 'kekayaan' : want
-    if (k !== want) setKekSub('investasi')
+    const k = want
     if (k === tab) return
     const goTab = () => {
       /* Arah geser pindah menu = urutan di `nav/items.js` (sumber tunggal daftar
@@ -366,11 +363,10 @@ export default function Dashboard({ session, onReady }) {
     goTab()
   }, [tab, hubNav, navItems])
   /* Lebar layar berubah saat tab aktif tidak ada di daftar baru (mis. Rencana setelah layar melebar
-     ke laptop, Investasi setelah menyempit ke HP): pindahkan ke menu yang ada. */
+     ke laptop): pindahkan ke menu yang ada. */
   useEffect(() => {
     if (navItems.some(([key]) => key === tab)) return
-    const to = hubNav && tab === 'investasi' ? 'kekayaan' : 'ringkasan'
-    if (to === 'kekayaan') setKekSub('investasi')
+    const to = 'ringkasan'
     setTab(to)
     setMounted((m) => (m.includes(to) ? m : [...m, to]))
   }, [navItems, hubNav, tab])
@@ -1842,7 +1838,7 @@ export default function Dashboard({ session, onReady }) {
           </div>
         )}
 
-        {!hubNav && mounted.includes('investasi') && (
+        {mounted.includes('investasi') && (
           <div hidden={tab !== 'investasi'} className={tab === 'investasi' ? tabAnim : undefined}>
             <Investasi userId={userId} holdings={holdings} wallets={accounts} snapshots={base.snapshots} online={online} reload={load} />
           </div>
@@ -1860,8 +1856,7 @@ export default function Dashboard({ session, onReady }) {
         {hubNav && mounted.includes('kekayaan') && (
           <div hidden={tab !== 'kekayaan'} className={tab === 'kekayaan' ? tabAnim : undefined}>
             <Kekayaan sub={kekSub} onSub={setKekSub} active={tab === 'kekayaan'} onOpen={openFromHub}
-                      d={{ userId, base, accounts, archived, everyWallet, view, sortedTxs, online, load, wealthTotal, net: wealthNet.net, saldo: total, investTotal, groupNow, wealthSeries }}
-                      investasi={<Investasi userId={userId} holdings={holdings} wallets={accounts} snapshots={base.snapshots} online={online} reload={load} />} />
+                      d={{ userId, base, accounts, archived, everyWallet, view, sortedTxs, online, load, wealthTotal, net: wealthNet.net, saldo: total, investTotal, groupNow, wealthSeries }} />
           </div>
         )}
 

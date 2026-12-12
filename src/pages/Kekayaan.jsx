@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import SegTabs from '../components/ui/SegTabs'
 import Icon from '../components/ui/Icon'
 import { EmbedContext } from '../components/layout/KelolaHead'
@@ -10,22 +9,18 @@ import { fitFontSize } from '../lib/util/fit'
 
 const SUBS = [
   { key: 'wallet', label: 'Wallet' },
-  { key: 'investasi', label: 'Investasi' },
   { key: 'hutang', label: 'Hutang' },
 ]
 
-/* Menu Kekayaan (HP): wallet (dan kategori), investasi, serta hutang dan piutang
-   LANGSUNG di halamannya. Segmen: Wallet | Investasi | Hutang. Wallet memuat kartu total kekayaan (ketuk
-   = rincian, panel lama) lalu halaman Wallet & kategori (wallet sebagai kartu geser + komposisi); Hutang = halaman Hutang & piutang; Investasi =
-   halaman Investasi utuh (`investasi`).
+/* Menu Kekayaan (HP): wallet (dan kategori) serta hutang dan piutang LANGSUNG di halamannya.
+   Segmen: Wallet | Hutang. Wallet memuat kartu total kekayaan (ketuk = rincian, panel lama) lalu halaman
+   Wallet & kategori (wallet sebagai kartu geser + komposisi); Hutang = halaman Hutang & piutang.
+   Investasi sudah punya menu sendiri di bilah bawah, bukan segmen di sini.
 
    Wallet dan Hutang hanya terpasang selagi menu ini aktif (`active`): lapisan riwayat dan langganannya
-   tidak boleh hidup di latar. Investasi dipasang saat pertama dibuka lalu hanya disembunyikan, supaya
-   data pasar tidak dimuat ulang dan filternya tidak hilang. `EmbedContext` mencegah header kedua; tombol
-   kembali hanya muncul di layar kedua. `d` = data dan fungsi dari Dashboard. */
-export default function Kekayaan({ sub, onSub, active, onOpen, d, investasi }) {
-  const [invSeen, setInvSeen] = useState(sub === 'investasi' && active)
-  if (active && sub === 'investasi' && !invSeen) setInvSeen(true)
+   tidak boleh hidup di latar. `EmbedContext` mencegah header kedua; tombol kembali hanya muncul di
+   layar kedua. `d` = data dan fungsi dari Dashboard. */
+export default function Kekayaan({ sub, onSub, active, onOpen, d }) {
   const masked = useMasked()
   const openDetail = (e) => onOpen('kekayaan', e.currentTarget)
   /* Selisih total kekayaan dibanding hari sebelumnya (dua titik terakhir seri harian). */
@@ -81,8 +76,6 @@ export default function Kekayaan({ sub, onSub, active, onOpen, d, investasi }) {
           <DebtReceivable accounts={d.everyWallet} debts={d.view.debts || []} userId={d.userId} reload={d.load} />
         </EmbedContext.Provider>
       )}
-
-      {invSeen && <div hidden={!active || sub !== 'investasi'} className="mt-4">{investasi}</div>}
     </div>
   )
 }

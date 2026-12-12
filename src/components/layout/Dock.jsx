@@ -8,7 +8,7 @@ import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
-   (±68 px), empat menu dari `items` (Ringkasan, Riwayat, Rencana, Kekayaan), ikon saja
+   (±64 px), lima menu dari `items` (Ringkasan, Riwayat, Rencana, Kekayaan, Investasi), ikon saja
    tanpa label, penanda aktif berupa pil 64 x 32 di belakang ikon. Menunya sama persis dengan
    varian Dock; yang beda hanya bentuk bilahnya. Pengaturan tidak ada di bilah: ia dibuka
    dari foto profil di header (`ProfileButton`), yang juga asal animasi panelnya.
@@ -85,7 +85,7 @@ function NavCap({ icon, label, active = false, onClick, itemKey }) {
   return (
     <button type="button" onClick={onClick} data-nav-item={itemKey}
             aria-label={label} aria-current={active ? 'page' : undefined}
-            className={'nav-cap flex h-14 min-w-0 flex-1 cursor-pointer items-center justify-center '
+            className={'nav-cap flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center '
               + (active ? 'is-on text-brand-600' : 'text-muted')}>
       <Icon name={icon} size={24} outline={!active} />
     </button>
@@ -310,7 +310,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
         </nav>
       ) : (
         <nav aria-label="Menu utama"
-             className="nav-bar pointer-events-auto relative z-30 flex w-full px-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5">
+             className="nav-bar pointer-events-auto relative z-30 flex w-full px-2 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
           {items.map(([key, label, icon]) => (
             <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
           ))}

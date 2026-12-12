@@ -15,6 +15,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.0.4] — 2026-12-12
+
+### Baru
+- Investasi kini punya tombol sendiri di menu bawah, jadi ada lima menu.
+
+### Diperbaiki
+- Menu bawah mode Dock lebih ramping dan mode Material 3 lebih lega.
+- Ikon Rencana kini bergaris saat tidak dipilih dan berisi saat dipilih.
+
+### Dihapus
+- Bagian Investasi di dalam Kekayaan, karena sudah punya menu sendiri.
+
 ## [3.0.3] — 2026-12-12
 
 ### Baru

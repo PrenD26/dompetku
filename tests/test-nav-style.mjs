@@ -1,5 +1,6 @@
 /* Gaya navigasi tanpa browser: `node tests/test-nav-style.mjs` */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { NAV_STYLES, DEFAULT_NAV_STYLE, normalizeNavStyle, getNavStyle, setNavStyle, subscribeNavStyle, NAV_STYLE_KEY } from '../src/lib/view/navStyle.js'
 import { NAV_ITEMS, NAV_ITEMS_MOBILE } from '../src/components/layout/items.js'
 import { openLayers } from '../src/lib/view/history.js'
@@ -46,9 +47,17 @@ check('daftar pilihan', () => {
   assert.deepEqual(NAV_STYLES.map((s) => s.key), ['dock', 'classic'])
 })
 
-check('menu dock: empat tujuan, tanpa Investasi dan Pengaturan', () => {
-  assert.deepEqual(NAV_ITEMS_MOBILE.map(([k]) => k), ['ringkasan', 'riwayat', 'rencana', 'kekayaan'])
-  assert.equal(new Set(NAV_ITEMS_MOBILE.map(([, , icon]) => icon)).size, 4)
+check('menu HP: lima tujuan, Investasi punya tombol sendiri, tanpa Pengaturan', () => {
+  assert.deepEqual(NAV_ITEMS_MOBILE.map(([k]) => k), ['ringkasan', 'riwayat', 'rencana', 'kekayaan', 'investasi'])
+  assert.equal(new Set(NAV_ITEMS_MOBILE.map(([, , icon]) => icon)).size, 5)
+})
+
+check('ikon Rencana punya varian garis dan berisi yang berbeda', () => {
+  const dir = new URL('../node_modules/@material-symbols/svg-500/rounded/', import.meta.url)
+  for (const n of ['pie_chart', 'account_balance_wallet', 'candlestick_chart', 'home', 'receipt_long']) {
+    assert.notEqual(readFileSync(new URL(`${n}.svg`, dir), 'utf8'), readFileSync(new URL(`${n}-fill.svg`, dir), 'utf8'), n)
+  }
+  assert.ok(NAV_ITEMS_MOBILE.some(([k, , icon]) => k === 'rencana' && icon === 'plan'))
 })
 
 check('menu klasik tidak berubah', () => {
