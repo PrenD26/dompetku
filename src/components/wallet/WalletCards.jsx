@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
-import { rupiah, WALLET_KIND, maskedRupiah, useMasked } from '../../lib/util/format'
+import { WALLET_KIND, maskedRupiah, useMasked } from '../../lib/util/format'
 import { groupByInduk } from '../../lib/finance/walletInduk'
 import { balanceSeries, entryMain, entryWallets } from '../../lib/finance/walletFlow'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { SHARE_TONES, ShareBar } from '../ui/DetailParts'
-import WalletMark from './WalletMark'
+import WalletCard, { kartuTone } from './WalletCard'
 import WalletStack from './WalletStack'
 import WalletTrend from './WalletTrend'
 import WalletFocus from './WalletFocus'
@@ -18,12 +18,12 @@ import { KCARD, KLABEL } from '../layout/KelolaHead'
    Ketuk satu baris kantong = buka sheet opsi (sama dengan WalletList). `children` tampil di bawah rincian
    (kartu komposisi), sebelum baris "Diarsipkan". */
 
-/* Warna kartu mengikuti jenis wallet; ketiganya cukup gelap untuk teks putih. */
-const TONE = { bank: 'var(--a600)', ewallet: '#6B4BC8', tunai: '#1B7A5A' }
+/* Warna dan wajah kartu: lihat WalletCard (gaya bank/e-wallet/tunai) dan lib/finance/walletKartu (warna). */
 const HIST_DAYS = 30
 
 export default function WalletCards({ accounts, archived, txs = [], ctx = {}, onOpen, onAdjust, onOpenArchived, onAdd, children }) {
   const [topId, setTopId] = useState(null)
+  const masked = useMasked()
   const entries = useMemo(() => groupByInduk(accounts), [accounts])
 
   const cards = useMemo(() => entries.map((e) => {
@@ -35,21 +35,13 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
     const sub = e.type === 'wallet' ? WALLET_KIND[main.kind] : `${WALLET_KIND[main.kind]} \u00B7 ${e.items.length} kantong`
     const series = balanceSeries(txs, new Set(wallets.map((w) => w.id)), amount, HIST_DAYS)
     return {
-      id, entry: e, tone: TONE[main.kind] ?? TONE.bank,
-      label: `${name}, saldo ${rupiah(amount)}`,
-      front: (
-        <>
-          <span className="flex items-center gap-2.5">
-            <span className="rounded-xl bg-white p-0.5"><WalletMark name={main.name} kind={main.kind} size={36} /></span>
-            <span className="min-w-0 truncate text-[15px] font-extrabold uppercase tracking-wide">{name}</span>
-          </span>
-          <span className="mt-auto block truncate text-[13.5px] font-semibold text-white/85">{sub}</span>
-          <span className="mt-0.5 block truncate text-[28px] font-extrabold leading-tight tracking-tight tabular-nums">{rupiah(amount)}</span>
-        </>
-      ),
+      id, entry: e, tone: kartuTone(main),
+      label: `${name}, saldo ${maskedRupiah(amount)}`,
+      front: <WalletCard main={main} name={name} amount={amount} sub={sub} />,
       back: <WalletTrend series={series} name={name} />,
     }
-  }), [entries, txs])
+  // `masked` ikut deps: label aksesibel memuat saldo, jadi harus ikut tersamar.
+  }), [entries, txs, masked])
 
   const top = cards.find((c) => c.id === topId)?.entry
 

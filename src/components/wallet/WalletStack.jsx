@@ -38,7 +38,7 @@ const OUT_MS = 250 // kartu depan melayang ke samping
 const TUCK_MS = 520 // lalu menyelip ke belakang
 const PULL_MS = 230 // kartu belakang menyembul ke samping
 const LAND_MS = 540 // lalu mendarat di depan
-export const CARD_H = 184
+export const CARD_H = 226 // proporsi kartu debit asli (sekitar 1,59:1) di lebar HP
 
 const EASE_OUT = 'cubic-bezier(.2,.7,.2,1)'
 const EASE_SPRING = 'cubic-bezier(.22,1.16,.36,1)'
@@ -218,7 +218,7 @@ export default function WalletStack({ cards, onTop, label = 'Wallet saya' }) {
                  }}>
               <div className="relative h-full w-full"
                    style={{ transformStyle: 'preserve-3d', transform: `rotateY(${turned ? 180 : 0}deg)`, transition: calm ? 'none' : 'transform .5s cubic-bezier(.2,0,0,1)' }}>
-                <div className="absolute inset-0 flex flex-col rounded-card p-5 [backface-visibility:hidden] [-webkit-backface-visibility:hidden]"
+                <div className="absolute inset-0 flex flex-col overflow-hidden rounded-card p-5 [backface-visibility:hidden] [-webkit-backface-visibility:hidden]"
                      style={{ background: c.tone }}>
                   {c.front}
                 </div>

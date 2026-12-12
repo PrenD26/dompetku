@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { rupiah } from '../../lib/util/format'
+import { maskedRupiah as rupiah, useMasked } from '../../lib/util/format'
 
 /* Sisi belakang kartu wallet di Kekayaan: grafik saldo harian, putih di atas warna kartu.
 
@@ -15,6 +15,7 @@ const PAD = 6
 
 export default function WalletTrend({ series = [], name = '' }) {
   const uid = useId().replace(/:/g, '')
+  useMasked() // berlangganan mode sembunyikan angka supaya nominal di grafik ikut tersamar
   const vals = series.map((s) => s.val)
   const n = vals.length
   if (n < 2) {

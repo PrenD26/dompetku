@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.1.1] — 2026-12-12
+
+### Baru
+- Kartu wallet kini bergaya kartu debit: ada chip, label DEBIT, dan 4 digit terakhir untuk wallet bank.
+- Kartu e-wallet dan tunai punya gaya sendiri, dan warnanya mengikuti merek wallet.
+
+### Diperbaiki
+- Saldo di kartu wallet dan grafiknya kini ikut tersamar saat angka disembunyikan.
+
 ## [3.1.0] — 2026-12-12
 
 ### Baru
