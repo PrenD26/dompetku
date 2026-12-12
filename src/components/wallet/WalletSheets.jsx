@@ -6,9 +6,10 @@ import { useToastFrom } from '../../lib/view/toast'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { indukName, kantongShort } from '../../lib/finance/walletInduk'
-import { PALET, cleanAkhir, kartuWarna } from '../../lib/finance/walletKartu'
+import { KARTU_DESAIN, PALET, cleanAkhir, kartuDesain, kartuGaya, kartuWarna } from '../../lib/finance/walletKartu'
 import Icon from '../ui/Icon'
 import WalletMark from './WalletMark'
+import WalletDecor from './WalletDecor'
 import AnimatedHeight from '../ui/AnimatedHeight'
 import AkhirField from './AkhirField'
 
@@ -113,7 +114,7 @@ export async function countWalletUse(id) {
 export function WalletOptions({
   wallet, count = null, fixed = false, info = { role: 'biasa', parent: null, kids: [] },
   arsip = { ok: true, reason: '' }, canMakeKantong = false,
-  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease, onKartu, onWarna,
+  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease, onKartu, onWarna, onDesain,
 }) {
   const loading = count == null
   const del = !loading && walletFate(wallet.balance, count) === 'delete'
@@ -140,6 +141,7 @@ export function WalletOptions({
         <Item icon="sliders" title="Sesuaikan saldo" desc="Samakan dengan angka di rekening" onClick={onAdjust} />
         {!fixed && <Item icon="pencil" title="Ganti nama" onClick={onRename} />}
         {onWarna && !isKantong && <Item icon="palette" title="Warna kartu" desc={PALET.find((p) => p.key === wallet.warna)?.label ?? 'Otomatis'} onClick={onWarna} />}
+        {onDesain && !isKantong && <Item icon="grid" title="Desain kartu" desc={KARTU_DESAIN.find((d) => d.key === wallet.desain)?.label ?? 'Otomatis'} onClick={onDesain} />}
         {onKartu && wallet.kind !== 'tunai' && !isKantong && (
           <Item icon="wallet" title="4 digit terakhir"
                 desc={cleanAkhir(wallet.kartu_akhir) ? `\u2022\u2022\u2022\u2022 ${wallet.kartu_akhir}` : 'Tampil di kartu wallet'} onClick={onKartu} />
@@ -286,6 +288,64 @@ export function WarnaSheet({ wallet, onDone }) {
                   className="grid aspect-square min-h-12 cursor-pointer place-items-center rounded-full text-white ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-brand-500"
                   style={{ background: p.hex }}>
             {current === p.key && <Icon name="check" size={20} />}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* Isi lembar "Desain kartu": memilih bentuk/tata letak kartu (bukan warna), atau "Otomatis"
+   (bank klasik, e-wallet minimalis, tunai dompet). Menyentuh satu desain langsung menyimpan.
+   Wallet berkantong memakai desain induknya, jadi lembar ini hanya muncul di wallet utama. */
+const desainChip = (wallet, key) => {
+  const tone = kartuWarna(wallet).hex
+  return (
+    <span aria-hidden="true" className="relative h-9 w-14 shrink-0 overflow-hidden rounded-[14px]" style={{ background: tone }}>
+      <WalletDecor desain={key} gaya={kartuGaya(wallet)} small />
+    </span>
+  )
+}
+
+const DESAIN_LABEL = new Map(KARTU_DESAIN.map((d) => [d.key, d.label]))
+
+export function DesainSheet({ wallet, onDone }) {
+  const [error, setError] = useState('')
+  useToastFrom(error, setError)
+  const [busy, setBusy] = useState(false)
+  const current = KARTU_DESAIN.some((d) => d.key === wallet.desain) ? wallet.desain : null
+  const auto = kartuDesain({ ...wallet, desain: null })
+
+  const pick = async (key) => {
+    if (busy) return
+    if (key === current) return onDone(false)
+    setBusy(true)
+    const { error } = await supabase.from('accounts').update({ desain: key }).eq('id', wallet.id)
+    setBusy(false)
+    if (error) return setError(/desain/i.test(error.message) ? 'Fitur ini belum aktif di server. Jalankan migrasi terbaru dulu.' : error.message)
+    onDone(true)
+  }
+
+  return (
+    <div>
+      <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Desain kartu</h3>
+      <p className="m-0 mt-1 text-[14px] text-muted">Bentuk kartu {wallet.name}. Warna dipilih terpisah.</p>
+      <button type="button" onClick={() => pick(null)} aria-pressed={current === null} disabled={busy}
+              className="mt-4 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card bg-[var(--inset)] px-4 text-left">
+        {desainChip(wallet, auto)}
+        <span className="min-w-0 flex-1 text-[16px] font-bold">Otomatis <span className="font-medium text-muted">{'\u00B7'} {DESAIN_LABEL.get(auto)}</span></span>
+        {current === null && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+      </button>
+      <div className="mt-3 grid gap-2">
+        {KARTU_DESAIN.map((d) => (
+          <button key={d.key} type="button" onClick={() => pick(d.key)} aria-pressed={current === d.key} disabled={busy}
+                  className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card bg-[var(--inset)] px-4 py-2 text-left">
+            {desainChip(wallet, d.key)}
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-bold leading-tight">{d.label}</span>
+              <span className="block text-[13px] leading-snug text-muted">{d.desc}</span>
+            </span>
+            {current === d.key && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
           </button>
         ))}
       </div>

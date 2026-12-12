@@ -1,7 +1,8 @@
 import { maskedRupiah, useMasked } from '../../lib/util/format'
 import { fitFontSize } from '../../lib/util/fit'
-import { cleanAkhir, kartuGaya, kartuTeks, kartuWarna } from '../../lib/finance/walletKartu'
+import { cleanAkhir, kartuDesain, kartuGaya, kartuTeks, kartuWarna } from '../../lib/finance/walletKartu'
 import WalletMark from './WalletMark'
+import WalletDecor from './WalletDecor'
 
 /* Wajah kartu mini untuk grid "Tampilkan semua" (docs/kartu-wallet.md, fase 4). Dipasang di dalam tombol
    `WalletGrid` (yang memberi latar warna, sudut bulat, dan `overflow-hidden`).
@@ -9,22 +10,19 @@ import WalletMark from './WalletMark'
    Bukan kartu biasa yang diperkecil (nama 15 px jadi sekitar 7 px dan tidak terbaca): tata letaknya sendiri.
    Kiri atas logo kecil + nama; nomor tersamarkan pendek bila 4 digit terakhir diisi; kiri bawah saldo
    (ikut mode sembunyikan angka, dikecilkan otomatis lewat `fitFontSize`). Wallet berkantong: tulisan kecil
-   "N kantong" di atas saldo. Tanpa chip dan label DEBIT (terlalu ramai di ukuran ini). */
+   "N kantong" di atas saldo. Tanpa chip dan label DEBIT (terlalu ramai di ukuran ini), tetapi hiasan
+   desainnya sama dengan kartu besar (`WalletDecor small`). */
 
 export default function WalletCardMini({ main, name, amount, kantong = 0 }) {
   const masked = useMasked()
   const gaya = kartuGaya(main)
+  const desain = kartuDesain(main)
   const color = kartuTeks(kartuWarna(main).hex)
-  const akhir = gaya === 'tunai' ? '' : cleanAkhir(main.kartu_akhir)
+  const akhir = desain === 'dompet' ? '' : cleanAkhir(main.kartu_akhir)
   const text = maskedRupiah(amount)
   return (
     <>
-      {gaya === 'tunai' ? (
-        <span aria-hidden="true" className="pointer-events-none absolute -inset-3"
-              style={{ background: 'repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 2px, transparent 2px 10px)' }} />
-      ) : (
-        <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/10" />
-      )}
+      <WalletDecor desain={desain} gaya={gaya} small />
       <div className="relative flex h-full min-h-0 flex-col" style={{ color }} data-masked={masked || undefined}>
         <div className="flex items-center gap-1.5">
           <span className="shrink-0 rounded-lg bg-white p-px"><WalletMark name={main.name} kind={main.kind} size={24} /></span>

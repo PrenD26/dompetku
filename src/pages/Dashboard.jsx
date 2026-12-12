@@ -128,13 +128,15 @@ const writeSaranAi = (uid, value) => {
 
 /* Saldo awal tiap wallet beserta induknya (`induk_id`, lihat docs/kantong.md). Kolom `induk_id` baru ada setelah
    migrasi kantong_induk_id dijalankan; sebelum itu pembacaan jatuh ke saldo awal saja supaya daftar wallet tidak
-   kosong karena galat. Kolom kartu (`kartu_akhir`, `warna`; docs/kartu-wallet.md) diperlakukan sama: bila migrasi
-   kartu_wallet belum jalan, pembacaan mundur satu langkah ke pilihan kolom sebelumnya. */
+   kosong karena galat. Kolom kartu (`kartu_akhir`, `warna`, `desain`; docs/kartu-wallet.md) diperlakukan sama:
+   bila migrasinya belum jalan, pembacaan mundur satu langkah ke pilihan kolom sebelumnya. */
 async function fetchOpenings() {
-  const r = await supabase.from('accounts').select('id, opening_balance, induk_id, kartu_akhir, warna')
-  if (!r.error || !/kartu_akhir|warna|induk/i.test(r.error.message || '')) return r
-  const r2 = await supabase.from('accounts').select('id, opening_balance, induk_id')
-  if (!r2.error || !/induk/i.test(r2.error.message || '')) return r2
+  const r = await supabase.from('accounts').select('id, opening_balance, induk_id, kartu_akhir, warna, desain')
+  if (!r.error || !/kartu_akhir|warna|desain|induk/i.test(r.error.message || '')) return r
+  const r2 = await supabase.from('accounts').select('id, opening_balance, induk_id, kartu_akhir, warna')
+  if (!r2.error || !/kartu_akhir|warna|induk/i.test(r2.error.message || '')) return r2
+  const r3 = await supabase.from('accounts').select('id, opening_balance, induk_id')
+  if (!r3.error || !/induk/i.test(r3.error.message || '')) return r3
   return supabase.from('accounts').select('id, opening_balance')
 }
 

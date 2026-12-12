@@ -1,7 +1,7 @@
 /* Kartu wallet fase 1 tanpa browser: `node tests/test-wallet-kartu.mjs` */
 import assert from 'node:assert/strict'
 import {
-  PALET, MERK, kartuGaya, kartuWarna, kartuWarnaKey, kartuTeks, kontras, akhirDariKepala, cleanAkhir, akhirDigits, maskNomor, mergeKartu, putarKe, tampilSemua, SEMUA_MIN,
+  PALET, MERK, KARTU_DESAIN, kartuGaya, kartuDesain, kartuWarna, kartuWarnaKey, kartuTeks, kontras, akhirDariKepala, cleanAkhir, akhirDigits, maskNomor, mergeKartu, putarKe, tampilSemua, SEMUA_MIN,
 } from '../src/lib/finance/walletKartu.js'
 
 let n = 0
@@ -14,6 +14,18 @@ check('gaya mengikuti jenis wallet, tak dikenal = bank', () => {
   assert.equal(kartuGaya(w('Dompet', 'tunai')), 'tunai')
   assert.equal(kartuGaya({ kind: 'entah' }), 'bank')
   assert.equal(kartuGaya(undefined), 'bank')
+})
+
+check('desain: pilihan pengguna menang, kosong/tak dikenal = otomatis menurut jenis', () => {
+  assert.deepEqual(KARTU_DESAIN.map((d) => d.key), ['klasik', 'minimalis', 'geometris', 'mewah', 'dompet'])
+  assert.equal(kartuDesain(w('BCA', 'bank')), 'klasik')
+  assert.equal(kartuDesain(w('OVO', 'ewallet')), 'minimalis')
+  assert.equal(kartuDesain(w('Dompet', 'tunai')), 'dompet')
+  assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'mewah' })), 'mewah')
+  assert.equal(kartuDesain(w('Dompet', 'tunai', { desain: 'geometris' })), 'geometris')
+  assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'tidak-ada' })), 'klasik')
+  assert.equal(kartuDesain(w('BCA', 'bank', { desain: null })), 'klasik')
+  assert.equal(kartuDesain(undefined), 'klasik')
 })
 
 check('4 digit terakhir diambil dari isian apa pun', () => {
@@ -126,11 +138,13 @@ check('kepala statement: ragu = kosong (tanpa label, dua angka beda, terlalu pen
 })
 
 check('mergeKartu menempelkan kolom kartu, aman untuk data kosong', () => {
-  const m = mergeKartu([{ id: 'x' }, { id: 'y' }], [{ id: 'x', kartu_akhir: '4821', warna: 'biru' }])
+  const m = mergeKartu([{ id: 'x' }, { id: 'y' }], [{ id: 'x', kartu_akhir: '4821', warna: 'biru', desain: 'mewah' }])
   assert.equal(m[0].kartu_akhir, '4821')
   assert.equal(m[0].warna, 'biru')
+  assert.equal(m[0].desain, 'mewah')
   assert.equal(m[1].kartu_akhir, null)
   assert.equal(m[1].warna, null)
+  assert.equal(m[1].desain, null)
   assert.deepEqual(mergeKartu(undefined, undefined), [])
   assert.equal(mergeKartu([{ id: 'x', kartu_akhir: '1111' }], [])[0].kartu_akhir, '1111')
 })

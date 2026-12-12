@@ -43,6 +43,26 @@ export function kartuGaya(account) {
   return kind === 'tunai' || kind === 'ewallet' ? kind : 'bank'
 }
 
+/* Desain visual kartu (bentuk dan tata letak), terpisah dari warna. Dipilih per wallet lewat
+   opsi "Desain kartu"; kosong = otomatis menurut jenis (bank klasik, e-wallet minimalis,
+   tunai dompet). Kunci disimpan di kolom `desain` (lihat migrasi desain_kartu). */
+export const KARTU_DESAIN = [
+  { key: 'klasik', label: 'Klasik', desc: 'Kartu debit: chip, nomor, saldo di bawah' },
+  { key: 'minimalis', label: 'Minimalis', desc: 'Bersih tanpa chip, saldo besar' },
+  { key: 'geometris', label: 'Geometris', desc: 'Bentuk tebal, saldo di kanan' },
+  { key: 'mewah', label: 'Mewah', desc: 'Garis tepi tipis, isi di tengah' },
+  { key: 'dompet', label: 'Dompet', desc: 'Anyaman garis seperti dompet' },
+]
+
+const DESAIN = new Map(KARTU_DESAIN.map((d) => [d.key, d]))
+
+/** Desain yang dipakai kartu: pilihan pengguna bila dikenal, atau otomatis menurut jenis. */
+export function kartuDesain(account) {
+  if (DESAIN.has(account?.desain)) return account.desain
+  const gaya = kartuGaya(account)
+  return gaya === 'tunai' ? 'dompet' : gaya === 'ewallet' ? 'minimalis' : 'klasik'
+}
+
 /** Hash string yang stabil (djb2): nama yang sama selalu dapat warna yang sama di semua perangkat. */
 function hash(s) {
   let h = 5381
@@ -128,12 +148,17 @@ export function akhirDariKepala(lines = [], kind = 'bank') {
   return found.size === 1 ? [...found][0] : ''
 }
 
-/** Menempelkan `kartu_akhir` dan `warna` dari baris `accounts` ke daftar wallet (dari `account_balances`). */
+/** Menempelkan `kartu_akhir`, `warna`, dan `desain` dari baris `accounts` ke daftar wallet. */
 export function mergeKartu(accounts = [], rows = []) {
   const byId = new Map((rows || []).map((r) => [r.id, r]))
   return (accounts || []).map((a) => {
     const r = byId.get(a.id)
-    return { ...a, kartu_akhir: r?.kartu_akhir ?? a.kartu_akhir ?? null, warna: r?.warna ?? a.warna ?? null }
+    return {
+      ...a,
+      kartu_akhir: r?.kartu_akhir ?? a.kartu_akhir ?? null,
+      warna: r?.warna ?? a.warna ?? null,
+      desain: r?.desain ?? a.desain ?? null,
+    }
   })
 }
 

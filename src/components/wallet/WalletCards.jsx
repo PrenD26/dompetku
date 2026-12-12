@@ -1,14 +1,14 @@
 import { useMemo, useRef, useState } from 'react'
 import { WALLET_KIND, maskedRupiah, useMasked } from '../../lib/util/format'
 import { groupByInduk } from '../../lib/finance/walletInduk'
-import { tampilSemua } from '../../lib/finance/walletKartu'
+import { kartuWarna, tampilSemua } from '../../lib/finance/walletKartu'
 import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { balanceSeries, entryMain, entryWallets } from '../../lib/finance/walletFlow'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { SHARE_TONES, ShareBar } from '../ui/DetailParts'
-import WalletCard, { kartuTone } from './WalletCard'
+import WalletCard from './WalletCard'
 import WalletStack from './WalletStack'
 import WalletCardMini from './WalletCardMini'
 import WalletGrid from './WalletGrid'
@@ -28,7 +28,8 @@ import { KCARD, KLABEL } from '../layout/KelolaHead'
    (WalletGrid). Mengetuk kartu mini menutup lembar, lalu tumpukan memutar supaya kartu itu di depan. Ketuk
    kartu di tumpukan tetap membalik ke grafik. */
 
-/* Warna dan wajah kartu: lihat WalletCard (gaya bank/e-wallet/tunai) dan lib/finance/walletKartu (warna). */
+/* Warna, desain, dan wajah kartu: lihat WalletCard (desain klasik/minimalis/geometris/mewah/dompet)
+   dan lib/finance/walletKartu (warna + pilihan desain). */
 const HIST_DAYS = 30
 
 export default function WalletCards({ accounts, archived, txs = [], ctx = {}, onOpen, onAdjust, onOpenArchived, onAdd, children }) {
@@ -49,11 +50,11 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
     const sub = e.type === 'wallet' ? WALLET_KIND[main.kind] : `${WALLET_KIND[main.kind]} \u00B7 ${e.items.length} kantong`
     const series = balanceSeries(txs, new Set(wallets.map((w) => w.id)), amount, HIST_DAYS)
     return {
-      id, entry: e, tone: kartuTone(main),
+      id, entry: e, tone: kartuWarna(main).hex,
       label: `${name}, saldo ${maskedRupiah(amount)}`,
       front: <WalletCard main={main} name={name} amount={amount} sub={sub} />,
       mini: <WalletCardMini main={main} name={name} amount={amount} kantong={e.type === 'wallet' ? 0 : e.items.length} />,
-      back: <WalletTrend series={series} name={name} />,
+      back: <WalletTrend series={series} name={name} main={main} />,
     }
   // `masked` ikut deps: label aksesibel memuat saldo, jadi harus ikut tersamar.
   }), [entries, txs, masked])

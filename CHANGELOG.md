@@ -15,6 +15,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.2.1] — 2026-12-13
+
+### Baru
+- Kartu wallet punya lima desain yang bisa dipilih di opsi wallet.
+- Sisi grafik kartu memakai desain yang sama dengan sisi depan.
+
+### Diperbaiki
+- Kartu di belakang tetap terlihat saat kartu depan dibalik.
+
 ## [3.2.0] — 2026-12-13
 
 ### Baru

@@ -57,14 +57,13 @@ const SHADOW = '0 -5px 12px -7px rgba(0,0,0,.4), 0 10px 24px -14px rgba(0,0,0,.3
 
 /* Putaran ketuk-balik. Easing simetris (titik kontrol saling mencerminkan): tepat di setengah durasi kartu
    berada di 90°, jadi kedipan `DIP` bisa diletakkan di sana tanpa menghitung sudut. Di 90° kartu tegak lurus
-   layar dan hanya setipis garis; garis itulah yang dulu muncul di tengah layar. Karena itu pembungkus kartu
-   dipudarkan sebentar (hanya 12% durasi, kartu sudah menyempit) lewat WAAPI, dan kartu yang mengintip di
-   belakangnya disembunyikan selama putaran supaya tidak tampak lewat celah kartu depan yang menyempit. */
+   layar dan hanya setipis garis; karena itu pembungkus kartu dipudarkan sebentar (hanya 12% durasi, kartu sudah
+   menyempit) lewat WAAPI. Kartu yang mengintip di belakang TETAP terlihat selama putaran, jadi tumpukan tidak
+   terasa kosong. */
 const FLIP_MS = 560
 const EASE_FLIP = 'cubic-bezier(.45,.05,.55,.95)'
 const PERSPECTIVE = 1100
 const DIP = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.44 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.56 }, { opacity: 1, offset: 1 }]
-const PEEK = [{ opacity: 1, offset: 0 }, { opacity: 0, offset: 0.2 }, { opacity: 0, offset: 0.8 }, { opacity: 1, offset: 1 }]
 
 /* Semua transform memakai daftar fungsi yang sama (translateX, translateY, rotate, scale) supaya browser
    menginterpolasinya mulus di antara posisi mana pun. Skala berporos di tengah, jadi `slotY` mengimbangi
@@ -83,7 +82,6 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
   const gesture = useRef(null)
   const timers = useRef([])
   const box = useRef(null)
-  const cardEls = useRef({}) // id -> elemen kartu (kartu yang mengintip disembunyikan selama putaran)
   const dipEls = useRef({}) // id -> pembungkus perspektif (dipudarkan sesaat di 90°)
   const prevFlip = useRef(null)
   const prevTop = useRef(null)
@@ -102,9 +100,9 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
   const calm = reduced()
   const later = (fn, ms) => { timers.current.push(setTimeout(fn, ms)) }
 
-  /* Putaran ketuk-balik/papan ketik: kedip di 90° dan sembunyikan kartu yang mengintip. Hanya bila kartu depan
-     tetap sama; kalau urutan berubah (geser, pilihan dari grid) kartu yang tadi terbalik kembali ke sisi depan
-     seketika saat ia sudah melayang pergi, tanpa putaran. */
+  /* Putaran ketuk-balik/papan ketik: kedip di 90°. Hanya bila kartu depan tetap sama; kalau urutan berubah
+     (geser, pilihan dari grid) kartu yang tadi terbalik kembali ke sisi depan seketika saat ia sudah melayang
+     pergi, tanpa putaran. */
   useLayoutEffect(() => {
     const before = prevFlip.current
     const sameTop = prevTop.current === topId
@@ -114,7 +112,6 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
     const dip = dipEls.current[topId]
     dip?.getAnimations?.().forEach((a) => a.cancel())
     dip?.animate?.(DIP, { duration: FLIP_MS })
-    live.forEach((id, pos) => { if (pos > 0 && pos < 3) cardEls.current[id]?.animate?.(PEEK, { duration: FLIP_MS }) })
   }, [flipped, topId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Penjaga gulir: begitu gestur terkunci mendatar, browser dilarang menggulir halaman. Harus pendengar
@@ -251,7 +248,7 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
           }
           const turned = flipped === id
           return (
-            <div key={id} ref={(el) => { cardEls.current[id] = el }}
+            <div key={id}
                  {...(top ? {
                    role: 'button', tabIndex: 0,
                    'aria-label': `${c.label}. ${turned ? 'Sisi grafik. Ketuk untuk kembali ke saldo' : 'Ketuk untuk melihat grafik'}${n > 1 ? '. Geser kiri atau kanan untuk ganti wallet' : ''}`,
@@ -276,7 +273,7 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
                        transform: turned ? 'rotateY(180deg)' : 'rotateY(0deg)',
                        transition: calm || !top ? 'none' : `transform ${FLIP_MS}ms ${EASE_FLIP}`,
                      }}>
-                  <div aria-hidden={!turned} className="absolute inset-0 rounded-card p-5"
+                  <div aria-hidden={!turned} className="absolute inset-0 overflow-hidden rounded-card p-5"
                        style={{ background: c.tone, boxShadow: SHADOW, transform: 'rotateY(180deg)', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}>
                     {c.back}
                   </div>
