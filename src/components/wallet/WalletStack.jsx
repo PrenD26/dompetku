@@ -231,17 +231,22 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
                    top: rise, height: CARD_H, zIndex: z, transform, opacity, transition, boxShadow: SHADOW,
                    touchAction: top ? 'pan-y' : undefined,
                    pointerEvents: top && !fly ? 'auto' : 'none', cursor: top ? (dragging ? 'grabbing' : 'grab') : undefined,
-                   perspective: 1000, willChange: 'transform',
+                   willChange: 'transform',
                  }}>
-              <div className="relative h-full w-full"
-                   style={{ transformStyle: 'preserve-3d', transform: `rotateY(${turned ? 180 : 0}deg)`, transition: calm ? 'none' : 'transform .5s cubic-bezier(.2,0,0,1)' }}>
-                <div className="absolute inset-0 flex flex-col overflow-hidden rounded-card p-5 [backface-visibility:hidden] [-webkit-backface-visibility:hidden]"
-                     style={{ background: c.tone }}>
-                  {c.front}
-                </div>
-                <div className="absolute inset-0 rounded-card p-5 [backface-visibility:hidden] [-webkit-backface-visibility:hidden]"
-                     style={{ background: c.tone, transform: 'rotateY(180deg)' }}>
+              {/* Membalik kartu = sisi depan memudar dan mengecil sedikit, memperlihatkan sisi belakang di bawahnya.
+                  Sengaja BUKAN putaran 3D: kartu yang berputar pada sumbu tegak sempat jadi garis vertikal di
+                  tengah layar (dan memperlihatkan kartu di belakangnya). Sisi belakang selalu buram penuh supaya
+                  kartu tidak pernah tembus pandang di tengah peralihan. */}
+              <div className="relative h-full w-full">
+                <div aria-hidden={!turned} className="absolute inset-0 rounded-card p-5" style={{ background: c.tone }}>
                   {c.back}
+                </div>
+                <div aria-hidden={turned} className="absolute inset-0 flex flex-col overflow-hidden rounded-card p-5"
+                     style={{
+                       background: c.tone, opacity: turned ? 0 : 1, transform: `scale(${turned ? 0.95 : 1})`,
+                       transition: calm ? 'none' : `opacity 260ms ease, transform 320ms ${EASE_OUT}`,
+                     }}>
+                  {c.front}
                 </div>
               </div>
             </div>

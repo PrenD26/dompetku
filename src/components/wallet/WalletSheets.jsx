@@ -41,7 +41,7 @@ export function BottomSheet({ label, onClose, children, closing = false, content
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={label}
+    <div role="dialog" aria-modal="true" aria-label={label} data-no-swipe=""
          className={'fixed inset-0 ' + layer + ' flex items-end justify-center scrim-sheet sm:items-center ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : onClose}
               className="absolute inset-0 touch-none cursor-default" />

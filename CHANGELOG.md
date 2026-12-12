@@ -15,6 +15,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.1.5] — 2026-12-13
+
+### Diperbaiki
+- Mengetuk kartu wallet tidak lagi memunculkan garis vertikal di tengah layar.
+- Saat lembar terbuka, geser kiri atau kanan di latar tidak lagi pindah menu.
+
 ## [3.1.4] — 2026-12-13
 
 ### Diperbaiki
