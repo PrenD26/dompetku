@@ -4,13 +4,14 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
 import { toast, friendlyError } from '../../lib/view/toast'
-import { pillBtn, pillBtn2 } from '../../lib/view/ui'
+import { input as fieldCls, pillBtn, pillBtn2 } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
+import ProgressBar from '../ui/ProgressBar'
 import MoneyInput from '../ui/MoneyInput'
 import Ring from './BudgetRing'
 import BudgetRow from './BudgetRow'
-import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
+import KelolaHead, { CatTile, KCARD, KLABEL } from '../layout/KelolaHead'
 import PaydayCard from './PaydayCard'
 import { BudgetHome } from './PlanHome'
 import { sisaSiklus } from '../../lib/finance/rencana'
@@ -32,11 +33,17 @@ const CHIP = 'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-f
 const CHIP_ON = 'border-brand-500 bg-[var(--chip)] text-brand-600'
 const CHIP_OFF = 'border-line bg-white text-ink'
 const BUMPS = [[100000, '+100 rb'], [500000, '+500 rb'], [1000000, '+1 jt']]
+const QCHIP = 'min-h-11 cursor-pointer rounded-full border border-line bg-white px-3.5 text-[13px] font-semibold text-ink'
+/* Ubin kategori: grid 4 kolom, paling banyak 2 baris. Lebih dari ini: 7 kategori teratas + ubin "Semua"
+   yang membuka daftar lengkap (bisa dicari), jadi lembar tidak memanjang atau digeser ke samping. */
+const GRID_MAX = 8
+const TILE = 'flex min-h-[88px] cursor-pointer flex-col items-center gap-1.5 rounded-[22px] border-2 px-1 pb-2 pt-2.5 text-[12.5px] font-semibold '
 
 /* Isi lembar. `mode`: 'edit' (id = kategori yang diubah) atau 'add' (id = kategori
    terpilih, boleh kosong → yang pertama belum dibatasi). */
 function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = null, onClose, onDone, onOpenCategories }) {
-  const free = cats.filter((c) => !(limitOf[c.id] > 0))
+  /* Yang belum dibatasi, diurutkan dari pemakaian siklus ini yang terbesar: itu yang paling mungkin dibatasi. */
+  const free = cats.filter((c) => !(limitOf[c.id] > 0)).sort((a, b) => (spent[b.id] ?? 0) - (spent[a.id] ?? 0))
   const [pick, setPick] = useState(mode === 'add' ? (id ?? free[0]?.id ?? null) : id)
   const [val, setVal] = useState(
     mode === 'edit' && limitOf[id] ? String(limitOf[id])
@@ -44,6 +51,8 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
   )
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [all, setAll] = useState(false) // daftar lengkap kategori (ubin "Semua")
+  const [q, setQ] = useState('')
   const cat = cats.find((c) => c.id === pick)
 
   if (!cat) {
@@ -63,7 +72,13 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
     )
   }
 
+  const used = spent[cat.id] ?? 0
+  const limit = Number(val) || 0
+  const pct = limit > 0 ? (used / limit) * 100 : 0
+  const tone = pct >= 100 ? 'pfill-bad' : pct >= 80 ? 'pfill-warn' : ''
+
   const bump = (n) => { setVal(String(Math.min((Number(val) || 0) + n, 9999999999999))); setError('') }
+  const same = () => { setVal(String(Math.min(Math.round(used), 9999999999999))); setError('') }
 
   const save = async () => {
     const amount = Number(val)
@@ -84,34 +99,98 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
     onDone(`Batas ${cat.name} dihapus`)
   }
 
-  return (
-    <div>
-      <h3 className="m-0 text-[18px] font-extrabold">{mode === 'edit' ? `Batas ${cat.name}` : 'Tambah anggaran'}</h3>
-      {mode === 'add' && (
-        <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Kategori">
-          {free.map((c) => (
-            <button key={c.id} type="button" role="radio" aria-checked={pick === c.id}
-                    className={CHIP + (pick === c.id ? CHIP_ON : CHIP_OFF)}
-                    onClick={() => { setPick(c.id); setError('') }}>
-              {c.name}
+  /* Daftar lengkap: kembali ke lembar utama setelah memilih. */
+  if (all) {
+    const needle = q.trim().toLowerCase()
+    const hits = free.filter((c) => c.name.toLowerCase().includes(needle))
+    const choose = (cid) => { setPick(cid); setError(''); setAll(false); setQ('') }
+    return (
+      <div>
+        <div className="flex items-center gap-1">
+          <button type="button" aria-label="Kembali" onClick={() => { setAll(false); setQ('') }}
+                  className="-ml-2 grid h-11 w-11 cursor-pointer place-items-center rounded-full">
+            <Icon name="chevron-left" size={24} />
+          </button>
+          <h3 className="m-0 text-[20px] font-extrabold">Pilih kategori</h3>
+        </div>
+        <div className="relative mt-3">
+          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"><Icon name="search" size={18} /></span>
+          <input className={fieldCls + ' pl-10'} placeholder="Cari kategori" aria-label="Cari kategori"
+                 value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div className="mt-2 max-h-[46svh] overflow-y-auto overscroll-contain">
+          {hits.length === 0 && <p className="m-0 py-6 text-center text-sm text-muted">Tidak ada kategori yang cocok.</p>}
+          {hits.map((c) => (
+            <button key={c.id} type="button" onClick={() => choose(c.id)}
+                    className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl px-1 py-2 text-left">
+              <CatTile name={c.name} icon={c.icon} size={40} />
+              <span className="min-w-0 flex-1 truncate text-[15.5px] font-semibold">{c.name}</span>
+              <span className="shrink-0 text-[12.5px] tabular-nums text-muted">
+                {(spent[c.id] ?? 0) > 0 ? `Terpakai ${rupiah(spent[c.id])}` : 'Belum terpakai'}
+              </span>
+              {c.id === pick && <Icon name="check" size={20} />}
             </button>
           ))}
         </div>
-      )}
-      <p className="mb-0 mt-2 text-[13px] text-muted">
-        {mode === 'add' ? `${cat.name}: ` : ''}terpakai {rupiah(spent[cat.id] ?? 0)} siklus ini
-      </p>
-
-      <div className="mt-3">
-        <MoneyInput value={val} onChange={(v) => { setVal(v); setError('') }} />
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-2">
+    )
+  }
+
+  const more = free.length > GRID_MAX
+  /* Kategori terpilih dari daftar lengkap selalu tampil di grid (di slot pertama). */
+  const shown = !more ? free : (() => {
+    const head = free.slice(0, GRID_MAX - 1)
+    return head.some((c) => c.id === cat.id) ? head : [cat, ...head.slice(0, GRID_MAX - 2)]
+  })()
+
+  return (
+    <div>
+      <h3 className="m-0 text-[22px] font-extrabold">{mode === 'edit' ? `Batas ${cat.name}` : 'Tambah anggaran'}</h3>
+      <p className="mb-0 mt-0.5 text-[13px] text-muted">Batas pengeluaran per siklus</p>
+
+      {mode === 'add' && (
+        <>
+          <p className="mb-2 mt-5 text-[12px] font-bold uppercase tracking-wide text-muted">Kategori</p>
+          <div className="grid grid-cols-4 gap-2.5" role="group" aria-label="Kategori">
+            {shown.map((c) => (
+              <button key={c.id} type="button" aria-pressed={pick === c.id}
+                      className={TILE + (pick === c.id ? CHIP_ON : 'border-line bg-white text-ink')}
+                      onClick={() => { setPick(c.id); setError('') }}>
+                <CatTile name={c.name} icon={c.icon} size={40} />
+                <span className="w-full truncate text-center">{c.name}</span>
+              </button>
+            ))}
+            {more && (
+              <button type="button" aria-label={`Semua kategori, ${free.length - shown.length} lagi`}
+                      className={TILE + 'border-line bg-white text-ink'} onClick={() => setAll(true)}>
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--chip)] text-brand-600"><Icon name="grid" size={22} /></span>
+                <span className="w-full truncate text-center">Semua</span>
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      <div className="mt-5 rounded-[26px] border border-line px-[18px] pb-4 pt-3.5">
+        <label htmlFor="budget-amount" className="text-[13px] font-semibold text-muted">Batas per siklus</label>
+        <div className="mt-1">
+          <MoneyInput id="budget-amount" bare xl value={val} onChange={(v) => { setVal(v); setError('') }} />
+        </div>
+        <div className="mt-3"><ProgressBar thin value={Math.min(100, pct)} tone={tone} /></div>
+        <div className="mt-1.5 flex items-baseline justify-between gap-2 text-[12.5px] tabular-nums">
+          <span className="min-w-0 truncate text-muted">Terpakai {rupiah(used)} siklus ini</span>
+          {limit > 0 && (
+            <span className={'shrink-0 font-bold ' + (used > limit ? 'text-neg' : 'text-muted')}>
+              {used > limit ? `Lewat ${rupiah(used - limit)}` : `${Math.round(pct)}% dari batas`}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
         {BUMPS.map(([n, label]) => (
-          <button key={n} type="button" onClick={() => bump(n)}
-                  className="min-h-9 cursor-pointer rounded-full border border-line bg-white px-3.5 text-[13px] font-semibold text-ink">
-            {label}
-          </button>
+          <button key={n} type="button" onClick={() => bump(n)} className={QCHIP}>{label}</button>
         ))}
+        {used > 0 && <button type="button" onClick={same} className={QCHIP}>Pas terpakai</button>}
       </div>
 
       {error && <p role="alert" className="mb-0 mt-3 text-sm text-neg">{error}</p>}

@@ -15,6 +15,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.1.9] — 2026-12-13
+
+### Baru
+- Form Tambah anggaran lebih rapi, kategori tampil sebagai ubin berikon.
+- Kategori yang banyak bisa dicari lewat ubin "Semua".
+- Tombol "Pas terpakai" mengisi batas sama dengan pemakaian siklus ini.
+
 ## [3.1.8] — 2026-12-13
 
 ### Diperbaiki
