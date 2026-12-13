@@ -1416,3 +1416,6 @@ html[data-gerak="mati"] .imp-indet { transform: translateX(80%); }
 .wgt-warn { background-color: color-mix(in srgb, var(--amber) 14%, var(--surface)); }
 /* Kartu lebar (satu baris penuh) memakai padding 18, kartu setengah 16. */
 .wgt-wide { padding: 18px; }
+/* Pengukur setengah lingkaran widget Tujuan: trek --surface (terbaca di atas tint hijau), isi --pos. */
+.gauge-track { stroke: var(--surface); }
+.gauge-fill { stroke: var(--pos); }

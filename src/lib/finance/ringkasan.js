@@ -4,7 +4,8 @@
    dan memanggil fungsi ubah di bawah ini.
 
    Bentuk tersimpan (per pengguna, di perangkat ini):
-     { order: [id...], hidden: [id...], sizes: { id: nilai }, stack: boolean }
+     { order: [id...], hidden: [id...], sizes: { id: nilai }, stack: boolean, tujuanId: string | null }
+   `tujuanId` = tujuan tabungan pilihan pengguna untuk widget Tujuan (null = otomatis: yang paling dekat selesai).
 
    Kartu "Hari ini" (tagihan jatuh tempo, antrean offline) SENGAJA tidak ada di
    sini: itu yang perlu ditindak sekarang, jadi tidak boleh bisa disembunyikan. */
@@ -13,6 +14,8 @@
    `stackable`: boleh masuk tumpukan geser, bersama kartu stackable lain yang UKURANNYA SAMA
    (`stackGroups`). Hanya kartu yang tingginya hampir sama (Siklus, Hutang, Tujuan); kartu yang jauh lebih pendek atau lebih tinggi
    (mis. Total kekayaan) membuat tumpukannya terus berubah tinggi saat digeser. */
+const HALF_FULL = [['half', 'Kecil'], ['full', 'Lebar']]
+
 export const WIDGETS = {
   siklus: { label: 'Siklus ini', desc: 'Arus kas dan saran', stackable: true },
   /* Kartu chart: isinya hanya cincin anggaran, jadi tingginya pendek dan
@@ -20,22 +23,21 @@ export const WIDGETS = {
      tumpukan karena tingginya jauh berbeda dari kartu tumpuk. `after` hanya
      dipakai saat tata letak lama (tanpa kartu ini) dimigrasi: kartunya muncul
      di bawah Siklus ini, bukan di ujung halaman. */
-  anggaran: { label: 'Anggaran', desc: 'Cincin pemakaian anggaran', def: 'half', after: 'siklus' },
+  anggaran: { label: 'Anggaran', desc: 'Cincin pemakaian anggaran', def: 'half', sizes: HALF_FULL, after: 'siklus' },
   kekayaan: { label: 'Total Kekayaan', desc: 'Saldo, investasi, dan kekayaan bersih', def: 'full', sizes: [['full', 'Grafik'], ['compact', 'Ringkas']] },
-  hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', stackable: true },
-  tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', stackable: true },
-  bersama: { label: 'Tabungan bersama', desc: 'Bagianmu di tabungan bersama' },
+  hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', def: 'half', sizes: HALF_FULL, stackable: true },
+  tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', def: 'half', sizes: HALF_FULL, stackable: true },
+  bersama: { label: 'Tabungan bersama', desc: 'Bagianmu di tabungan bersama', def: 'half', sizes: HALF_FULL },
   terbaru: { label: 'Transaksi terbaru', desc: 'Catatan terakhir', def: '5', sizes: [['3', '3 baris'], ['5', '5 baris'], ['10', '10 baris']] },
 }
 
-/* Urutan bawaan = urutan Ringkasan sebelum fitur ini ada, tanpa kartu Total Saldo
-   dan Total Investasi (sudah dijabarkan di kartu Total Kekayaan). Tata letak
-   tersimpan yang masih memuat id lama dibersihkan `sanitize` (id asing dibuang),
-   jadi pengguna lama tidak perlu migrasi. */
-export const DEFAULT_ORDER = ['siklus', 'anggaran', 'kekayaan', 'hutang', 'tujuan', 'bersama', 'terbaru']
+/* Urutan bawaan gaya widget One UI: Anggaran + Hutang sebaris, Total Kekayaan di tengah,
+   Tujuan + Tabungan bersama sebaris. Tata letak tersimpan tidak berubah: `sanitize` menjaga
+   urutan pengguna dan hanya menyisipkan widget baru; id asing dibuang, jadi tidak perlu migrasi. */
+export const DEFAULT_ORDER = ['siklus', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'bersama', 'terbaru']
 export const STACKABLE = DEFAULT_ORDER.filter((id) => WIDGETS[id].stackable)
 
-export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stack: false })
+export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stack: false, tujuanId: null })
 
 const known = (id) => Object.hasOwn(WIDGETS, id)
 const validSize = (id, v) => !!WIDGETS[id]?.sizes?.some(([val]) => val === v)
@@ -64,6 +66,7 @@ export function sanitize(raw) {
     for (const id of Object.keys(raw.sizes)) if (known(id) && validSize(id, raw.sizes[id])) out.sizes[id] = raw.sizes[id]
   }
   out.stack = raw.stack === true
+  out.tujuanId = typeof raw.tujuanId === 'string' && raw.tujuanId && raw.tujuanId.length <= 64 ? raw.tujuanId : null
   return out
 }
 
@@ -72,6 +75,7 @@ export const sizeOf = (layout, id) => layout.sizes?.[id] ?? WIDGETS[id]?.def ?? 
 export const isDefault = (layout) => {
   const d = defaultLayout()
   return layout.stack === d.stack
+    && (layout.tujuanId ?? null) === null
     && layout.hidden.length === 0
     && layout.order.every((id, i) => id === d.order[i])
     && DEFAULT_ORDER.every((id) => sizeOf(layout, id) === (WIDGETS[id].def ?? null))
@@ -123,6 +127,10 @@ export function setSize(layout, id, value) {
 }
 
 export const setStack = (layout, on) => ({ ...layout, stack: !!on })
+
+/* Tujuan yang ditampilkan widget Tujuan. `null`/kosong = otomatis. Id yang sudah tidak ada
+   tidak dibersihkan di sini (sanitize tidak tahu daftar tujuan); `featuredGoals` mengabaikannya. */
+export const setTujuan = (layout, id) => ({ ...layout, tujuanId: id ? String(id) : null })
 
 /* ---- Rencana render ---- */
 

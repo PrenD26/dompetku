@@ -58,7 +58,7 @@ export function EditBar({ onDone }) {
 /* Satu baris kartu. `useDragControls` harus dipanggil per baris (hook), jadi
    barisnya komponen sendiri; Reorder.Item tetap yang menggerakkan dan menggeser
    baris lain lewat layout-nya. */
-function EditRow({ it, onMove, onSize, onHide }) {
+function EditRow({ it, onMove, onSize, onHide, goals, tujuanId, onTujuan }) {
   const controls = useDragControls()
   const [dragging, setDragging] = useState(false)
   const meta = WIDGETS[it.id]
@@ -111,6 +111,16 @@ function EditRow({ it, onMove, onSize, onHide }) {
           </div>
         </div>
       )}
+      {it.id === 'tujuan' && goals.length > 1 && (
+        <label className="flex w-full items-center gap-2 pl-9 text-[12px] font-semibold text-muted">
+          <span className="shrink-0">Tujuan ditampilkan</span>
+          <select value={goals.some((g) => g.id === tujuanId) ? tujuanId : ''} onChange={(e) => onTujuan(e.target.value || null)}
+                  className="min-h-10 min-w-0 flex-1 cursor-pointer rounded-xl bg-[var(--chip2)] px-2 text-[12.5px] font-bold text-ink">
+            <option value="">Otomatis (paling dekat selesai)</option>
+            {goals.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+        </label>
+      )}
     </Reorder.Item>
   )
 }
@@ -118,8 +128,8 @@ function EditRow({ it, onMove, onSize, onHide }) {
 /* Daftar baris kartu yang bisa diurutkan. `items`: [{ id, size }] berurutan.
    `onReorder` memberi urutan baru + nilai yang digeser; `moveTo` di
    lib/ringkasan.js yang memutuskan hasil akhirnya (widget tersembunyi tetap di
-   slotnya). */
-export function EditList({ items, onMoveTo, onMove, onSize, onHide }) {
+   slotnya). `goals`/`tujuanId`/`onTujuan`: pilihan tujuan untuk widget Tujuan. */
+export function EditList({ items, onMoveTo, onMove, onSize, onHide, goals = [], tujuanId = null, onTujuan }) {
   const ids = items.map((it) => it.id)
   return (
     <Reorder.Group as="ul" axis="y" values={ids}
@@ -129,7 +139,7 @@ export function EditList({ items, onMoveTo, onMove, onSize, onHide }) {
                    }}
                    className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
       {items.map((it) => (
-        <EditRow key={it.id} it={it} onMove={onMove} onSize={onSize} onHide={onHide} />
+        <EditRow key={it.id} it={it} onMove={onMove} onSize={onSize} onHide={onHide} goals={goals} tujuanId={tujuanId} onTujuan={onTujuan} />
       ))}
     </Reorder.Group>
   )

@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.3.9] — 2026-12-14
+
+### Baru
+- Kartu Hutang & piutang kini menampilkan dua angka dan bilah perbandingan.
+- Kartu Tujuan tabungan memakai pengukur setengah lingkaran dan tombol sisihkan cepat.
+- Tujuan yang tampil di Ringkasan bisa dipilih di Atur tampilan.
+- Kartu Tabungan bersama menampilkan bagianmu dengan bilah perbandingan.
+- Anggaran dan Hutang kini sebaris, begitu juga Tujuan dan Tabungan bersama.
+- Kartu Hutang, Tujuan, dan Tabungan bersama bisa diubah jadi Kecil atau Lebar.
+
 ## [3.3.8] — 2026-12-13
 
 ### Baru

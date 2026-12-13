@@ -69,6 +69,9 @@ import { useNavStyle } from '../lib/view/navStyle'
 import NavDebug from '../components/layout/NavDebug'
 import WealthHero from '../components/wallet/WealthHero'
 import GoalCard from '../components/budget/GoalCard'
+import DebtTile from '../components/debt/DebtTile'
+import BersamaTile from '../components/group/BersamaTile'
+import { debtSplit } from '../lib/finance/tile'
 import DashWallets from '../components/wallet/DashWallets'
 import InsightCard from '../components/budget/InsightCard'
 import CashflowCard from '../components/budget/CashflowCard'
@@ -78,13 +81,12 @@ import { askSaran } from '../lib/finance/statusAi'
 import { withGoalProgress } from '../lib/finance/goals'
 import { forecast } from '../lib/finance/cashflow'
 import { spendByDay, cycleFlow, nextCycleStart } from '../lib/finance/harian'
-import { EYEBROW } from '../components/ui/PanelParts'
 import { navTransition } from '../lib/view/vt'
 import CardStack from '../components/wallet/CardStack'
 import { EditBar, EditEntry, EditList, EditReset, EditStack, HiddenTray } from '../components/budget/RingkasanEditor'
 import {
   WIDGETS, defaultLayout, isDefault, moveTo, moveWidget, plan, readLayout,
-  setSize, setStack, sizeOf, stackGroups, toRows, toggleHidden, writeLayout,
+  setSize, setStack, setTujuan, sizeOf, stackGroups, toRows, toggleHidden, writeLayout,
 } from '../lib/finance/ringkasan'
 import DashboardPanels from './dashboard/DashboardPanels'
 
@@ -1598,7 +1600,8 @@ export default function Dashboard({ session, onReady }) {
      diputuskan `plan()` di lib/ringkasan.js. Kartu tanpa data (mis. Hutang saat
      belum ada hutang) tidak masuk `avail`, jadi tidak muncul dan tidak ikut
      mode atur. */
-  const hasDebtCard = (view.debts || []).some((d) => (d.type === 'piutang' || d.type === 'hutang') && d.status !== 'paid')
+  const debtTile = debtSplit(view.debts || [])
+  const hasDebtCard = debtTile.piutangPct !== null
   const avail = new Set([
     'kekayaan', 'terbaru',
     ...(hasCycle ? ['siklus'] : []),
@@ -1611,59 +1614,6 @@ export default function Dashboard({ session, onReady }) {
   const stackReady = stackGroups(layout, avail).length > 0
   const rows = editing ? [] : toRows(lay.shown)
   const movable = new Set(lay.shown.map((it) => it.id))
-
-  const renderDebts = () => {
-    const debts = view.debts || []
-    const piutang = debts.filter(d => d.type === 'piutang' && d.status !== 'paid')
-    const hutang = debts.filter(d => d.type === 'hutang' && d.status !== 'paid')
-    const totalPiutang = piutang.reduce((s, d) => s + Number(d.remaining || 0), 0)
-    const totalHutang = hutang.reduce((s, d) => s + Number(d.remaining || 0), 0)
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const overdue = [...piutang, ...hutang].filter(d => {
-      if (!d.due_date) return false
-      const [y, m, dd] = String(d.due_date).split('-').map(Number)
-      const due = new Date(y, m - 1, dd)
-      return due < today
-    })
-    if (piutang.length === 0 && hutang.length === 0) return null
-    return (
-      <section role="button" tabIndex={0} aria-label="Buka hutang dan piutang"
-               className={card + ' cursor-pointer border-brand-300'}
-               onClick={() => setPanel('hutang-piutang')}
-               onKeyDown={(e) => {
-                 if (e.key === 'Enter' || e.key === ' ') {
-                   e.preventDefault()
-                   setPanel('hutang-piutang')
-                 }
-               }}>
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <div className={EYEBROW}>Hutang & piutang</div>
-            <h2 className="m-0 text-base font-extrabold">Ringkasan</h2>
-          </div>
-          {overdue.length > 0 && (
-            <span className="shrink-0 rounded-full bg-[var(--alert-bg)] px-2.5 py-1 text-[11px] font-extrabold text-neg">
-              {overdue.length} jatuh tempo
-            </span>
-          )}
-          <Icon name="chevron-right" size={14} className="mt-1 shrink-0 text-muted" />
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="rounded-xl border border-line bg-white p-2.5">
-            <div className="text-[11px] text-muted">Piutang</div>
-            <div className="mt-0.5 text-sm font-extrabold text-pos">{rupiah(totalPiutang)}</div>
-            <div className="text-[10px] text-muted">{piutang.length} item</div>
-          </div>
-          <div className="rounded-xl border border-line bg-white p-2.5">
-            <div className="text-[11px] text-muted">Hutang</div>
-            <div className="mt-0.5 text-sm font-extrabold text-neg">{rupiah(totalHutang)}</div>
-            <div className="text-[10px] text-muted">{hutang.length} item</div>
-          </div>
-        </div>
-      </section>
-    )
-  }
 
   const renderWidget = (id, size) => {
     switch (id) {
@@ -1702,24 +1652,15 @@ export default function Dashboard({ session, onReady }) {
                       compact={size === 'compact'} onDetail={(e) => openPanelFrom(e.currentTarget, 'kekayaan')} />
         )
       case 'hutang':
-        return renderDebts()
+        return <DebtTile split={debtTile} onOpen={() => setPanel('hutang-piutang')} />
       case 'tujuan':
         return (
-          <GoalCard goals={goals} balances={balances} wallets={accounts}
+          <GoalCard goals={goals} balances={balances} tujuanId={layout.tujuanId} size={size}
                     onOpen={(e) => openPanelFrom(e.currentTarget, 'tujuan')} onTransfer={openGoalAlloc} />
         )
       case 'bersama':
-        return (
-          <button type="button" onClick={(e) => openPanelFrom(e.currentTarget, 'bersama')} aria-label="Buka tabungan bersama"
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-card border border-line bg-white p-4 text-left">
-            <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">Tabungan Bersama</span>
-              <span className="mt-1 block text-lg font-extrabold lg:text-2xl">{maskedRupiah(groupNow)}</span>
-              <span className="mt-0.5 block text-[12px] text-muted">Bagianmu di {groupParts.length} tabungan</span>
-            </span>
-            <Icon name="chevron-right" size={18} />
-          </button>
-        )
+        return <BersamaTile total={groupNow} parts={groupParts} name={name}
+                            onOpen={(e) => openPanelFrom(e.currentTarget, 'bersama')} />
       case 'terbaru':
         return (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
@@ -1939,6 +1880,8 @@ export default function Dashboard({ session, onReady }) {
                           onMoveTo={(id, to) => changeLayout((l) => moveTo(l, id, to, movable))}
                           onMove={(id, dir) => changeLayout((l) => moveWidget(l, id, dir, movable))}
                           onSize={(id, v) => changeLayout((l) => setSize(l, id, v))}
+                          goals={goals} tujuanId={layout.tujuanId}
+                          onTujuan={(id) => changeLayout((l) => setTujuan(l, id))}
                           onHide={(id) => changeLayout((l) => toggleHidden(l, id))} />
                 <EditStack stack={layout.stack} stackReady={stackReady}
                            onStack={(on) => changeLayout((l) => setStack(l, on))} />

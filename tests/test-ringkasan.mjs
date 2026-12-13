@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   DEFAULT_ORDER, STACKABLE, WIDGETS, defaultLayout, isDefault, moveTo, moveWidget, plan, readLayout, sanitize,
-  setSize, setStack, sizeOf, stackGroups, toRows, toggleHidden, writeLayout,
+  setSize, setStack, setTujuan, sizeOf, stackGroups, toRows, toggleHidden, writeLayout,
 } from '../src/lib/finance/ringkasan.js'
 
 let n = 0
@@ -14,16 +14,17 @@ const memStore = () => {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }
 }
 
-check('bawaan = urutan Ringkasan lama plus kartu anggaran, tanpa tumpukan', () => {
+check('bawaan gaya widget: Anggaran + Hutang sebaris, Kekayaan di tengah, tanpa tumpukan', () => {
   const p = plan(defaultLayout(), all)
-  assert.deepEqual(ids(p), ['siklus', 'anggaran', 'kekayaan', 'hutang', 'tujuan', 'terbaru'])
+  assert.deepEqual(ids(p), ['siklus', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'terbaru'])
   assert.deepEqual(p.hidden, [])
   assert.ok(isDefault(defaultLayout()))
 })
 
 check('kartu Tabungan bersama: di antara Tujuan dan Transaksi terbaru, hanya bila ada datanya', () => {
   assert.deepEqual(DEFAULT_ORDER.slice(-3), ['tujuan', 'bersama', 'terbaru'])
-  assert.ok(!WIDGETS.bersama.stackable && !WIDGETS.bersama.sizes)
+  assert.ok(!WIDGETS.bersama.stackable)
+  assert.deepEqual(WIDGETS.bersama.sizes.map(([v]) => v), ['half', 'full'])
   assert.ok(!ids(plan(defaultLayout(), all)).includes('bersama'))
   const withGroup = new Set(DEFAULT_ORDER)
   assert.deepEqual(ids(plan(defaultLayout(), withGroup)).slice(-3), ['tujuan', 'bersama', 'terbaru'])
@@ -51,7 +52,7 @@ check('sembunyikan lalu tampilkan lagi', () => {
 
 check('geser naik/turun menukar dua posisi saja', () => {
   const l = moveWidget(defaultLayout(), 'tujuan', -1, all)
-  assert.deepEqual(l.order, ['siklus', 'anggaran', 'kekayaan', 'tujuan', 'hutang', 'bersama', 'terbaru'])
+  assert.deepEqual(l.order, ['siklus', 'anggaran', 'hutang', 'tujuan', 'kekayaan', 'bersama', 'terbaru'])
 })
 
 check('geser melewati widget yang tidak ada datanya', () => {
@@ -74,6 +75,9 @@ check('ukuran: nilai sah diterima, asing ditolak, bawaan terbaca', () => {
   assert.equal(sizeOf(l, 'terbaru'), '5')
   assert.equal(sizeOf(l, 'siklus'), null)
   assert.equal(sizeOf(l, 'anggaran'), 'half', 'kartu chart selebar setengah baris')
+  for (const id of ['hutang', 'tujuan', 'bersama']) assert.equal(sizeOf(l, id), 'half', id + ' bawaannya setengah baris')
+  assert.equal(sizeOf(setSize(l, 'hutang', 'full'), 'hutang'), 'full')
+  assert.equal(setSize(l, 'hutang', 'compact'), l)
   assert.equal(sizeOf(setSize(l, 'terbaru', '10'), 'terbaru'), '10')
   assert.equal(setSize(l, 'terbaru', '99'), l)
   assert.equal(setSize(l, 'siklus', 'full'), l)
@@ -85,40 +89,62 @@ check('hanya kartu setinggi hampir sama yang bisa ditumpuk: Siklus, Hutang, Tuju
   assert.ok(!WIDGETS.anggaran.stackable, 'kartu chart anggaran di luar tumpukan')
 })
 
-check('tumpukan: Siklus, Hutang, Tujuan jadi satu di posisi anggota pertama', () => {
-  const p = plan(setStack(defaultLayout(), true), all)
+const lebar = (l) => setSize(setSize(l, 'hutang', 'full'), 'tujuan', 'full')
+
+check('tumpukan bawaan: Hutang dan Tujuan (setengah) menyatu; Siklus ini lebar jadi berdiri sendiri', () => {
+  const on = setStack(defaultLayout(), true)
+  assert.deepEqual(stackGroups(on, all), [{ size: 'half', ids: ['hutang', 'tujuan'] }])
+  assert.deepEqual(ids(plan(on, all)), ['siklus', 'anggaran', 'stack:hutang+tujuan', 'kekayaan', 'terbaru'])
+})
+
+check('tumpukan lebar: Siklus, Hutang, Tujuan jadi satu di posisi anggota pertama', () => {
+  const p = plan(lebar(setStack(defaultLayout(), true)), all)
   assert.deepEqual(ids(p), ['stack:siklus+hutang+tujuan', 'anggaran', 'kekayaan', 'terbaru'])
+  assert.equal(p.shown[0].size, 'full')
 })
 
 check('tumpukan menempati posisi anggota pertama yang terlihat', () => {
   const l = toggleHidden(setStack(defaultLayout(), true), 'siklus')
-  assert.deepEqual(ids(plan(l, all)), ['anggaran', 'kekayaan', 'stack:hutang+tujuan', 'terbaru'])
+  assert.deepEqual(ids(plan(l, all)), ['anggaran', 'stack:hutang+tujuan', 'kekayaan', 'terbaru'])
+  const w = toggleHidden(lebar(setStack(defaultLayout(), true)), 'siklus')
+  assert.deepEqual(ids(plan(w, all)), ['anggaran', 'stack:hutang+tujuan', 'kekayaan', 'terbaru'])
+  assert.equal(plan(w, all).shown[1].size, 'full')
 })
 
-check('Total kekayaan tidak ikut tumpukan dan tampil selebar baris', () => {
+check('tumpukan setengah berbagi baris dengan Anggaran; Total kekayaan tidak ikut tumpukan', () => {
   const rows = toRows(plan(setStack(defaultLayout(), true), all).shown)
   assert.deepEqual(rows.map((r) => r.items.map((i) => i.id ?? 'stack')),
-    [['stack'], ['anggaran'], ['kekayaan'], ['terbaru']])
+    [['siklus'], ['anggaran', 'stack'], ['kekayaan'], ['terbaru']])
+  const wide = toRows(plan(lebar(setStack(defaultLayout(), true)), all).shown)
+  assert.deepEqual(wide.map((r) => r.items.map((i) => i.id ?? 'stack')), [['stack'], ['anggaran'], ['kekayaan'], ['terbaru']])
 })
 
 check('tumpukan mengikuti urutan dan menghormati yang disembunyikan', () => {
-  let l = setStack(defaultLayout(), true)
+  let l = lebar(setStack(defaultLayout(), true))
   l = toggleHidden(l, 'hutang')
   const p = plan(l, all)
   assert.deepEqual(ids(p), ['stack:siklus+tujuan', 'anggaran', 'kekayaan', 'terbaru'])
   assert.deepEqual(p.hidden, ['hutang'])
 })
 
-check('tumpukan butuh >= 2 anggota; satu saja tampil biasa', () => {
+check('tumpukan butuh >= 2 anggota berukuran sama; satu saja tampil biasa', () => {
   let l = setStack(defaultLayout(), true)
   l = toggleHidden(toggleHidden(l, 'hutang'), 'tujuan')
   assert.ok(ids(plan(l, all)).includes('siklus'))
   assert.ok(!ids(plan(l, all)).some((x) => x.startsWith('stack')))
+  const mix = setSize(setStack(defaultLayout(), true), 'hutang', 'full')
+  assert.deepEqual(stackGroups(mix, all), [{ size: 'full', ids: ['siklus', 'hutang'] }], 'Tujuan setengah berdiri sendiri')
+  assert.deepEqual(stackGroups(setSize(mix, 'hutang', 'half'), all), [{ size: 'half', ids: ['hutang', 'tujuan'] }])
+  assert.deepEqual(stackGroups(setStack(defaultLayout(), false), all).length, 1, 'kelompok dihitung walau saklar mati')
+  assert.deepEqual(ids(plan(setStack(defaultLayout(), false), all)).filter((x) => x.startsWith('stack')), [])
 })
 
-check('mode atur memecah tumpukan supaya tiap kartu bisa diurutkan', () => {
-  const p = plan(setStack(defaultLayout(), true), all, true)
-  assert.ok(ids(p).includes('siklus') && ids(p).includes('hutang') && ids(p).includes('tujuan'))
+check('mode atur memecah tumpukan, lebar maupun setengah', () => {
+  for (const l of [setStack(defaultLayout(), true), lebar(setStack(defaultLayout(), true))]) {
+    const p = plan(l, all, true)
+    assert.ok(!ids(p).some((x) => x.startsWith('stack')))
+    assert.ok(ids(p).includes('hutang') && ids(p).includes('tujuan'))
+  }
 })
 
 /* Belum ada kartu `half` di WIDGETS; aturan baris diuji dengan item buatan. */
@@ -132,11 +158,41 @@ check('baris: dua half berurutan berbagi baris, half sendirian tidak', () => {
   assert.deepEqual(toRows([half('b'), half('c'), half('d')]).map((r) => r.items.length), [2, 1])
 })
 
-check('semua kartu bawaan: anggaran setengah baris, sisanya selebar baris', () => {
-  const rows = toRows(plan(defaultLayout(), all).shown)
+check('semua kartu bawaan: Anggaran + Hutang sebaris, Tujuan + Bersama sebaris', () => {
+  const rows = toRows(plan(defaultLayout(), new Set(DEFAULT_ORDER)).shown)
   assert.deepEqual(rows.map((r) => r.items.map((i) => i.id)),
-    [['siklus'], ['anggaran'], ['kekayaan'], ['hutang'], ['tujuan'], ['terbaru']])
-  assert.deepEqual(rows.map((r) => r.half), [false, true, false, false, false, false])
+    [['siklus'], ['anggaran', 'hutang'], ['kekayaan'], ['tujuan', 'bersama'], ['terbaru']])
+  assert.deepEqual(rows.map((r) => r.half), [false, true, false, true, false])
+})
+
+check('setengah sendirian tampil selebar baris: Tujuan tanpa Bersama, Hutang kosong', () => {
+  const noGroup = toRows(plan(defaultLayout(), all).shown)
+  assert.deepEqual(noGroup.map((r) => r.items.map((i) => i.id)),
+    [['siklus'], ['anggaran', 'hutang'], ['kekayaan'], ['tujuan'], ['terbaru']])
+  const noDebt = new Set(DEFAULT_ORDER.filter((id) => id !== 'hutang' && id !== 'bersama'))
+  assert.deepEqual(toRows(plan(defaultLayout(), noDebt).shown).map((r) => r.items.length), [1, 1, 1, 1, 1])
+})
+
+check('widget setengah bisa dibuat lebar lewat pengaturan ukuran', () => {
+  const l = setSize(defaultLayout(), 'hutang', 'full')
+  const rows = toRows(plan(l, all).shown)
+  assert.deepEqual(rows.map((r) => r.items.map((i) => i.id)),
+    [['siklus'], ['anggaran'], ['hutang'], ['kekayaan'], ['tujuan'], ['terbaru']])
+})
+
+check('tujuanId: pilihan pengguna disimpan, dibersihkan bila rusak, dan membuat tata letak bukan bawaan', () => {
+  const l = setTujuan(defaultLayout(), 'g-1')
+  assert.equal(l.tujuanId, 'g-1')
+  assert.ok(!isDefault(l))
+  assert.equal(setTujuan(l, null).tujuanId, null)
+  assert.ok(isDefault(setTujuan(l, '')))
+  assert.equal(sanitize({ tujuanId: 'g-1' }).tujuanId, 'g-1')
+  for (const bad of [7, {}, ['x'], '', 'x'.repeat(65)]) assert.equal(sanitize({ tujuanId: bad }).tujuanId, null)
+  const st = memStore()
+  writeLayout('u1', l, st)
+  assert.equal(readLayout('u1', st).tujuanId, 'g-1')
+  writeLayout('u1', setTujuan(l, null), st)
+  assert.equal(st.m.size, 0, 'kembali otomatis = bawaan, entri dihapus')
 })
 
 check('tata letak lama yang memuat saldo/investasi dibersihkan tanpa merusak sisanya', () => {
@@ -204,41 +260,6 @@ check('moveTo memindah ke indeks tujuan; widget tersembunyi tetap di tempatnya',
   assert.equal(moveTo(l, 'kekayaan', 99, vis), l)
   assert.equal(moveTo(l, 'hutang', 0, vis), l)
 })
-
-/* Hutang dan Tujuan belum punya pilihan ukuran di WIDGETS (baru di fase berikutnya); ukuran dipasang
-   sementara supaya aturan tumpukan per ukuran bisa diuji, lalu dikembalikan. */
-const withSizes = (fn) => {
-  const keep = ['hutang', 'tujuan'].map((id) => [id, WIDGETS[id].sizes])
-  for (const [id] of keep) WIDGETS[id].sizes = [['full', 'Lebar'], ['half', 'Kecil']]
-  try { fn() } finally { for (const [id, s] of keep) { if (s === undefined) delete WIDGETS[id].sizes; else WIDGETS[id].sizes = s } }
-}
-
-check('tumpukan per ukuran: kartu berukuran sama menyatu, ukuran lain berdiri sendiri', () => withSizes(() => {
-  const on = setStack(defaultLayout(), true)
-  assert.deepEqual(stackGroups(on, all), [{ size: 'full', ids: ['siklus', 'hutang', 'tujuan'] }])
-
-  const small = setSize(setSize(on, 'hutang', 'half'), 'tujuan', 'half')
-  assert.deepEqual(stackGroups(small, all), [{ size: 'half', ids: ['hutang', 'tujuan'] }], 'Siklus ini sendirian: tidak ditumpuk')
-  assert.deepEqual(ids(plan(small, all)), ['siklus', 'anggaran', 'kekayaan', 'stack:hutang+tujuan', 'terbaru'])
-  assert.equal(plan(small, all).shown[3].size, 'half')
-
-  const mix = setSize(on, 'hutang', 'half')
-  assert.deepEqual(ids(plan(mix, all)), ['stack:siklus+tujuan', 'anggaran', 'kekayaan', 'hutang', 'terbaru'])
-}))
-
-check('tumpukan mati bila tidak ada dua kartu berukuran sama', () => withSizes(() => {
-  const l = setSize(setStack(defaultLayout(), true), 'hutang', 'half')
-  const hid = toggleHidden(l, 'tujuan')
-  assert.deepEqual(stackGroups(hid, all), [])
-  assert.deepEqual(ids(plan(hid, all)), ['siklus', 'anggaran', 'kekayaan', 'hutang', 'terbaru'])
-  assert.deepEqual(stackGroups(setStack(defaultLayout(), false), all).length, 1, 'kelompok dihitung walau saklar mati')
-  assert.deepEqual(ids(plan(setStack(defaultLayout(), false), all)).filter((x) => x.startsWith('stack')), [])
-}))
-
-check('mode atur memecah tumpukan setengah juga', () => withSizes(() => {
-  const small = setSize(setSize(setStack(defaultLayout(), true), 'hutang', 'half'), 'tujuan', 'half')
-  assert.ok(!ids(plan(small, all, true)).some((x) => x.startsWith('stack')))
-}))
 
 check('baris: tumpukan setengah berbagi baris dengan kartu setengah', () => {
   const st = { kind: 'stack', ids: ['hutang', 'tujuan'], size: 'half' }
