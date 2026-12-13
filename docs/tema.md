@@ -338,3 +338,20 @@ dan Rail tidak berubah. Saat header HP jadi mini, kolom Cari ikut terlipat (slot
 2. Ambil screenshot sebelum/sesudah: Terang + Gelap, aksen Merah + Biru.
 3. Tambahkan baris di tabel riwayat di atas, sebutkan alasannya.
 4. `npm run lint` (0 error) dan `npm run build` wajib lulus.
+
+## Fase 4: kontras widget Ringkasan (v3.4.1)
+
+Diperiksa dengan skrip hitung untuk 3 mode (terang, gelap navy, AMOLED) x 6 aksen (biru, hijau, kuning, lilac, oranye, merah):
+teks `--ink`, `--muted`, `.wgt-ink`, `--pos`, `--neg`, `--amber` di atas permukaan, tint aksen, `.wgt-pos`, `.wgt-neg`, `.wgt-warn`,
+dan teks putih (juga 82%) di atas `.wgt-solid`. Semua >= 4,5:1 setelah penyesuaian berikut:
+
+| Token | Sebelum | Sesudah | Alasan |
+| --- | --- | --- | --- |
+| `--wgt-tint` (gelap) | aksen 16% | aksen 12% | `--muted` di atas tint hanya 4,1 sampai 4,4:1 |
+| `.wgt-pos`, `.wgt-neg` | 12% | 10% | `--pos` di atas tint terang 4,47:1 |
+| `.wgt-warn` | 14% | 12% | `--neg` dan `--muted` di atas pita Hari ini |
+| `--wgt-solid` (kuning, terang) | `--a600` | `#6F5500` | teks putih 82% hanya 4,0:1 |
+
+Teks kartu solid tetap putih, bukan `--on-accent`: `--on-accent` untuk aksen kuning gelap, sedangkan `--wgt-solid` kuning sudah gelap.
+`.gauge-track` dan `.ring-track-wgt` di mode gelap dan AMOLED lebih terang dari `--surface` supaya lintasannya tidak hilang di atas tile.
+Aksen kustom (`applyTheme`) tidak ikut diperiksa.

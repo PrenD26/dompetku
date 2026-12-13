@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.4.1] — 2026-12-14
+
+### Diperbaiki
+- Teks di kartu Ringkasan kini lebih jelas di mode gelap dan semua warna aksen.
+- Kartu Total Kekayaan berwarna kuning lebih mudah dibaca.
+- Lintasan cincin Anggaran dan pengukur Tujuan tetap terlihat di mode gelap.
+
 ## [3.4.0] — 2026-12-14
 
 ### Baru

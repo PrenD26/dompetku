@@ -180,7 +180,7 @@ html { font-weight: clamp(400, calc(400 + var(--fw, 0)), 800); }
   --g2: var(--atd);
   --tile: var(--field);
   --tile-line: rgba(255, 255, 255, .10);
-  --wgt-tint: color-mix(in srgb, var(--atd) 16%, var(--surface));
+  --wgt-tint: color-mix(in srgb, var(--atd) 12%, var(--surface));
   --wgt-ink: var(--atd);
   --wgt-solid: var(--db1);
   --wgt-on-solid: #fff;
@@ -1411,11 +1411,15 @@ html[data-gerak="mati"] .imp-indet { transform: translateX(80%); }
 .wgt-tint { background-color: var(--wgt-tint); }
 .wgt-ink { color: var(--wgt-ink); }
 .wgt-solid { background-color: var(--wgt-solid); color: var(--wgt-on-solid); }
-.wgt-pos { background-color: color-mix(in srgb, var(--pos) 12%, var(--surface)); }
-.wgt-neg { background-color: color-mix(in srgb, var(--neg) 12%, var(--surface)); }
-.wgt-warn { background-color: color-mix(in srgb, var(--amber) 14%, var(--surface)); }
+.wgt-pos { background-color: color-mix(in srgb, var(--pos) 10%, var(--surface)); }
+.wgt-neg { background-color: color-mix(in srgb, var(--neg) 10%, var(--surface)); }
+.wgt-warn { background-color: color-mix(in srgb, var(--amber) 12%, var(--surface)); }
+/* Aksen kuning terang: teks putih 82% di atas --a600 hanya 4,0:1, jadi kartu solid dipakai lebih gelap. */
+:root[data-accent="kuning"]:not(.dark) { --wgt-solid: #6F5500; }
 /* Kartu lebar (satu baris penuh) memakai padding 18, kartu setengah 16. */
 .wgt-wide { padding: 18px; }
 /* Pengukur setengah lingkaran widget Tujuan: trek --surface (terbaca di atas tint hijau), isi --pos. */
 .gauge-track { stroke: var(--surface); }
 .gauge-fill { stroke: var(--pos); }
+/* Mode gelap dan AMOLED: trek memakai --surface hampir sama dengan latar tile, jadi dibuat sedikit lebih terang. */
+.dark .gauge-track, .dark .ring-track-wgt { stroke: color-mix(in srgb, var(--ink) 16%, var(--surface)); }
