@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.2.9] — 2026-12-13
+
+### Baru
+- Buat tujuan dan Ubah tujuan kini terbuka sebagai jendela dari bawah, bukan halaman baru.
+- Form tujuan lebih bersih: ikon besar di tengah, ikon dan warna dibuka lewat satu ketukan.
+- Tombol Simpan di form tujuan selalu terlihat di dasar jendela.
+
+### Diperbaiki
+- Tab Anggaran dan Tabungan tidak lagi muncul di atas form Tambah atau Tarik dana.
+
 ## [3.2.8] — 2026-12-13
 
 ### Baru

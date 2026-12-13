@@ -60,6 +60,8 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
   useViewLayer(allOpen, closeAll, 'sheet')
   /* Detail satu tabungan bersama yang sedang terbuka: `{ name, back }` atau `false` (dilaporkan Bersama). */
   const [bersamaDetail, setBersamaDetail] = useState(false)
+  /* Form Tambah/Tarik dana sedang terbuka (layar kedua): tab Anggaran | Tabungan disembunyikan. */
+  const [deep, setDeep] = useState(false)
 
   /* Detail tabungan bersama bisa berganti tanpa pindah layar; nama grupnya
      menjadi judul header. Halaman dilepas (pindah menu) mengembalikan judul ke
@@ -131,14 +133,14 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
   } else {
     body = (
       <SavingsGoals home userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
-                    balances={d.balances} more={savingsMore} onSeeAll={() => go('tujuan')} onChanged={d.load} />
+                    balances={d.balances} more={savingsMore} onSeeAll={() => go('tujuan')} onDeep={setDeep} onChanged={d.load} />
     )
   }
 
   return (
     <EmbedContext.Provider value>
       <div data-flat="">
-        {!view && <SegTabs className="mt-6" items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
+        {!view && !deep && <SegTabs className="mt-6" items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
         {body}
       </div>
       {recur.mounted && (
