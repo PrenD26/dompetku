@@ -98,10 +98,11 @@ const B = 1
 const TH = H - 2 * (P + B)
 const SW = 56
 
-export function Switch({ checked, onChange, label }) {
+export function Switch({ checked, onChange, label, disabled = false }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => { onChange(!checked) }}
-            className={'relative shrink-0 cursor-pointer rounded-full border border-line transition-colors '
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => { onChange(!checked) }}
+            className={'relative shrink-0 rounded-full border border-line transition-colors '
+              + (disabled ? 'cursor-default opacity-40 ' : 'cursor-pointer ')
               + (checked ? 'bg-brand-500' : 'bg-brand-100')}
             style={{ width: SW, height: H }}>
       <span className="absolute rounded-full bg-white shadow-md transition-transform duration-300"

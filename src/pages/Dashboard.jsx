@@ -1610,7 +1610,8 @@ export default function Dashboard({ session, onReady }) {
     ...(groupParts.length > 0 ? ['bersama'] : []),
   ])
   const lay = plan(layout, avail, editing)
-  const stackReady = stackGroups(layout, avail).length > 0
+  const stackList = stackGroups(layout, avail)
+  const stackReady = stackList.length > 0
   const rows = editing ? [] : toRows(lay.shown)
   const movable = new Set(lay.shown.map((it) => it.id))
 
@@ -1878,7 +1879,7 @@ export default function Dashboard({ session, onReady }) {
                           goals={goals} tujuanId={layout.tujuanId}
                           onTujuan={(id) => changeLayout((l) => setTujuan(l, id))}
                           onHide={(id) => changeLayout((l) => toggleHidden(l, id))} />
-                <EditStack stack={layout.stack} stackReady={stackReady}
+                <EditStack stack={layout.stack} stackReady={stackReady} groups={stackList}
                            onStack={(on) => changeLayout((l) => setStack(l, on))} />
               </>
             )}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Reorder, preloadFeatures, useDragControls } from 'motion/react'
 import { btn, btn2 } from '../../lib/view/ui'
-import { WIDGETS } from '../../lib/finance/ringkasan'
+import { WIDGETS, toRows } from '../../lib/finance/ringkasan'
 import { SPRING_LIST } from '../../lib/view/motion'
 import { Switch } from '../ui/Controls'
 import Icon from '../ui/Icon'
@@ -41,11 +41,11 @@ export function EditEntry({ onClick }) {
    otomatis tiap kali diubah; "Simpan" hanya menutup mode atur. */
 export function EditBar({ onDone }) {
   return (
-    <section aria-label="Atur tampilan" className="mt-5 rounded-card border border-line bg-white p-3">
+    <section aria-label="Atur tampilan" className="wgt mt-5 !p-4">
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <h2 className="m-0 text-[17px] font-extrabold">Atur tampilan</h2>
-          <p className="m-0 mt-0.5 text-[12px] leading-snug text-muted">Seret pegangan untuk mengurutkan. Matikan sakelar untuk menyembunyikan kartu.</p>
+          <p className="m-0 mt-0.5 text-[12px] leading-snug text-muted">Seret pegangan untuk mengurutkan. Dua kartu Kecil berurutan tampil sebaris.</p>
         </div>
         <button type="button" className={btn + ' shrink-0 !px-4'} onClick={onDone}>
           <Icon name="check" size={16} />Simpan
@@ -58,7 +58,7 @@ export function EditBar({ onDone }) {
 /* Satu baris kartu. `useDragControls` harus dipanggil per baris (hook), jadi
    barisnya komponen sendiri; Reorder.Item tetap yang menggerakkan dan menggeser
    baris lain lewat layout-nya. */
-function EditRow({ it, onMove, onSize, onHide, goals, tujuanId, onTujuan }) {
+function EditRow({ it, pair, onMove, onSize, onHide, goals, tujuanId, onTujuan }) {
   const controls = useDragControls()
   const [dragging, setDragging] = useState(false)
   const meta = WIDGETS[it.id]
@@ -76,8 +76,8 @@ function EditRow({ it, onMove, onSize, onHide, goals, tujuanId, onTujuan }) {
                   tabIndex={-1} transition={SPRING_LIST}
                   onDragStart={() => setDragging(true)} onDragEnd={() => setDragging(false)}
                   whileDrag={{ scale: 1.02 }}
-                  className={'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border bg-white px-4 py-3 '
-                    + (dragging ? 'relative z-10 border-brand-400 shadow-xl ring-2 ring-brand-400' : 'border-line')}>
+                  className={'wgt flex flex-wrap items-center gap-x-3 gap-y-2 !rounded-[24px] !px-4 !py-3 '
+                    + (dragging ? 'relative z-10 shadow-xl ring-2 ring-brand-400' : '')}>
       <button type="button"
               aria-label={`Pindahkan ${meta.label}. Seret, atau pakai tombol panah atas dan bawah`}
               onPointerDown={(e) => {
@@ -95,20 +95,21 @@ function EditRow({ it, onMove, onSize, onHide, goals, tujuanId, onTujuan }) {
       </div>
       <Switch checked onChange={() => onHide(it.id)} label={`Tampilkan ${meta.label}`} />
       {sizes && (
-        <div className="w-full pl-9">
+        <div className="flex w-full items-center gap-3 pl-9">
           <div role="radiogroup" aria-label={`Ukuran ${meta.label}`}
-               className="inline-flex gap-0.5 rounded-2xl bg-[var(--chip2)] p-0.5">
+               className="inline-flex shrink-0 gap-0.5 rounded-2xl bg-[var(--chip2)] p-0.5">
             {sizes.map(([v, text]) => {
               const on = (it.size ?? meta.def) === v
               return (
                 <button key={v} type="button" role="radio" aria-checked={on} onClick={() => onSize(it.id, v)}
                         className={'min-h-10 cursor-pointer rounded-xl px-3 text-[12px] font-bold '
-                          + (on ? 'bg-white text-brand-600 shadow-sm' : 'text-muted')}>
+                          + (on ? 'bg-[var(--surface)] text-brand-600 shadow-sm' : 'text-muted')}>
                   {text}
                 </button>
               )
             })}
           </div>
+          {it.size === 'half' && <PairHint pair={pair} />}
         </div>
       )}
       {it.id === 'tujuan' && goals.length > 1 && (
@@ -125,12 +126,34 @@ function EditRow({ it, onMove, onSize, onHide, goals, tujuanId, onTujuan }) {
   )
 }
 
+/* Petunjuk pasangan di baris kartu Kecil: gambar mini + teks. Kartu Kecil yang sendirian tampil selebar baris. */
+function PairHint({ pair }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2 text-[11.5px] font-semibold leading-tight text-muted">
+      <svg aria-hidden="true" width="30" height="14" viewBox="0 0 30 14" className="shrink-0">
+        {pair
+          ? <><rect x="0" y="1" width="14" height="12" rx="4" fill="var(--wgt-bar-on)" /><rect x="16" y="1" width="14" height="12" rx="4" fill="var(--wgt-bar)" /></>
+          : <rect x="0" y="1" width="30" height="12" rx="4" fill="var(--wgt-bar)" />}
+      </svg>
+      <span className="min-w-0">{pair ? `Sebaris dengan ${WIDGETS[pair].label}` : 'Sendiri, selebar baris'}</span>
+    </span>
+  )
+}
+
 /* Daftar baris kartu yang bisa diurutkan. `items`: [{ id, size }] berurutan.
    `onReorder` memberi urutan baru + nilai yang digeser; `moveTo` di
    lib/ringkasan.js yang memutuskan hasil akhirnya (widget tersembunyi tetap di
    slotnya). `goals`/`tujuanId`/`onTujuan`: pilihan tujuan untuk widget Tujuan. */
 export function EditList({ items, onMoveTo, onMove, onSize, onHide, goals = [], tujuanId = null, onTujuan }) {
   const ids = items.map((it) => it.id)
+  /* Pasangan baris: dua kartu Kecil berurutan berbagi satu baris di Ringkasan (aturan yang sama dengan `toRows`). */
+  const pairOf = {}
+  for (const row of toRows(items)) {
+    if (row.items.length === 2) {
+      pairOf[row.items[0].id] = row.items[1].id
+      pairOf[row.items[1].id] = row.items[0].id
+    }
+  }
   return (
     <Reorder.Group as="ul" axis="y" values={ids}
                    onReorder={(next, moved) => {
@@ -139,24 +162,29 @@ export function EditList({ items, onMoveTo, onMove, onSize, onHide, goals = [], 
                    }}
                    className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
       {items.map((it) => (
-        <EditRow key={it.id} it={it} onMove={onMove} onSize={onSize} onHide={onHide} goals={goals} tujuanId={tujuanId} onTujuan={onTujuan} />
+        <EditRow key={it.id} it={it} pair={pairOf[it.id] ?? null} onMove={onMove} onSize={onSize} onHide={onHide} goals={goals} tujuanId={tujuanId} onTujuan={onTujuan} />
       ))}
     </Reorder.Group>
   )
 }
 
 /* Sakelar tumpukan, di bawah daftar. */
-export function EditStack({ stack, stackReady, onStack }) {
+export function EditStack({ stack, stackReady, onStack, groups = [] }) {
+  const off = !stackReady && !stack
   return (
-    <section className="mt-4 flex items-center gap-3 rounded-card border border-line bg-white p-4">
+    <section className="wgt mt-3 flex items-center gap-3 !rounded-[24px] !px-4 !py-3">
       <div className="min-w-0 flex-1">
         <div className="text-[15px] font-semibold">Tumpuk kartu</div>
         <div className="text-[12px] leading-snug text-muted">
           Kartu berukuran sama (Siklus ini, Hutang, Tujuan) jadi satu kartu yang digeser.
-          {stack && !stackReady && ' Butuh minimal dua kartu berukuran sama yang terlihat.'}
+        </div>
+        <div className="mt-1 text-[12px] font-semibold leading-snug">
+          {stackReady
+            ? groups.map((g) => `${g.ids.map((id) => WIDGETS[id].label).join(' + ')} (${g.size === 'half' ? 'Kecil' : 'Lebar'})`).join('; ')
+            : 'Butuh minimal dua kartu berukuran sama. Ubah ukuran Hutang atau Tujuan agar sama dengan kartu lain.'}
         </div>
       </div>
-      <Switch checked={stack} onChange={onStack} label="Tumpuk Siklus ini, Hutang, dan Tujuan" />
+      <Switch checked={stack} onChange={onStack} disabled={off} label="Tumpuk Siklus ini, Hutang, dan Tujuan" />
     </section>
   )
 }

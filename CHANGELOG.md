@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.4.2] — 2026-12-14
+
+### Baru
+- Atur tampilan kini bergaya sama dengan kartu Ringkasan yang baru.
+- Kartu Kecil di Atur tampilan menunjukkan pasangan yang tampil sebaris dengannya.
+- Pengaturan Tumpuk kartu menyebut kartu mana yang akan ditumpuk.
+
+### Diperbaiki
+- Sakelar Tumpuk kartu nonaktif bila belum ada dua kartu berukuran sama.
+
 ## [3.4.1] — 2026-12-14
 
 ### Diperbaiki
