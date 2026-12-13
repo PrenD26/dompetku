@@ -7,6 +7,7 @@ import { motion } from 'motion/react'
 import Icon from '../ui/Icon'
 import AnimatedRupiah from '../ui/AnimatedRupiah'
 import IconTile from '../ui/IconTile'
+import Collapse from '../ui/Collapse'
 import WalletMark from './WalletMark'
 import KelolaHead, { KCARD } from '../layout/KelolaHead'
 
@@ -67,11 +68,9 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived 
                 <Icon name="chevron-down" size={16}
                       className={'shrink-0 text-muted opacity-70 transition-transform ' + (open.has(e.key) ? 'rotate-180' : '')} />
               </button>
-              {open.has(e.key) && (
-                <div className="bg-[var(--inset)]">
-                  {e.items.map((a) => row(a, kantongName(a, e.name), e.main?.id === a.id ? 'Utama' : 'Kantong'))}
-                </div>
-              )}
+              <Collapse open={open.has(e.key)} className="bg-[var(--inset)]">
+                {e.items.map((a) => row(a, kantongName(a, e.name), e.main?.id === a.id ? 'Utama' : 'Kantong'))}
+              </Collapse>
             </div>
           )))}
         </motion.section>

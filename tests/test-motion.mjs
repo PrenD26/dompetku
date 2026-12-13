@@ -150,6 +150,26 @@ check('Kalender menggeser mengikuti arah panah; PIN bergetar dan titiknya memant
   assert.ok(!pin.includes('scale-125'), 'pantulan titik PIN harus lewat Motion, bukan kelas CSS')
 })
 
+check('Buka-tutup daftar memakai Collapse yang sama, dialog menahan animasi tutup', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const c = read('src/components/ui/Collapse.jsx')
+  assert.ok(c.includes('AnimatePresence') && c.includes('COLLAPSE'), 'Collapse belum memakai Motion + preset')
+  assert.ok(c.includes("height: 'auto'") && c.includes('height: 0'), 'tinggi Collapse harus dianimasikan')
+  for (const p of [
+    'src/components/category/CategoryList.jsx',
+    'src/components/wallet/WalletList.jsx',
+    'src/components/wallet/DashWallets.jsx',
+    'src/components/wallet/WalletDetail.jsx',
+    'src/pages/Investasi.jsx',
+  ]) assert.ok(read(p).includes('Collapse'), p + ' belum memakai Collapse')
+  assert.ok(read('src/lib/view/panel.js').includes('useExitAnim'))
+  for (const p of ['src/components/ui/PanelParts.jsx', 'src/components/ui/DateField.jsx', 'src/components/ui/PaydayField.jsx']) {
+    const src = read(p)
+    assert.ok(src.includes('useExitAnim'), p + ' belum menahan tutup')
+    assert.ok(src.includes('anim-sheet-out') || src.includes('anim-swipe-out'), p + ' belum menganimasikan tutup')
+  }
+})
+
 check('shouldHide: hanya elemen nyata yang seluruhnya di bawah layar', () => {
   assert.equal(shouldHide({ top: 900, width: 300, height: 120 }, 800), true)
   assert.equal(shouldHide({ top: 800, width: 300, height: 120 }, 800), false, 'tepat di batas: sudah terlihat')

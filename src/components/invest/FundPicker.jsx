@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { input } from '../../lib/view/ui'
+import { SLIDE } from '../../lib/view/motion'
 import { fmtNum } from '../../lib/finance/investasi'
 import { fundDayLabel, freshNav, loadFunds, matchFund, searchFunds } from '../../lib/pasar/reksadana'
 
@@ -105,23 +107,27 @@ export default function FundPicker({ id, value = '', onChange, placeholder = 'mi
         onKeyDown={onKeyDown}
       />
 
-      {showList && (
-        <ul id={listId} role="listbox" aria-label="Daftar reksa dana"
-            className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white py-1 pop-shadow">
-          {results.map((f, i) => (
-            <li key={f.id} id={optionId(i)} role="option" aria-selected={i === active}
-                onMouseDown={(e) => e.preventDefault()}
-                onMouseEnter={() => setActive(i)}
-                onClick={() => pick(f)}
-                className={'cursor-pointer px-3 py-2 ' + (i === active ? 'bg-brand-100' : '')}>
-              <b className="block truncate text-[13px] font-medium">{f.name}</b>
-              <span className="block truncate text-[11px] text-muted">
-                NAV {fmtNum(f.nav, 4)} · {fundDayLabel(f.day)}{f.active ? '' : ' · tidak aktif'}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AnimatePresence initial={false}>
+        {showList && (
+          <motion.ul id={listId} role="listbox" aria-label="Daftar reksa dana"
+              initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+              transition={SLIDE}
+              className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white py-1 pop-shadow">
+            {results.map((f, i) => (
+              <li key={f.id} id={optionId(i)} role="option" aria-selected={i === active}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => pick(f)}
+                  className={'cursor-pointer px-3 py-2 ' + (i === active ? 'bg-brand-100' : '')}>
+                <b className="block truncate text-[13px] font-medium">{f.name}</b>
+                <span className="block truncate text-[11px] text-muted">
+                  NAV {fmtNum(f.nav, 4)} · {fundDayLabel(f.day)}{f.active ? '' : ' · tidak aktif'}
+                </span>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
 
       {status === 'loading' ? (
         <p className="m-0 mt-1.5 text-[11.5px] text-muted">Memuat daftar reksa dana…</p>

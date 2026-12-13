@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { lockInput } from './inputlock'
+import { useGerak } from './smooth'
 
 /* Menahan panel/sheet tetap ter-mount selama animasi tutupnya (swipe-out 240 ms).
 
@@ -38,4 +39,27 @@ export function useHeldPanel(value, hold = 260, onRelease = null) {
     return () => clearTimeout(t)
   }, [closing]) // eslint-disable-line react-hooks/exhaustive-deps
   return { data, closing, mounted: data != null }
+}
+
+/* Animasi tutup untuk dialog yang state-nya milik sendiri (`Sheet`,
+   `DateDialog`, `PaydayDialog`): pemanggil langsung melepas komponennya saat
+   `onClose`, jadi penutupan ditunda selama animasi keluar supaya sempat
+   tergambar. `run(fn)` menjalankan `fn` setelah animasi — dipakai saat memilih
+   nilai (tanggal, wallet) yang sekaligus menutup dialog.
+
+   Pilihan `mati` (Preferensi → Animasi): tanpa jeda, langsung `fn`. */
+export function useExitAnim(onClose, ms = 240) {
+  const settle = useGerak() === 'mati'
+  const [closing, setClosing] = useState(false)
+  const closingRef = useRef(false)
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const run = useCallback((fn = onClose) => {
+    if (closingRef.current || !fn) return
+    closingRef.current = true
+    if (settle) { fn(); return }
+    setClosing(true)
+    timer.current = setTimeout(fn, ms)
+  }, [onClose, ms, settle])
+  return [closing, run]
 }

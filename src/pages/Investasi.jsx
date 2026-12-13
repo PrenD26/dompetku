@@ -8,6 +8,7 @@ import {
 import { dayLabel, groupByDay, timeLabel } from '../lib/util/dates'
 import { toast, useToastFrom } from '../lib/view/toast'
 import Modal from '../components/ui/Modal'
+import Collapse from '../components/ui/Collapse'
 import Icon from '../components/ui/Icon'
 import AnimatedRupiah from '../components/ui/AnimatedRupiah'
 import BackButton from '../components/ui/BackButton'
@@ -727,9 +728,8 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
                     <Icon name="chevron-down" size={14} className={'shrink-0 text-muted transition-transform ' + (isOpen ? 'rotate-180' : '')} />
                   </button>
 
-                  {isOpen && (
-                    <div className="pb-4">
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  <Collapse open={isOpen} className="pb-4">
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                         <Tile label="Modal" value={rupiah(h.cost)} />
                         {hasQty(h.type) && <Tile label="Rata-rata" value={rupiah(Math.round(h.avg))} />}
                         {hasQty(h.type) && !h.jewelry && (
@@ -771,8 +771,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
 
                       <Actions h={h} />
                       {open[h.id] && <History h={h} />}
-                    </div>
-                  )}
+                  </Collapse>
                 </div>
               )
             })}

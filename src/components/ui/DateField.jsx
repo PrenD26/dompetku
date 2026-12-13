@@ -5,6 +5,7 @@ import CalendarView from './CalendarView'
 import { input } from '../../lib/view/ui'
 import { useEscape } from '../../lib/util/escape'
 import { useFocusTrap } from '../../lib/view/focus'
+import { useExitAnim } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 
@@ -80,9 +81,11 @@ export default function DateField({ value, onChange, onClear, placeholder = 'Pil
 function DateDialog({ title, value, shortcuts, onPick, onClose }) {
   const box = useRef(null)
   const [cur, setCur] = useState((value || ymd(new Date())).slice(0, 7) + '-01')
+  /* Pilih = tutup setelah animasi keluar, supaya kartunya tidak hilang seketika. */
+  const [closing, exit] = useExitAnim(onClose, 160)
 
   /* Prioritas 15: di atas panel biasa (10), di bawah konfirmasi (30). */
-  useEscape(onClose, { priority: 15 })
+  useEscape(exit, { priority: 15 })
   useFocusTrap(box)
   useEffect(() => {
     lockScroll()
@@ -90,21 +93,23 @@ function DateDialog({ title, value, shortcuts, onPick, onClose }) {
   }, [])
 
   return createPortal(
-    <div data-no-swipe="" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
-         className="anim-fade fixed inset-0 z-[55] grid place-items-center overscroll-contain scrim-dialog p-4">
+    <div data-no-swipe="" onClick={(e) => { if (e.target === e.currentTarget) exit() }}
+         className={'fixed inset-0 z-[55] grid place-items-center overscroll-contain scrim-dialog p-4 '
+           + (closing ? 'anim-fade-out pointer-events-none' : 'anim-fade')}>
       <div ref={box} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-           className="surface w-full max-w-sm rounded-[32px] border border-line bg-white p-4 overlay-flat focus:outline-none">
+           className={'surface w-full max-w-sm rounded-[32px] border border-line bg-white p-4 overlay-flat focus:outline-none '
+             + (closing ? 'anim-sheet-out' : 'anim-sheet')}>
         <div className="px-2 pt-1">
           <p className="m-0 text-[13px] font-semibold text-muted">{title}</p>
           <p className="m-0 mt-1 text-[26px] font-extrabold leading-tight tracking-tight">
             {value ? headline(value) : 'Belum dipilih'}
           </p>
         </div>
-        <div className="mt-3"><CalendarView cur={cur} setCur={setCur} selected={value} onPick={onPick} /></div>
+        <div className="mt-3"><CalendarView cur={cur} setCur={setCur} selected={value} onPick={(d) => exit(() => onPick(d))} /></div>
         {shortcuts.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2 px-1">
             {shortcuts.map((s) => (
-              <button key={s.label} type="button" className={s.date === value ? chipOn : chip} onClick={() => onPick(s.date)}>
+              <button key={s.label} type="button" className={s.date === value ? chipOn : chip} onClick={() => exit(() => onPick(s.date))}>
                 {s.label}
               </button>
             ))}

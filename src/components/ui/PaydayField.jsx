@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import Icon from './Icon'
 import { useEscape } from '../../lib/util/escape'
 import { useFocusTrap } from '../../lib/view/focus'
+import { useExitAnim } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 
@@ -51,9 +52,11 @@ export default function PaydayField({ value, onChange, label = 'Tanggal gajian',
 
 function PaydayDialog({ title, day, onPick, onClose }) {
   const box = useRef(null)
+  /* Pilih = tutup setelah animasi keluar, sama dengan `DateDialog`. */
+  const [closing, exit] = useExitAnim(onClose, 160)
 
   /* Prioritas 15: di atas panel biasa (10), di bawah konfirmasi (30), sama dengan DateField. */
-  useEscape(onClose, { priority: 15 })
+  useEscape(exit, { priority: 15 })
   useFocusTrap(box)
   useEffect(() => {
     lockScroll()
@@ -61,10 +64,12 @@ function PaydayDialog({ title, day, onPick, onClose }) {
   }, [])
 
   return createPortal(
-    <div data-no-swipe="" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
-         className="anim-fade fixed inset-0 z-[55] grid place-items-center overscroll-contain scrim-dialog p-4">
+    <div data-no-swipe="" onClick={(e) => { if (e.target === e.currentTarget) exit() }}
+         className={'fixed inset-0 z-[55] grid place-items-center overscroll-contain scrim-dialog p-4 '
+           + (closing ? 'anim-fade-out pointer-events-none' : 'anim-fade')}>
       <div ref={box} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-           className="surface w-full max-w-sm rounded-[32px] border border-line bg-white p-4 overlay-flat focus:outline-none">
+           className={'surface w-full max-w-sm rounded-[32px] border border-line bg-white p-4 overlay-flat focus:outline-none '
+             + (closing ? 'anim-sheet-out' : 'anim-sheet')}>
         <div className="px-2 pt-1">
           <p className="m-0 text-[13px] font-semibold text-muted">{title}</p>
           <p className="m-0 mt-1 text-[26px] font-extrabold leading-tight tracking-tight">Tanggal {day}</p>
@@ -74,7 +79,7 @@ function PaydayDialog({ title, day, onPick, onClose }) {
           {DAYS.map((d) => {
             const sel = d === day
             return (
-              <button type="button" key={d} onClick={() => onPick(d)} aria-pressed={sel} aria-label={`Tanggal ${d}`}
+              <button type="button" key={d} onClick={() => exit(() => onPick(d))} aria-pressed={sel} aria-label={`Tanggal ${d}`}
                       className={cell + (sel ? 'bg-brand-500 text-white' : 'hover:bg-brand-100')}>
                 {d}
               </button>

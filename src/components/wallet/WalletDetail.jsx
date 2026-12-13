@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Icon from '../ui/Icon'
 import { initialsOf, maskedRupiah, useMasked } from '../../lib/util/format'
 import { foldInduk } from '../../lib/finance/wealthGroups'
+import Collapse from '../ui/Collapse'
 import { KelolaTitle } from '../layout/KelolaFrame'
 import { EmptyNote, GroupCard, ListRow, ShareBar, SummaryCard } from '../ui/DetailParts'
 
@@ -35,11 +36,9 @@ function PocketRow({ item, sub, open, onToggle }) {
         <b className="shrink-0 text-right text-[13.5px] tabular-nums">{maskedRupiah(item.amount)}</b>
         <Icon name="chevron-down" size={16} className={'shrink-0 text-muted transition-transform ' + (open ? 'rotate-180' : '')} />
       </button>
-      {open && (
-        <div className="bg-[var(--inset)] pl-5 [&>*+*]:border-t [&>*+*]:border-line">
-          {item.children.map((c) => <ListRow key={c.id} name={c.name} sub={c.sub} amount={c.amount} />)}
-        </div>
-      )}
+      <Collapse open={open} className="bg-[var(--inset)] pl-5 [&>*+*]:border-t [&>*+*]:border-line">
+        {item.children.map((c) => <ListRow key={c.id} name={c.name} sub={c.sub} amount={c.amount} />)}
+      </Collapse>
     </div>
   )
 }

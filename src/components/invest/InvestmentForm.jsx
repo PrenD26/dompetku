@@ -9,6 +9,7 @@ import { quoteOf, useQuote } from '../../lib/pasar/pasar'
 import { input, pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
 import MoneyInput from '../ui/MoneyInput'
+import Collapse from '../ui/Collapse'
 import SegTabs from '../ui/SegTabs'
 import Icon from '../ui/Icon'
 import OneHeader from '../layout/OneHeader'
@@ -632,7 +633,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
                       className={'shrink-0 text-muted transition-transform ' + (more ? 'rotate-180' : '')} />
               </button>
 
-              {more && (
+              <Collapse open={more}>
                 <div className="border-t border-line px-5 pb-4">
                   {!edit && qtyMode && (
                     <>
@@ -656,7 +657,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
                     </>
                   )}
                 </div>
-              )}
+              </Collapse>
             </div>
           </>
         )}

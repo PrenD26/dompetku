@@ -9,6 +9,7 @@ import Icon, { hasIcon } from './Icon'
 import WalletMark from '../wallet/WalletMark'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
+import { useExitAnim } from '../../lib/view/panel'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
 /* Potongan panel layar-penuh yang dipakai lebih dari satu tempat:
@@ -73,12 +74,14 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
     lockScroll()
     return unlockScroll
   }, [])
+  const [closing, exit] = useExitAnim(onClose)
   /* Prioritas 10: lembar pemilih selalu di atas panel yang membukanya, jadi satu
      tekanan Escape menutup lembar ini saja.
 
    Gerak: backdrop memudar masuk (`anim-fade`) dan lembar naik dari bawah
-   (`anim-swipe`, kelas yang sama dengan Modal) — dulu lembar muncul seketika.
-   Menutup masih seketika; animasi tutup perlu kerja sama pemanggilnya.
+   (`anim-swipe`, kelas yang sama dengan Modal). Menutup juga beranimasi:
+   `useExitAnim` menahan dialog ±240 ms lalu memanggil `onClose`, jadi latar
+   memudar dan lembar turun sebelum pemanggil melepasnya.
 
    `centered` = gaya One UI: pegangan, judul di tengah 18 px, latar `--base`
    (kartu putih di dalamnya), sudut atas 32 px, tanpa tombol X.
@@ -86,22 +89,25 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
    `above` = di atas `Modal` (z 50), untuk pemilih yang dibuka dari dalam modal.
    `fill` = tinggi 94% layar (maks 680 px) + isi flex tanpa gulir. Dipakai lembar
    Tanggal & waktu supaya kalender dan tombol Selesai muat satu layar. */
-  useEscape(onClose, { active: !!onClose, priority: 10 })
+  useEscape(exit, { active: !!onClose && !closing, priority: 10 })
   /* `dialog`: kartu di TENGAH layar seperti dialog konfirmasi (bukan lembar
      yang naik dari bawah). `--vv-top`/`--vv-bottom` menjaga kartu tetap di atas
      keyboard saat kolom isian di dalamnya difokus. */
   return (
     <div role="dialog" aria-modal="true" aria-label={title || 'Pilihan'}
-         className={'anim-fade fixed inset-x-0 flex justify-center ' + (above ? 'z-[55] ' : 'z-[45] ')
-           + (dialog ? 'items-center scrim-dialog p-5' : 'inset-0 items-end scrim-sheet sm:items-center')}
+         className={'fixed inset-x-0 flex justify-center ' + (above ? 'z-[55] ' : 'z-[45] ')
+           + (dialog ? 'items-center scrim-dialog p-5' : 'inset-0 items-end scrim-sheet sm:items-center')
+           + (closing ? ' anim-fade-out pointer-events-none' : ' anim-fade')}
          style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : undefined}>
-      <button type="button" aria-label="Tutup" onClick={onClose}
+      <button type="button" aria-label="Tutup" onClick={closing ? undefined : exit}
               className="absolute inset-0 touch-none cursor-default" />
       <div className={'relative w-full touch-auto overscroll-contain overlay-flat '
         + (fill ? 'flex h-[94%] max-h-[680px] min-h-0 flex-col overflow-hidden ' : 'overflow-y-auto ')
         + (dialog
-          ? 'anim-sheet surface max-h-full rounded-card border border-line bg-white p-5 sm:max-w-sm'
-          : 'anim-swipe sm:max-w-md sm:rounded-card '
+          ? (closing ? 'anim-sheet-out ' : 'anim-sheet ')
+            + 'surface max-h-full rounded-card border border-line bg-white p-5 sm:max-w-sm'
+          : (closing ? 'anim-swipe-out ' : 'anim-swipe ')
+            + 'sm:max-w-md sm:rounded-card '
             + (fill ? '' : 'max-h-[92%] ')
             + (centered
               ? 'hide-scroll rounded-t-[32px] bg-[var(--base)] px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.5rem))] pt-2.5'
@@ -117,7 +123,7 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
         {!dialog && !centered && title && (
           <div className="mb-2 flex items-center justify-between">
             <span className={EYEBROW}>{title}</span>
-            <button type="button" onClick={onClose} aria-label="Tutup"
+            <button type="button" onClick={closing ? undefined : exit} aria-label="Tutup"
                     className="grid h-8 w-8 cursor-pointer place-items-center rounded-xl text-muted">
               <Icon name="x" size={14} />
             </button>

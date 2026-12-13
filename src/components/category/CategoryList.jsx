@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Collapse from '../ui/Collapse'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { CatTile, KCARD } from '../layout/KelolaHead'
@@ -67,20 +68,16 @@ function Section({ kind, label, categories, onOpen, onAdd }) {
               <Icon name="chevron-down" size={16}
                     className={'shrink-0 text-muted opacity-70 transition-transform duration-300 motion-reduce:transition-none ' + (open ? 'rotate-180' : '')} />
             </button>
-            {/* Membuka dengan menggeser tinggi 0 → 1fr (tanpa mengukur), sama dengan baris operator
-                di AmountPad. `inert` saat tertutup supaya isinya tidak bisa difokus. */}
-            <div id={panel}
-                 className={'grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none '
-                   + (open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
-              <div inert={!open} className="min-h-0 overflow-hidden">
-                {builtin.map((c) => (
-                  <div key={c.id} className={'relative flex min-h-[54px] items-center gap-3.5 px-4 py-2 ' + SEP_ALL}>
-                    <CatMark name={c.name} icon={c.icon} size={34} />
-                    <span className="min-w-0 flex-1 truncate text-[16px] font-semibold leading-tight">{c.name}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            {/* Tinggi 0 → auto lewat `Collapse` (Motion), sama dengan kantong wallet dan
+                rincian aset. Isi yang tertutup dilepas dari DOM, jadi tidak bisa difokus. */}
+            <Collapse open={open} id={panel}>
+              {builtin.map((c) => (
+                <div key={c.id} className={'relative flex min-h-[54px] items-center gap-3.5 px-4 py-2 ' + SEP_ALL}>
+                  <CatMark name={c.name} icon={c.icon} size={34} />
+                  <span className="min-w-0 flex-1 truncate text-[16px] font-semibold leading-tight">{c.name}</span>
+                </div>
+              ))}
+            </Collapse>
           </>
         )}
       </div>

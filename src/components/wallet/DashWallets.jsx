@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { groupByInduk, kantongName } from '../../lib/finance/walletInduk'
+import Collapse from '../ui/Collapse'
 import Icon from '../ui/Icon'
 
 /* Daftar wallet di dashboard (desktop). Wallet berkantong tampil sebagai satu baris berisi total gabungan dan
@@ -48,11 +49,9 @@ export default function DashWallets({ accounts }) {
                 className={'shrink-0 text-muted transition-transform ' + (open.has(e.key) ? 'rotate-180' : '')} />
         </span>
       </button>
-      {open.has(e.key) && (
-        <div className="pl-6">
-          {e.items.map((a) => line(a, kantongName(a, e.name), e.main?.id === a.id ? 'Utama' : 'Kantong'))}
-        </div>
-      )}
+      <Collapse open={open.has(e.key)} className="pl-6">
+        {e.items.map((a) => line(a, kantongName(a, e.name), e.main?.id === a.id ? 'Utama' : 'Kantong'))}
+      </Collapse>
     </div>
   )))
 }

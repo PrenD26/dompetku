@@ -6,6 +6,7 @@ import { hargaKripto } from '../../lib/pasar/crypto'
 import { btn, btn2, input } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
 import MoneyInput from '../ui/MoneyInput'
+import Collapse from '../ui/Collapse'
 import Icon from '../ui/Icon'
 import WalletMark from '../wallet/WalletMark'
 import { DateSheet, FL, FL1, PanelHead, RowField, TimeSheet, WalletSheet, dateLabel } from '../ui/PanelParts'
@@ -152,12 +153,12 @@ export default function EditTrade({ holding: h, trade: t, wallets, onSaved, onCl
               <Icon name="chevron-down" size={13}
                     className={'shrink-0 text-muted transition-transform ' + (more ? 'rotate-180' : '')} />
             </button>
-            {more && (
+            <Collapse open={more}>
               <div className="border-t border-line px-3.5 pb-3.5">
                 <label className={FL}>Biaya (opsional)</label>
                 <MoneyInput value={fee} onChange={(v) => { setFee(v); setError('') }} />
               </div>
-            )}
+            </Collapse>
           </div>
         )}
       </div>

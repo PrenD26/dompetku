@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { input } from '../../lib/view/ui'
+import { SLIDE } from '../../lib/view/motion'
 import { cryptoName, searchCrypto } from '../../lib/pasar/crypto'
 import { useCryptoCoins } from '../../lib/pasar/pasar'
 
@@ -85,21 +87,25 @@ export default function CoinPicker({ id, value = '', onChange, placeholder = 'mi
         onKeyDown={onKeyDown}
       />
 
-      {showList && (
-        <ul id={listId} role="listbox" aria-label="Daftar koin"
-            className="absolute left-0 right-0 top-full z-30 mt-1 max-h-60 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white py-1 pop-shadow">
-          {results.map(([code, name], i) => (
-            <li key={code} id={optionId(i)} role="option" aria-selected={i === active}
-                onMouseDown={(e) => e.preventDefault()}
-                onMouseEnter={() => setActive(i)}
-                onClick={() => pick(code)}
-                className={'flex cursor-pointer items-baseline gap-2 px-3 py-2 ' + (i === active ? 'bg-brand-100' : '')}>
-              <b className="w-16 shrink-0 text-[13px] tracking-wide">{code}</b>
-              <span className="min-w-0 flex-1 truncate text-[12px] text-muted">{name}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AnimatePresence initial={false}>
+        {showList && (
+          <motion.ul id={listId} role="listbox" aria-label="Daftar koin"
+              initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+              transition={SLIDE}
+              className="absolute left-0 right-0 top-full z-30 mt-1 max-h-60 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white py-1 pop-shadow">
+            {results.map(([code, name], i) => (
+              <li key={code} id={optionId(i)} role="option" aria-selected={i === active}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => pick(code)}
+                  className={'flex cursor-pointer items-baseline gap-2 px-3 py-2 ' + (i === active ? 'bg-brand-100' : '')}>
+                <b className="w-16 shrink-0 text-[13px] tracking-wide">{code}</b>
+                <span className="min-w-0 flex-1 truncate text-[12px] text-muted">{name}</span>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
 
       {known ? (
         <p className="m-0 mt-1.5 truncate text-[11.5px] text-muted">{known}</p>

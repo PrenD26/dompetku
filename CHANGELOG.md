@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.3.2] — 2026-12-13
+
+### Baru
+- Jendela, daftar lipat, dan saran pencarian kini muncul dan menutup dengan gerakan halus.
+- Kategori bawaan, kantong wallet, dan rincian aset terbuka dan tertutup tanpa melompat.
+- Kalender dan pemilih tanggal gajian menutup dengan lembut setelah tanggal dipilih.
+
 ## [3.3.1] — 2026-12-13
 
 ### Baru

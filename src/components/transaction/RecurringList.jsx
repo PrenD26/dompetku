@@ -4,6 +4,7 @@ import { rupiah } from '../../lib/util/format'
 import Icon, { hasIcon } from '../ui/Icon'
 import KelolaHead, { KCARD, KLABEL, KROW, KTile } from '../layout/KelolaHead'
 import { Switch } from '../ui/Controls'
+import Collapse from '../ui/Collapse'
 import RecurringForm from './RecurringForm'
 import { ask } from '../../lib/view/confirm'
 import { pillBtn } from '../../lib/view/ui'
@@ -259,7 +260,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
                 <span className="min-w-0 flex-1 text-[16px] font-semibold">Dijeda · {paused.length}</span>
                 <Icon name={showPaused ? 'chevron-up' : 'chevron-down'} size={18} className="shrink-0 text-muted" />
               </button>
-              {showPaused && paused.map(renderModalRow)}
+              <Collapse open={showPaused}>{paused.map(renderModalRow)}</Collapse>
             </div>
           </section>
         ) : (
