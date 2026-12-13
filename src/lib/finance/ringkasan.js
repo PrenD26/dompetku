@@ -10,8 +10,8 @@
    sini: itu yang perlu ditindak sekarang, jadi tidak boleh bisa disembunyikan. */
 
 /* `sizes`: [nilai, label] — yang pertama bukan otomatis default, lihat `def`.
-   `stackable`: boleh masuk tumpukan geser. Hanya kartu yang tingginya hampir
-   sama (Siklus, Hutang, Tujuan); kartu yang jauh lebih pendek atau lebih tinggi
+   `stackable`: boleh masuk tumpukan geser, bersama kartu stackable lain yang UKURANNYA SAMA
+   (`stackGroups`). Hanya kartu yang tingginya hampir sama (Siklus, Hutang, Tujuan); kartu yang jauh lebih pendek atau lebih tinggi
    (mis. Total kekayaan) membuat tumpukannya terus berubah tinggi saat digeser. */
 export const WIDGETS = {
   siklus: { label: 'Siklus ini', desc: 'Arus kas dan saran', stackable: true },
@@ -126,37 +126,51 @@ export const setStack = (layout, on) => ({ ...layout, stack: !!on })
 
 /* ---- Rencana render ---- */
 
+/* Kelompok tumpukan: kartu `stackable` yang terlihat (ada datanya, tidak disembunyikan) dan
+   UKURANNYA SAMA. Tiap ukuran yang punya >= 2 anggota menjadi satu tumpukan; kartu dengan ukuran
+   yang tidak punya pasangan tampil sendiri. Kartu tanpa pilihan ukuran (Siklus ini) dianggap `full`.
+   Hasil: [{ size, ids }], anggotanya berurutan menurut `layout.order`. */
+export function stackGroups(layout, avail) {
+  const bySize = new Map()
+  for (const id of layout.order) {
+    if (!avail.has(id) || layout.hidden.includes(id) || !WIDGETS[id].stackable) continue
+    const size = sizeOf(layout, id) ?? 'full'
+    bySize.set(size, [...(bySize.get(size) ?? []), id])
+  }
+  return [...bySize].filter(([, ids]) => ids.length >= 2).map(([size, ids]) => ({ size, ids }))
+}
+
 /* `avail`: Set id widget yang punya isi sekarang. Hasil:
    - `shown`: item yang digambar berurutan — { kind: 'widget', id, size } atau
-     { kind: 'stack', ids }.
+     { kind: 'stack', ids, size }.
    - `hidden`: id yang disembunyikan pengguna (untuk baki "Disembunyikan").
-   Tumpukan hanya dibentuk di luar mode atur, dan hanya bila >= 2 widget
-   tumpuk yang terlihat; ia menempati posisi anggota pertamanya. Di mode atur
-   semuanya dipecah lagi supaya tiap kartu bisa diurutkan sendiri. */
+   Tumpukan hanya dibentuk di luar mode atur, per kelompok ukuran (`stackGroups`); tiap tumpukan
+   menempati posisi anggota pertamanya. Di mode atur semuanya dipecah lagi supaya tiap kartu bisa
+   diurutkan sendiri. */
 export function plan(layout, avail, editing = false) {
   const visible = layout.order.filter((id) => avail.has(id) && !layout.hidden.includes(id))
   const hidden = layout.order.filter((id) => avail.has(id) && layout.hidden.includes(id))
   const item = (id) => ({ kind: 'widget', id, size: sizeOf(layout, id) })
 
-  const stackIds = layout.stack && !editing ? visible.filter((id) => WIDGETS[id].stackable) : []
-  if (stackIds.length < 2) return { shown: visible.map(item), hidden }
+  const groups = layout.stack && !editing ? stackGroups(layout, avail) : []
+  if (groups.length === 0) return { shown: visible.map(item), hidden }
 
   const shown = []
-  let placed = false
+  const placed = new Set()
   for (const id of visible) {
-    if (!stackIds.includes(id)) shown.push(item(id))
-    else if (!placed) { shown.push({ kind: 'stack', ids: stackIds }); placed = true }
+    const group = groups.find((g) => g.ids.includes(id))
+    if (!group) shown.push(item(id))
+    else if (!placed.has(group)) { placed.add(group); shown.push({ kind: 'stack', ids: group.ids, size: group.size }) }
   }
   return { shown, hidden }
 }
 
-/* Dua kartu `half` berurutan berbagi satu baris; `half` yang sendirian (atau
-   bertetangga dengan kartu penuh) tampil selebar baris. Saat ini belum ada kartu
-   berukuran `half`; aturannya dibiarkan untuk kartu setengah lebar berikutnya. */
+/* Dua item `half` berurutan (kartu atau tumpukan) berbagi satu baris; `half` yang sendirian (atau
+   bertetangga dengan kartu penuh) tampil selebar baris. */
 export function toRows(items) {
   const rows = []
   for (const it of items) {
-    const half = it.kind === 'widget' && it.size === 'half'
+    const half = (it.kind === 'widget' || it.kind === 'stack') && it.size === 'half'
     const last = rows[rows.length - 1]
     if (half && last && last.half && last.items.length === 1) last.items.push(it)
     else rows.push({ half, items: [it] })

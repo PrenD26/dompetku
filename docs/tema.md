@@ -27,6 +27,23 @@ Kelas `.surface` adalah nama baru dari `.glass-strong`; nilainya sama dengan
 `--surface` dan dipakai sheet, header, dan tombol kecil. Jangan menghapus
 `!important` di aturan turunannya.
 
+### Token widget Ringkasan (`.wgt`)
+
+Dipakai hanya oleh halaman Ringkasan (rencana di `docs/redesign-ringkasan.md`). Kelasnya `.wgt` (sudut 28, tanpa border,
+latar `--surface`), `.wgt-tint`, `.wgt-solid`, `.wgt-pos`, `.wgt-neg`, `.wgt-warn`, dan `.wgt-ink` untuk teks label di atas tint.
+**Jangan memakai `.bg-white` untuk widget baru** dan jangan mengubah `.bg-white` demi widget.
+
+| Token | Terang | Gelap | Dipakai untuk |
+|---|---|---|---|
+| `--wgt-tint` | `--a100` | `--atd` 16% di atas `--surface` | latar kartu berwarna lembut (Anggaran) |
+| `--wgt-ink` | `--a600` | `--atd` | teks label di atas tint |
+| `--wgt-solid` | `--a600` | `--db1` | kartu berwarna penuh (Total Kekayaan) |
+| `--wgt-on-solid` | `#fff` | `#fff` | teks di atas kartu solid |
+
+Tint hijau, merah, dan kuning tidak punya token sendiri: `.wgt-pos`, `.wgt-neg`, `.wgt-warn` mencampur `--pos`, `--neg`, `--amber`
+(12-14%) ke `--surface`, jadi ikut mode gelap dan AMOLED. Kontras teks di atas semua tint dan semua aksen (terutama kuning,
+yang `--a600`-nya gelap) diperiksa di Fase 4.
+
 ### Token dock navigasi (`.dock`)
 
 | Token | Terang | Gelap | Dipakai untuk |

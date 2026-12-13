@@ -1,0 +1,179 @@
+# Redesign Ringkasan (gaya widget One UI)
+
+Rencana kerja bertahap untuk mengubah halaman **Ringkasan** (HP) jadi kumpulan widget bergaya One UI.
+Dokumen ini ditulis supaya AI atau orang lain bisa melanjutkan di tengah jalan tanpa bertanya ulang.
+
+**Baca dulu `README.md` bagian "Layout aplikasi (HP)".** Header, bilah bawah, dan tombol melayang di dokumen ini
+mengikuti README itu dan **tidak diubah** oleh proyek ini. Yang diubah hanya isi halaman Ringkasan.
+
+Acuan visual: mockup "Ringkasan, One UI" (artifact claude.ai, canvas Avara, 390 × 1760 px, mode terang).
+Semua ukuran dan warna di mockup dicatat ulang di bagian "Spesifikasi visual" supaya dokumen ini berdiri sendiri.
+One UI hanya **referensi gaya** (angka besar, strip mini ala widget cuaca, kartu berwarna lembut). Avara tidak
+meniru widget One UI yang tidak relevan.
+
+## Status
+
+Perbarui tabel ini di akhir tiap fase (satu baris per fase, tanggal dan versi saat selesai).
+
+| Fase | Isi | Status |
+| --- | --- | --- |
+| 0 | Fondasi: token warna dan kelas widget | selesai (v3.3.7) |
+| 1 | Mesin tata letak: tumpukan per ukuran, baris setengah | selesai (v3.3.7); pilihan ukuran dan urutan bawaan baru ikut Fase 3 |
+| 2 | Widget inti: Siklus ini, Anggaran, Total Kekayaan | belum |
+| 3 | Widget lain: Hutang & piutang, Tujuan, Tabungan bersama, Transaksi terbaru, kartu Hari ini | belum |
+| 4 | Mode gelap, AMOLED, semua warna aksen | belum |
+| 5 | Mode atur (`RingkasanEditor`) menyesuaikan ukuran baru | belum |
+| 6 | Gerak, aksesibilitas, tes, changelog, README | belum |
+
+## Aturan kerja (berlaku di semua fase)
+
+- Satu fase = satu rangkaian perubahan yang bisa dirilis sendiri. Aplikasi harus tetap jalan dan rapi di akhir tiap fase;
+  jangan meninggalkan setengah widget lama dan setengah baru dalam satu kartu.
+- **Hanya Ringkasan yang berubah.** Wallet, Kategori, Hutang, Rencana, Riwayat, Investasi sudah punya gaya sendiri. Jangan
+  mengubah kelas global (`.bg-white`, `card` di `lib/view/ui.js`) yang dipakai halaman itu. Tambah kelas baru.
+- Jangan menyentuh header, bilah bawah, tombol AI dan Catat. Jangan memunculkan lagi hal yang tercantum di README bagian
+  "Yang sudah TIDAK ada".
+- Logika murni (hitungan, pemilihan data) ditaruh di `src/lib/` dan dites dengan `tests/test-*.mjs`; komponen hanya menggambar.
+- Setiap fase: tulis catatan di `CHANGELOG.md` bawah `## [Belum dirilis]` (bahasa awam, lihat aturan di berkasnya),
+  perbarui README bila layout berubah, dan perbarui tabel Status di atas.
+- Bila pemilik meminta patch: serahkan **satu file patch untuk `git apply`**, tanpa zip atau berkas tambahan.
+- Angka uang selalu lewat helper yang sudah ada (`rupiah`, `maskedRupiah`) supaya mode sembunyikan saldo tetap bekerja.
+
+## Spesifikasi visual (dari mockup, mode terang)
+
+Umum: lebar HP 390 px; padding halaman 12 px; jarak antar kartu 12 px; sudut kartu **28 px**; padding kartu 16 px
+(kartu lebar 18 px); **tanpa border**, tanpa bayangan di kartu. Font Inter (font aplikasi yang sudah ada tetap dipakai).
+Latar `--base` `#F2F2F2`. Teks utama `#111827`, teks redup `#5B6472` (lulus kontras 4,5:1 di atas putih dan di atas tint).
+
+| Widget | Ukuran | Bentuk |
+| --- | --- | --- |
+| Hari ini | penuh, sudut 24 | Pita kuning lembut `#FFF1D6`: ikon bulat putih, judul tebal (`#5C3300`), keterangan, tombol kapsul gelap di kanan ("Bayar"). Selalu paling atas, tidak bisa disembunyikan. |
+| Siklus ini | penuh | Tab segmen (Arus kas \| Saran · n). Kiri atas: label kecil "Sisa siklus ini" dan **angka besar 44 px / 800** dengan satuan "jt" 22 px. Kanan atas: "Gajian {tanggal}" dan "{n} hari lagi" berwarna aksen. Di bawahnya **strip 12 batang** pengeluaran harian (tinggi 56, jarak 5, sudut 9, warna tint aksen; batang hari ini aksen penuh), keterangan kiri "{tgl awal}", tengah "Pengeluaran harian", kanan "Hari ini". Dua chip: Masuk (tint hijau) dan Keluar (tint merah). Tab Saran memakai isi `InsightCard` seperti sekarang. |
+| Anggaran | setengah, tinggi 184 | Latar tint aksen. Judul kecil, **cincin tebal** (garis 13, trek putih, busur aksen), persen di tengah 24 px / 800, di bawah "Sisa Rp x jt". Warna busur tetap mengikuti ambang: aksen, kuning mulai 80%, merah mulai 100% (aturan `BudgetRing`). |
+| Hutang & piutang | setengah, tinggi 184 | Latar putih. Dua angka 20 px: Piutang (hijau), Hutang (merah). Di dasar **bilah pembagi** setinggi 10 px berisi dua segmen sebanding nilainya, lalu "{n} catatan berjalan". |
+| Total Kekayaan | penuh | **Satu-satunya kartu berwarna penuh** (`--a600`, teks putih). Baris atas: label dan pil perubahan bulan ini (putih 20%). Angka 36 px / 800. Grafik area halus (garis putih 3 px, isi putih 16%) dengan titik akhir. Bawah: tiga statistik (Saldo, Investasi, Tab. bersama) dengan garis pemisah atas. Ukuran "Ringkas" membuang grafik. |
+| Tujuan tabungan | setengah, tinggi 172 | Latar tint hijau `#E4F3EA`. **Pengukur setengah lingkaran** dengan persen di tengah, nama tujuan di bawah, "Rp x dari y". |
+| Tabungan bersama | setengah, tinggi 172 | Latar putih. Avatar anggota saling menumpuk, "Bagianmu", jumlah 20 px, bilah progres tipis. |
+| Transaksi terbaru | penuh | Kartu putih: judul + "Lihat semua", lalu baris 60 px dengan ikon kategori bulat 44 px (tint sesuai jenis), nama, keterangan (tanggal · wallet/kategori), jumlah berwarna. |
+
+Dua kartu setengah berurutan berbagi satu baris (grid 2 kolom). Kartu setengah yang sendirian tampil selebar baris,
+jadi **tiap widget setengah harus punya tata letak dalam yang tetap bagus di lebar penuh**.
+
+## Fase 0: Fondasi (selesai, v3.3.7)
+
+**Tujuan:** menyiapkan token dan kelas untuk fase berikutnya. Tidak ada perubahan yang terlihat pengguna.
+
+**Yang dibuat:**
+- Token di `src/styles/index.css`: `--wgt-tint`, `--wgt-ink`, `--wgt-solid`, `--wgt-on-solid` (terang dan gelap; AMOLED ikut lewat `--surface`).
+  Warna hijau, merah, kuning **memakai token yang sudah ada** (`--pos`, `--neg`, `--amber`); tidak ada token baru untuk itu.
+- Kelas di akhir `index.css`: `.wgt`, `.wgt-tint`, `.wgt-ink`, `.wgt-solid`, `.wgt-pos`, `.wgt-neg`, `.wgt-warn`. Bukan `.bg-white`.
+- `widget`, `widgetTint`, `widgetSolid` di `src/lib/view/ui.js`, di samping `card` yang tidak diubah.
+- Bagian "Token widget Ringkasan" di `docs/tema.md`.
+
+Belum dipakai komponen mana pun. **Catatan untuk fase berikut:** tint hijau/merah/kuning dicampur dengan `color-mix`, jadi warnanya sedikit
+berbeda dari hex tetap di mockup; samakan secara visual bila perlu.
+
+## Fase 1: Mesin tata letak (selesai, v3.3.7)
+
+**Tujuan:** tata letak Ringkasan siap menampung kartu setengah lebar yang berpasangan dan tumpukan per ukuran. Isi kartu belum berubah.
+
+**Yang dibuat** (`lib/finance/ringkasan.js`, `Dashboard.jsx`, `RingkasanEditor.jsx`, `tests/test-ringkasan.mjs`):
+- `stackGroups(layout, avail)`: kartu `stackable` yang terlihat dikelompokkan menurut ukuran; tiap ukuran dengan dua anggota atau lebih jadi satu
+  tumpukan (keputusan pemilik: tumpukan hanya untuk kartu **berukuran sama**). Kartu tanpa pilihan ukuran (Siklus ini) dianggap `full`.
+- `plan()` menghasilkan item `{ kind: 'stack', ids, size }`; bisa ada lebih dari satu tumpukan (mis. satu penuh, satu setengah).
+- `toRows()` memasangkan tumpukan setengah dengan kartu setengah di sebelahnya.
+- `Dashboard.jsx`: tumpukan digambar dengan ukurannya dan boleh berada di baris setengah; `stackReady` memakai `stackGroups`.
+- Teks saklar Tumpuk di editor menyebut "berukuran sama".
+- Tes baru di `test-ringkasan.mjs` (28 pemeriksaan lulus; helper `withSizes` memasang ukuran sementara karena `sizes` belum ada di WIDGETS).
+
+**Sengaja ditunda ke Fase 3:** pilihan ukuran `half/full` untuk Hutang, Tujuan, Bersama dan `DEFAULT_ORDER` baru
+(`siklus, anggaran, hutang, kekayaan, tujuan, bersama, terbaru`). Kartu lama belum dirancang untuk setengah lebar, jadi membuka pilihannya
+sekarang hanya membuatnya sempit. Saat widget barunya siap: tambahkan `sizes` (`[['half','Kecil'],['full','Lebar']]`, bawaan `half`) dan ubah
+urutan bawaan; pengguna yang sudah mengatur urutan tidak terpengaruh (`sanitize` menjaga urutan tersimpan). Hapus `withSizes` dari tes bila `sizes` sudah ada.
+
+## Fase 2: Widget inti
+
+**Tujuan:** tiga widget yang paling terlihat berganti rupa.
+
+1. **Siklus ini** (`components/budget/CycleCard.jsx`, isi arus kas di `CashflowCard.jsx` bagian `embedded`).
+   Bangun hero angka besar + strip harian + dua chip. Data baru:
+   modul murni **`src/lib/finance/harian.js`**, fungsi `spendByDay(txs, endDate, n = 12)` mengembalikan `[{date, total}]` untuk `n` hari
+   terakhir (hanya pengeluaran, transfer antar wallet tidak dihitung, hari kosong = 0). Tes baru `tests/test-harian.mjs` + script `test:harian`.
+   Tinggi batang = `total / max` (minimum 4 px bila > 0). Tab Saran tidak diubah selain pembungkus.
+2. **Anggaran** (`components/budget/BudgetChart.jsx`, memakai `BudgetRing.jsx`). Tile tint aksen, cincin lebih tebal, keterangan "Sisa Rp x".
+   `BudgetRing` dipakai halaman Anggaran juga, jadi tambahkan prop (mis. `thick`) alih-alih mengubah bawaannya.
+3. **Total Kekayaan** (`components/wallet/WealthHero.jsx`). Kartu `.wgt-solid`, grafik area, tiga statistik. Pertahankan ukuran `compact`.
+   Rincian (`WealthSources`) tetap dibuka lewat `onDetail`.
+
+4. **Jarak antar baris**: samakan jadi 12 px (variabel `gap` di blok `rows.map` pada `Dashboard.jsx`; sekarang `mt-6` untuk Siklus/Kekayaan dan `mt-4` lainnya).
+
+**Selesai bila:** ketiganya tampil sesuai spesifikasi di data kosong, data sedikit, dan data penuh; tab Saran dan tombol buka rincian tetap bekerja.
+
+## Fase 3: Widget lain dan kartu Hari ini
+
+**Tujuan:** sisa widget dan kartu Hari ini.
+
+- **Hutang & piutang**: fungsi `renderDebts()` di `Dashboard.jsx` (dan komponen yang dipanggilnya). Dua angka + bilah pembagi
+  (`piutang / (piutang + hutang)` untuk lebar segmen; keduanya 0 berarti widget tidak tampil, seperti sekarang). Varian lebar: angka sejajar.
+- **Tujuan tabungan**: `components/budget/GoalCard.jsx`. Tile hijau dengan pengukur setengah lingkaran untuk **satu tujuan pilihan pengguna**
+  (keputusan pemilik: pengguna memilih sendiri. Simpan pilihannya di tata letak Ringkasan, mis. `layout.tujuanId`, dan bersihkan di `sanitize` bila
+  tujuannya hilang; sebelum dipilih tampilkan tujuan belum tercapai yang paling dekat selesai). Ketuk membuka panel `tujuan`.
+  Aksi transfer dana tetap tersedia lewat `onTransfer`. Varian lebar menampilkan sampai tiga tujuan.
+- **Tabungan bersama**: saat ini tombol sebaris di `renderWidget` (`case 'bersama'`). Jadikan komponen sendiri di
+  `components/group/` (mis. `BersamaTile.jsx`). Avatar anggota; **pakai inisial dulu** (keputusan pemilik: foto anggota menyusul lewat pembaruan di menu Bersama) dan jangan menambah query baru.
+- **Transaksi terbaru**: pertahankan `TxRow` dan pengelompokan per hari; ubah pembungkus ke gaya widget dan beri varian ikon bulat bertint.
+  Blok kartu Wallet di sebelahnya (`md:block`) hanya untuk layar lebar, jangan dihapus.
+- **Hari ini**: ubah gaya kartu tagihan jatuh tempo dan antrean offline (lihat `components/budget/DueCard.jsx` dan bagian antrean offline di `Dashboard.jsx`)
+  menjadi pita kuning. Perilaku (tidak bisa disembunyikan, urutan paling atas) tidak berubah.
+
+**Selesai bila:** semua widget memakai gaya baru; setengah dan lebar sama-sama rapi; tidak ada kartu gaya lama tersisa di Ringkasan.
+
+## Fase 4: Mode gelap, AMOLED, warna aksen
+
+**Tujuan:** memastikan gaya baru benar di semua kombinasi tema.
+
+- Mode gelap navy dan AMOLED: tint dihitung dengan `color-mix` terhadap `--surface`, bukan hex terang. Teks di atas tint harus tetap 4,5:1.
+- Kartu `.wgt-solid` memakai `--a600`. Periksa **semua aksen** (biru, hijau, kuning, lilac, oranye, merah, dan yang lain di `index.css`).
+  Aksen kuning punya `--on-accent` gelap: teks kartu harus mengikuti `--on-accent`, jangan putih tetap.
+- Cincin Anggaran dan pengukur Tujuan tetap terbaca di semua mode (trek tidak hilang di AMOLED).
+- Catat pasangan token dan hasil kontras di `docs/tema.md`.
+
+**Selesai bila:** setiap kombinasi mode × aksen dicek di HP asli atau emulator; tidak ada teks yang hilang atau kontras di bawah 4,5:1.
+
+## Fase 5: Mode atur
+
+**Tujuan:** pengguna bisa mengatur widget baru dengan benar.
+
+- `components/budget/RingkasanEditor.jsx` (`EditList`, `EditStack`, `HiddenTray`): tampilkan pilihan ukuran Kecil/Lebar untuk widget yang mendukungnya,
+  dan tunjukkan pasangan baris dengan jelas (dua kartu kecil berdampingan di daftar atur).
+- Tombol Tumpuk: kartu bisa ditumpuk bila **ukurannya sama** (aturan dan teks penjelasnya sudah ada sejak Fase 1); pastikan daftar atur memperlihatkan kartu mana yang akan menyatu.
+- "Atur ulang" kembali ke `DEFAULT_ORDER` baru (`writeLayout` menghapus kunci bila sama dengan bawaan).
+
+**Selesai bila:** geser, ubah ukuran, sembunyikan, tumpuk, dan atur ulang semua bekerja; tata letak tersimpan lama tetap terbaca.
+
+## Fase 6: Gerak, aksesibilitas, penutup
+
+- Gerak: masuk bertahap (strip harian tumbuh dari bawah, cincin dan pengukur terisi) memakai pola gerak yang sudah ada
+  (`lib/view/smooth`, `Reveal`); semuanya mati bila `prefers-reduced-motion`. Jangan memakai animasi yang menahan scroll.
+- Aksesibilitas: tiap SVG punya `role="img"` dan `aria-label` berisi angkanya; tiap tile yang bisa diketuk adalah `<button>`;
+  target sentuh minimal 44 px; warna tidak jadi satu-satunya pembeda (hijau/merah selalu disertai label).
+- Tes: seluruh `npm run test:*` terkait harus lulus, ditambah `test:ringkasan` dan `test:harian`.
+- Dokumen: perbarui README bagian Ringkasan, `docs/tema.md`, dan tabel Status di atas; tambahkan satu baris di README yang menunjuk dokumen ini.
+- Uji di HP asli (Chrome Android): gulir cepat Ringkasan, pindah menu bolak-balik, ganti tema, mode sembunyikan saldo.
+
+## Keputusan yang sudah diambil
+
+- Gaya acuan One UI untuk widget, tetapi tanpa meniru widget yang tidak relevan.
+- Header, bilah bawah (lima menu), tombol AI dan Catat mengikuti README; tidak diubah proyek ini.
+- Satu-satunya kartu berwarna penuh adalah Total Kekayaan.
+- Gaya baru hanya untuk Ringkasan; halaman lain tidak disentuh.
+- Mockup hanya mode terang; mode gelap ditentukan di Fase 4.
+- Tumpukan hanya untuk kartu berukuran sama (13 Des 2026).
+- Tujuan tabungan: pengguna memilih sendiri tujuan yang ditampilkan.
+- Tabungan bersama: inisial dulu; foto anggota menyusul lewat pembaruan menu Bersama.
+- Strip harian: 12 hari terakhir tetap.
+- Layout laptop: dikerjakan belakangan, bukan bagian proyek ini.
+
+## Pertanyaan terbuka
+
+Tidak ada. Semua pertanyaan awal sudah dijawab pemilik (lihat "Keputusan yang sudah diambil").

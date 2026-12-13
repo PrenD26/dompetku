@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.3.7] — 2026-12-13
+
+### Baru
+- Kartu Ringkasan yang berukuran sama kini bisa ditumpuk jadi satu kartu yang digeser.
+
 ## [3.3.6] — 2026-12-13
 
 ### Baru

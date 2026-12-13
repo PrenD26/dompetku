@@ -142,8 +142,8 @@ export function EditStack({ stack, stackReady, onStack }) {
       <div className="min-w-0 flex-1">
         <div className="text-[15px] font-semibold">Tumpuk kartu</div>
         <div className="text-[12px] leading-snug text-muted">
-          Siklus ini, Hutang, dan Tujuan jadi satu kartu yang digeser.
-          {stack && !stackReady && ' Butuh minimal dua kartu yang terlihat.'}
+          Kartu berukuran sama (Siklus ini, Hutang, Tujuan) jadi satu kartu yang digeser.
+          {stack && !stackReady && ' Butuh minimal dua kartu berukuran sama yang terlihat.'}
         </div>
       </div>
       <Switch checked={stack} onChange={onStack} label="Tumpuk Siklus ini, Hutang, dan Tujuan" />

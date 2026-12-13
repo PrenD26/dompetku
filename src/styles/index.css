@@ -146,6 +146,11 @@ html { font-weight: clamp(400, calc(400 + var(--fw, 0)), 800); }
      supaya di AMOLED tidak hitam pekat dan menyatu dengan kartu. */
   --tile: var(--base);
   --tile-line: rgba(15, 23, 42, .08);
+  /* Widget Ringkasan (kelas .wgt-*). Warna semantik memakai --pos/--neg/--amber yang sudah ada. */
+  --wgt-tint: var(--a100);
+  --wgt-ink: var(--a600);
+  --wgt-solid: var(--a600);
+  --wgt-on-solid: #fff;
   color-scheme: light;
 }
 
@@ -173,6 +178,10 @@ html { font-weight: clamp(400, calc(400 + var(--fw, 0)), 800); }
   --g2: var(--atd);
   --tile: var(--field);
   --tile-line: rgba(255, 255, 255, .10);
+  --wgt-tint: color-mix(in srgb, var(--atd) 16%, var(--surface));
+  --wgt-ink: var(--atd);
+  --wgt-solid: var(--db1);
+  --wgt-on-solid: #fff;
   color-scheme: dark;
 }
 
@@ -1386,3 +1395,16 @@ html.input-locked #root { pointer-events: none; }
 }
 html[data-gerak="mati"] .imp-ring { stroke-dashoffset: 0; }
 html[data-gerak="mati"] .imp-indet { transform: translateX(80%); }
+
+/* ===== Widget Ringkasan (gaya One UI) =====
+   Kartu khusus halaman Ringkasan: sudut 28, tanpa border, latar --surface. BUKAN .bg-white: kelas
+   itu global dan dipakai semua halaman. Tint dan warna solid mengikuti aksen lewat --wgt-*;
+   hijau/merah/kuning dicampur dari --pos/--neg/--amber ke --surface sehingga ikut mode gelap dan
+   AMOLED. Teks di atas tint memakai --ink atau .wgt-ink (kontras >= 4,5:1). Lihat docs/tema.md. */
+.wgt { border-radius: var(--radius-card); background-color: var(--surface); color: var(--ink); padding: 16px; }
+.wgt-tint { background-color: var(--wgt-tint); }
+.wgt-ink { color: var(--wgt-ink); }
+.wgt-solid { background-color: var(--wgt-solid); color: var(--wgt-on-solid); }
+.wgt-pos { background-color: color-mix(in srgb, var(--pos) 12%, var(--surface)); }
+.wgt-neg { background-color: color-mix(in srgb, var(--neg) 12%, var(--surface)); }
+.wgt-warn { background-color: color-mix(in srgb, var(--amber) 14%, var(--surface)); }

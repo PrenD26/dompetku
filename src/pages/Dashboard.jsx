@@ -82,8 +82,8 @@ import { navTransition } from '../lib/view/vt'
 import CardStack from '../components/wallet/CardStack'
 import { EditBar, EditEntry, EditList, EditReset, EditStack, HiddenTray } from '../components/budget/RingkasanEditor'
 import {
-  STACKABLE, WIDGETS, defaultLayout, isDefault, moveTo, moveWidget, plan, readLayout,
-  setSize, setStack, sizeOf, toRows, toggleHidden, writeLayout,
+  WIDGETS, defaultLayout, isDefault, moveTo, moveWidget, plan, readLayout,
+  setSize, setStack, sizeOf, stackGroups, toRows, toggleHidden, writeLayout,
 } from '../lib/finance/ringkasan'
 import DashboardPanels from './dashboard/DashboardPanels'
 
@@ -1588,7 +1588,7 @@ export default function Dashboard({ session, onReady }) {
     ...(groupParts.length > 0 ? ['bersama'] : []),
   ])
   const lay = plan(layout, avail, editing)
-  const stackReady = STACKABLE.filter((id) => avail.has(id) && !layout.hidden.includes(id)).length >= 2
+  const stackReady = stackGroups(layout, avail).length > 0
   const rows = editing ? [] : toRows(lay.shown)
   const movable = new Set(lay.shown.map((it) => it.id))
 
@@ -1741,7 +1741,7 @@ export default function Dashboard({ session, onReady }) {
   const renderItem = (it) => it.kind === 'stack'
     ? (
       <CardStack label="Siklus ini, hutang, dan tujuan"
-                 slides={it.ids.map((id) => ({ id, label: WIDGETS[id].label, node: renderWidget(id, 'full') }))} />
+                 slides={it.ids.map((id) => ({ id, label: WIDGETS[id].label, node: renderWidget(id, it.size ?? 'full') }))} />
     )
     : renderWidget(it.id, it.size)
 
@@ -1939,7 +1939,7 @@ export default function Dashboard({ session, onReady }) {
                 return (
                   <div key={key} className={gap + ' grid grid-cols-2 gap-3 lg:gap-4'}>
                     {row.items.map((it) => (
-                      <div key={it.id} className="flex min-w-0 [&>*]:!mt-0">{renderWidget(it.id, it.size)}</div>
+                      <div key={it.kind === 'stack' ? 'stack:' + it.ids.join('+') : it.id} className="flex min-w-0 [&>*]:!mt-0">{renderItem(it)}</div>
                     ))}
                   </div>
                 )
