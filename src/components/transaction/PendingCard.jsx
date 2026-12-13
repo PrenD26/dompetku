@@ -1,5 +1,5 @@
 import { rupiah } from '../../lib/util/format'
-import { btn2, card } from '../../lib/view/ui'
+import { btn2 } from '../../lib/view/ui'
 
 const link = 'cursor-pointer text-sm font-medium text-brand-600 underline'
 
@@ -37,9 +37,9 @@ export default function PendingCard({ items, accName, catName, invName = {}, onl
   if (items.length === 0) return null
   const waiting = items.filter((x) => x.status === 'pending').length
   return (
-    <section className={card + ' mt-4 border-[#E0A526] bg-[#FFFBEF]'}>
+    <section className="wgt wgt-warn !rounded-[24px] !px-3.5 !py-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-bold">Menunggu dikirim ({items.length})</h2>
+        <h2 className="m-0 text-[14px] font-bold">Menunggu dikirim ({items.length})</h2>
         {waiting > 0 && online && (
           <button className={btn2} onClick={onSyncNow}>Kirim sekarang</button>
         )}
@@ -50,7 +50,7 @@ export default function PendingCard({ items, accName, catName, invName = {}, onl
       {items.map((x) => {
         const d = describe(x, accName, catName, invName)
         return (
-          <div key={x.id} className="mt-3 border-t border-line pt-3">
+          <div key={x.id} className="mt-3 border-t border-[var(--line)] pt-3">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="text-sm font-medium">{d.title}</div>
@@ -67,7 +67,7 @@ export default function PendingCard({ items, accName, catName, invName = {}, onl
                 </div>
               </>
             ) : (
-              <div className="mt-1 flex items-center gap-4 text-xs text-[#9A6700]">
+              <div className="mt-1 flex items-center gap-4 text-xs text-muted">
                 Menunggu dikirim
                 <button className={link} onClick={() => onRemove(x.id)}>Hapus</button>
               </div>

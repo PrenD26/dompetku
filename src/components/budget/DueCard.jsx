@@ -1,132 +1,78 @@
 import { rupiah } from '../../lib/util/format'
-import { card } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
-import { EYEBROW, Monogram } from '../ui/PanelParts'
 
-/* Kartu "Jatuh tempo" di Ringkasan. Latar tinted tetap `bg-white` dengan garis
-   aksen tipis: `bg-[#F4F8FE]` yang lama hanya benar di mode terang (di gelap
-   jadi kotak biru pucat). */
+/* Bagian "Hari ini" di Ringkasan: tiap tagihan jatuh tempo (transaksi berulang atau hutang/piutang)
+   jadi satu pita kuning lembut (gaya One UI, docs/redesign-ringkasan.md): ikon bulat, judul, keterangan,
+   dan tombol kapsul gelap di kanan. Perilakunya tidak berubah: tidak bisa disembunyikan, selalu paling atas.
+   Pembungkusnya (jarak antar pita) ada di Dashboard. */
 
-/* "2026-11-05" → "5 Nov". String ISO dari database dipecah manual — `new
-   Date('2026-11-05')` dibaca sebagai UTC dan bisa mundur sehari di Indonesia. */
-const dueLabel = (iso) => {
+/* "2026-11-05" -> "5 Nov". String ISO dipecah manual: `new Date('2026-11-05')` dibaca UTC dan
+   bisa mundur sehari di Indonesia. */
+const parts = (iso) => {
   const [y, m, d] = String(iso ?? '').split('-').map(Number)
-  if (!y || !m || !d) return iso || ''
-  return new Date(y, m - 1, d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+  return y && m && d ? new Date(y, m - 1, d) : null
 }
+const dueLabel = (iso) => parts(iso)?.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) ?? (iso || '')
 
-const isOverdue = (iso) => {
-  if (!iso) return false
-  const [y, m, d] = String(iso).split('-').map(Number)
-  const due = new Date(y, m - 1, d)
+/* Selisih hari (hari ini - jatuh tempo): > 0 terlambat, 0 hari ini. */
+const daysLate = (iso) => {
+  const due = parts(iso)
+  if (!due) return null
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  return due < today
+  return Math.round((today - due) / 86400000)
 }
 
-const daysDiff = (iso) => {
-  if (!iso) return null
-  const [y, m, d] = String(iso).split('-').map(Number)
-  const due = new Date(y, m - 1, d)
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  due.setHours(0, 0, 0, 0)
-  const diff = Math.floor((today - due) / (1000 * 60 * 60 * 24))
-  return diff
-}
+const ribbon = 'wgt wgt-warn flex items-center gap-3 !rounded-[24px] !px-3.5 !py-3'
+const capsule = 'min-h-11 shrink-0 cursor-pointer rounded-full bg-[var(--ink)] px-4 text-[13px] font-bold text-[var(--surface)]'
+const quiet = 'min-h-11 shrink-0 cursor-pointer rounded-full px-2 text-[12.5px] font-bold text-muted'
 
-const action = 'flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-3 text-[12.5px] font-bold text-brand-600'
-const quiet = 'flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl px-3 text-[12.5px] font-bold text-muted'
-
-export default function DueCard({ items = [], debts = [], catName = {}, catIcon = {}, onConfirm, onSkip, onPayDebt }) {
-  const all = [
-    ...items.map(r => ({ type: 'recurring', data: r })),
-    ...debts.map(d => ({ type: 'debt', data: d }))
-  ]
-  if (all.length === 0) return null
+function Ribbon({ title, sub, note, children }) {
   return (
-    <section className={card + ' mt-4 border-brand-300'}>
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <div className={EYEBROW}>Jatuh tempo</div>
-          <h2 className="m-0 text-base font-extrabold">Perlu dicatat</h2>
-        </div>
-        <span className="shrink-0 rounded-full bg-brand-100 px-2.5 py-1 text-[11px] font-extrabold text-brand-600">
-          {all.length} item
-        </span>
+    <div className={ribbon}>
+      <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface)] text-[var(--amber)]">
+        <Icon name="alert" size={20} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="line-clamp-2 text-[14px] font-bold leading-snug">{title}</div>
+        <div className="truncate text-[12.5px] font-medium text-muted">{sub}</div>
+        {note}
       </div>
+      {children}
+    </div>
+  )
+}
 
-      {all.map((entry) => {
-        if (entry.type === 'recurring') {
-          const r = entry.data
-          const name = catName[r.category_id]
-          const income = r.kind === 'pemasukan'
-          return (
-            <div key={'r-' + r.id} className="mt-3 border-t border-line pt-3">
-              <div className="flex items-start gap-3">
-                <Monogram name={name || (income ? 'Pemasukan' : 'Pengeluaran')}
-                          icon={catIcon[r.category_id]} iconSize={14} size="h-9 w-9" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-bold">
-                    {r.note || name || (income ? 'Pemasukan' : 'Pengeluaran')}
-                  </div>
-                  <div className="mt-0.5 truncate text-[11.5px] text-muted">
-                    {dueLabel(r.next_due)} · {r.mode === 'otomatis' ? 'Otomatis' : 'Ingatkan'}
-                  </div>
-                </div>
-                <b className={'shrink-0 whitespace-nowrap text-sm ' + (income ? 'text-pos' : 'text-neg')}>
-                  {income ? '+ ' : '- '}{rupiah(r.amount)}
-                </b>
-              </div>
-
-              {r.last_error && (
-                <p className="mt-2 flex items-start gap-1.5 text-[11.5px] text-neg">
-                  <Icon name="alert" size={12} className="mt-0.5 shrink-0" />
-                  <span>Pencatatan otomatis gagal: {r.last_error}. Dicoba lagi besok malam.</span>
-                </p>
-              )}
-
-              <div className="mt-2 flex items-center gap-2">
-                <button type="button" className={action} onClick={() => onConfirm?.(r)}>
-                  <Icon name="check" size={12} />Catat sekarang
-                </button>
-                <button type="button" className={quiet} onClick={() => onSkip?.(r)}>Lewati</button>
-              </div>
-            </div>
-          )
-        } else {
-          const d = entry.data
-          const isPiutang = d.type === 'piutang'
-          const overdue = isOverdue(d.due_date)
-          const diff = daysDiff(d.due_date)
-          return (
-            <div key={'d-' + d.id} className="mt-3 border-t border-line pt-3">
-              <div className="flex items-start gap-3">
-                <Monogram name={d.contact_name || (isPiutang ? 'Piutang' : 'Hutang')} size="h-9 w-9" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-bold">
-                    {isPiutang ? 'Tagih' : 'Bayar ke'} {d.contact_name || '-'}
-                  </div>
-                  <div className="mt-0.5 truncate text-[11.5px] text-muted">
-                    {d.due_date ? dueLabel(d.due_date) : 'Tanpa jatuh tempo'}
-                    {overdue && diff !== null && <span className="text-neg"> • Terlambat {Math.abs(diff)} hari</span>}
-                    {!overdue && diff === 0 && <span className="text-neg"> • Hari ini</span>}
-                  </div>
-                </div>
-                <b className={'shrink-0 whitespace-nowrap text-sm ' + (isPiutang ? 'text-pos' : 'text-neg')}>
-                  {isPiutang ? '+ ' : '- '}{rupiah(d.remaining)}
-                </b>
-              </div>
-
-              <div className="mt-2 flex items-center gap-2">
-                <button type="button" className={action} onClick={() => onPayDebt?.(d)}>
-                  <Icon name="check" size={12} />Catat pelunasan
-                </button>
-              </div>
-            </div>
-          )
-        }
+export default function DueCard({ items = [], debts = [], catName = {}, onConfirm, onSkip, onPayDebt }) {
+  if (items.length + debts.length === 0) return null
+  return (
+    <>
+      {items.map((r) => {
+        const name = catName[r.category_id]
+        const income = r.kind === 'pemasukan'
+        const title = r.note || name || (income ? 'Pemasukan' : 'Pengeluaran')
+        return (
+          <Ribbon key={'r-' + r.id} title={title}
+                  sub={`${dueLabel(r.next_due)} · ${income ? '+ ' : ''}${rupiah(r.amount)} · ${r.mode === 'otomatis' ? 'Otomatis' : 'Ingatkan'}`}
+                  note={r.last_error && (
+                    <div className="mt-0.5 text-[11.5px] font-semibold text-neg">Gagal otomatis: {r.last_error}. Dicoba lagi besok malam.</div>
+                  )}>
+            <button type="button" className={quiet} onClick={() => onSkip?.(r)}>Lewati</button>
+            <button type="button" className={capsule} onClick={() => onConfirm?.(r)}>Catat</button>
+          </Ribbon>
+        )
       })}
-    </section>
+      {debts.map((d) => {
+        const piutang = d.type === 'piutang'
+        const late = daysLate(d.due_date)
+        const when = !d.due_date ? 'Tanpa jatuh tempo' : late > 0 ? `Terlambat ${late} hari` : late === 0 ? 'Jatuh tempo hari ini' : dueLabel(d.due_date)
+        return (
+          <Ribbon key={'d-' + d.id} title={`${piutang ? 'Tagih' : 'Bayar ke'} ${d.contact_name || '-'}`}
+                  sub={`${when} · ${rupiah(d.remaining)}`}>
+            <button type="button" className={capsule} onClick={() => onPayDebt?.(d)}>Lunasi</button>
+          </Ribbon>
+        )
+      })}
+    </>
   )
 }

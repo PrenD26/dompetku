@@ -15,7 +15,12 @@ import { isPindahKantong } from '../../lib/finance/walletInduk'
    layar ubah. Baris yang tidak bisa dipilih diredupkan dan tidak bisa ditekan. */
 /* `kelompok` (opsional) = { [id wallet]: kunci kelompok } dari `kelompokMap()`: transfer antar dua wallet satu kelompok
    tampil "Pindah kantong". Tanpa itu, tampil "Transfer" seperti biasa. */
-export default function TxRow({ x, accName, catName, catIcon = {}, invName = {}, onOpen, select = null, card = false, kelompok = null }) {
+/* Ikon bulat bertint (widget Transaksi terbaru): hijau masuk, merah keluar, aksen untuk transfer. */
+const ROUND_TINT = {
+  green: 'wgt-pos text-pos', red: 'wgt-neg text-neg', blue: 'wgt-tint wgt-ink', slate: 'bg-[var(--chip)] text-muted',
+}
+
+export default function TxRow({ x, accName, catName, catIcon = {}, invName = {}, onOpen, select = null, card = false, kelompok = null, round = false }) {
   const trade = x.type === 'investasi'
   let title, sub, amount, tone = '', icon, tint
   if (trade) {
@@ -66,7 +71,13 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
             <Icon name="check" size={12} />
           </span>
         )}
-        <CatTile icon={icon} tint={tint} size={38} />
+        {round
+          ? (
+            <span aria-hidden="true" className={'grid h-11 w-11 shrink-0 place-items-center rounded-full ' + ROUND_TINT[tint]}>
+              <Icon name={icon} size={20} />
+            </span>
+          )
+          : <CatTile icon={icon} tint={tint} size={38} />}
         <div className="min-w-0">
           <div className="truncate text-sm font-bold">{title}</div>
           <div className="truncate text-xs text-muted">{sub}</div>
@@ -77,8 +88,9 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
   )
   /* `card`: baris di dalam kartu One UI (px-4, pemisah hairline 16 px kiri-kanan
      seperti `Row`). Tanpa `card`: baris lepas di dalam kartu lain, pemisah garis penuh. */
-  const cls = 'flex w-full items-center justify-between gap-3 py-3 text-left '
-    + (card
+  const cls = 'flex w-full items-center justify-between gap-3 text-left '
+    + (round ? 'min-h-[60px] py-2' : 'py-3 ')
+    + (round ? '' : card
       ? 'relative min-h-[68px] px-4 [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
       : 'border-t border-line')
   if (select) {

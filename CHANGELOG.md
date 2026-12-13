@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.4.0] — 2026-12-14
+
+### Baru
+- Transaksi terbaru memakai ikon bulat berwarna dan baris yang lebih lega.
+- Tagihan jatuh tempo dan catatan yang belum terkirim tampil sebagai pita kuning lembut.
+- Tombol Catat, Lewati, dan Lunasi di pita kuning lebih jelas dan mudah ditekan.
+
 ## [3.3.9] — 2026-12-14
 
 ### Baru

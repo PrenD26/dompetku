@@ -98,7 +98,6 @@ const NAVDEBUG = typeof location !== 'undefined' && new URLSearchParams(location
 const TITLES = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', investasi: 'Investasi', rencana: 'Rencana', kekayaan: 'Kekayaan' }
 /* Judul pita di Ringkasan. Kecil dan redup supaya tidak bersaing dengan angka,
    tapi cukup tegas untuk memecah halaman jadi tiga bagian yang terbaca. */
-const ZONE = 'm-0 px-1 text-[13px] font-semibold text-muted'
 /* Tombol ikon polos 44 px di baris aksi OneHeader (HP). */
 const ICON_BTN = 'grid h-11 w-11 cursor-pointer place-items-center rounded-full text-ink disabled:cursor-not-allowed disabled:opacity-60'
 const greet = () => {
@@ -1669,10 +1668,10 @@ export default function Dashboard({ session, onReady }) {
               <DashWallets accounts={accounts} />
             </section>
 
-            <section className={card + ' !py-3'}>
-              <div className="flex items-center justify-between pb-1 pt-2">
-                <h2 className="m-0 font-bold">Transaksi terbaru</h2>
-                <button className="cursor-pointer text-[13px] font-bold text-brand-600" onClick={() => changeTab('riwayat')}>
+            <section className="wgt wgt-wide !pb-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="m-0 text-[16px] font-extrabold">Transaksi terbaru</h2>
+                <button className="min-h-11 cursor-pointer px-1 text-[13px] font-bold text-brand-600" onClick={() => changeTab('riwayat')}>
                   Lihat semua
                 </button>
               </div>
@@ -1680,9 +1679,9 @@ export default function Dashboard({ session, onReady }) {
               {recent.map((g) => (
                 <div key={g.date} className="mt-3">
                   <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
-                  <div className="[&>*:first-child]:border-t-0">
+                  <div>
                     {g.rows.map((t) => (
-                      <TxRow key={t.id} x={t} accName={accName} kelompok={kelompok} catName={catName} catIcon={catIcon} onOpen={onEdit} />
+                      <TxRow key={t.id} x={t} accName={accName} kelompok={kelompok} catName={catName} catIcon={catIcon} onOpen={onEdit} round />
                     ))}
                   </div>
                 </div>
@@ -1840,24 +1839,20 @@ export default function Dashboard({ session, onReady }) {
             {editing && <EditBar onDone={() => setEditing(false)} />}
 
             {!editing && (queue.length > 0 || due.length > 0 || debtDue.length > 0 || urgentInsights.length > 0) && (
-              <section className="mt-5">
-                <h2 className={ZONE}>Hari ini</h2>
-
-                {urgentInsights.length > 0 && (
-                  <div className="mt-2 overflow-hidden rounded-2xl border border-line bg-white [&>button+button]:border-t [&>button+button]:border-line">
-                    {urgentInsights.map((item) => (
-                      <button key={item.id} type="button" onClick={() => runInsight(item)}
-                              className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left active:brightness-95">
-                        <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-neg" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[13px] font-bold leading-snug">{item.title}</span>
-                          <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">{item.body}</span>
-                        </span>
-                        <Icon name="chevron-right" size={12} className="mt-1 shrink-0 text-muted" />
-                      </button>
-                    ))}
-                  </div>
-                )}
+              <section aria-label="Hari ini" className="mt-4 flex flex-col gap-2 [&>*]:!mt-0">
+                {urgentInsights.map((item) => (
+                  <button key={item.id} type="button" onClick={() => runInsight(item)}
+                          className="wgt wgt-warn flex w-full items-center gap-3 !rounded-[24px] !px-3.5 !py-3 text-left">
+                    <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface)] text-[var(--amber)]">
+                      <Icon name="alert" size={20} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-bold leading-snug">{item.title}</span>
+                      <span className="mt-0.5 block text-[12.5px] font-medium leading-snug text-muted">{item.body}</span>
+                    </span>
+                    <Icon name="chevron-right" size={14} className="shrink-0 text-muted" />
+                  </button>
+                ))}
 
                 <PendingCard items={queue} accName={accName} catName={catName} invName={invName} online={online}
                              onSyncNow={() => syncQueue(userId).then(load)}
