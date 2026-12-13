@@ -1,4 +1,4 @@
-import { rupiah } from '../../lib/util/format'
+import { maskedRupiah, rupiah, useMasked } from '../../lib/util/format'
 import { fitSize, goalNote, goalPct, ringkas, sisaPill, topRows } from '../../lib/finance/rencana'
 import { goalLook } from '../../lib/finance/goalLook'
 import { targetInfo } from '../../lib/data/groups'
@@ -7,6 +7,7 @@ import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ProgressBar from '../ui/ProgressBar'
 import Ring from './BudgetRing'
+import { shortDate } from './CashflowCard'
 import BudgetRow from './BudgetRow'
 import { KCARD, KLABEL, KROW } from '../layout/KelolaHead'
 
@@ -65,6 +66,59 @@ function Stat({ label, value }) {
   )
 }
 
+/* Satu baris perkiraan saldo akhir siklus (dari arus kas): angka, lalu status aman/menipis/minus.
+   Ketuk membuka rinciannya. Ambangnya sama dengan pil status di kartu arus kas. */
+function CashLine({ forecast, onOpen }) {
+  useMasked()
+  const { endTypical, low, lowDate, start } = forecast
+  const down = low < 0
+  const thin = !down && start > 0 && low < start * 0.15
+  const tone = down ? 'text-neg' : thin ? 'text-[var(--amber)]' : 'text-pos'
+  const note = down
+    ? `Diperkirakan minus pada ${shortDate(lowDate)}`
+    : thin ? `Menipis ke ${maskedRupiah(low)} pada ${shortDate(lowDate)}` : 'Aman sampai akhir siklus'
+  return (
+    <button type="button" onClick={onOpen}
+            className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-[18px] py-3 text-left'}>
+      <IconTile soft tint={down ? 'pink' : thin ? 'orange' : 'green'} icon="trend" size={40} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] text-muted">Perkiraan akhir siklus</span>
+        <span className={'block truncate text-[13.5px] font-semibold ' + tone}>{note}</span>
+      </span>
+      <b className={'shrink-0 text-[16px] tabular-nums' + (endTypical < 0 ? ' text-neg' : '')}>{maskedRupiah(endTypical)}</b>
+      <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
+    </button>
+  )
+}
+
+const TONE_DOT = { urgent: 'bg-neg', warn: 'bg-[var(--amber)]', info: 'bg-brand-500' }
+const TONE_TEXT = { urgent: 'text-neg', warn: 'text-[var(--amber)]', info: 'text-brand-600' }
+
+/* Satu saran teratas: ketuk menjalankan aksinya, x menyembunyikannya, "Lihat semua" bila ada lebih dari satu. */
+function InsightLine({ item, total, onRun, onDismiss, onSeeAll }) {
+  return (
+    <div className={KCARD}>
+      <div className={KROW + ' !items-start'}>
+        <button type="button" onClick={() => onRun?.(item)} className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 py-1 text-left">
+          <span aria-hidden="true" className={'mt-2 h-2.5 w-2.5 shrink-0 rounded-full ' + (TONE_DOT[item.tone] ?? TONE_DOT.info)} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15.5px] font-bold leading-snug">{item.title}</span>
+            <span className="mt-0.5 block text-[13.5px] leading-snug text-muted">{item.body}</span>
+            {item.action?.label && (
+              <span className={'mt-1.5 block text-[13.5px] font-bold ' + (TONE_TEXT[item.tone] ?? TONE_TEXT.info)}>{item.action.label}</span>
+            )}
+          </span>
+        </button>
+        <button type="button" onClick={() => onDismiss?.(item.id)} aria-label={`Sembunyikan ${item.title}`}
+                className="-mr-2 grid h-10 w-10 shrink-0 cursor-pointer place-items-center text-muted">
+          <Icon name="x" size={14} />
+        </button>
+      </div>
+      {total > 1 && <SeeAll onClick={onSeeAll}>Lihat semua {total} saran</SeeAll>}
+    </div>
+  )
+}
+
 /* Bagian "Lainnya": `items` = [{ key, label, icon, tint, count, onClick }]. `count` 0 tidak ditampilkan.
    `grid` = kotak berjajar tiga (banyak butir); tanpa `grid` = satu kartu berisi baris (satu-dua butir). */
 export function MoreList({ items, grid = false }) {
@@ -112,9 +166,11 @@ function Empty({ title, hint, children }) {
   )
 }
 
-/* Halaman utama Anggaran. `rows` = kategori berbatas, sudah terurut dari yang terdekat ke batas
+/* Halaman utama Anggaran. `plan` = { cash (hasil `forecast` yang cukup datanya, atau null), insight (saran teratas
+   atau null), total (jumlah saran), onCash, onRun, onDismiss, onSeeAll }: baris perkiraan akhir siklus dan
+   satu kartu saran di antara dua kotak angka dan daftar kategori. `rows` = kategori berbatas, sudah terurut dari yang terdekat ke batas
    ({ id, name, icon, limit, used, pct }); `sisa` = hasil `sisaSiklus`. */
-export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAll, onAdd, onCategories, more }) {
+export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAll, onAdd, onCategories, more, plan = null }) {
   const { shown, alarming } = topRows(rows)
 
   let body
@@ -151,6 +207,15 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
           <Stat label="Terpakai" value={sisa.used} />
           <Stat label="Batas anggaran" value={sisa.limit} />
         </div>
+
+        {plan?.cash && <CashLine forecast={plan.cash} onOpen={plan.onCash} />}
+
+        {plan?.insight && (
+          <>
+            <Label>Saran</Label>
+            <InsightLine item={plan.insight} total={plan.total} onRun={plan.onRun} onDismiss={plan.onDismiss} onSeeAll={plan.onSeeAll} />
+          </>
+        )}
 
         <LabelAction actionLabel="Tambah anggaran" onAction={onAdd}>{alarming ? 'Perlu perhatian dulu' : 'Paling banyak terpakai'}</LabelAction>
         <div className={KCARD}>

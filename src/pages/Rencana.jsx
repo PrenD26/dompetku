@@ -51,7 +51,8 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
   const { OfflineNote } = d
   const [view, setView] = useState(null)
   const [recurOpen, setRecurOpen] = useState(false)
-  const recur = useHeldPanel(recurOpen)
+  /* `|| null`: useHeldPanel menganggap `false` sebagai "ada panel" (jendela muncul sendiri dan tak bisa ditutup). */
+  const recur = useHeldPanel(recurOpen || null)
   const closeRecur = () => setRecurOpen(false)
   useViewLayer(recurOpen, closeRecur, 'sheet')
   /* Detail satu tabungan bersama yang sedang terbuka: `{ name, back }` atau `false` (dilaporkan Bersama). */
@@ -79,10 +80,19 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
   const budgetMore = (
     <MoreList items={[
       { key: 'berulang', label: 'Transaksi berulang', icon: 'repeat', tint: 'teal', count: activeRecurring, onClick: () => setRecurOpen(true) },
-      { key: 'arus-kas', label: 'Arus kas', icon: 'chart', tint: 'purple', count: 0, onClick: () => go('arus-kas') },
-      { key: 'saran', label: 'Saran', icon: 'lightbulb', tint: 'orange', count: d.insights?.length ?? 0, onClick: () => go('saran') },
-    ]} grid />
+    ]} />
   )
+  /* Perkiraan akhir siklus (arus kas) dan satu saran teratas tampil langsung di halaman Anggaran; ketuk
+     membuka rincian (`arus-kas`) atau daftar lengkap (`saran`). */
+  const plan = {
+    cash: d.cashflow?.enough ? d.cashflow : null,
+    insight: d.insights?.[0] ?? null,
+    total: d.insights?.length ?? 0,
+    onCash: () => go('arus-kas'),
+    onRun: d.runInsight,
+    onDismiss: d.dismissInsight,
+    onSeeAll: () => go('saran'),
+  }
   const savingsMore = (
     <MoreList items={[{ key: 'bersama', label: 'Tabungan bersama', icon: 'users', tint: 'pink', count: 0, onClick: () => go('bersama') }]} />
   )
@@ -118,7 +128,7 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
     body = (
       <BudgetForm home userId={d.userId} categories={d.base.categories} budgets={d.base.budgets} spent={d.spent}
                   cycle={d.cycle} payday={d.base.profile?.payday_day ?? null} online={d.online}
-                  more={budgetMore} onSeeAll={() => go('semua')}
+                  more={budgetMore} plan={plan} onSeeAll={() => go('semua')}
                   onChanged={d.load} onOpenCategories={d.openCategories} />
     )
   } else {

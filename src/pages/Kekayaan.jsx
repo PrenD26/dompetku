@@ -1,17 +1,19 @@
 import SegTabs from '../components/ui/SegTabs'
 import { EmbedContext } from '../components/layout/KelolaHead'
 import Manage from '../components/settings/Manage'
+import DebtReceivable from '../components/debt/DebtReceivable'
 import { WealthMix } from '../components/wallet/WalletCards'
 
 const SUBS = [
   { key: 'wallet', label: 'Wallet' },
+  { key: 'hutang', label: 'Hutang' },
   { key: 'kategori', label: 'Kategori' },
 ]
 
-/* Menu Kekayaan (HP): wallet dan kategori LANGSUNG di halamannya. Segmen: Wallet | Kategori.
+/* Menu Kekayaan (HP): wallet, hutang/piutang, dan kategori LANGSUNG di halamannya. Segmen: Wallet | Hutang | Kategori.
    Wallet memuat tumpukan kartu wallet dengan rincian wallet yang di depan (total kekayaan hanya ada di
-   Beranda); Kategori = daftar kategori. Hutang dan piutang sementara dibuka dari Profil (Pengaturan),
-   bukan segmen di sini. Investasi sudah punya menu sendiri di bilah bawah.
+   Beranda); Hutang = hutang dan piutang (kekayaan bersih = aset + piutang - hutang);
+   Kategori = daftar kategori. Investasi sudah punya menu sendiri di bilah bawah.
 
    Manage hanya terpasang selagi menu ini aktif (`active`): lapisan riwayat dan langganannya tidak boleh
    hidup di latar. `EmbedContext` mencegah header kedua. Pilihan segmen dipegang di sini (`sub`) dan
@@ -22,7 +24,13 @@ export default function Kekayaan({ sub, onSub, active, onOpen, d }) {
     <div data-flat="">
       <SegTabs className="mt-6" items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Kekayaan" />
 
-      {active && (
+      {active && sub === 'hutang' && (
+        <EmbedContext.Provider value>
+          <DebtReceivable accounts={d.everyWallet} debts={d.view?.debts ?? []} userId={d.userId} reload={d.load} />
+        </EmbedContext.Provider>
+      )}
+
+      {active && sub !== 'hutang' && (
         <EmbedContext.Provider value>
           <Manage accounts={d.accounts} archived={d.archived} categories={d.base.categories} reload={d.load}
                   txs={d.sortedTxs} trades={d.base.trades} online={d.online}

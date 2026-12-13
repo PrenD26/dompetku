@@ -209,8 +209,9 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
 
 /* `home` = halaman utama menu Rencana (HP): angka sisa + tiga kategori teratas (`BudgetHome`), dengan
    lembar ubah/tambah yang sama. Tanpa `home` = daftar lengkap per kategori (layar "Lihat semua").
-   `cycle` memberi sisa hari siklus, `more` = bagian "Lainnya", `onSeeAll` membuka daftar lengkap. */
-export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, tabs = null, payday = null, online = true, home = false, cycle = null, more = null, title = 'Anggaran', onSeeAll, onChanged, onOpenCategories, onClose }) {
+   `cycle` memberi sisa hari siklus, `more` = bagian "Lainnya", `plan` = perkiraan akhir siklus + saran teratas
+   (lihat `BudgetHome`), `onSeeAll` membuka daftar lengkap. */
+export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, tabs = null, payday = null, online = true, home = false, cycle = null, more = null, plan = null, title = 'Anggaran', onSeeAll, onChanged, onOpenCategories, onClose }) {
   const cats = categories.filter((c) => c.kind === 'pengeluaran')
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
   /* voicePrefill: { name, amount } dari asisten suara — buka lembar tambah dengan kategori terdekat. */
@@ -278,7 +279,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
                     categoryCount={cats.length} monthly={!payday || payday === 1}
                     onEdit={(id) => setTarget({ mode: 'edit', id })}
                     onAdd={() => setTarget({ mode: 'add', id: null })}
-                    onCategories={onOpenCategories} onSeeAll={onSeeAll} more={more} />
+                    onCategories={onOpenCategories} onSeeAll={onSeeAll} more={more} plan={plan} />
         {sheetNode}
       </div>
     )

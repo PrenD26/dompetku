@@ -15,6 +15,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.2.6] — 2026-12-13
+
+### Baru
+- Hutang dan piutang kini punya tab sendiri di menu Kekayaan.
+- Halaman Anggaran menampilkan perkiraan akhir siklus dan satu saran teratas.
+
+### Diperbaiki
+- Membuka menu Rencana tidak lagi memunculkan jendela Transaksi berulang yang tak bisa ditutup.
+
+### Dihapus
+- Baris Hutang & piutang di Pengaturan HP, karena sudah pindah ke Kekayaan.
+- Ubin Arus kas dan Saran di bagian Lainnya menu Rencana.
+
 ## [3.2.5] — 2026-12-13
 
 ### Baru
