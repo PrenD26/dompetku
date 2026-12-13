@@ -15,8 +15,9 @@ import { KCARD, KLABEL, KROW } from '../layout/KelolaHead'
    "Perlu perhatian dulu" berisi tiga kategori berikon dengan keterangan sisanya. Tabungan: kartu total
    terkumpul dan tiga tujuan berikon dengan progres. Sisanya (tagihan berulang, arus kas, saran, tabungan
    bersama) ada di bagian "Lainnya"; semuanya membuka layar sendiri dengan tombol kembali. Layar penuh yang
-   lama (semua kategori, semua tujuan) tetap ada lewat "Lihat semua", yang selalu tampil: di sanalah tombol
-   tambah, tanggal gajian, serta ubah/tarik dana berada.
+   lama (semua kategori, semua tujuan) tetap ada lewat "Lihat semua", yang selalu tampil: di sanalah tanggal
+   gajian serta ubah/tarik dana berada. Anggaran punya pintas "+ Tambah" di label daftar, jadi tidak perlu
+   membuka "Lihat semua" dulu.
    Angka besar memilih ukuran huruf menurut panjangnya (`fitSize`) supaya nominal panjang tidak melewati kartu. */
 
 /* Ukuran angka besar: [panjang tulisan maksimal, kelas]. Yang terakhir dipakai untuk yang lebih panjang. */
@@ -27,6 +28,19 @@ const AMOUNT_STAT = [[10, 'text-[22px]'], [12, 'text-[19px]'], [99, 'text-[16px]
 /* Label kecil di atas kartu. */
 function Label({ children }) {
   return <h2 className={KLABEL}>{children}</h2>
+}
+
+/* Label kecil dengan satu tombol aksi di kanan (mis. "+ Tambah"), supaya pintas tambah selalu terlihat. */
+function LabelAction({ children, actionLabel, onAction }) {
+  return (
+    <div className="mb-2 mt-5 flex items-center justify-between gap-3 px-2">
+      <h2 className="m-0 min-w-0 truncate text-[13px] font-semibold text-muted">{children}</h2>
+      <button type="button" onClick={onAction} aria-label={actionLabel}
+              className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--chip)] px-3.5 text-[13.5px] font-bold text-brand-600 hover:brightness-95">
+        <Icon name="plus" size={12} />Tambah
+      </button>
+    </div>
+  )
 }
 
 /* Ajakan "Lihat semua ..." di dasar kartu daftar. */
@@ -138,7 +152,7 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
           <Stat label="Batas anggaran" value={sisa.limit} />
         </div>
 
-        <Label>{alarming ? 'Perlu perhatian dulu' : 'Paling banyak terpakai'}</Label>
+        <LabelAction actionLabel="Tambah anggaran" onAction={onAdd}>{alarming ? 'Perlu perhatian dulu' : 'Paling banyak terpakai'}</LabelAction>
         <div className={KCARD}>
           {shown.map((r) => (
             <BudgetRow key={r.id} row={r} large onClick={() => onEdit(r.id)} />

@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.2.4] — 2026-12-13
+
+### Baru
+- Tombol Tambah di halaman Anggaran untuk membuat anggaran baru langsung.
+
 ## [3.2.3] — 2026-12-13
 
 ### Diperbaiki
