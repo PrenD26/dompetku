@@ -1655,7 +1655,7 @@ export default function Dashboard({ session, onReady }) {
         )
       case 'saran':
         return (
-          <SaranCard insights={cycleInsights} status={status} narasi={saranNarasi} size={size}
+          <SaranCard insights={cycleInsights} status={status} size={size}
                      onAction={runInsight} onOpen={() => setPanel('saran')} />
         )
       case 'anggaran':

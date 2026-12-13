@@ -10,7 +10,7 @@
 import { rupiah } from '../util/format.js'
 
 export const SARAN_MS = 9000
-const MAX_NARASI = 480
+const MAX_NARASI = 300
 const MIN_NARASI = 40
 
 /** Fakta satu baris per angka, dikirim apa adanya supaya AI tinggal menyalin. */

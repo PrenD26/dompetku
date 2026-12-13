@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.4.6] — 2026-12-14
+
+### Baru
+- Kartu Saran kini punya lencana status dan dua bilah laju anggaran.
+- Bilah laju membandingkan anggaran terpakai dengan siklus yang sudah berjalan.
+
+### Diperbaiki
+- Kalimat di kartu Saran dipersingkat dan tidak lagi berlapis-lapis.
+- Penjelasan panjang dari AI kini hanya tampil di halaman Saran.
+- Narasi AI di halaman Saran dibatasi satu sampai dua kalimat.
+
 ## [3.4.5] — 2026-12-14
 
 ### Baru
