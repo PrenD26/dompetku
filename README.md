@@ -65,6 +65,8 @@ Di bawahnya widget, urutan bawaan:
 
 Pengguna bisa mengurutkan, menyembunyikan, mengubah ukuran, dan menumpuk widget (`RingkasanEditor`). Tata letak disimpan di perangkat.
 
+Rencana dan keputusan redesign gaya widget ada di `redesign-ringkasan.md`. Gerak masuk widget (batang harian, cincin Anggaran, pengukur Tujuan) memakai kelas `anim-wgt-*` di `index.css` dan mati di level gerak Mati, Halus, dan Sedang serta saat OS meminta gerak dikurangi.
+
 ### Yang sudah TIDAK ada (jangan dipakai di mockup)
 
 - Dock dengan empat menu (tanpa Investasi), atau dock dengan **label teks** di bawah ikon.

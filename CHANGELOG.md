@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.4.3] — 2026-12-14
+
+### Baru
+- Batang pengeluaran harian tumbuh dari bawah saat kartu Siklus ini muncul.
+- Cincin Anggaran dan pengukur Tujuan terisi perlahan saat kartu muncul.
+- Gerak ini mati otomatis bila animasi dikurangi atau dimatikan.
+
 ## [3.4.2] — 2026-12-14
 
 ### Baru

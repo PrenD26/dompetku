@@ -113,8 +113,9 @@ function CycleFlow({ onOpen, days = [], flow, next, paydayDay }) {
                     height: Math.max(h, 3),
                     background: i === heights.length - 1 ? 'var(--wgt-bar-on)' : 'var(--wgt-bar)',
                     opacity: h === 0 && i !== heights.length - 1 ? 0.55 : 1,
+                    '--i': i,
                   }}
-                  className="min-w-0 flex-1 rounded-[9px]" />
+                  className="anim-wgt-bar min-w-0 flex-1 rounded-[9px]" />
           ))}
         </div>
         <div className="mt-1.5 flex justify-between text-[11.5px] font-semibold text-muted">

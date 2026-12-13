@@ -11,7 +11,7 @@ export default function Ring({ pct, size = 92, caption = '', className = '', thi
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={`Terpakai ${Math.round(pct)} persen`} className={'shrink-0' + (className ? ' ' + className : '')}>
       <circle cx="50" cy="50" r="40" fill="none" strokeWidth={thick ? 13 : 10} className={thick ? 'ring-track-wgt' : 'ring-track'} />
-      <circle cx="50" cy="50" r="40" fill="none" strokeWidth={thick ? 13 : 10} strokeLinecap="round" className={cls}
+      <circle cx="50" cy="50" r="40" fill="none" strokeWidth={thick ? 13 : 10} strokeLinecap="round" className={cls + (thick ? ' anim-wgt-ring' : '')}
               strokeDasharray={`${(C * Math.min(100, pct)) / 100} ${C}`} transform="rotate(-90 50 50)"
               style={{ transition: 'stroke-dasharray .5s cubic-bezier(.2,.8,.2,1)' }} />
       <text x="50" y={thick ? 58 : caption ? 52 : 56} textAnchor="middle" fontSize={thick ? 24 : caption ? 22 : 20} fontWeight="800" style={{ fill: 'var(--ink)' }}>{Math.round(pct)}%</text>
