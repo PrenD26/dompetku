@@ -6,9 +6,9 @@ import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { navTransition } from '../../lib/view/vt'
 import { isNetworkError } from '../../lib/data/offline'
-import { cashflowTx, cashWalletIds, statusChip, subLine } from '../../lib/finance/debts'
+import { cashflowTx, cashWalletIds, dueShort, isOverdue, subLine } from '../../lib/finance/debts'
 import IconTile from '../ui/IconTile'
-import SegTabs from '../ui/SegTabs'
+import Collapse from '../ui/Collapse'
 import KelolaHead, { KCARD, KLABEL, useEmbedded } from '../layout/KelolaHead'
 import { BottomSheet } from '../wallet/WalletSheets'
 import { DebtForm, DebtEdit } from './DebtForm'
@@ -30,18 +30,7 @@ import { DeleteDebt, PaymentSheet } from './DebtSheets'
    (lihat catatan `LAYER_KEYS` di lib/history.js). Pemilih wallet di form Tambah
    dan kalender jatuh tempo memakai kunci `sheet` dan `cal` mereka sendiri. */
 
-const FILTERS = [
-  { key: 'semua', label: 'Aktif' },
-  { key: 'piutang', label: 'Piutang' },
-  { key: 'hutang', label: 'Hutang' },
-  { key: 'lunas', label: 'Lunas' },
-]
-const EMPTY = {
-  semua: 'Belum ada hutang atau piutang aktif.',
-  piutang: 'Belum ada piutang.',
-  hutang: 'Belum ada hutang.',
-  lunas: 'Belum ada yang lunas.',
-}
+const EMPTY = 'Belum ada hutang atau piutang aktif.'
 
 const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 '
   + '[&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 '
@@ -49,11 +38,16 @@ const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:
 
 const sum = (list) => list.reduce((s, i) => s + Number(i.remaining), 0)
 
+/* Baris ringkas: nama + keterangan di kiri, sisa di kanan. Status "Belum lunas"
+   tidak ditulis (itu keadaan biasa); hanya jatuh tempo (teks merah) dan cicilan
+   ("dari ...") yang diberi tanda. */
 function DebtRow({ item, onOpen }) {
-  const chip = statusChip(item)
   const amount = Number(item.amount) || 0
-  const paid = amount > 0 ? Math.min(100, Math.max(0, ((amount - Number(item.remaining)) / amount) * 100)) : 0
-  const tone = item.type === 'piutang' ? 'bg-[var(--pos)]' : 'bg-[var(--a600)]'
+  const remaining = Number(item.remaining) || 0
+  const paid = item.status === 'paid'
+  const late = !paid && !item.pending && isOverdue(item.due_date)
+  const partial = !paid && remaining < amount
+  const sub = item.pending ? 'Menunggu' : late ? `Jatuh tempo ${dueShort(item.due_date)}` : subLine(item)
   return (
     <button type="button" onClick={onOpen}
             className={'relative block w-full cursor-pointer px-4 py-3.5 text-left ' + SEP}>
@@ -63,24 +57,20 @@ function DebtRow({ item, onOpen }) {
           {walletMono(item.contact_name || '-')}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[17px] font-bold leading-tight">{item.contact_name || '-'}</span>
-          <span className="block truncate text-[13.5px] text-muted">{subLine(item)}</span>
+          <span className="block truncate text-[16px] font-bold leading-tight">{item.contact_name || '-'}</span>
+          <span className={'mt-0.5 block truncate text-[13.5px] ' + (late ? 'font-semibold text-neg' : 'text-muted')}>{sub}</span>
         </span>
-        <span className={'shrink-0 rounded-full px-3 py-0.5 text-[12.5px] font-bold ' + chip.cls}>
-          {item.pending ? 'Menunggu' : chip.label}
+        <span className="shrink-0 text-right">
+          <span className="block text-[15px] font-extrabold tabular-nums">{rupiah(paid ? amount : remaining)}</span>
+          {partial && <span className="mt-0.5 block text-[12.5px] tabular-nums text-muted">dari {rupiah(amount)}</span>}
         </span>
-      </span>
-      {/* Bilah = bagian yang sudah dilunasi; angka di bawahnya yang dibaca pembaca layar. */}
-      <span aria-hidden="true" className="mt-3 block h-1.5 overflow-hidden rounded-full bg-[var(--chip)]">
-        <span className={'block h-full rounded-full ' + tone} style={{ width: `${paid}%` }} />
-      </span>
-      <span className="mt-2 flex items-baseline text-[13px] text-muted">
-        <span>Sisa <b className="font-semibold tabular-nums text-ink">{rupiah(item.remaining)}</b></span>
-        <span className="ml-auto tabular-nums">dari {rupiah(amount)}</span>
       </span>
     </button>
   )
 }
+
+/* Jatuh tempo naik ke atas; sisanya tetap urut dari yang terbaru (sort stabil). */
+const urgentFirst = (list) => [...list].sort((a, b) => Number(isOverdue(b.due_date)) - Number(isOverdue(a.due_date)))
 
 export default function DebtReceivable({ accounts = [], debts: propDebts, userId, onClose, focusDebt = null, voice = null, tabs = null, reload }) {
   /* null = daftar | { type: 'add' } | { type: 'detail', id, item, root }.
@@ -107,7 +97,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
   const [ready, setReady] = useState(!focusDebt)
   useEffect(() => { if (!ready) setReady(true) }, [ready])
   const embedded = useEmbedded()
-  const [filter, setFilter] = useState('semua')
+  const [showPaid, setShowPaid] = useState(false)
   const [fetched, setFetched] = useState(null)
   const [loading, setLoading] = useState(!propDebts)
   const [error, setError] = useState('')
@@ -302,65 +292,67 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
                   onDelete={() => openSub({ type: 'delete' })} />
     )
   } else {
-    const filtered = items.filter((item) => {
-      if (filter === 'piutang') return item.type === 'piutang'
-      if (filter === 'hutang') return item.type === 'hutang'
-      if (filter === 'lunas') return item.status === 'paid'
-      return item.status !== 'paid'
-    })
     const active = items.filter((i) => i.status !== 'paid')
+    const paidList = items.filter((i) => i.status === 'paid')
     const totalPiutang = sum(active.filter((i) => i.type === 'piutang'))
     const totalHutang = sum(active.filter((i) => i.type === 'hutang'))
     const selisih = totalPiutang - totalHutang
+    const openAdd = () => { setError(''); swap({ type: 'add' }) }
 
     body = (
       <div>
         <KelolaHead title="Hutang & piutang" onBack={onClose}
-                    onAdd={embedded ? undefined : () => { setError(''); swap({ type: 'add' }) }} addLabel="Tambah hutang/piutang" addTone="chip" />
+                    onAdd={embedded ? undefined : openAdd} addLabel="Tambah hutang/piutang" addTone="chip" />
         {tabs}
 
-        <SegTabs className="my-4" label="Filter" items={FILTERS} value={filter} onChange={setFilter}
-                 itemClass="min-h-11 text-[13px]" />
-
-        {embedded && (
-          <div className={KLABEL + ' flex items-center'}>
-            <h2 className="m-0 text-[13px] font-semibold">Ringkasan</h2>
-            <button type="button" onClick={() => { setError(''); swap({ type: 'add' }) }} aria-label="Tambah hutang/piutang"
-                    className="-my-3 -mr-2 ml-auto min-h-11 cursor-pointer px-2 text-[13px] font-semibold text-brand-600">
-              + Catat
-            </button>
+        <section className={KCARD + ' mt-4 p-5'}>
+          <div className="text-[12px] font-bold text-muted">Selisih bersih</div>
+          <div className={'mt-1 break-words text-[30px] font-extrabold leading-tight tabular-nums ' + (selisih < 0 ? 'text-neg' : '')}>
+            {selisih < 0 ? '\u2212' : ''}{rupiah(Math.abs(selisih))}
           </div>
-        )}
-
-        <section className={KCARD + ' px-5 pt-5'}>
-          <div className="grid grid-cols-2">
+          {(totalPiutang > 0 || totalHutang > 0) && (
+            <div aria-hidden="true" className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full">
+              {totalPiutang > 0 && <span className="bg-[var(--pos)]" style={{ flex: totalPiutang }} />}
+              {totalHutang > 0 && <span className="bg-[var(--neg)]" style={{ flex: totalHutang }} />}
+            </div>
+          )}
+          <div className="mt-4 grid grid-cols-2">
             <div className="min-w-0">
-              <div className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-muted">Hutang saya</div>
-              <div className="mt-1 break-words text-[22px] font-extrabold leading-tight tabular-nums text-neg">{rupiah(totalHutang)}</div>
+              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--pos)]" />Piutang
+              </div>
+              <div className="mt-0.5 break-words text-[16px] font-extrabold tabular-nums text-pos">{rupiah(totalPiutang)}</div>
             </div>
-            <div className="min-w-0 border-l border-line pl-5">
-              <div className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-muted">Piutang</div>
-              <div className="mt-1 break-words text-[22px] font-extrabold leading-tight tabular-nums text-pos">{rupiah(totalPiutang)}</div>
+            <div className="min-w-0 border-l border-line pl-4">
+              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--neg)]" />Hutang saya
+              </div>
+              <div className="mt-0.5 break-words text-[16px] font-extrabold tabular-nums text-neg">{rupiah(totalHutang)}</div>
             </div>
-          </div>
-          <div className="mt-4 flex min-h-[52px] items-center border-t border-line text-[13px] text-muted">
-            Selisih
-            <b className={'ml-auto text-[15px] font-extrabold tabular-nums ' + (selisih < 0 ? 'text-neg' : 'text-ink')}>
-              {selisih < 0 ? '\u2212' : ''}{rupiah(Math.abs(selisih))}
-            </b>
           </div>
         </section>
 
+        {embedded && (
+          <button type="button" onClick={openAdd}
+                  style={{ borderColor: 'color-mix(in srgb, var(--a600) 35%, transparent)' }}
+                  className="mt-3.5 flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-card border border-dashed bg-[var(--chip2)] px-4 text-left text-[14px] font-bold text-brand-600">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            Catat hutang atau piutang
+          </button>
+        )}
+
         {loading && <p className="mt-4 text-center text-[14px] text-muted">Memuat…</p>}
 
-        {[['hutang', 'Hutang saya'], ['piutang', 'Piutang']].map(([t, text]) => {
-          const list = filtered.filter((it) => it.type === t)
+        {[['hutang', 'Hutang saya', 'var(--neg)'], ['piutang', 'Piutang', 'var(--pos)']].map(([t, text, dot]) => {
+          const list = urgentFirst(active.filter((it) => it.type === t))
           if (list.length === 0) return null
           return (
             <section key={t}>
-              <div className={KLABEL + ' flex items-baseline'}>
+              <div className={KLABEL + ' flex items-center gap-2'}>
+                <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: dot }} />
                 <h2 className="m-0 text-[13px] font-semibold">{text}</h2>
-                <span className="ml-auto">{list.length} {filter === 'lunas' ? 'lunas' : 'aktif'}</span>
+                <span className="ml-auto">{list.length}</span>
               </div>
               <div className={KCARD}>
                 {list.map((item) => (
@@ -372,11 +364,31 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
           )
         })}
 
-        {!loading && filtered.length === 0 && (
+        {!loading && active.length === 0 && (
           <div className="mt-5 rounded-card border border-dashed border-line bg-white px-4 py-8 text-center">
             <IconTile icon="file" tint="accent" size={52} className="mx-auto" />
-            <p className="mb-0 mt-3 text-[14px] text-muted">{EMPTY[filter]}</p>
+            <p className="mb-0 mt-3 text-[14px] text-muted">{EMPTY}</p>
           </div>
+        )}
+
+        {paidList.length > 0 && (
+          <section className="mt-5">
+            <button type="button" aria-expanded={showPaid} onClick={() => setShowPaid((v) => !v)}
+                    className={KCARD + ' flex min-h-[52px] w-full cursor-pointer items-center gap-2 px-4 text-left text-[14px] font-bold text-muted'}>
+              Sudah lunas<span className="font-semibold">· {paidList.length}</span>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
+                   className={'ml-auto transition-transform ' + (showPaid ? 'rotate-180' : '')}><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <Collapse open={showPaid}>
+              <div className={KCARD + ' mt-2'}>
+                {paidList.map((item) => (
+                  <DebtRow key={item.id} item={item}
+                           onOpen={() => { setError(''); swap({ type: 'detail', id: item.id, item }) }} />
+                ))}
+              </div>
+            </Collapse>
+          </section>
         )}
       </div>
     )

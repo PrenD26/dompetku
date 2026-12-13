@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.3.4] — 2026-12-13
+
+### Baru
+- Menu Hutang lebih bersih: filter di atas daftar dihapus.
+- Ringkasan hutang dan piutang digabung jadi satu kartu dengan bilah perbandingan.
+- Hutang yang sudah lunas dilipat di bagian bawah daftar.
+- Hutang yang lewat jatuh tempo muncul paling atas dengan keterangan merah.
+- Tombol catat hutang atau piutang pindah ke atas daftar.
+
 ## [3.3.3] — 2026-12-13
 
 ### Baru
