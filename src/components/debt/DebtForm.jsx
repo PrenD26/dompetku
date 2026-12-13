@@ -10,7 +10,6 @@ import { cashflowTx, parseMoney } from '../../lib/finance/debts'
 import DateField from '../ui/DateField'
 import Icon from '../ui/Icon'
 import MoneyInput from '../ui/MoneyInput'
-import SegTabs from '../ui/SegTabs'
 import WalletMark from '../wallet/WalletMark'
 import { Switch } from '../ui/Controls'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
@@ -40,8 +39,8 @@ function Head({ title, onClose }) {
 
 function Hero({ id, children }) {
   return (
-    <div className="pb-3 pt-5 text-center">
-      <label htmlFor={id} className="block text-[14px] font-semibold text-muted">Jumlah</label>
+    <div className="pb-4 pt-4 text-center">
+      <label htmlFor={id} className="block text-[15px] font-semibold text-muted">Jumlah</label>
       {children}
     </div>
   )
@@ -226,16 +225,26 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
     <form onSubmit={submit} noValidate>
       <Head title="Catat hutang" onClose={onBack} />
 
-      <SegTabs className="mt-4" label="Tipe"
-               items={[{ key: 'piutang', label: 'Piutang' }, { key: 'hutang', label: 'Hutang' }]}
-               value={type} onChange={(k) => { setType(k); setError('') }} itemClass="min-h-11 text-[14px]" />
-      <p className="mb-0 mt-2 px-2 text-[14px] text-muted">{TYPE_HINT[type]}</p>
-
       <Hero id="debt-amount">
-        <MoneyInput bare xl center id="debt-amount" value={amount} onChange={(v) => { setAmount(v); setError('') }} />
+        <MoneyInput bare hero center id="debt-amount" value={amount} onChange={(v) => { setAmount(v); setError('') }} />
       </Hero>
 
       <div className={CARD}>
+        <div className="px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[15px] text-muted">Jenis</span>
+            <div className="flex gap-2" role="group" aria-label="Jenis">
+              {[['piutang', 'Piutang'], ['hutang', 'Hutang']].map(([k, l]) => (
+                <button key={k} type="button" aria-pressed={type === k} onClick={() => { setType(k); setError('') }}
+                        className={'min-h-10 cursor-pointer rounded-full px-4 text-[14px] font-bold '
+                          + (type === k ? 'bg-brand-500 text-white' : 'bg-white text-muted')}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="mb-0 mt-1 text-[13px] text-muted">{TYPE_HINT[type]}</p>
+        </div>
         <InRow id="debt-name" label={piutang ? 'Nama peminjam' : 'Pemberi pinjaman'}>
           <input id="debt-name" className={TXT} value={contactName} maxLength={60} autoComplete="off"
                  placeholder="Budi / Bank ABC" onChange={(e) => setContactName(e.target.value)} />
@@ -382,8 +391,8 @@ export function DebtEdit({ debt, accounts = [], locked = false, onSaved, onBack 
 
       <Hero id="debt-amount">
         {locked
-          ? <div className="mt-1 text-[38px] font-semibold leading-tight tracking-tight tabular-nums text-muted">{rupiah(debt.amount)}</div>
-          : <MoneyInput bare xl center id="debt-amount" value={amount} onChange={(v) => { setAmount(v); setError('') }} />}
+          ? <div className="mt-0.5 text-[44px] font-extrabold leading-[1.1] tracking-tight tabular-nums text-muted">{rupiah(debt.amount)}</div>
+          : <MoneyInput bare hero center id="debt-amount" value={amount} onChange={(v) => { setAmount(v); setError('') }} />}
       </Hero>
 
       <div className={CARD}>

@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.3.6] — 2026-12-13
+
+### Baru
+- Angka jumlah di form hutang kini besar dan mudah dibaca.
+- Pilihan hutang atau piutang lebih ringkas dan tidak memakan tempat.
+
 ## [3.3.5] — 2026-12-13
 
 ### Baru
