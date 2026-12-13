@@ -26,8 +26,10 @@ npm run test:update     # modal pembaruan: penundaan, version.json, animasi tutu
 ## Versi dan changelog
 
 Versi ada di `package.json` (tampil di Pengaturan sebagai "Build v…") dan naik satu langkah tiap commit:
-`1.0.0 → 1.0.1 … 1.0.9 → 1.1.0 … 1.9.9 → 2.0.0`. Hook `.githooks/pre-commit` yang melakukannya;
-`npm install` memasangnya otomatis (`git config core.hooksPath .githooks`).
+`1.0.0 → 1.0.1 … 1.0.9 → 1.1.0 … 1.9.9 → 2.0.0`. **Tiap angka maksimal 9**: setelah `3.3.9`
+langsung `3.4.0`, bukan `3.3.10`. Jangan menaikkan versi manual melewati batas itu. Hook
+`.githooks/pre-commit` yang melakukannya; `npm install` memasangnya otomatis
+(`git config core.hooksPath .githooks`).
 
 Tulis catatan perubahan di `CHANGELOG.md` di bawah `## [Belum dirilis]` sebelum commit — hook memindahkannya
 ke judul versi baru. Kalau kosong, hook membuat catatan "Penyempurnaan dan perbaikan kecil". Catatan ini

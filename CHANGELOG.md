@@ -11,11 +11,12 @@ Aturan tulis:
 Cara kerjanya:
 - Tulis catatan di bawah `## [Belum dirilis]`.
 - Saat `git commit`, hook menaikkan versi satu langkah dan memindahkan catatan itu ke judul versi baru beserta tanggalnya. Bila kosong, dibuatkan catatan "Penyempurnaan dan perbaikan kecil".
-- Skema versi: 1.0.0, 1.0.1, … 1.0.9, lalu 1.1.0, … 1.9.9, lalu 2.0.0. Lewati sekali dengan `SKIP_BUMP=1 git commit …`.
+- Skema versi: 1.0.0, 1.0.1, … 1.0.9, lalu 1.1.0, … 1.9.9, lalu 2.0.0. **Tiap angka maksimal 9**:
+  setelah 3.3.9 langsung 3.4.0, tidak pernah 3.3.10. Lewati sekali dengan `SKIP_BUMP=1 git commit …`.
 
 ## [Belum dirilis]
 
-## [3.3.0] — 2026-12-13
+## [3.3.1] — 2026-12-13
 
 ### Baru
 - Daftar kategori kini satu halaman, Pengeluaran dan Pemasukan tampil bersama.
@@ -28,7 +29,7 @@ Cara kerjanya:
 ### Dihapus
 - Pilihan Pengeluaran dan Pemasukan di atas daftar kategori.
 
-## [3.2.10] — 2026-12-13
+## [3.3.0] — 2026-12-13
 
 ### Baru
 - Tambah dana dan Tarik dana kini terbuka sebagai jendela dari bawah, bukan halaman baru.
