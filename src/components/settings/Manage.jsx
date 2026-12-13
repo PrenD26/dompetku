@@ -8,7 +8,7 @@ import WalletCards from '../wallet/WalletCards'
 import { AddKantong, PilihWallet } from '../wallet/KantongSheets'
 import { ArchiveWallet, BottomSheet, DesainSheet, KartuSheet, RenameSheet, WalletOptions, WarnaSheet, countWalletUse } from '../wallet/WalletSheets'
 import AddCategory from '../category/AddCategory'
-import CategoryList, { DefaultCategories } from '../category/CategoryList'
+import CategoryList from '../category/CategoryList'
 import { CategoryOptions, RemoveCategory, countCategoryUse } from '../category/CategorySheets'
 import IconPicker from '../ui/IconPicker'
 import {
@@ -62,9 +62,6 @@ export default function Manage({ accounts, archived, categories, reload, onClose
   const [tabOwn, setTabOwn] = useState(initialTab)
   const tab = tabProp ?? tabOwn
   const setTab = onTab ?? setTabOwn
-  /* Jenis yang sedang ditampilkan di tab Kategori. Disimpan di sini (bukan di
-     CategoryList) supaya tetap sama saat kembali dari layar Kategori bawaan. */
-  const [kind, setKind] = useState('pengeluaran')
   const [view, setView] = useState(null)
   const [error, setError] = useState('')
   useToastFrom(error, setError)
@@ -172,13 +169,11 @@ export default function Manage({ accounts, archived, categories, reload, onClose
       <ArchivedWallets archived={archived} onBack={back}
                        onRename={(w) => setSheet({ type: 'rename', item: w, from: 'archived' })} onRestore={restore} />
     )
-  } else if (view?.type === 'default-cats') {
-    screen = <DefaultCategories categories={categories} kind={kind} onBack={back} />
   } else {
     screen = (
       <div>
         <KelolaHead title="Wallet dan kategori" onBack={onClose}
-                    onAdd={cards && tab === 'wallet' ? undefined : () => setSheet({ type: tab === 'wallet' ? 'add-wallet' : 'add-cat' })}
+                    onAdd={tab === 'kategori' || cards ? undefined : () => setSheet({ type: 'add-wallet' })}
                     addLabel={tab === 'wallet' ? 'Tambah wallet' : 'Tambah kategori'} addTone="chip" />
 
         {!hideTabs && (
@@ -202,10 +197,9 @@ export default function Manage({ accounts, archived, categories, reload, onClose
         ))}
 
         {tab === 'kategori' && (
-          <CategoryList categories={categories} kind={kind} onKind={setKind}
+          <CategoryList categories={categories}
                         onOpen={(c) => setSheet({ type: 'cat-options', item: c })}
-                        onOpenDefaults={() => swap({ type: 'default-cats' })}
-                        onAdd={() => setSheet({ type: 'add-cat' })} />
+                        onAdd={(k) => setSheet({ type: 'add-cat', kind: k })} />
         )}
       </div>
     )
@@ -269,7 +263,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
             <AddWallet accounts={[...accounts, ...archived]} onSaved={sheetDone} onClose={closeSheet} />
           )}
           {shown.type === 'add-cat' && (
-            <AddCategory categories={categories} defaultKind={kind} onSaved={sheetDone} onClose={closeSheet} />
+            <AddCategory categories={categories} defaultKind={shown.kind ?? 'pengeluaran'} lockKind={!!shown.kind} onSaved={sheetDone} onClose={closeSheet} />
           )}
           {shown.type === 'cat-options' && (
             <CategoryOptions category={liveCat(shown.item)} count={count}

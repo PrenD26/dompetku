@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  GROUP_ALL, GROUP_OTHER, ICON_CHIPS, ICON_GROUPS, NAME_RULES, POPULAR_ICONS, pickIcons, suggestIcons,
+  GROUP_ALL, GROUP_OTHER, ICON_CHIPS, ICON_GROUPS, NAME_RULES, POPULAR_ICONS, pickIcons, suggestIcons, withBuiltinIcons,
 } from '../src/lib/finance/kategoriIkon.js'
 
 let n = 0
@@ -106,6 +106,39 @@ check('suggestIcons: kata kunci dua kata didahulukan ("Rumah sakit" → kesehata
   assert.equal(suggestIcons('Rumah sakit').keys[0], 'heart-pulse')
   assert.equal(suggestIcons('Rumah').keys[0], 'house')
   assert.equal(suggestIcons('Dana darurat').keys[0], 'piggy-bank')
+})
+
+check('withBuiltinIcons: kategori bawaan tanpa ikon selalu dapat ikon, yang sudah punya tidak diubah', () => {
+  const list = [
+    { id: 1, kind: 'pengeluaran', name: 'Makanan & minuman', icon: null, user_id: null },
+    { id: 2, kind: 'pengeluaran', name: 'Transportasi', icon: null, user_id: null },
+    { id: 3, kind: 'pengeluaran', name: 'Lainnya', icon: null, user_id: null },
+    { id: 4, kind: 'pemasukan', name: 'Gaji', icon: null, user_id: null },
+    { id: 5, kind: 'pemasukan', name: 'Lainnya', icon: null, user_id: null },
+    { id: 6, kind: 'pengeluaran', name: 'Belanja', icon: 'gem', user_id: null },
+    { id: 7, kind: 'pengeluaran', name: 'Kucing', icon: null, user_id: 'u1' },
+  ]
+  const out = withBuiltinIcons(list)
+  for (const c of out.filter((x) => !x.user_id)) assert.ok(KEYS.has(c.icon), `${c.name}: ${c.icon}`)
+  assert.equal(out[0].icon, 'utensils')
+  assert.equal(out[1].icon, 'car')
+  assert.equal(out[3].icon, 'briefcase')
+  assert.equal(out[5].icon, 'gem')
+  assert.equal(out[6].icon, null)
+  assert.equal(list[0].icon, null)
+})
+
+check('withBuiltinIcons: dalam satu jenis tiap ikon dipakai sekali, antar jenis boleh sama', () => {
+  const names = ['Lainnya', 'Lain-lain', 'Misc', 'Zzz', 'Qqq']
+  const list = names.map((name, i) => ({ id: i, kind: 'pengeluaran', name, icon: null, user_id: null }))
+  const icons = withBuiltinIcons(list).map((c) => c.icon)
+  assert.equal(new Set(icons).size, icons.length)
+  const lain = withBuiltinIcons([
+    { id: 1, kind: 'pengeluaran', name: 'Lainnya', icon: null, user_id: null },
+    { id: 2, kind: 'pemasukan', name: 'Lainnya', icon: null, user_id: null },
+  ])
+  assert.notEqual(lain[0].icon, null)
+  assert.notEqual(lain[1].icon, null)
 })
 
 console.log(`\n${n} tes lulus`)

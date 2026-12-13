@@ -40,6 +40,7 @@ import { mergeKartu } from '../lib/finance/walletKartu'
 import { cycleFor, safeToSpend } from '../lib/finance/budget'
 import { netWorth } from '../lib/finance/networth'
 import { learnRules } from '../lib/finance/rules'
+import { withBuiltinIcons } from '../lib/finance/kategoriIkon'
 import { afterBack, openLayers, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { reduced } from '../lib/view/smooth'
@@ -531,7 +532,7 @@ export default function Dashboard({ session, onReady }) {
   const load = useCallback(async () => {
     const fromCache = async () => {
       const c = await loadCache(userId)
-      if (c?.data) { setBase({ ...EMPTY, ...c.data }); setCachedAt(c.at) }
+      if (c?.data) { setBase({ ...EMPTY, ...c.data, categories: withBuiltinIcons(c.data.categories ?? []) }); setCachedAt(c.at) }
       setError('')
       setLoaded(true)
     }
@@ -572,7 +573,7 @@ export default function Dashboard({ session, onReady }) {
       accounts: mergeKartu(mergeInduk(a.data ?? [], o.data ?? []), o.data ?? []),
       openings: o.data ?? [],
       txs,
-      categories: c.data ?? [],
+      categories: withBuiltinIcons(c.data ?? []),
       investments: i.data ?? [],
       trades: tr.data ?? [],
       budgets: b.data ?? [],

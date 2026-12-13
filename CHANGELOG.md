@@ -15,6 +15,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.3.0] — 2026-12-13
+
+### Baru
+- Daftar kategori kini satu halaman, Pengeluaran dan Pemasukan tampil bersama.
+- Kategori bawaan terbuka ke bawah tanpa pindah halaman.
+- Tombol Tambah kategori ada di tiap bagian.
+
+### Diperbaiki
+- Semua kategori bawaan kini punya ikon, tidak lagi berupa huruf.
+
+### Dihapus
+- Pilihan Pengeluaran dan Pemasukan di atas daftar kategori.
+
 ## [3.2.10] — 2026-12-13
 
 ### Baru

@@ -172,3 +172,22 @@ export function suggestIcons(name, kind = 'pengeluaran', max = 5) {
   ;(FALLBACK[kind] ?? FALLBACK.pengeluaran).forEach(add)
   return { keys: out.slice(0, max), matched }
 }
+
+/* Kategori bawaan tidak bisa diubah pengguna, jadi ikonnya harus sudah ada: tanpa ini
+   yang ikonnya kosong tampil sebagai huruf dan tak bisa diganti. Ikon dari database
+   dipakai bila ada. Bila kosong, dipilih dari NAMA lewat aturan yang sama dengan
+   saran ikon saat menambah kategori. Dalam satu jenis tiap ikon dipakai sekali
+   (selama masih ada pilihan), jadi dua kategori bawaan tidak berikon sama.
+   Kategori buatan pengguna tidak disentuh: miliknya tetap boleh tanpa ikon. */
+export function withBuiltinIcons(list) {
+  const used = { pengeluaran: new Set(), pemasukan: new Set() }
+  for (const c of list) if (!c.user_id && c.icon) (used[c.kind] ??= new Set()).add(c.icon)
+  return list.map((c) => {
+    if (c.user_id || c.icon) return c
+    const taken = (used[c.kind] ??= new Set())
+    const { keys } = suggestIcons(c.name, c.kind, 40)
+    const icon = keys.find((k) => !taken.has(k)) ?? keys[0]
+    taken.add(icon)
+    return { ...c, icon }
+  })
+}
