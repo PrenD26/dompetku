@@ -52,6 +52,9 @@ export const KARTU_DESAIN = [
   { key: 'geometris', label: 'Geometris', desc: 'Bentuk tebal, saldo di kanan' },
   { key: 'mewah', label: 'Mewah', desc: 'Garis tepi tipis, isi di tengah' },
   { key: 'dompet', label: 'Dompet', desc: 'Anyaman garis seperti dompet' },
+  { key: 'blu', label: 'Blu', desc: 'Pita gelap bergelombang, gaya kartu digital' },
+  { key: 'pita', label: 'Pita', desc: 'Pita diagonal, saldo di bawah' },
+  { key: 'kaca', label: 'Kaca', desc: 'Panel kaca, saldo di dalam panel' },
 ]
 
 const DESAIN = new Map(KARTU_DESAIN.map((d) => [d.key, d]))

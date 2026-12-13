@@ -15,6 +15,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.2.2] — 2026-12-13
+
+### Baru
+- Kartu wallet punya tiga desain baru: Blu, Pita, dan Kaca.
+- Logo Avara kini ikut warna aksen yang dipilih di pengaturan.
+- Bintang tombol AI memakai warna aksen tua dan muda.
+
+### Diperbaiki
+- Tulisan panjang di kartu wallet dan grafiknya tidak keluar dari kartu.
+
 ## [3.2.1] — 2026-12-13
 
 ### Baru

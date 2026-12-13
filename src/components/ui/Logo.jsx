@@ -2,6 +2,8 @@ import { useId } from 'react'
 
 /* Logo Avara: tile kaca + huruf A. Glow 28px dari file sumber dibuang karena
    tidak terlihat di ukuran 40-84px dan memaksa offscreen layer.
+   Warna mengikuti aksen pengguna: tile memakai aksen muda (`--a100`/`--a200`),
+   huruf A dan bintang memakai aksen tua (`--a600`/`--db1`/`--db2`).
    `shine` (hanya layar pembuka): kilau diagonal lewat sekali di tile dan bintang berkedip pelan;
    geraknya didefinisikan di index.css (.boot-sweep, .boot-star). */
 export default function Logo({ size = 40, className = '', shine = false }) {
@@ -15,23 +17,24 @@ export default function Logo({ size = 40, className = '', shine = false }) {
       <defs>
         <linearGradient id={g('tile')} x1="0.15" y1="0" x2="0.85" y2="1">
           <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="0.55" stopColor="#EAF2FF" />
-          <stop offset="1" stopColor="#BBD3FB" />
+          <stop offset="0.55" stopColor="var(--a100)" />
+          <stop offset="1" stopColor="var(--a200)" />
         </linearGradient>
+        {/* Huruf A dan bintang memakai aksen tua (`--a600`, `--db1`, `--db2`): tetap terbaca di atas
+            tile terang untuk semua aksen, termasuk kuning yang aksen terangnya nyaris putih. */}
         <linearGradient id={g('up')} x1="0.3" y1="0.05" x2="0.55" y2="1">
-          <stop offset="0" stopColor="#4FD1FF" />
-          <stop offset="0.45" stopColor="#2F94FF" />
-          <stop offset="1" stopColor="#8CC8FF" />
+          <stop offset="0" stopColor="var(--a600)" />
+          <stop offset="0.5" stopColor="var(--db2)" />
+          <stop offset="1" stopColor="var(--a600)" />
         </linearGradient>
         <linearGradient id={g('low')} x1="0.15" y1="1" x2="0.85" y2="0.1">
-          <stop offset="0" stopColor="#2BB0FF" />
-          <stop offset="0.35" stopColor="#1E6BF0" />
-          <stop offset="0.7" stopColor="#1B4FE0" />
-          <stop offset="1" stopColor="#4A8DFF" />
+          <stop offset="0" stopColor="var(--db2)" />
+          <stop offset="0.45" stopColor="var(--db1)" />
+          <stop offset="1" stopColor="var(--a600)" />
         </linearGradient>
         <linearGradient id={g('star')} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2F94FF" />
-          <stop offset="1" stopColor="#1F6BF2" />
+          <stop offset="0" stopColor="var(--a600)" />
+          <stop offset="1" stopColor="var(--db1)" />
         </linearGradient>
         <linearGradient id={g('shine')} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.9" />

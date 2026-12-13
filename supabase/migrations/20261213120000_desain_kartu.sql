@@ -1,8 +1,8 @@
 /* Desain kartu wallet: pilihan bentuk/tata letak kartu, terpisah dari warna.
 
    - `desain`: kunci desain dari KARTU_DESAIN di src/lib/finance/walletKartu.js
-     (klasik, minimalis, geometris, mewah, dompet). null = otomatis menurut jenis wallet
-     (bank klasik, e-wallet minimalis, tunai dompet).
+     (klasik, minimalis, geometris, mewah, dompet, blu, pita, kaca). null = otomatis menurut
+     jenis wallet (bank klasik, e-wallet minimalis, tunai dompet).
 
    Aman dijalankan ulang. Klien tetap jalan bila migrasi ini belum dijalankan (fetchOpenings
    mundur ke pembacaan tanpa kolom ini). */

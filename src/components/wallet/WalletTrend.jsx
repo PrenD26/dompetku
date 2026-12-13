@@ -78,9 +78,10 @@ export default function WalletTrend({ series = [], name = '', main }) {
               <span aria-hidden="true" className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-4 ring-white/30"
                     style={{ left: `${(lx / W) * 100}%`, top: `${(ly / H) * 100}%` }} />
             </div>
-            <div className="relative mt-2 flex items-center justify-between gap-2 whitespace-nowrap text-[11.5px] tabular-nums opacity-85">
-              <span>Terendah {rupiah(lo)}</span>
-              <span>Tertinggi {rupiah(hi)}</span>
+            {/* Dua nominal panjang tidak boleh menembus tepi kartu: masing-masing dipotong di separuh lebarnya. */}
+            <div className="relative mt-2 flex items-center justify-between gap-2 text-[11.5px] tabular-nums opacity-85">
+              <span className="min-w-0 flex-1 truncate">Terendah {rupiah(lo)}</span>
+              <span className="min-w-0 flex-1 truncate text-right">Tertinggi {rupiah(hi)}</span>
             </div>
           </>
         )}

@@ -17,15 +17,25 @@ check('gaya mengikuti jenis wallet, tak dikenal = bank', () => {
 })
 
 check('desain: pilihan pengguna menang, kosong/tak dikenal = otomatis menurut jenis', () => {
-  assert.deepEqual(KARTU_DESAIN.map((d) => d.key), ['klasik', 'minimalis', 'geometris', 'mewah', 'dompet'])
+  assert.deepEqual(KARTU_DESAIN.map((d) => d.key), ['klasik', 'minimalis', 'geometris', 'mewah', 'dompet', 'blu', 'pita', 'kaca'])
   assert.equal(kartuDesain(w('BCA', 'bank')), 'klasik')
   assert.equal(kartuDesain(w('OVO', 'ewallet')), 'minimalis')
   assert.equal(kartuDesain(w('Dompet', 'tunai')), 'dompet')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'mewah' })), 'mewah')
   assert.equal(kartuDesain(w('Dompet', 'tunai', { desain: 'geometris' })), 'geometris')
+  assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'blu' })), 'blu')
+  assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'pita' })), 'pita')
+  assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'kaca' })), 'kaca')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'tidak-ada' })), 'klasik')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: null })), 'klasik')
   assert.equal(kartuDesain(undefined), 'klasik')
+})
+
+check('kunci desain muat kolom `desain` dan tidak kembar', () => {
+  const keys = KARTU_DESAIN.map((d) => d.key)
+  assert.equal(new Set(keys).size, keys.length)
+  for (const k of keys) assert.match(k, /^[a-z]{1,12}$/)
+  for (const d of KARTU_DESAIN) assert.ok(d.label && d.desc, d.key)
 })
 
 check('4 digit terakhir diambil dari isian apa pun', () => {
