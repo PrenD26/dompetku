@@ -32,3 +32,21 @@ export function netWorth(assets, debts = []) {
   const { receivable, payable } = debtTotals(debts)
   return { gross, receivable, payable, net: gross + receivable - payable }
 }
+
+/* Perubahan Total Kekayaan bulan kalender ini, untuk pil di kartu Ringkasan.
+
+   `rows` = [{ day, val }] urut menaik (snapshot harian + titik hari ini yang
+   sudah memakai angka hidup). Pembanding = snapshot terakhir SEBELUM tanggal 1
+   bulan ini; kalau belum ada (pengguna baru), snapshot paling awal bulan ini
+   sebelum hari ini. Tanpa pembanding, atau pembandingnya 0, hasilnya null:
+   persen dari nol tidak bermakna. */
+export function monthChange(rows = [], live, todayKey) {
+  if (!todayKey || !Number.isFinite(Number(live))) return null
+  const first = todayKey.slice(0, 8) + '01'
+  const past = rows.filter((r) => r.day < todayKey && Number.isFinite(Number(r.val)))
+  const before = past.filter((r) => r.day < first)
+  const base = before.length ? before[before.length - 1] : past.find((r) => r.day >= first)
+  if (!base || !Number(base.val)) return null
+  const diff = Number(live) - Number(base.val)
+  return { diff, pct: (diff / Math.abs(Number(base.val))) * 100, up: diff >= 0 }
+}

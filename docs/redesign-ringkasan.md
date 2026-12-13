@@ -19,7 +19,7 @@ Perbarui tabel ini di akhir tiap fase (satu baris per fase, tanggal dan versi sa
 | --- | --- | --- |
 | 0 | Fondasi: token warna dan kelas widget | selesai (v3.3.7) |
 | 1 | Mesin tata letak: tumpukan per ukuran, baris setengah | selesai (v3.3.7); pilihan ukuran dan urutan bawaan baru ikut Fase 3 |
-| 2 | Widget inti: Siklus ini, Anggaran, Total Kekayaan | belum |
+| 2 | Widget inti: Siklus ini, Anggaran, Total Kekayaan | selesai (v3.3.8) |
 | 3 | Widget lain: Hutang & piutang, Tujuan, Tabungan bersama, Transaksi terbaru, kartu Hari ini | belum |
 | 4 | Mode gelap, AMOLED, semua warna aksen | belum |
 | 5 | Mode atur (`RingkasanEditor`) menyesuaikan ukuran baru | belum |
@@ -91,7 +91,7 @@ berbeda dari hex tetap di mockup; samakan secara visual bila perlu.
 sekarang hanya membuatnya sempit. Saat widget barunya siap: tambahkan `sizes` (`[['half','Kecil'],['full','Lebar']]`, bawaan `half`) dan ubah
 urutan bawaan; pengguna yang sudah mengatur urutan tidak terpengaruh (`sanitize` menjaga urutan tersimpan). Hapus `withSizes` dari tes bila `sizes` sudah ada.
 
-## Fase 2: Widget inti
+## Fase 2: Widget inti (selesai, v3.3.8)
 
 **Tujuan:** tiga widget yang paling terlihat berganti rupa.
 
@@ -108,6 +108,22 @@ urutan bawaan; pengguna yang sudah mengatur urutan tidak terpengaruh (`sanitize`
 4. **Jarak antar baris**: samakan jadi 12 px (variabel `gap` di blok `rows.map` pada `Dashboard.jsx`; sekarang `mt-6` untuk Siklus/Kekayaan dan `mt-4` lainnya).
 
 **Selesai bila:** ketiganya tampil sesuai spesifikasi di data kosong, data sedikit, dan data penuh; tab Saran dan tombol buka rincian tetap bekerja.
+
+**Yang dibuat:**
+- `lib/finance/harian.js`: `spendByDay`, `barHeights`, `cycleFlow`, `nextCycleStart`. `lib/util/ringkas.js`: nominal ringkas ("3,24 jt"; `maskedRingkas` di `format.js`).
+  `lib/finance/area.js`: kurva area monoton. `monthChange` di `lib/finance/networth.js`. Semua dites di `tests/test-harian.mjs` (`npm run test:harian`).
+- **Siklus ini** (`CycleCard`, `CashflowCard embedded`): kartu `.wgt wgt-wide`. **Angka besar = sisa siklus = masuk - keluar** sejak awal siklus
+  (cocok dengan mockup: 8,5 jt - 5,26 jt = 3,24 jt), bukan perkiraan saldo akhir siklus. Perkiraan itu tetap ada di panel Arus kas, yang dibuka
+  dengan mengetuk bagian atas kartu (hanya bila datanya cukup untuk diperkirakan). Strip 12 hari terakhir; hari kosong tetap menggambar nub 3 px.
+  Teks kanan atas "Gajian {tgl}" bila tanggal gajian > 1, selain itu "Siklus baru {tgl}". Placeholder "Belum cukup data" dihapus: kartu kosong tampil Rp 0.
+- **Anggaran** (`BudgetChart`): tile `.wgt-tint` setinggi 184 px, `Ring` dengan prop `thick` (garis 13, trek `.ring-track-wgt`). Tata letak mengikuti lebar kartu
+  (container query `@min-[17rem]`): sempit = cincin di tengah, lebar = cincin kiri + "Sisa anggaran" kanan.
+- **Total Kekayaan** (`WealthHero`): `.wgt-solid`, pil "{+x,x%} bulan ini" (dibanding akhir bulan lalu; hilang bila belum ada pembanding), grafik area dengan titik akhir,
+  tiga statistik. Ikon mata (sembunyikan angka kartu) dipertahankan karena hanya ada di sini.
+- Token baru `--wgt-bar` dan `--wgt-bar-on` (batang strip), kelas `.wgt-wide` dan `.ring-track-wgt`. Jarak antar baris Ringkasan kini 12 px (`mt-3`).
+
+**Perubahan yang disengaja (mengikuti mockup, bisa dikembalikan bila pemilik keberatan):** grafik kekayaan tidak lagi bisa digeser untuk membaca satu hari;
+daftar komposisi per sumber dan baris Kekayaan bersih tidak lagi di kartu (keduanya masih ada di rincian `WealthSources`).
 
 ## Fase 3: Widget lain dan kartu Hari ini
 

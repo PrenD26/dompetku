@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import SegTabs from '../ui/SegTabs'
 import AnimatedHeight from '../ui/AnimatedHeight'
-import { card } from '../../lib/view/ui'
+import { widget } from '../../lib/view/ui'
 
 /* Satu kartu untuk dua topik yang sama-sama "siklus ini": arus kas dan saran.
    Dulu ketiganya kartu terpisah yang ditumpuk, jadi Ringkasan makin panjang
@@ -16,7 +16,10 @@ import { card } from '../../lib/view/ui'
    Tinggi dua panel itu berbeda. `AnimatedHeight` membuat pergantian tab
    mengalir (tinggi kartu mengembang/menyusut), bukan melompat dan menyentak
    isi di bawahnya. Di dalam `CardStack` ia otomatis diam: wadah tumpukan yang
-   menganimasikan tingginya. */
+   menganimasikan tingginya.
+
+   Gaya widget One UI (docs/redesign-ringkasan.md): kartu `.wgt` lebar (padding 18,
+   tanpa border). Isi tab Arus kas digambar `CashflowCard embedded`. */
 
 const KEY = 'avara:siklus:tab'
 const BASE = [
@@ -47,11 +50,11 @@ export default function CycleCard({ panels = {}, insightCount = 0 }) {
       : t)
 
   return (
-    <section className={card + ' mt-3'}>
+    <section className={widget + ' wgt-wide mt-3'}>
       <SegTabs items={items} value={tab} onChange={pick} role="tablist"
                label="Siklus ini" itemClass="text-[12.5px]" />
       <div role="tabpanel" aria-label={items.find((t) => t.key === tab)?.label}
-           className="mt-3">
+           className="mt-4">
         <AnimatedHeight>{panels[tab]}</AnimatedHeight>
       </div>
     </section>

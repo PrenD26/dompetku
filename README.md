@@ -55,9 +55,9 @@ Petunjuk "Tahan + untuk pilihan cepat" tampil sekali seumur perangkat.
 Kartu **Hari ini** selalu paling atas dan tidak bisa disembunyikan: tagihan jatuh tempo dan antrean offline.
 Di bawahnya widget, urutan bawaan:
 
-1. **Siklus ini**: tab Arus kas dan Saran (bisa ditumpuk)
+1. **Siklus ini**: tab Arus kas (sisa siklus = masuk - keluar, strip pengeluaran 12 hari, chip Masuk/Keluar) dan Saran (bisa ditumpuk)
 2. **Anggaran**: cincin pemakaian, setengah lebar
-3. **Total Kekayaan**: grafik atau ringkas (saldo, investasi, tabungan bersama)
+3. **Total Kekayaan**: kartu berwarna penuh, grafik area (atau ringkas tanpa grafik) dan tiga statistik (saldo, investasi, tabungan bersama)
 4. **Hutang & piutang** (bisa ditumpuk)
 5. **Tujuan tabungan** (bisa ditumpuk)
 6. **Tabungan bersama**

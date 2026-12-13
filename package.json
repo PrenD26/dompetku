@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "3.3.7",
+  "version": "3.3.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -63,6 +63,7 @@
     "test:escape": "node tests/test-escape.mjs",
     "test:guest": "node tests/test-guest.mjs",
     "test:ringkasan": "node tests/test-ringkasan.mjs",
+    "test:harian": "node tests/test-harian.mjs",
     "test:fit": "node tests/test-fit.mjs",
     "test:kekayaan": "node tests/test-wealth-groups.mjs",
     "test:reksadana": "node tests/test-reksadana.mjs",

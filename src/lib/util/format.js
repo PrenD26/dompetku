@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { ringkasRupiah } from './ringkas.js'
 
 /* Satu-satunya tempat nilai uang diformat, dan `rupiah()` SELALU mengembalikan
    angka asli. Tombol mata di Ringkasan hanya menyamarkan kartu di halaman
@@ -37,6 +38,9 @@ export const maskedRupiah = (n) => {
   const s = nf.format(n ?? 0)
   return 'Rp\u00A0' + (masked ? maskDigits(s) : s)
 }
+
+/* Versi ringkas ("Rp 1,6 jt") dari `maskedRupiah`, untuk tile kecil di Ringkasan. */
+export const maskedRingkas = (n) => (masked ? maskDigits(ringkasRupiah(n)) : ringkasRupiah(n))
 
 export const rupiah = (n) => 'Rp\u00A0' + nf.format(n ?? 0)
 

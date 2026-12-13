@@ -1,4 +1,7 @@
-import { maskedRupiah, useMasked } from '../../lib/util/format'
+import { maskedRupiah, useMasked, maskDigits } from '../../lib/util/format'
+import { ringkas } from '../../lib/util/ringkas'
+import { fitFontSize } from '../../lib/util/fit'
+import { barHeights } from '../../lib/finance/harian'
 import { card } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
 import { EYEBROW } from '../ui/PanelParts'
@@ -38,8 +41,102 @@ export function CashflowStatus({ forecast }) {
   )
 }
 
-export default function CashflowCard({ forecast, onOpen, embedded = false }) {
+/* Isi tab Arus kas di kartu Siklus ini (gaya One UI, docs/redesign-ringkasan.md).
+
+   Angka besar = sisa siklus ini = masuk - keluar sejak awal siklus. Di bawahnya
+   strip pengeluaran 12 hari terakhir (hari ini berwarna penuh), lalu dua chip
+   Masuk dan Keluar. Bagian atas sampai strip adalah satu tombol ke panel Arus kas
+   (perkiraan saldo akhir siklus ada di sana), hanya bila perkiraannya cukup data.
+
+   Penyamaran angka kartu (ikon mata di Total Kekayaan) berlaku: digit jadi `*`.
+   Batang tidak memuat angka, jadi tetap tampil. */
+function CycleFlow({ onOpen, days = [], flow, next, paydayDay }) {
+  const masked = useMasked()
+  const mk = (s) => (masked ? maskDigits(s) : s)
+  const heights = barHeights(days, { max: 56, min: 4 })
+  const sisa = ringkas(flow.sisa)
+  const sisaText = mk((sisa.negative ? '-' : '') + sisa.text)
+  const todayTotal = days.length ? days[days.length - 1].total : 0
+  const left = next ? (next.daysLeft === 1 ? 'Besok' : `${next.daysLeft} hari lagi`) : ''
+  const Head = onOpen ? 'button' : 'div'
+  const headProps = onOpen
+    ? {
+      type: 'button',
+      onClick: onOpen,
+      'aria-label': masked
+        ? 'Sisa siklus ini, angka disembunyikan. Buka rincian arus kas'
+        : `Sisa siklus ini ${maskedRupiah(flow.sisa)}. Buka rincian arus kas`,
+    }
+    : {}
+
+  const chip = (tone, label, value) => (
+    <div className={'min-w-0 rounded-[18px] px-3 py-[11px] [container-type:inline-size] ' + tone}>
+      <div className={'text-[12px] font-semibold ' + (tone === 'wgt-pos' ? 'text-pos' : 'text-neg')}>{label}</div>
+      <div data-cycle-chip={label.toLowerCase()}
+           style={{ fontSize: fitFontSize(maskedRupiah(value), { max: '16px', min: 11 }) }}
+           className="mt-0.5 whitespace-nowrap font-extrabold tracking-[-0.02em] tabular-nums">
+        {maskedRupiah(value)}
+      </div>
+    </div>
+  )
+
+  return (
+    <div>
+      <Head {...headProps} className={'block w-full text-left ' + (onOpen ? 'cursor-pointer' : '')}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[13px] font-semibold text-muted">Sisa siklus ini</div>
+            <div data-cycle-left
+                 className={'mt-0.5 flex items-baseline text-[44px] font-extrabold leading-[1.05] tracking-[-0.02em] tabular-nums ' + (flow.sisa < 0 ? 'text-neg' : '')}>
+              {!sisa.unit && <span className="mr-1.5 text-[22px]">Rp</span>}
+              <span>{sisaText}</span>
+              {sisa.unit && <span className="ml-1 text-[22px]">{sisa.unit}</span>}
+              {masked && <span className="sr-only"> (angka kartu sedang disembunyikan)</span>}
+            </div>
+          </div>
+          {next && (
+            <div className="shrink-0 text-right">
+              <div className="text-[13px] font-semibold text-muted">
+                {paydayDay > 1 ? 'Gajian' : 'Siklus baru'} {next.label}
+              </div>
+              <div className="wgt-ink mt-0.5 text-[14px] font-bold">{left}</div>
+            </div>
+          )}
+        </div>
+
+        <div role="img" data-cycle-bars
+             aria-label={`Pengeluaran harian ${days.length} hari terakhir, hari ini ${masked ? 'disembunyikan' : maskedRupiah(todayTotal)}`}
+             className="mt-4 flex h-14 items-end gap-[5px]">
+          {heights.map((h, i) => (
+            <span key={days[i].date} aria-hidden="true"
+                  style={{
+                    height: Math.max(h, 3),
+                    background: i === heights.length - 1 ? 'var(--wgt-bar-on)' : 'var(--wgt-bar)',
+                    opacity: h === 0 && i !== heights.length - 1 ? 0.55 : 1,
+                  }}
+                  className="min-w-0 flex-1 rounded-[9px]" />
+          ))}
+        </div>
+        <div className="mt-1.5 flex justify-between text-[11.5px] font-semibold text-muted">
+          <span>{days.length ? shortDate(days[0].date) : ''}</span>
+          <span>Pengeluaran harian</span>
+          <span>Hari ini</span>
+        </div>
+      </Head>
+
+      <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+        {chip('wgt-pos', 'Masuk', flow.masuk)}
+        {chip('wgt-neg', 'Keluar', flow.keluar)}
+      </div>
+    </div>
+  )
+}
+
+export default function CashflowCard({ forecast, onOpen, embedded = false, days, flow, next, paydayDay }) {
   useMasked()
+  if (embedded && flow) {
+    return <CycleFlow onOpen={forecast?.enough ? onOpen : undefined} days={days} flow={flow} next={next} paydayDay={paydayDay} />
+  }
   if (!forecast?.enough) return null
 
   const { start, endTypical, endScheduled, low, until, series } = forecast

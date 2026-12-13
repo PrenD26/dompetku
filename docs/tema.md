@@ -39,6 +39,10 @@ latar `--surface`), `.wgt-tint`, `.wgt-solid`, `.wgt-pos`, `.wgt-neg`, `.wgt-war
 | `--wgt-ink` | `--a600` | `--atd` | teks label di atas tint |
 | `--wgt-solid` | `--a600` | `--db1` | kartu berwarna penuh (Total Kekayaan) |
 | `--wgt-on-solid` | `#fff` | `#fff` | teks di atas kartu solid |
+| `--wgt-bar` | `--a200` | `--atd` 26% di atas `--surface` | batang strip pengeluaran harian (Siklus ini) |
+| `--wgt-bar-on` | `--a500` | `--atd` | batang hari ini |
+
+Kelas tambahan Fase 2: `.wgt-wide` (padding 18 untuk kartu selebar baris; `.wgt` saja 16) dan `.ring-track-wgt` (trek cincin berwarna `--surface`, dipakai `Ring thick`).
 
 Tint hijau, merah, dan kuning tidak punya token sendiri: `.wgt-pos`, `.wgt-neg`, `.wgt-warn` mencampur `--pos`, `--neg`, `--amber`
 (12-14%) ke `--surface`, jadi ikut mode gelap dan AMOLED. Kontras teks di atas semua tint dan semua aksen (terutama kuning,

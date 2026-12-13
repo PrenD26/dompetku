@@ -16,6 +16,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.3.8] — 2026-12-13
+
+### Baru
+- Kartu Siklus ini kini menampilkan sisa uang siklus dan pengeluaran harian.
+- Kartu Siklus ini punya kotak Masuk dan Keluar yang lebih jelas.
+- Kartu Anggaran berwarna lembut dengan cincin yang lebih tebal.
+- Kartu Total Kekayaan berwarna penuh dan menunjukkan perubahan bulan ini.
+- Grafik kekayaan lebih halus, dengan saldo, investasi, dan tabungan bersama di bawahnya.
+
+### Dihapus
+- Grafik kekayaan tidak lagi bisa digeser untuk melihat hari lain.
+- Rincian per sumber dan kekayaan bersih tidak lagi tampil di kartu.
+
 ## [3.3.7] — 2026-12-13
 
 ### Baru

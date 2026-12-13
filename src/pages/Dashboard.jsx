@@ -38,7 +38,7 @@ import { groupShares } from '../lib/data/local'
 import { kelompokMap, mergeInduk, walletLabels } from '../lib/finance/walletInduk'
 import { mergeKartu } from '../lib/finance/walletKartu'
 import { cycleFor, safeToSpend } from '../lib/finance/budget'
-import { netWorth } from '../lib/finance/networth'
+import { netWorth, monthChange } from '../lib/finance/networth'
 import { learnRules } from '../lib/finance/rules'
 import { withBuiltinIcons } from '../lib/finance/kategoriIkon'
 import { afterBack, openLayers, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
@@ -77,6 +77,7 @@ import { buildInsights, buildStatus } from '../lib/finance/insights'
 import { askSaran } from '../lib/finance/statusAi'
 import { withGoalProgress } from '../lib/finance/goals'
 import { forecast } from '../lib/finance/cashflow'
+import { spendByDay, cycleFlow, nextCycleStart } from '../lib/finance/harian'
 import { EYEBROW } from '../components/ui/PanelParts'
 import { navTransition } from '../lib/view/vt'
 import CardStack from '../components/wallet/CardStack'
@@ -980,6 +981,15 @@ export default function Dashboard({ session, onReady }) {
     return rows.sort((a, b) => a.day.localeCompare(b.day)).slice(-8)
   }, [base.snapshots, groupNow, wealthTotal])
 
+  /* Pil "bulan ini" di kartu Total Kekayaan: butuh semua snapshot (bukan 8 titik grafik)
+     supaya akhir bulan lalu ikut terbaca. Titik hari ini memakai angka hidup. */
+  const wealthMonth = useMemo(() => {
+    const rows = (base.snapshots || [])
+      .filter((s) => s.day)
+      .map((s) => ({ day: s.day, val: Number(s.saldo || 0) + Number(s.investasi || 0) + groupNow }))
+    return monthChange(rows, wealthTotal, new Date().toLocaleDateString('en-CA'))
+  }, [base.snapshots, groupNow, wealthTotal])
+
   const budgetMap = Object.fromEntries(
     base.budgets.map((b) => [b.category_id, { limit: Number(b.amount), spent: spent[b.category_id] ?? 0 }])
   )
@@ -1062,6 +1072,16 @@ export default function Dashboard({ session, onReady }) {
   }, new Date()),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [total, base.recurring, view.debts, base.budgets, spent, view.txs, cycle.start, cycle.end, todayKey])
+
+  /* Isi tab Arus kas di kartu Siklus ini: strip pengeluaran 12 hari terakhir, total masuk/keluar
+     siklus, dan tanggal gajian berikutnya. Semuanya dari transaksi yang sudah dimuat. */
+  const cycleDays = useMemo(() => spendByDay(view.txs, new Date(), 12),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.txs, todayKey])
+  const cycleTotals = useMemo(() => cycleFlow(view.txs, cycle),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.txs, cycle.start, cycle.end])
+  const cycleNext = nextCycleStart(cycle)
 
   /* Pembagian tiga zona Ringkasan. Saran `urgent` naik ke zona "Hari ini"
      karena itu yang perlu ditindak sekarang; sisanya masuk tab "Saran" di
@@ -1655,15 +1675,11 @@ export default function Dashboard({ session, onReady }) {
         return (
             <CycleCard insightCount={cycleInsights.length}
               panels={{
-                'arus-kas': cashflow.enough
-                  ? (
-                    <CashflowCard embedded forecast={cashflow} onOpen={() => setPanel('arus-kas')} />
-                  )
-                  : (
-                    <p className="m-0 rounded-2xl border border-dashed border-line bg-white p-4 text-[13px] text-muted">
-                      Belum cukup data untuk memperkirakan arus kas. Catat beberapa transaksi dulu.
-                    </p>
-                  ),
+                'arus-kas': (
+                  <CashflowCard embedded forecast={cashflow} onOpen={() => setPanel('arus-kas')}
+                                days={cycleDays} flow={cycleTotals} next={cycleNext}
+                                paydayDay={base.profile?.payday_day ?? null} />
+                ),
                 saran: status || cycleInsights.length > 0
                   ? (
                     <InsightCard embedded insights={cycleInsights} status={status} narasi={saranNarasi}
@@ -1681,7 +1697,7 @@ export default function Dashboard({ session, onReady }) {
       case 'kekayaan':
         /* Tanpa judul zona: kartunya sudah menulis "Total Kekayaan" sendiri. */
         return (
-          <WealthHero series={wealthSeries} total={wealthTotal} net={wealthNet.net}
+          <WealthHero series={wealthSeries} total={wealthTotal} change={wealthMonth}
                       saldo={total} investTotal={investTotal} groupNow={groupNow}
                       compact={size === 'compact'} onDetail={(e) => openPanelFrom(e.currentTarget, 'kekayaan')} />
         )
@@ -1932,8 +1948,7 @@ export default function Dashboard({ session, onReady }) {
             {rows.map((row) => {
               const lead = row.items[0]
               const key = row.items.map((it) => (it.kind === 'stack' ? 'stack' : it.id)).join('+')
-              const first = lead.kind === 'stack' ? lead.ids[0] : lead.id
-              const gap = first === 'siklus' || first === 'kekayaan' ? 'mt-6' : 'mt-4'
+              const gap = 'mt-3'
 
               if (row.half) {
                 return (

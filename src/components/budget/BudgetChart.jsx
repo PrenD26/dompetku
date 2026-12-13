@@ -1,25 +1,34 @@
-import { maskedRupiah } from '../../lib/util/format'
+import { maskedRupiah, maskedRingkas, useMasked } from '../../lib/util/format'
 import Ring from './BudgetRing'
 
-/* Kartu Ringkasan: cincin pemakaian anggaran dan sisa anggaran, tanpa daftar
-   kategori. Karena isinya ringkas, kartunya tetap kotak kecil — ia bisa
-   berdiri sendiri di luar tumpukan kartu Siklus ini. Ketuk untuk membuka
-   halaman Anggaran. */
+/* Widget Anggaran di Ringkasan (gaya One UI, docs/redesign-ringkasan.md): tile
+   tint aksen dengan cincin tebal dan sisa anggaran. Tinggi tetap 184 px supaya
+   sebaris dengan Hutang & piutang. Warna busur tetap mengikuti ambang `Ring`
+   (aksen, kuning mulai 80%, merah mulai 100%). Ketuk untuk membuka halaman Anggaran.
+
+   Widget setengah yang sendirian tampil selebar baris, jadi tata letaknya
+   mengikuti lebar kartunya (container query), bukan lebar layar: sempit =
+   cincin di tengah dan sisa di bawahnya; lebar = cincin di kiri, sisa di kanan. */
 export default function BudgetChart({ pct, left = 0, onOpen }) {
+  useMasked()
   const over = left < 0
+  const note = (over ? 'Lewat ' : 'Sisa ') + maskedRingkas(Math.abs(left))
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Anggaran terpakai ${Math.round(pct)} persen, ${over ? 'lewat' : 'sisa'} ${maskedRupiah(Math.abs(left))}. Buka halaman Anggaran`}
-            className="flex aspect-square w-full max-w-[240px] cursor-pointer flex-col items-center justify-center gap-1 rounded-card border border-line bg-white p-2 text-center">
-      <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-muted">Anggaran</span>
-      <span className="aspect-square w-[54%] max-w-[104px]">
-        <Ring pct={pct} size={96} caption="terpakai" className="h-full w-full" />
-      </span>
-      <span className="flex flex-col items-center leading-tight">
-        <span className="text-[10px] font-semibold text-muted">{over ? 'Lewat anggaran' : 'Sisa anggaran'}</span>
-        <span className={'text-[14px] font-extrabold tabular-nums ' + (over ? 'text-neg' : '')}>
-          {maskedRupiah(Math.abs(left))}
+            className="wgt wgt-tint @container flex h-[184px] w-full min-w-0 cursor-pointer flex-col text-left">
+      <span className="wgt-ink text-[13px] font-semibold">Anggaran</span>
+      <span className="flex min-h-0 flex-1 items-center justify-center gap-5">
+        <Ring pct={pct} size={100} thick className="h-[100px] w-[100px] @min-[17rem]:h-[116px] @min-[17rem]:w-[116px]" />
+        <span className="hidden min-w-0 flex-col @min-[17rem]:flex">
+          <span className="wgt-ink text-[12.5px] font-semibold">{over ? 'Lewat anggaran' : 'Sisa anggaran'}</span>
+          <span className={'truncate text-[20px] font-extrabold tabular-nums ' + (over ? 'text-neg' : '')}>
+            {maskedRupiah(Math.abs(left))}
+          </span>
         </span>
+      </span>
+      <span className={'truncate text-center text-[12.5px] font-semibold @min-[17rem]:hidden ' + (over ? 'text-neg' : 'wgt-ink')}>
+        {note}
       </span>
     </button>
   )

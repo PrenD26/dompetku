@@ -151,6 +151,8 @@ html { font-weight: clamp(400, calc(400 + var(--fw, 0)), 800); }
   --wgt-ink: var(--a600);
   --wgt-solid: var(--a600);
   --wgt-on-solid: #fff;
+  --wgt-bar: var(--a200);
+  --wgt-bar-on: var(--a500);
   color-scheme: light;
 }
 
@@ -182,6 +184,8 @@ html { font-weight: clamp(400, calc(400 + var(--fw, 0)), 800); }
   --wgt-ink: var(--atd);
   --wgt-solid: var(--db1);
   --wgt-on-solid: #fff;
+  --wgt-bar: color-mix(in srgb, var(--atd) 26%, var(--surface));
+  --wgt-bar-on: var(--atd);
   color-scheme: dark;
 }
 
@@ -698,6 +702,8 @@ input, select, textarea { font-size: max(16px, 1em); }
 .dark .ring-ok { stroke: var(--atd); }
 .ring-warn { stroke: var(--amber); }
 .ring-bad { stroke: var(--neg); }
+/* Trek cincin di atas kartu tint (widget Anggaran): putih/--surface, bukan abu, supaya terbaca di atas warna lembut. */
+.ring-track-wgt { stroke: var(--surface); }
 /* Pil status di kartu sisa anggaran (menu Rencana): hijau aman, kuning hati-hati, merah lewat batas. */
 .plan-pill { display: inline-flex; max-width: 100%; align-items: center; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 700; line-height: 1.25; }
 .plan-pill-ok { color: var(--pos); background: var(--ok-bg); }
@@ -1408,3 +1414,5 @@ html[data-gerak="mati"] .imp-indet { transform: translateX(80%); }
 .wgt-pos { background-color: color-mix(in srgb, var(--pos) 12%, var(--surface)); }
 .wgt-neg { background-color: color-mix(in srgb, var(--neg) 12%, var(--surface)); }
 .wgt-warn { background-color: color-mix(in srgb, var(--amber) 14%, var(--surface)); }
+/* Kartu lebar (satu baris penuh) memakai padding 18, kartu setengah 16. */
+.wgt-wide { padding: 18px; }
