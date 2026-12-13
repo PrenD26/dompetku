@@ -1438,3 +1438,18 @@ html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) :is(.a
 @media (prefers-reduced-motion: reduce) {
   :is(.anim-wgt-bar, .anim-wgt-ring, .anim-wgt-gauge) { animation: none; }
 }
+
+/* Widget Saran (fase 7): kuning lemon + ikon lampu. Teks utama #2B2200 di atas #FFF6C9 (kontras > 14:1),
+   teks redup #5C4A00 (> 6:1). Mode gelap/AMOLED: tint --amber di atas --surface, teks mengikuti --ink. */
+.wgt-saran { background-color: #FFF6C9; color: #2B2200; }
+.wgt-saran .saran-sub { color: #5C4A00; }
+.wgt-saran .saran-ic { background-color: var(--surface); color: #9A5B00; }
+.wgt-saran .saran-btn { background-color: #2B2200; color: #FFF6C9; border: 0; }
+.wgt-saran .saran-more { background-color: rgba(255, 255, 255, .7); color: #2B2200; border: 0; }
+.wgt-saran .saran-line { border-color: rgba(43, 34, 0, .14); }
+.dark .wgt-saran { background-color: color-mix(in srgb, var(--amber) 16%, var(--surface)); color: var(--ink); }
+.dark .wgt-saran .saran-sub { color: var(--muted); }
+.dark .wgt-saran .saran-ic { color: var(--amber); }
+.dark .wgt-saran .saran-btn { background-color: var(--amber); color: #1A1300; }
+.dark .wgt-saran .saran-more { background-color: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.dark .wgt-saran .saran-line { border-color: color-mix(in srgb, var(--ink) 14%, transparent); }

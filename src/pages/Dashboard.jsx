@@ -73,7 +73,7 @@ import DebtTile from '../components/debt/DebtTile'
 import BersamaTile from '../components/group/BersamaTile'
 import { debtSplit } from '../lib/finance/tile'
 import DashWallets from '../components/wallet/DashWallets'
-import InsightCard from '../components/budget/InsightCard'
+import SaranCard from '../components/budget/SaranCard'
 import CashflowCard from '../components/budget/CashflowCard'
 import CycleCard from '../components/budget/CycleCard'
 import { buildInsights, buildStatus } from '../lib/finance/insights'
@@ -1085,13 +1085,13 @@ export default function Dashboard({ session, onReady }) {
   const cycleNext = nextCycleStart(cycle)
 
   /* Pembagian tiga zona Ringkasan. Saran `urgent` naik ke zona "Hari ini"
-     karena itu yang perlu ditindak sekarang; sisanya masuk tab "Saran" di
-     kartu "Siklus ini". Dengan begitu tidak ada saran yang tampil dua kali. */
+     karena itu yang perlu ditindak sekarang; sisanya masuk widget "Saran".
+     Dengan begitu tidak ada saran yang tampil dua kali. */
   const urgentInsights = insights.filter((i) => i.tone === 'urgent').slice(0, 2)
   const cycleInsights = insights.filter((i) => i.tone !== 'urgent')
-  /* Anggaran punya kartu sendiri, jadi "Siklus ini" hanya ada bila salah satu
-     tabnya (arus kas atau saran) punya isi. */
-  const hasCycle = cashflow.enough || !!status || cycleInsights.length > 0
+  /* Anggaran dan Saran punya kartu sendiri, jadi "Siklus ini" hanya ada bila arus kas punya isi. */
+  const hasCycle = cashflow.enough
+  const hasSaran = !!status || cycleInsights.length > 0
 
   /* Narasi AI hanya untuk angka yang sedang tampil. Saat mode privasi menyala,
      kalimat AI disembunyikan juga — teks bebas tidak bisa disamarkan per digit. */
@@ -1604,6 +1604,7 @@ export default function Dashboard({ session, onReady }) {
   const avail = new Set([
     'kekayaan', 'terbaru',
     ...(hasCycle ? ['siklus'] : []),
+    ...(hasSaran ? ['saran'] : []),
     ...(budgetLimit > 0 ? ['anggaran'] : []),
     ...(hasDebtCard ? ['hutang'] : []),
     ...(base.goals.length > 0 ? ['tujuan'] : []),
@@ -1623,24 +1624,19 @@ export default function Dashboard({ session, onReady }) {
            kartu ikut dinolkan oleh `[&>*]:!mt-0` di tumpukan dan baris Ringkasan.
            Anggaran tidak lagi di sini: ia kartu cincin sendiri (`case 'anggaran'`). */
         return (
-            <CycleCard insightCount={cycleInsights.length}
+            <CycleCard
               panels={{
                 'arus-kas': (
                   <CashflowCard embedded forecast={cashflow} onOpen={() => setPanel('arus-kas')}
                                 days={cycleDays} flow={cycleTotals} next={cycleNext}
                                 paydayDay={base.profile?.payday_day ?? null} />
                 ),
-                saran: status || cycleInsights.length > 0
-                  ? (
-                    <InsightCard embedded insights={cycleInsights} status={status} narasi={saranNarasi}
-                                 onAction={runInsight} onOpen={() => setPanel('saran')} />
-                  )
-                  : (
-                    <p className="m-0 rounded-2xl border border-line bg-white p-4 text-[13px] text-muted">
-                      Tidak ada saran lain untuk siklus ini. Semua aman.
-                    </p>
-                  ),
               }} />
+        )
+      case 'saran':
+        return (
+          <SaranCard insights={cycleInsights} status={status} narasi={saranNarasi} size={size}
+                     onAction={runInsight} onOpen={() => setPanel('saran')} />
         )
       case 'anggaran':
         return <BudgetChart pct={budgetPct} left={budgetLimit - budgetUsed} onOpen={needOnline(() => setPanel('anggaran'))} />

@@ -55,13 +55,14 @@ Petunjuk "Tahan + untuk pilihan cepat" tampil sekali seumur perangkat.
 Kartu **Hari ini** selalu paling atas dan tidak bisa disembunyikan: tagihan jatuh tempo dan antrean offline.
 Di bawahnya widget, urutan bawaan:
 
-1. **Siklus ini**: tab Arus kas (sisa siklus = masuk - keluar, strip pengeluaran 12 hari, chip Masuk/Keluar) dan Saran (bisa ditumpuk)
-2. **Anggaran**: cincin pemakaian, setengah lebar
-3. **Total Kekayaan**: kartu berwarna penuh, grafik area (atau ringkas tanpa grafik) dan tiga statistik (saldo, investasi, tabungan bersama)
-4. **Hutang & piutang** (bisa ditumpuk)
-5. **Tujuan tabungan** (bisa ditumpuk)
-6. **Tabungan bersama**
-7. **Transaksi terbaru**: 3, 5, atau 10 baris
+1. **Siklus ini**: sisa siklus = masuk - keluar, strip pengeluaran 12 hari, chip Masuk/Keluar (bisa ditumpuk)
+2. **Saran** (`SaranCard`): kartu kuning berikon lampu, saran teratas + "Lihat N saran lagi"; ukuran Lebar atau Kecil
+3. **Anggaran**: cincin pemakaian, setengah lebar
+4. **Hutang & piutang** (bisa ditumpuk), tinggi tetap 184 px seperti Anggaran
+5. **Total Kekayaan**: kartu berwarna penuh, grafik area (atau ringkas tanpa grafik) dan tiga statistik (saldo, investasi, tabungan bersama)
+6. **Tujuan tabungan** (bisa ditumpuk)
+7. **Tabungan bersama**
+8. **Transaksi terbaru**: 3, 5, atau 10 baris
 
 Pengguna bisa mengurutkan, menyembunyikan, mengubah ukuran, dan menumpuk widget (`RingkasanEditor`). Tata letak disimpan di perangkat.
 

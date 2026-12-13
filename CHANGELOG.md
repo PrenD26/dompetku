@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.4.4] — 2026-12-14
+
+### Baru
+- Saran kini punya kartu sendiri berwarna kuning dengan ikon lampu.
+- Kartu Saran bisa dibuat Kecil atau Lebar di Atur tampilan.
+- Kartu Siklus ini kini khusus menampilkan arus kas, tanpa tab.
+
+### Diperbaiki
+- Kartu Hutang & piutang kini sama tinggi dengan kartu Anggaran.
+
 ## [3.4.3] — 2026-12-14
 
 ### Baru

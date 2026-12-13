@@ -24,6 +24,7 @@ Perbarui tabel ini di akhir tiap fase (satu baris per fase, tanggal dan versi sa
 | 4 | Mode gelap, AMOLED, semua warna aksen | belum |
 | 5 | Mode atur (`RingkasanEditor`) menyesuaikan ukuran baru | selesai (3.4.2, 2026-12-14) |
 | 6 | Gerak, aksesibilitas, tes, changelog, README | selesai (3.4.3, 2026-12-14) |
+| 7 | Saran jadi widget sendiri (kuning, ikon lampu), tinggi Hutang disamakan | selesai (3.4.4, 2026-12-14) |
 
 ## Aturan kerja (berlaku di semua fase)
 

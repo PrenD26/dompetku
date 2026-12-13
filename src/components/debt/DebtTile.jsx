@@ -6,12 +6,13 @@ import { maskedRingkas, maskedRupiah, useMasked } from '../../lib/util/format'
 
    Setengah baris: dua angka bertumpuk. Widget setengah yang sendirian tampil selebar baris, jadi
    tata letak mengikuti lebar kartunya (container query): lebar = dua angka sejajar.
-   Tingginya minimal 184 px (sama dengan Anggaran); di baris berpasangan keduanya ikut meregang. */
+   Tingginya tetap 184 px (sama dengan Anggaran), jadi pasangan sebaris selalu sama tinggi; isi sengaja
+   dipadatkan (garis tinggi eksplisit) supaya muat tanpa memanjangkan kartu. */
 function Amount({ label, value, tone }) {
   return (
     <span className="min-w-0">
-      <span className="block text-[12px] font-semibold text-muted">{label}</span>
-      <span className={'block truncate text-[20px] font-extrabold tabular-nums ' + tone}>{maskedRingkas(value)}</span>
+      <span className="block text-[12px] font-semibold leading-4 text-muted">{label}</span>
+      <span className={'block truncate text-[20px] font-extrabold leading-6 tabular-nums ' + tone}>{maskedRingkas(value)}</span>
     </span>
   )
 }
@@ -27,9 +28,9 @@ export default function DebtTile({ split, onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Hutang dan piutang: piutang ${maskedRupiah(piutang.total)}, hutang ${maskedRupiah(hutang.total)}, ${count} catatan berjalan${overdue > 0 ? `, ${overdue} jatuh tempo` : ''}. Buka hutang dan piutang`}
-            className="wgt @container flex min-h-[184px] w-full min-w-0 cursor-pointer flex-col text-left">
-      <span className="text-[13px] font-semibold text-muted">Hutang &amp; piutang</span>
-      <span className="mt-3.5 grid grid-cols-1 gap-2 @min-[17rem]:grid-cols-2 @min-[17rem]:gap-4">
+            className="wgt @container flex h-[184px] w-full min-w-0 cursor-pointer flex-col overflow-hidden text-left">
+      <span className="text-[13px] font-semibold leading-[18px] text-muted">Hutang &amp; piutang</span>
+      <span className="mt-2.5 grid grid-cols-1 gap-1.5 @min-[17rem]:grid-cols-2 @min-[17rem]:gap-4">
         <Amount label="Piutang" value={piutang.total} tone="text-pos" />
         <Amount label="Hutang" value={hutang.total} tone="text-neg" />
       </span>
@@ -38,7 +39,7 @@ export default function DebtTile({ split, onOpen }) {
           <span key={s.key} className={'min-w-[8px] rounded-full ' + s.cls} style={{ flexGrow: s.grow, flexBasis: 0 }} />
         ))}
       </span>
-      <span className={'mt-1.5 truncate text-[12.5px] font-medium ' + (overdue > 0 ? 'font-bold text-neg' : 'text-muted')}>{note}</span>
+      <span className={'mt-1.5 truncate text-[12.5px] font-medium leading-[18px] ' + (overdue > 0 ? 'font-bold text-neg' : 'text-muted')}>{note}</span>
     </button>
   )
 }
