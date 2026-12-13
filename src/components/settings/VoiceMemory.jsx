@@ -9,6 +9,7 @@ import { pillBtn2 } from '../../lib/view/ui'
 import { Section, Row } from '../ui/Controls'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
+import Collapse from '../ui/Collapse'
 
 /* Halaman "Kebiasaan suara" (Pengaturan → Avara AI): isi memori Avara yang dulu hanya bisa
    dihapus semuanya. Tiga bagian, semuanya tersimpan di perangkat ini:
@@ -43,7 +44,6 @@ export default function VoiceMemory({ user, accounts, categories, onChange, noti
   const wRows = wordRows(readWords(uid), ctx)
   const aRows = aliasRows(readAliases(uid), ctx)
   const rRows = readRapi(uid)
-  const shownWords = allWords ? wRows : wRows.slice(0, WORDS_SHOWN)
 
   const done = (msg) => { setTick((n) => n + 1); onChange?.(); if (msg) notify?.(msg) }
   const forgetAll = async () => {
@@ -111,10 +111,16 @@ export default function VoiceMemory({ user, accounts, categories, onChange, noti
 
       {wRows.length > 0 && (
         <Section label="Kata yang dikenali">
-          {shownWords.map((r) => (
+          {wRows.slice(0, WORDS_SHOWN).map((r) => (
             <Row key={r.word} title={r.word} desc={`${r.meta} · dilihat ${r.total}×`}
                  trailing={<Forget label={r.word} onClick={() => { forgetWord(uid, r.word); done('Dilupakan.') }} />} />
           ))}
+          <Collapse open={allWords}>
+            {wRows.slice(WORDS_SHOWN).map((r) => (
+              <Row key={r.word} title={r.word} desc={`${r.meta} · dilihat ${r.total}×`}
+                   trailing={<Forget label={r.word} onClick={() => { forgetWord(uid, r.word); done('Dilupakan.') }} />} />
+            ))}
+          </Collapse>
           {wRows.length > WORDS_SHOWN && (
             <div className="border-t border-line p-3">
               <button type="button" className={pillBtn2 + ' w-full'} aria-expanded={allWords} onClick={() => setAllWords((v) => !v)}>

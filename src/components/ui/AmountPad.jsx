@@ -1,5 +1,6 @@
 import { OPS } from '../../lib/util/kalkulator'
 import Icon from './Icon'
+import Collapse from './Collapse'
 
 /* Papan angka panel Catat (One UI + Material 3) — SATU layar, tanpa scroll.
 
@@ -46,23 +47,20 @@ export default function AmountPad({
   const digitCls = keyCls + 'bg-white'
   return (
     <div>
-      {/* Baris operator: membuka dengan menggeser tinggi 0 → 1fr (tanpa mengukur).
-          `inert` saat tertutup supaya tombolnya tidak bisa difokus. */}
-      <div className={'grid transition-[grid-template-rows] duration-200 ' + (showOps ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
-        <div inert={!showOps} className="min-h-0 overflow-hidden">
-          <div className="grid grid-cols-5 gap-2 pb-2 [@media(max-height:700px)]:pb-1.5">
-            {OPS.map((op) => (
-              <button key={op} type="button" onClick={() => { onKey(op) }} aria-label={`Operator ${op}`} className={opCls}>
-                {op}
-              </button>
-            ))}
-            <button type="button" onClick={() => { onKey('=') }} disabled={!canEqual} aria-label="Hitung"
-                    className={opCls + 'disabled:cursor-not-allowed ' + (canEqual ? '!bg-brand-500 !text-white' : 'opacity-40')}>
-              =
+      {/* Baris operator: tinggi 0 → auto lewat `Collapse`, sama dengan daftar lipat lain. */}
+      <Collapse open={showOps}>
+        <div className="grid grid-cols-5 gap-2 pb-2 [@media(max-height:700px)]:pb-1.5">
+          {OPS.map((op) => (
+            <button key={op} type="button" onClick={() => { onKey(op) }} aria-label={`Operator ${op}`} className={opCls}>
+              {op}
             </button>
-          </div>
+          ))}
+          <button type="button" onClick={() => { onKey('=') }} disabled={!canEqual} aria-label="Hitung"
+                  className={opCls + 'disabled:cursor-not-allowed ' + (canEqual ? '!bg-brand-500 !text-white' : 'opacity-40')}>
+            =
+          </button>
         </div>
-      </div>
+      </Collapse>
 
       <div className="grid grid-cols-3 gap-2">
         {ROWS.flat().map((k) => (

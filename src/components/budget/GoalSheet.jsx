@@ -9,6 +9,7 @@ import DateField from '../ui/DateField'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import Modal from '../ui/Modal'
+import Collapse from '../ui/Collapse'
 import MoneyInput from '../ui/MoneyInput'
 import { KCARD } from '../layout/KelolaHead'
 
@@ -78,7 +79,7 @@ export default function GoalSheet({ editing, patch, error, busy, canSave, closin
           </button>
         )}
 
-        {look && (
+        <Collapse open={look}>
           <div className={KCARD + ' mt-3.5 p-4'}>
             <div className="grid grid-cols-5 justify-items-center gap-y-2.5" role="group" aria-label="Ikon tujuan">
               {GOAL_ICONS.map((i) => {
@@ -105,7 +106,7 @@ export default function GoalSheet({ editing, patch, error, busy, canSave, closin
               })}
             </div>
           </div>
-        )}
+        </Collapse>
 
         <div className={KCARD + ' mt-4'}>
           <FieldRow id="goal-name" label="Nama tujuan">

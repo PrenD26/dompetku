@@ -26,6 +26,7 @@ import KelolaHead, { KLABEL, KCARD, KROW, CatTile } from '../layout/KelolaHead'
 import DateField from '../ui/DateField'
 import MoneyInput from '../ui/MoneyInput'
 import AnimatedRupiah from '../ui/AnimatedRupiah'
+import Collapse from '../ui/Collapse'
 import WalletMark from '../wallet/WalletMark'
 import { akhirDariKepala } from '../../lib/finance/walletKartu'
 import { PickerLayer, ROW as SHEET_ROW } from '../wallet/WalletPick'
@@ -1325,13 +1326,14 @@ export default function ImportTransactions({
           <button className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 text-left font-bold"
                   onClick={() => setShowWarn((v) => !v)} aria-expanded={showWarn}>
             <span>{warnings.length} catatan berkas</span>
-            <Icon name="chevron-down" size={16} />
+            <Icon name="chevron-down" size={16}
+                  className={'transition-transform ' + (showWarn ? 'rotate-180' : '')} />
           </button>
-          {showWarn && (
+          <Collapse open={showWarn}>
             <ul className="mb-0 mt-1 max-h-32 list-disc overflow-y-auto pl-4 text-[11.5px]">
               {warnings.map((w, i) => <li key={i}>{w}</li>)}
             </ul>
-          )}
+          </Collapse>
         </div>
       )}
 

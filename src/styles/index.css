@@ -579,7 +579,7 @@ html[data-gerak="mati"] :is(
 
 html[data-gerak="halus"] :is(
   .anim-sheet, .anim-swipe, .anim-sheet-body, .anim-sheet-body-back,
-  .anim-drop, .anim-tab-right, .anim-tab-left, .anim-rise, .anim-sheet-up,
+  .anim-tab-right, .anim-tab-left, .anim-rise, .anim-sheet-up,
   .ask-card, .ask-rise-2, .ask-rise-3, .ask-scrim-in
 ) { animation: fade-in .12s ease-out; }
 html[data-gerak="halus"] :is(.anim-swipe-out, .anim-sheet-out, .anim-fade-out, .ask-out, .ask-scrim-out) {
@@ -828,10 +828,6 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
 img { -webkit-user-drag: none; }
 
-
-@keyframes drop-in { from { opacity: 0; transform: translateY(-8px) } to { opacity: 1; transform: none } }
-.anim-drop { animation: drop-in .22s cubic-bezier(.2, .8, .2, 1); }
-@media (prefers-reduced-motion: reduce) { .anim-drop { animation: none; } }
 
 /* ===== Pindah menu (Ringkasan ⇄ Riwayat ⇄ Bersama ⇄ Investasi) =====
    Hanya sisi yang MASUK yang dianimasikan. Sisi lama sudah dilepas pada frame

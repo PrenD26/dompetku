@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { maskedRupiah, useMasked } from '../../lib/util/format'
 import Icon from '../ui/Icon'
+import Collapse from '../ui/Collapse'
 import { EYEBROW } from '../ui/PanelParts'
 import { KelolaTitle } from '../layout/KelolaFrame'
 import { StatRow, SummaryCard } from '../ui/DetailParts'
@@ -19,6 +21,7 @@ const monthShort = (day) => new Date(day + 'T00:00:00').toLocaleDateString('id-I
 
 export default function CashflowPanel({ forecast, tabs = null, onClose }) {
   useMasked()
+  const [help, setHelp] = useState(false)
   if (!forecast?.enough) {
     return (
       <div>
@@ -97,17 +100,21 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
         )}
       </section>
 
-      <details className="group mt-4 overflow-hidden rounded-card border border-line bg-white">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-[18px] py-3 [&::-webkit-details-marker]:hidden">
+      <div className="mt-4 overflow-hidden rounded-card border border-line bg-white">
+        <button type="button" onClick={() => setHelp((v) => !v)} aria-expanded={help}
+                className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 px-[18px] py-3">
           <span className={EYEBROW}>Cara menghitung</span>
-          <Icon name="chevron-right" size={13} className="shrink-0 text-muted transition-transform group-open:rotate-90" />
-        </summary>
-        <ul className="m-0 list-disc px-[18px] pb-4 pl-8 text-[12px] leading-relaxed text-muted">
-          <li>Belanja harian {maskedRupiah(variablePerDay)}/hari dari median tiga siklus.</li>
-          <li>Sisa anggaran {maskedRupiah(budgetPerDay)}/hari untuk kategori tanpa tagihan berulang.</li>
-          <li>Transfer antar wallet tidak dihitung karena hanya memindahkan uang.</li>
-        </ul>
-      </details>
+          <Icon name="chevron-down" size={13}
+                className={'shrink-0 text-muted transition-transform ' + (help ? 'rotate-180' : '')} />
+        </button>
+        <Collapse open={help}>
+          <ul className="m-0 list-disc px-[18px] pb-4 pl-8 text-[12px] leading-relaxed text-muted">
+            <li>Belanja harian {maskedRupiah(variablePerDay)}/hari dari median tiga siklus.</li>
+            <li>Sisa anggaran {maskedRupiah(budgetPerDay)}/hari untuk kategori tanpa tagihan berulang.</li>
+            <li>Transfer antar wallet tidak dihitung karena hanya memindahkan uang.</li>
+          </ul>
+        </Collapse>
+      </div>
     </div>
   )
 }

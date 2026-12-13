@@ -21,6 +21,7 @@ import { DriveBackup, DriveList, ImportSection, ExportSection } from './BackupPa
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ColorPicker from '../ui/ColorPicker'
+import Collapse from '../ui/Collapse'
 import FontSheet from './FontSheet'
 import ThemeCards from './ThemeCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
@@ -582,15 +583,15 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                   )}
                 </button>
               </div>
-              {pickerOpen && (
-                <div className="anim-drop mt-3 rounded-2xl border border-line bg-white p-3">
+              <Collapse open={pickerOpen}>
+                <div className="mt-3 rounded-2xl border border-line bg-white p-3">
                   <ColorPicker value={draft} onChange={changeDraft} />
                   <div className="mt-3 flex gap-2">
                     <button type="button" className={btn2 + ' flex-1'} onClick={closePicker}>Batal</button>
                     <button type="button" className={btn + ' flex-1'} onClick={applyDraft}>Pakai</button>
                   </div>
                 </div>
-              )}
+              </Collapse>
             </Row>
             <Row icon="font" tint="slate" title="Font" value={fontOf(font).label} onClick={() => setFontOpen(true)} />
             <SliderRow icon="text-size" tint="slate" title="Ukuran font" value={fontSizeLabel(fontSize)}

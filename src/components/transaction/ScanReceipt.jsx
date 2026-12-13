@@ -13,6 +13,7 @@ import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
 import { KelolaTitle } from '../layout/KelolaFrame'
 import PhotoViewer from '../ui/PhotoViewer'
+import Collapse from '../ui/Collapse'
 
 const fmtDate = (iso) => (iso
   ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -137,12 +138,12 @@ function ScanIntro({ error = '', ai = false, tipsOpen = false, onTips, onCamera,
           Tips memotret
           <Icon name="chevron-down" size={12} className={'transition-transform ' + (tipsOpen ? 'rotate-180' : '')} />
         </button>
-        {tipsOpen && (
+        <Collapse open={tipsOpen}>
           <p className="m-0 px-2 text-center text-[12.5px] leading-relaxed text-muted">
             Letakkan struk di permukaan rata, cahaya cukup, dan penuhi bingkai. Huruf kecil yang buram
             membuat nominal tidak terbaca.
           </p>
-        )}
+        </Collapse>
       </div>
     </div>
   )
@@ -294,6 +295,9 @@ function ScanResult({
 }) {
   const catLabel = categories.find((c) => c.id === result.categoryId)?.name || ''
   const shown = result.items?.slice(0, 12) ?? []
+  /* Dua bagian lipat: angka lain (terbuka bila nominal belum terbaca) dan teks mentah. */
+  const [others, setOthers] = useState(!result.amount)
+  const [raw, setRaw] = useState(false)
   /* Status baca diwakili satu chip di kartu total: nominal kosong = masalah,
      nominal ada tapi ragu = perlu dicek, sisanya yakin. */
   const sure = !!amount && result.confidence === 'high'
@@ -410,46 +414,53 @@ function ScanResult({
       )}
 
       {result.candidates?.length > 0 && (
-        <details open={!result.amount}
-                 className="mt-3 rounded-[18px] border border-line bg-white [&[open]_svg]:rotate-180">
-          <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-2 px-4 text-[13px] font-bold">
+        <div className="mt-3 rounded-[18px] border border-line bg-white">
+          <button type="button" aria-expanded={others} onClick={() => setOthers((v) => !v)}
+                  className="flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-2 px-4 text-[13px] font-bold">
             Angka lain yang terbaca ({result.candidates.length})
-            <Icon name="chevron-down" size={14} className="shrink-0 text-muted transition-transform" />
-          </summary>
-          <div className="px-4 pb-4">
-            <p className="mb-0 mt-0.5 text-[11.5px] text-muted">Ketuk bila yang benar.</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {result.candidates.map((c) => {
-                const on = picked === c.value
-                return (
-                  <button
-                    key={c.value}
-                    type="button"
-                    onClick={() => onPick(on ? null : c.value)}
-                    aria-pressed={on}
-                    className={'relative min-h-11 overflow-hidden rounded-xl border px-3 text-xs font-bold tabular-nums '
-                      + (on ? 'border-brand-500 text-brand-600' : 'border-line text-muted')}
-                  >
-                    <Tint on={on} />
-                    <span className="relative">{rupiah(c.value)}</span>
-                  </button>
-                )
-              })}
+            <Icon name="chevron-down" size={14}
+                  className={'shrink-0 text-muted transition-transform ' + (others ? 'rotate-180' : '')} />
+          </button>
+          <Collapse open={others}>
+            <div className="px-4 pb-4">
+              <p className="mb-0 mt-0.5 text-[11.5px] text-muted">Ketuk bila yang benar.</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {result.candidates.map((c) => {
+                  const on = picked === c.value
+                  return (
+                    <button
+                      key={c.value}
+                      type="button"
+                      onClick={() => onPick(on ? null : c.value)}
+                      aria-pressed={on}
+                      className={'relative min-h-11 overflow-hidden rounded-xl border px-3 text-xs font-bold tabular-nums '
+                        + (on ? 'border-brand-500 text-brand-600' : 'border-line text-muted')}
+                    >
+                      <Tint on={on} />
+                      <span className="relative">{rupiah(c.value)}</span>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-          </div>
-        </details>
+          </Collapse>
+        </div>
       )}
 
       {result.text && (
-        <details className="mt-3 border-t border-line pt-1 [&[open]_svg]:rotate-180">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-muted">
+        <div className="mt-3 border-t border-line pt-1">
+          <button type="button" aria-expanded={raw} onClick={() => setRaw((v) => !v)}
+                  className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-muted">
             Lihat teks terbaca
-            <Icon name="chevron-down" size={12} className="shrink-0 transition-transform" />
-          </summary>
-          <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded-xl bg-brand-100/60 p-3 text-[11px] text-muted">
-            {result.text.slice(0, 1200)}
-          </pre>
-        </details>
+            <Icon name="chevron-down" size={12}
+                  className={'shrink-0 transition-transform ' + (raw ? 'rotate-180' : '')} />
+          </button>
+          <Collapse open={raw}>
+            <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded-xl bg-brand-100/60 p-3 text-[11px] text-muted">
+              {result.text.slice(0, 1200)}
+            </pre>
+          </Collapse>
+        </div>
       )}
 
       <div className="mt-auto flex flex-col gap-3 pt-6">

@@ -161,6 +161,18 @@ check('Buka-tutup daftar memakai Collapse yang sama, dialog menahan animasi tutu
     'src/components/wallet/DashWallets.jsx',
     'src/components/wallet/WalletDetail.jsx',
     'src/pages/Investasi.jsx',
+    'src/components/transaction/RecurringList.jsx',
+    'src/components/transaction/ImportTransactions.jsx',
+    'src/components/transaction/ScanReceipt.jsx',
+    'src/components/invest/InvestmentForm.jsx',
+    'src/components/invest/EditTrade.jsx',
+    'src/components/budget/SavingsGoals.jsx',
+    'src/components/budget/GoalSheet.jsx',
+    'src/components/budget/CashflowPanel.jsx',
+    'src/components/settings/Settings.jsx',
+    'src/components/settings/VoiceMemory.jsx',
+    'src/components/settings/ChangelogSheet.jsx',
+    'src/components/ui/AmountPad.jsx',
   ]) assert.ok(read(p).includes('Collapse'), p + ' belum memakai Collapse')
   assert.ok(read('src/lib/view/panel.js').includes('useExitAnim'))
   for (const p of ['src/components/ui/PanelParts.jsx', 'src/components/ui/DateField.jsx', 'src/components/ui/PaydayField.jsx']) {

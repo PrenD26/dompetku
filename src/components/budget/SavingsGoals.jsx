@@ -17,6 +17,7 @@ import { btn } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ProgressBar from '../ui/ProgressBar'
+import Collapse from '../ui/Collapse'
 import KelolaHead from '../layout/KelolaHead'
 import { walletLabel } from '../../lib/finance/walletInduk'
 import { SavingsHome } from './PlanHome'
@@ -290,11 +291,9 @@ export default function SavingsGoals({
               const ti = targetInfo(goal, balance)
               const { icon, color, tone } = goalLook(goal, idx)
               const sources = Object.entries(goal.byWallet ?? {})
-              const rows = showLog === goal.id
-                ? entries.filter((x) => x.goal_id === goal.id)
-                  .sort((a, b) => String(b.entry_date).localeCompare(String(a.entry_date)) || String(b.created_at).localeCompare(String(a.created_at)))
-                  .slice(0, 8)
-                : []
+              const rows = entries.filter((x) => x.goal_id === goal.id)
+                .sort((a, b) => String(b.entry_date).localeCompare(String(a.entry_date)) || String(b.created_at).localeCompare(String(a.created_at)))
+                .slice(0, 8)
 
               return (
                 <motion.div key={goal.id} layout transition={SPRING_LIST} className="rounded-card border border-line bg-white p-4">
@@ -360,18 +359,20 @@ export default function SavingsGoals({
                   )}
 
                   {rows.length > 0 && (
-                    <ul className="m-0 mt-3 list-none space-y-1.5 border-t border-line p-0 pt-3">
-                      {rows.map((x) => (
-                        <li key={x.id} className="flex items-baseline justify-between gap-3 text-[12.5px]">
-                          <span className="min-w-0 truncate text-muted">
-                            {dayLabel(x.entry_date)} · {x.account_id ? walletName(x.account_id) : 'Wallet lama'}{x.note ? ` · ${x.note}` : ''}
-                          </span>
-                          <span className={'shrink-0 font-bold tabular-nums ' + (Number(x.amount) > 0 ? 'text-pos' : 'text-neg')}>
-                            {Number(x.amount) > 0 ? '+' : '−'}{rupiah(Math.abs(Number(x.amount)))}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                    <Collapse open={showLog === goal.id}>
+                      <ul className="m-0 mt-3 list-none space-y-1.5 border-t border-line p-0 pt-3">
+                        {rows.map((x) => (
+                          <li key={x.id} className="flex items-baseline justify-between gap-3 text-[12.5px]">
+                            <span className="min-w-0 truncate text-muted">
+                              {dayLabel(x.entry_date)} · {x.account_id ? walletName(x.account_id) : 'Wallet lama'}{x.note ? ` · ${x.note}` : ''}
+                            </span>
+                            <span className={'shrink-0 font-bold tabular-nums ' + (Number(x.amount) > 0 ? 'text-pos' : 'text-neg')}>
+                              {Number(x.amount) > 0 ? '+' : '−'}{rupiah(Math.abs(Number(x.amount)))}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </Collapse>
                   )}
                 </motion.div>
               )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BottomSheet } from '../wallet/WalletSheets'
 import Icon from '../ui/Icon'
+import Collapse from '../ui/Collapse'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { checkForUpdate, requestUpdateModal, useUpdateStatus } from '../../lib/view/pwa'
 import { parseChangelog, formatDate, inlineParts, mergeGroups } from '../../lib/util/changelog'
@@ -102,8 +103,9 @@ export function Release({ release, current, compact = false, head = true }) {
 
 export default function ChangelogSheet({ onClose, closing, layer, withUpdate = false }) {
   const [all, setAll] = useState(false)
-  const shown = all ? RELEASES : RELEASES.slice(0, OPEN_COUNT)
-  const hidden = RELEASES.length - OPEN_COUNT
+  const shown = RELEASES.slice(0, OPEN_COUNT)
+  const rest = RELEASES.slice(OPEN_COUNT)
+  const hidden = rest.length
   return (
     <BottomSheet label={withUpdate ? 'Pembaruan dan catatan perubahan' : 'Catatan perubahan'} onClose={onClose} closing={closing} layer={layer}>
       <div className="mb-1 text-center">
@@ -118,6 +120,11 @@ export default function ChangelogSheet({ onClose, closing, layer, withUpdate = f
             {shown.map((r) => (
               <Release key={r.version} release={r} current={r.version === __APP_VERSION__} />
             ))}
+            <Collapse open={all}>
+              {rest.map((r) => (
+                <Release key={r.version} release={r} current={r.version === __APP_VERSION__} />
+              ))}
+            </Collapse>
             {hidden > 0 && (
               <button type="button" className={pillBtn2 + ' mt-4 w-full'} aria-expanded={all} onClick={() => setAll((v) => !v)}>
                 {all ? 'Sembunyikan versi lama' : 'Tampilkan versi lama'}
