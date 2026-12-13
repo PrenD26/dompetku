@@ -207,6 +207,151 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
   )
 }
 
+/* Isi modal "Semua kategori" (menu Rencana, HP). Menggantikan layar penuh lama: daftar ringkas dalam
+   jendela di atas halaman Anggaran, tanpa tombol "+" karena "Tambah" sudah ada di halamannya (chip
+   "Belum dibatasi" tetap jalan pintas). Ketuk baris atau chip membuka lembar ubah/tambah di jendela yang
+   sama (tombol kembali, bukan lembar bertumpuk), dengan entri riwayat sendiri: back kembali ke daftar.
+   Kolom cari muncul bila kategorinya banyak. */
+const BTN_ROUND = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-[var(--surface)] text-ink'
+const SEARCH_AT = 8
+
+export function BudgetAll({ userId, categories, budgets, spent = {}, payday = null, online = true, onChanged, onOpenCategories, onClose }) {
+  const cats = categories.filter((c) => c.kind === 'pengeluaran')
+  const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
+  const [target, setTarget] = useState(null) // { mode: 'edit' | 'add', id }
+  const [q, setQ] = useState('')
+  const toList = () => setTarget(null)
+  useViewLayer(!!target, toList)
+
+  const rows = cats
+    .filter((c) => limitOf[c.id] > 0)
+    .map((c) => {
+      const limit = limitOf[c.id]
+      const used = spent[c.id] ?? 0
+      return { id: c.id, name: c.name, icon: c.icon, limit, used, pct: (used / limit) * 100 }
+    })
+    .sort((a, b) => b.pct - a.pct)
+  const free = cats.filter((c) => !(limitOf[c.id] > 0))
+  const totalLimit = rows.reduce((s, r) => s + r.limit, 0)
+  const totalUsed = rows.reduce((s, r) => s + r.used, 0)
+  const left = totalLimit - totalUsed
+  const totalPct = totalLimit ? (totalUsed / totalLimit) * 100 : 0
+  const needle = q.trim().toLowerCase()
+  const match = (name) => String(name ?? '').toLowerCase().includes(needle)
+  const shownRows = rows.filter((r) => match(r.name))
+  const shownFree = free.filter((c) => match(c.name))
+
+  const done = async (message) => {
+    setTarget(null)
+    await onChanged?.()
+    toast.success(message, { id: 'saved', duration: 2500 })
+  }
+  /* Tutup jendela dulu, baru pindah ke Kategori (popstate lembar harus tiba lebih dulu). */
+  const toCategories = () => { onClose(); setTimeout(() => onOpenCategories?.(), 320) }
+
+  if (target) {
+    return (
+      <div>
+        <div className="flex h-12 items-center justify-between gap-2.5">
+          <button type="button" className={BTN_ROUND} onClick={toList} aria-label="Kembali ke daftar">
+            <Icon name="chevron-left" size={18} />
+          </button>
+          <button type="button" className={BTN_ROUND + ' !text-muted'} onClick={onClose} aria-label="Tutup">
+            <Icon name="x" size={15} />
+          </button>
+        </div>
+        <div className="mt-2">
+          <BudgetSheet key={target.mode + (target.id ?? '')} mode={target.mode} id={target.id}
+                       cats={cats} limitOf={limitOf} spent={spent} userId={userId}
+                       onClose={toList} onDone={done} onOpenCategories={toCategories} />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <div className="flex h-12 items-center gap-2.5">
+        <h2 className="m-0 min-w-0 flex-1 truncate pl-2 text-[20px] font-bold">Semua kategori</h2>
+        <button type="button" className={BTN_ROUND + ' !text-muted'} onClick={onClose} aria-label="Tutup">
+          <Icon name="x" size={15} />
+        </button>
+      </div>
+
+      {cats.length === 0 && (
+        <div className={KCARD + ' mt-3 p-5'}>
+          <p className="m-0 text-[17px] font-semibold">Belum ada kategori pengeluaran</p>
+          <p className="mb-0 mt-1 text-sm text-muted">Anggaran dipasang per kategori. Tambahkan kategorinya dulu.</p>
+          <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={toCategories}>Buka kategori</button>
+        </div>
+      )}
+
+      {rows.length > 0 && (
+        <div className={KCARD + ' mt-3 p-[18px]'}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-[13px] text-muted">Terpakai siklus ini</span>
+            <span className={'plan-pill ' + (left < 0 ? 'plan-pill-bad' : totalPct >= 80 ? 'plan-pill-warn' : 'plan-pill-ok')}>
+              {left >= 0 ? `Sisa ${rupiah(left)}` : `Lewat ${rupiah(-left)}`}
+            </span>
+          </div>
+          <div className="mt-0.5 text-[24px] font-extrabold leading-tight tracking-tight tabular-nums">
+            {rupiah(totalUsed)} <span className="text-[13px] font-normal tracking-normal text-muted">dari {rupiah(totalLimit)}</span>
+          </div>
+          <div className="mt-2.5">
+            <ProgressBar thin value={Math.min(100, totalPct)} tone={totalPct >= 100 ? 'pfill-bad' : totalPct >= 80 ? 'pfill-warn' : ''} />
+          </div>
+        </div>
+      )}
+
+      {rows.length + free.length > SEARCH_AT && (
+        <div className="relative mt-3">
+          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"><Icon name="search" size={18} /></span>
+          <input className={fieldCls + ' pl-10'} placeholder="Cari kategori" aria-label="Cari kategori"
+                 value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+      )}
+
+      {shownRows.length > 0 && (
+        <>
+          <div className="mb-2 mt-5 flex items-baseline justify-between gap-3 px-2">
+            <h3 className="m-0 text-[13px] font-semibold text-muted">Per kategori</h3>
+            <span className="text-[13px] text-muted">{rows.length} kategori</span>
+          </div>
+          <div className={KCARD}>
+            {shownRows.map((r) => (
+              <BudgetRow key={r.id} row={r} chevron onClick={() => setTarget({ mode: 'edit', id: r.id })} />
+            ))}
+          </div>
+        </>
+      )}
+
+      {cats.length > 0 && rows.length === 0 && !needle && (
+        <p className="mb-0 mt-4 px-2 text-sm text-muted">Belum ada anggaran. Pilih kategori di bawah untuk memberinya batas.</p>
+      )}
+
+      {shownFree.length > 0 && (
+        <>
+          <h2 className={KLABEL}>Belum dibatasi · {free.length}</h2>
+          <div className="flex flex-wrap gap-2">
+            {shownFree.map((c) => (
+              <button key={c.id} type="button" className={CHIP + CHIP_OFF}
+                      onClick={() => setTarget({ mode: 'add', id: c.id })}>
+                <Icon name="plus" size={11} className="text-brand-600" />{c.name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {needle && shownRows.length === 0 && shownFree.length === 0 && (
+        <p className="m-0 py-6 text-center text-sm text-muted">Tidak ada kategori yang cocok.</p>
+      )}
+
+      <PaydayCard userId={userId} payday={payday} online={online} onChanged={onChanged} />
+    </div>
+  )
+}
+
 /* `home` = halaman utama menu Rencana (HP): angka sisa + tiga kategori teratas (`BudgetHome`), dengan
    lembar ubah/tambah yang sama. Tanpa `home` = daftar lengkap per kategori (layar "Lihat semua").
    `cycle` memberi sisa hari siklus, `more` = bagian "Lainnya", `plan` = perkiraan akhir siklus + saran teratas

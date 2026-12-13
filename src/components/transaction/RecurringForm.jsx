@@ -5,7 +5,6 @@ import { rupiah } from '../../lib/util/format'
 
 import { pillBtn } from '../../lib/view/ui'
 import MoneyInput from '../ui/MoneyInput'
-import SegTabs from '../ui/SegTabs'
 import Icon, { hasIcon } from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import KelolaHead, { CatTile, KCARD, KLABEL, KROW, KTile, useEmbedded } from '../layout/KelolaHead'
@@ -21,6 +20,14 @@ import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 const circle = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-[var(--surface)] text-ink'
 const SCROLL = 'max-h-[min(55vh,24rem)] overflow-y-auto overscroll-contain'
 const val = 'flex min-w-0 max-w-[55%] items-center gap-1 text-[15px] text-muted'
+/* Baris pengaturan dibuat ringkas: ubin ikon 32 px (bukan 42) dan tinggi baris 52 px, supaya kartu tidak terasa besar. */
+const TILE = 32
+const ROW = ' !min-h-[52px] !gap-3 !py-2'
+/* Pilihan jenis ada di dalam kartu nominal (bukan segmen sendiri); yang aktif diberi warna jenisnya. */
+const KINDS = [
+  ['pengeluaran', 'Pengeluaran', 'bg-[var(--alert-bg)] text-neg'],
+  ['pemasukan', 'Pemasukan', 'bg-[var(--ok-bg)] text-pos'],
+]
 
 const Search = ({ value, onChange }) => (
   <label className="mb-3 flex min-h-11 items-center gap-2 rounded-full bg-[var(--inset)] px-4">
@@ -53,6 +60,7 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
   const account = accounts.find((a) => a.id === accountId)
   const category = categories.find((c) => c.id === categoryId)
   const edit = !!item
+  const pickKind = (k) => { if (k === kind) return; setKind(k); setCategoryId(''); setError('') }
 
   const submit = async (e) => {
     e.preventDefault()
@@ -95,45 +103,49 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
                      )} />
         )}
 
-        <div className="mt-4">
-          <SegTabs label="Jenis jadwal" items={[{ key: 'pengeluaran', label: 'Pengeluaran' }, { key: 'pemasukan', label: 'Pemasukan' }]}
-                   value={kind} itemClass="min-h-11 text-[14px]"
-                   onChange={(k) => { setKind(k); setCategoryId(''); setError('') }} />
-        </div>
-
         <div className={KCARD + ' mt-4 px-5 py-[18px]'}>
-          <label htmlFor="rec-amount" className="block text-[13px] font-semibold text-muted">Nominal per bulan</label>
-          <div className="mt-1"><MoneyInput id="rec-amount" bare large value={amount}
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="rec-amount" className="min-w-0 truncate text-[13px] font-semibold text-muted">Nominal per bulan</label>
+            <div role="group" aria-label="Jenis jadwal" className="inline-flex shrink-0 gap-0.5 rounded-full bg-[var(--inset)] p-[3px]">
+              {KINDS.map(([k, label, on]) => (
+                <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}
+                        className={'min-h-[34px] cursor-pointer rounded-full px-3 text-[13px] font-bold ' + (kind === k ? on : 'text-muted')}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-2"><MoneyInput id="rec-amount" bare large value={amount} tone={kind === 'pemasukan' ? 'text-pos' : 'text-neg'}
                                            onChange={(v) => { setAmount(v); setError('') }} /></div>
           <p className="mt-1 text-[12.5px] text-muted">Perkiraan saja, nominal bisa dikoreksi saat dicatat.</p>
         </div>
 
         <div className={KCARD + ' mt-3.5'}>
-          <button type="button" className={KROW + ' cursor-pointer'} onClick={() => openSheet('wallet')}>
-            {account ? <WalletMark name={account.name} kind={account.kind} size={42} /> : <KTile icon="wallet" tint="slate" />}
+          <button type="button" className={KROW + ROW + ' cursor-pointer'} onClick={() => openSheet('wallet')}>
+            {account ? <WalletMark name={account.name} kind={account.kind} size={TILE} /> : <KTile icon="wallet" tint="slate" size={TILE} />}
             <span className="min-w-0 flex-1 text-[16px] font-semibold">Wallet</span>
             <span className={val}>
               <span className={'truncate ' + (account ? '' : 'opacity-70')}>{account ? walletLabel(account, accounts) : 'Pilih'}</span>
               <Icon name="chevron-right" size={16} className="shrink-0 opacity-70" />
             </span>
           </button>
-          <button type="button" className={KROW + ' cursor-pointer'} onClick={() => openSheet('category')}>
-            <KTile icon={catIcon} tint="purple" />
+          <button type="button" className={KROW + ROW + ' cursor-pointer'} onClick={() => openSheet('category')}>
+            <KTile icon={catIcon} tint="purple" size={TILE} />
             <span className="min-w-0 flex-1 text-[16px] font-semibold">Kategori</span>
             <span className={val}>
               <span className="truncate">{category?.name ?? 'Tanpa kategori'}</span>
               <Icon name="chevron-right" size={16} className="shrink-0 opacity-70" />
             </span>
           </button>
-          <label className={KROW}>
-            <KTile icon="calendar" tint="blue" />
+          <label className={KROW + ROW}>
+            <KTile icon="calendar" tint="blue" size={TILE} />
             <span className="min-w-0 flex-1 text-[16px] font-semibold">Tiap tanggal</span>
             <input inputMode="numeric" value={day} aria-label="Tanggal tiap bulan"
                    onChange={(e) => { setDay(e.target.value.replace(/\D/g, '').slice(0, 2)); setError('') }}
                    className="w-14 rounded-xl bg-[var(--chip)] px-2 py-1.5 text-center text-[15px] font-bold text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400" />
           </label>
-          <label htmlFor="rec-note" className={KROW + ' !items-start'}>
-            <span className="shrink-0 pt-0.5"><KTile icon="file" tint="teal" /></span>
+          <label htmlFor="rec-note" className={KROW + ROW + ' !items-start'}>
+            <span className="shrink-0 pt-0.5"><KTile icon="file" tint="teal" size={TILE} /></span>
             <span className="min-w-0 flex-1 py-1">
               <span className="block text-[16px] font-semibold">Keterangan</span>
               <textarea id="rec-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)}

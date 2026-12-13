@@ -15,6 +15,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.2.7] — 2026-12-13
+
+### Baru
+- Semua kategori di Anggaran kini terbuka sebagai jendela, bukan halaman baru.
+- Kolom cari muncul di Semua kategori bila kategorinya banyak.
+- Form jadwal berulang lebih ringkas, pilihan jenis ada di kartu nominal.
+- Nominal di form jadwal berulang berwarna merah atau hijau sesuai jenisnya.
+- Ikon di form jadwal berulang dibuat lebih kecil dan rapi.
+
+### Dihapus
+- Tombol tambah di Semua kategori, karena Tambah sudah ada di halaman Anggaran.
+
 ## [3.2.6] — 2026-12-13
 
 ### Baru

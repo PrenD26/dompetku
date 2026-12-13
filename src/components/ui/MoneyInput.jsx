@@ -3,8 +3,9 @@ import { input } from '../../lib/view/ui'
 /* `bare`: tampilan baris One UI (tanpa kotak border), dipakai di dalam kartu
    berbaris seperti form Tujuan tabungan. `id` menyambung ke <label>.
    `large` (hanya dengan `bare`): angka besar 26 px untuk kolom Jumlah utama.
-   `xl` (hanya dengan `bare`): angka 38 px (berat 600) untuk kolom Total beli di form investasi. */
-export default function MoneyInput({ value, onChange, placeholder = '0', id, bare = false, large = false, xl = false }) {
+   `xl` (hanya dengan `bare`): angka 38 px (berat 600) untuk kolom Total beli di form investasi.
+   `tone` (hanya dengan `bare`): kelas warna angka, bawaannya `text-ink` (mis. merah/hijau di form jadwal). */
+export default function MoneyInput({ value, onChange, placeholder = '0', id, bare = false, large = false, xl = false, tone = 'text-ink' }) {
   const shown = value ? new Intl.NumberFormat('id-ID').format(Number(value)) : ''
   const change = (e) => onChange(e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 13))
   if (bare) {
@@ -12,7 +13,7 @@ export default function MoneyInput({ value, onChange, placeholder = '0', id, bar
       <div className="flex items-baseline gap-1.5">
         <span className={(xl ? 'text-[20px] font-medium' : large ? 'text-[22px] font-bold' : 'text-[17px] font-semibold') + ' text-muted'}>Rp</span>
         <input id={id} inputMode="numeric" value={shown} placeholder={placeholder} onChange={change}
-               className={'w-full bg-transparent p-0 text-ink placeholder:font-medium placeholder:text-muted focus:outline-none '
+               className={'w-full bg-transparent p-0 ' + tone + ' placeholder:font-medium placeholder:text-muted focus:outline-none '
                  + (xl ? 'text-[38px] font-semibold leading-tight tracking-tight tabular-nums' : large ? 'text-[26px] font-extrabold tabular-nums' : 'text-[17px] font-semibold')} />
       </div>
     )
