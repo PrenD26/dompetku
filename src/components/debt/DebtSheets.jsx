@@ -19,7 +19,7 @@ import { Switch } from '../ui/Controls'
    terlihat di belakangnya dan back (gestur/tombol sistem) menutup lembarnya saja. */
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'back']
-const keyCls = 'grid h-[52px] cursor-pointer place-items-center rounded-box bg-[var(--inset)] text-[24px] font-semibold tabular-nums'
+const keyCls = 'grid h-12 cursor-pointer place-items-center rounded-box bg-[var(--inset)] text-[24px] font-semibold tabular-nums'
 
 export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 0, payWalletId = null }) {
   const remaining = Number(debt.remaining) || 0
@@ -143,7 +143,7 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
         </span>
       </div>
 
-      <div className="mt-5 text-center">
+      <div className="mt-3 text-center">
         <div className="text-[15px] font-semibold text-muted">{piutang ? 'Jumlah dibayar' : 'Jumlah dilunasi'}</div>
         <div aria-live="polite"
              className={'mt-0.5 break-words text-[44px] font-extrabold leading-[1.1] tracking-tight tabular-nums ' + (amt ? '' : 'text-muted')}>
@@ -158,10 +158,10 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
         </div>
       </div>
 
-      <div className="mt-4 flex min-h-14 items-center justify-between gap-3">
+      <div className="mt-3 flex min-h-14 items-center justify-between gap-3 rounded-box bg-[var(--inset)] px-4 py-2">
         <div className="min-w-0">
-          <div className="text-[17px] font-bold leading-tight">Masukkan ke saldo</div>
-          <div className="truncate text-[14px] text-muted">{hint}</div>
+          <div className="text-[15px] font-bold leading-tight">Masukkan ke saldo</div>
+          <div className="truncate text-[13.5px] text-muted">{hint}</div>
         </div>
         <Switch checked={affects} onChange={(v) => { setAffects(v); setError('') }} label="Masukkan ke saldo" />
       </div>
@@ -176,7 +176,7 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
       </div>
 
       <button type="button" onClick={submit} disabled={busy || amt <= 0}
-              className={pillBtn + ' mt-4 w-full !min-h-14 !text-[17px]'}>
+              className={pillBtn + ' mt-3.5 w-full !min-h-14 !text-[17px]'}>
         {busy ? 'Menyimpan…' : 'Catat pelunasan'}
       </button>
     </div>

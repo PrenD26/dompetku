@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.3.5] — 2026-12-13
+
+### Baru
+- Catat, ubah, dan lunasi hutang kini tampil sebagai jendela kecil.
+- Form hutang lebih ringkas, dengan pilihan cepat untuk jatuh tempo.
+- Memilih wallet kini terjadi di jendela yang sama.
+
 ## [3.3.4] — 2026-12-13
 
 ### Baru

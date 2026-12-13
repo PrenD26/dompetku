@@ -10,14 +10,15 @@ import { cashflowTx, cashWalletIds, dueShort, isOverdue, subLine } from '../../l
 import IconTile from '../ui/IconTile'
 import Collapse from '../ui/Collapse'
 import KelolaHead, { KCARD, KLABEL, useEmbedded } from '../layout/KelolaHead'
-import { BottomSheet } from '../wallet/WalletSheets'
+import Modal from '../ui/Modal'
 import { DebtForm, DebtEdit } from './DebtForm'
 import DebtDetail from './DebtDetail'
 import { DeleteDebt, PaymentSheet } from './DebtSheets'
 
 /* Kelola → Hutang & Piutang (gaya One UI, sama dengan Wallet dan Kategori).
 
-   Tiga lapis, masing-masing punya entri riwayat sendiri supaya back sistem
+   Form Tambah, Edit, dan Pelunasan adalah modal (`Modal` sheet) di atas
+   daftar/rincian. Tiga lapis, masing-masing punya entri riwayat sendiri supaya back sistem
    (gestur/tombol) selalu mundur SATU langkah dari menu yang dibuka:
 
      daftar ── Tambah            (kunci `view`)
@@ -161,31 +162,28 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
      popstate (gestur/tombol sistem) — keduanya harus sama persis. */
   const leave = () => {
     if (screen?.root) onClose?.()
+    else if (screen?.type === 'add') setScreen(null) // modal: tanpa transisi halaman
     else swap(null)
   }
   useViewLayer(!!screen && ready, leave)
 
-  const closeSub = () => {
-    if (sub?.type === 'edit') navTransition('back', () => setSub(null))
-    else setSub(null)
-  }
+  const closeSub = () => setSub(null)
   useViewLayer(!!sub && ready, closeSub, 'sheet')
-  const openSub = (next) => {
-    if (next.type === 'edit') navTransition('push', () => setSub(next))
-    else setSub(next)
-  }
+  const openSub = (next) => setSub(next)
 
   /* Setelah Hapus berhasil, dialog menutup dulu; baru setelah animasinya habis
      halaman rincian mundur ke daftar. Dua entri riwayat (`sheet`, lalu `view`)
      dilepas satu per satu, bukan sekaligus. */
   const leaveAfter = useRef(false)
-  const held = useHeldPanel(sub && sub.type !== 'edit' ? sub : null, 260, () => {
+  const held = useHeldPanel(sub, 260, () => {
     if (leaveAfter.current) { leaveAfter.current = false; swap(null) }
   })
   const hs = held.data
+  /* Tambah juga modal: daftar tetap terlihat di belakangnya. */
+  const addHeld = useHeldPanel(screen?.type === 'add' ? screen : null)
 
   const synced = async () => { await load(); await reload?.() }
-  const addDone = async () => { await synced(); swap(null) }
+  const addDone = async () => { await synced(); setScreen(null) }
   /* Pelunasan/ubah berhasil: tetap di rincian (datanya sudah diperbarui). */
   const subDone = async () => { await synced(); closeSub() }
 
@@ -280,12 +278,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
 
   /* ---- Tampilan ---- */
   let body
-  if (screen?.type === 'add') {
-    body = <DebtForm accounts={accounts} userId={userId} prefill={voice?.action === 'add' ? voice.prefill : null}
-                     onSaved={addDone} onBack={leave} />
-  } else if (screen?.type === 'detail' && sub?.type === 'edit' && current) {
-    body = <DebtEdit debt={current} accounts={accounts} locked={pays.rows.length > 0} onSaved={subDone} onBack={closeSub} />
-  } else if (screen?.type === 'detail' && current) {
+  if (screen?.type === 'detail' && current) {
     body = (
       <DebtDetail debt={current} accounts={accounts} payments={pays} onBack={leave}
                   onPay={() => openSub({ type: 'pay' })} onEdit={() => openSub({ type: 'edit' })}
@@ -297,7 +290,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     const totalPiutang = sum(active.filter((i) => i.type === 'piutang'))
     const totalHutang = sum(active.filter((i) => i.type === 'hutang'))
     const selisih = totalPiutang - totalHutang
-    const openAdd = () => { setError(''); swap({ type: 'add' }) }
+    const openAdd = () => { setError(''); setScreen({ type: 'add' }) }
 
     body = (
       <div>
@@ -398,11 +391,22 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     <div className="mx-auto w-full max-w-md">
       {body}
 
+      {addHeld.mounted && (
+        <Modal label="Catat hutang" closing={addHeld.closing} onClose={leave}>
+          <DebtForm accounts={accounts} userId={userId} prefill={voice?.action === 'add' ? voice.prefill : null}
+                    onSaved={addDone} onBack={leave} />
+        </Modal>
+      )}
+      {hs?.type === 'edit' && debt && (
+        <Modal label="Edit hutang" closing={held.closing} onClose={closeSub}>
+          <DebtEdit debt={debt} accounts={accounts} locked={lastPays.current.rows.length > 0} onSaved={subDone} onBack={closeSub} />
+        </Modal>
+      )}
       {hs?.type === 'pay' && debt && (
-        <BottomSheet label="Catat pelunasan" onClose={closeSub} closing={held.closing} contentKey="pay">
+        <Modal label="Catat pelunasan" closing={held.closing} onClose={closeSub}>
           <PaymentSheet debt={debt} accounts={accounts} userId={userId} onSaved={subDone}
                         initialAmount={hs.amount} payWalletId={hs.walletId} />
-        </BottomSheet>
+        </Modal>
       )}
       {hs?.type === 'delete' && debt && (
         <DeleteDebt debt={debt} payments={lastPays.current.rows} accounts={accounts}

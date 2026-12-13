@@ -4,7 +4,6 @@ import { rupiah } from '../../lib/util/format'
 import { pillBtn } from '../../lib/view/ui'
 import { toast, useToastFrom } from '../../lib/view/toast'
 import { useViewLayer } from '../../lib/view/history'
-import { useHeldPanel } from '../../lib/view/panel'
 import { addMonths } from '../../lib/util/dates'
 import { saveOp, isNetworkError } from '../../lib/data/offline'
 import { cashflowTx, parseMoney } from '../../lib/finance/debts'
@@ -13,62 +12,71 @@ import Icon from '../ui/Icon'
 import MoneyInput from '../ui/MoneyInput'
 import SegTabs from '../ui/SegTabs'
 import WalletMark from '../wallet/WalletMark'
-import KelolaHead, { KCARD } from '../layout/KelolaHead'
 import { Switch } from '../ui/Controls'
-import { BottomSheet } from '../wallet/WalletSheets'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
-/* Halaman Tambah dan Edit Hutang & Piutang (satu bentuk, gaya One UI): kartu
-   berisi kolom-kolom bulat, kartu "Masukkan ke saldo" dengan baris Wallet, dan
-   tombol Simpan yang menempel di kaki layar.
+/* Tambah dan Edit Hutang & Piutang sebagai modal (isi `Modal` dipasang
+   `DebtReceivable`): jumlah besar di tengah, satu kartu baris untuk Nama,
+   Jatuh tempo (dengan chip pintasan) dan Catatan, lalu kartu "Masukkan ke saldo".
 
-   Back: tombol kembali dan gestur sistem sama-sama menutup halaman ini (diatur
-   induknya lewat `useViewLayer`). Pemilih wallet adalah lembar di atasnya dan
-   punya entri riwayat sendiri (kunci `sheet`), jadi back pertama hanya menutup
-   lembar itu. */
+   Pemilih wallet bukan lembar bertumpuk: ia menggantikan isi modal yang sama
+   (entri riwayat `sheet` sendiri, jadi back pertama hanya kembali ke form). */
 
-const BOX = 'rounded-box bg-[var(--inset)] px-4 py-3'
-const LABEL = 'block text-[13px] font-semibold text-muted'
-const BARE = 'mt-0.5 block w-full bg-transparent p-0 text-[20px] font-bold text-ink placeholder:font-semibold placeholder:text-muted focus:outline-none'
-const BARE_AREA = 'mt-0.5 block min-h-[76px] w-full resize-none bg-transparent p-0 text-[17px] font-semibold leading-snug text-ink placeholder:font-medium placeholder:text-muted focus:outline-none'
+const CARD = 'divide-y divide-line overflow-hidden rounded-box bg-[var(--inset)]'
+const ROW = 'flex min-h-14 items-center justify-between gap-3 px-4'
+const TXT = 'min-w-0 flex-1 bg-transparent p-0 text-right text-[16px] font-bold text-ink placeholder:font-medium placeholder:text-muted focus:outline-none'
 
-function Field({ id, label, children }) {
+function Head({ title, onClose }) {
   return (
-    <div className={BOX}>
-      <label htmlFor={id} className={LABEL}>{label}</label>
+    <div className="flex items-center justify-between gap-3">
+      <h3 className="m-0 min-w-0 flex-1 truncate text-[22px] font-extrabold tracking-tight">{title}</h3>
+      <button type="button" onClick={onClose} aria-label="Tutup"
+              className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-ink">
+        <Icon name="x" size={18} />
+      </button>
+    </div>
+  )
+}
+
+function Hero({ id, children }) {
+  return (
+    <div className="pb-3 pt-5 text-center">
+      <label htmlFor={id} className="block text-[14px] font-semibold text-muted">Jumlah</label>
       {children}
     </div>
   )
 }
 
-function DueField({ value, onChange }) {
+function InRow({ id, label, children }) {
+  return (
+    <label htmlFor={id} className={ROW + ' cursor-text'}>
+      <span className="shrink-0 text-[15px] text-muted">{label}</span>
+      {children}
+    </label>
+  )
+}
+
+function DueRow({ value, onChange, chips = true }) {
   const shortcuts = [
     { label: 'Minggu depan', date: new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-CA') },
     { label: '1 bulan', date: addMonths(1) },
     { label: '3 bulan', date: addMonths(3) },
   ]
   return (
-    <div className="rounded-box bg-[var(--inset)] px-4 py-0.5">
-      <DateField bare label="Jatuh tempo (opsional)" title="Jatuh tempo" placeholder="Belum diatur"
+    <div className="px-4 py-0.5">
+      <DateField bare label="Jatuh tempo (opsional)" title="Jatuh tempo" placeholder="Belum diatur" short
                  value={value} shortcuts={shortcuts} onChange={onChange} onClear={() => onChange('')} />
-    </div>
-  )
-}
-
-/* Ruang untuk tombol Simpan yang menempel: latarnya `--base` supaya isi yang
-   digulir di bawahnya tidak tembus pandang.
-
-   `-mb-[…]` membatalkan padding bawah KelolaFrame (1.75rem / jarak aman): bilah
-   ini sudah punya jarak aman sendiri, jadi padding itu hanya menambah rentang
-   gulir yang isinya kosong. `mt-0` (dulu `mt-6`): jarak ke kartu di atasnya cukup
-   dari `pt-3`; margin 24 px itu ikut dihitung sebagai tinggi halaman sehingga
-   halaman yang sebenarnya muat tetap bisa digulir ±50 px. */
-function SaveBar({ busy, disabled, label }) {
-  return (
-    <div className="sticky bottom-0 z-10 -mx-3 -mb-[max(1.75rem,env(safe-area-inset-bottom))] mt-0 bg-[var(--base)] px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-3">
-      <button type="submit" disabled={busy || disabled} className={pillBtn + ' w-full !min-h-14 !text-[17px]'}>
-        {busy ? 'Menyimpan…' : label}
-      </button>
+      {chips && (
+        <div className="flex flex-wrap gap-2 pb-3">
+          {shortcuts.map((c) => (
+            <button key={c.label} type="button" onClick={() => onChange(c.date)}
+                    className={'min-h-10 cursor-pointer rounded-full px-3.5 text-[13px] font-bold '
+                      + (value === c.date ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -94,9 +102,6 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
   const [busy, setBusy] = useState(false)
 
   const [pick, setPick] = useState(false)
-  /* `|| null`: useHeldPanel menganggap `false` sebagai nilai (bukan kosong), sehingga
-     lembar langsung ter-mount saat halaman dibuka. */
-  const held = useHeldPanel(pick || null)
   useViewLayer(pick, () => setPick(false), 'sheet')
 
   const wallet = wallets.find((a) => a.id === walletId)
@@ -186,35 +191,67 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
     }
   }
 
+  if (pick) {
+    return (
+      <div className="anim-sheet-body">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setPick(false)} aria-label="Kembali"
+                  className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-ink">
+            <Icon name="chevron-right" size={18} className="rotate-180" />
+          </button>
+          <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Pilih wallet</h3>
+        </div>
+        <div className="mt-4 overflow-hidden rounded-card bg-[var(--inset)]">
+          {orderByInduk(wallets).map((a) => {
+            const on = a.id === walletId
+            return (
+              <button key={a.id} type="button" aria-pressed={on}
+                      onClick={() => { setWalletId(a.id); setError(''); setPick(false) }}
+                      className="relative flex min-h-[68px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line">
+                <WalletMark name={a.name} kind={a.kind} size={40} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-bold leading-tight">{walletLabel(a, wallets)}</span>
+                  <span className="block text-[13.5px] tabular-nums text-muted">{rupiah(a.balance)}</span>
+                </span>
+                {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <form onSubmit={submit} noValidate>
-      <KelolaHead title="Tambah" onBack={onBack} />
+      <Head title="Catat hutang" onClose={onBack} />
 
       <SegTabs className="mt-4" label="Tipe"
                items={[{ key: 'piutang', label: 'Piutang' }, { key: 'hutang', label: 'Hutang' }]}
                value={type} onChange={(k) => { setType(k); setError('') }} itemClass="min-h-11 text-[14px]" />
       <p className="mb-0 mt-2 px-2 text-[14px] text-muted">{TYPE_HINT[type]}</p>
 
-      <div className={KCARD + ' mt-3 space-y-2 p-2.5'}>
-        <Field id="debt-name" label={piutang ? 'Nama peminjam' : 'Nama pemberi pinjaman / bank'}>
-          <input id="debt-name" className={BARE} value={contactName} maxLength={60} autoComplete="off"
-                 placeholder="Contoh: Budi / Bank ABC" onChange={(e) => setContactName(e.target.value)} />
-        </Field>
-        <Field id="debt-amount" label="Jumlah">
-          <MoneyInput bare large id="debt-amount" value={amount} onChange={(v) => { setAmount(v); setError('') }} />
-        </Field>
-        <DueField value={dueDate} onChange={setDueDate} />
-        <Field id="debt-note" label="Catatan (opsional)">
-          <textarea id="debt-note" className={BARE_AREA} rows={3} value={description} maxLength={120} autoComplete="off"
-                    placeholder="Keterangan tambahan" onChange={(e) => setDescription(e.target.value)} />
-        </Field>
+      <Hero id="debt-amount">
+        <MoneyInput bare xl center id="debt-amount" value={amount} onChange={(v) => { setAmount(v); setError('') }} />
+      </Hero>
+
+      <div className={CARD}>
+        <InRow id="debt-name" label={piutang ? 'Nama peminjam' : 'Pemberi pinjaman'}>
+          <input id="debt-name" className={TXT} value={contactName} maxLength={60} autoComplete="off"
+                 placeholder="Budi / Bank ABC" onChange={(e) => setContactName(e.target.value)} />
+        </InRow>
+        <DueRow value={dueDate} onChange={setDueDate} />
+        <InRow id="debt-note" label="Catatan">
+          <input id="debt-note" className={TXT} value={description} maxLength={120} autoComplete="off"
+                 placeholder="Opsional" onChange={(e) => setDescription(e.target.value)} />
+        </InRow>
       </div>
 
-      <section className={KCARD + ' mt-3 px-4'}>
-        <div className="flex min-h-[72px] items-center justify-between gap-3 py-3">
+      <div className={CARD + ' mt-3'}>
+        <div className="flex min-h-16 items-center justify-between gap-3 px-4 py-2.5">
           <div className="min-w-0">
-            <div className="text-[17px] font-bold leading-tight">Masukkan ke saldo</div>
-            <div className="text-[14px] text-muted">
+            <div className="text-[16px] font-bold leading-tight">Masukkan ke saldo</div>
+            <div className="text-[13.5px] text-muted">
               {affects
                 ? (piutang ? 'Uang keluar dari wallet' : 'Uang masuk ke wallet')
                 : 'Hanya dicatat, saldo tidak berubah'}
@@ -223,50 +260,26 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
           <Switch checked={affects} onChange={(v) => { setAffects(v); setError('') }} label="Masukkan ke saldo" />
         </div>
         {affects && (
-          <>
-            <div aria-hidden="true" className="h-px bg-line" />
-            <button type="button" onClick={() => setPick(true)} disabled={wallets.length === 0}
-                    className="flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 py-3 text-left">
-              <span className="text-[16px] text-muted">Wallet</span>
-              <span className="flex min-w-0 items-center gap-2">
-                {wallet && <WalletMark name={wallet.name} kind={wallet.kind} size={28} />}
-                <b className="truncate text-[17px] font-extrabold">{wallet ? walletLabel(wallet, wallets) : 'Pilih wallet'}</b>
-                <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
-              </span>
-            </button>
-          </>
+          <button type="button" onClick={() => setPick(true)} disabled={wallets.length === 0}
+                  className={ROW + ' w-full cursor-pointer text-left'}>
+            <span className="text-[15px] text-muted">Wallet</span>
+            <span className="flex min-w-0 items-center gap-2">
+              {wallet && <WalletMark name={wallet.name} kind={wallet.kind} size={28} />}
+              <b className="truncate text-[16px] font-bold">{wallet ? walletLabel(wallet, wallets) : 'Pilih wallet'}</b>
+              <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+            </span>
+          </button>
         )}
-      </section>
+      </div>
 
-      <SaveBar busy={busy} label="Simpan" />
-
-      {held.mounted && (
-        <BottomSheet label="Pilih wallet" onClose={() => setPick(false)} closing={held.closing}>
-          <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Pilih wallet</h3>
-          <div className="mt-4 overflow-hidden rounded-card bg-[var(--inset)]">
-            {orderByInduk(wallets).map((a) => {
-              const on = a.id === walletId
-              return (
-                <button key={a.id} type="button" aria-pressed={on}
-                        onClick={() => { setWalletId(a.id); setError(''); setPick(false) }}
-                        className="relative flex min-h-[68px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line">
-                  <WalletMark name={a.name} kind={a.kind} size={40} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16px] font-bold leading-tight">{walletLabel(a, wallets)}</span>
-                    <span className="block text-[13.5px] tabular-nums text-muted">{rupiah(a.balance)}</span>
-                  </span>
-                  {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
-                </button>
-              )
-            })}
-          </div>
-        </BottomSheet>
-      )}
+      <button type="submit" disabled={busy} className={pillBtn + ' mt-4 w-full !min-h-14 !text-[17px]'}>
+        {busy ? 'Menyimpan…' : 'Simpan'}
+      </button>
     </form>
   )
 }
 
-/* Edit: bentuk yang sama, tanpa tipe dan tanpa wallet (pengaruh kas ditetapkan
+/* Edit (modal): bentuk yang sama, tanpa tipe dan tanpa wallet (pengaruh kas ditetapkan
    saat dicatat). Jumlah terkunci bila sudah ada pelunasan (`locked`, dari data
    yang sudah dimuat induk); pemeriksaan di server di bawah tetap jadi sabuk
    pengaman bila data basi. */
@@ -365,29 +378,30 @@ export function DebtEdit({ debt, accounts = [], locked = false, onSaved, onBack 
   const piutang = debt.type === 'piutang'
   return (
     <form onSubmit={submit} noValidate>
-      <KelolaHead title="Edit" onBack={onBack} />
-      <p className="mb-0 mt-2 px-2 text-[14px] text-muted">
-        {piutang ? 'Piutang' : 'Hutang'} · {TYPE_HINT[debt.type]}
-      </p>
+      <Head title={piutang ? 'Edit piutang' : 'Edit hutang'} onClose={onBack} />
 
-      <div className={KCARD + ' mt-3 space-y-2 p-2.5'}>
-        <Field id="debt-name" label={piutang ? 'Nama peminjam' : 'Nama pemberi pinjaman / bank'}>
-          <input id="debt-name" className={BARE} value={contactName} maxLength={60} autoComplete="off"
+      <Hero id="debt-amount">
+        {locked
+          ? <div className="mt-1 text-[38px] font-semibold leading-tight tracking-tight tabular-nums text-muted">{rupiah(debt.amount)}</div>
+          : <MoneyInput bare xl center id="debt-amount" value={amount} onChange={(v) => { setAmount(v); setError('') }} />}
+      </Hero>
+
+      <div className={CARD}>
+        <InRow id="debt-name" label={piutang ? 'Nama peminjam' : 'Pemberi pinjaman'}>
+          <input id="debt-name" className={TXT} value={contactName} maxLength={60} autoComplete="off"
                  onChange={(e) => setContactName(e.target.value)} />
-        </Field>
-        <Field id="debt-amount" label={locked ? 'Jumlah · terkunci karena sudah ada pelunasan' : 'Jumlah'}>
-          {locked
-            ? <div className="mt-0.5 text-[26px] font-extrabold tabular-nums text-muted">{rupiah(debt.amount)}</div>
-            : <MoneyInput bare large id="debt-amount" value={amount} onChange={(v) => { setAmount(v); setError('') }} />}
-        </Field>
-        <DueField value={dueDate} onChange={setDueDate} />
-        <Field id="debt-note" label="Catatan (opsional)">
-          <textarea id="debt-note" className={BARE_AREA} rows={3} value={description} maxLength={120} autoComplete="off"
-                    placeholder="Keterangan tambahan" onChange={(e) => setDescription(e.target.value)} />
-        </Field>
+        </InRow>
+        <DueRow value={dueDate} onChange={setDueDate} chips={false} />
+        <InRow id="debt-note" label="Catatan">
+          <input id="debt-note" className={TXT} value={description} maxLength={120} autoComplete="off"
+                 placeholder="Opsional" onChange={(e) => setDescription(e.target.value)} />
+        </InRow>
       </div>
+      {locked && <p className="mb-0 mt-2.5 px-2 text-center text-[13px] text-muted">Jumlah terkunci karena sudah ada pelunasan</p>}
 
-      <SaveBar busy={busy} label="Simpan" />
+      <button type="submit" disabled={busy} className={pillBtn + ' mt-5 w-full !min-h-14 !text-[17px]'}>
+        {busy ? 'Menyimpan…' : 'Simpan perubahan'}
+      </button>
     </form>
   )
 }
