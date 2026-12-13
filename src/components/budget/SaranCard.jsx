@@ -5,9 +5,9 @@ import { TONE_CLASS } from '../../lib/view/saranTone'
 /* Widget Saran di Ringkasan (gaya One UI, docs/redesign-ringkasan.md). Satu kartu bertint sesuai vonis
    (hijau Sehat, kuning Waspada, merah Boros) dengan: ilustrasi status, lencana, SATU kalimat, dua chip,
    dan satu baris "Langkah". Semuanya template tetap dari `buildStatus` (lib/finance/insights.js);
-   narasi AI TIDAK tampil di sini (ia ada di halaman Saran, di balik "Kenapa begini?"). Seluruh kartu
-   membuka halaman Saran, tempat semua saran dan tombol aksinya. Tanpa status tapi ada saran: kartu kuning
-   sederhana. Kecil: kotak setinggi Anggaran dan Hutang (184 px), ketuk membuka halaman Saran. */
+   narasi AI TIDAK tampil di sini (ia ada di modal Saran, di balik "Kenapa begini?"). Seluruh kartu
+   membuka modal Saran, tempat semua saran dan tombol aksinya. Tanpa status tapi ada saran: kartu kuning
+   sederhana. Kecil: kotak setinggi Anggaran dan Hutang (184 px), ketuk membuka modal Saran. */
 
 const BULB = 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'
 

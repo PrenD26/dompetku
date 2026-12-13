@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.5.0] — 2026-12-14
+
+### Diperbaiki
+- Ketuk Saran kini membuka modal isi saran saja, bukan empat tab.
+- Tab Anggaran, Berulang, dan Arus kas tidak lagi menampilkan tab Saran.
+
+### Dihapus
+- Halaman empat tab Anggaran–Berulang–Arus kas–Saran yang sempat muncul dari kartu Saran.
+
 ## [3.4.9] — 2026-12-14
 
 ### Baru

@@ -8,9 +8,9 @@ import IconTile from '../ui/IconTile'
 import { ringkasRupiah } from '../../lib/util/ringkas'
 import { SPRING_LIST } from '../../lib/view/motion'
 
-/* Isi panel Kelola → Saran (Modal disediakan Dashboard). Menampilkan SEMUA
-   saran yang lolos ambang. Sembunyikan tetap tercatat per siklus, jadi bulan
-   depan daftarnya bersih lagi tanpa perlu dihapus manual. */
+/* Isi modal Saran (Modal disediakan Dashboard atau Rencana). Menampilkan SEMUA
+   saran yang lolos ambang — tanpa tab Anggaran/Berulang/Arus kas. Sembunyikan
+   tetap tercatat per siklus, jadi bulan depan daftarnya bersih lagi. */
 
 const kindOf = (id) => String(id).split(':')[0]
 const HABIT = new Set(['kategori-melonjak', 'laju-belanja', 'langganan-mirip'])

@@ -24,7 +24,6 @@ const TOP = [
 const VIEW_TITLES = {
   tujuan: 'Semua tujuan',
   'arus-kas': 'Arus kas',
-  saran: 'Saran',
   bersama: 'Tabungan bersama',
 }
 
@@ -34,9 +33,9 @@ const VIEW_TITLES = {
    "Lainnya" untuk yang jarang dibuka.
    Semua yang lain membuka layar sendiri (`view`) dengan tombol kembali:
    - 'tujuan'   daftar lengkap tujuan tabungan (buat, ubah, tambah/tarik dana),
-   - 'arus-kas', 'saran', 'bersama'  halaman Kelola yang sama dengan panel di laptop.
-   Transaksi berulang dan "Semua kategori" bukan layar kedua: keduanya terbuka sebagai modal (`recurOpen`,
-   `allOpen`) di atas halaman utama; form tambah/ubahnya tampil di modal yang sama.
+   - 'arus-kas', 'bersama'  halaman Kelola yang sama dengan panel di laptop.
+   Transaksi berulang, "Semua kategori", dan Saran bukan layar kedua: ketiganya terbuka sebagai modal
+   (`recurOpen`, `allOpen`, `saranOpen`) di atas halaman utama.
    Layar itu punya satu entri riwayat (kunci `sub`), jadi back sistem kembali ke halaman utama; form dan
    lembar di dalamnya memakai kunci sendiri (`view`, `sheet`, `grup`) dan bersarang di atasnya. `view` sengaja
    state lokal: pindah menu dan kembali selalu mendarat di halaman utama (Dashboard menutup lapisannya dulu).
@@ -58,6 +57,11 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
   const all = useHeldPanel(allOpen || null)
   const closeAll = () => setAllOpen(false)
   useViewLayer(allOpen, closeAll, 'sheet')
+  /* Saran: modal isi saran saja, bukan layar dengan empat tab. */
+  const [saranOpen, setSaranOpen] = useState(false)
+  const saran = useHeldPanel(saranOpen || null)
+  const closeSaran = () => setSaranOpen(false)
+  useViewLayer(saranOpen, closeSaran, 'sheet')
   /* Detail satu tabungan bersama yang sedang terbuka: `{ name, back }` atau `false` (dilaporkan Bersama). */
   const [bersamaDetail, setBersamaDetail] = useState(false)
 
@@ -94,7 +98,7 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
     onCash: () => go('arus-kas'),
     onRun: d.runInsight,
     onDismiss: d.dismissInsight,
-    onSeeAll: () => go('saran'),
+    onSeeAll: () => setSaranOpen(true),
   }
   const savingsMore = (
     <MoreList items={[{ key: 'bersama', label: 'Tabungan bersama', icon: 'users', tint: 'pink', count: 0, onClick: () => go('bersama') }]} />
@@ -108,11 +112,6 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
     )
   } else if (view === 'arus-kas') {
     body = <CashflowPanel forecast={d.cashflow} onClose={back} />
-  } else if (view === 'saran') {
-    body = (
-      <Insights insights={d.insights} status={d.status} narasi={d.saranNarasi} safe={d.safe} cycle={d.cycle}
-                onAction={d.runInsight} onDismiss={d.dismissInsight} onClose={back} />
-    )
   } else if (view === 'bersama') {
     body = (
       <div>
@@ -152,6 +151,12 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
           <BudgetAll userId={d.userId} categories={d.base.categories} budgets={d.base.budgets} spent={d.spent}
                      payday={d.base.profile?.payday_day ?? null} online={d.online}
                      onChanged={d.load} onOpenCategories={d.openCategories} onClose={closeAll} />
+        </Modal>
+      )}
+      {saran.mounted && (
+        <Modal closing={saran.closing} label="Saran" onClose={closeSaran}>
+          <Insights insights={d.insights} status={d.status} narasi={d.saranNarasi} safe={d.safe} cycle={d.cycle}
+                    onAction={d.runInsight} onDismiss={d.dismissInsight} onClose={closeSaran} />
         </Modal>
       )}
     </EmbedContext.Provider>

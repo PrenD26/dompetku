@@ -52,9 +52,10 @@ export default function DashboardPanels({
   userId, view, walletPrefill, wealthNet, wealthTotal,
   bulkDelete, bulkCategory, duplicateFromSearch,
 }) {
-  /* Anggaran, Berulang, Arus kas, dan Saran: satu pintu di Kelola, empat tab di kepala panelnya. */
+  /* Anggaran, Berulang, Arus kas: satu pintu di Kelola, tiga tab di kepala panelnya.
+     Saran terbuka sebagai modal sendiri (bukan tab keempat). */
   const siklusTabs = (
-    <SiklusTabs value={panel} onChange={setPanel} insightCount={insights?.length ?? 0} />
+    <SiklusTabs value={panel} onChange={setPanel} />
   )
   /* Tujuan tabungan dan Tabungan bersama: satu pintu di Kelola, dua tab. */
   const tabunganTabs = <TabunganTabs value={panel} onChange={setPanel} />
@@ -202,7 +203,7 @@ export default function DashboardPanels({
                     onChanged={load} onOpenCategories={openCategories} onClose={goBack} />
       )}
       {panel === 'saran' && (
-        <Insights insights={insights} status={status} narasi={saranNarasi} safe={safe} cycle={cycle} tabs={siklusTabs}
+        <Insights insights={insights} status={status} narasi={saranNarasi} safe={safe} cycle={cycle}
                   onAction={runInsight} onDismiss={dismissInsight} onClose={goBack} />
       )}
       {panel === 'arus-kas' && (
