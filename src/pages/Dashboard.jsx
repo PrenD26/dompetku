@@ -85,7 +85,7 @@ import { forecast } from '../lib/finance/cashflow'
 import { spendByDay, cycleFlow, nextCycleStart } from '../lib/finance/harian'
 import { navTransition } from '../lib/view/vt'
 import CardStack from '../components/wallet/CardStack'
-import { EditBar, EditEntry, EditList, EditReset, EditStack, HiddenTray } from '../components/budget/RingkasanEditor'
+import { EditBar, EditEntry, EditList, EditReset, EditStack, HiddenTray, HoldToEdit } from '../components/budget/RingkasanEditor'
 import {
   WIDGETS, defaultLayout, isDefault, moveTo, moveWidget, plan, readLayout,
   setSize, setStack, setTujuan, sizeOf, stackGroups, toRows, toggleHidden, writeLayout,
@@ -1968,13 +1968,21 @@ export default function Dashboard({ session, onReady }) {
                 return (
                   <div key={key} className={gap + ' grid grid-cols-2 gap-3 lg:gap-4'}>
                     {row.items.map((it) => (
-                      <div key={it.kind === 'stack' ? 'stack:' + it.ids.join('+') : it.id} className="flex min-w-0 [&>*]:!mt-0">{renderItem(it)}</div>
+                      <HoldToEdit key={it.kind === 'stack' ? 'stack:' + it.ids.join('+') : it.id}
+                                  onEdit={() => setEditing(true)}
+                                  className="flex min-w-0 [&>*]:!mt-0">
+                        {renderItem(it)}
+                      </HoldToEdit>
                     ))}
                   </div>
                 )
               }
 
-              return <div key={key} className={gap + ' [&>*]:!mt-0'}>{renderItem(lead)}</div>
+              return (
+                <HoldToEdit key={key} onEdit={() => setEditing(true)} className={gap + ' [&>*]:!mt-0'}>
+                  {renderItem(lead)}
+                </HoldToEdit>
+              )
             })}
 
             {editing ? (

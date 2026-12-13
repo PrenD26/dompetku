@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.5.1] — 2026-12-14
+
+### Baru
+- Tahan lama kartu Ringkasan untuk masuk mode atur tampilan.
+- Di mode atur, seret seluruh kartu untuk mengubah urutan.
+- Handle sudut kanan bawah mengubah ukuran Kecil atau Lebar.
+- Tombol × di pojok kartu menghapus widget dari Ringkasan.
+
 ## [3.5.0] — 2026-12-14
 
 ### Diperbaiki
