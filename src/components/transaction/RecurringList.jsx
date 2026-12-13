@@ -7,7 +7,6 @@ import { Switch } from '../ui/Controls'
 import RecurringForm from './RecurringForm'
 import { ask } from '../../lib/view/confirm'
 import { pillBtn } from '../../lib/view/ui'
-import { LabelAction } from '../budget/PlanHome'
 import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
 import { walletLabels } from '../../lib/finance/walletInduk'
@@ -96,7 +95,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
                        onSaved={done} onBack={() => swap(null)} onClose={onClose} />
         {view.item && (
           <button type="button" onClick={async () => { if (await remove(view.item)) swap(null) }}
-                  className="mt-3 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-neg">
+                  className="mt-2 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-bold text-neg">
             <Icon name="trash" size={14} />Hapus jadwal
           </button>
         )}
@@ -147,6 +146,35 @@ export default function RecurringList({ items, accounts, allWallets, categories,
     )
   }
 
+  /* Baris di modal: blok tanggal (bukan ikon), judul, satu baris keterangan, nominal di kanan. Tanpa sakelar:
+     jeda/aktif ada di form Edit. Yang jatuh hari ini atau besok diberi warna aksen. */
+  const renderModalRow = (r) => {
+    const income = r.kind === 'pemasukan'
+    const n = r.active && r.next_due ? daysLeft(r.next_due) : null
+    const soon = n != null && n <= 1
+    const b = n != null ? dueBlock(r.next_due) : { day: String(r.day_of_month), mon: 'TGL' }
+    return (
+      <button key={r.id} type="button" onClick={() => swap({ item: r })}
+              className={KROW + ' !min-h-[68px] cursor-pointer !py-3 ' + (r.active ? '' : 'opacity-60')}>
+        <span className={'flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-[14px] leading-none '
+          + (soon ? 'bg-[var(--chip)] text-brand-600' : 'bg-[var(--inset)] text-ink')}>
+          <span className="text-[17px] font-bold tabular-nums">{b.day}</span>
+          <span className="mt-0.5 text-[10.5px] font-semibold tracking-wide opacity-70">{b.mon}</span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15.5px] font-semibold">{title(r)}</span>
+          <span className="mt-0.5 block truncate text-[12.5px] text-muted">
+            {n != null
+              ? <><span className={soon ? 'font-semibold text-brand-600' : ''}>{whenLabel(n)}</span>{' · '}</>
+              : <>Tiap tgl {r.day_of_month}{' · '}</>}
+            {walletName[r.account_id] ?? 'Wallet'}{' · '}{r.mode === 'otomatis' ? 'Otomatis' : 'Ingatkan'}
+          </span>
+        </span>
+        <b className={'shrink-0 text-[15px] tabular-nums ' + (income ? 'text-pos' : 'text-neg')}>{money(r)}</b>
+      </button>
+    )
+  }
+
   const blk = nextUp ? dueBlock(nextUp.next_due) : null
 
   return (
@@ -161,7 +189,20 @@ export default function RecurringList({ items, accounts, allWallets, categories,
 
       {error && <p role="alert" className="mt-3 text-sm text-neg">{error}</p>}
 
-      {nextUp && (
+      {modal && active.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-x-7 gap-y-2 px-2">
+          <div>
+            <div className="text-[12.5px] text-muted">Masuk per bulan</div>
+            <b className="text-[17px] tabular-nums text-pos">+{rupiah(total('pemasukan'))}</b>
+          </div>
+          <div>
+            <div className="text-[12.5px] text-muted">Keluar per bulan</div>
+            <b className="text-[17px] tabular-nums text-neg">-{rupiah(total('pengeluaran'))}</b>
+          </div>
+        </div>
+      )}
+
+      {!modal && nextUp && (
         <div className={KCARD + ' mt-4 p-[18px]'}>
           <div className="flex items-center gap-3.5">
             <div className="flex h-[62px] w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[18px] bg-[var(--chip)] text-center text-[12px] font-extrabold leading-none text-brand-600">
@@ -205,10 +246,8 @@ export default function RecurringList({ items, accounts, allWallets, categories,
 
       {items.length > 0 && (
         <section>
-          {modal
-            ? <LabelAction actionLabel="Tambah jadwal" onAction={() => { setError(''); swap({ item: null }) }}>Aktif · {active.length}</LabelAction>
-            : active.length > 0 && <h2 className={KLABEL}>Aktif · {active.length}</h2>}
-          {active.length > 0 && <div className={KCARD}>{active.map(renderRow)}</div>}
+          {active.length > 0 && <h2 className={KLABEL}>Aktif · {active.length}</h2>}
+          {active.length > 0 && <div className={KCARD}>{active.map(modal ? renderModalRow : renderRow)}</div>}
         </section>
       )}
       {paused.length > 0 && (
@@ -217,11 +256,10 @@ export default function RecurringList({ items, accounts, allWallets, categories,
             <div className={KCARD}>
               <button type="button" aria-expanded={showPaused} onClick={() => setShowPaused((v) => !v)}
                       className={KROW + ' !min-h-[56px] cursor-pointer'}>
-                <KTile icon="repeat" tint="slate" soft size={36} />
                 <span className="min-w-0 flex-1 text-[16px] font-semibold">Dijeda · {paused.length}</span>
                 <Icon name={showPaused ? 'chevron-up' : 'chevron-down'} size={18} className="shrink-0 text-muted" />
               </button>
-              {showPaused && paused.map(renderRow)}
+              {showPaused && paused.map(renderModalRow)}
             </div>
           </section>
         ) : (
@@ -230,6 +268,13 @@ export default function RecurringList({ items, accounts, allWallets, categories,
             <div className={KCARD}>{paused.map(renderRow)}</div>
           </section>
         )
+      )}
+
+      {modal && items.length > 0 && (
+        <button type="button" className={pillBtn + ' mt-4 w-full !min-h-[54px] text-base'}
+                onClick={() => { setError(''); swap({ item: null }) }}>
+          <Icon name="plus" size={14} />Tambah jadwal
+        </button>
       )}
     </div>
   )

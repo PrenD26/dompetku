@@ -15,6 +15,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.2.8] — 2026-12-13
+
+### Baru
+- Daftar Transaksi berulang lebih bersih: tanggal jatuh tempo tampil sebagai blok di kiri.
+- Ringkasan masuk dan keluar per bulan kini satu baris di atas daftar.
+- Form jadwal berulang: nominal besar di tengah, ikon baris polos dan lebih tenang.
+- Catat otomatis kini berupa sakelar satu baris, bukan dua kartu pilihan.
+- Jadwal berulang bisa dijeda atau diaktifkan lewat sakelar Aktif di form Edit.
+
+### Dihapus
+- Sakelar jeda di setiap baris daftar Transaksi berulang di HP.
+- Kartu Berikutnya di daftar Transaksi berulang di HP.
+
 ## [3.2.7] — 2026-12-13
 
 ### Baru
