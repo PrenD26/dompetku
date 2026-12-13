@@ -30,13 +30,23 @@ export const WIDGETS = {
   hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', def: 'half', sizes: HALF_FULL, stackable: true },
   tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', def: 'half', sizes: HALF_FULL, stackable: true },
   bersama: { label: 'Tabungan bersama', desc: 'Bagianmu di tabungan bersama', def: 'half', sizes: HALF_FULL },
+  /* Enam widget One UI tambahan (data di lib/finance/widgetData.js). Semuanya tidak ikut tumpukan.
+     Hanya yang berpasangan di mockup yang punya pilihan ukuran; yang selebar baris (Pengeluaran bulan
+     ini, Rajin mencatat) tidak. Tiap `after` menyambung ke yang sebelumnya supaya pengguna lama
+     melihatnya berurutan di atas Transaksi terbaru. */
+  tagihan: { label: 'Tagihan mendatang', desc: 'Tagihan 14 hari ke depan', def: 'half', sizes: HALF_FULL, after: 'bersama' },
+  kategori: { label: 'Kategori teratas', desc: 'Pengeluaran terbesar bulan ini', def: 'half', sizes: HALF_FULL, after: 'tagihan' },
+  bulanan: { label: 'Pengeluaran bulan ini', desc: 'Dibanding bulan lalu', def: 'full', after: 'kategori' },
+  minggu: { label: 'Minggu ini', desc: 'Pengeluaran Senin sampai Minggu', def: 'half', sizes: HALF_FULL, after: 'bulanan' },
+  portofolio: { label: 'Investasi', desc: 'Nilai dan perubahan hari ini', def: 'half', sizes: HALF_FULL, after: 'minggu' },
+  catat: { label: 'Rajin mencatat', desc: 'Hari berturut-turut mencatat', def: 'full', after: 'portofolio' },
   terbaru: { label: 'Transaksi terbaru', desc: 'Catatan terakhir', def: '5', sizes: [['3', '3 baris'], ['5', '5 baris'], ['10', '10 baris']] },
 }
 
 /* Urutan bawaan gaya widget One UI: Anggaran + Hutang sebaris, Total Kekayaan di tengah,
    Tujuan + Tabungan bersama sebaris. Tata letak tersimpan tidak berubah: `sanitize` menjaga
    urutan pengguna dan hanya menyisipkan widget baru; id asing dibuang, jadi tidak perlu migrasi. */
-export const DEFAULT_ORDER = ['siklus', 'saran', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'bersama', 'terbaru']
+export const DEFAULT_ORDER = ['siklus', 'saran', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'bersama', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'catat', 'terbaru']
 export const STACKABLE = DEFAULT_ORDER.filter((id) => WIDGETS[id].stackable)
 
 export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stack: false, tujuanId: null })

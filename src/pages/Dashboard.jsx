@@ -71,6 +71,8 @@ import WealthHero from '../components/wallet/WealthHero'
 import GoalCard from '../components/budget/GoalCard'
 import DebtTile from '../components/debt/DebtTile'
 import BersamaTile from '../components/group/BersamaTile'
+import { BulanTile, CatatTile, InvestasiTile, KategoriTile, MingguTile, TagihanTile } from '../components/ringkasan/Tiles'
+import { investTrend, monthSpend, noteStreak, topCategories, upcomingBills, weekBars } from '../lib/finance/widgetData'
 import { debtSplit } from '../lib/finance/tile'
 import DashWallets from '../components/wallet/DashWallets'
 import SaranCard from '../components/budget/SaranCard'
@@ -1084,6 +1086,19 @@ export default function Dashboard({ session, onReady }) {
     [view.txs, cycle.start, cycle.end])
   const cycleNext = nextCycleStart(cycle)
 
+  /* Data enam widget One UI tambahan (lib/finance/widgetData.js). Semua dari data yang sudah dimuat. */
+  const tagihan = useMemo(() => upcomingBills({ recurring: base.recurring, debts: view.debts || [], catName, today: todayKey }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base.recurring, view.debts, base.categories, todayKey])
+  const kategoriTop = useMemo(() => topCategories(view.txs, todayKey, catName),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.txs, base.categories, todayKey])
+  const bulanIni = useMemo(() => monthSpend(view.txs, todayKey), [view.txs, todayKey])
+  const mingguIni = useMemo(() => weekBars(view.txs, todayKey), [view.txs, todayKey])
+  const rajin = useMemo(() => noteStreak(view.txs, todayKey), [view.txs, todayKey])
+  const investTren = useMemo(() => investTrend(base.snapshots, investTotal, todayKey),
+    [base.snapshots, investTotal, todayKey])
+
   /* Pembagian tiga zona Ringkasan. Saran `urgent` naik ke zona "Hari ini"
      karena itu yang perlu ditindak sekarang; sisanya masuk widget "Saran".
      Dengan begitu tidak ada saran yang tampil dua kali. */
@@ -1609,6 +1624,11 @@ export default function Dashboard({ session, onReady }) {
     ...(hasDebtCard ? ['hutang'] : []),
     ...(base.goals.length > 0 ? ['tujuan'] : []),
     ...(groupParts.length > 0 ? ['bersama'] : []),
+    ...(tagihan.count > 0 ? ['tagihan'] : []),
+    ...(kategoriTop.top.length > 0 ? ['kategori'] : []),
+    ...(bulanIni.now > 0 ? ['bulanan'] : []),
+    ...(view.txs.length > 0 ? ['minggu', 'catat'] : []),
+    ...(investTotal > 0 ? ['portofolio'] : []),
   ])
   const lay = plan(layout, avail, editing)
   const stackList = stackGroups(layout, avail)
@@ -1657,6 +1677,18 @@ export default function Dashboard({ session, onReady }) {
       case 'bersama':
         return <BersamaTile total={groupNow} parts={groupParts} name={name}
                             onOpen={(e) => openPanelFrom(e.currentTarget, 'bersama')} />
+      case 'tagihan':
+        return <TagihanTile bills={tagihan} onOpen={(e) => openFromHub('berulang', e.currentTarget)} />
+      case 'kategori':
+        return <KategoriTile cats={kategoriTop} onOpen={() => changeTab('riwayat')} />
+      case 'bulanan':
+        return <BulanTile month={bulanIni} onOpen={() => changeTab('riwayat')} />
+      case 'minggu':
+        return <MingguTile week={mingguIni} onOpen={() => changeTab('riwayat')} />
+      case 'portofolio':
+        return <InvestasiTile total={investTotal} trend={investTren} onOpen={() => changeTab('investasi')} />
+      case 'catat':
+        return <CatatTile streak={rajin} onOpen={openAdd} />
       case 'terbaru':
         return (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">

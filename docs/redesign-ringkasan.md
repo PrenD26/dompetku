@@ -190,6 +190,20 @@ daftar komposisi per sumber dan baris Kekayaan bersih tidak lagi di kartu (kedua
 - Strip harian: 12 hari terakhir tetap.
 - Layout laptop: dikerjakan belakangan, bukan bagian proyek ini.
 
+## Widget tambahan (v3.4.5)
+
+Enam widget dari mockup "Usulan widget tambahan": `tagihan`, `kategori`, `bulanan`, `minggu`, `portofolio`, `catat`. Hitungan murni di
+`lib/finance/widgetData.js` (`npm run test:widget`), gambar di `components/ringkasan/Tiles.jsx`. Urutan bawaan: setelah Tabungan bersama,
+sebelum Transaksi terbaru.
+
+- **Bulan = bulan kalender**, bukan siklus gajian. Pengeluaran bulan ini dibanding bulan lalu pada **rentang tanggal yang sama** (bukan seluruh bulan lalu).
+- **Tagihan mendatang** hanya memuat yang jatuh tempo setelah hari ini sampai 14 hari (jadwal berulang pengeluaran + hutang). Yang hari ini atau lewat sudah di kartu "Hari ini".
+- **Investasi**: perubahan dibanding snapshot harian terakhir sebelum hari ini; bila snapshot itu bukan kemarin, tertulis "sejak {tanggal}". Id widgetnya `portofolio`, bukan `investasi`, karena `investasi` pernah dipakai kartu lama dan mungkin masih tersimpan di tata letak pengguna.
+- **Rajin mencatat**: jenis catatan apa pun dihitung; hari ini yang belum dicatat tidak memutus rentetan.
+- Ukuran: Tagihan, Kategori, Minggu, Investasi bisa Kecil/Lebar; Pengeluaran bulan ini dan Rajin mencatat selalu selebar baris.
+- Ketuk: Tagihan membuka Transaksi berulang, Kategori/Bulan/Minggu membuka Riwayat, Investasi membuka menu Investasi, Rajin mencatat membuka Catat.
+- Catatan: `tests/test-ringkasan.mjs` sudah usang sejak kartu Saran (urutan bawaan di tes belum memuatnya); belum diperbaiki di patch ini.
+
 ## Pertanyaan terbuka
 
 Tidak ada. Semua pertanyaan awal sudah dijawab pemilik (lihat "Keputusan yang sudah diambil").

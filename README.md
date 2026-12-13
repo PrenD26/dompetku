@@ -62,7 +62,8 @@ Di bawahnya widget, urutan bawaan:
 5. **Total Kekayaan**: kartu berwarna penuh, grafik area (atau ringkas tanpa grafik) dan tiga statistik (saldo, investasi, tabungan bersama)
 6. **Tujuan tabungan** (bisa ditumpuk)
 7. **Tabungan bersama**
-8. **Transaksi terbaru**: 3, 5, atau 10 baris
+8. **Tagihan mendatang**, **Kategori teratas**, **Pengeluaran bulan ini** (lebar penuh), **Minggu ini**, **Investasi**, **Rajin mencatat** (lebar penuh): widget One UI tambahan, data di `lib/finance/widgetData.js`, komponen di `components/ringkasan/Tiles.jsx`
+9. **Transaksi terbaru**: 3, 5, atau 10 baris
 
 Pengguna bisa mengurutkan, menyembunyikan, mengubah ukuran, dan menumpuk widget (`RingkasanEditor`). Tata letak disimpan di perangkat.
 

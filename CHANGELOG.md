@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.4.5] — 2026-12-14
+
+### Baru
+- Widget Tagihan mendatang menampilkan tiga tagihan terdekat dalam dua minggu.
+- Widget Kategori teratas menunjukkan tiga kategori pengeluaran terbesar bulan ini.
+- Widget Pengeluaran bulan ini membandingkan dengan bulan lalu pada tanggal yang sama.
+- Widget Minggu ini menampilkan pengeluaran harian dari Senin sampai Minggu.
+- Widget Investasi menampilkan nilai portofolio dan perubahannya hari ini.
+- Widget Rajin mencatat menghitung hari berturut-turut kamu mencatat transaksi.
+- Semua widget baru bisa diurutkan, disembunyikan, dan diubah ukurannya di Atur tampilan.
+
 ## [3.4.4] — 2026-12-14
 
 ### Baru
