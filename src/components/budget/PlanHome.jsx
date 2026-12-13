@@ -31,7 +31,7 @@ function Label({ children }) {
 }
 
 /* Label kecil dengan satu tombol aksi di kanan (mis. "+ Tambah"), supaya pintas tambah selalu terlihat. */
-function LabelAction({ children, actionLabel, onAction }) {
+export function LabelAction({ children, actionLabel, onAction }) {
   return (
     <div className="mb-2 mt-5 flex items-center justify-between gap-3 px-2">
       <h2 className="m-0 min-w-0 truncate text-[13px] font-semibold text-muted">{children}</h2>

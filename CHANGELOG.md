@@ -15,6 +15,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.2.5] — 2026-12-13
+
+### Baru
+- Transaksi berulang kini terbuka sebagai jendela di atas halaman Rencana.
+- Tambah dan ubah jadwal berulang tampil di jendela yang sama.
+- Jadwal berulang diurut dari yang paling dekat jatuh tempo.
+- Pilihan cara mencatat jadi dua kartu berdampingan.
+
 ## [3.2.4] — 2026-12-13
 
 ### Baru

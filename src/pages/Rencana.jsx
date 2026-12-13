@@ -7,7 +7,9 @@ import Insights from '../components/budget/Insights'
 import SavingsGoals from '../components/budget/SavingsGoals'
 import { MoreList } from '../components/budget/PlanHome'
 import RecurringList from '../components/transaction/RecurringList'
+import Modal from '../components/ui/Modal'
 import { useViewLayer } from '../lib/view/history'
+import { useHeldPanel } from '../lib/view/panel'
 import { navTransition } from '../lib/view/vt'
 import Bersama from './Bersama'
 
@@ -22,7 +24,6 @@ const TOP = [
 const VIEW_TITLES = {
   semua: 'Semua kategori',
   tujuan: 'Semua tujuan',
-  berulang: 'Transaksi berulang',
   'arus-kas': 'Arus kas',
   saran: 'Saran',
   bersama: 'Tabungan bersama',
@@ -35,7 +36,9 @@ const VIEW_TITLES = {
    Semua yang lain membuka layar sendiri (`view`) dengan tombol kembali:
    - 'semua'    daftar lengkap kategori anggaran (ubah, tambah, tanggal gajian),
    - 'tujuan'   daftar lengkap tujuan tabungan (buat, ubah, tambah/tarik dana),
-   - 'berulang', 'arus-kas', 'saran', 'bersama'  halaman Kelola yang sama dengan panel di laptop.
+   - 'arus-kas', 'saran', 'bersama'  halaman Kelola yang sama dengan panel di laptop.
+   Transaksi berulang bukan layar kedua: ia terbuka sebagai modal (`recurOpen`) di atas halaman utama; form
+   tambah/ubahnya tampil di modal yang sama.
    Layar itu punya satu entri riwayat (kunci `sub`), jadi back sistem kembali ke halaman utama; form dan
    lembar di dalamnya memakai kunci sendiri (`view`, `sheet`, `grup`) dan bersarang di atasnya. `view` sengaja
    state lokal: pindah menu dan kembali selalu mendarat di halaman utama (Dashboard menutup lapisannya dulu).
@@ -47,6 +50,10 @@ const VIEW_TITLES = {
 export default function Rencana({ sub, onSub, onTitle, d }) {
   const { OfflineNote } = d
   const [view, setView] = useState(null)
+  const [recurOpen, setRecurOpen] = useState(false)
+  const recur = useHeldPanel(recurOpen)
+  const closeRecur = () => setRecurOpen(false)
+  useViewLayer(recurOpen, closeRecur, 'sheet')
   /* Detail satu tabungan bersama yang sedang terbuka: `{ name, back }` atau `false` (dilaporkan Bersama). */
   const [bersamaDetail, setBersamaDetail] = useState(false)
 
@@ -71,7 +78,7 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
   const activeRecurring = (d.base.recurring ?? []).filter((r) => r.active).length
   const budgetMore = (
     <MoreList items={[
-      { key: 'berulang', label: 'Transaksi berulang', icon: 'repeat', tint: 'teal', count: activeRecurring, onClick: () => go('berulang') },
+      { key: 'berulang', label: 'Transaksi berulang', icon: 'repeat', tint: 'teal', count: activeRecurring, onClick: () => setRecurOpen(true) },
       { key: 'arus-kas', label: 'Arus kas', icon: 'chart', tint: 'purple', count: 0, onClick: () => go('arus-kas') },
       { key: 'saran', label: 'Saran', icon: 'lightbulb', tint: 'orange', count: d.insights?.length ?? 0, onClick: () => go('saran') },
     ]} grid />
@@ -91,11 +98,6 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
     body = (
       <SavingsGoals userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
                     balances={d.balances} listTitle="Semua tujuan" onChanged={d.load} onClose={back} />
-    )
-  } else if (view === 'berulang') {
-    body = (
-      <RecurringList items={d.base.recurring} accounts={d.accounts} allWallets={d.everyWallet}
-                     categories={d.base.categories} reload={d.load} onClose={back} />
     )
   } else if (view === 'arus-kas') {
     body = <CashflowPanel forecast={d.cashflow} onClose={back} />
@@ -132,6 +134,12 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
         {!view && <SegTabs className="mt-6" items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
         {body}
       </div>
+      {recur.mounted && (
+        <Modal closing={recur.closing} label="Transaksi berulang" onClose={closeRecur}>
+          <RecurringList modal items={d.base.recurring} accounts={d.accounts} allWallets={d.everyWallet}
+                         categories={d.base.categories} reload={d.load} onClose={closeRecur} />
+        </Modal>
+      )}
     </EmbedContext.Provider>
   )
 }

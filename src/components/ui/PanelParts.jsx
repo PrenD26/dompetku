@@ -68,7 +68,7 @@ export function PanelHead({ title, onBack, backLabel = 'Tutup' }) {
    mulai di area gelap tidak pernah menggulir halaman, dan `lockScroll`
    (`src/lib/view/scrolllock.js`) menahan roda mouse/scrollbar, termasuk sentuhan di
    iOS yang tidak terpengaruh `overflow: hidden` saja. */
-export function Sheet({ title, onClose, children, centered = false, dialog = false, fill = false }) {
+export function Sheet({ title, onClose, children, centered = false, dialog = false, fill = false, above = false }) {
   useEffect(() => {
     lockScroll()
     return unlockScroll
@@ -83,6 +83,7 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
    `centered` = gaya One UI: pegangan, judul di tengah 18 px, latar `--base`
    (kartu putih di dalamnya), sudut atas 32 px, tanpa tombol X.
    `dialog` = kartu kecil di TENGAH layar, seperti dialog konfirmasi.
+   `above` = di atas `Modal` (z 50), untuk pemilih yang dibuka dari dalam modal.
    `fill` = tinggi 94% layar (maks 680 px) + isi flex tanpa gulir. Dipakai lembar
    Tanggal & waktu supaya kalender dan tombol Selesai muat satu layar. */
   useEscape(onClose, { active: !!onClose, priority: 10 })
@@ -91,7 +92,7 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
      keyboard saat kolom isian di dalamnya difokus. */
   return (
     <div role="dialog" aria-modal="true" aria-label={title || 'Pilihan'}
-         className={'anim-fade fixed inset-x-0 z-[45] flex justify-center '
+         className={'anim-fade fixed inset-x-0 flex justify-center ' + (above ? 'z-[55] ' : 'z-[45] ')
            + (dialog ? 'items-center scrim-dialog p-5' : 'inset-0 items-end scrim-sheet sm:items-center')}
          style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : undefined}>
       <button type="button" aria-label="Tutup" onClick={onClose}

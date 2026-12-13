@@ -22,11 +22,6 @@ const circle = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounde
 const SCROLL = 'max-h-[min(55vh,24rem)] overflow-y-auto overscroll-contain'
 const val = 'flex min-w-0 max-w-[55%] items-center gap-1 text-[15px] text-muted'
 
-const Radio = ({ on }) => (
-  <span aria-hidden="true"
-        className={'h-6 w-6 shrink-0 rounded-full ' + (on ? 'border-[7px] border-brand-500' : 'border-2 border-muted')} />
-)
-
 const Search = ({ value, onChange }) => (
   <label className="mb-3 flex min-h-11 items-center gap-2 rounded-full bg-[var(--inset)] px-4">
     <Icon name="search" size={15} className="shrink-0 text-muted" />
@@ -37,7 +32,7 @@ const Search = ({ value, onChange }) => (
 const Empty = () => <p className="px-4 py-6 text-center text-[13px] text-muted">Tidak ada yang cocok.</p>
 const has = (name, q) => String(name ?? '').toLowerCase().includes(q.trim().toLowerCase())
 
-export default function RecurringForm({ item, accounts, categories, onSaved, onBack, onClose }) {
+export default function RecurringForm({ item, accounts, categories, onSaved, onBack, onClose, bare = false }) {
   const embedded = useEmbedded()
   const [kind, setKind] = useState(item?.kind ?? 'pengeluaran')
   const [accountId, setAccountId] = useState(
@@ -89,7 +84,7 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
   return (
     <>
       <form onSubmit={submit}>
-        {embedded ? (
+        {bare ? null : embedded ? (
           <KelolaHead title={edit ? 'Edit jadwal' : 'Tambah jadwal'} onBack={onBack} />
         ) : (
           <OneHeader title={edit ? 'Edit jadwal' : 'Tambah jadwal'} onBack={onBack} backLabel="Kembali ke daftar"
@@ -154,19 +149,17 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
         </p>
 
         <h2 className={KLABEL}>Cara mencatat</h2>
-        <div className={KCARD}>
+        <div className="grid grid-cols-2 gap-2.5">
           {[
             ['ingatkan', 'bell', 'orange', 'Ingatkan saya', 'Nominal bisa dikoreksi saat dicatat'],
-            ['otomatis', 'bolt', 'green', 'Catat otomatis', 'Gagal bila saldo wallet tidak cukup, kamu diberi tahu'],
+            ['otomatis', 'bolt', 'green', 'Catat otomatis', 'Gagal bila saldo wallet tidak cukup'],
           ].map(([k, icon, tint, t, d]) => (
             <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}
-                    className={KROW + ' !min-h-[68px] cursor-pointer'}>
-              <KTile icon={icon} tint={tint} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-semibold">{t}</span>
-                <span className="mt-px block text-[13px] leading-snug text-muted">{d}</span>
-              </span>
-              <Radio on={mode === k} />
+                    className={'cursor-pointer rounded-[24px] border-2 bg-white p-3.5 text-left '
+                      + (mode === k ? 'border-brand-500' : 'border-transparent')}>
+              <KTile icon={icon} tint={tint} size={36} />
+              <span className="mt-2 block text-[15px] font-bold">{t}</span>
+              <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{d}</span>
             </button>
           ))}
         </div>
@@ -179,7 +172,7 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
       </form>
 
       {sheet === 'wallet' && (
-        <Sheet title="Wallet" onClose={() => setSheet(null)}>
+        <Sheet title="Wallet" above={bare} onClose={() => setSheet(null)}>
           {accounts.length > 6 && <Search value={q} onChange={setQ} />}
           <div className={'rounded-card bg-[var(--inset)] ' + SCROLL}>
             {orderByInduk(accounts).filter((a) => has(walletLabel(a, accounts), q)).map((a) => (
@@ -199,7 +192,7 @@ export default function RecurringForm({ item, accounts, categories, onSaved, onB
       )}
 
       {sheet === 'category' && (
-        <Sheet title={`Kategori ${kind}`} onClose={() => setSheet(null)}>
+        <Sheet title={`Kategori ${kind}`} above={bare} onClose={() => setSheet(null)}>
           {cats.length > 8 && <Search value={q} onChange={setQ} />}
           <div className={'grid grid-cols-3 gap-2 rounded-card bg-[var(--inset)] p-2 ' + SCROLL}>
             {[{ id: '', name: 'Tanpa kategori', icon: 'ban' }, ...cats.filter((c) => has(c.name, q))]
