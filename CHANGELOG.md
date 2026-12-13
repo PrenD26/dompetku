@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.5.3] — 2026-12-14
+
+### Baru
+- Mode atur menampilkan pratinjau widget seperti daftar widget di HP.
+- Widget tersembunyi dipilih dari gallery Tambahkan widget.
+- Baris atur widget tidak lagi saling menimpa.
+
+### Diperbaiki
+- Tombol hapus dan pengaturan ukuran dipisah agar tidak bertumpuk.
+
 ## [3.5.2] — 2026-12-14
 
 ### Diperbaiki

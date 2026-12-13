@@ -1,51 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
 import { Reorder, preloadFeatures, useDragControls } from 'motion/react'
 import { btn, btn2 } from '../../lib/view/ui'
-import { WIDGETS, toRows } from '../../lib/finance/ringkasan'
+import { WIDGETS, sizeOf, toRows } from '../../lib/finance/ringkasan'
 import { SPRING_LIST } from '../../lib/view/motion'
 import { Switch } from '../ui/Controls'
 import Icon from '../ui/Icon'
 import { EYEBROW } from '../ui/PanelParts'
 
-/* Mode "Atur tampilan" Ringkasan (gaya widget HP, tetap grid Avara).
-
-   Masuk mode: tombol "Atur tampilan" atau tahan lama (long-press) pada kartu
-   di Ringkasan. Di mode atur:
-   - Seret seluruh kartu (bukan hanya pegangan) untuk mengubah urutan.
-   - Tombol × menghapus (sembunyikan) kartu; bisa dikembalikan dari baki.
-   - Ukuran Kecil/Lebar diubah lewat handle sudut kanan bawah (geser mendatar
-     atau ketuk); nilai tetap diskrit (snap), bukan pixel bebas.
-   - Pegangan + panah keyboard tetap ada untuk aksesibilitas.
-
-   Keputusan urutan/ukuran/tumpukan tetap di lib/ringkasan.js; state di Dashboard. */
+/* Mode atur Ringkasan — mendekati picker widget HP:
+   1) Kartu terpasang: seret urutan, pilih ukuran, hapus (×).
+   2) "Tambahkan widget": gallery pratinjau widget yang belum tampil (seperti
+      daftar widget sistem), ketuk untuk memasang.
+   Bukan kanvas bebas pixel; tetap grid Kecil/Lebar Avara. */
 
 preloadFeatures().catch(() => {})
 
 const HOLD_MS = 480
 const HOLD_MOVE = 12
 
-/* Tahan lama tanpa digeser jauh → `onLong`. Digunakan di kartu Ringkasan supaya
-   pengguna masuk mode atur tanpa harus cari tombol "Atur tampilan". Gulir
-   halaman membatalkan; ketukan biasa tidak memicu. */
 export function useLongPress(onLong, { ms = HOLD_MS, move = HOLD_MOVE, enabled = true } = {}) {
   const timer = useRef(0)
   const start = useRef(null)
   const fired = useRef(false)
-
   useEffect(() => () => clearTimeout(timer.current), [])
-
   if (!enabled || !onLong) return {}
-
   const clear = () => {
     clearTimeout(timer.current)
     timer.current = 0
     start.current = null
   }
-
   return {
     onPointerDown: (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return
-      /* Jangan tangkap dari kontrol di dalam kartu (tombol aksi, tautan). */
       if (e.target.closest('button, a, input, select, textarea, [data-no-hold]')) return
       fired.current = false
       start.current = { x: e.clientX, y: e.clientY }
@@ -53,7 +39,6 @@ export function useLongPress(onLong, { ms = HOLD_MS, move = HOLD_MOVE, enabled =
       timer.current = window.setTimeout(() => {
         fired.current = true
         timer.current = 0
-        try { e.target.setPointerCapture?.(e.pointerId) } catch { /* biarkan */ }
         onLong()
       }, ms)
     },
@@ -65,11 +50,7 @@ export function useLongPress(onLong, { ms = HOLD_MS, move = HOLD_MOVE, enabled =
     },
     onPointerUp: clear,
     onPointerCancel: clear,
-    onPointerLeave: (e) => {
-      /* mouse leave membatalkan; touch biasanya tidak leave sebelum up */
-      if (e.pointerType === 'mouse') clear()
-    },
-    /* Blok ketukan yang langsung mengikuti long-press agar tidak membuka panel. */
+    onPointerLeave: (e) => { if (e.pointerType === 'mouse') clear() },
     onClickCapture: (e) => {
       if (fired.current) {
         e.preventDefault()
@@ -80,14 +61,9 @@ export function useLongPress(onLong, { ms = HOLD_MS, move = HOLD_MOVE, enabled =
   }
 }
 
-/* Membungkus kartu Ringkasan: tahan lama membuka mode atur. */
 export function HoldToEdit({ onEdit, children, className = '' }) {
   const hold = useLongPress(onEdit)
-  return (
-    <div className={className} {...hold}>
-      {children}
-    </div>
-  )
+  return <div className={className} {...hold}>{children}</div>
 }
 
 export function EditEntry({ onClick }) {
@@ -104,11 +80,11 @@ export function EditEntry({ onClick }) {
 export function EditBar({ onDone }) {
   return (
     <section aria-label="Atur tampilan" className="wgt mt-5 !p-4">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="m-0 text-[17px] font-extrabold">Atur tampilan</h2>
           <p className="m-0 mt-0.5 text-[12px] leading-snug text-muted">
-            Seret kartu untuk mengurutkan. Geser sudut untuk ukuran. Ketuk × untuk menghapus.
+            Seret untuk mengurutkan. Hapus atau tambah widget di bawah.
           </p>
         </div>
         <button type="button" className={btn + ' shrink-0 !px-4'} onClick={onDone}>
@@ -119,65 +95,58 @@ export function EditBar({ onDone }) {
   )
 }
 
-/* Handle sudut: geser mendatar untuk ganti Kecil ↔ Lebar (snap), atau ketuk untuk
-   siklus opsi. Bukan resize pixel — nilai tetap dari meta.sizes. */
-function SizeCorner({ id, size, sizes, def, onSize, label }) {
-  const startX = useRef(null)
-  const base = useRef(null)
-  const opts = sizes.map(([v]) => v)
-  const cur = size ?? def
-  const idx = Math.max(0, opts.indexOf(cur))
-
-  const applyFromDx = (dx) => {
-    if (opts.length < 2) return
-    /* Ambang ~40 px: satu langkah ukuran. */
-    const step = dx > 40 ? 1 : dx < -40 ? -1 : 0
-    if (!step) return
-    const next = opts[Math.min(opts.length - 1, Math.max(0, (base.current ?? idx) + step))]
-    if (next && next !== cur) onSize(id, next)
-  }
-
+/* Mini pratinjau bentuk widget (bukan data live) — membedakan Kecil vs Lebar. */
+function WidgetPreview({ id, size }) {
+  const half = size === 'half'
+  const tone = PREVIEW_TONE[id] ?? 'slate'
   return (
-    <button type="button" data-no-drag=""
-            aria-label={`Ukuran ${label}: ${sizes.find(([v]) => v === cur)?.[1] ?? cur}. Geser atau ketuk untuk mengubah`}
-            onPointerDown={(e) => {
-              e.stopPropagation()
-              if (e.pointerType === 'mouse' && e.button !== 0) return
-              startX.current = e.clientX
-              base.current = idx
-              e.currentTarget.setPointerCapture?.(e.pointerId)
-            }}
-            onPointerMove={(e) => {
-              if (startX.current == null) return
-              applyFromDx(e.clientX - startX.current)
-            }}
-            onPointerUp={(e) => {
-              if (startX.current == null) return
-              const dx = e.clientX - startX.current
-              startX.current = null
-              /* Ketuk tanpa geser: siklus ke opsi berikutnya. */
-              if (Math.abs(dx) < 12 && opts.length) {
-                const next = opts[(idx + 1) % opts.length]
-                onSize(id, next)
-              }
-            }}
-            onPointerCancel={() => { startX.current = null }}
-            className="absolute bottom-1.5 right-1.5 z-10 grid h-11 w-11 touch-none place-items-center rounded-xl
-                       bg-[var(--surface)] text-muted shadow-sm ring-1 ring-line active:bg-brand-100 active:text-brand-600">
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" className="opacity-80">
-        <path d="M7 15h8V7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M11 15l4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-    </button>
+    <div
+      aria-hidden="true"
+      className={'relative overflow-hidden rounded-[14px] border border-line '
+        + (half ? 'h-[72px] w-[72px]' : 'h-[72px] w-full max-w-[148px]')}
+      style={{ background: PREVIEW_BG[tone] }}
+    >
+      <div className="absolute inset-x-2 top-2 h-2 rounded-full opacity-40" style={{ background: PREVIEW_FG[tone] }} />
+      <div className="absolute inset-x-2 top-5 h-2 w-1/2 rounded-full opacity-25" style={{ background: PREVIEW_FG[tone] }} />
+      <div className={'absolute bottom-2 rounded-md opacity-50 ' + (half ? 'left-2 right-2 h-6' : 'left-2 h-8 w-10')}
+           style={{ background: PREVIEW_FG[tone] }} />
+      {!half && (
+        <div className="absolute bottom-2 right-2 h-8 w-14 rounded-md opacity-30" style={{ background: PREVIEW_FG[tone] }} />
+      )}
+    </div>
   )
 }
 
+const PREVIEW_TONE = {
+  siklus: 'blue', jatah: 'green', saran: 'amber', cepat: 'slate', anggaran: 'blue',
+  kekayaan: 'slate', hutang: 'red', tujuan: 'green', bersama: 'pink', tagihan: 'purple',
+  kategori: 'blue', bulanan: 'slate', minggu: 'blue', portofolio: 'green', rasio: 'green',
+  langganan: 'purple', boros: 'amber', catat: 'slate', terbaru: 'slate',
+}
+const PREVIEW_BG = {
+  blue: '#E8F1FF', green: '#E6F6EC', amber: '#FFF6C9', red: '#FDE8E8',
+  purple: '#F3E8FF', pink: '#FCE7F3', slate: '#F1F5F9',
+}
+const PREVIEW_FG = {
+  blue: '#3B82F6', green: '#16A34A', amber: '#D97706', red: '#DC2626',
+  purple: '#9333EA', pink: '#DB2777', slate: '#64748B',
+}
+
+function sizeLabel(id, size) {
+  const meta = WIDGETS[id]
+  const hit = meta?.sizes?.find(([v]) => v === size)
+  if (hit) return hit[1]
+  if (size === 'half') return 'Kecil'
+  if (size === 'full') return 'Lebar'
+  return size ? String(size) : (meta?.def === 'half' ? 'Kecil' : 'Lebar')
+}
+
+/* Satu kartu terpasang: pratinjau | info | hapus; ukuran di baris kedua. Tidak ada posisi absolute yang saling timpa. */
 function EditRow({ it, pair, onMove, onSize, onHide, goals, tujuanId, onTujuan }) {
   const controls = useDragControls()
   const [dragging, setDragging] = useState(false)
   const meta = WIDGETS[it.id]
   const sizes = meta.sizes
-  const halfFull = sizes?.some(([v]) => v === 'half') && sizes?.some(([v]) => v === 'full')
 
   const onKey = (e) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -196,55 +165,56 @@ function EditRow({ it, pair, onMove, onSize, onHide, goals, tujuanId, onTujuan }
     <Reorder.Item as="li" value={it.id} dragListener={false} dragControls={controls}
                   tabIndex={-1} transition={SPRING_LIST}
                   onDragStart={() => setDragging(true)} onDragEnd={() => setDragging(false)}
-                  whileDrag={{ scale: 1.03, boxShadow: '0 12px 40px rgba(0,0,0,.18)' }}
+                  whileDrag={{ scale: 1.02, boxShadow: '0 12px 32px rgba(0,0,0,.14)' }}
                   onPointerDown={startDrag}
                   onKeyDown={onKey}
-                  className={'relative wgt flex flex-wrap items-center gap-x-3 gap-y-2 !rounded-[24px] !px-4 !py-3 cursor-grab active:cursor-grabbing '
-                    + (dragging ? 'z-10 ring-2 ring-brand-400' : 'ring-1 ring-transparent')}
-                  style={dragging ? undefined : { touchAction: 'pan-y' }}>
-      {/* Hapus (sembunyikan) — pojok kanan atas, seperti widget HP */}
-      <button type="button" data-no-drag=""
-              aria-label={`Hapus ${meta.label} dari Ringkasan`}
-              onClick={() => onHide(it.id)}
-              className="absolute -right-1.5 -top-1.5 z-10 grid h-8 w-8 place-items-center rounded-full
-                         bg-ink text-white shadow-md ring-2 ring-[var(--base)]">
-        <Icon name="x" size={14} />
-      </button>
+                  className={'list-none rounded-[22px] border border-line bg-white p-3 '
+                    + (dragging ? 'relative z-10 ring-2 ring-brand-400' : '')}
+                  style={{ touchAction: dragging ? 'none' : 'pan-y' }}>
+      <div className="flex items-start gap-3">
+        <button type="button" data-no-drag=""
+                aria-label={`Pindahkan ${meta.label}. Seret, atau panah atas bawah`}
+                onPointerDown={(e) => {
+                  e.stopPropagation()
+                  if (e.pointerType === 'mouse' && e.button !== 0) return
+                  controls.start(e)
+                }}
+                onKeyDown={onKey}
+                className="mt-1 grid h-10 w-8 shrink-0 touch-none cursor-grab place-items-center text-muted active:cursor-grabbing">
+          <span aria-hidden="true" className="block h-[22px] w-[14px] opacity-60"
+                style={{ backgroundImage: 'radial-gradient(circle, currentColor 1.6px, transparent 1.9px)', backgroundSize: '7px 7px' }} />
+        </button>
 
-      <button type="button" data-no-drag=""
-              aria-label={`Pindahkan ${meta.label}. Seret kartu, atau pakai tombol panah atas dan bawah`}
-              onPointerDown={(e) => {
-                e.stopPropagation()
-                if (e.pointerType === 'mouse' && e.button !== 0) return
-                controls.start(e)
-              }}
-              onKeyDown={onKey}
-              className="grid h-11 w-6 shrink-0 touch-none select-none cursor-grab place-items-center text-muted active:cursor-grabbing">
-        <span aria-hidden="true" className="block h-[27px] w-[18px] opacity-70"
-              style={{ backgroundImage: 'radial-gradient(circle, currentColor 1.7px, transparent 2px)', backgroundSize: '9px 9px' }} />
-      </button>
+        <WidgetPreview id={it.id} size={it.size === 'half' ? 'half' : 'full'} />
 
-      <div className="min-w-0 flex-1 pr-6">
-        <div className="truncate text-[15px] font-semibold">{meta.label}</div>
-        <div className="truncate text-[12px] text-muted">{meta.desc}</div>
-        {it.size === 'half' && (
-          <div className="mt-1"><PairHint pair={pair} /></div>
-        )}
+        <div className="min-w-0 flex-1 pt-0.5">
+          <div className="truncate text-[15px] font-bold leading-snug">{meta.label}</div>
+          <div className="mt-0.5 truncate text-[12px] text-muted">{meta.desc}</div>
+          <div className="mt-1.5 text-[11.5px] font-semibold text-muted">
+            {sizeLabel(it.id, it.size)}
+            {it.size === 'half' && pair ? ` · sebaris ${WIDGETS[pair].label}` : ''}
+            {it.size === 'half' && !pair ? ' · sendiri selebar baris' : ''}
+          </div>
+        </div>
+
+        <button type="button" data-no-drag=""
+                aria-label={`Hapus ${meta.label}`}
+                onClick={() => onHide(it.id)}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-white">
+          <Icon name="x" size={14} />
+        </button>
       </div>
 
-      {/* Ukuran: untuk Kecil/Lebar pakai handle sudut; selain itu segmented seperti dulu */}
-      {sizes && halfFull && (
-        <SizeCorner id={it.id} size={it.size} sizes={sizes} def={meta.def} onSize={onSize} label={meta.label} />
-      )}
-      {sizes && !halfFull && (
-        <div className="flex w-full items-center gap-3 pl-9" data-no-drag="">
+      {sizes && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3" data-no-drag="">
+          <span className="text-[11.5px] font-semibold text-muted">Ukuran</span>
           <div role="radiogroup" aria-label={`Ukuran ${meta.label}`}
-               className="inline-flex shrink-0 gap-0.5 rounded-2xl bg-[var(--chip2)] p-0.5">
+               className="inline-flex gap-0.5 rounded-2xl bg-[var(--chip2)] p-0.5">
             {sizes.map(([v, text]) => {
               const on = (it.size ?? meta.def) === v
               return (
                 <button key={v} type="button" role="radio" aria-checked={on} onClick={() => onSize(it.id, v)}
-                        className={'min-h-10 cursor-pointer rounded-xl px-3 text-[12px] font-bold '
+                        className={'min-h-9 cursor-pointer rounded-xl px-3 text-[12px] font-bold '
                           + (on ? 'bg-[var(--surface)] text-brand-600 shadow-sm' : 'text-muted')}>
                   {text}
                 </button>
@@ -255,29 +225,17 @@ function EditRow({ it, pair, onMove, onSize, onHide, goals, tujuanId, onTujuan }
       )}
 
       {it.id === 'tujuan' && goals.length > 1 && (
-        <label className="flex w-full items-center gap-2 pl-9 text-[12px] font-semibold text-muted" data-no-drag="">
-          <span className="shrink-0">Tujuan ditampilkan</span>
-          <select value={goals.some((g) => g.id === tujuanId) ? tujuanId : ''} onChange={(e) => onTujuan(e.target.value || null)}
+        <label className="mt-2 flex items-center gap-2 text-[12px] font-semibold text-muted" data-no-drag="">
+          <span className="shrink-0">Tujuan</span>
+          <select value={goals.some((g) => g.id === tujuanId) ? tujuanId : ''}
+                  onChange={(e) => onTujuan(e.target.value || null)}
                   className="min-h-10 min-w-0 flex-1 cursor-pointer rounded-xl bg-[var(--chip2)] px-2 text-[12.5px] font-bold text-ink">
-            <option value="">Otomatis (paling dekat selesai)</option>
+            <option value="">Otomatis</option>
             {goals.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
         </label>
       )}
     </Reorder.Item>
-  )
-}
-
-function PairHint({ pair }) {
-  return (
-    <span className="flex min-w-0 items-center gap-2 text-[11.5px] font-semibold leading-tight text-muted">
-      <svg aria-hidden="true" width="30" height="14" viewBox="0 0 30 14" className="shrink-0">
-        {pair
-          ? <><rect x="0" y="1" width="14" height="12" rx="4" fill="var(--wgt-bar-on)" /><rect x="16" y="1" width="14" height="12" rx="4" fill="var(--wgt-bar)" /></>
-          : <rect x="0" y="1" width="30" height="12" rx="4" fill="var(--wgt-bar)" />}
-      </svg>
-      <span className="min-w-0">{pair ? `Sebaris dengan ${WIDGETS[pair].label}` : 'Sendiri, selebar baris'}</span>
-    </span>
   )
 }
 
@@ -290,55 +248,87 @@ export function EditList({ items, onMoveTo, onMove, onSize, onHide, goals = [], 
       pairOf[row.items[1].id] = row.items[0].id
     }
   }
+  if (items.length === 0) {
+    return (
+      <p className="mt-4 px-1 text-[13.5px] text-muted">
+        Belum ada widget di Ringkasan. Tambahkan dari daftar di bawah.
+      </p>
+    )
+  }
   return (
-    <Reorder.Group as="ul" axis="y" values={ids}
-                   onReorder={(next, moved) => {
-                     const to = next.indexOf(moved)
-                     if (to >= 0) onMoveTo(moved, to)
-                   }}
-                   className="m-0 mt-3 flex list-none flex-col gap-3 p-0 pt-2">
-      {items.map((it) => (
-        <EditRow key={it.id} it={it} pair={pairOf[it.id] ?? null} onMove={onMove} onSize={onSize} onHide={onHide}
-                 goals={goals} tujuanId={tujuanId} onTujuan={onTujuan} />
-      ))}
-    </Reorder.Group>
+    <section className="mt-4">
+      <h3 className={'m-0 ' + EYEBROW}>Di Ringkasan</h3>
+      <Reorder.Group as="ul" axis="y" values={ids}
+                     onReorder={(next, moved) => {
+                       const to = next.indexOf(moved)
+                       if (to >= 0) onMoveTo(moved, to)
+                     }}
+                     className="m-0 mt-2 flex list-none flex-col gap-3 p-0">
+        {items.map((it) => (
+          <EditRow key={it.id} it={it} pair={pairOf[it.id] ?? null} onMove={onMove} onSize={onSize} onHide={onHide}
+                   goals={goals} tujuanId={tujuanId} onTujuan={onTujuan} />
+        ))}
+      </Reorder.Group>
+    </section>
   )
+}
+
+/* Gallery widget yang disembunyikan — mirip "Tambahkan widget" di HP. */
+export function WidgetGallery({ ids, onShow, layout }) {
+  if (!ids.length) return null
+  return (
+    <section aria-label="Tambahkan widget" className="mt-5">
+      <h3 className={'m-0 ' + EYEBROW}>Tambahkan widget</h3>
+      <p className="mb-3 mt-1 text-[12.5px] leading-snug text-muted">
+        Ketuk pratinjau untuk memasang ke Ringkasan.
+      </p>
+      <div className="grid grid-cols-2 gap-3">
+        {ids.map((id) => {
+          const meta = WIDGETS[id]
+          if (!meta) return null
+          const size = sizeOf(layout, id) ?? meta.def ?? 'full'
+          const half = size === 'half'
+          return (
+            <button key={id} type="button" onClick={() => onShow(id)}
+                    aria-label={`Tambahkan ${meta.label}`}
+                    className="flex cursor-pointer flex-col overflow-hidden rounded-[20px] border border-line bg-white p-2.5 text-left
+                               transition active:scale-[0.98]">
+              <div className={'flex ' + (half ? 'justify-start' : 'justify-stretch')}>
+                <WidgetPreview id={id} size={half ? 'half' : 'full'} />
+              </div>
+              <span className="mt-2 truncate text-[13.5px] font-bold">{meta.label}</span>
+              <span className="truncate text-[11.5px] font-semibold text-muted">
+                {sizeLabel(id, size)}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+/* Kompatibilitas nama lama: HiddenTray → gallery. */
+export function HiddenTray({ ids, onShow, layout }) {
+  return <WidgetGallery ids={ids} onShow={onShow} layout={layout} />
 }
 
 export function EditStack({ stack, stackReady, onStack, groups = [] }) {
   const off = !stackReady && !stack
   return (
-    <section className="wgt mt-3 flex items-center gap-3 !rounded-[24px] !px-4 !py-3">
+    <section className="wgt mt-4 flex items-center gap-3 !rounded-[22px] !px-4 !py-3">
       <div className="min-w-0 flex-1">
         <div className="text-[15px] font-semibold">Tumpuk kartu</div>
         <div className="text-[12px] leading-snug text-muted">
-          Kartu berukuran sama (Siklus ini, Hutang, Tujuan) jadi satu kartu yang digeser.
+          Kartu berukuran sama digeser sebagai satu tumpukan.
         </div>
         <div className="mt-1 text-[12px] font-semibold leading-snug">
           {stackReady
             ? groups.map((g) => `${g.ids.map((id) => WIDGETS[id].label).join(' + ')} (${g.size === 'half' ? 'Kecil' : 'Lebar'})`).join('; ')
-            : 'Butuh minimal dua kartu berukuran sama. Ubah ukuran Hutang atau Tujuan agar sama dengan kartu lain.'}
+            : 'Butuh minimal dua kartu berukuran sama.'}
         </div>
       </div>
-      <Switch checked={stack} onChange={onStack} disabled={off} label="Tumpuk Siklus ini, Hutang, dan Tujuan" />
-    </section>
-  )
-}
-
-export function HiddenTray({ ids, onShow }) {
-  if (ids.length === 0) return null
-  return (
-    <section aria-label="Kartu yang disembunyikan" className="mt-4 rounded-card border border-dashed border-line p-3">
-      <h2 className={'m-0 ' + EYEBROW}>Disembunyikan</h2>
-      {ids.map((id) => (
-        <div key={id} className="flex items-center gap-2 border-t border-line first:mt-1 first:border-t-0">
-          <span className="min-w-0 flex-1 truncate py-2 text-[13px] font-semibold">{WIDGETS[id].label}</span>
-          <button type="button" onClick={() => onShow(id)} aria-label={`Tampilkan ${WIDGETS[id].label}`}
-                  className={btn2 + ' !min-h-11 !px-3 !py-1.5 !text-[12.5px]'}>
-            <Icon name="eye" size={14} />Tampilkan
-          </button>
-        </div>
-      ))}
+      <Switch checked={stack} onChange={onStack} disabled={off} label="Tumpuk kartu seukuran" />
     </section>
   )
 }

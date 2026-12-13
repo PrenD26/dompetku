@@ -1987,7 +1987,7 @@ export default function Dashboard({ session, onReady }) {
 
             {editing ? (
               <>
-                <HiddenTray ids={lay.hidden} onShow={(id) => changeLayout((l) => toggleHidden(l, id))} />
+                <HiddenTray ids={lay.hidden} layout={layout} onShow={(id) => changeLayout((l) => toggleHidden(l, id))} />
                 <EditReset canReset={!isDefault(layout)} onReset={() => changeLayout(() => defaultLayout())} />
               </>
             ) : <EditEntry onClick={() => setEditing(true)} />}
