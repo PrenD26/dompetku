@@ -204,6 +204,18 @@ sebelum Transaksi terbaru.
 - Ketuk: Tagihan membuka Transaksi berulang, Kategori/Bulan/Minggu membuka Riwayat, Investasi membuka menu Investasi, Rajin mencatat membuka Catat.
 - Catatan: `tests/test-ringkasan.mjs` sudah usang sejak kartu Saran (urutan bawaan di tes belum memuatnya); belum diperbaiki di patch ini.
 
+## Widget usulan (v3.4.8)
+
+Lima widget dari mockup "Ringkasan, widget usulan": `jatah`, `cepat`, `rasio`, `langganan`, `boros`. Hitungan murni di
+`lib/finance/widgetData.js` (`npm run test:widget`), gambar di `components/ringkasan/Tiles.jsx`. Semuanya dari data yang sudah dimuat, tanpa query baru.
+
+- **Jatah harian** (lebar penuh, di bawah Siklus ini): `safeToSpend` (sisa anggaran / hari tersisa). Lencana: **Aman** bila jatah per hari masih >= 75% dari jatah awal siklus (anggaran / lama siklus), **Hati-hati** di bawahnya, **Lewat batas** bila anggaran habis. Bilah = sisa anggaran dari total. Tanpa anggaran, widget tidak tampil. Ketuk membuka Anggaran.
+- **Catat cepat** (lebar penuh, di bawah Saran): pengeluaran dengan nama (catatan, atau nama kategori bila kosong) dan nominal yang sama minimal dua kali dalam 90 hari, maksimal empat, satu per nama. Ketuk membuka form Catat yang sudah terisi (`prefill`, tidak pernah langsung menyimpan). Kategori dan wallet diambil dari catatan terbaru; yang sudah dihapus dilewati.
+- **Rasio menabung** (Kecil/Lebar): (masuk - keluar) / masuk pada **siklus gajian** berjalan; selisih poin dibanding siklus sebelumnya. Belum ada pemasukan di siklus ini = widget tidak tampil. Ketuk membuka Arus kas.
+- **Langganan bulanan** (Kecil/Lebar): jumlah jadwal berulang pengeluaran yang aktif (jadwal berulang Avara selalu bulanan), tiga terbesar. Ketuk membuka Transaksi berulang.
+- **Hari paling boros** (lebar penuh): rata-rata pengeluaran per hari dalam sepekan selama 8 pekan terakhir; pembagi = jumlah kemunculan hari itu sejak pengeluaran pertama di rentang itu. Kurang dari lima hari berbeda yang punya pengeluaran = tidak tampil. Ketuk membuka Riwayat.
+- Urutan bawaan: Jatah harian setelah Siklus ini, Catat cepat setelah Saran, Rasio + Langganan + Hari paling boros sebelum Rajin mencatat. Pengguna lama tidak berubah urutannya; widget baru disisipkan lewat `after`.
+
 ## Pertanyaan terbuka
 
 Tidak ada. Semua pertanyaan awal sudah dijawab pemilik (lihat "Keputusan yang sudah diambil").

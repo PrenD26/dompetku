@@ -18,14 +18,18 @@ const HALF_FULL = [['half', 'Kecil'], ['full', 'Lebar']]
 
 export const WIDGETS = {
   siklus: { label: 'Siklus ini', desc: 'Sisa siklus dan arus kas', stackable: true },
+  /* Jatah harian: sisa anggaran dibagi hari sampai gajian. Selebar baris, tepat di bawah Siklus ini. */
+  jatah: { label: 'Jatah harian', desc: 'Batas aman belanja per hari', def: 'full', after: 'siklus' },
   /* Saran: kartu kuning sendiri (dulu tab di Siklus ini). Tidak ikut tumpukan: tingginya mengikuti isi. */
-  saran: { label: 'Saran', desc: 'Saran keuangan siklus ini', def: 'full', sizes: [['full', 'Lebar'], ['half', 'Kecil']], after: 'siklus' },
+  saran: { label: 'Saran', desc: 'Saran keuangan siklus ini', def: 'full', sizes: [['full', 'Lebar'], ['half', 'Kecil']], after: 'jatah' },
+  /* Catat cepat: pengeluaran yang sering diulang; ketuk membuka form Catat yang sudah terisi. */
+  cepat: { label: 'Catat cepat', desc: 'Pengeluaran yang sering kamu ulang', def: 'full', after: 'saran' },
   /* Kartu chart: isinya hanya cincin anggaran, jadi tingginya pendek dan
      lebarnya setengah baris (`half`) — cukup satu kotak kecil. Ia tidak ikut
      tumpukan karena tingginya jauh berbeda dari kartu tumpuk. `after` hanya
      dipakai saat tata letak lama (tanpa kartu ini) dimigrasi: kartunya muncul
      di bawah Siklus ini, bukan di ujung halaman. */
-  anggaran: { label: 'Anggaran', desc: 'Cincin pemakaian anggaran', def: 'half', sizes: HALF_FULL, after: 'saran' },
+  anggaran: { label: 'Anggaran', desc: 'Cincin pemakaian anggaran', def: 'half', sizes: HALF_FULL, after: 'cepat' },
   kekayaan: { label: 'Total Kekayaan', desc: 'Saldo, investasi, dan kekayaan bersih', def: 'full', sizes: [['full', 'Grafik'], ['compact', 'Ringkas']] },
   hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', def: 'half', sizes: HALF_FULL, stackable: true },
   tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', def: 'half', sizes: HALF_FULL, stackable: true },
@@ -39,14 +43,18 @@ export const WIDGETS = {
   bulanan: { label: 'Pengeluaran bulan ini', desc: 'Dibanding bulan lalu', def: 'full', after: 'kategori' },
   minggu: { label: 'Minggu ini', desc: 'Pengeluaran Senin sampai Minggu', def: 'half', sizes: HALF_FULL, after: 'bulanan' },
   portofolio: { label: 'Investasi', desc: 'Nilai dan perubahan hari ini', def: 'half', sizes: HALF_FULL, after: 'minggu' },
-  catat: { label: 'Rajin mencatat', desc: 'Hari berturut-turut mencatat', def: 'full', after: 'portofolio' },
+  /* Tiga widget dari mockup "Ringkasan, widget usulan" (data di lib/finance/widgetData.js). */
+  rasio: { label: 'Rasio menabung', desc: 'Persen pemasukan yang tersisa', def: 'half', sizes: HALF_FULL, after: 'portofolio' },
+  langganan: { label: 'Langganan bulanan', desc: 'Total jadwal berulang bulanan', def: 'half', sizes: HALF_FULL, after: 'rasio' },
+  boros: { label: 'Hari paling boros', desc: 'Hari dengan pengeluaran tertinggi', def: 'full', after: 'langganan' },
+  catat: { label: 'Rajin mencatat', desc: 'Hari berturut-turut mencatat', def: 'full', after: 'boros' },
   terbaru: { label: 'Transaksi terbaru', desc: 'Catatan terakhir', def: '5', sizes: [['3', '3 baris'], ['5', '5 baris'], ['10', '10 baris']] },
 }
 
 /* Urutan bawaan gaya widget One UI: Anggaran + Hutang sebaris, Total Kekayaan di tengah,
    Tujuan + Tabungan bersama sebaris. Tata letak tersimpan tidak berubah: `sanitize` menjaga
    urutan pengguna dan hanya menyisipkan widget baru; id asing dibuang, jadi tidak perlu migrasi. */
-export const DEFAULT_ORDER = ['siklus', 'saran', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'bersama', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'catat', 'terbaru']
+export const DEFAULT_ORDER = ['siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'bersama', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'rasio', 'langganan', 'boros', 'catat', 'terbaru']
 export const STACKABLE = DEFAULT_ORDER.filter((id) => WIDGETS[id].stackable)
 
 export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stack: false, tujuanId: null })

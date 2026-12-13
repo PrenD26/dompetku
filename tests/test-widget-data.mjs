@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { upcomingBills, monthSpend, topCategories, weekBars, noteStreak, investTrend } from '../src/lib/finance/widgetData.js'
+import { upcomingBills, monthSpend, topCategories, weekBars, noteStreak, investTrend, dailyAllowance, quickEntries, savingsRate, subscriptions, weekdaySpend } from '../src/lib/finance/widgetData.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -61,6 +61,59 @@ check('investasi: perubahan dibanding snapshot terakhir sebelum hari ini', () =>
   assert.equal(Math.round(t.change.pct * 10) / 10, 1.2)
   assert.equal(t.change.daily, true)
   assert.equal(investTrend([], 5, '2026-12-14').change, null)
+})
+
+check('jatah harian: aman, hati-hati, lewat batas; tanpa anggaran tidak ada', () => {
+  const cycle = { start: '2026-12-01', end: '2026-12-31' }
+  const safe = (perDay, left, over = false) => ({ limit: 3000000, spent: 3000000 - left, left, days: 14, perDay, over })
+  const ok = dailyAllowance(safe(120000, 1680000), cycle)
+  assert.deepEqual([ok.status, ok.perDay, ok.days, ok.leftPct], ['ok', 120000, 14, 56])
+  assert.equal(dailyAllowance(safe(60000, 840000), cycle).status, 'warn')
+  assert.equal(dailyAllowance(safe(0, -50000, true), cycle).status, 'over')
+  assert.equal(dailyAllowance(null, cycle), null)
+})
+
+check('catat cepat: nama + nominal sama minimal dua kali, satu entri per nama, wallet terbaru', () => {
+  const t = (day, amount, note, account_id = 'w1', category_id = 'c1') => ({ kind: 'pengeluaran', occurred_on: day, amount, note, account_id, category_id })
+  const q = quickEntries([
+    t('2026-12-01', 18000, 'Kopi', 'w1'), t('2026-12-05', 18000, 'kopi', 'w2'), t('2026-12-10', 18000, 'Kopi', 'w2'),
+    t('2026-12-03', 20000, 'Kopi'), t('2026-12-04', 3000, 'Parkir'), t('2026-12-09', 3000, 'Parkir'),
+    t('2026-12-08', 50000, 'Bensin'), t('2026-12-10', 9000, '', 'w1', 'mk'), t('2026-12-11', 9000, '', 'w1', 'mk'),
+    t('2025-01-01', 7000, 'Lama'), t('2025-01-02', 7000, 'Lama'),
+    { kind: 'pemasukan', occurred_on: '2026-12-02', amount: 18000, note: 'Kopi' },
+  ], '2026-12-14', { mk: 'Makan' })
+  assert.deepEqual(q.map((x) => [x.label, x.amount, x.count]), [['Kopi', 18000, 3], ['Makan', 9000, 2], ['Parkir', 3000, 2]])
+  assert.equal(q[0].accountId, 'w2')
+})
+
+check('rasio menabung: persen siklus ini dan selisih poin dari siklus lalu', () => {
+  const inRange = (a, b) => ({ inCycle: (d) => !!d && d >= a && d <= b })
+  const cur = inRange('2026-12-01', '2026-12-31')
+  const prev = inRange('2026-11-01', '2026-11-30')
+  const tx = (kind, day, amount) => ({ kind, occurred_on: day, amount })
+  const txs = [tx('pemasukan', '2026-12-01', 10000000), tx('pengeluaran', '2026-12-05', 7800000),
+    tx('pemasukan', '2026-11-01', 10000000), tx('pengeluaran', '2026-11-05', 8200000)]
+  assert.deepEqual(savingsRate(txs, cur, prev), { pct: 22, delta: 4 })
+  assert.deepEqual(savingsRate(txs.slice(0, 2), cur, prev), { pct: 22, delta: null })
+  assert.equal(savingsRate([tx('pengeluaran', '2026-12-05', 5)], cur, prev).pct, null)
+})
+
+check('langganan bulanan: hanya pengeluaran aktif, tiga terbesar, total semuanya', () => {
+  const r = (id, amount, note, extra = {}) => ({ id, active: true, kind: 'pengeluaran', amount, note, ...extra })
+  const s = subscriptions([r(1, 380000, 'Internet'), r(2, 186000, 'Streaming'), r(3, 150000, 'Gym'), r(4, 99000, 'Cloud'),
+    r(5, 9, 'Mati', { active: false }), r(6, 9, 'Gaji', { kind: 'pemasukan' })])
+  assert.deepEqual(s.items.map((x) => x.name), ['Internet', 'Streaming', 'Gym'])
+  assert.equal(s.total, 815000)
+  assert.equal(s.count, 4)
+})
+
+check('hari paling boros: rata-rata per hari dalam sepekan, null bila datanya sedikit', () => {
+  const out = (day, amount) => ({ kind: 'pengeluaran', occurred_on: day, amount })
+  const txs = [out('2026-12-12', 400000), out('2026-12-05', 220000), out('2026-12-07', 50000), out('2026-12-08', 50000), out('2026-12-09', 50000), out('2026-12-10', 50000)]
+  const w = weekdaySpend(txs, '2026-12-14')
+  assert.deepEqual([w.name, w.avg, w.top], ['Sabtu', 310000, 5])
+  assert.equal(w.days[0].total, 25000) // Senin muncul dua kali sejak 5 Des
+  assert.equal(weekdaySpend(txs.slice(0, 4), '2026-12-14'), null)
 })
 
 console.log(`${n} pemeriksaan lulus`)

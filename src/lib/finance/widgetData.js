@@ -134,3 +134,108 @@ export function investTrend(snapshots = [], live, today, n = 8) {
     change: prev && base > 0 ? { pct: ((num(live) - base) / base) * 100, fromDay: prev.day, daily: prev.day === addDays(today, -1) } : null,
   }
 }
+
+/* ---- Jatah harian ---------------------------------------------------------------------
+   Dari `safeToSpend` (lib/finance/budget.js): sisa anggaran dibagi hari tersisa. Status dinilai
+   dari jatah per hari DIBANDING jatah awal siklus (anggaran / lama siklus): masih >= 75% = aman,
+   di bawahnya hati-hati, sisa anggaran habis = lewat. `leftPct` = sisa anggaran dari total (bilah). */
+export function dailyAllowance(safe, cycle) {
+  if (!safe || !(safe.limit > 0)) return null
+  const total = cycle?.start && cycle?.end ? Math.max(1, Math.round((parse(cycle.end) - parse(cycle.start)) / 864e5) + 1) : 30
+  const base = safe.limit / total
+  const status = safe.over || safe.perDay <= 0 ? 'over' : safe.perDay >= base * 0.75 ? 'ok' : 'warn'
+  return {
+    perDay: safe.perDay,
+    left: safe.left,
+    days: safe.days,
+    status,
+    leftPct: Math.max(0, Math.min(100, Math.round((safe.left / safe.limit) * 100))),
+  }
+}
+
+/* ---- Catat cepat ----------------------------------------------------------------------
+   Pengeluaran yang sering diulang dalam 90 hari terakhir (nama + nominal yang sama, minimal dua
+   kali). Nama = catatan, atau nama kategori bila catatan kosong. Satu entri per nama (yang paling
+   sering, lalu yang terbaru). Kategori dan wallet diambil dari catatan terbaru entri itu. */
+export function quickEntries(txs = [], today, names = {}, { days = 90, limit = 4 } = {}) {
+  const from = addDays(today, -days)
+  const map = new Map()
+  for (const t of txs) {
+    if (t?.kind !== 'pengeluaran' || !t.occurred_on || t.occurred_on <= from || t.occurred_on > today) continue
+    const amount = num(t.amount)
+    const note = String(t.note ?? '').trim()
+    const label = note || names[t.category_id] || ''
+    if (amount <= 0 || !label) continue
+    const key = `${label.toLowerCase()}|${amount}`
+    const e = map.get(key) ?? { label, note, amount, categoryId: '', accountId: '', count: 0, last: '' }
+    e.count += 1
+    if (t.occurred_on >= e.last) { e.last = t.occurred_on; e.categoryId = t.category_id ?? ''; e.accountId = t.account_id ?? '' }
+    map.set(key, e)
+  }
+  const seen = new Set()
+  return [...map.values()]
+    .filter((e) => e.count >= 2)
+    .sort((a, b) => b.count - a.count || b.last.localeCompare(a.last))
+    .filter((e) => { const k = e.label.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true })
+    .slice(0, limit)
+}
+
+/* ---- Rasio menabung -------------------------------------------------------------------
+   (masuk - keluar) / masuk pada siklus berjalan, dibanding siklus sebelumnya. `cycle` dan `prev`
+   dari cycleFor. `pct` null bila belum ada pemasukan di siklus ini; `delta` (poin persen) null
+   bila siklus lalu tidak punya pemasukan. Pemasukan yang belum masuk berarti widget tidak tampil. */
+export function savingsRate(txs = [], cycle, prev) {
+  const rate = (c) => {
+    let masuk = 0
+    let keluar = 0
+    for (const t of txs) {
+      if (!c?.inCycle?.(t?.occurred_on)) continue
+      if (t.kind === 'pemasukan') masuk += num(t.amount)
+      else if (t.kind === 'pengeluaran') keluar += num(t.amount)
+    }
+    return masuk > 0 ? Math.round(((masuk - keluar) / masuk) * 100) : null
+  }
+  const pct = rate(cycle)
+  const before = rate(prev)
+  return { pct, delta: pct != null && before != null ? pct - before : null }
+}
+
+/* ---- Langganan bulanan ----------------------------------------------------------------
+   Jadwal berulang pengeluaran yang aktif. Jadwal berulang Avara selalu bulanan (tanggal tetap
+   tiap bulan), jadi totalnya langsung dijumlahkan. `items` = tiga terbesar. */
+export function subscriptions(recurring = [], catName = {}, limit = 3) {
+  const list = []
+  for (const r of recurring) {
+    if (!r?.active || r.kind !== 'pengeluaran' || !(num(r.amount) > 0)) continue
+    list.push({ key: String(r.id), name: r.note || catName[r.category_id] || 'Langganan', amount: num(r.amount) })
+  }
+  list.sort((a, b) => b.amount - a.amount)
+  return { items: list.slice(0, limit), total: list.reduce((s, x) => s + x.amount, 0), count: list.length }
+}
+
+/* ---- Hari paling boros ----------------------------------------------------------------
+   Rata-rata pengeluaran per hari dalam sepekan (Senin = 0), dari `weeks` pekan terakhir sampai
+   hari ini. Pembaginya jumlah kemunculan hari itu sejak pengeluaran pertama di rentang tersebut,
+   jadi pengguna baru tidak terlihat hemat. Null bila pengeluaran masih terlalu sedikit
+   (kurang dari lima hari berbeda). */
+export const WEEKDAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
+
+export function weekdaySpend(txs = [], today, weeks = 8) {
+  const from = addDays(today, -(weeks * 7) + 1)
+  const dow = (day) => (parse(day).getDay() + 6) % 7
+  const totals = Array(7).fill(0)
+  const spendDays = new Set()
+  let first = ''
+  for (const t of txs) {
+    if (t?.kind !== 'pengeluaran' || !t.occurred_on || t.occurred_on < from || t.occurred_on > today) continue
+    totals[dow(t.occurred_on)] += num(t.amount)
+    spendDays.add(t.occurred_on)
+    if (!first || t.occurred_on < first) first = t.occurred_on
+  }
+  if (spendDays.size < 5) return null
+  const seen = Array(7).fill(0)
+  for (let day = first; day <= today; day = addDays(day, 1)) seen[dow(day)] += 1
+  const days = WEEK_LABELS.map((label, i) => ({ label, name: WEEKDAYS[i], total: seen[i] > 0 ? totals[i] / seen[i] : 0 }))
+  const top = days.reduce((best, d, i) => (d.total > days[best].total ? i : best), 0)
+  return days[top].total > 0 ? { days, top, name: days[top].name, avg: days[top].total } : null
+}

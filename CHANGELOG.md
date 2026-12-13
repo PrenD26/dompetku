@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.4.8] — 2026-12-14
+
+### Baru
+- Ringkasan punya widget Jatah harian: batas aman belanja per hari sampai gajian.
+- Ringkasan punya widget Catat cepat berisi pengeluaran yang sering kamu ulang.
+- Ketuk satu pilihan di Catat cepat untuk membuka form Catat yang sudah terisi.
+- Ringkasan punya widget Rasio menabung, lengkap dengan naik atau turunnya dari siklus lalu.
+- Ringkasan punya widget Langganan bulanan yang menjumlahkan semua tagihan berulang.
+- Ringkasan punya widget Hari paling boros beserta rata-rata pengeluarannya.
+- Kelima widget baru bisa diatur, disembunyikan, dan diubah ukurannya seperti widget lain.
+
 ## [3.4.7] — 2026-12-14
 
 ### Baru

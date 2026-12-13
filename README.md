@@ -65,6 +65,8 @@ Di bawahnya widget, urutan bawaan:
 8. **Tagihan mendatang**, **Kategori teratas**, **Pengeluaran bulan ini** (lebar penuh), **Minggu ini**, **Investasi**, **Rajin mencatat** (lebar penuh): widget One UI tambahan, data di `lib/finance/widgetData.js`, komponen di `components/ringkasan/Tiles.jsx`
 9. **Transaksi terbaru**: 3, 5, atau 10 baris
 
+Widget usulan (v3.4.8): **Jatah harian** (di bawah Siklus ini), **Catat cepat** (di bawah Saran), **Rasio menabung**, **Langganan bulanan**, dan **Hari paling boros** (sebelum Rajin mencatat). Aturannya di `docs/redesign-ringkasan.md`.
+
 Pengguna bisa mengurutkan, menyembunyikan, mengubah ukuran, dan menumpuk widget (`RingkasanEditor`). Tata letak disimpan di perangkat.
 
 Rencana dan keputusan redesign gaya widget ada di `redesign-ringkasan.md`. Gerak masuk widget (batang harian, cincin Anggaran, pengukur Tujuan) memakai kelas `anim-wgt-*` di `index.css` dan mati di level gerak Mati, Halus, dan Sedang serta saat OS meminta gerak dikurangi.

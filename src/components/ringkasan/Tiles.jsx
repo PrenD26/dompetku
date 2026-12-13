@@ -197,3 +197,137 @@ export function CatatTile({ streak, onOpen }) {
     </button>
   )
 }
+
+/* ---- Jatah harian ---- */
+const STATUS = {
+  ok: { text: 'Aman', cls: 'wgt-pos ' + GOOD },
+  warn: { text: 'Hati-hati', cls: 'wgt-warn' },
+  over: { text: 'Lewat batas', cls: 'wgt-neg text-neg' },
+}
+
+export function JatahTile({ allowance, onOpen }) {
+  useMasked()
+  const { perDay, left, days, status, leftPct } = allowance
+  const st = STATUS[status]
+  return (
+    <button type="button" onClick={onOpen}
+            aria-label={`Jatah harian ${maskedRupiah(perDay)} per hari, ${st.text}. Sisa anggaran ${maskedRupiah(Math.max(0, left))}, ${days} hari sampai gajian. Buka anggaran`}
+            className={TILE + ' wgt-wide'}>
+      <span className="flex items-center justify-between gap-3">
+        <span className="text-[14px] font-semibold text-muted">Jatah harian</span>
+        <span className={'shrink-0 rounded-full px-3.5 py-1 text-[13px] font-bold ' + st.cls}>{st.text}</span>
+      </span>
+      <span className="mt-1 flex items-baseline gap-2">
+        <span className="min-w-0 truncate text-[40px] font-extrabold leading-[48px] tabular-nums">{maskedRingkas(perDay)}</span>
+        <span className="shrink-0 text-[15px] font-semibold text-muted">/hari</span>
+      </span>
+      <span aria-hidden="true" className="mt-3 block h-3 overflow-hidden rounded-full bg-[var(--wgt-bar)]">
+        <span className="block h-full rounded-full bg-[var(--wgt-bar-on)]" style={{ width: leftPct + '%' }} />
+      </span>
+      <span className="mt-2.5 flex items-center justify-between gap-3 text-[13px] font-semibold text-muted">
+        <span className="truncate">Sisa {maskedRingkas(Math.max(0, left))}</span>
+        <span className="shrink-0">{days} hari sampai gajian</span>
+      </span>
+    </button>
+  )
+}
+
+/* ---- Catat cepat ---- */
+export function CepatTile({ items, onPick }) {
+  useMasked()
+  return (
+    <section className="wgt wgt-wide @container w-full min-w-0">
+      <span className="flex items-center justify-between gap-3">
+        <h2 className="m-0 text-[14px] font-semibold text-muted">Catat cepat</h2>
+        <span className="text-[12.5px] font-medium text-muted">Dari kebiasaanmu</span>
+      </span>
+      <span className="mt-3 grid grid-cols-2 gap-2.5">
+        {items.map((q) => (
+          <button key={q.label + q.amount} type="button" onClick={() => onPick(q)}
+                  aria-label={`Catat ${q.label} ${maskedRupiah(q.amount)}`}
+                  className="flex min-h-[48px] min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[18px] bg-[var(--wgt-tint)] px-3.5 py-3 text-left">
+            <span className="min-w-0 truncate text-[14.5px] font-bold">{q.label}</span>
+            <span className="wgt-ink shrink-0 text-[14px] font-bold tabular-nums">{short(q.amount)}</span>
+          </button>
+        ))}
+      </span>
+    </section>
+  )
+}
+
+/* ---- Rasio menabung ---- */
+const RC = 2 * Math.PI * 40
+
+export function RasioTile({ rate, onOpen }) {
+  const { pct, delta } = rate
+  const arc = (Math.max(0, Math.min(100, pct)) / 100) * RC
+  const note = delta == null ? 'Siklus ini' : delta === 0 ? 'Sama seperti siklus lalu' : `${delta > 0 ? 'Naik' : 'Turun'} ${Math.abs(delta)} poin`
+  return (
+    <button type="button" onClick={onOpen}
+            aria-label={`Rasio menabung ${pct} persen siklus ini. ${note}. Buka arus kas`}
+            className={TILE + ' wgt-tint min-h-[184px]'}>
+      <span className="wgt-ink text-[13px] font-semibold leading-[18px]">Rasio menabung</span>
+      <span className="flex flex-1 items-center justify-center py-2">
+        <span className="relative grid h-[104px] w-[104px] place-items-center">
+          <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 h-full w-full">
+            <circle cx="50" cy="50" r="40" fill="none" strokeWidth="14" className="ring-track-wgt" />
+            {arc > 0 && (
+              <circle cx="50" cy="50" r="40" fill="none" strokeWidth="14" strokeLinecap="round" stroke="var(--wgt-bar-on)"
+                      className="anim-wgt-ring" strokeDasharray={`${arc} ${RC}`} transform="rotate(-90 50 50)" />
+            )}
+          </svg>
+          <span className="relative text-[24px] font-extrabold tabular-nums">{pct}%</span>
+        </span>
+      </span>
+      <span className="wgt-ink truncate text-center text-[13px] font-semibold">{note}</span>
+    </button>
+  )
+}
+
+/* ---- Langganan bulanan ---- */
+export function LanggananTile({ subs, onOpen }) {
+  useMasked()
+  const { items, total, count } = subs
+  return (
+    <button type="button" onClick={onOpen}
+            aria-label={`Langganan bulanan ${maskedRupiah(total)} dari ${count} jadwal berulang. Buka transaksi berulang`}
+            className={TILE + ' h-[184px]'}>
+      <span className="text-[13px] font-semibold leading-[18px] text-muted">Langganan bulanan</span>
+      <span className="mt-1.5 block truncate text-[24px] font-extrabold leading-8 tabular-nums">{maskedRingkas(total)}</span>
+      <span className="mt-auto grid gap-1">
+        {items.map((s) => (
+          <span key={s.key} className="flex items-center justify-between gap-3 text-[14px] font-bold leading-[20px]">
+            <span className="min-w-0 truncate">{s.name}</span>
+            <span className="shrink-0 tabular-nums">{short(s.amount)}</span>
+          </span>
+        ))}
+      </span>
+    </button>
+  )
+}
+
+/* ---- Hari paling boros ---- */
+export function BorosTile({ data, onOpen }) {
+  useMasked()
+  const hs = barHeights(data.days, { max: 64, min: 12 })
+  return (
+    <button type="button" onClick={onOpen}
+            aria-label={`Hari paling boros ${data.name}, rata-rata ${maskedRupiah(Math.round(data.avg))}. Buka riwayat`}
+            className={TILE + ' wgt-wide !flex-row items-end justify-between gap-4'}>
+      <span className="min-w-0">
+        <span className="block text-[14px] font-semibold text-muted">Hari paling boros</span>
+        <span className="block truncate text-[36px] font-extrabold leading-[44px]">{data.name}</span>
+        <span className="block truncate text-[13px] font-medium text-muted">Rata-rata {maskedRingkas(Math.round(data.avg))}</span>
+      </span>
+      <span aria-hidden="true" className="flex shrink-0 items-end gap-1.5">
+        {data.days.map((d, i) => (
+          <span key={i} className="flex flex-col items-center gap-1.5">
+            <span className={'anim-wgt-bar w-[18px] rounded-full ' + (i === data.top ? 'bg-[var(--wgt-bar-on)]' : 'bg-[var(--wgt-bar)]')}
+                  style={{ height: hs[i] || 6, '--i': i }} />
+            <span className={'text-[12px] font-bold leading-4 ' + (i === data.top ? '' : 'text-muted')}>{d.label}</span>
+          </span>
+        ))}
+      </span>
+    </button>
+  )
+}

@@ -71,8 +71,8 @@ import WealthHero from '../components/wallet/WealthHero'
 import GoalCard from '../components/budget/GoalCard'
 import DebtTile from '../components/debt/DebtTile'
 import BersamaTile from '../components/group/BersamaTile'
-import { BulanTile, CatatTile, InvestasiTile, KategoriTile, MingguTile, TagihanTile } from '../components/ringkasan/Tiles'
-import { investTrend, monthSpend, noteStreak, topCategories, upcomingBills, weekBars } from '../lib/finance/widgetData'
+import { BorosTile, BulanTile, CatatTile, CepatTile, InvestasiTile, JatahTile, KategoriTile, LanggananTile, MingguTile, RasioTile, TagihanTile } from '../components/ringkasan/Tiles'
+import { dailyAllowance, investTrend, monthSpend, noteStreak, quickEntries, savingsRate, subscriptions, topCategories, upcomingBills, weekBars, weekdaySpend } from '../lib/finance/widgetData'
 import { debtSplit } from '../lib/finance/tile'
 import DashWallets from '../components/wallet/DashWallets'
 import SaranCard from '../components/budget/SaranCard'
@@ -1099,6 +1099,23 @@ export default function Dashboard({ session, onReady }) {
   const investTren = useMemo(() => investTrend(base.snapshots, investTotal, todayKey),
     [base.snapshots, investTotal, todayKey])
 
+  /* Lima widget dari mockup "widget usulan": Jatah harian, Catat cepat, Rasio menabung, Langganan bulanan,
+     Hari paling boros. Juga dari data yang sudah dimuat, tanpa query baru. */
+  const jatah = dailyAllowance(safe, cycle)
+  const cepat = useMemo(() => quickEntries(view.txs, todayKey, catName),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.txs, base.categories, todayKey])
+  const rasio = useMemo(() => {
+    const before = new Date(cycle.start + 'T00:00:00')
+    before.setDate(before.getDate() - 1)
+    return savingsRate(view.txs, cycle, cycleFor(base.profile?.payday_day, before))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.txs, cycle.start, cycle.end, base.profile?.payday_day])
+  const langganan = useMemo(() => subscriptions(base.recurring, catName),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base.recurring, base.categories])
+  const boros = useMemo(() => weekdaySpend(view.txs, todayKey), [view.txs, todayKey])
+
   /* Pembagian tiga zona Ringkasan. Saran `urgent` naik ke zona "Hari ini"
      karena itu yang perlu ditindak sekarang; sisanya masuk widget "Saran".
      Dengan begitu tidak ada saran yang tampil dua kali. */
@@ -1159,6 +1176,21 @@ export default function Dashboard({ session, onReady }) {
   const openAdd = () => {
     if (!loaded) return
     setScanPrefill(null)
+    setPanel('transaksi')
+  }
+
+  /* Widget Catat cepat: form Catat terisi nominal, catatan, kategori, dan wallet kebiasaan. Tidak pernah
+     langsung menyimpan: pengguna memeriksa lalu menyimpan sendiri. Kategori/wallet yang sudah dihapus dilewati. */
+  const openQuickEntry = (q) => {
+    if (!loaded) return
+    setScanPrefill({
+      kind: 'pengeluaran',
+      amount: q.amount,
+      note: q.note,
+      ...(base.categories.some((c) => c.id === q.categoryId) ? { categoryId: q.categoryId } : {}),
+      ...(accounts.some((a) => a.id === q.accountId) ? { accountId: q.accountId } : {}),
+      quiet: true,
+    })
     setPanel('transaksi')
   }
 
@@ -1629,6 +1661,11 @@ export default function Dashboard({ session, onReady }) {
     ...(bulanIni.now > 0 ? ['bulanan'] : []),
     ...(view.txs.length > 0 ? ['minggu', 'catat'] : []),
     ...(investTotal > 0 ? ['portofolio'] : []),
+    ...(jatah ? ['jatah'] : []),
+    ...(cepat.length > 0 ? ['cepat'] : []),
+    ...(rasio.pct != null ? ['rasio'] : []),
+    ...(langganan.count > 0 ? ['langganan'] : []),
+    ...(boros ? ['boros'] : []),
   ])
   const lay = plan(layout, avail, editing)
   const stackList = stackGroups(layout, avail)
@@ -1687,6 +1724,16 @@ export default function Dashboard({ session, onReady }) {
         return <MingguTile week={mingguIni} onOpen={() => changeTab('riwayat')} />
       case 'portofolio':
         return <InvestasiTile total={investTotal} trend={investTren} onOpen={() => changeTab('investasi')} />
+      case 'jatah':
+        return <JatahTile allowance={jatah} onOpen={needOnline(() => setPanel('anggaran'))} />
+      case 'cepat':
+        return <CepatTile items={cepat} onPick={openQuickEntry} />
+      case 'rasio':
+        return <RasioTile rate={rasio} onOpen={() => setPanel('arus-kas')} />
+      case 'langganan':
+        return <LanggananTile subs={langganan} onOpen={(e) => openFromHub('berulang', e.currentTarget)} />
+      case 'boros':
+        return <BorosTile data={boros} onOpen={() => changeTab('riwayat')} />
       case 'catat':
         return <CatatTile streak={rajin} onOpen={openAdd} />
       case 'terbaru':
