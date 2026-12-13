@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.5.2] — 2026-12-14
+
+### Diperbaiki
+- Modal Saran memakai kepala kecil dengan tombol tutup, bukan header besar.
+
 ## [3.5.1] — 2026-12-14
 
 ### Baru

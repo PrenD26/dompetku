@@ -3,14 +3,14 @@ import { AnimatePresence, motion } from 'motion/react'
 import Icon from '../ui/Icon'
 import SaranArt from './SaranArt'
 import { TONE_CLASS } from '../../lib/view/saranTone'
-import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
+import { KCARD, KLABEL } from '../layout/KelolaHead'
 import IconTile from '../ui/IconTile'
 import { ringkasRupiah } from '../../lib/util/ringkas'
 import { SPRING_LIST } from '../../lib/view/motion'
 
-/* Isi modal Saran (Modal disediakan Dashboard atau Rencana). Menampilkan SEMUA
-   saran yang lolos ambang — tanpa tab Anggaran/Berulang/Arus kas. Sembunyikan
-   tetap tercatat per siklus, jadi bulan depan daftarnya bersih lagi. */
+/* Isi modal Saran (sheet dari Dashboard / Rencana). Kepala kecil seperti
+   Transaksi berulang — judul + tutup — bukan OneHeader halaman penuh.
+   Menampilkan SEMUA saran yang lolos ambang. Sembunyikan per siklus. */
 
 const kindOf = (id) => String(id).split(':')[0]
 const HABIT = new Set(['kategori-melonjak', 'laju-belanja', 'langganan-mirip'])
@@ -24,6 +24,20 @@ const LOOK = {
   'langganan-mirip': ['repeat', 'purple'],
   'tujuan-tertinggal': ['piggy-bank', 'green'],
   'dana-darurat': ['piggy-bank', 'green'],
+}
+
+
+/* Kepala modal: pola sama RecurringList — bukan OneHeader halaman penuh. */
+const circle = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-[var(--surface)] text-ink'
+function ModalHead({ title, onClose }) {
+  return (
+    <div className="mb-1 flex h-12 items-center gap-2.5">
+      <h2 className="m-0 min-w-0 flex-1 truncate pl-2 text-[20px] font-bold">{title}</h2>
+      <button type="button" className={circle} onClick={onClose} aria-label="Tutup">
+        <Icon name="x" size={16} />
+      </button>
+    </div>
+  )
 }
 
 const Bar = ({ label, pct, fill }) => (
@@ -77,7 +91,7 @@ function Group({ label, items, onAction, onDismiss }) {
   )
 }
 
-export default function Insights({ insights = [], status = null, narasi = '', tabs = null, onAction, onDismiss, onClose }) {
+export default function Insights({ insights = [], status = null, narasi = '', onAction, onDismiss, onClose }) {
   const [why, setWhy] = useState(false)
   const attention = insights.filter((i) => !HABIT.has(kindOf(i.id)))
   const habits = insights.filter((i) => HABIT.has(kindOf(i.id)))
@@ -91,8 +105,7 @@ export default function Insights({ insights = [], status = null, narasi = '', ta
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <KelolaHead title="Saran" onBack={onClose} />
-      {tabs}
+      <ModalHead title="Saran" onClose={onClose} />
 
       {status && (
         <>
