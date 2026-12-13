@@ -1442,6 +1442,15 @@ html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) :is(.a
 /* Widget Saran (fase 7): kuning lemon + ikon lampu. Teks utama #2B2200 di atas #FFF6C9 (kontras > 14:1),
    teks redup #5C4A00 (> 6:1). Mode gelap/AMOLED: tint --amber di atas --surface, teks mengikuti --ink. */
 .wgt-saran { background-color: #FFF6C9; color: #2B2200; }
+/* Saran bernada: tint hijau/kuning/merah lembut mengikuti vonis (Sehat/Waspada/Boros). Chip putih di atasnya. */
+.wgt-saran-ok { background-color: #E4F3EA; color: #14532D; }
+.wgt-saran-warn { background-color: #FFF1D6; color: #5C3300; }
+.wgt-saran-bad { background-color: #FDE8E8; color: #7A1717; }
+.saran-chip { background-color: #fff; color: #111827; }
+.dark .wgt-saran-ok { background-color: color-mix(in srgb, var(--pos) 16%, var(--surface)); color: var(--ink); }
+.dark .wgt-saran-warn { background-color: color-mix(in srgb, var(--amber) 16%, var(--surface)); color: var(--ink); }
+.dark .wgt-saran-bad { background-color: color-mix(in srgb, var(--neg) 16%, var(--surface)); color: var(--ink); }
+.dark .saran-chip { background-color: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
 .wgt-saran .saran-sub { color: #5C4A00; }
 .wgt-saran .saran-ic { background-color: var(--surface); color: #9A5B00; }
 .wgt-saran .saran-btn { background-color: #2B2200; color: #FFF6C9; border: 0; }

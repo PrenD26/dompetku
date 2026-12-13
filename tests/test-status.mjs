@@ -116,4 +116,15 @@ check('askSaran membuang balasan rusak dan meneruskan yang sah', async () => {
   assert.equal(bad, null)
 })
 
+check('tampilan ringkas: lencana, satu kalimat pendek, dua chip, langkah', () => {
+  const ok = buildStatus({ txs: [tx('pemasukan', '2026-11-02', 8000000), tx('pengeluaran', '2026-11-03', 250000)], cycle: nov, categories }, at('2026-11-15'))
+  assert.equal(ok.badge, 'Sehat')
+  assert.match(ok.headline, /^Aman\. Sisa Rp\s7,75\s?jt sampai gajian\.$/)
+  assert.ok(ok.headline.split(' ').length <= 9 && ok.chips.length === 2 && ok.act.length > 0)
+  const bad = buildStatus({ txs: [tx('pemasukan', '2026-11-02', 1000000), tx('pengeluaran', '2026-11-03', 1200000)], cycle: nov, categories }, at('2026-11-15'))
+  assert.deepEqual([bad.badge, bad.headline], ['Boros', 'Pengeluaran melebihi pemasukan.'])
+  const masked = buildStatus({ txs: [tx('pemasukan', '2026-11-02', 8000000)], cycle: nov, categories }, at('2026-11-15'), { short: () => 'Rp ***' })
+  assert.match(masked.headline, /Rp \*\*\*/)
+})
+
 console.log(`\n${n} lulus`)

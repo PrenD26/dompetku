@@ -13,6 +13,7 @@
 
 import { cycleFor } from './budget.js'
 import { rupiah } from '../util/format.js'
+import { ringkasRupiah } from '../util/ringkas.js'
 import { merchantKey } from './rules.js'
 import { goalSaved } from './goals.js'
 
@@ -330,6 +331,7 @@ export function buildInsights(input = {}, now = new Date(), opts = {}) {
    aplikasi baru tidak langsung divonis. */
 export function buildStatus(input = {}, now = new Date(), opts = {}) {
   const fmt = opts.fmt ?? rupiah
+  const short = opts.short ?? ringkasRupiah
   const {
     txs = [], budgets = [], categories = [], spent = {}, cycle = null,
     safe = null, balances = {}, paydayDay = null,
@@ -425,12 +427,42 @@ export function buildStatus(input = {}, now = new Date(), opts = {}) {
       ? (heavy ? `Pantau ${heavy}, porsinya ${pct(topShare)}% dari pengeluaran.` : 'Cek sisa anggaran sebelum belanja lagi.')
       : 'Pertahankan, dan sisihkan sebagian sisa ke tabungan.'
 
+  /* Tampilan ringkas (widget dan halaman Saran): lencana, SATU kalimat berangka satu, dua chip, langkah pendek.
+     Semuanya template tetap (bukan AI) dan angkanya lewat `short`, jadi ikut mode sembunyikan saldo. */
+  const sisa = Math.max(0, income - expense)
+  const perDay = safe && !safe.over && safe.perDay > 0 ? safe.perDay : 0
+  const badge = overBudget ? 'Lewat batas' : tone === 'boros' ? 'Boros' : tone === 'waspada' ? 'Waspada' : 'Sehat'
+  const headline = overBudget
+    ? `Anggaran habis. ${cycle.daysLeft} hari lagi sampai gajian.`
+    : overIncome ? 'Pengeluaran melebihi pemasukan.'
+      : tone === 'boros' ? (thinIncome ? 'Pengeluaran hampir sebesar pemasukan.' : 'Belanja lebih cepat dari waktu.')
+        : tone === 'waspada' ? (perDay ? `Hati-hati. Jatah harian ${short(perDay)}.` : 'Mulai perlu dijaga.')
+          : income > 0 ? `Aman. Sisa ${short(sisa)} sampai gajian.`
+            : perDay ? `Aman. Jatah ${short(perDay)} per hari.` : 'Aman. Belanja masih sejalan.'
+  const sub = overBudget ? `Lewat ${short(-safe.left)} dari batas.`
+    : income > 0 && tone === 'sehat' ? `Sisa ${short(sisa)} untuk ${cycle.daysLeft} hari.`
+      : `${cycle.daysLeft} hari lagi sampai gajian.`
+  const chips = [
+    budgetRatio != null ? `Anggaran ${pct(budgetRatio)}%` : incomeRatio != null ? `Pengeluaran ${pct(incomeRatio)}% dari pemasukan` : null,
+    overBudget ? `Lebih ${short(-safe.left)}` : tone === 'sehat' && perDay ? `Jatah ${short(perDay)}/hari` : `Gajian ${cycle.daysLeft} hari lagi`,
+  ].filter(Boolean)
+  const act = tone === 'boros'
+    ? (heavy ? `Kurangi ${heavy} dulu` : 'Batasi ke kebutuhan pokok')
+    : tone === 'waspada'
+      ? (heavy ? `Pantau ${heavy}` : 'Cek sisa anggaran dulu')
+      : 'Sisihkan sebagian sisa ke tabungan'
+
   return {
     tone,
     title,
     body,
     step,
     detail,
+    badge,
+    headline,
+    sub,
+    chips,
+    act,
     facts: {
       pengeluaran: expense,
       pemasukan: income,

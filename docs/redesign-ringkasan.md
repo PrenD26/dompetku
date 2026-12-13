@@ -216,6 +216,17 @@ Lima widget dari mockup "Ringkasan, widget usulan": `jatah`, `cepat`, `rasio`, `
 - **Hari paling boros** (lebar penuh): rata-rata pengeluaran per hari dalam sepekan selama 8 pekan terakhir; pembagi = jumlah kemunculan hari itu sejak pengeluaran pertama di rentang itu. Kurang dari lima hari berbeda yang punya pengeluaran = tidak tampil. Ketuk membuka Riwayat.
 - Urutan bawaan: Jatah harian setelah Siklus ini, Catat cepat setelah Saran, Rasio + Langganan + Hari paling boros sebelum Rajin mencatat. Pengguna lama tidak berubah urutannya; widget baru disisipkan lewat `after`.
 
+## Saran ringkas (v3.4.9)
+
+Kartu Saran dan halaman Saran memakai tampilan ringkas dari mockup "Avara – Saran ringkas". Isinya **template tetap** dari `buildStatus`
+(`lib/finance/insights.js`: `badge`, `headline`, `sub`, `chips`, `act`), bukan AI. Aturan:
+
+- `headline` = satu kalimat pendek (sekitar 9 kata) dengan satu angka utama. Angka lewat `opts.short` (ringkas, ikut mode sembunyikan saldo).
+- Lencana: **Sehat**, **Waspada**, **Boros**, atau **Lewat batas** (anggaran habis; nadanya tetap `boros`). Warna kartu: `.wgt-saran-ok/warn/bad` (tint, ikut mode gelap).
+- Ilustrasi di `components/budget/SaranArt.jsx`: tunas, pengukur, segitiga peringatan.
+- Widget: seluruh kartu membuka halaman Saran; daftar saran dan tombol aksinya hanya di halaman itu. Ukuran Kecil tidak berubah.
+- Halaman Saran: kartu status, laju anggaran, Langkah hari ini, lalu tombol **Kenapa begini?** yang membuka narasi AI (atau `body` bila AI tidak tersedia). Kartu "Aman sampai gajian" dihapus (isinya sudah di kalimat status).
+
 ## Pertanyaan terbuka
 
 Tidak ada. Semua pertanyaan awal sudah dijawab pemilik (lihat "Keputusan yang sudah diambil").

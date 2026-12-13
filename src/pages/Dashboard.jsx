@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/data/supabase'
-import { maskedRupiah, rupiah, useMasked } from '../lib/util/format'
+import { maskedRingkas, maskedRupiah, rupiah, useMasked } from '../lib/util/format'
 import { downloadCsv, fetchAllTransactions } from '../lib/impor/csv'
 import { backupNow, autoEnabled, isDue, silentAllowed, markSilentFail, canRemind } from '../lib/data/backup'
 import { buildHoldings, totalOf } from '../lib/finance/investasi'
@@ -1056,7 +1056,7 @@ export default function Dashboard({ session, onReady }) {
     const fmt = masked ? maskedRupiah : rupiah
     return {
       insights: buildInsights(input, new Date(), { fmt, hidden: hiddenInsights }),
-      status: buildStatus(input, new Date(), { fmt }),
+      status: buildStatus(input, new Date(), { fmt, short: masked ? maskedRingkas : undefined }),
     }
   },
   // eslint-disable-next-line react-hooks/exhaustive-deps

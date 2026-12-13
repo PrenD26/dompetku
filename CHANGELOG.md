@@ -16,6 +16,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.4.9] — 2026-12-14
+
+### Baru
+- Kartu Saran kini berwarna sesuai kondisi: hijau, kuning, atau merah.
+- Kartu Saran punya ilustrasi status dan satu kalimat pendek.
+- Kartu Saran menampilkan dua chip ringkas dan satu baris langkah.
+- Halaman Saran menampilkan Masuk, Keluar, dan Sisa sebagai kotak kecil.
+- Penjelasan AI di halaman Saran dipindah ke tombol Kenapa begini.
+
+### Dihapus
+- Kartu Aman sampai gajian di halaman Saran, karena sudah ada di bagian atas.
+
 ## [3.4.8] — 2026-12-14
 
 ### Baru
