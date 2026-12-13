@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
-import { navTransition } from '../../lib/view/vt'
 import { supabase } from '../../lib/data/supabase'
 import { ask } from '../../lib/view/confirm'
 import { rupiah } from '../../lib/util/format'
@@ -14,15 +13,15 @@ import {
 } from '../../lib/finance/goals'
 import { DEFAULT_LOOK, goalLook } from '../../lib/finance/goalLook'
 import { SPRING_LIST } from '../../lib/view/motion'
-import { btn, pillBtn, pillBtn2 } from '../../lib/view/ui'
+import { btn } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
-import MoneyInput from '../ui/MoneyInput'
 import ProgressBar from '../ui/ProgressBar'
-import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
+import KelolaHead from '../layout/KelolaHead'
 import { walletLabel } from '../../lib/finance/walletInduk'
 import { SavingsHome } from './PlanHome'
 import GoalSheet from './GoalSheet'
+import FundSheet from './FundSheet'
 import { orderGoals } from '../../lib/finance/rencana'
 
 /* Isi panel Kelola → Tujuan tabungan. Panel dibungkus Modal oleh pemanggil.
@@ -30,150 +29,8 @@ import { orderGoals } from '../../lib/finance/rencana'
    sebagian saldo wallet (boleh dari beberapa wallet, dan satu wallet boleh
    untuk beberapa tujuan), "Tarik" melepasnya lagi. Alokasi hanya label, jadi
    tidak ada transaksi dan Total Saldo tidak berubah. Form Buat dan Ubah tampil sebagai lembar
-   (`GoalSheet`), bukan halaman; form dana (`FundForm`) tetap halaman. Tujuan lama yang
+   (`GoalSheet`), bukan halaman; form dana (`FundSheet`) juga lembar. Tujuan lama yang
    masih memakai seluruh saldo satu wallet bisa diubah ke alokasi dari daftar. */
-
-const ROW = 'flex min-h-14 items-center gap-3 border-b border-line px-5 last:border-b-0 focus-within:bg-[var(--chip2)]'
-const BARE = 'w-full bg-transparent p-0 text-[17px] font-semibold text-ink placeholder:font-medium placeholder:text-muted focus:outline-none'
-
-function FieldRow({ id, label, children }) {
-  return (
-    <div className={ROW}>
-      <div className="flex min-w-0 flex-1 flex-col py-2.5">
-        <label htmlFor={id} className="text-xs font-semibold text-muted">{label}</label>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-/* Form Tambah/Tarik dana. `funding` = { goalId, mode, accountId, amount, note }.
-   Tambah: pilih wallet yang masih punya saldo bebas (saldo dikurangi semua
-   alokasi). Tarik: pilih wallet tempat tujuan ini punya dana. Aturannya sama
-   dengan `checkAllocation`, yang dipakai juga saat menyimpan. */
-function FundForm({ funding, patch, goal, wallets, balances, allocated, error, busy, onSubmit, onCancel }) {
-  const tarik = funding.mode === 'tarik'
-  const walletName = (id) => { const w = wallets.find((x) => x.id === id); return w ? walletLabel(w, wallets) : 'Wallet lama' }
-  const options = tarik
-    ? Object.entries(goal.byWallet).map(([id, amount]) => ({
-      id, name: id ? walletName(id) : 'Wallet yang sudah dihapus', note: `Dialokasikan ${rupiah(amount)}`, limit: amount, disabled: false,
-    }))
-    : wallets.map((w) => {
-      const free = freeBalance(w.id, balances, allocated)
-      return {
-        id: w.id, name: walletLabel(w, wallets), limit: Math.max(0, free), disabled: free <= 0,
-        note: free > 0 ? `Saldo bebas ${rupiah(free)}` : 'Tidak ada saldo bebas',
-      }
-    })
-  const current = options.find((o) => o.id === funding.accountId)
-  const amount = Number(funding.amount) || 0
-  const target = Number(goal.target_amount) || 0
-  const left = Math.max(0, target - goal.saved)
-  const after = Math.max(0, goal.saved + (tarik ? -amount : amount))
-  const pct = target > 0 ? Math.min(100, (goal.saved / target) * 100) : 0
-  const { tone } = goalLook(goal, 0)
-  const canSave = amount > 0 && Boolean(current) && !current.disabled && !busy
-
-  return (
-    <form onSubmit={onSubmit} className="mt-1">
-      <p className="mb-0 mt-1 px-2 text-[14px] text-muted">
-        {tarik
-          ? 'Dana kembali jadi saldo bebas di wallet asalnya. Tidak ada transaksi.'
-          : 'Menyisihkan sebagian saldo wallet. Uangnya tetap di wallet; hanya ditandai untuk tujuan ini.'}
-      </p>
-
-      <div className={KCARD + ' mt-4 p-5'}>
-        <div className="flex items-center gap-3.5">
-          <IconTile icon={goalLook(goal, 0).icon} tint={goalLook(goal, 0).color} size={48} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[17px] font-bold">{goal.name}</div>
-            <div className="truncate text-[13px] tabular-nums text-muted">{rupiah(goal.saved)} dari {rupiah(target)}</div>
-          </div>
-        </div>
-        <div className="mt-3.5"><ProgressBar value={pct} tone={tone} /></div>
-      </div>
-
-      <div className="mt-4 flex gap-2" role="group" aria-label="Jenis">
-        {[['tambah', 'Tambah dana'], ['tarik', 'Tarik dana']].map(([mode, label]) => {
-          const on = funding.mode === mode
-          const off = mode === 'tarik' && goal.saved <= 0
-          return (
-            <button key={mode} type="button" aria-pressed={on} disabled={off || busy}
-                    onClick={() => patch({ mode, accountId: '', amount: '' })}
-                    className={'min-h-11 flex-1 cursor-pointer rounded-full px-4 text-[14px] font-bold disabled:cursor-not-allowed disabled:opacity-50 '
-                      + (on ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}>
-              {label}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className={KLABEL}>{tarik ? 'Tarik dari' : 'Ambil dari wallet'}</div>
-      <div className={KCARD} role="radiogroup" aria-label="Wallet">
-        {options.map((o) => {
-          const on = funding.accountId === o.id
-          return (
-            <button key={o.id || 'lama'} type="button" role="radio" aria-checked={on} disabled={o.disabled || busy}
-                    onClick={() => patch({ accountId: o.id })}
-                    className={ROW + ' w-full cursor-pointer py-2 text-left disabled:cursor-not-allowed disabled:opacity-50'}>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[16px] font-semibold">{o.name}</span>
-                <span className="block text-[13px] tabular-nums text-muted">{o.note}</span>
-              </span>
-              <span aria-hidden="true" className={'h-6 w-6 shrink-0 rounded-full border-2 ' + (on ? 'border-[7px] border-brand-500' : 'border-muted/60')} />
-            </button>
-          )
-        })}
-        {options.length === 0 && (
-          <p className="m-0 px-5 py-4 text-[13px] text-muted">Belum ada wallet. Tambahkan wallet dulu.</p>
-        )}
-      </div>
-
-      <div className={KLABEL}>Jumlah</div>
-      <div className={KCARD}>
-        <FieldRow id="fund-amount" label={tarik ? 'Jumlah yang ditarik' : 'Jumlah yang disisihkan'}>
-          <MoneyInput bare large id="fund-amount" value={funding.amount} onChange={(v) => patch({ amount: v })} />
-        </FieldRow>
-        {current && !current.disabled && (
-          <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3.5">
-            <button type="button" className="min-h-11 cursor-pointer rounded-full bg-[var(--chip)] px-4 text-[13px] font-bold text-brand-600"
-                    onClick={() => patch({ amount: String(current.limit) })}>
-              Semua · {rupiah(current.limit)}
-            </button>
-            {!tarik && left > 0 && (
-              <button type="button" className="min-h-11 cursor-pointer rounded-full bg-[var(--chip)] px-4 text-[13px] font-bold text-brand-600"
-                      onClick={() => patch({ amount: String(Math.min(left, current.limit)) })}>
-                Sisa target · {rupiah(Math.min(left, current.limit))}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-      {amount > 0 && (
-        <p className="mb-0 mt-3 rounded-box bg-brand-100 px-4 py-3 text-[13px] font-semibold leading-relaxed text-brand-600">
-          Setelah disimpan: {rupiah(after)} dari {rupiah(target)}.
-        </p>
-      )}
-
-      <div className={KLABEL}>Catatan</div>
-      <div className={KCARD}>
-        <FieldRow id="fund-note" label="Catatan (opsional)">
-          <input id="fund-note" className={BARE} value={funding.note} maxLength={120} placeholder={tarik ? 'misal: dipakai untuk tiket' : 'misal: sisa gaji'}
-                 onChange={(e) => patch({ note: e.target.value })} />
-        </FieldRow>
-      </div>
-
-      {error && <p role="alert" className="mb-0 mt-4 px-2 text-sm text-neg">{error}</p>}
-
-      <div className="mt-6 flex gap-3">
-        <button type="button" className={pillBtn2 + ' !min-h-14 flex-1 !text-base'} onClick={onCancel} disabled={busy}>Batal</button>
-        <button type="submit" className={pillBtn + ' !min-h-14 flex-1 !text-base'} disabled={!canSave}>
-          {busy ? 'Menyimpan...' : 'Simpan'}
-        </button>
-      </div>
-    </form>
-  )
-}
 
 const today = () => new Date().toLocaleDateString('en-CA')
 
@@ -182,7 +39,7 @@ const today = () => new Date().toLocaleDateString('en-CA')
    daftar lengkap berkartu (layar "Lihat semua"). `more` = bagian "Lainnya", `onSeeAll` membuka daftar lengkap. */
 export default function SavingsGoals({
   userId, goals = [], entries = [], wallets = [], balances = {}, tabs = null,
-  focusGoalId = null, home = false, more = null, listTitle = 'Tabungan', onSeeAll, onFocusHandled, onChanged, onClose, onDeep,
+  focusGoalId = null, home = false, more = null, listTitle = 'Tabungan', onSeeAll, onFocusHandled, onChanged, onClose,
 }) {
   const [editing, setEditing] = useState(null)
   const [funding, setFunding] = useState(null)
@@ -190,26 +47,17 @@ export default function SavingsGoals({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  /* Form dana masuk/keluar dengan geseran yang sama dengan sub-halaman Profil. Form Buat/Ubah tujuan
-     adalah lembar: muncul dan tutup lewat animasi `Modal` (ditahan `useHeldPanel` selama menutup). */
+  /* Form Buat/Ubah tujuan (`GoalSheet`) dan form dana (`FundSheet`) adalah lembar: muncul dan tutup lewat animasi
+     `Modal`, ditahan `useHeldPanel` selama menutup. */
   const sheet = useHeldPanel(editing)
+  const fundSheet = useHeldPanel(funding)
   const openForm = (value) => setEditing(value)
-  const openFund = (value) => navTransition('push', () => setFunding(value))
-  const closeForm = () => {
-    if (funding) navTransition('back', () => setFunding(null))
-    else setEditing(null)
-    setError('')
-  }
+  const openFund = (value) => setFunding(value)
+  const closeForm = () => { setEditing(null); setFunding(null); setError('') }
 
-  /* Lembar tujuan dan form dana tidak pernah terbuka bersamaan, jadi keduanya berbagi satu entri
-     riwayat: back menutup form dan kembali ke daftar tujuan, bukan langsung ke menu Kelola. */
+  /* Kedua lembar tidak pernah terbuka bersamaan, jadi berbagi satu entri riwayat: back menutup lembar dan
+     kembali ke daftar tujuan, bukan langsung ke menu Kelola. */
   useViewLayer(!!(editing || funding), () => closeForm())
-
-  /* Form dana adalah layar kedua: menu Rencana menyembunyikan tab Anggaran | Tabungan selama terbuka. */
-  useEffect(() => {
-    onDeep?.(!!funding)
-    return () => onDeep?.(false)
-  }, [funding]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const allocated = useMemo(() => allocatedByWallet(entries), [entries])
   const over = useMemo(
@@ -242,15 +90,36 @@ export default function SavingsGoals({
 
   /* Wallet awal: yang paling banyak saldo bebasnya (tambah) atau yang paling
      banyak dana tujuan ini (tarik), supaya kasus umum cukup mengisi jumlah. */
-  const startFund = (goal, mode = 'tambah') => {
-    setError('')
+  const bestAccount = (goal, mode) => {
     const ranked = mode === 'tarik'
       ? Object.entries(goal.byWallet).sort((a, b) => b[1] - a[1]).map(([id]) => id)
       : wallets
         .map((w) => ({ id: w.id, free: freeBalance(w.id, balances, allocated) }))
         .filter((w) => w.free > 0).sort((a, b) => b.free - a.free).map((w) => w.id)
-    openFund({ goalId: goal.id, mode, accountId: ranked[0] ?? '', amount: '', note: '' })
+    return ranked[0] ?? ''
   }
+  const startFund = (goal, mode = 'tambah') => {
+    setError('')
+    openFund({ goalId: goal.id, mode, accountId: bestAccount(goal, mode), amount: '', note: '' })
+  }
+  /* Ganti Tambah <-> Tarik di dalam lembar: jumlah dikosongkan, wallet dipilih ulang untuk mode barunya. */
+  const switchFund = (goal, mode) => {
+    setError('')
+    setFunding((f) => ({ ...f, mode, accountId: bestAccount(goal, mode), amount: '' }))
+  }
+  /* Pilihan wallet di lembar dana. Tambah: wallet dengan saldo bebas. Tarik: wallet tempat tujuan ini punya dana. */
+  const fundOptions = (goal, mode) => (mode === 'tarik'
+    ? Object.entries(goal.byWallet).map(([id, amount]) => ({
+      id, name: id ? walletName(id) : 'Wallet yang sudah dihapus', note: `Dialokasikan ${rupiah(amount)}`, limit: amount,
+      disabled: false, wallet: wallets.find((x) => x.id === id) ?? null,
+    }))
+    : wallets.map((w) => {
+      const free = freeBalance(w.id, balances, allocated)
+      return {
+        id: w.id, name: walletLabel(w, wallets), limit: Math.max(0, free), disabled: free <= 0, wallet: w,
+        note: free > 0 ? `Saldo bebas ${rupiah(free)}` : 'Tidak ada saldo bebas',
+      }
+    }))
 
   /* Dibuka dari kartu Ringkasan atau saran: langsung ke form Tambah dana. */
   const focused = useRef(false)
@@ -372,24 +241,16 @@ export default function SavingsGoals({
     }
   }
 
-  const fundGoal = funding ? goals.find((g) => g.id === funding.goalId) : null
-  const title = funding ? (funding.mode === 'tarik' ? 'Tarik dana' : 'Tambah dana')
-    : listTitle
+  const fundData = fundSheet.data
+  const fundGoal = fundData ? goals.find((g) => g.id === fundData.goalId) : null
   const canSave = Boolean(editing?.name.trim()) && Number(editing?.target) > 0 && !busy
 
   return (
     <div className="mx-auto w-full max-w-md">
-      {!(home && !funding) && (
-        <KelolaHead title={title}
-                    onBack={funding ? closeForm : onClose}
-                    onAdd={funding ? undefined : startCreate} addLabel="Buat tujuan" />
-      )}
-      {!funding && tabs}
+      {!home && <KelolaHead title={listTitle} onBack={onClose} onAdd={startCreate} addLabel="Buat tujuan" />}
+      {tabs}
 
-      {funding && fundGoal ? (
-        <FundForm funding={funding} patch={patchFund} goal={fundGoal} wallets={wallets} balances={balances}
-                  allocated={allocated} error={error} busy={busy} onSubmit={saveFund} onCancel={closeForm} />
-      ) : home ? (
+      {home ? (
         <SavingsHome goals={orderGoals(goals)} total={goals.reduce((sum, g) => sum + (g.saved ?? 0), 0)}
                      perMonth={goals.reduce((sum, g) => sum + (targetInfo(g, g.saved ?? 0)?.perMonth ?? 0), 0)}
                      warning={over.length > 0
@@ -517,7 +378,7 @@ export default function SavingsGoals({
             })}
           </motion.div>
 
-          {error && !editing && <p role="alert" className="mb-0 mt-3 text-sm text-neg">{error}</p>}
+          {error && !editing && !funding && <p role="alert" className="mb-0 mt-3 text-sm text-neg">{error}</p>}
         </>
       )}
 
@@ -525,6 +386,12 @@ export default function SavingsGoals({
         <GoalSheet editing={sheet.data} patch={patchEdit} closing={sheet.closing}
                    error={error} busy={busy} canSave={canSave} onSubmit={save} onClose={closeForm}
                    onDelete={async () => { if (await remove({ id: sheet.data.id })) closeForm() }} />,
+        document.body,
+      )}
+      {fundSheet.mounted && fundGoal && createPortal(
+        <FundSheet funding={fundData} patch={patchFund} goal={fundGoal} look={goalLook(fundGoal, goals.indexOf(fundGoal))}
+                   options={fundOptions(fundGoal, fundData.mode)} closing={fundSheet.closing}
+                   error={error} busy={busy} onMode={(mode) => switchFund(fundGoal, mode)} onSubmit={saveFund} onClose={closeForm} />,
         document.body,
       )}
     </div>

@@ -15,6 +15,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.2.10] — 2026-12-13
+
+### Baru
+- Tambah dana dan Tarik dana kini terbuka sebagai jendela dari bawah, bukan halaman baru.
+- Tambah dana dan Tarik dana jadi satu jendela dengan dua tab di dalamnya.
+- Pilihan wallet di Tambah dan Tarik dana kini menampilkan logo wallet.
+- Jumlah dana tampil besar di tengah, dengan pintasan Semua dan Sisa target.
+
+### Diperbaiki
+- Tab Anggaran dan Tabungan tidak lagi tertinggal di atas form dana.
+
 ## [3.2.9] — 2026-12-13
 
 ### Baru
