@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.4.7] — 2026-12-14
+
+### Baru
+- Halaman Saran kini memisahkan kesimpulan satu kalimat dan kotak Langkah hari ini.
+
+### Diperbaiki
+- Kesimpulan dari AI kini cukup satu kalimat pendek.
+- Langkah hari ini selalu ada, bahkan saat AI sedang tidak tersedia.
+
 ## [3.4.6] — 2026-12-14
 
 ### Baru

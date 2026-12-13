@@ -417,10 +417,19 @@ export function buildStatus(input = {}, now = new Date(), opts = {}) {
       : null,
   ].filter(Boolean).join(' · ')
 
+  /* Langkah hari ini: satu kalimat tetap (bukan AI), dipilih dari vonis dan kategori terbesar. */
+  const heavy = catName && topShare >= 0.25 ? catName : null
+  const step = tone === 'boros'
+    ? (heavy ? `Kurangi ${heavy} dulu, porsinya ${pct(topShare)}% dari pengeluaran.` : 'Tahan belanja yang tidak mendesak sampai gajian.')
+    : tone === 'waspada'
+      ? (heavy ? `Pantau ${heavy}, porsinya ${pct(topShare)}% dari pengeluaran.` : 'Cek sisa anggaran sebelum belanja lagi.')
+      : 'Pertahankan, dan sisihkan sebagian sisa ke tabungan.'
+
   return {
     tone,
     title,
     body,
+    step,
     detail,
     facts: {
       pengeluaran: expense,

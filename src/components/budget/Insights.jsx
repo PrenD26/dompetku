@@ -91,9 +91,15 @@ export default function Insights({ insights = [], status = null, narasi = '', sa
           <div className="mt-2 text-[26px] font-extrabold leading-tight tracking-tight">
             {status.title}
           </div>
-          <p className="mb-0 mt-2 text-[14px] leading-relaxed text-ink">
+          <p className="mb-0 mt-2 text-[15px] font-medium leading-snug text-ink">
             {narasi || status.body}
           </p>
+          {status.step && (
+            <div className="mt-3 rounded-2xl bg-[var(--chip)] px-3.5 py-2.5">
+              <div className="text-[11.5px] font-bold uppercase tracking-wide text-muted">Langkah hari ini</div>
+              <p className="mb-0 mt-0.5 text-[14px] font-semibold leading-snug">{status.step}</p>
+            </div>
+          )}
           {status.detail && (
             <p className="mb-0 mt-2 text-[12.5px] leading-snug text-muted">{status.detail}</p>
           )}
