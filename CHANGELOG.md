@@ -15,6 +15,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.2.3] — 2026-12-13
+
+### Diperbaiki
+- Gradasi logo Avara kembali gelap di kanan bawah dan makin terang ke atas.
+
 ## [3.2.2] — 2026-12-13
 
 ### Baru
