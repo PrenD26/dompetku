@@ -127,7 +127,10 @@ ok(/keptScroll\(/.test(src), 'snap menjaga isi tetap diam')
 ok(/fadeLevels\(/.test(src) && /follow\(\)/.test(src), 'pudar mengikuti gulir dipakai')
 ok(/bezier\(\.\.\.SNAP_EASE\)/.test(src), 'tinggi digerakkan JS dengan kurva SNAP_EASE')
 ok(/viewKey/.test(src) && /arriveRef/.test(src) && /winView/.test(src), 'pindah menu ditangani arrive()')
-ok(/sc\.scrollTop = 0/.test(src) && /runAnim\(to, false\)/.test(src) && /paint\(c, true\)/.test(src) && /const c = win \|\| mode === 'snap'/.test(src), 'pindah menu: mendarat di gulir 0, header mengecil dengan animasi dan judul memudar silang (isi kosong/pendek ikut mini)')
+const arrive = /const arrive = \(y = 0\) => \{[\s\S]*?\n    \}\r?\n/.exec(src)?.[0] ?? ''
+ok(arrive.includes('sc.scrollTop = y') && arrive.includes('paint(c, false)') && !arrive.includes('runAnim') && /const c = win \|\| mode === 'snap'/.test(arrive), 'pindah menu: header kecil SEKETIKA (tanpa animasi tinggi/pudar), gulir dipulihkan ke posisi yang diingat (isi kosong/pendek ikut mini)')
+ok(arrive.indexOf('setH(c ? collH : full)') > 0 && arrive.indexOf('setH(c ? collH : full)') < arrive.indexOf('sc.scrollTop = y'), 'tinggi header diset sebelum gulir dipulihkan')
+ok(/winPos\[keyRef\.current \?\? ''\] = sc\.scrollTop/.test(src) && /arriveRef\.current\?\.\(winPos\[viewKey \?\? ''\] \?\? 0\)/.test(src), 'gulir tiap layar dicatat saat menggulir dan dipulihkan saat kembali')
 ok(/const winView = \{ mini: true \}/.test(src), 'header mulai kecil saat halaman baru dibuka')
 ok(/const keepMini = y <= EXPAND_AT && \(!win \|\| winView\.mini\)/.test(src), 'di gulir 0 header dipulihkan kecil (panel) atau mengikuti keadaan terakhir (jendela)')
 /* Data pertama belum siap: isi masih kosong sehingga pengukuran akan memilih

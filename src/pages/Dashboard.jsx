@@ -311,8 +311,8 @@ export default function Dashboard({ session, onReady }) {
   /* Posisi scroll per tab — pindah tab tidak boleh mendarat di tengah halaman. */
   const scrollByTab = useRef({})
   const scrollFirst = useRef(true)
-  /* HP: tiap pindah menu OneHeader (`viewKey`) membawa halaman ke paling atas dengan header kecil,
-     dianimasikan bila header tadi besar; posisi gulir per menu tidak diingat. Di sini hanya laptop. */
+  /* HP: tiap pindah menu/lapisan OneHeader (`viewKey`) memulihkan posisi gulir terakhir layar tujuan dengan
+     header kecil, tanpa animasi tinggi. Di sini hanya laptop. */
   const isDesktop = useIsDesktop()
   const desktopNow = useRef(isDesktop)
   useEffect(() => { desktopNow.current = isDesktop }, [isDesktop])
@@ -1809,8 +1809,8 @@ export default function Dashboard({ session, onReady }) {
   }, [tab, panelNow, editing, changeTab, navItems])
 
   /* Header HP memakai judul layar kedua saat submenu Rencana terbuka. `viewKey`
-     ikut berubah supaya header mendarat kecil di atas (gulir 0) setiap pindah
-     lapisan, sama seperti pindah menu. */
+     ikut berubah supaya tiap lapisan punya posisi gulir sendiri yang diingat (kembali dari submenu
+     mendarat di tempat semula), sama seperti pindah menu. */
   const headerTitle = tab === 'rencana' && rencTitle ? rencTitle : (TITLES[tab] ?? '')
 
   return (

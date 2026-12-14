@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.6.0] — 2026-12-14
+
+### Baru
+- Pindah menu kini lebih mulus, judul di atas tidak bergerak naik-turun.
+
+### Diperbaiki
+- Kembali dari submenu Rencana kini tetap di posisi gulir semula.
+- Pindah menu lalu kembali kini mendarat di posisi gulir terakhir.
+
 ## [3.5.9] — 2026-12-14
 
 ### Baru

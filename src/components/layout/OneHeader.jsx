@@ -47,14 +47,13 @@ import { EXPAND_AT, EXPAND_MS, MIN_ROOM, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SN
    (Pengaturan) memakai 'x'. Tanpa `left` maupun `onBack` (tab utama), judul kecil dirapatkan ke
    tepi kiri isi halaman.
 
-   Pindah menu (Dashboard, `viewKey`): menu tujuan SELALU mendarat di gulir 0 dengan header KECIL,
-   apa pun keadaan menu asal; posisi gulir per menu tidak diingat. Bila header tadi besar (atau sedang
-   bergerak), `arrive()` menganimasikan tingginya ke tinggi kecil dengan mekanisme yang sama dengan snap
-   (`runAnim`, kurva `SNAP_EASE`, mulai dari tinggi saat itu), dan judulnya memudar silang (judul besar
-   keluar cepat, judul kecil masuk menunggu gerak hampir selesai), jadi isi menu baru naik halus
-   mengikuti header yang mengecil, tidak melompat. Pindah menu lagi di tengah gerak melanjutkan dari
-   tinggi saat itu. `winView.mini` (tingkat modul: efek utama dipasang ulang tiap `right` berganti)
-   dipakai `run(true)` untuk menahan header kecil di gulir 0 setelah panel ditutup.
+   Pindah menu/lapisan (Dashboard, `viewKey`): layar tujuan mendarat dengan header KECIL di posisi gulir
+   yang terakhir diingat untuk layar itu (`winPos`, dicatat tiap kejadian gulir; belum pernah dibuka = 0),
+   jadi kembali dari submenu atau pindah menu bolak-balik tidak membuang posisi. `arrive()` memasang
+   tinggi dan judul SEKETIKA, tanpa animasi: perpindahan sudah tertutup geser halaman, dan menganimasikan
+   tinggi header juga membuat isi menu baru ikut naik-turun. `winView.mini` (tingkat modul: efek utama
+   dipasang ulang tiap `right` berganti) dipakai `run(true)` untuk menahan header kecil di gulir 0
+   setelah panel ditutup.
    Area judul kecil setinggi jarak tempel baris aksi (`collapsedHeight`), jadi baris aksi
    sudah tepat menempel di atas pada gulir 0 dan judul kecil sejajar dengannya.
    Selama animasi, gulir susulan diabaikan sebentar (`SNAP_LOCK_MS`) agar tidak bolak-balik,
@@ -152,6 +151,9 @@ const scrollParentOf = (el) => {
    terakhir header, dipakai `run(true)` untuk memulihkan header kecil di gulir 0 setelah panel ditutup.
    Awalnya `true`: halaman baru membuka header dalam keadaan kecil. */
 const winView = { mini: true }
+/* Posisi gulir terakhir tiap layar mode jendela (kunci = `viewKey`: menu, atau menu + lapisan Rencana).
+   Tingkat modul supaya selamat dari pemasangan ulang efek. Layar yang belum pernah dibuka = 0. */
+const winPos = {}
 
 export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', backIcon = 'chevron-left', left = null, right = null, fold = null, bleed = true, windowScroll = false, ready = true }) {
   const rootRef = useRef(null)
@@ -357,6 +359,9 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
 
     const update = () => {
       if (win && isScrollLocked()) return
+      /* Ingat gulir layar ini (mode jendela) supaya kembali ke sini mendarat di tempat yang sama. Dicatat
+         DI SINI, bukan saat pindah: setelah isi diganti dokumen sudah menyusut dan gulirnya terjepit. */
+      if (win && !arriving) winPos[keyRef.current ?? ''] = sc.scrollTop
       if (pinned && sc.scrollTop > EXPAND_AT) pinned = false
       if (mode !== 'snap' || !bigOk || performance.now() < lockUntil) return
       if (!collapsed) follow()
@@ -459,40 +464,33 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       }
     }
 
-    /* Pindah menu: selalu mendarat di gulir 0 dengan header kecil. Bila header tadi besar (atau sedang
-       bergerak), tingginya dianimasikan dari tinggi saat itu ke tinggi kecil dan judulnya memudar silang
-       (judul besar keluar, judul kecil masuk). Dipanggil Dashboard (lewat `viewKey`) pada commit yang sama
-       dengan pergantian isi, sebelum paint. */
-    const arrive = () => {
+    /* Pindah menu/lapisan: mendarat di posisi gulir `y` (yang terakhir diingat untuk layar itu, 0 bila
+       belum pernah dibuka) dengan header kecil, SEKETIKA: tinggi dan judul langsung di keadaan akhir,
+       tanpa animasi. Perpindahannya sudah tertutup geser halaman; menganimasikan tinggi header juga
+       membuat dua gerakan bertumpuk dan isi menu baru ikut naik-turun. Animasi tinggi hanya untuk gestur
+       gulir di layar yang sama. Dipanggil Dashboard (lewat `viewKey`) pada commit yang sama dengan
+       pergantian isi, sebelum paint. */
+    const arrive = (y = 0) => {
       if (!win || isScrollLocked()) return
       stopAnim()
       clearTimeout(settleTimer)
       lockUntil = 0
-      const from = curH
-      const fromP = curP
       winView.mini = true
       arriving = true
       fit()
       arriving = false
-      sc.scrollTop = 0
       /* Mode jendela selalu mendarat mini, termasuk saat isi pendek/kosong
          (flat/short) yang tak punya gulir untuk memicu snap. */
       const c = win || mode === 'snap'
       collapsed = c
-      pinned = c
+      pinned = c && y <= EXPAND_AT
       pulled = false
-      paint(c, true)
-      const to = c ? collH : full
-      const toP = foldOf()
-      if (!reduce && (Math.abs(from - to) > 0.5 || Math.abs(fromP - toP) > 0.5)) {
-        setH(from)
-        setP(fromP)
-        runAnim(to, false)
-      } else {
-        setH(to)
-        setP(toP)
-        schedule()
-      }
+      paint(c, false)
+      /* Tinggi header diset SEBELUM gulir dipulihkan, supaya posisi tidak bergeser oleh perubahan tinggi. */
+      setH(c ? collH : full)
+      setP(foldOf())
+      sc.scrollTop = y
+      schedule()
     }
 
     /* Jari menempel = gulir biasa, tanpa snap. Begitu jari lepas (atau sentuhan dibatalkan),
@@ -582,7 +580,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
   useLayoutEffect(() => {
     if (keyRef.current === viewKey) return
     keyRef.current = viewKey
-    arriveRef.current?.()
+    arriveRef.current?.(winPos[viewKey ?? ''] ?? 0)
   }, [viewKey])
 
   /* Data pertama baru siap setelah header sempat ditahan kecil: hitung ulang
