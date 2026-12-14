@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.6.5] — 2026-12-14
+
+### Baru
+- Beli, jual, dan ubah investasi kini memakai satu tampilan yang sama.
+- Total beli atau jual tampil besar di atas dan langsung ikut berubah.
+- Harga pasar bisa dipakai lewat satu ketukan pada tombol "Pakai harga ini".
+- Tersedia tombol "Jual semua" dan "Setengah" untuk mengisi jumlah jual.
+- Wallet, tanggal, jam, dan biaya kini berupa baris ringkas yang dibuka saat diketuk.
+- Ringkasan uang masuk atau keluar dari wallet tampil di dekat tombol Simpan.
+
 ## [3.6.4] — 2026-12-14
 
 ### Baru

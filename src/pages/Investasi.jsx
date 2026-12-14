@@ -483,10 +483,10 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   }
 
   const sheet = useHeldPanel(panel)
-  /* Panel berbentuk form (tambah aset, ubah aset, ubah catatan) memakai
+  /* Panel berbentuk form (tambah aset, ubah aset, beli, jual, ubah catatan) memakai
      kerangka panel Catat: layar penuh + geser naik/turun (`Modal full` tanpa
      `origin`). Panel sisanya tetap lembar bawah biasa. */
-  const fullForm = ['add', 'buy', 'asset', 'edit'].includes(sheet.data?.type)
+  const fullForm = ['add', 'buy', 'asset', 'edit', 'beli', 'jual'].includes(sheet.data?.type)
   const modals = sheet.data && (fullForm ? (
     <Modal full closing={sheet.closing}>
       {sheet.data.type === 'add' && (
@@ -504,12 +504,12 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
         <EditTrade holding={sheet.data.h} trade={sheet.data.t} wallets={wallets}
                    onSaved={saved} onClose={close} onDelete={() => removeTrade(sheet.data.t)} />
       )}
-    </Modal>
-  ) : (
-    <Modal closing={sheet.closing} onClose={close}>
       {(sheet.data.type === 'beli' || sheet.data.type === 'jual') && (
         <TradeForm userId={userId} holding={sheet.data.h} mode={sheet.data.type} wallets={wallets} onSaved={saved} onClose={close} />
       )}
+    </Modal>
+  ) : (
+    <Modal closing={sheet.closing} onClose={close}>
       {sheet.data.type === 'pilih' && (
         <div className="pb-2">
           <h2 className="m-0 text-[18px] font-extrabold">Tambah investasi</h2>
