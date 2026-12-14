@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.6.8] — 2026-12-15
+
+### Baru
+- Preferensi ditata ulang jadi tiga kartu: tema, warna dan teks, lalu lainnya.
+- Hitam AMOLED selalu terlihat dan redup saat mode Terang.
+- Warna aksen kini punya ikon dan tampil rapi di bawah judulnya.
+- Animasi, navigasi, dan suara digabung dalam satu kartu.
+
 ## [3.6.7] — 2026-12-15
 
 ### Baru

@@ -124,11 +124,11 @@ check('Settings: font = lembar (bukan halaman), dua geseran, Suara sistem/Suara 
   assert.ok(!s.includes('title="Getar"'), 'sakelar Getar sudah dihapus')
   assert.ok(!s.includes('PaydayField') && !s.includes('savePayday'), 'tanggal gajian sudah pindah ke panel Anggaran')
   assert.match(s, /PAGE_ALIAS = \{[^}]*font: 'prefs'/)
-  /* Ukuran di atas Ketebalan, keduanya SETELAH tombol Font dan SEBELUM bagian Suara. */
+  /* Ukuran di atas Ketebalan, keduanya SETELAH tombol Font dan SEBELUM baris Suara sistem. */
   const at = (t) => s.indexOf(t)
   assert.ok(at('title="Font"') < at('title="Ukuran font"'))
   assert.ok(at('title="Ukuran font"') < at('title="Ketebalan font"'))
-  assert.ok(at('title="Ketebalan font"') < at('label="Suara"'))
+  assert.ok(at('title="Ketebalan font"') < at('title="Suara sistem"'))
 })
 
 check('Anggaran memuat kartu tanggal gajian, Berulang jadi tab Siklus', () => {

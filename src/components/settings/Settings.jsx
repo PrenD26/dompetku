@@ -549,15 +549,19 @@ export default function Settings({ user, name, avatar, online, summary, onChange
 
       {page === 'prefs' && (
         <>
-          <Section label="Tampilan">
+          <Section>
             <ThemeCards mode={mode}
                         onChange={(k) => withThemeTransition(() => flushSync(() => { setModeState(k); setTheme(k) }))} />
-            {mode !== 'light' && (
-              <Row icon="moon" tint="slate" title="Hitam AMOLED" 
-                   trailing={<Switch checked={amoled} label="Hitam AMOLED"
-                                     onChange={(v) => withThemeTransition(() => flushSync(() => { setAmoledState(v); setAmoled(v) }))} />} />
-            )}
-            <Row title="Warna aksen" desc={accentName} stack>
+            {/* Selalu tampil supaya tata letak tidak bergeser; hanya bisa dipakai saat mode gelap. */}
+            <Row icon="moon" tint="slate" title="Hitam AMOLED"
+                 desc={mode === 'light' ? 'Aktif setelah memilih mode Gelap' : 'Latar hitam pekat saat mode gelap'}
+                 disabled={mode === 'light'}
+                 trailing={<Switch checked={amoled} label="Hitam AMOLED" disabled={mode === 'light'}
+                                   onChange={(v) => withThemeTransition(() => flushSync(() => { setAmoledState(v); setAmoled(v) }))} />} />
+          </Section>
+
+          <Section>
+            <Row icon="palette" tint="blue" title="Warna aksen" desc={accentName} stack>
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="flex gap-2.5" role="radiogroup" aria-label="Warna aksen">
                   {ACCENTS.map(([k, t]) => (
@@ -600,6 +604,9 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             <SliderRow icon="text-bold" tint="slate" title="Ketebalan font" value={fontWeightLabel(fontWeight)}
                        current={fontWeight} min={FW_MIN} max={FW_MAX} step={FW_STEP} minLabel="A" maxLabel="A"
                        onChange={changeFontWeight} onCommit={commitFontWeight} />
+          </Section>
+
+          <Section>
             {/* Tingkat animasi: satu daftar pilihan, bukan geseran buta. Nilainya
                 baru disimpan saat Terapkan ditekan, lalu halaman dimuat ulang
                 supaya seluruh animasi (CSS, Motion, grafik) lahir dengan level
@@ -629,9 +636,6 @@ export default function Settings({ user, name, avatar, online, summary, onChange
               <SegTabs items={NAV_STYLES} value={navStyle} onChange={setNavStyle} label="Gaya navigasi" />
               <span className="mt-2 block text-[12px] leading-snug text-muted">Hanya mengubah bentuk bilah; menunya sama. Berlaku di HP dan langsung dipakai. Laptop selalu memakai menu samping.</span>
             </Row>
-          </Section>
-
-          <Section label="Suara">
             <Row icon="bell" tint="pink" title="Suara sistem"
                  trailing={<Switch checked={sound} label="Suara sistem"
                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />
