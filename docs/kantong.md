@@ -36,7 +36,7 @@ Istilah di kode dan UI: **induk** = wallet utama, **kantong** = wallet ber-`indu
 - `src/components/wallet/WalletList.jsx` — daftar wallet di Kelola (kelompok bisa dibuka).
 - `src/components/transaction/AddTransaction.jsx` — pemilih wallet (fase 2).
 - `src/components/transaction/ImportTransactions.jsx` — impor statement berkantong; mengisi `induk_id` setelah simpan.
-- `src/pages/Dashboard.jsx` — `fetchOpenings` membaca `induk_id` (dengan cadangan bila migrasi belum jalan).
+- `src/pages/dashboard/data.js` — `fetchOpenings` membaca `induk_id` (dengan cadangan bila migrasi belum jalan).
 - `supabase/migrations/20261212100000_kantong_induk_id.sql` — kolom, trigger, isi awal dari teks lama.
 
 ## Fase

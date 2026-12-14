@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.6.3] — 2026-12-14
+
+### Diperbaiki
+- Tombol tutup di panel pencarian, rincian kekayaan, dan pengaturan kembali menutup panelnya.
+- Perintah suara untuk membuka Pengaturan kini berjalan tanpa gagal.
+
 ## [3.6.2] — 2026-12-14
 
 ### Baru

@@ -112,9 +112,11 @@ check('Grafik tergambar saat pertama tampil, dan diam bila gerak dikurangi', () 
 check('Panel dari kartu memakai asal lingkaran yang sama dengan Pengaturan', () => {
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
   const src = read('src/pages/Dashboard.jsx')
+  /* Kartu Ringkasan pindah ke modul sendiri; asalnya tetap `openPanelFrom` milik Dashboard. */
+  const widgets = read('src/pages/dashboard/RingkasanWidgets.jsx')
   assert.ok(src.includes('openPanelFrom'))
   for (const k of ["'kekayaan'", "'tujuan'", "'bersama'"]) {
-    assert.ok(src.includes(`openPanelFrom(e.currentTarget, ${k})`), 'panel ' + k + ' belum punya asal lingkaran')
+    assert.ok(widgets.includes(`openPanelFrom(e.currentTarget, ${k})`), 'panel ' + k + ' belum punya asal lingkaran')
   }
   assert.ok(!src.includes('profileOrigin') && !src.includes('fromBubble'), 'nama lama harus sudah diganti')
   const panels = read('src/pages/dashboard/DashboardPanels.jsx')

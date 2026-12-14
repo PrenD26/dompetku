@@ -1,46 +1,24 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { supabase } from '../lib/data/supabase'
-import { maskedRingkas, maskedRupiah, rupiah, useMasked } from '../lib/util/format'
-import { downloadCsv, fetchAllTransactions } from '../lib/impor/csv'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useMasked } from '../lib/util/format'
 import { backupNow, autoEnabled, isDue, silentAllowed, markSilentFail, canRemind } from '../lib/data/backup'
-import { buildHoldings, totalOf } from '../lib/finance/investasi'
-import {
-  isNetworkError, usePending, syncQueue, project, saveCache, loadCache,
-  retryItem, removeItem, clearQueue, readProfile, saveProfile,
-} from '../lib/data/offline'
+import { syncQueue, retryItem, removeItem, readProfile } from '../lib/data/offline'
+import { downloadCsv } from '../lib/impor/csv'
 import { btn, btn2, card } from '../lib/view/ui'
-import Modal from '../components/ui/Modal'
-import BudgetChart from '../components/budget/BudgetChart'
-import DueCard from '../components/budget/DueCard'
-import PendingCard from '../components/transaction/PendingCard'
 import DataStatus from '../components/layout/DataStatus'
 import Icon from '../components/ui/Icon'
 import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
 import { HeaderTitleContext } from '../components/layout/KelolaHead'
-import { computeBootFacts, saveBootInsight } from '../lib/view/bootInsight'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
 import { NAV_ITEMS, NAV_ITEMS_MOBILE } from '../components/layout/items'
 import ProfileButton from '../components/layout/ProfileButton'
-import Settings from '../components/settings/Settings'
 import Investasi from './Investasi'
 import Rencana from './Rencana'
 import Kekayaan from './Kekayaan'
 import Riwayat from './Riwayat'
-import Bersama from './Bersama'
 import { toast, useToastFrom } from '../lib/view/toast'
-import { isGuest } from '../lib/auth/guest'
-import TxRow from '../components/transaction/TxRow'
-import { dayLabel, groupByDay, newestFirst } from '../lib/util/dates'
-import { ask } from '../lib/view/confirm'
-import { CSV_HEADER, csvRows, deleteEffects } from '../lib/finance/riwayat'
-import { groupShares } from '../lib/data/local'
-import { kelompokMap, mergeInduk, walletLabels } from '../lib/finance/walletInduk'
-import { mergeKartu } from '../lib/finance/walletKartu'
-import { cycleFor, safeToSpend } from '../lib/finance/budget'
-import { netWorth, monthChange } from '../lib/finance/networth'
-import { learnRules } from '../lib/finance/rules'
-import { withBuiltinIcons } from '../lib/finance/kategoriIkon'
+import { groupByDay } from '../lib/util/dates'
+import { CSV_HEADER, csvRows } from '../lib/finance/riwayat'
 import { afterBack, openLayers, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { reduced } from '../lib/view/smooth'
@@ -48,49 +26,26 @@ import { lockScroll, unlockScroll } from '../lib/view/scrolllock'
 import { useVoice } from '../lib/view/voice'
 import VoicePill from '../components/ui/VoicePill'
 import { dismissAllowed, joinDraft, VOICE_TAP_GUARD_MS } from '../lib/view/voicePill'
-import { parseVoice, parseVoiceBatch } from '../lib/chat/voiceCapture'
-import { parseDebtVoice } from '../lib/chat/voiceDebt'
-import { askNiat, needsNiat } from '../lib/chat/voiceNiat'
-import { noteHit, readLessons, recallLesson } from '../lib/chat/voiceLearn'
-import { kamusStale, readKamus, refreshKamus, withLearn } from '../lib/chat/voiceKamus'
-import { guessLocal, readWords } from '../lib/chat/voiceWords'
-import { aiRoute, splitWake, VOICE_EXAMPLE } from '../lib/chat/voiceWake'
-import { askVoice, followChips } from '../lib/chat/voiceAsk'
-import { cariAnswer } from '../lib/chat/voiceCari'
-import { parseMenuVoice } from '../lib/chat/voiceMenu'
-import { applyAliases, readAliases, saveAlias } from '../lib/chat/voiceAlias'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
 import { stopSpeak } from '../lib/view/speak'
-import { aiOn } from '../lib/view/avaraAi'
-import { CONTEXT_MS, askRapi, needsRapi, recallRapi, saveRapi } from '../lib/chat/voiceRapi'
-import { askTanya, historyFor, pushTurn, readTanya, runPlan, usesTanya } from '../lib/chat/voiceTanya'
 import { attachSwipe, neighbor } from '../lib/view/swipe'
 import { useNavStyle } from '../lib/view/navStyle'
 import NavDebug from '../components/layout/NavDebug'
-import WealthHero from '../components/wallet/WealthHero'
-import GoalCard from '../components/budget/GoalCard'
-import DebtTile from '../components/debt/DebtTile'
-import BersamaTile from '../components/group/BersamaTile'
-import { BorosTile, BulanTile, CatatTile, CepatTile, InvestasiTile, JatahTile, KategoriTile, LanggananTile, MingguTile, RasioTile, TagihanTile } from '../components/ringkasan/Tiles'
-import { dailyAllowance, investTrend, monthSpend, noteStreak, quickEntries, savingsRate, subscriptions, topCategories, upcomingBills, weekBars, weekdaySpend } from '../lib/finance/widgetData'
-import { debtSplit } from '../lib/finance/tile'
-import DashWallets from '../components/wallet/DashWallets'
-import SaranCard from '../components/budget/SaranCard'
-import CashflowCard from '../components/budget/CashflowCard'
-import CycleCard from '../components/budget/CycleCard'
-import { buildInsights, buildStatus } from '../lib/finance/insights'
-import { askSaran } from '../lib/finance/statusAi'
-import { withGoalProgress } from '../lib/finance/goals'
-import { forecast } from '../lib/finance/cashflow'
-import { spendByDay, cycleFlow, nextCycleStart } from '../lib/finance/harian'
 import { navTransition } from '../lib/view/vt'
-import CardStack from '../components/wallet/CardStack'
-import { AddSheet, EditActions, EditCanvas, EditEntry, EditPanel, EditTop, HoldToEdit } from '../components/budget/RingkasanEditor'
+import { AddSheet, EditActions, EditPanel } from '../components/budget/RingkasanEditor'
 import {
-  WIDGETS, defaultLayout, isDefault, moveTo, moveWidget, plan, readLayout,
+  defaultLayout, isDefault, moveTo, moveWidget, plan, readLayout,
   pairMap, setSize, setStack, setTujuan, sizeOf, stackGroups, toRows, toggleHidden, writeLayout,
 } from '../lib/finance/ringkasan'
 import DashboardPanels from './dashboard/DashboardPanels'
+import { useTxActions } from './dashboard/useTxActions'
+import { useVoiceFlow } from './dashboard/useVoiceFlow'
+import { useDashboardLoad } from './dashboard/useDashboardLoad'
+import { createWidgetRenderer } from './dashboard/RingkasanWidgets'
+import HomeTab from './dashboard/HomeTab'
+import { pushTurn } from '../lib/chat/voiceTanya'
+import { EMPTY, readHiddenInsights, readSaranAi, writeHiddenInsights } from './dashboard/data'
+import { useDashboardData } from './dashboard/useDashboardData'
 
 /* Diagnosa kedip ganti tab: buka dengan `?navdebug=1`. Lihat NavDebug.jsx. */
 const NAVDEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('navdebug')
@@ -105,44 +60,6 @@ const ICON_BTN = 'grid h-11 w-11 cursor-pointer place-items-center rounded-full 
 const greet = () => {
   const h = new Date().getHours()
   return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'
-}
-const EMPTY = {
-  accounts: [], openings: [], txs: [], categories: [], investments: [],gtx: [],
-  trades: [], budgets: [], snapshots: [], recurring: [], profile: null, debts: [], goals: [], goalEntries: [],
-}
-/* Saran yang disembunyikan disimpan per pengguna dan per siklus. Nilainya awal
-   siklus saat saran disembunyikan, bukan tanggal sembunyinya: begitu siklus
-   berganti, saran yang sama boleh muncul lagi tanpa pembersihan manual. */
-const hiddenKey = (uid) => `avara:saran:${uid}`
-const readHiddenInsights = (uid) => {
-  try { return JSON.parse(localStorage.getItem(hiddenKey(uid)) || '{}') } catch { return {} }
-}
-const writeHiddenInsights = (uid, map) => {
-  try { localStorage.setItem(hiddenKey(uid), JSON.stringify(map)) } catch { /* penyimpanan penuh */ }
-}
-
-/* Narasi AI disimpan per pengguna dan per kondisi siklus. Key-nya memuat angka
-   yang dipakai, jadi begitu data berubah narasi lama tidak ditampilkan lagi. */
-const saranAiKey = (uid) => `avara:saran:ai:${uid}`
-const readSaranAi = (uid) => {
-  try { return JSON.parse(localStorage.getItem(saranAiKey(uid)) || 'null') } catch { return null }
-}
-const writeSaranAi = (uid, value) => {
-  try { localStorage.setItem(saranAiKey(uid), JSON.stringify(value)) } catch { /* penyimpanan penuh */ }
-}
-
-/* Saldo awal tiap wallet beserta induknya (`induk_id`, lihat docs/kantong.md). Kolom `induk_id` baru ada setelah
-   migrasi kantong_induk_id dijalankan; sebelum itu pembacaan jatuh ke saldo awal saja supaya daftar wallet tidak
-   kosong karena galat. Kolom kartu (`kartu_akhir`, `warna`, `desain`; docs/kartu-wallet.md) diperlakukan sama:
-   bila migrasinya belum jalan, pembacaan mundur satu langkah ke pilihan kolom sebelumnya. */
-async function fetchOpenings() {
-  const r = await supabase.from('accounts').select('id, opening_balance, induk_id, kartu_akhir, warna, desain')
-  if (!r.error || !/kartu_akhir|warna|desain|induk/i.test(r.error.message || '')) return r
-  const r2 = await supabase.from('accounts').select('id, opening_balance, induk_id, kartu_akhir, warna')
-  if (!r2.error || !/kartu_akhir|warna|induk/i.test(r2.error.message || '')) return r2
-  const r3 = await supabase.from('accounts').select('id, opening_balance, induk_id')
-  if (!r3.error || !/induk/i.test(r3.error.message || '')) return r3
-  return supabase.from('accounts').select('id, opening_balance')
 }
 
 export default function Dashboard({ session, onReady }) {
@@ -466,7 +383,6 @@ export default function Dashboard({ session, onReady }) {
   const masked = useMasked()
   const [needBackup, setNeedBackup] = useState(false)
   const autoTried = useRef(false)
-  const queue = usePending(userId)
   /* Mengirim antrean dari bilah status. Dijaga di sini (bukan di DataStatus)
      supaya bilah tetap murni tampilan dan tombolnya tidak bisa ditekan ganda. */
   const [syncing, setSyncing] = useState(false)
@@ -537,84 +453,9 @@ export default function Dashboard({ session, onReady }) {
        "kembali online" tetap berguna karena sifatnya sesaat. */
     if (online) toast.success('Kembali online. Catatan yang menunggu dikirim otomatis.', { id: 'net', duration: 3500 })
   }, [online])
-  const load = useCallback(async () => {
-    const fromCache = async () => {
-      const c = await loadCache(userId)
-      if (c?.data) { setBase({ ...EMPTY, ...c.data, categories: withBuiltinIcons(c.data.categories ?? []) }); setCachedAt(c.at) }
-      setError('')
-      setLoaded(true)
-    }
-
-    if (!navigator.onLine) return fromCache()
-
-    let txs
-    try {
-      txs = await fetchAllTransactions()
-    } catch (e) {
-      if (isNetworkError(e)) return fromCache()
-      setError(e.message)
-      setLoaded(true)
-      return
-    }
-
-    const results = await Promise.all([
-      supabase.from('account_balances').select('*'),
-      fetchOpenings(),
-      supabase.from('categories').select('*').order('name'),
-      supabase.from('investments').select('*').order('created_at'),
-      supabase.from('investment_trades').select('*'),
-      supabase.from('budgets').select('*'),
-      supabase.from('wealth_snapshots').select('day, saldo, investasi').order('day'),
-      supabase.from('recurring').select('*').order('next_due'),
-      supabase.from('profiles').select('full_name, avatar_url, payday_day').eq('id', userId).maybeSingle(),
-         supabase.from('group_transactions').select('group_id, kind, amount, occurred_on, ref_tx').eq('user_id', userId),
-      supabase.from('debts').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
-      supabase.from('savings_goals').select('*').order('created_at'),
-      supabase.from('savings_goal_entries').select('id, goal_id, account_id, amount, entry_date, note, created_at'),
-    ])
-    if (results.some((r) => isNetworkError(r.error))) return fromCache()
-
-   const [a, o, c, i, tr, b, s, rc, pf, gt, db, gl, ge] = results
-    const err = results.find((r) => r.error)?.error
-    setError(err ? err.message : '')
-    const data = {
-      accounts: mergeKartu(mergeInduk(a.data ?? [], o.data ?? []), o.data ?? []),
-      openings: o.data ?? [],
-      txs,
-      categories: withBuiltinIcons(c.data ?? []),
-      investments: i.data ?? [],
-      trades: tr.data ?? [],
-      budgets: b.data ?? [],
-      snapshots: s.data ?? [],
-      recurring: rc.data ?? [],
-      profile: pf.data ?? null,
-      gtx: gt.data ?? [],
-      debts: db.data ?? [],
-      goals: gl.data ?? [],
-      goalEntries: ge.data ?? [],
-    }
-    setBase(data)
-    if (!err) {
-      saveCache(userId, data)
-      saveProfile(userId, {
-        full_name: data.profile?.full_name ?? null,
-        avatar_url: data.profile?.avatar_url ?? null,
-        payday_day: data.profile?.payday_day ?? null,
-      })
-    }
-    setCachedAt(null)
-    setLoaded(true)
-  }, [userId])
-
-  useEffect(() => { load() }, [load])
-
-  /* Kirim antrean manual dari bilah status: jalur yang sama dengan tombol di
-     kartu Pending, tapi tetap tersedia saat kartu itu tidak terlihat. */
-  const syncNow = async () => {
-    if (syncing) return
-    setSyncing(true)
-    try { await syncQueue(userId); await load() } finally { setSyncing(false) }
-  }
+  const { load, syncNow } = useDashboardLoad({
+    userId, syncing, setSyncing, setBase, setCachedAt, setError, setLoaded,
+  })
 
   /* Layar pembuka (App.jsx) baru dilepas setelah data pertama ada — supaya
      angka "Rp 0" dari EMPTY tidak pernah terlihat. Satu efek di sini menutup
@@ -667,48 +508,21 @@ export default function Dashboard({ session, onReady }) {
     if (needBackup && online)
       toast('Cadangan hari ini belum dibuat.', { id: 'backup', duration: 8000, action: { label: 'Cadangkan', run: backupFromReminder } })
   }, [needBackup, online]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Data server + catatan yang masih menunggu dikirim
-  const view = useMemo(() => project(base, queue), [base, queue])
-
-  const sortedAccounts = useMemo(
-    () => [...view.accounts].sort(
-      (x, y) => (x.kind === 'tunai' ? -1 : 0) - (y.kind === 'tunai' ? -1 : 0) || x.name.localeCompare(y.name)
-    ),
-    [view.accounts]
-  )
-  const accounts = sortedAccounts.filter((x) => !x.archived_at)
-  const archived = sortedAccounts.filter((x) => x.archived_at)
-  /* Daftar wallet stabil: Riwayat tetap ter-mount saat tab lain aktif, jadi props
-     yang identitasnya berubah tiap render membuat daftar panjangnya ikut di-render. */
-  const everyWallet = useMemo(() => [...accounts, ...archived], [sortedAccounts])
-
-  const sortedTxs = useMemo(() => [...view.txs].sort(newestFirst), [view.txs])
-
-  /* Siklus anggaran mengikuti tanggal gajian (`profiles.payday_day`).
-     NULL/1 = bulan kalender, jadi pengguna lama tidak berubah perilaku.
-     Dihitung tiap render supaya pergantian hari ikut terbaca. */
-  const cycle = cycleFor(base.profile?.payday_day)
-  const spent = useMemo(() => {
-    const m = {}
-    for (const t of view.txs) {
-      if (t.kind === 'pengeluaran' && cycle.inCycle(t.occurred_on))
-        m[t.category_id] = (m[t.category_id] ?? 0) + Number(t.amount)
-    }
-    return m
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view.txs, cycle.start, cycle.end])
-
-  /* Ringkasan untuk insight di layar pembuka berikutnya (lib/view/bootInsight.js). Disimpan di perangkat
-     setelah data dimuat dan tiap berubah; ditunda supaya rentetan perubahan hanya menulis sekali. */
-  useEffect(() => {
-    if (!loaded) return
-    const id = setTimeout(() => {
-      saveBootInsight(userId, computeBootFacts({
-        txs: view.txs, budgets: base.budgets, categories: base.categories, paydayDay: base.profile?.payday_day,
-      }))
-    }, 1500)
-    return () => clearTimeout(id)
-  }, [loaded, userId, view.txs, base.budgets, base.categories, base.profile?.payday_day])
+  /* Semua angka turunan halaman ini (wallet, siklus, kekayaan, anggaran, saran,
+     arus kas, widget) dihitung di satu tempat: `useDashboardData`. */
+  const {
+    queue, view, accounts, archived, everyWallet, sortedTxs,
+    cycle, spent, total, holdings, investTotal, groupParts, groupNow,
+    wealthTotal, wealthNet, wealthSeries, wealthMonth,
+    budgetMap, budgetLimit, budgetUsed, budgetPct, safe,
+    due, debtDue, debtTile,
+    accName, kelompok, catName, catIcon, invName, balances, goals, rules,
+    insights, status, cashflow, cycleDays, cycleTotals, cycleNext,
+    tagihan, kategoriTop, bulanIni, mingguIni, rajin, investTren,
+    jatah, cepat, rasio, langganan, boros,
+    urgentInsights, cycleInsights, hasCycle, hasSaran,
+    saranNarasi, profileSummary,
+  } = useDashboardData({ userId, base, loaded, masked, hiddenInsights, saranAi, setSaranAi })
 
   /* Tutup form Catat: dari hasil pencarian kembali ke pencarian; selain itu
      menutup panel seperti biasa. */
@@ -750,419 +564,14 @@ export default function Dashboard({ session, onReady }) {
     fn()
   }
 
-  const balanceOf = (id) => Number(everyWallet.find((a) => a.id === id)?.balance ?? 0)
+  /* Hapus/urungkan, aksi massal, duplikat, ubah, lewati jadwal, dan keluar:
+     `useTxActions` (pages/dashboard/useTxActions.js). */
+  const { remove, bulkDelete, bulkCategory, duplicateTx, duplicateFromSearch, onEdit, skipDue, signOut } = useTxActions({
+    userId, session, everyWallet, archived, queue, load, close,
+    setError, setEditTx, setPanel, setScanPrefill, fromSearch,
+  })
 
-  const remove = async (t) => {
-   if (t.pending) { removeItem(userId, t.id); close(); return }
-    if (!navigator.onLine) return setError('Menghapus transaksi butuh internet.')
-          if (archived.some((w) => w.id === t.account_id || w.id === t.to_account_id))
-      return setError('Transaksi ini memakai wallet yang diarsipkan. Pulihkan wallet dulu sebelum menghapusnya.')
-    if (t.kind === 'pemasukan' && balanceOf(t.account_id) < t.amount)
-      return setError('Tidak bisa menghapus: saldo wallet akan menjadi minus.')
-    if (t.kind === 'transfer' && balanceOf(t.to_account_id) < t.amount)
-      return setError('Tidak bisa menghapus: saldo wallet tujuan akan menjadi minus.')
-    /* Hapus tanpa dialog, lalu tawarkan undo. Dialog konfirmasi untuk satu baris
-       yang bisa dikembalikan hanya menambah gesekan; yang tidak bisa diurungkan
-       (hapus semua data, keluar grup, arsip wallet) tetap memakai `ask()`. */
-    const { error } = await supabase.from('transactions').delete().eq('id', t.id)
-    if (error) return setError(error.message)
-    close()
-    load()
-    toast('Transaksi dihapus', {
-      id: `hapus:${t.id}`,
-      duration: 6000,
-      action: { label: 'Urungkan', run: () => undoRemove(t) },
-    })
-  }
 
-  /* Urungkan hapus: baris yang sama disisipkan lagi lewat jalur insert biasa.
-     `id` dan `created_at` dipertahankan supaya urutan daftar dan tautan yang
-     menunjuk baris ini tidak berubah. Kalau gagal, pesannya ditampilkan — data
-     memang sudah terhapus, jadi tidak ada status "setengah" yang menyamar. */
-  const undoRemove = async (t) => {
-    const payload = {
-      id: t.id,
-      kind: t.kind,
-      account_id: t.account_id,
-      to_account_id: t.to_account_id ?? null,
-      category_id: t.category_id ?? null,
-      amount: t.amount,
-      note: t.note ?? null,
-      occurred_on: t.occurred_on,
-      occurred_time: t.occurred_time ?? null,
-    }
-    if (t.created_at) payload.created_at = t.created_at
-    const { error } = await supabase.from('transactions').insert(payload)
-    if (error) setError(`Gagal mengurungkan: ${error.message}`)
-    load()
-  }
-
-  /* Aksi massal dari mode pilih di Riwayat. Aturannya sama dengan `remove()`
-     satu baris: butuh internet, wallet arsip ditolak, dan saldo tidak boleh
-     jadi minus (dihitung per wallet atas SELURUH pilihan sekaligus). Hasilnya
-     `true` bila berhasil, `false` bila ditolak/gagal — Riwayat memakainya untuk
-     menutup mode pilih. Permintaan dipecah per 50 id supaya URL tidak terlalu
-     panjang. */
-  const CHUNK = 50
-  const chunks = (list) => Array.from({ length: Math.ceil(list.length / CHUNK) }, (_, i) => list.slice(i * CHUNK, (i + 1) * CHUNK))
-  const usesArchived = (t) => archived.some((w) => w.id === t.account_id || w.id === t.to_account_id)
-
-  const bulkDelete = async (rows) => {
-    if (!rows.length) return false
-    if (!navigator.onLine) { setError('Menghapus transaksi butuh internet.'); return false }
-    if (rows.some(usesArchived)) {
-      setError('Ada transaksi yang memakai wallet yang diarsipkan. Pulihkan wallet dulu sebelum menghapusnya.')
-      return false
-    }
-    for (const [id, d] of Object.entries(deleteEffects(rows))) {
-      if (d < 0 && balanceOf(id) + d < 0) {
-        setError('Tidak bisa menghapus: saldo wallet akan menjadi minus.')
-        return false
-      }
-    }
-    for (const ids of chunks(rows.map((t) => t.id))) {
-      const { error } = await supabase.from('transactions').delete().in('id', ids)
-      if (error) { setError(error.message); load(); return false }
-    }
-    load()
-    toast(`${rows.length} transaksi dihapus`, {
-      id: 'hapus:massal',
-      duration: 6000,
-      action: { label: 'Urungkan', run: () => undoRemoveMany(rows) },
-    })
-    return true
-  }
-
-  /* Urungkan hapus massal: baris disisipkan lagi dengan id & created_at yang
-     sama (urutan lama), persis seperti `undoRemove` untuk satu baris. */
-  const undoRemoveMany = async (rows) => {
-    const payloads = [...rows]
-      .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
-      .map((t) => {
-        const payload = {
-          id: t.id,
-          kind: t.kind,
-          account_id: t.account_id,
-          to_account_id: t.to_account_id ?? null,
-          category_id: t.category_id ?? null,
-          amount: t.amount,
-          note: t.note ?? null,
-          occurred_on: t.occurred_on,
-          occurred_time: t.occurred_time ?? null,
-        }
-        if (t.created_at) payload.created_at = t.created_at
-        return payload
-      })
-    for (const part of chunks(payloads)) {
-      const { error } = await supabase.from('transactions').insert(part)
-      if (error) { setError(`Gagal mengurungkan: ${error.message}`); break }
-    }
-    load()
-  }
-
-  /* Ganti kategori sekumpulan transaksi sekaligus. Tidak menyentuh saldo, jadi
-     tidak ada pemeriksaan saldo/arsip. Urungkan mengembalikan kategori lama per
-     kelompok (kategori lama bisa berbeda-beda antar baris). */
-  const bulkCategory = async (rows, categoryId) => {
-    if (!rows.length) return false
-    if (!navigator.onLine) { setError('Mengubah transaksi butuh internet.'); return false }
-    const next = categoryId || null
-    const update = async (ids, value) => {
-      for (const part of chunks(ids)) {
-        const { error } = await supabase.from('transactions')
-          .update({ category_id: value, updated_at: new Date().toISOString() }).in('id', part)
-        if (error) return error
-      }
-      return null
-    }
-    const err = await update(rows.map((t) => t.id), next)
-    if (err) { setError(err.message); load(); return false }
-    load()
-    const before = new Map()
-    for (const t of rows) {
-      const k = t.category_id ?? ''
-      before.set(k, [...(before.get(k) ?? []), t.id])
-    }
-    toast(`Kategori ${rows.length} transaksi diubah`, {
-      id: 'kategori:massal',
-      duration: 6000,
-      action: {
-        label: 'Urungkan',
-        run: async () => {
-          for (const [k, ids] of before) {
-            const e = await update(ids, k || null)
-            if (e) { setError(`Gagal mengurungkan: ${e.message}`); break }
-          }
-          load()
-        },
-      },
-    })
-    return true
-  }
-
-  /* Duplikat: membuka form Catat dengan isi yang sama (tanggal hari ini), lewat
-     jalur `prefill` yang sudah ada. Pengguna memeriksa lalu menyimpan sendiri. */
-  const duplicateTx = (t) => {
-    if (usesArchived(t)) return setError('Transaksi ini memakai wallet yang diarsipkan. Pulihkan wallet dulu sebelum menduplikatnya.')
-    setScanPrefill({
-      kind: t.kind,
-      accountId: t.account_id,
-      toId: t.to_account_id ?? '',
-      categoryId: t.category_id ?? '',
-      amount: t.amount,
-      note: t.note ?? '',
-      hint: 'Salinan transaksi. Periksa nominal dan tanggal sebelum menyimpan.',
-    })
-    setPanel('transaksi')
-  }
-
-  /* Duplikat dari panel Cari: back dari form kembali ke Cari. */
-  const duplicateFromSearch = (t) => {
-    if (!usesArchived(t)) fromSearch.current = true
-    duplicateTx(t)
-  }
-
-  const onEdit = (t) => {
-    if (!t.pending && !navigator.onLine) return setError('Mengubah transaksi butuh internet.')
-    if (archived.some((w) => w.id === t.account_id || w.id === t.to_account_id))
-      return setError('Transaksi ini memakai wallet yang diarsipkan. Pulihkan wallet dulu sebelum mengubahnya.')
-    setEditTx(t)
-    setPanel('edit')
-  }
-
-  const skipDue = async (r) => {
-    if (!navigator.onLine) return setError('Fitur ini butuh internet.')
-    if (!await ask('Lewati jadwal ini? Tidak ada transaksi yang dicatat.')) return
-    const { error } = await supabase.rpc('skip_recurring', { p_id: r.id })
-    if (error) setError(error.message)
-    else load()
-  }
-
-    const signOut = async () => {
-    const guest = isGuest(session.user)
-    const ok = await ask(
-      guest
-        ? 'Kamu masuk sebagai tamu. Keluar akan menghapus semua datamu secara permanen dan tidak bisa dikembalikan. Kalau datamu penting, tautkan akun Google atau simpan cadangan dulu.'
-        : queue.length > 0
-          ? `Ada ${queue.length} catatan yang belum terkirim. Keluar akan menghapusnya dari HP ini.`
-          : 'Kamu akan keluar dari akun di perangkat ini. Datamu tetap tersimpan di akunmu.',
-      guest
-        ? { title: 'Hapus data tamu?', confirm: 'Hapus & keluar', danger: true }
-        : { title: 'Keluar?', confirm: 'Keluar', danger: true }
-    )
-    if (!ok) return
-    /* Tamu tidak bisa kembali ke datanya: hapus dari server sebelum keluar. */
-    if (guest) await supabase.rpc('wipe_my_data', { p_all: true })
-    if (queue.length > 0) clearQueue(userId)
-    await supabase.auth.signOut()
-  }
-
-  const total = accounts.reduce((s, a) => s + Number(a.balance), 0)
-
-  const holdings = buildHoldings(view.investments, view.trades)
-  const investTotal = totalOf(holdings)
-  /* Bagian per grup dipakai dua kali: totalnya masuk Total Kekayaan, jumlahnya
-     jadi keterangan "Bagianmu di N tabungan" di rincian. Grup yang sudah cair
-     seluruhnya (nilai ≤ 0) tidak dihitung — sama dengan aturan `groupShare`. */
-  const groupParts = Object.values(groupShares(base.gtx || [])).filter((v) => v > 0)
-  const groupNow = groupParts.reduce((s, v) => s + v, 0)
-
-  const wealthTotal = total + investTotal + groupNow
-  /* Kekayaan bersih = aset bruto + piutang berjalan - sisa hutang. Tetap
-     ditampilkan sebagai baris kedua: grafik `wealth_snapshots` hanya menyimpan
-     saldo + investasi, jadi riwayat bersih belum bisa digambar jujur. */
-  const wealthNet = netWorth(wealthTotal, view.debts || [])
-  const wealthSeries = useMemo(() => {
-    const todayKey = new Date().toLocaleDateString('en-CA')
-    const rows = (base.snapshots || [])
-      .filter((s) => s.day)
-      .map((s) => ({ day: s.day, val: Number(s.saldo || 0) + Number(s.investasi || 0) + groupNow }))
-    /* Titik hari ini selalu memakai angka hidup. Snapshot harian dibuat oleh job
-       database (biasanya lewat tengah malam), jadi transaksi yang baru dicatat
-       tidak akan terlihat di grafik sampai besok — dulu garisnya seperti "stuck"
-       walau Total Kekayaan di atasnya sudah berubah. Kalau snapshot hari ini ada,
-       nilainya diganti, bukan ditambah, supaya tidak ada dua titik tanggal sama. */
-    const at = rows.findIndex((r) => r.day === todayKey)
-    if (at >= 0) rows[at] = { day: todayKey, val: wealthTotal }
-    else rows.push({ day: todayKey, val: wealthTotal })
-    return rows.sort((a, b) => a.day.localeCompare(b.day)).slice(-8)
-  }, [base.snapshots, groupNow, wealthTotal])
-
-  /* Pil "bulan ini" di kartu Total Kekayaan: butuh semua snapshot (bukan 8 titik grafik)
-     supaya akhir bulan lalu ikut terbaca. Titik hari ini memakai angka hidup. */
-  const wealthMonth = useMemo(() => {
-    const rows = (base.snapshots || [])
-      .filter((s) => s.day)
-      .map((s) => ({ day: s.day, val: Number(s.saldo || 0) + Number(s.investasi || 0) + groupNow }))
-    return monthChange(rows, wealthTotal, new Date().toLocaleDateString('en-CA'))
-  }, [base.snapshots, groupNow, wealthTotal])
-
-  const budgetMap = Object.fromEntries(
-    base.budgets.map((b) => [b.category_id, { limit: Number(b.amount), spent: spent[b.category_id] ?? 0 }])
-  )
-  /* Angka total dipakai dua tempat: cincin anggaran di Ringkasan dan "Aman
-     sampai gajian". Anggaran bernilai 0 tidak dihitung, sama dengan daftar
-     per kategori. */
-  const budgetLimit = base.budgets.reduce((s, b) => s + Math.max(0, Number(b.amount || 0)), 0)
-  const budgetUsed = base.budgets.reduce((s, b) => s + (Number(b.amount || 0) > 0 ? (spent[b.category_id] ?? 0) : 0), 0)
-  const budgetPct = budgetLimit ? (budgetUsed / budgetLimit) * 100 : 0
-  /* "Aman sampai gajian" hanya masuk akal kalau ada anggaran. Pengeluaran
-     yang dihitung adalah yang punya baris anggaran, sama dengan total cincin. */
-  const safe = safeToSpend(budgetLimit, budgetUsed, cycle)
-
-  const today = new Date().toLocaleDateString('en-CA')
-  const due = base.recurring.filter((r) => r.active && r.next_due <= today)
-  const debtDue = (view.debts || []).filter((d) => {
-    if (d.status === 'paid') return false
-    if (!d.due_date) return false
-    return d.due_date <= today
-  }).sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''))
-
-  /* Label wallet "Induk · Kantong" (docs/kantong.md fase 2); `kelompok` mengenali transfer "Pindah kantong". */
-  const accName = walletLabels(everyWallet)
-  const kelompok = kelompokMap(everyWallet)
-  const catName = Object.fromEntries(base.categories.map((c) => [c.id, c.name]))
-  const catIcon = Object.fromEntries(base.categories.map((c) => [c.id, c.icon]))
-  const invName = Object.fromEntries(base.investments.map((i) => [i.id, i.name]))
-  /* Saldo per wallet untuk progres tujuan tabungan (sumber angka yang sama
-     dengan Total Saldo). */
-  const balances = Object.fromEntries(accounts.map((a) => [a.id, Number(a.balance) || 0]))
-  /* Tujuan tabungan + dana yang dialokasikan (`saved`, `byWallet`, `lastDeposit`).
-     Alokasi hanya label di atas saldo wallet, jadi `balances` tidak berubah. */
-  const goals = useMemo(
-    () => withGoalProgress(base.goals, base.goalEntries, balances),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [base.goals, base.goalEntries, accounts],
-  )
-  /* Aturan merchant untuk catat cepat. 300 transaksi terakhir cukup dan
-     menjaga perhitungan tetap murah di HP. */
-  const rules = useMemo(() => learnRules(sortedTxs.slice(0, 300)), [sortedTxs])
-
-  /* Saran dan perkiraan arus kas dihitung dari data yang sudah dimuat — tanpa
-     query atau tabel baru. Keduanya fungsi murni, jadi hasilnya sama untuk data
-     yang sama dan bisa diuji di `tests/test-insights.mjs` / `test-cashflow.mjs`. */
-  const todayKey = new Date().toLocaleDateString('en-CA')
-  const { insights, status } = useMemo(() => {
-    const input = {
-      txs: view.txs,
-      budgets: base.budgets,
-      categories: base.categories,
-      spent,
-      cycle,
-      safe,
-      recurring: base.recurring,
-      debts: view.debts || [],
-      goals,
-      balances,
-      paydayDay: base.profile?.payday_day ?? null,
-      today: todayKey,
-    }
-    const fmt = masked ? maskedRupiah : rupiah
-    return {
-      insights: buildInsights(input, new Date(), { fmt, hidden: hiddenInsights }),
-      status: buildStatus(input, new Date(), { fmt, short: masked ? maskedRingkas : undefined }),
-    }
-  },
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  [view.txs, base.budgets, base.categories, base.recurring, view.debts, goals,
-    balances, cycle.start, cycle.end, cycle.daysLeft, safe?.left, masked, hiddenInsights, spent, todayKey])
-
-  const cashflow = useMemo(() => forecast({
-    balance: total,
-    recurring: base.recurring,
-    debts: view.debts || [],
-    budgets: base.budgets,
-    spent,
-    txs: view.txs,
-    cycle,
-    paydayDay: base.profile?.payday_day ?? null,
-  }, new Date()),
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  [total, base.recurring, view.debts, base.budgets, spent, view.txs, cycle.start, cycle.end, todayKey])
-
-  /* Isi tab Arus kas di kartu Siklus ini: strip pengeluaran 12 hari terakhir, total masuk/keluar
-     siklus, dan tanggal gajian berikutnya. Semuanya dari transaksi yang sudah dimuat. */
-  const cycleDays = useMemo(() => spendByDay(view.txs, new Date(), 12),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [view.txs, todayKey])
-  const cycleTotals = useMemo(() => cycleFlow(view.txs, cycle),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [view.txs, cycle.start, cycle.end])
-  const cycleNext = nextCycleStart(cycle)
-
-  /* Data enam widget One UI tambahan (lib/finance/widgetData.js). Semua dari data yang sudah dimuat. */
-  const tagihan = useMemo(() => upcomingBills({ recurring: base.recurring, debts: view.debts || [], catName, today: todayKey }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [base.recurring, view.debts, base.categories, todayKey])
-  const kategoriTop = useMemo(() => topCategories(view.txs, todayKey, catName),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [view.txs, base.categories, todayKey])
-  const bulanIni = useMemo(() => monthSpend(view.txs, todayKey), [view.txs, todayKey])
-  const mingguIni = useMemo(() => weekBars(view.txs, todayKey), [view.txs, todayKey])
-  const rajin = useMemo(() => noteStreak(view.txs, todayKey), [view.txs, todayKey])
-  const investTren = useMemo(() => investTrend(base.snapshots, investTotal, todayKey),
-    [base.snapshots, investTotal, todayKey])
-
-  /* Lima widget dari mockup "widget usulan": Jatah harian, Catat cepat, Rasio menabung, Langganan bulanan,
-     Hari paling boros. Juga dari data yang sudah dimuat, tanpa query baru. */
-  const jatah = dailyAllowance(safe, cycle)
-  const cepat = useMemo(() => quickEntries(view.txs, todayKey, catName),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [view.txs, base.categories, todayKey])
-  const rasio = useMemo(() => {
-    const before = new Date(cycle.start + 'T00:00:00')
-    before.setDate(before.getDate() - 1)
-    return savingsRate(view.txs, cycle, cycleFor(base.profile?.payday_day, before))
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view.txs, cycle.start, cycle.end, base.profile?.payday_day])
-  const langganan = useMemo(() => subscriptions(base.recurring, catName),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [base.recurring, base.categories])
-  const boros = useMemo(() => weekdaySpend(view.txs, todayKey), [view.txs, todayKey])
-
-  /* Pembagian tiga zona Ringkasan. Saran `urgent` naik ke zona "Hari ini"
-     karena itu yang perlu ditindak sekarang; sisanya masuk widget "Saran".
-     Dengan begitu tidak ada saran yang tampil dua kali. */
-  const urgentInsights = insights.filter((i) => i.tone === 'urgent').slice(0, 2)
-  const cycleInsights = insights.filter((i) => i.tone !== 'urgent')
-  /* Anggaran dan Saran punya kartu sendiri, jadi "Siklus ini" hanya ada bila arus kas punya isi. */
-  const hasCycle = cashflow.enough
-  const hasSaran = !!status || cycleInsights.length > 0
-
-  /* Narasi AI hanya untuk angka yang sedang tampil. Saat mode privasi menyala,
-     kalimat AI disembunyikan juga — teks bebas tidak bisa disamarkan per digit. */
-  const saranKey = status && !masked
-    ? [cycle.start, todayKey, status.tone, status.facts.pengeluaran, status.facts.pemasukan, status.facts.hariTersisa].join('|')
-    : ''
-  const saranNarasi = saranKey && saranAi?.key === saranKey ? saranAi.text : ''
-
-  useEffect(() => {
-    if (!saranKey || !status || saranAi?.key === saranKey) return
-    if (!aiOn() || !navigator.onLine) return
-    let alive = true
-    const invoke = (body) =>
-      supabase.functions.invoke('paham', { body }).then(({ data, error }) => {
-        if (error) throw error
-        return data
-      })
-    askSaran(status, invoke).then((text) => {
-      if (!alive || !text) return
-      const next = { key: saranKey, text }
-      setSaranAi(next)
-      writeSaranAi(userId, next)
-    })
-    return () => { alive = false }
-  }, [saranKey, status, userId, saranAi])
-
-  /* Ringkasan kecil di kartu profil: jumlah catatan dan sejak kapan mencatat */
-  const profileSummary = useMemo(() => {
-    const oldest = sortedTxs[sortedTxs.length - 1]?.occurred_on
-    return {
-      txs: view.txs.length,
-      wallets: accounts.length,
-      since: oldest ? new Date(oldest + 'T00:00:00').toLocaleDateString('id-ID', { month: 'short', year: 'numeric' }) : null,
-    }
-  }, [sortedTxs, view.txs, accounts])
   const meta = session.user.user_metadata ?? {}
   const prof = base.profile
   const name = prof?.full_name || meta.full_name || session.user.email || 'Tamu'
@@ -1222,8 +631,8 @@ export default function Dashboard({ session, onReady }) {
     if (m.panel === 'menu') {
       menuY.current = 0
       menuPage.current = 'main'
-      setProfileOrigin(null)
-      setProfileOriginEl(null)
+      setPanelOrigin(null)
+      setPanelOriginEl(null)
       fromMenu.current = false
       setSettingsPage(m.page || null)
       setPanel('menu')
@@ -1237,305 +646,14 @@ export default function Dashboard({ session, onReady }) {
     setPanel(m.panel)
   }
 
-  /* Hasil mikrofon. Pertanyaan yang dikenal dijawab dengan kartu kecil, perintah catat membuka
-     form Catat lewat jalur `prefill` yang sama dengan Duplikat dan Scan struk (tidak pernah
-     langsung menyimpan), dan ucapan biasa tetap menjadi kata kunci Cari.
-
-     Koreksi yang pernah diketuk pengguna diterapkan lebih dulu ("biri" → BRI), sehingga
-     ucapan berikutnya tidak perlu diklarifikasi lagi. Nama yang ambigu/tak terbaca
-     mengembalikan kartu berisi chip pilihan (`kind: 'clarify'`). */
-  const onVoice = async (t, { skipRapi = false } = {}) => {
-    /* Pengguna TIDAK wajib menyebut "Hai Avara": semua ucapan lewat jalur lokal dulu, dan AI hanya
-       dipanggil bila tak ada yang memahaminya (lihat `aiRoute`). Kalaupun disebut, kata pemanggil
-       dibuang lebih dulu supaya tidak ikut masuk ke catatan atau kata kunci Cari. */
-    const { wake, text: spoken } = splitWake(t)
-    /* Kosakata bersama diperbarui di latar belakang (maksimal sehari sekali, tanpa menunggu). */
-    const kamus = readKamus()
-    if (kamusStale(kamus) && navigator.onLine) refreshKamus((fn) => supabase.rpc(fn))
-    if (wake && !spoken) {
-      setVoiceAnswer({ title: 'Avara AI', value: 'Aku mendengarkan', detail: `Lanjutkan kalimatnya, mis. "${VOICE_EXAMPLE}".` })
-      return
-    }
-    const heardText = applyAliases(spoken, readAliases(userId), { accounts, categories: base.categories }).text
-    const turn = lastTurn.current && Date.now() - lastTurn.current.at < CONTEXT_MS ? lastTurn.current : null
-    const prevQ = turn?.q ?? ''
-    /* Satu konteks untuk parser lokal, dipakai saat AI gagal maupun untuk pertanyaan balik AI. */
-    const voiceCtx = {
-      accounts,
-      categories: base.categories,
-      txs: view.txs,
-      budgets: base.budgets,
-      payday: base.profile?.payday_day,
-      debts: view.debts || [],
-      goals,
-      recurring: base.recurring || [],
-      investments: view.investments || [],
-      trades: view.trades || [],
-      gtx: base.gtx || [],
-      balances,
-    }
-
-    /* Kalimat yang tidak sepele dipahami Avara AI: pertanyaan spontan dijawab lewat alat di HP
-       (`voiceTanya`), selain itu AI hanya merapikan kalimatnya untuk parser lokal. Ingatan rapian
-       tidak dipakai untuk Tanya AI (rencananya bergantung pada riwayat). Perintah menu, chip saran,
-       dan kalimat yang sudah jelas langsung ke parser. Gagal/offline/AI mati → kalimat asli. */
-    let said = heardText
-    let fresh = null
-    let planAnswer = null
-    const seqStart = ++niatSeq.current
-    const isChip = followChips(turn?.follow?.type).some((c) => c.text === heardText)
-    if (!skipRapi && !isChip && !parseMenuVoice(heardText) && needsRapi(heardText, prevQ, { accounts, categories: base.categories })) {
-      const aiReady = aiOn() && navigator.onLine
-      const viaTanya = aiReady && usesTanya(heardText)
-      const known = viaTanya ? null : recallRapi(userId, heardText, prevQ)
-      if (known) {
-        said = known
-        noteHit(userId)
-      } else if (aiReady) {
-        setVoiceAnswer({ title: 'Memahami ucapan', value: 'Sebentar…', detail: 'Avara AI memahami kalimatmu.', loading: true })
-        const invoke = (body) =>
-          supabase.functions.invoke('paham', { body }).then(({ data, error }) => {
-            if (error) throw error
-            return data
-          })
-        if (viaTanya) {
-          const raw = await askTanya(heardText, { turns: turns.current, accounts, categories: base.categories, txs: view.txs }, invoke)
-          if (seqStart !== niatSeq.current) return
-          const got = readTanya(raw, { text: heardText, prevQ, history: historyFor(turns.current), accounts, categories: base.categories })
-          if (got?.plan?.jenis === 'tanya_balik') {
-            /* Pertanyaan balik AI bukan jalan buntu: coba parser lokal dulu. */
-            planAnswer = askVoice(heardText, voiceCtx, undefined, turn?.follow ?? voiceAnswer?.follow)
-              ?? runPlan(got.plan, { accounts, categories: base.categories, txs: view.txs, payday: base.profile?.payday_day }, new Date(), turn?.follow ?? voiceAnswer?.follow)
-          } else if (got?.plan) {
-            planAnswer = runPlan(got.plan, { accounts, categories: base.categories, txs: view.txs, payday: base.profile?.payday_day }, new Date(), turn?.follow ?? voiceAnswer?.follow)
-          } else if (got?.rapi) {
-            fresh = got.rapi
-            said = fresh.text
-          }
-        } else {
-          fresh = await askRapi(heardText, { prevQ, accounts, categories: base.categories }, invoke)
-          if (seqStart !== niatSeq.current) return
-          if (fresh) said = fresh.text
-        }
-        setVoiceAnswer(null)
-      }
-    }
-    if (planAnswer) {
-      const understood = planAnswer.understood && planAnswer.understood !== spoken ? planAnswer.understood : ''
-      setVoiceAnswer({ ...planAnswer, heard: spoken, understood, asked: heardText })
-      return
-    }
-    /* Diingat hanya bila parser lokal memahami hasil rapian. */
-    const learn = () => { if (fresh) saveRapi(userId, heardText, fresh.text, { prevQ, usedContext: fresh.usedContext }) }
-
-    /* Perintah buka menu dikenali lokal (tanpa AI/token), sebelum pertanyaan dan
-       catatan — "buka menu anggaran" bukan pertanyaan anggaran. */
-    const menu = parseMenuVoice(said)
-    if (menu) { learn(); setVoiceAnswer(null); openVoiceMenu(menu); return }
-
-    const a = askVoice(said, voiceCtx, undefined, turn?.follow ?? voiceAnswer?.follow)
-    if (a) learn()
-    if (a?.kind === 'newCategory') {
-      setCategoryPrefill({ name: a.name, kind: a.categoryKind || 'pengeluaran' })
-      setVoiceAnswer(null)
-      setPanel('kategori')
-      return
-    }
-    if (a?.kind === 'newWallet') {
-      setWalletPrefill({ name: a.name, kind: a.walletKind || 'bank' })
-      setVoiceAnswer(null)
-      setPanel('wallet')
-      return
-    }
-    if (a?.kind === 'newBudget') {
-      setBudgetPrefill({ name: a.name, amount: a.amount })
-      setVoiceAnswer(null)
-      setPanel('anggaran')
-      return
-    }
-    if (a?.kind === 'editTx') {
-      setVoiceAnswer(null)
-      onEdit(a.tx)
-      return
-    }
-    /* Tampilkan apa yang didengar mikrofon (`spoken`) dan, bila berbeda, bagaimana Avara memahaminya
-       (`understood`: setelah koreksi, perapi AI, dan perapi ejaan), supaya salah dengar langsung terlihat. */
-    if (a) {
-      const understood = a.understood || (said !== spoken ? said : '')
-      setVoiceAnswer({ ...a, heard: a.heard || spoken, understood: understood && understood !== (a.heard || spoken) ? understood : '', asked: said })
-      return
-    }
-
-    const d = parseDebtVoice(said, { accounts, debts: view.debts || [] })
-    if (d) {
-      if (d.kind === 'debtCreate' || d.kind === 'debtPay') {
-        learn()
-        setFocusDebt(null)
-        setVoiceAnswer(null)
-        setDebtVoice(d)
-        setPanel('hutang-piutang')
-        return
-      }
-      setError(d.error)
-      return
-    }
-
-    const vctx = { accounts, categories: base.categories, rules, lastAccountId: sortedTxs[0]?.account_id }
-    const vctxWithDebts = (c) => ({ ...c, debts: view.debts || [] })
-    const today = new Date().toLocaleDateString('en-CA')
-    const b = parseVoiceBatch(said, vctx, today)
-    if (b) {
-      if (b.kind !== 'error') learn()
-      if (b.kind === 'batch') { setBatch(b); setVoiceAnswer(null); setPanel('batch'); return }
-      if (b.kind === 'clarify') { setVoiceAnswer(b); return }
-      setError(b.error)
-      return
-    }
-
-    const r = parseVoice(said, vctx, today)
-    if (r.kind !== 'search' && r.kind !== 'error') learn()
-    if (r.kind === 'clarify') { setVoiceAnswer(r); return }
-    if (r.kind === 'error') { setError(r.error); return }
-    if (r.kind !== 'search') { setScanPrefill(r.prefill); setPanel('transaksi'); return }
-
-    /* Dipahami di HP sebelum AI, tanpa token dan tanpa internet (juga bila AvaraAI dimatikan):
-       1. kalimat serupa yang pernah kamu simpan,
-       2. peran kata: kata kunci jenis (beli, gaji), kata → kategori milikmu, dan kosakata bersama
-          (kopi → Makan & Minum); nominal, tanggal, wallet, dan catatan dibaca parser biasa.
-       Form tetap terbuka untuk diperiksa; koreksimu di form memperbarui pelajarannya. */
-    if (needsNiat(said, r, { wake: true })) {
-      const memo = recallLesson(said, readLessons(userId), vctx, today)
-      const guess = memo ? null : guessLocal(said, { words: readWords(userId), kamus, wake, anywhere: true }, vctx, today)
-      const hit = memo?.prefill ?? (guess && withLearn(guess.prefill, said, vctxWithDebts(vctx), today))
-      if (hit) {
-        noteHit(userId)
-        setVoiceAnswer(null)
-        setScanPrefill(hit)
-        setPanel('transaksi')
-        return
-      }
-    }
-
-    /* Tidak dikenali parser lokal, pelajaran, maupun kebiasaan suara: baru sekarang AI dilibatkan,
-       bila ucapannya layak (`needsNiat`: ada nominal, perintah buat data, atau kalimat hutang) dan
-       AvaraAI menyala. Selain itu pencarian berjalan seperti biasa (tanpa token).
-       Gagal/timeout/tak masuk akal → kembali ke pencarian; pesan hanya muncul bila pengguna
-       memang menyapa AvaraAI, selebihnya diam-diam (ia tidak merasa memanggil AI). */
-    const route = aiRoute({ wake, enabled: aiOn(), text: said, result: r })
-    if (route === 'local') { showCari(r.query, spoken); return }
-    if (route === 'off') {
-      setVoiceAnswer({
-        title: 'Avara AI mati',
-        value: 'Belum diaktifkan',
-        detail: 'Nyalakan di Profil → Pengaturan → Avara AI, atau ucapkan perintah catat seperti biasa.',
-      })
-      return
-    }
-
-    const seq = ++niatSeq.current
-    setVoiceAnswer({
-      title: 'Memahami ucapan',
-      value: 'Sebentar…',
-      detail: 'Menerjemahkan kalimat ke isian form.',
-    })
-    const n = await askNiat(said, vctx, today, (body) =>
-      supabase.functions.invoke('paham', { body }).then(({ data, error }) => {
-        if (error) throw error
-        return data
-      }))
-    if (seq !== niatSeq.current) return
-    setVoiceAnswer(null)
-
-    if (n?.kind === 'catat') {
-      /* Pola kalimat dibawa di prefill; baru diingat setelah form ini disimpan. */
-      setScanPrefill(withLearn(n.prefill, said, vctxWithDebts(vctx), today))
-      setPanel('transaksi')
-      return
-    }
-    if (n?.kind === 'debtCreate' || n?.kind === 'debtPay') {
-      setFocusDebt(null)
-      setDebtVoice(n)
-      setPanel('hutang-piutang')
-      return
-    }
-    if (n?.kind === 'newCategory') {
-      setCategoryPrefill({ name: n.name, kind: n.categoryKind || 'pengeluaran' })
-      setPanel('kategori')
-      return
-    }
-    if (n?.kind === 'newWallet') {
-      setWalletPrefill({ name: n.name, kind: n.walletKind || 'bank' })
-      setPanel('wallet')
-      return
-    }
-    if (n?.kind === 'newBudget') {
-      setBudgetPrefill({ name: n.name, amount: n.amount })
-      setPanel('anggaran')
-      return
-    }
-    if (n?.kind === 'error') { setError(n.error); return }
-    if (n?.kind === 'unsupported') {
-      if (!wake) { showCari(r.query, spoken); return }
-      setVoiceAnswer({
-        title: 'Avara AI',
-        value: 'Belum bisa membantu',
-        detail: 'Aku membantu mencatat transaksi, hutang/piutang, serta membuat kategori, wallet, dan anggaran. Untuk transaksi sebutkan juga nominalnya.',
-      })
-      return
-    }
-    /* AvaraAI dipanggil tetapi tidak menghasilkan isian yang bisa dipakai (jaringan, kunci, atau
-       keluaran tidak masuk akal): beri tahu, lalu tampilkan pencarian seperti biasa. */
-    if (wake) toast.info('Avara AI belum bisa memahami kalimat ini, jadi ditampilkan sebagai pencarian.', { id: 'avaraai-fail', duration: 4000 })
-    showCari(r.query, spoken)
-  }
-
-  /* Ketukan chip klarifikasi: koreksi diingat untuk ucapan berikutnya, lalu pilihan
-     itu langsung dipakai (jawabannya sudah dihitung / prefill-nya sudah siap).
-     "Tetap catat" pada klarifikasi catat membuka form apa adanya. */
-  const pickVoice = (opt) => {
-    const a = voiceAnswer
-    setVoiceAnswer(null)
-    if (!a) return
-    if (a.kind === 'deleteTx') {
-      if (opt?.id === 'hapus') remove(a.tx)
-      return
-    }
-    if (a.kind === 'txPick') {
-      if (opt?.answer) setVoiceAnswer(opt.answer)
-      return
-    }
-    if (a.batch) {
-      if (opt) { saveAlias(userId, a.heard, opt.kind, opt.id); onVoice(a.text, { skipRapi: true }) }
-      return
-    }
-    if (!opt) {
-      if (a.prefill) { setScanPrefill(a.prefill); setPanel('transaksi') }
-      return
-    }
-    /* `scope` (mis. "Semua waktu") hanya melebarkan jawaban, bukan koreksi kata: tidak diingat. */
-    if (opt.kind !== 'scope') saveAlias(userId, a.heard, opt.kind, opt.id)
-    if (opt.answer?.kind === 'editTx') { onEdit(opt.answer.tx); return }
-    if (opt.answer) { setVoiceAnswer(opt.answer); return }
-    if (opt.prefill) { setScanPrefill(opt.prefill); setPanel('transaksi') }
-  }
-
-  /* Pencarian suara: ada hasil → kartu ringkas (ucapan, filter, jumlah, tiga teratas); tanpa hasil
-     atau tanpa kata kunci → panel Cari seperti dulu, karena panel itulah yang menampilkan keadaan
-     kosong, saran, dan hasil yang mirip. */
-  const showCari = (query, heard) => {
-    const a = cariAnswer(query, { txs: sortedTxs, trades: view.trades, investments: view.investments, accName, catName, heard })
-    if (a) { setVoiceAnswer(a); return }
-    setSearchQuery(query)
-    setPanel('cari')
-  }
-  /* Tombol di kartu hasil pencarian: buka panel Cari penuh, atau dengarkan lagi (seperti ketuk singkat). */
-  const actVoice = (act) => {
-    const a = voiceAnswer
-    setVoiceAnswer(null)
-    if (!a) return
-    if (act.id === 'open') { setSearchQuery(a.query); setPanel('cari'); return }
-    if (act.id === 'again') { startVoice(null); tapVoice() }
-  }
+  /* Perintah suara (paham ucapan, buka panel/form, jawab pertanyaan): `useVoiceFlow`. */
+  const { onVoice, pickVoice, actVoice } = useVoiceFlow({
+    userId, accounts, base, view, goals, balances, sortedTxs, rules, catName, accName,
+    voiceAnswer, setVoiceAnswer, setCategoryPrefill, setWalletPrefill, setBudgetPrefill,
+    setDebtVoice, setError, setScanPrefill, setSearchQuery, setPanel,
+    niatSeq, lastTurn, turns, openVoiceMenu, onEdit, remove, startVoice, tapVoice,
+    setBatch, setFocusDebt,
+  })
 
   /* Panel impor dibuka dari menu Kelola, atau langsung dengan sebuah berkas
      kalau pengguna memilih file dari luar (mis. hasil unduhan bank). */
@@ -1650,7 +768,6 @@ export default function Dashboard({ session, onReady }) {
      diputuskan `plan()` di lib/ringkasan.js. Kartu tanpa data (mis. Hutang saat
      belum ada hutang) tidak masuk `avail`, jadi tidak muncul dan tidak ikut
      mode atur. */
-  const debtTile = debtSplit(view.debts || [])
   const hasDebtCard = debtTile.piutangPct !== null
   const avail = new Set([
     'kekayaan', 'terbaru',
@@ -1684,109 +801,16 @@ export default function Dashboard({ session, onReady }) {
     setSelId((cur) => (cur === id ? null : cur))
   }
 
-  const renderWidget = (id, size) => {
-    switch (id) {
-      case 'siklus':
-        /* Tanpa judul zona: judulnya membuat kartu ini lebih rendah dari kartu lain
-           di tumpukan. Kartunya langsung (bukan dibungkus <section>) supaya `mt-3`
-           kartu ikut dinolkan oleh `[&>*]:!mt-0` di tumpukan dan baris Ringkasan.
-           Anggaran tidak lagi di sini: ia kartu cincin sendiri (`case 'anggaran'`). */
-        return (
-            <CycleCard
-              panels={{
-                'arus-kas': (
-                  <CashflowCard embedded forecast={cashflow} onOpen={() => setPanel('arus-kas')}
-                                days={cycleDays} flow={cycleTotals} next={cycleNext}
-                                paydayDay={base.profile?.payday_day ?? null} />
-                ),
-              }} />
-        )
-      case 'saran':
-        return (
-          <SaranCard insights={cycleInsights} status={status} size={size}
-                     onAction={runInsight} onOpen={() => setPanel('saran')} />
-        )
-      case 'anggaran':
-        return <BudgetChart pct={budgetPct} left={budgetLimit - budgetUsed} onOpen={needOnline(() => setPanel('anggaran'))} />
-      case 'kekayaan':
-        /* Tanpa judul zona: kartunya sudah menulis "Total Kekayaan" sendiri. */
-        return (
-          <WealthHero series={wealthSeries} total={wealthTotal} change={wealthMonth}
-                      saldo={total} investTotal={investTotal} groupNow={groupNow}
-                      compact={size === 'compact'} onDetail={(e) => openPanelFrom(e.currentTarget, 'kekayaan')} />
-        )
-      case 'hutang':
-        return <DebtTile split={debtTile} onOpen={() => setPanel('hutang-piutang')} />
-      case 'tujuan':
-        return (
-          <GoalCard goals={goals} balances={balances} tujuanId={layout.tujuanId} size={size}
-                    onOpen={(e) => openPanelFrom(e.currentTarget, 'tujuan')} onTransfer={openGoalAlloc} />
-        )
-      case 'bersama':
-        return <BersamaTile total={groupNow} parts={groupParts} name={name}
-                            onOpen={(e) => openPanelFrom(e.currentTarget, 'bersama')} />
-      case 'tagihan':
-        return <TagihanTile bills={tagihan} onOpen={(e) => openFromHub('berulang', e.currentTarget)} />
-      case 'kategori':
-        return <KategoriTile cats={kategoriTop} onOpen={() => changeTab('riwayat')} />
-      case 'bulanan':
-        return <BulanTile month={bulanIni} onOpen={() => changeTab('riwayat')} />
-      case 'minggu':
-        return <MingguTile week={mingguIni} onOpen={() => changeTab('riwayat')} />
-      case 'portofolio':
-        return <InvestasiTile total={investTotal} trend={investTren} onOpen={() => changeTab('investasi')} />
-      case 'jatah':
-        return <JatahTile allowance={jatah} onOpen={needOnline(() => setPanel('anggaran'))} />
-      case 'cepat':
-        return <CepatTile items={cepat} onPick={openQuickEntry} />
-      case 'rasio':
-        return <RasioTile rate={rasio} onOpen={() => setPanel('arus-kas')} />
-      case 'langganan':
-        return <LanggananTile subs={langganan} onOpen={(e) => openFromHub('berulang', e.currentTarget)} />
-      case 'boros':
-        return <BorosTile data={boros} onOpen={() => changeTab('riwayat')} />
-      case 'catat':
-        return <CatatTile streak={rajin} onOpen={openAdd} />
-      case 'terbaru':
-        return (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-            <section className={card + ' hidden md:block'}>
-              <h2 className="m-0 mb-1 font-bold">Wallet</h2>
-              <DashWallets accounts={accounts} />
-            </section>
-
-            <section className="wgt wgt-wide !pb-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="m-0 text-[16px] font-extrabold">Transaksi terbaru</h2>
-                <button className="min-h-11 cursor-pointer px-1 text-[13px] font-bold text-brand-600" onClick={() => changeTab('riwayat')}>
-                  Lihat semua
-                </button>
-              </div>
-              {recent.length === 0 && <p className="text-sm text-muted">Belum ada transaksi.</p>}
-              {recent.map((g) => (
-                <div key={g.date} className="mt-3">
-                  <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
-                  <div>
-                    {g.rows.map((t) => (
-                      <TxRow key={t.id} x={t} accName={accName} kelompok={kelompok} catName={catName} catIcon={catIcon} onOpen={onEdit} round />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </section>
-          </div>
-        )
-      default:
-        return null
-    }
-  }
-
-  const renderItem = (it) => it.kind === 'stack'
-    ? (
-      <CardStack label="Siklus ini, hutang, dan tujuan"
-                 slides={it.ids.map((id) => ({ id, label: WIDGETS[id].label, node: renderWidget(id, it.size ?? 'full') }))} />
-    )
-    : renderWidget(it.id, it.size)
+  /* Kartu Ringkasan yang bisa diatur: `createWidgetRenderer` (pages/dashboard/RingkasanWidgets.jsx). */
+  const { renderItem } = createWidgetRenderer({
+    setPanel, base, cashflow, cycleDays, cycleTotals, cycleNext, cycleInsights, status,
+    runInsight, budgetPct, budgetLimit, budgetUsed, needOnline,
+    wealthSeries, wealthTotal, wealthMonth, total, investTotal, groupNow, openPanelFrom,
+    debtTile, goals, balances, layout, openGoalAlloc, groupParts, name, tagihan, openFromHub,
+    kategoriTop, changeTab, bulanIni, mingguIni, investTren, jatah, cepat, openQuickEntry,
+    rasio, langganan, boros, rajin, openAdd, recent, accounts,
+    accName, kelompok, catName, catIcon, onEdit,
+  })
 
   /* ===== Geser kiri/kanan di area konten = pindah menu =====
      Logika gesturnya di `lib/swipe.js` (`attachSwipe`) — dipasang di wadah tab,
@@ -1920,82 +944,13 @@ export default function Dashboard({ session, onReady }) {
 
         {tab === 'ringkasan' && (
           <div className={tabAnim}>
-            {/* Mode atur: bilah di paling atas (tidak menempel), dan kartu "Hari ini"
-                disembunyikan sementara — isinya tidak bisa diatur, hanya mendorong
-                daftar yang sedang diurutkan ke bawah. */}
-            {editing && (
-              <EditTop onDone={() => setEditing(false)}
-                       canReset={!isDefault(layout)} onReset={() => changeLayout(() => defaultLayout())}
-                       stack={layout.stack} stackReady={stackReady} groups={stackList}
-                       onStack={(on) => changeLayout((l) => setStack(l, on))} />
-            )}
-
-            {!editing && (queue.length > 0 || due.length > 0 || debtDue.length > 0 || urgentInsights.length > 0) && (
-              <section aria-label="Hari ini" className="mt-4 flex flex-col gap-2 [&>*]:!mt-0">
-                {urgentInsights.map((item) => (
-                  <button key={item.id} type="button" onClick={() => runInsight(item)}
-                          className="wgt wgt-warn flex w-full items-center gap-3 !rounded-[24px] !px-3.5 !py-3 text-left">
-                    <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--surface)] text-[var(--amber)]">
-                      <Icon name="alert" size={20} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-bold leading-snug">{item.title}</span>
-                      <span className="mt-0.5 block text-[12.5px] font-medium leading-snug text-muted">{item.body}</span>
-                    </span>
-                    <Icon name="chevron-right" size={14} className="shrink-0 text-muted" />
-                  </button>
-                ))}
-
-                <PendingCard items={queue} accName={accName} catName={catName} invName={invName} online={online}
-                             onSyncNow={() => syncQueue(userId).then(load)}
-                             onRetry={(id) => { retryItem(userId, id); syncQueue(userId).then(load) }}
-                             onRemove={(id) => removeItem(userId, id)} />
-
-                <DueCard items={due} debts={debtDue} catName={catName} catIcon={catIcon}
-                         onConfirm={(r) => needOnline(() => { setConfirmItem(r); setPanel('konfirmasi') })()}
-                         onSkip={skipDue}
-                         onPayDebt={(d) => needOnline(() => { setFocusDebt(d); setPanel('hutang-piutang') })()} />
-              </section>
-            )}
-
-            {/* Kartu yang bisa diatur. Judul zona ("Siklus ini") ikut kartunya,
-                jadi tetap masuk akal setelah urutan diubah. Di mode atur widget asli tetap
-                tampil dengan kerangka atur (seret, sembunyikan, ketuk untuk ukuran). */}
-            {editing && (
-              <EditCanvas items={lay.shown} renderItem={renderItem} selected={selected}
-                          onSelect={(id) => setSelId((cur) => (cur === id ? null : id))}
-                          onHide={hideWidget}
-                          onMove={(id, dir) => changeLayout((l) => moveWidget(l, id, dir, movable))}
-                          onMoveTo={(id, to) => changeLayout((l) => moveTo(l, id, to, movable))} />
-            )}
-
-            {rows.map((row) => {
-              const lead = row.items[0]
-              const key = row.items.map((it) => (it.kind === 'stack' ? 'stack' : it.id)).join('+')
-              const gap = 'mt-3'
-
-              if (row.half) {
-                return (
-                  <div key={key} className={gap + ' grid grid-cols-2 gap-3 lg:gap-4'}>
-                    {row.items.map((it) => (
-                      <HoldToEdit key={it.kind === 'stack' ? 'stack:' + it.ids.join('+') : it.id}
-                                  onEdit={() => setEditing(true)}
-                                  className="flex min-w-0 [&>*]:!mt-0">
-                        {renderItem(it)}
-                      </HoldToEdit>
-                    ))}
-                  </div>
-                )
-              }
-
-              return (
-                <HoldToEdit key={key} onEdit={() => setEditing(true)} className={gap + ' [&>*]:!mt-0'}>
-                  {renderItem(lead)}
-                </HoldToEdit>
-              )
-            })}
-
-            {!editing && <EditEntry onClick={() => setEditing(true)} />}
+            <HomeTab d={{
+              editing, setEditing, layout, changeLayout, stackReady, stackList, isDefault, defaultLayout,
+              setStack, queue, due, debtDue, urgentInsights, runInsight, accName, catName, invName,
+              online, syncQueue, userId, load, retryItem, removeItem, setConfirmItem, setPanel, catIcon,
+              needOnline, skipDue, setFocusDebt, lay, renderItem, selected, setSelId, hideWidget,
+              moveWidget, moveTo, movable, rows,
+            }} />
           </div>
         )}
       </div>
@@ -2033,7 +988,7 @@ export default function Dashboard({ session, onReady }) {
         <DashboardPanels {...{
           OfflineNote, accName, kelompok, accounts, archived, avatar, balances,
           base, batch, bersamaDetail, budgetMap, budgetPrefill, cashflow,
-          catIcon, catName, categoryPrefill, closing, confirmItem, confirmTitle,
+          catIcon, catName, categoryPrefill, close, closing, confirmItem, confirmTitle,
           cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
           focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
           holdings, importFile, insights, invName, investTotal, kelolaTab,

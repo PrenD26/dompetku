@@ -39,7 +39,7 @@ import { KELOLA_FULL, PANEL_LABEL } from './panelMeta'
 export default function DashboardPanels({
   OfflineNote, accName, kelompok, accounts, archived, avatar, balances,
   base, batch, bersamaDetail, budgetMap, budgetPrefill, cashflow,
-  catIcon, catName, categoryPrefill, closing, confirmItem, confirmTitle,
+  catIcon, catName, categoryPrefill, close, closing, confirmItem, confirmTitle,
   cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
   focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
   holdings, importFile, insights, invName, investTotal, kelolaTab,

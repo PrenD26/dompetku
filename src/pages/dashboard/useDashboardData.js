@@ -1,0 +1,299 @@
+/* Data turunan untuk halaman Ringkasan (dan tab lain di Dashboard): wallet, transaksi,
+   siklus anggaran, kekayaan, anggaran, saran, arus kas, dan semua angka widget.
+   Dipindah dari `Dashboard.jsx` tanpa mengubah perilaku — isinya hanya `useMemo`
+   dan satu efek penyimpanan ringkasan layar pembuka. */
+import { useEffect, useMemo } from 'react'
+import { supabase } from '../../lib/data/supabase'
+import { maskedRingkas, maskedRupiah, rupiah } from '../../lib/util/format'
+import { usePending, project } from '../../lib/data/offline'
+import { buildHoldings, totalOf } from '../../lib/finance/investasi'
+import { groupShares } from '../../lib/data/local'
+import { kelompokMap, walletLabels } from '../../lib/finance/walletInduk'
+import { cycleFor, safeToSpend } from '../../lib/finance/budget'
+import { netWorth, monthChange } from '../../lib/finance/networth'
+import { learnRules } from '../../lib/finance/rules'
+import { newestFirst } from '../../lib/util/dates'
+import { computeBootFacts, saveBootInsight } from '../../lib/view/bootInsight'
+import { aiOn } from '../../lib/view/avaraAi'
+import { buildInsights, buildStatus } from '../../lib/finance/insights'
+import { askSaran } from '../../lib/finance/statusAi'
+import { withGoalProgress } from '../../lib/finance/goals'
+import { forecast } from '../../lib/finance/cashflow'
+import { spendByDay, cycleFlow, nextCycleStart } from '../../lib/finance/harian'
+import {
+  dailyAllowance, investTrend, monthSpend, noteStreak, quickEntries,
+  savingsRate, subscriptions, topCategories, upcomingBills, weekBars, weekdaySpend,
+} from '../../lib/finance/widgetData'
+import { debtSplit } from '../../lib/finance/tile'
+import { writeSaranAi } from './data'
+
+export function useDashboardData({ userId, base, loaded, masked, hiddenInsights, saranAi, setSaranAi }) {
+  /* Antrean catatan yang belum terkirim ikut dihitung sebagai data. */
+  const queue = usePending(userId)
+  /* Data server + catatan yang masih menunggu dikirim */
+  const view = useMemo(() => project(base, queue), [base, queue])
+
+  const sortedAccounts = useMemo(
+    () => [...view.accounts].sort(
+      (x, y) => (x.kind === 'tunai' ? -1 : 0) - (y.kind === 'tunai' ? -1 : 0) || x.name.localeCompare(y.name)
+    ),
+    [view.accounts]
+  )
+  const accounts = sortedAccounts.filter((x) => !x.archived_at)
+  const archived = sortedAccounts.filter((x) => x.archived_at)
+  /* Daftar wallet stabil: Riwayat tetap ter-mount saat tab lain aktif, jadi props
+     yang identitasnya berubah tiap render membuat daftar panjangnya ikut di-render. */
+  const everyWallet = useMemo(() => [...accounts, ...archived], [sortedAccounts])
+
+  const sortedTxs = useMemo(() => [...view.txs].sort(newestFirst), [view.txs])
+
+  /* Siklus anggaran mengikuti tanggal gajian (`profiles.payday_day`).
+     NULL/1 = bulan kalender, jadi pengguna lama tidak berubah perilaku.
+     Dihitung tiap render supaya pergantian hari ikut terbaca. */
+  const cycle = cycleFor(base.profile?.payday_day)
+  const spent = useMemo(() => {
+    const m = {}
+    for (const t of view.txs) {
+      if (t.kind === 'pengeluaran' && cycle.inCycle(t.occurred_on))
+        m[t.category_id] = (m[t.category_id] ?? 0) + Number(t.amount)
+    }
+    return m
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.txs, cycle.start, cycle.end])
+
+  /* Ringkasan untuk insight di layar pembuka berikutnya (lib/view/bootInsight.js). Disimpan di perangkat
+     setelah data dimuat dan tiap berubah; ditunda supaya rentetan perubahan hanya menulis sekali. */
+  useEffect(() => {
+    if (!loaded) return
+    const id = setTimeout(() => {
+      saveBootInsight(userId, computeBootFacts({
+        txs: view.txs, budgets: base.budgets, categories: base.categories, paydayDay: base.profile?.payday_day,
+      }))
+    }, 1500)
+    return () => clearTimeout(id)
+  }, [loaded, userId, view.txs, base.budgets, base.categories, base.profile?.payday_day])
+
+  const total = accounts.reduce((s, a) => s + Number(a.balance), 0)
+
+  const holdings = buildHoldings(view.investments, view.trades)
+  const investTotal = totalOf(holdings)
+  /* Bagian per grup dipakai dua kali: totalnya masuk Total Kekayaan, jumlahnya
+     jadi keterangan "Bagianmu di N tabungan" di rincian. Grup yang sudah cair
+     seluruhnya (nilai ≤ 0) tidak dihitung — sama dengan aturan `groupShare`. */
+  const groupParts = Object.values(groupShares(base.gtx || [])).filter((v) => v > 0)
+  const groupNow = groupParts.reduce((s, v) => s + v, 0)
+
+  const wealthTotal = total + investTotal + groupNow
+  /* Kekayaan bersih = aset bruto + piutang berjalan - sisa hutang. Tetap
+     ditampilkan sebagai baris kedua: grafik `wealth_snapshots` hanya menyimpan
+     saldo + investasi, jadi riwayat bersih belum bisa digambar jujur. */
+  const wealthNet = netWorth(wealthTotal, view.debts || [])
+  const wealthSeries = useMemo(() => {
+    const todayKey = new Date().toLocaleDateString('en-CA')
+    const rows = (base.snapshots || [])
+      .filter((s) => s.day)
+      .map((s) => ({ day: s.day, val: Number(s.saldo || 0) + Number(s.investasi || 0) + groupNow }))
+    /* Titik hari ini selalu memakai angka hidup. Snapshot harian dibuat oleh job
+       database (biasanya lewat tengah malam), jadi transaksi yang baru dicatat
+       tidak akan terlihat di grafik sampai besok — dulu garisnya seperti "stuck"
+       walau Total Kekayaan di atasnya sudah berubah. Kalau snapshot hari ini ada,
+       nilainya diganti, bukan ditambah, supaya tidak ada dua titik tanggal sama. */
+    const at = rows.findIndex((r) => r.day === todayKey)
+    if (at >= 0) rows[at] = { day: todayKey, val: wealthTotal }
+    else rows.push({ day: todayKey, val: wealthTotal })
+    return rows.sort((a, b) => a.day.localeCompare(b.day)).slice(-8)
+  }, [base.snapshots, groupNow, wealthTotal])
+
+  /* Pil "bulan ini" di kartu Total Kekayaan: butuh semua snapshot (bukan 8 titik grafik)
+     supaya akhir bulan lalu ikut terbaca. Titik hari ini memakai angka hidup. */
+  const wealthMonth = useMemo(() => {
+    const rows = (base.snapshots || [])
+      .filter((s) => s.day)
+      .map((s) => ({ day: s.day, val: Number(s.saldo || 0) + Number(s.investasi || 0) + groupNow }))
+    return monthChange(rows, wealthTotal, new Date().toLocaleDateString('en-CA'))
+  }, [base.snapshots, groupNow, wealthTotal])
+
+  const budgetMap = Object.fromEntries(
+    base.budgets.map((b) => [b.category_id, { limit: Number(b.amount), spent: spent[b.category_id] ?? 0 }])
+  )
+  /* Angka total dipakai dua tempat: cincin anggaran di Ringkasan dan "Aman
+     sampai gajian". Anggaran bernilai 0 tidak dihitung, sama dengan daftar
+     per kategori. */
+  const budgetLimit = base.budgets.reduce((s, b) => s + Math.max(0, Number(b.amount || 0)), 0)
+  const budgetUsed = base.budgets.reduce((s, b) => s + (Number(b.amount || 0) > 0 ? (spent[b.category_id] ?? 0) : 0), 0)
+  const budgetPct = budgetLimit ? (budgetUsed / budgetLimit) * 100 : 0
+  /* "Aman sampai gajian" hanya masuk akal kalau ada anggaran. Pengeluaran
+     yang dihitung adalah yang punya baris anggaran, sama dengan total cincin. */
+  const safe = safeToSpend(budgetLimit, budgetUsed, cycle)
+
+  const today = new Date().toLocaleDateString('en-CA')
+  const due = base.recurring.filter((r) => r.active && r.next_due <= today)
+  const debtDue = (view.debts || []).filter((d) => {
+    if (d.status === 'paid') return false
+    if (!d.due_date) return false
+    return d.due_date <= today
+  }).sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''))
+
+  /* Label wallet "Induk · Kantong" (docs/kantong.md fase 2); `kelompok` mengenali transfer "Pindah kantong". */
+  const accName = walletLabels(everyWallet)
+  const kelompok = kelompokMap(everyWallet)
+  const catName = Object.fromEntries(base.categories.map((c) => [c.id, c.name]))
+  const catIcon = Object.fromEntries(base.categories.map((c) => [c.id, c.icon]))
+  const invName = Object.fromEntries(base.investments.map((i) => [i.id, i.name]))
+  /* Saldo per wallet untuk progres tujuan tabungan (sumber angka yang sama
+     dengan Total Saldo). */
+  const balances = Object.fromEntries(accounts.map((a) => [a.id, Number(a.balance) || 0]))
+  /* Tujuan tabungan + dana yang dialokasikan (`saved`, `byWallet`, `lastDeposit`).
+     Alokasi hanya label di atas saldo wallet, jadi `balances` tidak berubah. */
+  const goals = useMemo(
+    () => withGoalProgress(base.goals, base.goalEntries, balances),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base.goals, base.goalEntries, accounts],
+  )
+  /* Aturan merchant untuk catat cepat. 300 transaksi terakhir cukup dan
+     menjaga perhitungan tetap murah di HP. */
+  const rules = useMemo(() => learnRules(sortedTxs.slice(0, 300)), [sortedTxs])
+
+  /* Saran dan perkiraan arus kas dihitung dari data yang sudah dimuat — tanpa
+     query atau tabel baru. Keduanya fungsi murni, jadi hasilnya sama untuk data
+     yang sama dan bisa diuji di `tests/test-insights.mjs` / `test-cashflow.mjs`. */
+  const todayKey = new Date().toLocaleDateString('en-CA')
+  const { insights, status } = useMemo(() => {
+    const input = {
+      txs: view.txs,
+      budgets: base.budgets,
+      categories: base.categories,
+      spent,
+      cycle,
+      safe,
+      recurring: base.recurring,
+      debts: view.debts || [],
+      goals,
+      balances,
+      paydayDay: base.profile?.payday_day ?? null,
+      today: todayKey,
+    }
+    const fmt = masked ? maskedRupiah : rupiah
+    return {
+      insights: buildInsights(input, new Date(), { fmt, hidden: hiddenInsights }),
+      status: buildStatus(input, new Date(), { fmt, short: masked ? maskedRingkas : undefined }),
+    }
+  },
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [view.txs, base.budgets, base.categories, base.recurring, view.debts, goals,
+    balances, cycle.start, cycle.end, cycle.daysLeft, safe?.left, masked, hiddenInsights, spent, todayKey])
+
+  const cashflow = useMemo(() => forecast({
+    balance: total,
+    recurring: base.recurring,
+    debts: view.debts || [],
+    budgets: base.budgets,
+    spent,
+    txs: view.txs,
+    cycle,
+    paydayDay: base.profile?.payday_day ?? null,
+  }, new Date()),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [total, base.recurring, view.debts, base.budgets, spent, view.txs, cycle.start, cycle.end, todayKey])
+
+  /* Isi tab Arus kas di kartu Siklus ini: strip pengeluaran 12 hari terakhir, total masuk/keluar
+     siklus, dan tanggal gajian berikutnya. Semuanya dari transaksi yang sudah dimuat. */
+  const cycleDays = useMemo(() => spendByDay(view.txs, new Date(), 12),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.txs, todayKey])
+  const cycleTotals = useMemo(() => cycleFlow(view.txs, cycle),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.txs, cycle.start, cycle.end])
+  const cycleNext = nextCycleStart(cycle)
+
+  /* Data enam widget One UI tambahan (lib/finance/widgetData.js). Semua dari data yang sudah dimuat. */
+  const tagihan = useMemo(() => upcomingBills({ recurring: base.recurring, debts: view.debts || [], catName, today: todayKey }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base.recurring, view.debts, base.categories, todayKey])
+  const kategoriTop = useMemo(() => topCategories(view.txs, todayKey, catName),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.txs, base.categories, todayKey])
+  const bulanIni = useMemo(() => monthSpend(view.txs, todayKey), [view.txs, todayKey])
+  const mingguIni = useMemo(() => weekBars(view.txs, todayKey), [view.txs, todayKey])
+  const rajin = useMemo(() => noteStreak(view.txs, todayKey), [view.txs, todayKey])
+  const investTren = useMemo(() => investTrend(base.snapshots, investTotal, todayKey),
+    [base.snapshots, investTotal, todayKey])
+
+  /* Lima widget dari mockup "widget usulan": Jatah harian, Catat cepat, Rasio menabung, Langganan bulanan,
+     Hari paling boros. Juga dari data yang sudah dimuat, tanpa query baru. */
+  const jatah = dailyAllowance(safe, cycle)
+  const cepat = useMemo(() => quickEntries(view.txs, todayKey, catName),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.txs, base.categories, todayKey])
+  const rasio = useMemo(() => {
+    const before = new Date(cycle.start + 'T00:00:00')
+    before.setDate(before.getDate() - 1)
+    return savingsRate(view.txs, cycle, cycleFor(base.profile?.payday_day, before))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.txs, cycle.start, cycle.end, base.profile?.payday_day])
+  const langganan = useMemo(() => subscriptions(base.recurring, catName),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base.recurring, base.categories])
+  const boros = useMemo(() => weekdaySpend(view.txs, todayKey), [view.txs, todayKey])
+
+  /* Pembagian tiga zona Ringkasan. Saran `urgent` naik ke zona "Hari ini"
+     karena itu yang perlu ditindak sekarang; sisanya masuk widget "Saran".
+     Dengan begitu tidak ada saran yang tampil dua kali. */
+  const urgentInsights = insights.filter((i) => i.tone === 'urgent').slice(0, 2)
+  const cycleInsights = insights.filter((i) => i.tone !== 'urgent')
+  /* Anggaran dan Saran punya kartu sendiri, jadi "Siklus ini" hanya ada bila arus kas punya isi. */
+  const hasCycle = cashflow.enough
+  const hasSaran = !!status || cycleInsights.length > 0
+
+  /* Narasi AI hanya untuk angka yang sedang tampil. Saat mode privasi menyala,
+     kalimat AI disembunyikan juga — teks bebas tidak bisa disamarkan per digit. */
+  const saranKey = status && !masked
+    ? [cycle.start, todayKey, status.tone, status.facts.pengeluaran, status.facts.pemasukan, status.facts.hariTersisa].join('|')
+    : ''
+  const saranNarasi = saranKey && saranAi?.key === saranKey ? saranAi.text : ''
+
+  useEffect(() => {
+    if (!saranKey || !status || saranAi?.key === saranKey) return
+    if (!aiOn() || !navigator.onLine) return
+    let alive = true
+    const invoke = (body) =>
+      supabase.functions.invoke('paham', { body }).then(({ data, error }) => {
+        if (error) throw error
+        return data
+      })
+    askSaran(status, invoke).then((text) => {
+      if (!alive || !text) return
+      const next = { key: saranKey, text }
+      setSaranAi(next)
+      writeSaranAi(userId, next)
+    })
+    return () => { alive = false }
+  }, [saranKey, status, userId, saranAi, setSaranAi])
+
+  /* Ringkasan kecil di kartu profil: jumlah catatan dan sejak kapan mencatat */
+  const profileSummary = useMemo(() => {
+    const oldest = sortedTxs[sortedTxs.length - 1]?.occurred_on
+    return {
+      txs: view.txs.length,
+      wallets: accounts.length,
+      since: oldest ? new Date(oldest + 'T00:00:00').toLocaleDateString('id-ID', { month: 'short', year: 'numeric' }) : null,
+    }
+  }, [sortedTxs, view.txs, accounts])
+
+  /* Kartu Hutang: hanya muncul bila ada sisa hutang/piutang. */
+  const debtTile = debtSplit(view.debts || [])
+
+  return {
+    queue, view, sortedAccounts, accounts, archived, everyWallet, sortedTxs,
+    cycle, spent, total, holdings, investTotal, groupParts, groupNow,
+    wealthTotal, wealthNet, wealthSeries, wealthMonth,
+    budgetMap, budgetLimit, budgetUsed, budgetPct, safe,
+    today, todayKey, due, debtDue, debtTile,
+    accName, kelompok, catName, catIcon, invName, balances, goals, rules,
+    insights, status, cashflow, cycleDays, cycleTotals, cycleNext,
+    tagihan, kategoriTop, bulanIni, mingguIni, rajin, investTren,
+    jatah, cepat, rasio, langganan, boros,
+    urgentInsights, cycleInsights, hasCycle, hasSaran,
+    saranNarasi, profileSummary,
+  }
+}

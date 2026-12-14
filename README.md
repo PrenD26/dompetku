@@ -50,7 +50,7 @@ Petunjuk "Tahan + untuk pilihan cepat" tampil sekali seumur perangkat.
 - Header hanya punya dua keadaan: besar dan kecil. Selalu mulai **kecil**; saat kecil, kolom Cari terlipat dan ikon Cari muncul di baris aksi.
   Tarik ke bawah di paling atas untuk membesarkannya. Aturannya di `lib/view/headerSnap.js`.
 
-### Ringkasan (`pages/Dashboard.jsx`, tata letak di `lib/finance/ringkasan.js`)
+### Ringkasan (`pages/Dashboard.jsx`, isi tab di `pages/dashboard/HomeTab.jsx`, tata letak di `lib/finance/ringkasan.js`)
 
 Kartu **Hari ini** selalu paling atas dan tidak bisa disembunyikan: tagihan jatuh tempo dan antrean offline.
 Di bawahnya widget, urutan bawaan:
