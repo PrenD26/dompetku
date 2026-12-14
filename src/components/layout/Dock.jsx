@@ -5,6 +5,7 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { reduced } from '../../lib/view/smooth'
 import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
+import { useDockGlass } from '../../lib/view/navStyle'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
@@ -30,6 +31,8 @@ import { NAV_ITEMS } from './items'
    Prop `variant="dock"` (Preferensi → Navigasi) mengganti bilah menjadi Dock gaya One UI: kapsul
    melayang membulat penuh dengan `items` yang sama, tab aktif = kapsul tonal selebar satu item (`NavCap`, kelas `.nav-float` / `.nav-cap`),
    dan tombol Catat bulat. Logika Catat, menu tahan-+, dan tombol AI sama di kedua varian.
+   Preferensi → Navigasi → `Dock kaca` menambahkan `.dock-glass`: kapsul jadi tembus pandang
+   dengan blur kaca beku (transparansi + blur seperti iOS). Hanya berlaku di varian dock.
    Warna dari `--dock-pill` dan token tema lain; kelasnya `.nav-bar` / `.nav-pill` /
    `.fab-item` ada di index.css (blok "Bilah navigasi HP"). Kelas `.dock*` lama hanya
    dipakai Rail (laptop) dan SegTabs.
@@ -99,6 +102,9 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
   const [returning, setReturning] = useState(false)
+  /* Kaca beku untuk kapsul dock (Preferensi → Navigasi). Diterapkan sebagai
+     kelas, bukan gaya inline, supaya tema dan fallback blur tetap di CSS. */
+  const glass = useDockGlass()
   /* FAB (AI + Catat) disembunyikan saat gulir turun supaya konten penuh terbaca;
      muncul lagi saat gulir naik atau di paling atas. Menu cepat yang terbuka
      selalu menahan FAB tetap terlihat. */
@@ -340,7 +346,8 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
       </div>
       {variant === 'dock' ? (
         <nav ref={navRef} aria-label="Menu utama"
-             className="nav-float pointer-events-auto relative z-30 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex w-[calc(100%-1.5rem)] items-center self-center px-2">
+             className={'nav-float pointer-events-auto relative z-30 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex w-[calc(100%-1.5rem)] items-center self-center px-2'
+               + (glass ? ' dock-glass' : '')}>
           <span aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-cap" style={pillStyle} />
           {items.map(([key, label, icon]) => (
             <NavCap key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />

@@ -1,7 +1,7 @@
 /* Gaya navigasi tanpa browser: `node tests/test-nav-style.mjs` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { NAV_STYLES, DEFAULT_NAV_STYLE, normalizeNavStyle, getNavStyle, setNavStyle, subscribeNavStyle, NAV_STYLE_KEY } from '../src/lib/view/navStyle.js'
+import { NAV_STYLES, DEFAULT_NAV_STYLE, normalizeNavStyle, getNavStyle, setNavStyle, subscribeNavStyle, NAV_STYLE_KEY, DOCK_GLASS_KEY, DEFAULT_DOCK_GLASS, getDockGlass, setDockGlass } from '../src/lib/view/navStyle.js'
 import { NAV_ITEMS, NAV_ITEMS_MOBILE } from '../src/components/layout/items.js'
 import { openLayers } from '../src/lib/view/history.js'
 
@@ -41,6 +41,46 @@ check('pelanggan diberi tahu sekali per perubahan dan bisa berhenti', () => {
   off()
   setNavStyle('dock')
   assert.equal(calls, 1)
+})
+
+check('dock kaca bawaannya mati, nilai rusak juga mati', () => {
+  assert.equal(DEFAULT_DOCK_GLASS, false)
+  assert.equal(getDockGlass(), false)
+  store.delete(DOCK_GLASS_KEY)
+  assert.equal(getDockGlass(), false)
+  store.set(DOCK_GLASS_KEY, 'x')
+  assert.equal(getDockGlass(), false)
+  store.set(DOCK_GLASS_KEY, '0')
+  assert.equal(getDockGlass(), false)
+})
+
+check('dock kaca disimpan sebagai 1 dan 0', () => {
+  setDockGlass(true)
+  assert.equal(store.get(DOCK_GLASS_KEY), '1')
+  assert.equal(getDockGlass(), true)
+  setDockGlass(false)
+  assert.equal(store.get(DOCK_GLASS_KEY), '0')
+  assert.equal(getDockGlass(), false)
+})
+
+check('dock kaca memberi tahu pelanggan sekali dan bisa berhenti', () => {
+  let calls = 0
+  const off = subscribeNavStyle(() => { calls += 1 })
+  setDockGlass(true)
+  assert.equal(calls, 1)
+  off()
+  setDockGlass(false)
+  assert.equal(calls, 1)
+})
+
+check('gaya navigasi dan dock kaca tidak saling mengubah', () => {
+  setNavStyle('dock')
+  setDockGlass(true)
+  setNavStyle('classic')
+  assert.equal(getDockGlass(), true)
+  setNavStyle('dock')
+  setDockGlass(false)
+  assert.equal(getNavStyle(), 'dock')
 })
 
 check('daftar pilihan', () => {

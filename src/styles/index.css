@@ -973,8 +973,8 @@ html.input-locked #root { pointer-events: none; }
   --dock-pill: color-mix(in srgb, var(--a500) 26%, transparent);
   --dock-lit: rgba(255, 255, 255, .92);
   --dock-shadow: 0 0 0 0 transparent; /* tanpa bayangan luar: di atas kaca terlihat seperti potongan */
-  --dock-glass-bg: rgba(255, 255, 255, .20);
-  --dock-glass-edge: rgba(255, 255, 255, .60);
+  --dock-glass-bg: rgba(255, 255, 255, .58);
+  --dock-glass-edge: rgba(255, 255, 255, .70);
 }
 .dark {
   --dock-bg: rgba(29, 36, 58, .92);
@@ -982,8 +982,8 @@ html.input-locked #root { pointer-events: none; }
   --dock-pill: color-mix(in srgb, var(--atd) 28%, transparent);
   --dock-lit: rgba(255, 255, 255, .10);
   --dock-shadow: 0 0 0 0 transparent;
-  --dock-glass-bg: rgba(20, 26, 44, .30);
-  --dock-glass-edge: rgba(255, 255, 255, .14);
+  --dock-glass-bg: rgba(20, 26, 44, .62);
+  --dock-glass-edge: rgba(255, 255, 255, .16);
 }
 /* ===== Dark mode AMOLED (opsional) =====
    Hitam pekat ala One UI: kanvas #000, kartu abu gelap netral (tanpa tint biru).
@@ -999,7 +999,7 @@ html.input-locked #root { pointer-events: none; }
   --inset: var(--field);
   --line: rgba(255, 255, 255, .08);
   --dock-bg: rgba(22, 22, 24, .92);
-  --dock-glass-bg: rgba(20, 20, 22, .30);
+  --dock-glass-bg: rgba(20, 20, 22, .62);
 }
 
 .dock {
@@ -1148,19 +1148,21 @@ html.input-locked #root { pointer-events: none; }
   box-shadow: none;
 }
 
-/* ===== Kaca beku (frosted glass) untuk dock HP dan SegTabs =====
+/* ===== Kaca beku (frosted glass) untuk kapsul dock HP =====
+   Menyala dari Preferensi → Navigasi → "Dock kaca" (bawaannya mati). Hanya
+   kapsul dock yang memakainya; Rail (laptop) dan SegTabs tetap permukaan solid.
    Blur dipasang di pseudo-elemen ::before (z-index -1, di dalam konteks
    tumpukan `isolation: isolate`), bukan di kontainernya. Pil indikator dan
    tombol adalah saudara/anak lain yang dilukis DI ATAS lapisan ini, jadi
    gerakan pil tidak masuk ke area yang di-blur. Isi halaman yang tergulir di
-   belakang dock tetap memaksa blur dihitung ulang — itu sifat kaca, dan
-   alasan kedip lama dicurigai ada di sini: UJI DI HP ASLI (Chrome Android)
-   sebelum dirilis. Kalau kedip muncul, hapus blok ini saja; `--dock-bg` yang
-   solid-translusen di atas tetap dipakai Rail dan tidak berubah.
-   `.dock-glass` dipakai Dock.jsx; `.dock-seg` otomatis ikut (SegTabs, Riwayat). */
+   belakang dock tetap memaksa blur dihitung ulang — itu sifat kaca; uji di HP
+   asli bila ada laporan kedip.
+
+   Warna kaca (`--dock-glass-bg`) cukup pekat (58-62%) supaya ikon tetap
+   terbaca di atas isi halaman apa pun; blur hanya melembutkan warna di
+   belakangnya. Tanpa blur atau saat pengguna minta transparansi dikurangi,
+   dock kembali solid seperti varian biasa (aturan fallback di bawah). */
 .dock-glass { isolation: isolate; }
-/* Kaca/blur hanya untuk dock bawah. SegTabs memakai permukaan solid (--surface)
-   dengan pil aksen: stabil saat halaman berganti, tanpa kedip blur. */
 .dock-glass {
   background-color: var(--dock-glass-bg);
   border-color: var(--dock-glass-edge);
@@ -1172,17 +1174,44 @@ html.input-locked #root { pointer-events: none; }
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+}
+/* Kapsul dock: ganti latar solid `--surface` dan cincin 1 px dengan kaca.
+   Cincin tepi tetap ada (lewat inset), ditambah highlight tipis di bibir atas. */
+.nav-float.dock-glass {
+  background-color: var(--dock-glass-bg);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, .14), 0 0 0 1px var(--line), inset 0 1px 0 var(--dock-glass-edge);
+}
+.dark .nav-float.dock-glass {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .38), 0 0 0 1px var(--line), inset 0 1px 0 var(--dock-glass-edge);
+}
+/* Ikon non-aktif digeser ke `--ink` agar tetap terbaca di atas isi halaman
+   yang ter-blur; warna aksen tab aktif tidak diubah. */
+.nav-float.dock-glass .nav-cap:not(.is-on) { color: color-mix(in srgb, var(--ink) 80%, transparent); }
+/* Kapsul tab aktif: `--chip` (aksen 10-12%) terlalu pudar di atas kaca, jadi
+   dipakai aksen lebih pekat dengan cincin tipis. Mode gelap memakai `--atd`,
+   sama seperti teks aktifnya (`.dark .text-brand-600`). */
+.nav-float.dock-glass .nav-indicator-cap {
+  background-color: color-mix(in srgb, var(--a500) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a500) 28%, transparent);
+}
+.dark .nav-float.dock-glass .nav-indicator-cap {
+  background-color: color-mix(in srgb, var(--atd) 26%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--atd) 32%, transparent);
 }
 /* Tanpa dukungan blur, atau pengguna minta transparansi dikurangi: kembali ke
-   permukaan translusen lama. */
+   permukaan solid varian dock. Ditulis setelah aturan kaca supaya menang. */
 @media (prefers-reduced-transparency: reduce) {
-  .dock-glass { background-color: var(--dock-bg); border-color: var(--dock-edge); }
+  .dock-glass,
+  .nav-float.dock-glass { background-color: var(--surface); border-color: var(--line); }
+  .nav-float.dock-glass { box-shadow: 0 2px 16px rgba(15, 23, 42, .12), 0 0 0 1px var(--line); }
   .dock-glass::before { display: none; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .dock-glass { background-color: var(--dock-bg); border-color: var(--dock-edge); }
+  .dock-glass,
+  .nav-float.dock-glass { background-color: var(--surface); border-color: var(--line); }
+  .nav-float.dock-glass { box-shadow: 0 2px 16px rgba(15, 23, 42, .12), 0 0 0 1px var(--line); }
   .dock-glass::before { display: none; }
 }
 

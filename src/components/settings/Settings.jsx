@@ -28,7 +28,7 @@ import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, pr
 import { fontOf } from '../../lib/view/font'
 import { FS_MIN, FS_MAX, FS_STEP, FS_DEFAULT, FW_MIN, FW_MAX, FW_STEP, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
 import { GERAK, getGerak, setGerak, effectiveGerak, gerakLabel } from '../../lib/view/gerak'
-import { NAV_STYLES, useNavStyle, setNavStyle } from '../../lib/view/navStyle'
+import { NAV_STYLES, useNavStyle, setNavStyle, useDockGlass, setDockGlass } from '../../lib/view/navStyle'
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
@@ -135,6 +135,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
      sebelum aplikasi dimuat ulang. */
   const [gerakAwal] = useState(getGerak)
   const navStyle = useNavStyle()
+  const glass = useDockGlass()
   /* Di HP, untuk kedua gaya bilah: anggaran, tabungan, wallet, dan kategori sudah punya menu sendiri
      (Rencana, Kekayaan; hutang & piutang ada di tab Hutang di Kekayaan), jadi baris Kelola keuangan tidak perlu lagi
      di sini. Laptop tetap menampilkannya. */
@@ -619,6 +620,14 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                  onClick={() => { setGerakState(gerakAwal); setChoice('gerak') }} />
             <Row icon="home" tint="blue" title="Navigasi" value={navStyle === 'dock' ? 'Dock' : 'Klasik'}
                  onClick={() => setChoice('nav')} />
+            {/* Kaca beku hanya ada di kapsul Dock; bilah Klasik tidak punya
+                bentuk yang bisa dibuat transparan. Barisnya tetap tampil agar
+                opsinya bisa ditemukan, tapi redup saat Navigasi = Klasik. */}
+            <Row icon="eye" tint="blue" title="Dock kaca"
+                 desc={navStyle === 'dock' ? 'Latar bening dengan blur seperti iOS' : 'Aktif setelah memilih Navigasi Dock'}
+                 disabled={navStyle !== 'dock'}
+                 trailing={<Switch checked={glass} label="Dock kaca" disabled={navStyle !== 'dock'}
+                                   onChange={(v) => setDockGlass(v)} />} />
             <Row icon="bell" tint="pink" title="Suara sistem"
                  trailing={<Switch checked={sound} label="Suara sistem"
                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />

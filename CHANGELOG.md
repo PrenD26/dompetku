@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.7.3] — 2026-12-15
+
+### Baru
+- Preferensi punya opsi dock kaca beku dengan latar transparan dan blur.
+- Ikon di dock kaca tetap jelas terbaca di halaman mana pun.
+- Opsi dock kaca redup saat Navigasi memakai gaya Klasik.
+
 ## [3.7.2] — 2026-12-15
 
 ### Baru
