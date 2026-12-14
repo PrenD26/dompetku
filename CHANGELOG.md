@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.5.7] — 2026-12-14
+
+### Baru
+- Ringkasan Investasi kini muat satu layar, jenis aset terbuka di tempat.
+- Bilah komposisi menunjukkan porsi tiap jenis aset sekilas.
+- Tombol tambah investasi kini ada di kartu nilai portofolio.
+- Aset yang perlu dicek kini ringkas dalam satu baris.
+
+### Dihapus
+- Grafik portofolio yang bisa digeser diganti grafik mini.
+
 ## [3.5.6] — 2026-12-14
 
 ### Baru

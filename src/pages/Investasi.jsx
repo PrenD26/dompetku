@@ -18,7 +18,6 @@ import PriceUpdate from '../components/invest/PriceUpdate'
 import EditTrade from '../components/invest/EditTrade'
 import GoldChart from '../components/invest/GoldChart'
 import StockChart from '../components/invest/StockChart'
-import PortfolioLine from '../components/invest/PortfolioLine'
 import MarketTab from '../components/invest/MarketTab'
 import MarketDetail from '../components/invest/MarketDetail'
 import { buyPreset, heldSets, positionOf, useWatchlist } from '../lib/pasar/pasar'
@@ -71,12 +70,27 @@ function Tile({ label, value, sub, cls = '' }) {
   )
 }
 
+/* Garis mini nilai portofolio di kartu atas Ringkasan (tanpa sumbu; skala dari data itu sendiri). */
+function Spark({ values }) {
+  if (values.length < 2) return null
+  const lo = Math.min(...values)
+  const span = Math.max(...values) - lo || 1
+  const d = values.map((v, i) => `${i === 0 ? 'M' : 'L'}${((i / (values.length - 1)) * 104).toFixed(1)} ${(36 - ((v - lo) / span) * 32).toFixed(1)}`).join(' ')
+  return (
+    <svg viewBox="0 0 104 40" preserveAspectRatio="none" aria-hidden="true" className="h-11 w-[104px] shrink-0">
+      <path d={d} fill="none" stroke="var(--wgt-bar-on)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
 export default function Investasi({ userId, holdings, wallets = [], snapshots = [], online, reload }) {
   const [panel, setPanel] = useState(null)
   /* `exp` = aset yang rinciannya dibuka (ketuk barisnya), `open` = aset yang
      riwayat transaksinya dibuka. */
   const [exp, setExp] = useState({})
   const [open, setOpen] = useState({})
+  /* Akordeon Ringkasan: jenis aset yang terbuka. `undefined` = belum dipilih (terbuka yang terbesar), `null` = semua tertutup. */
+  const [grp, setGrp] = useState(undefined)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [refreshing, setRefreshing] = useState(false)
@@ -377,6 +391,90 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     </div>
   )
 
+  /* Satu aset: baris ringkas; rincian, aksi, dan riwayat terbuka saat diketuk.
+     Dipakai akordeon Ringkasan dan halaman satu jenis aset. */
+  const renderAsset = (h) => {
+    const age = daysSince(h.price_updated_at)
+    const stale = !h.jewelry && !h.dep && h.price_source !== 'auto' && age > 30
+    const notFound = missed.includes(marketKey(h))
+    const isOpen = !!exp[h.id]
+    const meta = [h.subtype && SUBTYPE_LABEL[h.subtype], h.venue, qtyText(h)].filter(Boolean).join(' · ')
+      || (h.dep ? `${h.rate_pa}% p.a. · ${h.tenor_months} bulan` : '')
+    return (
+      <div key={h.id} className="border-t border-line">
+        {/* Satu baris per aset; rincian, aksi, dan riwayat baru terbuka saat diketuk. */}
+        <button type="button" aria-expanded={isOpen} onClick={() => setExp({ ...exp, [h.id]: !isOpen })}
+                className="flex w-full cursor-pointer items-center gap-3 py-3 text-left">
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5">
+              <b className="truncate text-[14px]">{h.name}</b>
+              {(stale || notFound) && (
+                <span className="shrink-0 rounded-full bg-[var(--alert-bg)] px-1.5 py-[1px] text-[9px] font-extrabold uppercase tracking-wide text-[#9A6700]">
+                  Cek harga
+                </span>
+              )}
+            </span>
+            {meta && <span className="block truncate text-[11.5px] text-muted">{meta}</span>}
+          </span>
+          <span className="shrink-0 text-right">
+            <b className="block text-[14px] tabular-nums">{rupiah(h.value)}</b>
+            {!h.jewelry && (
+              <span className={'block whitespace-nowrap text-[11px] font-bold tabular-nums ' + tone(h.gain)}>
+                {signed(h.gain)} ({pct(gainPct(h))})
+              </span>
+            )}
+          </span>
+          <Icon name="chevron-down" size={14} className={'shrink-0 text-muted transition-transform ' + (isOpen ? 'rotate-180' : '')} />
+        </button>
+
+        <Collapse open={isOpen} className="pb-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+              <Tile label="Modal" value={rupiah(h.cost)} />
+              {hasQty(h.type) && <Tile label="Rata-rata" value={rupiah(Math.round(h.avg))} />}
+              {hasQty(h.type) && !h.jewelry && (
+                <Tile label="Harga sekarang" value={rupiah(h.price)}
+                      sub={`${SRC[h.price_source] ?? 'harga'} · ${shortDate(h.price_updated_at)}`} />
+              )}
+            </div>
+            {h.jewelry && <div className="mt-2 text-xs text-muted">Nilai dicatat sebesar harga beli</div>}
+            {stale && <div className="mt-2 text-xs text-[#9A6700]">Harga {age} hari belum diperbarui.</div>}
+            {notFound && (
+              <div className="mt-2 text-xs text-[#9A6700]">
+                Kode tidak ditemukan di sumber harga. Periksa ejaannya atau isi harga manual.
+              </div>
+            )}
+
+            {h.dep && (
+              <div className="mt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12.5px] font-bold">Bunga {h.rate_pa}% p.a.</span>
+                  <span className="text-[11px] text-muted">{h.tenor_months} bulan</span>
+                </div>
+                <div className="my-2"><ProgressBar thin value={(h.dep.elapsed / h.dep.days) * 100} /></div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  <Tile label="Jatuh tempo" value={`${shortDate(h.dep.end)} ${h.dep.end.slice(0, 4)}`} />
+                  <Tile label={h.dep.matured ? 'Bunga diterima' : 'Bunga per hari'}
+                        value={h.dep.matured ? rupiah(h.dep.total) : '± ' + rupiah(Math.round(h.dep.perDay))} />
+                  {!h.dep.matured && (
+                    <>
+                      <Tile label="Terkumpul" value={rupiah(h.dep.accrued)} />
+                      <Tile label="Bunga jatuh tempo" value={'+ ' + rupiah(h.dep.total)} cls="text-pos" />
+                    </>
+                  )}
+                </div>
+                <div className="mt-2 text-[11px] text-muted">
+                  {h.dep.matured ? 'Sudah masuk ke nilai · sebelum pajak' : 'Perkiraan sebelum pajak · belum masuk ke nilai'}
+                </div>
+              </div>
+            )}
+
+            <Actions h={h} />
+            {open[h.id] && <History h={h} />}
+        </Collapse>
+      </div>
+    )
+  }
+
   const sheet = useHeldPanel(panel)
   /* Panel berbentuk form (tambah aset, ubah aset, ubah catatan) memakai
      kerangka panel Catat: layar penuh + geser naik/turun (`Modal full` tanpa
@@ -514,9 +612,6 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   }
 
   const openMarket = (item) => { remember(); setDetail(item); navTransition('fade', () => setView('detail')) }
-  /* Teks cari dikosongkan: kotak cari dipakai bersama semua jenis, dan "bbca" tidak
-     berarti apa-apa di daftar crypto. */
-  const goKelas = (k) => { remember(); setMarketText(''); navTransition('fade', () => { setKelas(k); setSub('dimiliki') }) }
   const goHub = () => { remember(); navTransition('fade', () => { setKelas(null); setSub('dimiliki') }) }
   /* "Riwayat" membuka layar riwayat jual yang sudah ada, disaring ke jenis ini. */
   const pickSub = (v) => {
@@ -524,102 +619,131 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     setSalesFilter(kelas); remember(); navTransition('fade', () => setView('sales'))
   }
 
-  // ===== Ringkasan: satu kartu per jenis aset =====
+  // ===== Ringkasan: akordeon jenis aset =====
   if (!kelas) {
+    /* Urut dari nilai terbesar; jenis yang belum ada ikut di akhir dengan urutan bawaan. */
     const cards = ['saham', 'emas', 'reksadana', 'crypto', 'deposito', 'lainnya']
       .filter((k) => ALWAYS.includes(k) || active.some((h) => h.type === k))
+      .map((k, i) => ({ k, i, rows: active.filter((h) => h.type === k), value: totalOf(holdings, k) }))
+      .sort((a, b) => (b.value - a.value) || (a.i - b.i))
     const attention = active.filter((h) => {
       const age = daysSince(h.price_updated_at)
       return (!h.jewelry && !h.dep && h.price_source !== 'auto' && age > 30) || missed.includes(marketKey(h))
     })
+    const trend = (investSeries.daily.length >= 2 ? investSeries.daily : investSeries.monthly).map((r) => r.val)
+    /* Satu jenis terbuka: bawaannya yang terbesar; ketuk lagi untuk menutup. */
+    const openK = grp === undefined ? (cards[0]?.rows.length ? cards[0].k : null) : grp
+    /* Warna bilah dan titik: aksen dengan keburaman menurun, jadi ikut tema dan mode gelap. */
+    const seg = (n) => ({ background: 'var(--wgt-bar-on)', opacity: Math.max(0.2, 1 - n * 0.24) })
+    const chip = 'cursor-pointer rounded-full bg-[var(--chip)] px-3 py-2 text-[12.5px] font-bold text-brand-600 disabled:cursor-not-allowed disabled:opacity-60'
+    /* Teks cari dikosongkan: kotak cari dipakai bersama semua jenis, dan "bbca" tidak
+       berarti apa-apa di daftar crypto. */
+    const toKelas = (k, s) => { remember(); setMarketText(''); navTransition('fade', () => { setKelas(k); setSub(s) }) }
+    const toSales = (k) => { setSalesFilter(k); remember(); navTransition('fade', () => setView('sales')) }
     return (
       <div>
-      {/* Hero bergaya Ringkasan: pendar `.hero-wash`, label uppercase, angka clamp,
-          badge untung/rugi, lalu komposisi baris berhairline (bukan kotak tinted). */}
-      <section className="relative mt-4 overflow-hidden rounded-card border border-line bg-white p-5">
+      {/* Kartu atas dipadatkan: nilai + garis mini, bilah komposisi, lalu modal dan terealisasi satu baris. */}
+      <section className="relative mt-4 overflow-hidden rounded-card border border-line bg-white px-5 py-4">
         <div className="pointer-events-none absolute inset-0 hero-wash" />
         <div className="relative">
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-muted">Nilai Portofolio</span>
-            <span className="shrink-0 text-[10.5px] text-muted">Di luar Total Saldo</span>
+            <button type="button" aria-label="Tambah investasi" title="Tambah investasi" disabled={!online}
+                    onClick={() => setPanel({ type: 'pilih' })}
+                    className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-500 text-white disabled:cursor-not-allowed disabled:opacity-60">
+              <Icon name="plus" size={18} />
+            </button>
           </div>
-          <div className="mt-1.5 text-[clamp(26px,8vw,34px)] font-extrabold leading-tight tracking-tight tabular-nums">
-            <AnimatedRupiah value={totalValue} />
+          <div className="mt-1 flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-[clamp(24px,7.4vw,30px)] font-extrabold leading-tight tracking-tight tabular-nums">
+                <AnimatedRupiah value={totalValue} />
+              </div>
+              {/* Badge = untung/rugi yang belum dijual. Disembunyikan (bukan dilepas) saat angka disamarkan, supaya tinggi kartu tetap. */}
+              {totalCost > 0 && (
+                <div aria-hidden={masked || undefined}
+                     className={'mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-[3px] text-[11px] font-bold '
+                       + (totalGain > 0 ? 'bg-[var(--ok-bg)] text-pos'
+                         : totalGain < 0 ? 'bg-[var(--alert-bg)] text-neg' : 'bg-brand-100 text-muted')
+                       + (masked ? ' invisible' : '')}>
+                  <Icon name="trend" size={12} className={totalGain < 0 ? 'rotate-180' : ''} />
+                  {signed(totalGain)} ({gainSign}{gainPctText}%)
+                </div>
+              )}
+            </div>
+            <Spark values={trend} />
           </div>
-          {/* Badge = untung/rugi yang belum dijual. Disembunyikan (bukan dilepas)
-              saat angka disamarkan, supaya tinggi hero tetap. */}
-          {totalCost > 0 && (
-            <div aria-hidden={masked || undefined}
-                 className={'mt-2 inline-flex items-center gap-1 rounded-full px-2 py-[3px] text-[11px] font-bold '
-                   + (totalGain > 0 ? 'bg-[var(--ok-bg)] text-pos'
-                     : totalGain < 0 ? 'bg-[var(--alert-bg)] text-neg' : 'bg-brand-100 text-muted')
-                   + (masked ? ' invisible' : '')}>
-              <Icon name="trend" size={12} className={totalGain < 0 ? 'rotate-180' : ''} />
-              {signed(totalGain)} ({gainSign}{gainPctText}%)
+          {totalValue > 0 && (
+            <div className="mt-3 flex h-2 gap-[3px]" role="img" aria-label="Komposisi portofolio">
+              {cards.filter((c) => c.value > 0).map((c, n) => (
+                <i key={c.k} className="block min-w-[6px] rounded-full" style={{ flex: c.value, ...seg(n) }} />
+              ))}
             </div>
           )}
-          <div className="mt-3 grid grid-cols-2 gap-x-4 border-t border-line pt-3">
-            <Tile label="Modal" value={rupiah(totalCost)} />
-            {realized !== 0 && <Tile label="Terealisasi" value={signed(realized)} cls={tone(realized)} />}
+          <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-line pt-3 text-[12px] text-muted">
+            <span>Modal <b className="tabular-nums text-ink">{rupiah(totalCost)}</b></span>
+            {realized !== 0
+              ? <span>Terealisasi <b className={'tabular-nums ' + tone(realized)}>{signed(realized)}</b></span>
+              : <span>Di luar Total Saldo</span>}
           </div>
         </div>
-        {/* Garis nilai portofolio. Menempel tepi dalam kartu (margin negatif
-            membatalkan padding 20 px), jadi hero tidak terdorong keluar layar
-            320 px. Per bulan bila riwayatnya sudah dua bulan; kalau belum,
-            cadangan harian 30 titik. Seret/ketuk untuk membaca satu periode;
-            "Terbaru" mengembalikan ke yang terakhir. Id gradasi wajib beda dari
-            punya Ringkasan (`wealthFillFull`) — kedua halaman ter-mount
-            bersamaan di Dashboard. */}
-        <PortfolioLine monthly={investSeries.monthly} daily={investSeries.daily} />
       </section>
 
-      <button type="button" className={btn + ' my-3 w-full'} disabled={!online} onClick={() => setPanel({ type: 'pilih' })}>+ Tambah investasi</button>
+      {attention.length > 0 && (
+        <button type="button" onClick={() => setGrp(attention[0].type)}
+                className="mt-3 flex w-full cursor-pointer items-center gap-2 rounded-2xl bg-[var(--warn-bg)] px-4 py-2.5 text-left text-[12.5px] font-bold text-[var(--amber)]">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--amber)]" />
+          {attention.length} aset perlu dicek
+          <span className="ml-auto truncate font-semibold">{attention[0].name}</span>
+        </button>
+      )}
 
-      <h2 className="m-0 mb-2 text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-muted">Jenis aset</h2>
-      <div className="grid grid-cols-2 gap-3">
-        {cards.map((k) => {
-          const rows = active.filter((h) => h.type === k)
-          const value = rows.length ? totalOf(holdings, k) : 0
+      {/* Akordeon: satu baris per jenis aset; aset, aksi, dan riwayatnya terbuka di tempat, tanpa pindah halaman. */}
+      <section className={card + ' mt-3 !px-4 !py-1'}>
+        {cards.map(({ k, rows, value }, n) => {
+          const isOpen = openK === k
           const cost = rows.reduce((a, h) => a + h.cost, 0)
           const gain = rows.reduce((a, h) => a + h.gain, 0)
           const share = totalValue > 0 ? Math.round((value / totalValue) * 100) : 0
+          const upd = updatable.filter((h) => h.type === k)
           return (
-            <button key={k} type="button" onClick={() => goKelas(k)} className={card + ' min-w-0 cursor-pointer !p-4 text-left'}>
-              <span className="flex items-center justify-between gap-2">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-100 text-[11px] font-extrabold text-brand-600">{BADGE[k]}</span>
-                {rows.length > 0 && <span className="text-[11px] text-muted">{share}%</span>}
-              </span>
-              <b className="mt-2.5 block text-[14px]">{LABEL[k]}</b>
-              {rows.length > 0 ? (
-                <>
-                  <b className="block truncate text-[16px] tabular-nums">{rupiah(value)}</b>
-                  <span className={'block text-[12px] font-bold ' + tone(gain)}>{cost > 0 ? sgnPct((gain / cost) * 100) : signed(gain)}</span>
-                </>
-              ) : (
-                <span className="mt-0.5 block text-[12px] text-muted">Belum ada</span>
-              )}
-            </button>
+            <div key={k} className="border-t border-line first:border-t-0">
+              <button type="button" aria-expanded={isOpen} onClick={() => setGrp(isOpen ? null : k)}
+                      className="flex w-full cursor-pointer items-center gap-3 py-3.5 text-left">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={rows.length ? seg(n) : { background: 'var(--tile-line)' }} />
+                <span className="min-w-0 flex-1">
+                  <b className="block text-[14px]">{LABEL[k]}</b>
+                  <span className="block text-[11.5px] text-muted">{rows.length ? `${rows.length} aset · ${share}%` : 'Belum ada'}</span>
+                </span>
+                {rows.length > 0 && (
+                  <span className="shrink-0 text-right">
+                    <b className="block text-[14px] tabular-nums">{rupiah(value)}</b>
+                    <span className={'block text-[11.5px] font-bold ' + tone(gain)}>{cost > 0 ? sgnPct((gain / cost) * 100) : signed(gain)}</span>
+                  </span>
+                )}
+                <Icon name="chevron-down" size={14} className={'shrink-0 text-muted transition-transform ' + (isOpen ? '' : '-rotate-90')} />
+              </button>
+              <Collapse open={isOpen} className="pb-3">
+                {rows.length === 0 && <p className="m-0 pb-2 text-[12.5px] text-muted">Belum ada {LABEL[k]}.</p>}
+                {rows.map(renderAsset)}
+                <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+                  <button type="button" className={chip} disabled={!online} onClick={() => setPanel({ type: 'add', startType: k })}>+ Tambah</button>
+                  {(k === 'saham' || k === 'emas') && rows.length > 0 && (
+                    <button type="button" className={chip} onClick={() => toKelas(k, 'dimiliki')}>Grafik</button>
+                  )}
+                  {(k === 'saham' || k === 'emas' || k === 'crypto') && (
+                    <button type="button" className={chip} onClick={() => toKelas(k, 'jelajahi')}>Jelajahi</button>
+                  )}
+                  {rows.length > 0 && <button type="button" className={chip} onClick={() => toSales(k)}>Riwayat jual</button>}
+                  {upd.length > 0 && (
+                    <button type="button" className={chip} onClick={() => setPanel({ type: 'price', items: upd })}>Perbarui harga</button>
+                  )}
+                </div>
+              </Collapse>
+            </div>
           )
         })}
-      </div>
-
-      {attention.length > 0 && (
-        <section className={card + ' mt-3 !px-4 !py-3'}>
-          <h2 className="m-0 text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-muted">Perlu dicek</h2>
-          {attention.map((h) => (
-            <button key={h.id} type="button" onClick={() => goKelas(h.type)}
-                    className="flex w-full cursor-pointer items-center gap-3 border-t border-line py-3 text-left first:border-t-0">
-              <span className="min-w-0 flex-1">
-                <b className="block truncate text-[14px]">{h.name}</b>
-                <span className="block truncate text-[11.5px] text-[#9A6700]">
-                  {missed.includes(marketKey(h)) ? 'Kode tidak ditemukan di sumber harga' : `Harga ${daysSince(h.price_updated_at)} hari belum diperbarui`}
-                </span>
-              </span>
-              <Icon name="chevron-down" size={14} className="-rotate-90 shrink-0 text-muted" />
-            </button>
-          ))}
-        </section>
-      )}
+      </section>
       {modals}
       </div>
     )
@@ -694,87 +818,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
               </h2>
               <b className="shrink-0 text-[13px] tabular-nums">{rupiah(totalOf(holdings, type))}</b>
             </div>
-            {rows.map((h) => {
-              const age = daysSince(h.price_updated_at)
-              const stale = !h.jewelry && !h.dep && h.price_source !== 'auto' && age > 30
-              const notFound = missed.includes(marketKey(h))
-              const isOpen = !!exp[h.id]
-              const meta = [h.subtype && SUBTYPE_LABEL[h.subtype], h.venue, qtyText(h)].filter(Boolean).join(' · ')
-                || (h.dep ? `${h.rate_pa}% p.a. · ${h.tenor_months} bulan` : '')
-              return (
-                <div key={h.id} className="border-t border-line">
-                  {/* Satu baris per aset; rincian, aksi, dan riwayat baru terbuka saat diketuk. */}
-                  <button type="button" aria-expanded={isOpen} onClick={() => setExp({ ...exp, [h.id]: !isOpen })}
-                          className="flex w-full cursor-pointer items-center gap-3 py-3 text-left">
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5">
-                        <b className="truncate text-[14px]">{h.name}</b>
-                        {(stale || notFound) && (
-                          <span className="shrink-0 rounded-full bg-[var(--alert-bg)] px-1.5 py-[1px] text-[9px] font-extrabold uppercase tracking-wide text-[#9A6700]">
-                            Cek harga
-                          </span>
-                        )}
-                      </span>
-                      {meta && <span className="block truncate text-[11.5px] text-muted">{meta}</span>}
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <b className="block text-[14px] tabular-nums">{rupiah(h.value)}</b>
-                      {!h.jewelry && (
-                        <span className={'block whitespace-nowrap text-[11px] font-bold tabular-nums ' + tone(h.gain)}>
-                          {signed(h.gain)} ({pct(gainPct(h))})
-                        </span>
-                      )}
-                    </span>
-                    <Icon name="chevron-down" size={14} className={'shrink-0 text-muted transition-transform ' + (isOpen ? 'rotate-180' : '')} />
-                  </button>
-
-                  <Collapse open={isOpen} className="pb-4">
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                        <Tile label="Modal" value={rupiah(h.cost)} />
-                        {hasQty(h.type) && <Tile label="Rata-rata" value={rupiah(Math.round(h.avg))} />}
-                        {hasQty(h.type) && !h.jewelry && (
-                          <Tile label="Harga sekarang" value={rupiah(h.price)}
-                                sub={`${SRC[h.price_source] ?? 'harga'} · ${shortDate(h.price_updated_at)}`} />
-                        )}
-                      </div>
-                      {h.jewelry && <div className="mt-2 text-xs text-muted">Nilai dicatat sebesar harga beli</div>}
-                      {stale && <div className="mt-2 text-xs text-[#9A6700]">Harga {age} hari belum diperbarui.</div>}
-                      {notFound && (
-                        <div className="mt-2 text-xs text-[#9A6700]">
-                          Kode tidak ditemukan di sumber harga. Periksa ejaannya atau isi harga manual.
-                        </div>
-                      )}
-
-                      {h.dep && (
-                        <div className="mt-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[12.5px] font-bold">Bunga {h.rate_pa}% p.a.</span>
-                            <span className="text-[11px] text-muted">{h.tenor_months} bulan</span>
-                          </div>
-                          <div className="my-2"><ProgressBar thin value={(h.dep.elapsed / h.dep.days) * 100} /></div>
-                          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                            <Tile label="Jatuh tempo" value={`${shortDate(h.dep.end)} ${h.dep.end.slice(0, 4)}`} />
-                            <Tile label={h.dep.matured ? 'Bunga diterima' : 'Bunga per hari'}
-                                  value={h.dep.matured ? rupiah(h.dep.total) : '± ' + rupiah(Math.round(h.dep.perDay))} />
-                            {!h.dep.matured && (
-                              <>
-                                <Tile label="Terkumpul" value={rupiah(h.dep.accrued)} />
-                                <Tile label="Bunga jatuh tempo" value={'+ ' + rupiah(h.dep.total)} cls="text-pos" />
-                              </>
-                            )}
-                          </div>
-                          <div className="mt-2 text-[11px] text-muted">
-                            {h.dep.matured ? 'Sudah masuk ke nilai · sebelum pajak' : 'Perkiraan sebelum pajak · belum masuk ke nilai'}
-                          </div>
-                        </div>
-                      )}
-
-                      <Actions h={h} />
-                      {open[h.id] && <History h={h} />}
-                  </Collapse>
-                </div>
-              )
-            })}
+            {rows.map(renderAsset)}
           </section>
           )
         })}
