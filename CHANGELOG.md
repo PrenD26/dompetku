@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.6.2] — 2026-12-14
+
+### Baru
+- Pindah menu di bilah bawah kini diikuti pil yang meluncur ke menu tujuan.
+- Ikon menu yang baru dipilih memantul kecil saat dibuka.
+
 ## [3.6.1] — 2026-12-14
 
 ### Baru

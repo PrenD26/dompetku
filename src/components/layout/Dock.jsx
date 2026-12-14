@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon, { AiStar } from '../ui/Icon'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
@@ -9,7 +9,10 @@ import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
    (±64 px), lima menu dari `items` (Ringkasan, Riwayat, Rencana, Kekayaan, Investasi), ikon saja
-   tanpa label, penanda aktif berupa pil 64 x 32 di belakang ikon. Menunya sama persis dengan
+   tanpa label, penanda aktif berupa pil 64 x 32 di belakang ikon. Penanda itu SATU elemen untuk
+   seluruh bilah, diukur dari item aktif lalu digeser dengan transform — jadi pindah menu terlihat
+   sebagai pil yang meluncur, bukan dua pil yang berkedip. Ikon yang baru aktif memantul kecil
+   (`.nav-icon-pop`). Menunya sama persis dengan
    varian Dock; yang beda hanya bentuk bilahnya. Pengaturan tidak ada di bilah: ia dibuka
    dari foto profil di header (`ProfileButton`), yang juga asal animasi panelnya.
 
@@ -73,19 +76,19 @@ function NavButton({ icon, label, active = false, onClick, itemKey }) {
   return (
     <button type="button" onClick={onClick} data-nav-item={itemKey}
             aria-label={label} aria-current={active ? 'page' : undefined}
-            className="flex min-w-0 flex-1 cursor-pointer items-center justify-center">
+            className="relative z-10 flex min-w-0 flex-1 cursor-pointer items-center justify-center">
       <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} outline={!active} /></span>
     </button>
   )
 }
 
-/* Varian Dock: tab aktif ditandai kapsul tonal (`--chip`) di belakang seluruh
-   item, bukan pil kecil di belakang ikon. */
+/* Varian Dock: tab aktif ditandai kapsul tonal selebar satu item (`--chip`),
+   digambar oleh satu pil `.nav-indicator` di bilah, bukan latar per tombol. */
 function NavCap({ icon, label, active = false, onClick, itemKey }) {
   return (
     <button type="button" onClick={onClick} data-nav-item={itemKey}
             aria-label={label} aria-current={active ? 'page' : undefined}
-            className={'nav-cap flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center '
+            className={'nav-cap relative z-10 flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center '
               + (active ? 'is-on text-brand-600' : 'text-muted')}>
       <Icon name={icon} size={24} outline={!active} />
     </button>
@@ -100,6 +103,36 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
      muncul lagi saat gulir naik atau di paling atas. Menu cepat yang terbuka
      selalu menahan FAB tetap terlihat. */
   const [fabHidden, setFabHidden] = useState(false)
+  /* Pil penanda aktif, diukur dari item aktif (mekanisme yang sama dengan Rail
+     dan SegTabs): posisi dan ukuran ditulis sebagai transform, jadi hanya
+     compositor yang bekerja dan tidak ada tata letak halaman yang dihitung
+     ulang. Diukur sebelum dilukis supaya frame pertama sudah di tempat benar. */
+  const navRef = useRef(null)
+  const [pill, setPill] = useState(null)
+  const measure = useCallback(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const active = nav.querySelector('[data-nav-item][aria-current="page"]')
+    if (!active) { setPill(null); return }
+    /* Klasik: yang disorot kotak 64 x 32 di tengah tombol, bukan seluruh slot. */
+    const target = active.querySelector('.nav-pill') || active
+    const nb = nav.getBoundingClientRect()
+    const ab = target.getBoundingClientRect()
+    setPill({ x: ab.left - nb.left, y: ab.top - nb.top, w: ab.width, h: ab.height })
+  }, [])
+  useLayoutEffect(() => { measure() }, [measure, tab, variant, items])
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav || typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(measure)
+    ro.observe(nav)
+    for (const b of nav.querySelectorAll('[data-nav-item]')) ro.observe(b)
+    window.addEventListener('resize', measure)
+    /* Font web bisa selesai dimuat setelah frame pertama: lebar label berubah
+       tanpa mengubah ukuran bilah, jadi ResizeObserver tidak menangkapnya. */
+    if (typeof document !== 'undefined' && document.fonts?.ready) document.fonts.ready.then(measure)
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
+  }, [measure, variant, items])
   const voiceBtn = useRef(null)
   const voiceUp = useRef(null)
   const voiceTimer = useRef(0)
@@ -249,6 +282,10 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
     t = window.setTimeout(go, 600)
   }
 
+  const pillStyle = pill
+    ? { width: pill.w, height: pill.h, transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`, opacity: 1 }
+    : { width: 0, height: 0, opacity: 0 }
+
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
       {menu.mounted && (
@@ -302,15 +339,17 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
         </div>
       </div>
       {variant === 'dock' ? (
-        <nav aria-label="Menu utama"
+        <nav ref={navRef} aria-label="Menu utama"
              className="nav-float pointer-events-auto relative z-30 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex w-[calc(100%-1.5rem)] items-center self-center px-2">
+          <span aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-cap" style={pillStyle} />
           {items.map(([key, label, icon]) => (
             <NavCap key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
           ))}
         </nav>
       ) : (
-        <nav aria-label="Menu utama"
+        <nav ref={navRef} aria-label="Menu utama"
              className="nav-bar pointer-events-auto relative z-30 flex w-full px-2 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+          <span aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-pill" style={pillStyle} />
           {items.map(([key, label, icon]) => (
             <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
           ))}

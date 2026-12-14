@@ -609,7 +609,7 @@ html[data-gerak="halus"] :is(button.hdr-pop, [data-mini="true"] button.hdr-pop) 
   transition: opacity .12s linear;
 }
 html[data-gerak="halus"] .pfill::after { animation: none; }
-html[data-gerak="halus"] .nav-pill::before { transition: none; }
+html[data-gerak="halus"] :is(.nav-pill.is-on > svg, .nav-cap.is-on > svg) { animation: none; }
 html[data-gerak="halus"] .dock-indicator { transition: none; }
 html[data-gerak="halus"] .fab-item { animation: fade-in .12s ease-out; }
 html[data-gerak="halus"] .fab-item.is-out { animation: fade-out .12s ease-in forwards; }
@@ -1014,18 +1014,16 @@ html.input-locked #root { pointer-events: none; }
   height: 32px;
   border-radius: 16px;
 }
-.nav-pill::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-color: var(--dock-pill);
-  opacity: 0;
-  transform: scaleX(.4);
-  transition: transform .25s cubic-bezier(.2, 0, 0, 1), opacity .15s ease;
-}
-.nav-pill.is-on::before { opacity: 1; transform: none; }
 .nav-pill > * { position: relative; }
+/* Penanda aktif kedua varian Dock: SATU pil absolut di dalam bilah, diukur dari
+   item aktif oleh Dock.jsx lalu digeser lewat transform. Rupa dan durasinya
+   warisan `.dock-indicator` (.32 s dengan sedikit lonjakan), jadi tidak ada
+   animasi kedua yang harus dijaga. Rail dan SegTabs memakai mekanisme sama. */
+.nav-indicator { left: 0; top: 0; z-index: 0; border-radius: 24px; }
+/* Varian klasik: pil 64 x 32 di tengah ikon, sudut mengikuti pil lama. */
+.nav-indicator-pill { border-radius: 16px; }
+/* Varian Dock: kapsul tonal selebar item, bukan `--dock-pill`. */
+.nav-indicator-cap { background-color: var(--chip); }
 
 /* ===== Bilah navigasi HP (Dock, gaya One UI) =====
    Dipakai Dock.jsx bila Preferensi → Navigasi = Dock. Kapsul putih melayang (±60 px) dengan
@@ -1040,9 +1038,19 @@ html.input-locked #root { pointer-events: none; }
 .nav-cap {
   border-radius: 24px;
   margin: 0 2px;
-  transition: background-color .2s ease, color .2s ease;
+  transition: color .2s ease;
 }
-.nav-cap.is-on { background-color: var(--chip); }
+/* Ikon yang baru menjadi tab aktif memantul kecil. `.is-on` baru dipasang saat
+   tab berganti, jadi animasinya mulai tepat ketika pil penanda meluncur ke
+   item itu. Warna dan ukuran akhir tetap sama seperti ikon lain. */
+@keyframes nav-icon-pop {
+  0% { transform: scale(.72); }
+  60% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+.nav-pill.is-on > svg, .nav-cap.is-on > svg {
+  animation: nav-icon-pop .34s cubic-bezier(.2, .8, .2, 1);
+}
 /* Pilihan menu tahan-+: masuk naik sedikit, berurutan dari yang terdekat ke tombol.
    Keluar (`.is-out`, dipasang Dock saat menu menutup): turun kembali ke tombol sambil
    memudar, berurutan dari yang terjauh (kebalikan urutan masuk). `forwards` menahan
@@ -1059,7 +1067,7 @@ html.input-locked #root { pointer-events: none; }
 .fab-item { animation: fab-item-in .18s cubic-bezier(.2, 0, 0, 1) both; }
 .fab-item.is-out { animation: fab-item-out .16s cubic-bezier(.4, 0, 1, 1) forwards; }
 @media (prefers-reduced-motion: reduce) {
-  .nav-pill::before { transition: none; }
+  .nav-pill.is-on > svg, .nav-cap.is-on > svg { animation: none; }
   .fab-item, .fab-item.is-out { animation: none; }
 }
 
