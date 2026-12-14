@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.5.8] — 2026-12-14
+
+### Baru
+- Halaman tiap jenis aset kini lebih ringkas, nilai tampil tanpa kartu besar.
+- Tab Dimiliki, Jelajahi, dan Riwayat menempel di atas saat digulir.
+- Riwayat jual kini terbuka langsung di tab Riwayat.
+- Tombol tambah aset kini jadi baris terakhir daftar.
+- Setiap aset kini punya ubin kode di barisnya.
+
 ## [3.5.7] — 2026-12-14
 
 ### Baru

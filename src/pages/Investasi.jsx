@@ -28,6 +28,7 @@ import { syncCryptoPrices } from '../lib/pasar/cryptoSync'
 import { syncReksadanaPrices } from '../lib/pasar/reksadanaSync'
 import ProgressBar from '../components/ui/ProgressBar'
 import SegTabs from '../components/ui/SegTabs'
+import UnderlineTabs from '../components/ui/UnderlineTabs'
 import { ask } from '../lib/view/confirm'
 import { useViewLayer } from '../lib/view/history'
 import { navTransition } from '../lib/view/vt'
@@ -41,6 +42,9 @@ const HINT = {
   saham: 'Kode emiten, lot, harga beli', emas: 'Merek, gram, batangan atau digital',
   reksadana: 'Produk, unit, NAV', crypto: 'Koin, jumlah, harga beli', deposito: 'Nominal, bunga, tenor', lainnya: 'Aset lain dengan nilai manual',
 }
+/* Teks ubin logo di baris aset: kode emiten/koin, selain itu singkatan jenisnya. */
+const tileText = (h) => h.type === 'saham' ? String(h.name).trim().toUpperCase().slice(0, 4)
+  : h.type === 'crypto' ? String(cryptoCode(h)).slice(0, 4) : (BADGE[h.type] ?? '···')
 const ALWAYS = ['saham', 'emas', 'reksadana', 'crypto']
 const sgnPct = (n) => (n > 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n).toFixed(1).replace('.', ',') + '%'
 const signed = (n) => (n > 0 ? '+ ' : n < 0 ? '- ' : '') + rupiah(Math.abs(n))
@@ -393,7 +397,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
 
   /* Satu aset: baris ringkas; rincian, aksi, dan riwayat terbuka saat diketuk.
      Dipakai akordeon Ringkasan dan halaman satu jenis aset. */
-  const renderAsset = (h) => {
+  const renderAsset = (h, logo = false) => {
     const age = daysSince(h.price_updated_at)
     const stale = !h.jewelry && !h.dep && h.price_source !== 'auto' && age > 30
     const notFound = missed.includes(marketKey(h))
@@ -405,6 +409,11 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
         {/* Satu baris per aset; rincian, aksi, dan riwayat baru terbuka saat diketuk. */}
         <button type="button" aria-expanded={isOpen} onClick={() => setExp({ ...exp, [h.id]: !isOpen })}
                 className="flex w-full cursor-pointer items-center gap-3 py-3 text-left">
+          {logo && (
+            <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-brand-100 text-[10.5px] font-extrabold tracking-tight text-brand-600">
+              {tileText(h)}
+            </span>
+          )}
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <b className="truncate text-[14px]">{h.name}</b>
@@ -526,6 +535,48 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     </Modal>
   ))
 
+  /* Daftar penjualan per hari: dipakai layar Riwayat jual (dari Ringkasan) dan tab Riwayat di halaman satu jenis aset. */
+  const salesList = (list) => (
+    <section className={card + ' !py-3'}>
+      {list.length === 0 && <p className="py-6 text-center text-sm text-muted">Belum ada penjualan.</p>}
+      {groupByDay(list.map((s) => ({ ...s, occurred_on: s.date }))).map((g) => (
+        <div key={g.date} className="mt-3 first:mt-0">
+          <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
+          <div className="[&>*:first-child]:border-t-0">
+            {g.rows.map((s) => {
+                               const q = s.type === 'saham' ? `${fmtNum(s.qty / LOT)} lot`
+                : s.type === 'emas' ? `${fmtNum(s.qty)} gram`
+                  : s.type === 'reksadana' ? `${fmtNum(s.qty)} unit`
+                    : s.type === 'crypto' ? `${fmtNum(s.qty, COIN_DECIMALS)} ${String(s.name).trim().toUpperCase()}` : ''
+             
+              return (
+                <div key={s.id} className="flex items-center justify-between gap-3 border-t border-line py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-100 text-brand-600">
+                      <Icon name="trend" size={18} />
+                    </span>
+                                          <div className="min-w-0">
+                      <div className="truncate text-sm font-bold">{s.type === 'deposito' ? 'Cairkan' : 'Jual'} {s.name}</div>
+                                            {q && <div className="truncate text-xs"><b>{q}</b></div>}
+                      <div className="truncate text-xs text-muted">
+                        {[s.venue, `masuk ke ${s.account_id ? walletName[s.account_id] ?? 'wallet diarsipkan' : 'tanpa wallet'}`].filter(Boolean).join(' · ')}
+                        {s.pending && ' · menunggu dikirim'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="whitespace-nowrap text-sm font-bold">{rupiah(Math.round(s.proceeds))}</div>
+                    <div className={'whitespace-nowrap text-xs font-medium ' + tone(s.gain)}>{signed(Math.round(s.gain))}</div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+    </section>
+  )
+
   // ===== Riwayat penjualan =====
   if (view === 'sales') {
     const sales = allSales(holdings)
@@ -547,44 +598,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
                      items={[{ key: 'semua', label: 'Semua' }, ...stypes.map((t) => ({ key: t, label: TYPE_LABEL[t] }))]} />
           )}
         </div>
-        <section className={card + ' !py-3'}>
-          {list.length === 0 && <p className="py-6 text-center text-sm text-muted">Belum ada penjualan.</p>}
-          {groupByDay(list.map((s) => ({ ...s, occurred_on: s.date }))).map((g) => (
-            <div key={g.date} className="mt-3 first:mt-0">
-              <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
-              <div className="[&>*:first-child]:border-t-0">
-                {g.rows.map((s) => {
-                                   const q = s.type === 'saham' ? `${fmtNum(s.qty / LOT)} lot`
-                    : s.type === 'emas' ? `${fmtNum(s.qty)} gram`
-                      : s.type === 'reksadana' ? `${fmtNum(s.qty)} unit`
-                        : s.type === 'crypto' ? `${fmtNum(s.qty, COIN_DECIMALS)} ${String(s.name).trim().toUpperCase()}` : ''
-                 
-                  return (
-                    <div key={s.id} className="flex items-center justify-between gap-3 border-t border-line py-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-100 text-brand-600">
-                          <Icon name="trend" size={18} />
-                        </span>
-                                              <div className="min-w-0">
-                          <div className="truncate text-sm font-bold">{s.type === 'deposito' ? 'Cairkan' : 'Jual'} {s.name}</div>
-                                                {q && <div className="truncate text-xs"><b>{q}</b></div>}
-                          <div className="truncate text-xs text-muted">
-                            {[s.venue, `masuk ke ${s.account_id ? walletName[s.account_id] ?? 'wallet diarsipkan' : 'tanpa wallet'}`].filter(Boolean).join(' · ')}
-                            {s.pending && ' · menunggu dikirim'}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <div className="whitespace-nowrap text-sm font-bold">{rupiah(Math.round(s.proceeds))}</div>
-                        <div className={'whitespace-nowrap text-xs font-medium ' + tone(s.gain)}>{signed(Math.round(s.gain))}</div>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
-        </section>
+        {salesList(list)}
         {modals}
       </div>
     )
@@ -613,11 +627,8 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
 
   const openMarket = (item) => { remember(); setDetail(item); navTransition('fade', () => setView('detail')) }
   const goHub = () => { remember(); navTransition('fade', () => { setKelas(null); setSub('dimiliki') }) }
-  /* "Riwayat" membuka layar riwayat jual yang sudah ada, disaring ke jenis ini. */
-  const pickSub = (v) => {
-    if (v !== 'riwayat') return setSub(v)
-    setSalesFilter(kelas); remember(); navTransition('fade', () => setView('sales'))
-  }
+  /* Dimiliki / Jelajahi / Riwayat adalah isi berbeda di halaman yang sama; gulir tiap tab diingat. */
+  const pickSub = (v) => { remember(); setSub(v) }
 
   // ===== Ringkasan: akordeon jenis aset =====
   if (!kelas) {
@@ -756,38 +767,61 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   const gainK = rowsK.reduce((a, h) => a + h.gain, 0)
   const canExplore = kelas === 'saham' || kelas === 'emas' || kelas === 'crypto'
   const subItems = [
-    { key: 'dimiliki', label: 'Dimiliki' },
+    { key: 'dimiliki', label: 'Dimiliki', count: rowsK.length },
     ...(canExplore ? [{ key: 'jelajahi', label: 'Jelajahi' }] : []),
     { key: 'riwayat', label: 'Riwayat' },
   ]
-  const subShown = canExplore || sub === 'dimiliki' ? sub : 'dimiliki'
+  const subShown = sub === 'jelajahi' && !canExplore ? 'dimiliki' : sub
+  const salesK = subShown === 'riwayat' ? allSales(holdings).filter((s) => s.type === kelas) : []
+  const gainSales = salesK.reduce((a, s) => a + s.gain, 0)
   return (
     <div>
       <div className="mt-4 flex items-center justify-between gap-2">
         <BackButton onClick={goHub}>Investasi</BackButton>
         {subShown === 'dimiliki' && updatable.some((h) => h.type === kelas) && (
-          <button type="button" className={btn2 + ' !min-h-10 !px-3 !text-[13px]'}
+          <button type="button" aria-label="Perbarui harga" title="Perbarui harga"
+                  className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-brand-600"
                   onClick={() => setPanel({ type: 'price', items: updatable.filter((h) => h.type === kelas) })}>
-            Perbarui harga
+            <Icon name="rotate" size={20} />
           </button>
         )}
       </div>
 
-      <section className="mt-3 rounded-card border border-line bg-white p-5">
+      {/* Nilai jenis aset tanpa kotak: label, angka + lencana, lalu satu baris untung dan modal. */}
+      <section className="mt-4 px-1">
         <div className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-muted">{LABEL[kelas]}</div>
-        <div className="mt-1 text-[clamp(24px,7vw,30px)] font-extrabold leading-tight tabular-nums"><AnimatedRupiah value={valueK} /></div>
+        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="text-[clamp(26px,7.4vw,32px)] font-extrabold leading-tight tracking-tight tabular-nums"><AnimatedRupiah value={valueK} /></span>
+          {costK > 0 && (
+            <span aria-hidden={masked || undefined}
+                  className={'inline-flex items-center gap-1 rounded-full px-2 py-[3px] text-[11px] font-bold '
+                    + (gainK > 0 ? 'bg-[var(--ok-bg)] text-pos' : gainK < 0 ? 'bg-[var(--alert-bg)] text-neg' : 'bg-brand-100 text-muted')
+                    + (masked ? ' invisible' : '')}>
+              <Icon name="trend" size={12} className={gainK < 0 ? 'rotate-180' : ''} />
+              {sgnPct((gainK / costK) * 100)}
+            </span>
+          )}
+        </div>
         {costK > 0 && (
-          <div aria-hidden={masked || undefined} className={'mt-1 text-[12px] font-bold ' + tone(gainK) + (masked ? ' invisible' : '')}>
-            {signed(gainK)} ({sgnPct((gainK / costK) * 100)})
+          <div aria-hidden={masked || undefined} className={'mt-1 text-[12.5px] text-muted' + (masked ? ' invisible' : '')}>
+            {gainK < 0 ? 'Rugi' : 'Untung'} <b className={'tabular-nums ' + tone(gainK)}>{signed(gainK)}</b>
+            {' · '}Modal <b className="tabular-nums text-ink">{rupiah(costK)}</b>
           </div>
         )}
       </section>
 
-      {subItems.length > 0 && (
-        <SegTabs label={'Bagian ' + LABEL[kelas]} value={subShown} onChange={pickSub} className="mt-3" items={subItems} />
-      )}
+      {/* Tab menempel di bawah bilah atas saat digulir, jadi tiga bagian selalu terjangkau. */}
+      <UnderlineTabs label={'Bagian ' + LABEL[kelas]} value={subShown} onChange={pickSub} items={subItems}
+                     className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-10 mt-3" />
 
-      {subShown === 'jelajahi' ? (
+      {subShown === 'riwayat' ? (
+        <div className="mt-3">
+          <div className="px-2 pb-2 text-[12.5px] text-muted">
+            Hasil terealisasi <b className={'tabular-nums ' + tone(gainSales)}>{signed(Math.round(gainSales))}</b> · {salesK.length} penjualan
+          </div>
+          {salesList(salesK)}
+        </div>
+      ) : subShown === 'jelajahi' ? (
         <div className="mt-3">
           <MarketTab only={kelas} held={heldSets(holdings)} watch={watch} onOpen={openMarket}
                      text={marketText} onText={setMarketText}
@@ -811,22 +845,21 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
         {shownTypes.map((type) => {
           const rows = active.filter((h) => h.type === type)
           return (
-          <section key={type} className={card + ' min-w-0 !px-4 !py-3'}>
-            <div className="mb-0.5 flex items-baseline justify-between gap-3">
-              <h2 className="m-0 truncate text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-muted">
-                {TYPE_LABEL[type]}
-              </h2>
-              <b className="shrink-0 text-[13px] tabular-nums">{rupiah(totalOf(holdings, type))}</b>
+          <section key={type} className="min-w-0">
+            <h2 className="m-0 mb-1.5 px-2 text-[12px] font-bold text-muted">{TYPE_LABEL[type]} saya</h2>
+            <div className={card + ' !px-4 !py-1'}>
+              <div className="[&>*:first-child]:border-t-0">{rows.map((h) => renderAsset(h, true))}</div>
+              <button type="button" disabled={!online} onClick={() => setPanel({ type: 'add', startType: kelas })}
+                      className="flex w-full cursor-pointer items-center gap-3 border-t border-line py-3 text-left text-[14px] font-extrabold text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-[var(--chip)]"><Icon name="plus" size={20} /></span>
+                Tambah {LABEL[kelas]}
+              </button>
             </div>
-            {rows.map(renderAsset)}
           </section>
           )
         })}
       </div>
 
-          <button type="button" className={btn + ' mt-3 w-full'} disabled={!online} onClick={() => setPanel({ type: 'add', startType: kelas })}>
-            + Tambah {LABEL[kelas]}
-          </button>
           {(kelas === 'saham' || kelas === 'emas') && (
             <p className="mb-0 mt-4 text-[10.5px] leading-4 text-muted">Harga otomatis: GoldPedia, Yahoo Finance (bisa tertunda).</p>
           )}
