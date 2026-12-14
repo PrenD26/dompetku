@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.5.5] — 2026-12-14
+
+### Baru
+- Widget Ringkasan kini bergerak halus: cincin bernapas dan batang progres berkilau.
+
 ## [3.5.4] — 2026-12-14
 
 ### Baru

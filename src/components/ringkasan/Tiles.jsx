@@ -56,7 +56,7 @@ export function KategoriTile({ cats, onOpen }) {
             className={TILE + ' wgt-tint h-[184px]'}>
       <span className="wgt-ink text-[13px] font-semibold leading-[18px]">Kategori teratas</span>
       <span className="mt-3 flex items-center gap-3.5">
-        <svg width="62" height="62" viewBox="0 0 100 100" aria-hidden="true" className="shrink-0">
+        <svg width="62" height="62" viewBox="0 0 100 100" aria-hidden="true" className="anim-wgt-breathe shrink-0">
           <circle cx="50" cy="50" r={R} fill="none" strokeWidth="19" stroke="var(--surface)" />
           {parts.map((p, i) => {
             const len = (p.pct / 100) * C
@@ -64,6 +64,7 @@ export function KategoriTile({ cats, onOpen }) {
             from += len
             return (
               <circle key={i} cx="50" cy="50" r={R} fill="none" strokeWidth="19" stroke={p.tone}
+                      className="anim-wgt-ring" style={{ animationDelay: `${0.1 + i * 0.08}s` }}
                       strokeDasharray={`${Math.max(0, len - 1.5)} ${C}`} strokeDashoffset={-at} transform="rotate(-90 50 50)" />
             )
           })}
@@ -107,7 +108,7 @@ export function BulanTile({ month, onOpen }) {
         <span className="mt-3 grid gap-2">
           <span className={ROW}>
             <span className="w-[68px] shrink-0">Bulan ini</span>
-            <span className="h-3 rounded-full bg-[var(--wgt-bar-on)]" style={{ width: w(now) }} />
+            <span className="anim-wgt-flow h-3 rounded-full bg-[var(--wgt-bar-on)]" style={{ width: w(now) }} />
           </span>
           <span className={ROW}>
             <span className="w-[68px] shrink-0">Bulan lalu</span>
@@ -222,7 +223,7 @@ export function JatahTile({ allowance, onOpen }) {
         <span className="shrink-0 text-[15px] font-semibold text-muted">/hari</span>
       </span>
       <span aria-hidden="true" className="mt-3 block h-3 overflow-hidden rounded-full bg-[var(--wgt-bar)]">
-        <span className="block h-full rounded-full bg-[var(--wgt-bar-on)]" style={{ width: leftPct + '%' }} />
+        <span className="anim-wgt-flow block h-full rounded-full bg-[var(--wgt-bar-on)]" style={{ width: leftPct + '%' }} />
       </span>
       <span className="mt-2.5 flex items-center justify-between gap-3 text-[13px] font-semibold text-muted">
         <span className="truncate">Sisa {maskedRingkas(Math.max(0, left))}</span>
@@ -269,7 +270,7 @@ export function RasioTile({ rate, onOpen }) {
       <span className="wgt-ink text-[13px] font-semibold leading-[18px]">Rasio menabung</span>
       <span className="flex flex-1 items-center justify-center py-2">
         <span className="relative grid h-[104px] w-[104px] place-items-center">
-          <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 h-full w-full">
+          <svg viewBox="0 0 100 100" aria-hidden="true" className="anim-wgt-breathe absolute inset-0 h-full w-full">
             <circle cx="50" cy="50" r="40" fill="none" strokeWidth="14" className="ring-track-wgt" />
             {arc > 0 && (
               <circle cx="50" cy="50" r="40" fill="none" strokeWidth="14" strokeLinecap="round" stroke="var(--wgt-bar-on)"

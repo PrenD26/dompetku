@@ -206,4 +206,15 @@ check('Reveal dipakai di daftar, dan reveal.js membersihkan gaya sementara', () 
   assert.ok(/style\.opacity = ''/.test(r) && /style\.transform = ''/.test(r), 'transform tertinggal mematikan position: fixed keturunan')
 })
 
+check('Cincin dan batang progres widget Ringkasan bergerak pelan, bukan diam', () => {
+  const css = readFileSync(new URL('../src/styles/index.css', import.meta.url), 'utf8')
+  assert.ok(css.includes('anim-wgt-breathe') && css.includes('anim-wgt-flow'), 'CSS hiasan widget belum ada')
+  assert.ok(/\[data-gerak="mati"\][^{]*\.anim-wgt-flow::after/.test(css), 'kilau batang harus mati saat gerak dimatikan')
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  for (const p of ['src/components/ringkasan/Tiles.jsx', 'src/components/budget/BudgetRing.jsx', 'src/components/budget/GoalCard.jsx']) {
+    assert.ok(read(p).includes('anim-wgt-breathe'), p + ' belum memakai denyut cincin')
+  }
+  assert.ok(read('src/components/ringkasan/Tiles.jsx').includes('anim-wgt-flow'), 'batang progres belum berkilau')
+})
+
 console.log(`OK — ${n} pemeriksaan`)

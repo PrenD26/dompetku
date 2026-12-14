@@ -1434,9 +1434,25 @@ html[data-gerak="mati"] .imp-indet { transform: translateX(80%); }
 .anim-wgt-bar { transform-origin: 50% 100%; animation: wgt-grow .55s cubic-bezier(.2, .8, .2, 1) calc(var(--i, 0) * 28ms) both; }
 .anim-wgt-ring { animation: wgt-fill-ring .7s cubic-bezier(.2, .8, .2, 1) .1s both; }
 .anim-wgt-gauge { animation: wgt-fill-gauge .7s cubic-bezier(.2, .8, .2, 1) .1s both; }
-html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) :is(.anim-wgt-bar, .anim-wgt-ring, .anim-wgt-gauge) { animation: none; }
+
+/* Hiasan berulang (bukan sekali jalan): cincin dan batang progres bernapas/berkilau pelan supaya
+   widget tidak terasa mati saat datanya diam. Cincin: opasitas naik-turun halus. Batang: kilau
+   menyapu memakai `pbar-sheen` yang sudah ada. Keduanya hiasan, jadi ikut mati di semua level
+   selain Penuh dan saat OS meminta gerak dikurangi. */
+@keyframes wgt-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .68; } }
+.anim-wgt-breathe { animation: wgt-breathe 3.2s ease-in-out infinite; }
+.anim-wgt-flow { position: relative; overflow: hidden; }
+.anim-wgt-flow::after {
+  content: ''; position: absolute; inset: 0 auto 0 0;
+  width: max(45%, 14px); pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+  animation: pbar-sheen 2.4s linear infinite;
+}
+html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) :is(.anim-wgt-bar, .anim-wgt-ring, .anim-wgt-gauge, .anim-wgt-breathe) { animation: none; }
+html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) .anim-wgt-flow::after { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.anim-wgt-bar, .anim-wgt-ring, .anim-wgt-gauge) { animation: none; }
+  :is(.anim-wgt-bar, .anim-wgt-ring, .anim-wgt-gauge, .anim-wgt-breathe) { animation: none; }
+  .anim-wgt-flow::after { animation: none; opacity: 0; }
 }
 
 /* Widget Saran (fase 7): kuning lemon + ikon lampu. Teks utama #2B2200 di atas #FFF6C9 (kontras > 14:1),

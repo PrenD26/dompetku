@@ -80,11 +80,13 @@ export default function GoalCard({ goals = [], balances = {}, tujuanId = null, s
         <div className="mt-2 flex min-h-0 flex-1 flex-col @min-[17rem]:flex-row @min-[17rem]:items-center @min-[17rem]:gap-5">
           <svg viewBox="0 0 120 70" role="img" aria-label={`${goal.name} ${Math.round(pct)} persen`}
                className="h-[70px] w-full shrink-0 @min-[17rem]:w-[150px]">
-            <path d="M12 62 A48 48 0 0 1 108 62" fill="none" strokeWidth="13" strokeLinecap="round" className="gauge-track" />
-            {pct > 0 && (
-              <path d="M12 62 A48 48 0 0 1 108 62" fill="none" strokeWidth="13" strokeLinecap="round" className="gauge-fill anim-wgt-gauge"
-                    strokeDasharray={gaugeDash(pct)} />
-            )}
+            <g className="anim-wgt-breathe">
+              <path d="M12 62 A48 48 0 0 1 108 62" fill="none" strokeWidth="13" strokeLinecap="round" className="gauge-track" />
+              {pct > 0 && (
+                <path d="M12 62 A48 48 0 0 1 108 62" fill="none" strokeWidth="13" strokeLinecap="round" className="gauge-fill anim-wgt-gauge"
+                      strokeDasharray={gaugeDash(pct)} />
+              )}
+            </g>
             <text x="60" y="60" textAnchor="middle" fontSize="22" fontWeight="800" style={{ fill: 'var(--ink)' }}>{Math.round(pct)}%</text>
           </svg>
           <div className="mt-auto min-w-0 @min-[17rem]:mt-0">
