@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
-import { pillBtn, pillBtn2, input, label } from '../../lib/view/ui'
+import { pillBtn } from '../../lib/view/ui'
 import { toast, useToastFrom } from '../../lib/view/toast'
 
-export default function GroupJoin({ onSaved, onClose }) {
+export default function GroupJoin({ onSaved }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   useToastFrom(error, setError)
@@ -17,19 +17,25 @@ export default function GroupJoin({ onSaved, onClose }) {
     setBusy(false)
     if (error) return setError(error.message)
     onSaved(data)
-  toast.success('Berhasil bergabung')
+    toast.success('Berhasil bergabung')
   }
 
   return (
     <form onSubmit={submit}>
-      <h3 className="text-lg font-extrabold">Gabung dengan kode</h3>
-      <label className={label}>Kode undangan</label>
-      <input className={input + ' uppercase tracking-widest'} value={code}
-             onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="XXXXX-XXXXX" />
-      <div className="mt-6 flex gap-2">
-        <button type="button" className={pillBtn2 + ' px-6'} onClick={onClose}>Batal</button>
-        <button className={pillBtn + ' flex-1'} disabled={busy}>{busy ? 'Memeriksa...' : 'Gabung'}</button>
+      <h3 className="m-0 px-1 text-xl font-extrabold">Gabung ke tabungan</h3>
+      <p className="mb-0 mt-1 px-1 text-[13px] leading-relaxed text-muted">
+        Minta kode undangan ke pembuat tabungan, lalu tempel di sini.
+      </p>
+
+      <div className="mt-5 rounded-card bg-[var(--chip2)] px-4 py-4 text-center">
+        <label htmlFor="grp-kode" className="block text-xs text-muted">Kode undangan</label>
+        <input id="grp-kode" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="XXXXX-XXXXX"
+               autoCapitalize="characters" autoComplete="off"
+               className="mt-1.5 h-12 w-full bg-transparent p-0 text-center text-[26px] font-extrabold uppercase tracking-[0.18em] text-brand-600 placeholder:text-muted focus:outline-none" />
       </div>
+      <p className="mb-0 mt-3.5 px-1 text-xs leading-relaxed text-muted">Satu tabungan bisa diisi sampai 5 anggota.</p>
+
+      <button className={pillBtn + ' mt-6 w-full'} disabled={busy}>{busy ? 'Memeriksa...' : 'Gabung'}</button>
     </form>
   )
 }

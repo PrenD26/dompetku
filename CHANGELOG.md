@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.6.7] — 2026-12-15
+
+### Baru
+- Daftar tabungan bersama kini menampilkan bagianmu sebagai angka utama.
+- Detail tabungan merangkum saldo, progres, dan anggota dalam satu kartu.
+- Form setor dan tarik kini berpusat pada nominal besar dengan tombol nominal cepat.
+- Roda jam di form setor dan tarik muncul saat tombol jam diketuk.
+- Form buat tabungan dan gabung dengan kode dibuat lebih sederhana.
+- Pengaturan tabungan bersama ditata ulang menjadi bagian yang lebih jelas.
+
 ## [3.6.6] — 2026-12-14
 
 ### Baru

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/data/supabase'
 import { rupiah } from '../lib/util/format'
 import { DEFAULT_CATS, share, when, targetInfo } from '../lib/data/groups'
+import { shareSplit } from '../lib/finance/tile'
 import { btn2, card, pillBtn, pillBtn2 } from '../lib/view/ui'
 import { useToastFrom } from '../lib/view/toast'
 import Modal from '../components/ui/Modal'
@@ -196,6 +197,8 @@ export default function Bersama({ userId, wallets, onDetail }) {
     const balance = balanceOf(group.id)
     const active = activeOf(group.id)
     const myShare = share(data.stats[group.id]?.[userId])
+    const ti = targetInfo(group, balance)
+    const pct = group.target_amount ? Math.min(100, Math.round((balance / group.target_amount) * 100)) : 0
     const custom = data.cats.filter((c) => c.group_id === group.id)
     const cats = {
       pemasukan: [...DEFAULT_CATS.pemasukan, ...custom.filter((c) => c.kind === 'pemasukan').map((c) => c.name)],
@@ -211,69 +214,35 @@ export default function Bersama({ userId, wallets, onDetail }) {
 
     return (
       <div className="anim-fade">
-             {/* Hero putih + pendar (pola sama dengan Total Kekayaan & daftar Bersama) */}
-             <section className="relative mt-4 overflow-hidden rounded-card border border-line bg-white p-5">
-               <div className="pointer-events-none absolute inset-0 hero-wash" />
-               <div className="relative">
-                 {/* Label saldo + chip peran sebaris. Baris "Bagianmu … · N anggota" dihapus:
-                     nominalnya sudah dipakai form Tarik, jumlah anggota terbaca di kartu Anggota. */}
-                 <div className="flex items-center justify-between gap-2">
-                   <div className="min-w-0 truncate text-[12px] font-extrabold uppercase tracking-[0.12em] text-muted">Saldo Tabungan</div>
-                   <span className="shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-bold text-brand-600">
-                     {isLeader ? 'Leader' : 'Anggota'}
-                   </span>
+                          {/* Hero: satu kartu ringkas (saldo, progres, anggota, bagianmu). Blok "Tenggat" dan
+                 "Perlu per bulan" dilipat jadi satu baris supaya riwayat langsung terlihat. */}
+             <section className="mt-3 rounded-card border border-line bg-white p-5">
+               <div className="text-[13px] font-semibold text-muted">Saldo tabungan</div>
+               <div className="mt-1 text-[clamp(26px,8vw,34px)] font-extrabold leading-tight tracking-tight tabular-nums">
+                 {rupiah(balance)}
+               </div>
+               {group.target_amount ? (
+                 <>
+                   <div className="mt-3.5"><ProgressBar thin value={(balance / group.target_amount) * 100} /></div>
+                   <div className="mt-2 flex justify-between gap-2 text-xs text-muted tabular-nums">
+                     <span><b className="text-ink">{pct}%</b> dari {rupiah(group.target_amount)}</span>
+                     {ti && <span className="shrink-0">{ti.label}</span>}
+                   </div>
+                 </>
+               ) : ti ? (
+                 <div className="mt-2 flex justify-between gap-2 text-xs text-muted">
+                   <span>Tenggat <b className="text-ink">{ti.date}</b></span>
+                   <span className="shrink-0">{ti.label}</span>
                  </div>
-                 <div className="mt-1.5 text-[clamp(26px,8vw,34px)] font-extrabold leading-tight tracking-tight tabular-nums">
-                   {rupiah(balance)}
+               ) : null}
+               <div className="mt-4 flex items-center gap-2.5 border-t border-line pt-3.5">
+                 <AvatarStack profiles={data.profiles} ids={active.map((m) => m.user_id)} size={28} />
+                 <div className="min-w-0 flex-1 text-xs text-muted">
+                   Bagianmu <b className="text-[13px] tabular-nums text-ink">{rupiah(myShare)}</b>
                  </div>
-
-                 {group.target_amount && (
-                   <>
-                     <div className="mt-3">
-                       <ProgressBar thin value={(balance / group.target_amount) * 100} />
-                     </div>
-                     <div className="mt-1.5 text-xs tabular-nums">
-                       <span className="font-bold text-ink">{Math.min(100, Math.round((balance / group.target_amount) * 100))}%</span>
-                       {' '}dari target {rupiah(group.target_amount)}
-                       {(() => {
-                         const ti = targetInfo(group, balance)
-                         return ti ? ' · ' + ti.label : null
-                       })()}
-                     </div>
-                   </>
+                 {group.target_amount && ti && ti.perMonth > 0 && (
+                   <div className="shrink-0 text-xs tabular-nums text-muted">± {rupiah(ti.perMonth)}/bln</div>
                  )}
-
-                 {/* Strip tenggat: hairline (bukan kotak tinted), hanya kalau target_date ada */}
-                 {(() => {
-                   const ti = targetInfo(group, balance)
-                   if (!ti) return null
-                   if (group.target_amount) {
-                     return (
-                       <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3">
-                         <div>
-                           <div className="text-[11px] text-muted">Tenggat</div>
-                           <div className="text-[13px] font-bold">{ti.date}</div>
-                           <div className="text-[11px] text-muted">{ti.label}</div>
-                         </div>
-                         <div>
-                           <div className="text-[11px] text-muted">Perlu per bulan</div>
-                           <div className="text-[13px] font-bold">
-                             {ti.perMonth > 0 ? '± ' + rupiah(ti.perMonth) : ti.left === 0 ? 'Tercapai' : '-'}
-                           </div>
-                           {ti.perMonth > 0 && <div className="text-[11px] text-muted">untuk capai target</div>}
-                         </div>
-                       </div>
-                     )
-                   }
-                   return (
-                     <div className="mt-3 border-t border-line pt-3">
-                       <div className="flex justify-between gap-2 text-xs">
-                         <span>Tenggat <span className="font-bold text-ink">{ti.date}</span></span>
-                         <span className="text-muted">{ti.label}</span>
-                       </div>
-                     </div>
-                   )
-                 })()}
                </div>
              </section>
 
@@ -281,12 +250,12 @@ export default function Bersama({ userId, wallets, onDetail }) {
 
              {/* Tombol: dua aksi + ikon Atur (leader) atau tanpa slot ketiga (non-leader).
                  "Keluar" pindah ke kaki kartu Anggota — bukan sejajar aksi utama. */}
-             <div className="my-4 flex items-center gap-2">
+             <div className="my-3.5 flex items-center gap-2">
                <button className={pillBtn + ' flex-1'} onClick={() => setPanel({ type: 'tx', item: null })}>
-                 <Icon name="plus" size={16} />Catat
+                 <Icon name="plus" size={16} />Setor
                </button>
                <button className={pillBtn2 + ' flex-1'} onClick={() => setPanel({ type: 'withdraw' })}>
-                 <Icon name="arrow-down" size={16} />Tarik
+                 <Icon name="arrow-up" size={16} />Tarik
                </button>
                {isLeader && (
                  <button type="button" onClick={() => setPanel({ type: 'settings' })}
@@ -302,11 +271,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
                         items={[{ key: 'riwayat', label: 'Riwayat' }, { key: 'anggota', label: `Anggota ${active.length}/5` }]} />
              <div className="grid gap-4">
                {tab === 'riwayat' && (
-               <section className={card + ' !py-3'}>
-                 <div className="flex items-baseline justify-between pb-1 pt-2">
-                   <h2 className="m-0 text-[13px] font-bold">Riwayat</h2>
-                   {!txPending && !txError && txs.length > 0 && <span className="text-xs text-muted">{txs.length} catatan</span>}
-                 </div>
+               <section className={card + ' !py-2'}>
                  {txPending ? (
                    <TxSkeleton />
                  ) : txError ? (
@@ -318,7 +283,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
                  ) : (
                    <div className="anim-fade">
                      {groupByDay(txs).map((g) => (
-                       <Reveal key={g.date} className="mt-3">
+                       <Reveal key={g.date} className="mt-2 first:mt-1">
                          <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
                          <div className="[&>*:first-child]:border-t-0">
                            {g.rows.map((t) => (
@@ -403,8 +368,9 @@ export default function Bersama({ userId, wallets, onDetail }) {
 
   // ===== Daftar =====
   const mine = data.groups.filter((g) => activeOf(g.id).some((m) => m.user_id === userId))
-  const totalTabungan = mine.reduce((s, g) => s + balanceOf(g.id), 0)
   const bagianku = mine.reduce((s, g) => s + share(data.stats[g.id]?.[userId]), 0)
+  const parts = mine.map((g) => share(data.stats[g.id]?.[userId])).filter((v) => v > 0)
+  const segs = parts.length >= 2 ? shareSplit(parts) : []
 
   /* Dua tombol aksi dipakai di dua tempat: di bawah hero (mengisi lebar baris, `fill`) dan di
      dalam kartu kosong (selebar isinya, di tengah). Ditulis sebagai fungsi biasa, bukan komponen,
@@ -437,28 +403,31 @@ export default function Bersama({ userId, wallets, onDetail }) {
         </section>
       ) : (
         <>
-          <section className="relative overflow-hidden rounded-card border border-line bg-white p-6">
-            {/* Pendar hero yang sama dengan kartu Total Kekayaan di Ringkasan. */}
-            <div className="pointer-events-none absolute inset-0 hero-wash" />
-            <div className="relative">
-              <div className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-muted">
-                Total tabungan bersama
+                    <section className="rounded-card border border-line bg-white p-5">
+            {/* Bagianmu jadi angka utama; tombol + membuka lembar Buat baru / Gabung kode. */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[13px] font-semibold text-muted">Bagianmu di {mine.length} tabungan</div>
+                <div className="mt-1 text-[clamp(26px,8vw,34px)] font-extrabold leading-tight tracking-tight tabular-nums">
+                  {rupiah(bagianku)}
+                </div>
               </div>
-              {/* Nominal 10 digit (≥ Rp 1 miliar) melewati lebar kartu di layar 320 px kalau
-                  ukurannya dipatok 30 px, jadi angkanya memakai clamp: 26 px di layar sempit,
-                  sampai 34 px mulai ± 425 px. */}
-              <div className="mt-1.5 text-[clamp(26px,8vw,34px)] font-extrabold leading-tight tracking-tight tabular-nums">
-                {rupiah(totalTabungan)}
-              </div>
-              <div className="mt-1 text-xs text-muted tabular-nums">
-                Bagianmu {rupiah(bagianku)} · {mine.length} tabungan
-              </div>
+              <button type="button" onClick={() => setPanel({ type: 'create' })} aria-label="Buat atau gabung tabungan"
+                      className="grid h-12 w-12 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-500 text-white hover:bg-brand-600">
+                <Icon name="plus" size={22} />
+              </button>
             </div>
+            {segs.length > 0 && (
+              <div aria-hidden="true" className="mt-3.5 flex h-2 gap-[3px] overflow-hidden rounded-full">
+                {segs.map((w, i) => (
+                  <span key={i} className="rounded-full bg-brand-500"
+                        style={{ flexGrow: w, flexBasis: 0, opacity: [1, 0.55, 0.3, 0.2][i % 4], minWidth: 6 }} />
+                ))}
+              </div>
+            )}
           </section>
 
-          <div className="mt-3 flex gap-2">{actions(true)}</div>
-
-          <div className="mb-2 mt-6 flex items-baseline justify-between gap-2">
+          <div className="mb-2 mt-5 flex items-baseline justify-between gap-2 px-1">
             <h2 className="m-0 text-[13px] font-bold">Tabunganmu</h2>
             <span className="text-xs text-muted">{mine.length} tabungan</span>
           </div>
@@ -474,33 +443,29 @@ export default function Bersama({ userId, wallets, onDetail }) {
               const ti = targetInfo(g, balance)
               return (
                 <button key={g.id} onClick={() => open(g.id)}
-                        className="min-w-0 cursor-pointer rounded-card border border-line bg-white p-[18px] text-left transition-colors hover:border-brand-300">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-tile bg-brand-100 text-[15px] font-extrabold text-brand-600">
+                        className="min-w-0 cursor-pointer rounded-card border border-line bg-white p-4 text-left transition-colors hover:border-brand-300">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-tile bg-brand-100 text-[17px] font-extrabold text-brand-600">
                       {(g.name ?? '').trim()[0]?.toUpperCase() ?? '?'}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-bold">{g.name}</span>
-                    <span className="shrink-0 rounded-full bg-brand-100 px-1.5 text-[10px] font-bold leading-4 text-brand-600">
-                      {g.owner_id === userId ? 'Leader' : 'Anggota'}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-bold">{g.name}</span>
+                      <span className="mt-0.5 block truncate text-xs text-muted">
+                        {active.length} anggota{g.target_amount ? '' : ' · tanpa target'}
+                      </span>
                     </span>
-                    <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
-                  </div>
-
-                  {/* Nominal turun ke baris anggota (rata kanan), jadi lurus dengan "N anggota"
-                      dan duduk tepat di atas bar. */}
-                  <div className="mt-2 flex min-w-0 items-center gap-2 text-xs text-muted">
-                    <AvatarStack profiles={data.profiles} ids={active.map((m) => m.user_id)} size={22} />
-                    <span className="min-w-0 truncate">{active.length} anggota</span>
-                    <span className="ml-auto shrink-0 whitespace-nowrap text-[13.5px] font-bold tabular-nums text-ink">
-                      {rupiah(balance)}
+                    <span className="shrink-0 text-right">
+                      <span className="block whitespace-nowrap text-[15px] font-extrabold tabular-nums">{rupiah(balance)}</span>
+                      {g.target_amount ? <span className="mt-0.5 block text-xs font-bold tabular-nums text-brand-600">{pct}%</span> : null}
                     </span>
                   </div>
 
                   {g.target_amount ? (
                     <div className="mt-3">
                       <ProgressBar thin value={pct} />
-                      <div className="mt-1.5 text-xs leading-4 text-muted tabular-nums">
-                        {pct}% dari target {rupiah(g.target_amount)}{ti ? ' · ' + ti.label.toLowerCase() : ''}
+                      <div className="mt-2 flex justify-between gap-2 text-xs leading-4 text-muted tabular-nums">
+                        <span className="min-w-0 truncate">Target {rupiah(g.target_amount)}</span>
+                        {ti && <span className="shrink-0">{ti.label}</span>}
                       </div>
                     </div>
                   ) : ti ? (

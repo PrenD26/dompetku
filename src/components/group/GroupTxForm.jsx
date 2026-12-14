@@ -2,13 +2,20 @@ import { useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
 import { today } from '../../lib/finance/investasi'
-import { pillBtn, pillBtn2, input, label } from '../../lib/view/ui'
+import { pillBtn, input } from '../../lib/view/ui'
 import MoneyInput from '../ui/MoneyInput'
 import DateField from '../ui/DateField'
 import TimeWheel from '../ui/TimeWheel'
 import WalletPick from '../wallet/WalletPick'
 import SegTabs from '../ui/SegTabs'
+import Icon from '../ui/Icon'
 import { clock, timeLabel } from '../../lib/util/dates'
+
+/* Form catatan tabungan bersama (redesain "clean"): nominal besar di atas, chip nominal cepat,
+   lalu baris-baris ringkas. Roda jam disembunyikan di balik tombol jam supaya form tidak panjang. */
+const QUICK = [100000, 250000, 500000, 1000000]
+const quickLabel = (n) => (n >= 1000000 ? `+${n / 1000000}jt` : `+${n / 1000}rb`)
+const chip = 'min-h-9 cursor-pointer rounded-full bg-[var(--chip)] px-3.5 text-[13px] font-bold text-brand-600 hover:brightness-95'
 
 export default function GroupTxForm({ group, balance, wallets = [], item, onSaved, onClose, onDelete }) {
   const [kind, setKind] = useState(item?.kind ?? 'pemasukan')
@@ -19,6 +26,7 @@ export default function GroupTxForm({ group, balance, wallets = [], item, onSave
   /* Catatan lama tanpa jam dibiarkan kosong sampai pengguna menggeser rodanya;
      catatan baru otomatis memakai jam perangkat. */
   const [time, setTime] = useState(item ? timeLabel(item.occurred_time) : clock())
+  const [showTime, setShowTime] = useState(false)
   const [walletId, setWalletId] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -28,6 +36,7 @@ export default function GroupTxForm({ group, balance, wallets = [], item, onSave
   const isNewDeposit = !item && kind === 'pemasukan'
   const wallet = wallets.find((w) => w.id === walletId)
   const short = (kind === 'pengeluaran' && nominal > available) || (isNewDeposit && !!wallet && nominal > Number(wallet.balance))
+  const isIn = kind === 'pemasukan'
 
   const submit = async (e) => {
     e.preventDefault()
@@ -54,7 +63,16 @@ export default function GroupTxForm({ group, balance, wallets = [], item, onSave
 
   return (
     <form className="soft-form" onSubmit={submit}>
-      <h3 className="text-lg font-extrabold">{item ? 'Ubah catatan' : 'Catatan'} · {group.name}</h3>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="m-0 text-xl font-extrabold">{item ? 'Ubah catatan' : isIn ? 'Catat setoran' : 'Catat pengeluaran'}</h3>
+          <div className="mt-0.5 truncate text-[13px] text-muted">{group.name}</div>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Tutup"
+                className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--chip)] text-brand-600">
+          <Icon name="x" size={18} />
+        </button>
+      </div>
 
       {item ? (
         <p className="mb-0 mt-3 text-xs font-bold text-muted">{item.kind === 'pemasukan' ? 'Setoran' : 'Pengeluaran'}</p>
@@ -64,6 +82,24 @@ export default function GroupTxForm({ group, balance, wallets = [], item, onSave
                  items={[{ key: 'pemasukan', label: 'Setoran' }, { key: 'pengeluaran', label: 'Pengeluaran' }]} />
       )}
 
+      <div className="mt-6 text-center">
+        <label htmlFor="grp-nominal" className="block text-[13px] font-semibold text-muted">Nominal</label>
+        <div className="mt-1">
+          <MoneyInput bare hero center id="grp-nominal" value={amount} onChange={(v) => { setAmount(v); setError('') }} />
+        </div>
+        {kind === 'pengeluaran' && <p className="mb-0 mt-1 text-xs text-muted">Saldo tabungan: {rupiah(available)}</p>}
+        {short && <p role="alert" className="mb-0 mt-2 text-xs text-neg">Saldo tidak mencukupi.</p>}
+      </div>
+
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {QUICK.map((n) => (
+          <button key={n} type="button" className={chip}
+                  onClick={() => { setAmount(String(Math.min(nominal + n, 9999999999999))); setError('') }}>
+            {quickLabel(n)}
+          </button>
+        ))}
+      </div>
+
       {isNewDeposit && (
         <>
           <WalletPick wallets={wallets} value={walletId} onChange={setWalletId} title="Diambil dari wallet"
@@ -72,38 +108,39 @@ export default function GroupTxForm({ group, balance, wallets = [], item, onSave
         </>
       )}
       {item?.ref_tx && (
-        <p className="mb-0 mt-2 text-xs text-muted">Setoran ini terhubung ke walletmu. Mengubah nominal ikut menyesuaikan saldo wallet.</p>
+        <p className="mb-0 mt-3 text-xs text-muted">Setoran ini terhubung ke walletmu. Mengubah nominal ikut menyesuaikan saldo wallet.</p>
       )}
 
-{kind === 'pengeluaran' && ( <> </> )}
-
-      <label className={label}>Nominal</label>
-      <MoneyInput value={amount} onChange={(v) => { setAmount(v); setError('') }} />
-      {kind === 'pengeluaran' && <p className="mb-0 mt-1 text-xs text-muted">Saldo tabungan: {rupiah(available)}</p>}
-      {short && <p role="alert" className="mt-2 text-xs text-neg">Saldo tidak mencukupi.</p>}
-
-      <label className={label}>Keterangan</label>
-      <textarea className={input + ' min-h-[88px] resize-none'} rows={3} value={note}
-                onChange={(e) => setNote(e.target.value)} placeholder="misal: tiket pesawat" />
-      <label className={label}>Tanggal</label>
-      <DateField value={date} onChange={setDate} />
-
-      <div className="mt-3 rounded-card bg-[var(--inset)] px-2 pb-1.5 pt-2">
-        <div className="flex items-center justify-between px-3">
-          <span className="text-[13px] font-medium text-muted">Waktu</span>
-          <button type="button" onClick={() => setTime(clock())}
-                  className="cursor-pointer text-[13px] font-semibold text-brand-600">
-            Sekarang
+      <div className="mt-4 overflow-hidden rounded-card bg-[var(--chip2)]">
+        <div className="flex items-center gap-2 px-4">
+          <div className="min-w-0 flex-1">
+            <DateField bare label="Tanggal" short value={date} onChange={setDate} />
+          </div>
+          <button type="button" onClick={() => setShowTime((s) => !s)} aria-expanded={showTime}
+                  className={chip + ' flex shrink-0 items-center gap-1.5'}>
+            <Icon name="clock" size={14} />{time || 'Jam'}
           </button>
         </div>
-        <TimeWheel compact value={time} onChange={setTime} />
+        {showTime && (
+          <div className="px-2 pb-1.5">
+            <div className="flex items-center justify-end px-3">
+              <button type="button" onClick={() => setTime(clock())}
+                      className="cursor-pointer text-[13px] font-semibold text-brand-600">
+                Sekarang
+              </button>
+            </div>
+            <TimeWheel compact value={time} onChange={setTime} />
+          </div>
+        )}
+        <div aria-hidden="true" className="mx-4 h-px bg-line" />
+        <input className={input + ' !min-h-14 !rounded-none !border-0 !bg-transparent px-4'} aria-label="Catatan"
+               value={note} onChange={(e) => setNote(e.target.value)} placeholder="Tambah catatan (opsional)" />
       </div>
 
       {error && <p role="alert" className="mt-3 rounded-xl bg-[#FBEAE8] px-3 py-2 text-sm text-neg">{error}</p>}
-      <div className="mt-6 flex gap-2">
-        <button type="button" className={pillBtn2 + ' px-6'} onClick={onClose}>Batal</button>
-        <button className={pillBtn + ' flex-1'} disabled={busy || short}>{busy ? 'Menyimpan...' : 'Simpan'}</button>
-      </div>
+      <button className={pillBtn + ' mt-6 w-full'} disabled={busy || short}>
+        {busy ? 'Menyimpan...' : item ? 'Simpan perubahan' : isIn ? 'Simpan setoran' : 'Simpan pengeluaran'}
+      </button>
       {item && onDelete && (
         <button type="button" onClick={onDelete}
                 className="mt-3 w-full cursor-pointer rounded-full bg-[var(--alert-bg)] px-4 py-3 text-sm font-bold text-neg">
