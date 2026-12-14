@@ -126,43 +126,41 @@ ok(/if \(!touching\) schedule\(\)/.test(src), 'gulir saat jari menempel tidak me
 ok(/keptScroll\(/.test(src), 'snap menjaga isi tetap diam')
 ok(/fadeLevels\(/.test(src) && /follow\(\)/.test(src), 'pudar mengikuti gulir dipakai')
 ok(/bezier\(\.\.\.SNAP_EASE\)/.test(src), 'tinggi digerakkan JS dengan kurva SNAP_EASE')
-ok(/viewKey/.test(src) && /arriveRef/.test(src) && /winView/.test(src), 'pindah menu ditangani arrive()')
+ok(/viewKey/.test(src) && /arriveRef/.test(src) && /winPos/.test(src), 'pindah menu ditangani arrive()')
 const arrive = /const arrive = \(y = 0\) => \{[\s\S]*?\n    \}\r?\n/.exec(src)?.[0] ?? ''
-ok(arrive.includes('sc.scrollTop = y') && arrive.includes('paint(c, false)') && !arrive.includes('runAnim') && /const c = win \|\| mode === 'snap'/.test(arrive), 'pindah menu: header kecil SEKETIKA (tanpa animasi tinggi/pudar), gulir dipulihkan ke posisi yang diingat (isi kosong/pendek ikut mini)')
+ok(arrive.includes('sc.scrollTop = y') && arrive.includes('paint(c, false)') && !arrive.includes('runAnim') && /const c = mode === 'snap' && bigOk && y > EXPAND_AT/.test(arrive), 'pindah menu: header SEKETIKA (tanpa animasi tinggi/pudar), gulir dipulihkan ke posisi yang diingat, besar di gulir 0')
 ok(arrive.indexOf('setH(c ? collH : full)') > 0 && arrive.indexOf('setH(c ? collH : full)') < arrive.indexOf('sc.scrollTop = y'), 'tinggi header diset sebelum gulir dipulihkan')
 ok(/winPos\[keyRef\.current \?\? ''\] = sc\.scrollTop/.test(src) && /arriveRef\.current\?\.\(winPos\[viewKey \?\? ''\] \?\? 0\)/.test(src), 'gulir tiap layar dicatat saat menggulir dan dipulihkan saat kembali')
-ok(/const winView = \{ mini: true \}/.test(src), 'header mulai kecil saat halaman baru dibuka')
-ok(/const keepMini = y <= EXPAND_AT && \(!win \|\| winView\.mini\)/.test(src), 'di gulir 0 header dipulihkan kecil (panel) atau mengikuti keadaan terakhir (jendela)')
+ok(!/winView/.test(src), 'tidak ada lagi keadaan "mulai kecil" bersama antar pemasangan')
+ok(/toggle\(nextCollapsed\(collapsed, sc\.scrollTop, true\), false\)/.test(src) && !/keepMini/.test(src), 'di gulir 0 header dipulihkan BESAR di semua layar; kecil hanya bila sudah digulir')
 /* Data pertama belum siap: isi masih kosong sehingga pengukuran akan memilih
    judul besar. Header mode jendela harus ditahan kecil sampai data masuk,
    supaya tidak ada kedipan judul besar di balik layar pembuka. */
 ok(/ready = true/.test(src) && /readyRef\.current = ready/.test(src) && /runRef\.current = run/.test(src),
   'OneHeader menerima prop ready dan menyimpannya di ref')
-const standby = /if \(win && !readyRef\.current\) \{[\s\S]*?paint\(true, false\)[\s\S]*?setH\(collH\)[\s\S]*?setP\(0\)[\s\S]*?return[\s\S]*?\n      \}/.exec(src)?.[0] ?? ''
-ok(standby.length > 0, 'selama data belum siap, header jendela digambar kecil dan pengukuran diabaikan')
+const standby = /if \(win && !readyRef\.current\) \{[\s\S]*?paint\(false, false\)[\s\S]*?setH\(full\)[\s\S]*?setP\(foldFull\)[\s\S]*?return[\s\S]*?\n      \}/.exec(src)?.[0] ?? ''
+ok(standby.length > 0, 'selama data belum siap, header jendela digambar besar penuh dan pengukuran diabaikan')
 ok(/ready && !wasReady\.current\) runRef\.current\?\.\(true\)/.test(src), 'begitu data siap, ukuran sebenarnya dihitung ulang')
 /* Dashboard baru ter-mount setelah sesi terbaca, yang bisa terjadi saat kunci
    layar pembuka sudah aktif. Header jendela tidak boleh menunggu kunci lepas
-   (judul besar akan terlihat saat overlay memudar): gambar mini lebih dulu. */
+   (tinggi tidak boleh berubah saat overlay memudar): gambar besar (gulir 0) lebih dulu. */
 ok(/let bootHold = win/.test(src), 'fase kunci layar pembuka ditandai')
 const lockAt = src.indexOf('if (win && isScrollLocked()) {')
 const holdAt = src.indexOf('if (bootHold) {')
 const animAt = src.indexOf('if (anim) return', lockAt)
-ok(lockAt >= 0 && holdAt > lockAt && animAt > holdAt, 'selama kunci gulir, header jendela digambar mini sebelum pengukuran diabaikan')
+ok(lockAt >= 0 && holdAt > lockAt && animAt > holdAt, 'selama kunci gulir, header jendela digambar besar sebelum pengukuran diabaikan')
 const hold = /if \(bootHold\) \{[\s\S]*?\n        \}/.exec(src)?.[0] ?? ''
-ok(hold.includes('paint(true, false)') && hold.includes('setH(collH)') && hold.includes('setP(0)'), 'header terkunci langsung mini, bukan menunggu kunci lepas')
+ok(hold.includes('paint(false, false)') && hold.includes('setH(full)'), 'header terkunci langsung digambar besar (gulir 0), bukan menunggu kunci lepas')
 ok(/bootHold = false/.test(src), 'setelah kunci lepas, pengukuran sebenarnya berjalan')
-/* Isi kosong/pendek di mode jendela tak punya gulir yang bisa memicu snap:
-   header harus langsung mini, bukan judul besar yang menggantung. */
+/* Isi yang tak bisa digulir saat mini di mode jendela: header tetap besar dan tidak menutup. */
 ok(/const scrolls = miniOverflow\(natural, full, collH, foldFull\) >= MIN_ROOM/.test(src), 'judul besar hanya bila isi benar-benar bisa digulir saat mini')
-ok(/const staticMini = win && \(mode !== 'snap' \|\| !scrolls\)/.test(src), 'mode jendela tanpa gulir nyata (flat/short) memakai header mini')
-ok(/let bigOk = false/.test(src) && /bigOk = !staticMini/.test(src), 'judul besar ditandai boleh/tidak saat mengukur')
+ok(/const noRoom = win && !scrolls/.test(src) && !/staticMini/.test(src), 'mode jendela tanpa gulir nyata tetap besar, tidak ada lagi header mini statis')
+ok(/let bigOk = false/.test(src) && /bigOk = !noRoom/.test(src), 'penutupan header ditandai boleh/tidak saat mengukur')
 ok(/mode !== 'snap' \|\| !bigOk/.test(src), 'snap diabaikan saat judul besar dimatikan')
 ok(/if \(restore && mode === 'snap' && bigOk\)/.test(src), 'pemulihan gulir tidak membuka header di halaman tak bisa digulir')
 ok(/e\.deltaY < 0 && collapsed && mode === 'snap' && bigOk/.test(src), 'roda tetikus tidak membuka header di halaman tak bisa digulir')
-ok(/if \(!arriving\) paint\(staticMini, false\)/.test(src), 'static mini digambar kecil, bukan judul besar')
-ok(/if \(staticMini\) \{ h = collH; p = 0 \}/.test(src), 'static mini memakai tinggi kecil dan fold terlipat')
-ok(/if \(staticMini\) pinned = sc\.scrollTop <= EXPAND_AT/.test(src), 'static mini tidak membesar sendiri di paling atas')
+ok(/if \(noRoom \|\| mode !== 'snap'\) \{\r?\n\s+if \(collapsed\) toggle\(false, false\)\r?\n\s+if \(!arriving\) paint\(false, false\)/.test(src), 'halaman tanpa gulir nyata digambar besar')
+ok(/const c = mode === 'snap' && bigOk && y > EXPAND_AT/.test(src), 'pindah menu: kecil hanya bila posisi tujuan sudah digulir')
 ok(!/arrivalScroll/.test(src) && !/winView\.memo/.test(src), 'pindah menu tidak lagi memulihkan gulir/keadaan per menu')
 /* kolom Cari melipat bersama header kecil, dan judul besar/kecil tak pernah tampil bersamaan di KEDUA arah */
 ok(/fold = null/.test(src) && /ref=\{foldRef\}/.test(src) && /ref=\{foldInnerRef\}/.test(src), 'OneHeader punya slot fold')

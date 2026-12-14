@@ -23,9 +23,11 @@ import { EXPAND_AT, EXPAND_MS, MIN_ROOM, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SN
    Dua keadaan, bukan gulir bebas (seperti One UI): header hanya punya posisi BESAR dan
    KECIL, tidak ada posisi di antaranya, jadi judul besar dan kecil tidak pernah tampil
    bersamaan. Aturannya ada di lib/view/headerSnap.js (dites di tests/test-header.mjs):
-   - Header SELALU mulai KECIL di gulir 0 (pemasangan pertama, pindah menu, panel baru):
-     baris aksi langsung terlihat dan isi tidak terdorong turun. Tarik ke bawah di paling
-     atas untuk membesarkannya bila judul besar/subtitle ingin dilihat.
+   - Satu aturan di SEMUA layar: header BESAR di gulir 0 (pemasangan pertama, pindah menu, panel
+     baru) dan KECIL begitu isi digulir. Keadaannya turunan dari posisi gulir, bukan kebiasaan tiap
+     halaman, jadi halaman pendek/panjang, tab utama dan panel berperilaku sama, dan memulihkan
+     posisi gulir otomatis memulihkan header. Judul besar di paling atas juga mendekatkan menu
+     di atas ke jangkauan jempol.
    - BESAR → KECIL: bila isi sudah digulir turun sedikit saja (> 8 px), area judul menutup
      sendiri (tinggi dianimasikan 450 ms, kurva `SNAP_EASE`) tanpa perlu digulir sampai habis. Judul
      besar memudar dulu, lalu judul kecil memudar masuk di samping tombol kembali/avatar.
@@ -47,13 +49,12 @@ import { EXPAND_AT, EXPAND_MS, MIN_ROOM, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SN
    (Pengaturan) memakai 'x'. Tanpa `left` maupun `onBack` (tab utama), judul kecil dirapatkan ke
    tepi kiri isi halaman.
 
-   Pindah menu/lapisan (Dashboard, `viewKey`): layar tujuan mendarat dengan header KECIL di posisi gulir
-   yang terakhir diingat untuk layar itu (`winPos`, dicatat tiap kejadian gulir; belum pernah dibuka = 0),
-   jadi kembali dari submenu atau pindah menu bolak-balik tidak membuang posisi. `arrive()` memasang
-   tinggi dan judul SEKETIKA, tanpa animasi: perpindahan sudah tertutup geser halaman, dan menganimasikan
-   tinggi header juga membuat isi menu baru ikut naik-turun. `winView.mini` (tingkat modul: efek utama
-   dipasang ulang tiap `right` berganti) dipakai `run(true)` untuk menahan header kecil di gulir 0
-   setelah panel ditutup.
+   Pindah menu/lapisan (Dashboard, `viewKey`): layar tujuan mendarat di posisi gulir yang terakhir
+   diingat untuk layar itu (`winPos`, dicatat tiap kejadian gulir; belum pernah dibuka = 0), dengan header
+   menurut posisi itu (besar di 0, kecil selain itu), jadi kembali dari submenu atau pindah menu
+   bolak-balik tidak membuang posisi. `arrive()` memasang tinggi dan judul SEKETIKA, tanpa animasi:
+   perpindahan sudah tertutup geser halaman, dan menganimasikan tinggi header juga membuat isi menu baru
+   ikut naik-turun.
    Area judul kecil setinggi jarak tempel baris aksi (`collapsedHeight`), jadi baris aksi
    sudah tepat menempel di atas pada gulir 0 dan judul kecil sejajar dengannya.
    Selama animasi, gulir susulan diabaikan sebentar (`SNAP_LOCK_MS`) agar tidak bolak-balik,
@@ -77,12 +78,9 @@ import { EXPAND_AT, EXPAND_MS, MIN_ROOM, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SN
      kecil kurang dari `MIN_ROOM`, ujung bawah halaman diberi ruang kosong sebesar
      kekurangannya, supaya posisi isi tidak terjepit di 0 dan header bisa dibesarkan lagi.
 
-   Di mode jendela (Dashboard) `flat` dan `short` tetap memakai header KECIL: isi kosong
-   atau pendek tidak punya gulir yang bisa memicu snap, jadi bawaannya mini sejak data
-   pertama tampil. Judul besar juga dimatikan bila halaman tidak benar-benar bisa digulir
-   saat mini (`miniOverflow` < `MIN_ROOM`); ruang tambahan buatan saja tidak cukup, supaya
-   tarikan ke bawah di halaman pendek tidak membuka-menutup header berulang. Panel biasa
-   tetap memakai judul penuh/pendek seperti di atas.
+   Di mode jendela (Dashboard) header juga tetap BESAR dan tidak menutup bila halaman tidak
+   benar-benar bisa digulir saat mini (`miniOverflow` < `MIN_ROOM`); ruang tambahan buatan saja tidak
+   cukup, supaya menutup-membuka header tidak berulang di halaman pendek.
 
    Gerak judul ikut gulir: selain memudar, judul besar naik 10 px dan mengecil sampai 94% saat memudar,
    dan judul kecil naik dari 8 px di bawah tempatnya. Semuanya diturunkan dari `--bt`/`--tp` lewat CSS (tanpa
@@ -119,9 +117,9 @@ import { EXPAND_AT, EXPAND_MS, MIN_ROOM, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SN
    ini dalam satu waktu: ruang kosong tambahan dipasang di `<body>`.
 
    `ready`: data pertama sudah siap. Selama masih false, mode jendela menahan
-   header dalam keadaan kecil supaya judul besar tidak sempat tergambar di balik
-   layar pembuka; setelah true (atau kunci gulir dilepas) ukuran sebenarnya
-   dihitung ulang. Header jendela juga langsung digambar mini selama kunci gulir
+   header dalam keadaan besar penuh (isi masih kosong, jadi tinggi tidak boleh ikut berubah-ubah
+   saat data masuk); setelah true (atau kunci gulir dilepas) ukuran sebenarnya
+   dihitung ulang. Header jendela juga langsung digambar besar selama kunci gulir
    layar pembuka masih aktif — termasuk bila header baru ter-mount setelah sesi
    terbaca — karena pengukuran saat itu tidak bisa dipercaya. */
 /* `lg` Tailwind v4 = 64rem. Dipakai untuk memilih kepala HP (OneHeader) atau kepala
@@ -147,10 +145,6 @@ const scrollParentOf = (el) => {
   }
   return null
 }
-/* Keadaan yang dibagi antar pemasangan OneHeader mode jendela (satu di Dashboard): `mini` = keadaan
-   terakhir header, dipakai `run(true)` untuk memulihkan header kecil di gulir 0 setelah panel ditutup.
-   Awalnya `true`: halaman baru membuka header dalam keadaan kecil. */
-const winView = { mini: true }
 /* Posisi gulir terakhir tiap layar mode jendela (kunci = `viewKey`: menu, atau menu + lapisan Rencana).
    Tingkat modul supaya selamat dari pemasangan ulang efek. Layar yang belum pernah dibuka = 0. */
 const winPos = {}
@@ -351,7 +345,6 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       const wait = lockUntil - performance.now()
       if (wait > 0) { schedule(wait + 20); return }
       const c = nextCollapsed(collapsed, sc.scrollTop, true, pinned && !pulled)
-      if (win) winView.mini = c
       if (c !== collapsed) toggle(c, true, true)
       /* Gerak sempat dihentikan sentuhan di tengah jalan: lanjutkan ke tinggi tujuan. */
       else if (Math.abs(curH - (collapsed ? collH : full)) > 1) runAnim(collapsed ? collH : full, collapsed, collapsed ? ease : easeOut)
@@ -370,7 +363,6 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
          digulir naik sampai mentok terasa tertahan, baru membuka setelah jari dilepas. */
       if (collapsed && !anim && sc.scrollTop <= EXPAND_AT && !(pinned && !pulled)) {
         clearTimeout(settleTimer)
-        if (win) winView.mini = false
         toggle(false, true)
         return
       }
@@ -396,25 +388,21 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       mode = planMode(natural, full, min)
       collH = measureCollH()
       fadeR = fadeRange({ regionTop: regionTopOf(), safeTop: pt, full, h1H: h1Ref.current?.offsetHeight ?? 42 })
-      /* Mode jendela tanpa snap (isi kosong/pendek): tak ada gulir yang bisa memicu
-         header mengecil, jadi bawaannya mini — data kosong atau baru dibuka tidak
-         menampilkan judul besar. Judul besar juga dimatikan bila isi tidak benar-benar
-         bisa digulir saat mini (hanya ada ruang tambahan buatan): menarik ke bawah di
-         halaman seperti itu tidak boleh membuka header. Panel biasa tetap seperti dulu. */
+      /* Mode jendela: bila halaman tak benar-benar bisa digulir saat mini (hanya ada ruang tambahan
+         buatan), header tetap besar dan tidak menutup; menarik ke bawah di halaman seperti itu tidak
+         boleh membuka-menutup header berulang. Panel biasa selalu boleh. */
       const scrolls = miniOverflow(natural, full, collH, foldFull) >= MIN_ROOM
-      const staticMini = win && (mode !== 'snap' || !scrolls)
-      bigOk = !staticMini
-      if (staticMini || mode !== 'snap') {
-        if (collapsed !== staticMini) toggle(staticMini, false)
-        if (!arriving) paint(staticMini, false)
-        if (staticMini) pinned = sc.scrollTop <= EXPAND_AT
+      const noRoom = win && !scrolls
+      bigOk = !noRoom
+      if (noRoom || mode !== 'snap') {
+        if (collapsed) toggle(false, false)
+        if (!arriving) paint(false, false)
       }
       let h = full
       let p = foldFull
       let pad = 0
-      if (staticMini) { h = collH; p = 0 }
-      else if (mode === 'short') h = full - natural
-      else if (mode === 'snap') { h = collapsed ? collH : full; p = collapsed ? 0 : foldFull; pad = spacerFor(natural, full, collH, foldFull) }
+      if (mode === 'short') h = full - natural
+      else if (mode === 'snap' && !noRoom) { h = collapsed ? collH : full; p = collapsed ? 0 : foldFull; pad = spacerFor(natural, full, collH, foldFull) }
       if (!anim) { setH(h); setP(p) }
       setSpacer(pad)
     }
@@ -423,16 +411,15 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     const run = (restore = false) => {
       if (win && isScrollLocked()) {
         /* Awal aplikasi (layar pembuka): body dikunci `fixed` dan scrollY dipaksa
-           0, jadi pengukuran `fit` akan salah. Cukup gambar keadaan mini sekali
-           dengan tinggi yang dihitung dari baris aksi (region selalu di puncak
-           halaman), tanpa mengubah `collapsed` yang sebenarnya. */
+           0, jadi pengukuran `fit` akan salah. Cukup gambar keadaan besar (gulir 0)
+           sekali, tanpa mengubah `collapsed` yang sebenarnya. */
         if (bootHold) {
           full = window.innerHeight <= 700 ? 120 : 196
           setVar('--hf', full + 'px')
           collH = collapsedHeight({ hasRow: !!arrowRef.current, dock: dockOf(), safeTop: padTop(), regionTop: 0 })
-          paint(true, false)
-          setH(collH)
-          setP(0)
+          paint(false, false)
+          setH(full)
+          setP(foldInnerRef.current ? foldInnerRef.current.offsetHeight : 0)
         }
         return
       }
@@ -441,25 +428,21 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       setVar('--rw', (rightRef.current ? rightRef.current.offsetWidth + 24 : 0) + 'px')
       fit()
       /* Data pertama belum siap: isi masih kosong sehingga ukuran sebenarnya
-         belum bisa dipercaya. Tahan header dalam keadaan kecil; `run(true)`
+         belum bisa dipercaya. Tahan header besar penuh; `run(true)`
          setelah data masuk (atau setelah kunci dilepas) yang menentukan keadaan
          sebenarnya. */
       if (win && !readyRef.current) {
         collapsed = false
         pinned = false
-        paint(true, false)
-        setH(collH)
-        setP(0)
+        paint(false, false)
+        setH(full)
+        setP(foldFull)
         return
       }
       /* Pertama kali dipasang / kunci gulir dilepas: ikuti posisi gulir yang dipulihkan, tanpa animasi.
-         Di gulir 0 header mulai kecil (panel) atau mengikuti keadaan terakhir (jendela); tarik ke bawah
-         untuk membesarkannya. */
+         Di gulir 0 header besar, selain itu kecil (satu aturan untuk panel dan jendela). */
       if (restore && mode === 'snap' && bigOk) {
-        const y = sc.scrollTop
-        const keepMini = y <= EXPAND_AT && (!win || winView.mini)
-        toggle(keepMini || nextCollapsed(collapsed, y, true), false)
-        pinned = collapsed && y <= EXPAND_AT
+        toggle(nextCollapsed(collapsed, sc.scrollTop, true), false)
         if (!collapsed) follow()
       }
     }
@@ -475,20 +458,18 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       stopAnim()
       clearTimeout(settleTimer)
       lockUntil = 0
-      winView.mini = true
       arriving = true
       fit()
       arriving = false
-      /* Mode jendela selalu mendarat mini, termasuk saat isi pendek/kosong
-         (flat/short) yang tak punya gulir untuk memicu snap. */
-      const c = win || mode === 'snap'
+      /* Keadaan header turunan dari posisi tujuan: kecil bila sudah digulir, besar di paling atas.
+         Halaman yang tak punya gulir (flat/short/noRoom) tetap besar, tinggi dari `fit`. */
+      const c = mode === 'snap' && bigOk && y > EXPAND_AT
       collapsed = c
-      pinned = c && y <= EXPAND_AT
+      pinned = false
       pulled = false
       paint(c, false)
       /* Tinggi header diset SEBELUM gulir dipulihkan, supaya posisi tidak bergeser oleh perubahan tinggi. */
-      setH(c ? collH : full)
-      setP(foldOf())
+      if (mode === 'snap' && bigOk) { setH(c ? collH : full); setP(foldOf()) }
       sc.scrollTop = y
       schedule()
     }
@@ -512,7 +493,6 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
         pulled = true
         if (collapsed && mode === 'snap' && bigOk && !anim && !(win && isScrollLocked()) && performance.now() >= lockUntil) {
           clearTimeout(settleTimer)
-          if (win) winView.mini = false
           toggle(false, true)
         }
       }
@@ -523,7 +503,6 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     const onWheel = (e) => {
       if (e.deltaY < 0 && collapsed && mode === 'snap' && bigOk && sc.scrollTop <= EXPAND_AT
         && !(win && isScrollLocked()) && performance.now() >= lockUntil) {
-        if (win) winView.mini = false
         toggle(false, true)
       }
     }

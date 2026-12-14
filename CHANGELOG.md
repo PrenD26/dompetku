@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.6.1] — 2026-12-14
+
+### Baru
+- Judul besar kini tampil di paling atas semua halaman, lalu mengecil saat digulir.
+- Halaman pendek dan panjang kini memakai tampilan judul yang sama.
+
 ## [3.6.0] — 2026-12-14
 
 ### Baru

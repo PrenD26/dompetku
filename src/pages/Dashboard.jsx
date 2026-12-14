@@ -312,7 +312,7 @@ export default function Dashboard({ session, onReady }) {
   const scrollByTab = useRef({})
   const scrollFirst = useRef(true)
   /* HP: tiap pindah menu/lapisan OneHeader (`viewKey`) memulihkan posisi gulir terakhir layar tujuan dengan
-     header kecil, tanpa animasi tinggi. Di sini hanya laptop. */
+     header menurut posisi itu (besar di paling atas, kecil bila digulir), tanpa animasi tinggi. Di sini hanya laptop. */
   const isDesktop = useIsDesktop()
   const desktopNow = useRef(isDesktop)
   useEffect(() => { desktopNow.current = isDesktop }, [isDesktop])
