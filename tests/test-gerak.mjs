@@ -46,7 +46,7 @@ for (const lv of ['mati', 'halus', 'sedang']) {
 }
 const settings = read('src/components/settings/Settings.jsx')
 assert.ok(settings.includes('setGerak'), 'pengatur animasi belum terpasang di Preferensi'); n += 1
-assert.ok(settings.includes('<select'), 'tingkat animasi belum berupa daftar pilihan'); n += 1
+assert.ok(settings.includes('<ChoiceSheet') && settings.includes('options={GERAK}'), 'tingkat animasi belum berupa daftar pilihan'); n += 1
 assert.ok(settings.includes('location.reload'), 'Terapkan belum memuat ulang aplikasi'); n += 1
 const policy = read('src/components/layout/MotionPolicy.jsx')
 assert.ok(policy.includes('useGerak') && policy.includes("'always'"), 'MotionConfig belum mengikuti pilihan'); n += 1

@@ -15,7 +15,6 @@ import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
 import { isGuest, linkGoogle, guestErrorMessage } from '../../lib/auth/guest'
 import PhotoCrop from '../ui/PhotoCrop'
 import PhotoViewer from '../ui/PhotoViewer'
-import SegTabs from '../ui/SegTabs'
 import { Section, Row, SliderRow, Switch } from '../ui/Controls'
 import { DriveBackup, DriveList, ImportSection, ExportSection } from './BackupPages'
 import Icon from '../ui/Icon'
@@ -23,11 +22,12 @@ import IconTile from '../ui/IconTile'
 import ColorPicker from '../ui/ColorPicker'
 import Collapse from '../ui/Collapse'
 import FontSheet from './FontSheet'
+import ChoiceSheet from './ChoiceSheet'
 import ThemeCards from './ThemeCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
 import { fontOf } from '../../lib/view/font'
 import { FS_MIN, FS_MAX, FS_STEP, FS_DEFAULT, FW_MIN, FW_MAX, FW_STEP, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
-import { GERAK, getGerak, setGerak, effectiveGerak, gerakDesc } from '../../lib/view/gerak'
+import { GERAK, getGerak, setGerak, effectiveGerak, gerakLabel } from '../../lib/view/gerak'
 import { NAV_STYLES, useNavStyle, setNavStyle } from '../../lib/view/navStyle'
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
@@ -141,6 +141,9 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const isDesktop = useIsDesktop()
   const kelolaOut = !isDesktop
   const [fontOpen, setFontOpen] = useState(false)
+  /* Lembar pilihan Animasi / Navigasi: 'gerak' | 'nav' | null. */
+  const [choice, setChoice] = useState(null)
+  const heldChoice = useHeldPanel(choice)
   /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
   const heldFont = useHeldPanel(fontOpen || null)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -277,6 +280,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   useViewLayer(logOpen, () => setLogOpen(false), 'changelog')
   /* Pilihan font: lembar bawah dengan lapisan riwayat sendiri (pola yang sama). */
   useViewLayer(fontOpen, () => setFontOpen(false), 'font')
+  useViewLayer(!!choice, () => setChoice(null), 'choice')
 
   /* Nilai cadangan dibaca saat render layar utama; sub-halaman yang mengubah cadangan
      akan me-remount layar ini, jadi angkanya selalu segar tanpa effect. */
@@ -607,35 +611,14 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           </Section>
 
           <Section>
-            {/* Tingkat animasi: satu daftar pilihan, bukan geseran buta. Nilainya
-                baru disimpan saat Terapkan ditekan, lalu halaman dimuat ulang
-                supaya seluruh animasi (CSS, Motion, grafik) lahir dengan level
-                baru — tidak ada sisa animasi yang sedang berjalan. */}
-            <Row icon="bolt" tint="purple" title="Animasi" stack desc={gerakDesc(gerak)}>
-              <div className="flex items-stretch gap-2">
-                <select value={gerak} onChange={(e) => setGerakState(e.target.value)} aria-label="Tingkat animasi"
-                        className={input + ' min-w-0 flex-1 !min-h-12 font-semibold'}>
-                  {GERAK.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
-                </select>
-                <button type="button" onClick={() => { setGerak(gerak); window.location.reload() }}
-                        disabled={gerak === gerakAwal}
-                        className={btn + ' shrink-0 !px-4'}>
-                  Terapkan
-                </button>
-              </div>
-              <span className="mt-2 block text-[12px] leading-snug text-muted">
-                {effectiveGerak(gerak) !== gerak
-                  ? 'Perangkat meminta gerak dikurangi, jadi animasi dibatasi ke Halus.'
-                  : 'Aplikasi dimuat ulang setelah diterapkan.'}
-              </span>
-            </Row>
-            <Row icon="home" tint="blue" title="Navigasi" stack
-                 desc={navStyle === 'dock'
-                   ? 'Dock: bilah melayang gaya One UI.'
-                   : 'Klasik: bilah penuh gaya Material 3.'}>
-              <SegTabs items={NAV_STYLES} value={navStyle} onChange={setNavStyle} label="Gaya navigasi" />
-              <span className="mt-2 block text-[12px] leading-snug text-muted">Hanya mengubah bentuk bilah; menunya sama. Berlaku di HP dan langsung dipakai. Laptop selalu memakai menu samping.</span>
-            </Row>
+            {/* Animasi: baris yang membuka lembar pilihan. Nilainya baru disimpan saat
+                Terapkan ditekan, lalu halaman dimuat ulang supaya seluruh animasi
+                (CSS, Motion, grafik) lahir dengan level baru — tidak ada sisa
+                animasi yang sedang berjalan. */}
+            <Row icon="bolt" tint="purple" title="Animasi" value={gerakLabel(gerakAwal)}
+                 onClick={() => { setGerakState(gerakAwal); setChoice('gerak') }} />
+            <Row icon="home" tint="blue" title="Navigasi" value={navStyle === 'dock' ? 'Dock' : 'Klasik'}
+                 onClick={() => setChoice('nav')} />
             <Row icon="bell" tint="pink" title="Suara sistem"
                  trailing={<Switch checked={sound} label="Suara sistem"
                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />
@@ -685,6 +668,20 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       )}
 
       {heldLog.mounted && <ChangelogSheet withUpdate closing={heldLog.closing} onClose={() => setLogOpen(false)} />}
+      {heldChoice.mounted && heldChoice.data === 'gerak' && (
+        <ChoiceSheet title="Animasi" closing={heldChoice.closing} options={GERAK} value={gerak}
+                     onPick={setGerakState} onClose={() => setChoice(null)}
+                     note={effectiveGerak(gerak) !== gerak
+                       ? 'Perangkat meminta gerak dikurangi, jadi animasi dibatasi ke Halus.'
+                       : 'Aplikasi dimuat ulang setelah diterapkan.'}
+                     action={{ label: 'Terapkan', disabled: gerak === gerakAwal, onClick: () => { setGerak(gerak); window.location.reload() } }} />
+      )}
+      {heldChoice.mounted && heldChoice.data === 'nav' && (
+        <ChoiceSheet title="Navigasi" closing={heldChoice.closing} value={navStyle}
+                     options={[{ key: 'dock', label: 'Dock', desc: 'Bilah melayang gaya One UI.' }, { key: 'classic', label: 'Klasik', desc: 'Bilah penuh gaya Material 3.' }]}
+                     onPick={(k) => { setNavStyle(k); setChoice(null) }} onClose={() => setChoice(null)}
+                     note="Hanya mengubah bentuk bilah; menunya sama. Berlaku di HP dan langsung dipakai. Laptop selalu memakai menu samping." />
+      )}
       {heldFont.mounted && <FontSheet closing={heldFont.closing} value={font} onPick={pickFont} onClose={() => setFontOpen(false)} />}
 
       {avatar && (

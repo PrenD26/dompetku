@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.6.9] — 2026-12-15
+
+### Baru
+- Animasi dan Navigasi kini berupa baris yang membuka lembar pilihan.
+- Pilihan Navigasi langsung berlaku dan lembarnya menutup sendiri.
+
+### Dihapus
+- Daftar pilihan dan tombol Terapkan di dalam baris Animasi dihapus.
+
 ## [3.6.8] — 2026-12-15
 
 ### Baru
