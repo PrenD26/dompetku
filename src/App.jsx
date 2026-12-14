@@ -8,14 +8,19 @@ import Logo from './components/ui/Logo'
 import Icon from './components/ui/Icon'
 import BootScreen from './components/layout/BootScreen'
 import GuestStart from './components/auth/GuestStart'
+import LoginArt from './components/auth/LoginArt'
 import GuestConflict from './components/auth/GuestConflict'
 import { bootAuthError, cleanAuthUrl, isGuest, takeLinking } from './lib/auth/guest'
 import { toast } from './lib/view/toast'
 import { pillBtn2 } from './lib/view/ui'
 
-/* Sparkline dekoratif di kartu pratinjau. Angkanya contoh, bukan data pengguna. */
-const SPARK = 'M0 42 L38 38 L76 44 L114 28 L152 33 L190 20 L228 25 L266 12 L300 17'
-const CHIPS = ['Tunai 643rb', 'BCA 0', 'GoPay 0', '+1 lagi']
+/* Latar layar masuk: gradasi lembut dari aksen, plus dua gumpalan cahaya yang melayang pelan.
+   Memakai color-mix dari --a500 supaya ikut aksen dan tetap serasi di mode gelap. */
+const LOGIN_BG = { background: 'linear-gradient(180deg, color-mix(in srgb, var(--a500) 10%, var(--base)) 0%, var(--base) 62%)' }
+const BLOBS = [
+  { size: 260, pos: { left: -90, top: 70 }, mix: 18, delay: 0 },
+  { size: 200, pos: { right: -70, top: 210 }, mix: 14, delay: -4 },
+]
 
 export default function App() {
   const [session, setSession] = useState(null)
@@ -137,47 +142,29 @@ export default function App() {
       {conflict && isGuest(session.user) && <GuestConflict user={session.user} onDismiss={() => setConflict(false)} />}
     </>
   ) : (
-    <main className="flex min-h-dvh flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-[max(2rem,env(safe-area-inset-top))]">
+    <main className="relative flex min-h-dvh flex-col overflow-hidden" style={LOGIN_BG}>
+      {BLOBS.map((b, i) => (
+        <span key={i} aria-hidden="true" className="lg-blob pointer-events-none absolute rounded-full"
+              style={{ width: b.size, height: b.size, ...b.pos, animationDelay: `${b.delay}s`,
+                       background: `color-mix(in srgb, var(--a500) ${b.mix}%, transparent)` }} />
+      ))}
+      <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-[max(2rem,env(safe-area-inset-top))]">
         <div className="anim-rise flex items-center gap-3">
           <Logo size={52} />
           <span className="text-[20px] font-extrabold tracking-tight">Avara</span>
         </div>
 
-        <h1 className="anim-rise m-0 mt-8 text-[30px] font-extrabold leading-[1.14] tracking-[-0.02em] min-[380px]:text-[34px]" style={{ animationDelay: '70ms' }}>
+        {/* Ilustrasi hiasan: angka contoh untuk menggambarkan aplikasi, bukan data pengguna */}
+        <div className="anim-rise mt-4 h-[clamp(170px,27dvh,236px)]" style={{ animationDelay: '70ms' }}>
+          <LoginArt className="mx-auto block h-full w-full max-w-[342px]" />
+        </div>
+
+        <h1 className="anim-rise m-0 mt-4 text-[30px] font-extrabold leading-[1.14] tracking-[-0.02em] min-[380px]:text-[34px]" style={{ animationDelay: '140ms' }}>
           Keuangan rapi,<br />tabungan jadi<br /><span className="text-brand-600">lebih jelas.</span>
         </h1>
-        <p className="anim-rise mb-0 mt-3 text-[14px] leading-[1.6] text-muted" style={{ animationDelay: '140ms' }}>
+        <p className="anim-rise mb-0 mt-3 text-[14px] leading-[1.6] text-muted" style={{ animationDelay: '210ms' }}>
           Pencatat keuangan pribadi dan tabungan bersama. Rapi, aman, dan tetap jalan tanpa internet.
         </p>
-
-        {/* Kartu pratinjau: angka contoh untuk menggambarkan aplikasi, bukan data pengguna */}
-        <section aria-hidden="true" className="anim-rise mt-6 rounded-[30px] border border-line bg-white p-5 shadow-[var(--shadow)]" style={{ animationDelay: '210ms' }}>
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-muted">Total kekayaan</span>
-            <span className="rounded-full px-2 py-[3px] text-[10px] font-bold" style={{ background: 'var(--ok-bg)', color: 'var(--pos)' }}>
-              +12,4%
-            </span>
-          </div>
-          <div className="mt-1 text-[26px] font-extrabold tracking-tight">Rp 5.551.315</div>
-          <svg viewBox="0 0 300 56" className="mt-2 h-12 w-full" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="loginSpark" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--a500)" stopOpacity=".26" />
-                <stop offset="1" stopColor="var(--a500)" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path d={SPARK + ' L300 56 L0 56 Z'} fill="url(#loginSpark)" className="anim-spark-area" />
-            <path d={SPARK} className="anim-spark" pathLength="1" fill="none" stroke="var(--a500)" strokeWidth="2.4"
-                  strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          </svg>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {CHIPS.map((c) => (
-              <span key={c} className="rounded-full px-3 py-1.5 text-[11px] font-bold text-brand-600"
-                    style={{ background: 'var(--chip)' }}>{c}</span>
-            ))}
-          </div>
-        </section>
 
         {/* Spacer lentur dengan jarak minimal: di layar pendek kartu dan panel
             tidak pernah bertumpuk; halaman justru bertambah tinggi. */}

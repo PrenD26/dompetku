@@ -657,6 +657,30 @@ button.hdr-pop { visibility: hidden; opacity: 0; transform: translateX(12px) sca
 .anim-sheet-up { animation: rise-sheet .55s cubic-bezier(.22, .61, .36, 1) both; }
 .anim-spark { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-line 1.05s ease-out .5s forwards; }
 .anim-spark-area { animation: fade-in .8s ease-out .85s both; }
+
+/* Ilustrasi layar masuk (components/auth/LoginArt.jsx). Semua hiasan: hanya jalan di tingkat
+   Penuh; di Mati, Halus, dan Sedang gambar diam dan tampil utuh (aturan di bawah). */
+@keyframes lg-float { 0%, 100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-9px) rotate(1.5deg) } }
+@keyframes lg-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
+@keyframes lg-draw { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@keyframes lg-grow { 0% { transform: scale(0) } 70% { transform: scale(1.08) } 100% { transform: scale(1) } }
+@keyframes lg-sway { 0%, 100% { transform: rotate(-2deg) } 50% { transform: rotate(2.5deg) } }
+@keyframes lg-twinkle { 0%, 100% { opacity: .5; transform: scale(.6) rotate(0) } 50% { opacity: 1; transform: scale(1.2) rotate(20deg) } }
+@keyframes lg-pop { 0% { opacity: 0; transform: scale(.5) } 70% { transform: scale(1.1) } 100% { opacity: 1; transform: scale(1) } }
+@keyframes lg-drift { 0%, 100% { transform: translate(0, 0) } 50% { transform: translate(14px, -10px) } }
+.lg-float { animation: lg-float 5s ease-in-out infinite; }
+.lg-bob { animation: lg-bob 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.lg-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lg-draw 1.6s ease-out .9s forwards; }
+.lg-grow { animation: lg-grow .9s cubic-bezier(.3, 1.4, .5, 1) 1.3s both, lg-sway 4.5s ease-in-out 2.3s infinite; transform-origin: 274px 172px; }
+.lg-twinkle { animation: lg-twinkle 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.lg-pop { animation: lg-pop .6s cubic-bezier(.3, 1.4, .5, 1) 1.8s both; transform-box: fill-box; transform-origin: center; }
+.lg-blob { animation: lg-drift 9s ease-in-out infinite; }
+html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) :is(.lg-float, .lg-bob, .lg-draw, .lg-grow, .lg-twinkle, .lg-pop, .lg-blob) { animation: none; }
+html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) .lg-draw { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .lg-float, .lg-bob, .lg-draw, .lg-grow, .lg-twinkle, .lg-pop, .lg-blob { animation: none; }
+  .lg-draw { stroke-dashoffset: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .anim-rise, .anim-sheet-up, .anim-spark-area { animation: none; opacity: 1; transform: none; }
   .anim-spark { animation: none; stroke-dashoffset: 0; }

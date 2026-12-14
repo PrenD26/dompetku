@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.7.0] — 2026-12-15
+
+### Baru
+- Layar masuk punya ilustrasi baru: kartu kekayaan, koin, dan tunas.
+- Ilustrasi bergerak pelan dan mengikuti pilihan tingkat animasi.
+- Latar layar masuk kini berwarna lembut sesuai warna aksen.
+
 ## [3.6.9] — 2026-12-15
 
 ### Baru
