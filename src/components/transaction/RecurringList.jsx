@@ -183,7 +183,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
       {modal
         ? <ModalHead title="Transaksi berulang" onClose={onClose} />
         : (
-          <KelolaHead title="Transaksi berulang" onBack={onClose} addTone="chip"
+          <KelolaHead title="Transaksi berulang" onBack={onClose}
                       onAdd={() => { setError(''); swap({ item: null }) }} addLabel="Tambah jadwal" />
         )}
       {tabs}

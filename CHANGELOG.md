@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.5.6] — 2026-12-14
+
+### Baru
+- Tombol tambah kini seragam di semua halaman, tanpa latar chip.
+
 ## [3.5.5] — 2026-12-14
 
 ### Baru

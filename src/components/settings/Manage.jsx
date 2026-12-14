@@ -174,7 +174,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
       <div>
         <KelolaHead title="Wallet dan kategori" onBack={onClose}
                     onAdd={tab === 'kategori' || cards ? undefined : () => setSheet({ type: 'add-wallet' })}
-                    addLabel={tab === 'wallet' ? 'Tambah wallet' : 'Tambah kategori'} addTone="chip" />
+                    addLabel={tab === 'wallet' ? 'Tambah wallet' : 'Tambah kategori'} />
 
         {!hideTabs && (
           <SegTabs className="my-4" label="Bagian Kelola"

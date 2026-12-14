@@ -9,13 +9,6 @@ import OneHeader from './OneHeader'
    supaya bentuknya seragam. */
 const circle = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-[var(--surface)] text-ink'
 
-/* `addTone="chip"`: tombol "+" berlatar aksen lembut dengan ikon beraksen (gaya
-   One UI di Wallet & kategori). Bawaannya tetap bulat putih seperti tombol kembali. */
-const ADD_TONE = {
-  plain: circle,
-  chip: 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-transparent bg-[var(--chip)] text-brand-600',
-}
-
 /* Penanda "tertanam": halaman Kelola (anggaran, tabungan, wallet, hutang, dst.) yang dipasang LANGSUNG
    di dalam menu Rencana / Kekayaan (HP), bukan di panel layar penuh. Header halaman
    sudah dipegang OneHeader milik Dashboard, jadi `KelolaHead` tidak boleh memasang OneHeader kedua. */
@@ -28,12 +21,12 @@ export const useEmbedded = () => useContext(EmbedContext)
    ditampilkan supaya pengguna tahu lapisan mana yang terbuka. */
 export const HeaderTitleContext = createContext(null)
 
-export default function KelolaHead({ title, onBack, onAdd, addLabel = 'Tambah', addTone = 'plain' }) {
+export default function KelolaHead({ title, onBack, onAdd, addLabel = 'Tambah' }) {
   const embedded = useEmbedded()
   const headerTitle = useContext(HeaderTitleContext)
   const add = onAdd
     ? (
-      <button type="button" className={ADD_TONE[addTone] ?? circle} onClick={onAdd} aria-label={addLabel}>
+      <button type="button" className={circle} onClick={onAdd} aria-label={addLabel}>
         <Icon name="plus" size={16} />
       </button>
     )

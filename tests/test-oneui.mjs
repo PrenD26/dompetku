@@ -160,4 +160,16 @@ check('berkas SVG Material Symbols ada di node_modules (dilewati bila belum npm 
   assert.equal(bad.length, 0, `${bad.length} ikon tidak ada di paket — ganti namanya di Icon.jsx (import + pemetaan):\n${bad.join('\n')}`)
 })
 
+check('tombol + Tambah di kepala halaman seragam, tanpa latar chip', () => {
+  const head = read('src/components/layout/KelolaHead.jsx')
+  assert.ok(!/addTone|ADD_TONE/.test(head), 'varian chip masih ada di KelolaHead')
+  for (const f of SRC) {
+    const src = readFileSync(f, 'utf8')
+    for (const m of src.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
+      if (!/Tambah/.test(m[2])) continue
+      assert.ok(!/--chip\b/.test(m[1]), `${f}: tombol + Tambah masih berlatar chip`)
+    }
+  }
+})
+
 console.log(`\n${n} tes lulus`)

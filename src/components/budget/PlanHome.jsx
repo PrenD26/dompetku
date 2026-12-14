@@ -37,7 +37,7 @@ export function LabelAction({ children, actionLabel, onAction }) {
     <div className="mb-2 mt-5 flex items-center justify-between gap-3 px-2">
       <h2 className="m-0 min-w-0 truncate text-[13px] font-semibold text-muted">{children}</h2>
       <button type="button" onClick={onAction} aria-label={actionLabel}
-              className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--chip)] px-3.5 text-[13.5px] font-bold text-brand-600 hover:brightness-95">
+              className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-bold text-brand-600">
         <Icon name="plus" size={12} />Tambah
       </button>
     </div>
