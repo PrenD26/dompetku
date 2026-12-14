@@ -75,12 +75,12 @@ check('Daftar pendek memakai SPRING_LIST dan layout; angkanya tidak dipantulkan'
   }
 })
 
-check('Urutan kartu memakai Reorder, dan seret hanya dari pegangan', () => {
+check('Mode atur: widget asli, seret dari pegangan, tanpa pratinjau gambar-gambaran', () => {
   const src = readFileSync(new URL('../src/components/budget/RingkasanEditor.jsx', import.meta.url), 'utf8')
-  assert.ok(src.includes('Reorder.Group') && src.includes('Reorder.Item'), 'daftar belum memakai Reorder')
-  assert.ok(src.includes('useDragControls') && src.includes('dragListener={false}'), 'seret hanya dari pegangan')
-  assert.ok(src.includes('SPRING_LIST'), 'geseran baris harus memakai preset daftar')
-  assert.ok(!src.includes('requestAnimationFrame'), 'gulir otomatis diserahkan ke Reorder')
+  assert.ok(src.includes('setPointerCapture') && src.includes('touch-none'), 'seret harus dari pegangan dengan pointer capture')
+  assert.ok(src.includes('inert'), 'isi widget di mode atur tidak boleh bisa diketuk')
+  assert.ok(!src.includes('WidgetPreview') && !src.includes('PREVIEW_BG'), 'pratinjau ilustrasi sudah diganti widget asli')
+  assert.ok(src.includes('clearInterval'), 'gulir otomatis saat seret harus dihentikan')
 })
 
 check('Angka uang memakai SPRING_COUNT yang tidak melewati nilai akhir', () => {

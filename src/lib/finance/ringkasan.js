@@ -206,6 +206,18 @@ export function toRows(items) {
   return rows
 }
 
+/* Pasangan sebaris di mode atur: id -> id tetangganya (hanya dua kartu Kecil berdampingan). */
+export function pairMap(items) {
+  const map = {}
+  for (const row of toRows(items)) {
+    if (row.items.length === 2) {
+      map[row.items[0].id] = row.items[1].id
+      map[row.items[1].id] = row.items[0].id
+    }
+  }
+  return map
+}
+
 /* ---- Penyimpanan (per pengguna, per perangkat) ---- */
 
 const keyFor = (uid) => `avara:ringkasan:${uid}`

@@ -16,6 +16,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.5.4] — 2026-12-14
+
+### Baru
+- Mode atur kini menampilkan widget asli dengan datamu, bukan daftar baris.
+- Ketuk widget untuk mengubah ukuran, memindah, atau menyembunyikannya.
+- Seret pegangan di atas widget untuk mengubah urutan.
+- Tambah widget memperlihatkan tampilan aslinya sebelum dipasang.
+- Tombol Tambah widget dan Selesai kini selalu ada di bawah layar.
+
+### Dihapus
+- Pratinjau gambar-gambaran dan daftar baris panjang di mode atur.
+
 ## [3.5.3] — 2026-12-14
 
 ### Baru

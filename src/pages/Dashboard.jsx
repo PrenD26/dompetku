@@ -85,10 +85,10 @@ import { forecast } from '../lib/finance/cashflow'
 import { spendByDay, cycleFlow, nextCycleStart } from '../lib/finance/harian'
 import { navTransition } from '../lib/view/vt'
 import CardStack from '../components/wallet/CardStack'
-import { EditBar, EditEntry, EditList, EditReset, EditStack, HiddenTray, HoldToEdit } from '../components/budget/RingkasanEditor'
+import { AddSheet, EditActions, EditCanvas, EditEntry, EditPanel, EditTop, HoldToEdit } from '../components/budget/RingkasanEditor'
 import {
   WIDGETS, defaultLayout, isDefault, moveTo, moveWidget, plan, readLayout,
-  setSize, setStack, setTujuan, sizeOf, stackGroups, toRows, toggleHidden, writeLayout,
+  pairMap, setSize, setStack, setTujuan, sizeOf, stackGroups, toRows, toggleHidden, writeLayout,
 } from '../lib/finance/ringkasan'
 import DashboardPanels from './dashboard/DashboardPanels'
 
@@ -400,6 +400,10 @@ export default function Dashboard({ session, onReady }) {
     writeLayout(userId, next)
   }
   useEffect(() => { if (tab !== 'ringkasan') setEditing(false) }, [tab])
+  /* Mode atur: widget yang sedang dipilih (panel bawah) dan lembar Tambah widget. */
+  const [selId, setSelId] = useState(null)
+  const [adding, setAdding] = useState(false)
+  useEffect(() => { if (!editing) { setSelId(null); setAdding(false) } }, [editing])
    const [panelNow, setPanel] = useState(null)
   /* true selama sub-halaman dibuka dari menu Kelola: tombol kembali ke menu, bukan menutup modal. */
   const fromMenu = useRef(false)
@@ -1672,6 +1676,13 @@ export default function Dashboard({ session, onReady }) {
   const stackReady = stackList.length > 0
   const rows = editing ? [] : toRows(lay.shown)
   const movable = new Set(lay.shown.map((it) => it.id))
+  const shownIds = lay.shown.map((it) => it.id)
+  const pairs = pairMap(lay.shown)
+  const selected = editing && selId && movable.has(selId) ? selId : null
+  const hideWidget = (id) => {
+    changeLayout((l) => toggleHidden(l, id))
+    setSelId((cur) => (cur === id ? null : cur))
+  }
 
   const renderWidget = (id, size) => {
     switch (id) {
@@ -1912,7 +1923,12 @@ export default function Dashboard({ session, onReady }) {
             {/* Mode atur: bilah di paling atas (tidak menempel), dan kartu "Hari ini"
                 disembunyikan sementara — isinya tidak bisa diatur, hanya mendorong
                 daftar yang sedang diurutkan ke bawah. */}
-            {editing && <EditBar onDone={() => setEditing(false)} />}
+            {editing && (
+              <EditTop onDone={() => setEditing(false)}
+                       canReset={!isDefault(layout)} onReset={() => changeLayout(() => defaultLayout())}
+                       stack={layout.stack} stackReady={stackReady} groups={stackList}
+                       onStack={(on) => changeLayout((l) => setStack(l, on))} />
+            )}
 
             {!editing && (queue.length > 0 || due.length > 0 || debtDue.length > 0 || urgentInsights.length > 0) && (
               <section aria-label="Hari ini" className="mt-4 flex flex-col gap-2 [&>*]:!mt-0">
@@ -1943,20 +1959,14 @@ export default function Dashboard({ session, onReady }) {
             )}
 
             {/* Kartu yang bisa diatur. Judul zona ("Siklus ini") ikut kartunya,
-                jadi tetap masuk akal setelah urutan diubah. Di mode atur kartu
-                diganti daftar baris (pegangan seret, sakelar, ukuran). */}
+                jadi tetap masuk akal setelah urutan diubah. Di mode atur widget asli tetap
+                tampil dengan kerangka atur (seret, sembunyikan, ketuk untuk ukuran). */}
             {editing && (
-              <>
-                <EditList items={lay.shown}
-                          onMoveTo={(id, to) => changeLayout((l) => moveTo(l, id, to, movable))}
+              <EditCanvas items={lay.shown} renderItem={renderItem} selected={selected}
+                          onSelect={(id) => setSelId((cur) => (cur === id ? null : id))}
+                          onHide={hideWidget}
                           onMove={(id, dir) => changeLayout((l) => moveWidget(l, id, dir, movable))}
-                          onSize={(id, v) => changeLayout((l) => setSize(l, id, v))}
-                          goals={goals} tujuanId={layout.tujuanId}
-                          onTujuan={(id) => changeLayout((l) => setTujuan(l, id))}
-                          onHide={(id) => changeLayout((l) => toggleHidden(l, id))} />
-                <EditStack stack={layout.stack} stackReady={stackReady} groups={stackList}
-                           onStack={(on) => changeLayout((l) => setStack(l, on))} />
-              </>
+                          onMoveTo={(id, to) => changeLayout((l) => moveTo(l, id, to, movable))} />
             )}
 
             {rows.map((row) => {
@@ -1985,22 +1995,39 @@ export default function Dashboard({ session, onReady }) {
               )
             })}
 
-            {editing ? (
-              <>
-                <HiddenTray ids={lay.hidden} layout={layout} onShow={(id) => changeLayout((l) => toggleHidden(l, id))} />
-                <EditReset canReset={!isDefault(layout)} onReset={() => changeLayout(() => defaultLayout())} />
-              </>
-            ) : <EditEntry onClick={() => setEditing(true)} />}
+            {!editing && <EditEntry onClick={() => setEditing(true)} />}
           </div>
         )}
       </div>
 </div>
       {NAVDEBUG && <NavDebug />}
-      <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick}
+      {/* Mode atur: bilah aksi (atau panel widget terpilih) menggantikan dock dan tombol melayang. */}
+      {editing && (
+        <>
+          {selected ? (
+            <EditPanel id={selected} size={sizeOf(layout, selected)} pair={pairs[selected] ?? null}
+                       canUp={shownIds.indexOf(selected) > 0} canDown={shownIds.indexOf(selected) < shownIds.length - 1}
+                       onSize={(id, v) => changeLayout((l) => setSize(l, id, v))}
+                       onMove={(id, dir) => changeLayout((l) => moveWidget(l, id, dir, movable))}
+                       onHide={hideWidget} onClose={() => setSelId(null)}
+                       goals={goals} tujuanId={layout.tujuanId}
+                       onTujuan={(id) => changeLayout((l) => setTujuan(l, id))} />
+          ) : (
+            <EditActions hiddenCount={lay.hidden.length} onAdd={() => setAdding(true)} onDone={() => setEditing(false)} />
+          )}
+          {adding && (
+            <AddSheet ids={lay.hidden} layout={layout} renderItem={renderItem}
+                      onAdd={(id) => changeLayout((l) => toggleHidden(l, id))}
+                      onSize={(id, v) => changeLayout((l) => setSize(l, id, v))}
+                      onClose={() => setAdding(false)} />
+          )}
+        </>
+      )}
+      {!editing && <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick}
             variant={navStyle === 'dock' ? 'dock' : 'classic'} items={navItems}
             hintReady={loaded && !panel}
             onVoice={voice.supported ? startVoice : undefined} onVoiceTap={openAsk} onVoiceRelease={releaseVoice}
-            voiceDisabled={!loaded} voiceOn={pillUp || pill.mounted} />
+            voiceDisabled={!loaded} voiceOn={pillUp || pill.mounted} />}
 
       {panel && loaded && (
         <DashboardPanels {...{

@@ -22,7 +22,7 @@ Perbarui tabel ini di akhir tiap fase (satu baris per fase, tanggal dan versi sa
 | 2 | Widget inti: Siklus ini, Anggaran, Total Kekayaan | selesai (v3.3.8) |
 | 3 | Widget lain: Hutang & piutang, Tujuan, Tabungan bersama, Transaksi terbaru, kartu Hari ini | selesai (bagian 1 v3.3.9: Hutang, Tujuan, Bersama, ukuran, urutan bawaan; bagian 2 v3.4.0: Transaksi terbaru, Hari ini) |
 | 4 | Mode gelap, AMOLED, semua warna aksen | selesai (v3.4.1) |
-| 5 | Mode atur (`RingkasanEditor`) menyesuaikan ukuran baru | belum |
+| 5 | Mode atur (`RingkasanEditor`) menyesuaikan ukuran baru | selesai (v3.5.4: edit di tempat dengan widget asli, panel ukuran, lembar Tambah widget) |
 | 6 | Gerak, aksesibilitas, tes, changelog, README | belum |
 
 ## Aturan kerja (berlaku di semua fase)
