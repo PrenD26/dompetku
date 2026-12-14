@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { groupByInduk, kantongName } from '../../lib/finance/walletInduk'
+import { amountLabel, cashTotal, paylaterBill, shownAmount } from '../../lib/finance/paylater'
 import { pillBtn2 } from '../../lib/view/ui'
 import { SPRING_LIST } from '../../lib/view/motion'
 import { motion } from 'motion/react'
@@ -20,7 +21,9 @@ const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:
 /* Tab Wallet di Kelola: total saldo, satu kartu berisi wallet aktif (ketuk
    baris = buka sheet opsi), dan baris "Diarsipkan" bila ada. */
 export default function WalletList({ accounts, archived, onOpen, onOpenArchived }) {
-  const total = accounts.reduce((s, a) => s + Number(a.balance || 0), 0)
+  /* Total saldo = uang yang dipegang; tagihan paylater dipisah di bawahnya. */
+  const total = cashTotal(accounts)
+  const tagihan = paylaterBill(accounts)
   /* Wallet berkantong (induk + kantongnya) jadi satu kartu yang bisa dibuka; wallet lain tampil seperti biasa. */
   const [open, setOpen] = useState(() => new Set())
   const toggle = (k) => setOpen((s) => {
@@ -32,14 +35,14 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived 
   /* `label`/`sub`: di dalam kelompok kantong, nama tanpa awalan bank dan keterangan Utama/Kantong. */
   const row = (a, label = a.name, sub = WALLET_KIND[a.kind]) => (
     <motion.button key={a.id} layout transition={SPRING_LIST} type="button" onClick={() => onOpen(a)}
-            aria-label={`Opsi ${a.name}, saldo ${rupiah(a.balance)}`}
+            aria-label={`Opsi ${a.name}, ${amountLabel(a).toLowerCase()} ${rupiah(shownAmount(a))}`}
             className={'relative flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
       <WalletMark name={a.name} kind={a.kind} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[17px] font-bold leading-tight">{label}</span>
         <span className="block text-[13.5px] text-muted">{sub}</span>
       </span>
-      <b className="shrink-0 text-[16px] font-extrabold tabular-nums">{rupiah(a.balance)}</b>
+      <b className="shrink-0 text-[16px] font-extrabold tabular-nums">{rupiah(shownAmount(a))}</b>
     </motion.button>
   )
   return (
@@ -50,6 +53,7 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived 
           <AnimatedRupiah value={total} />
         </div>
         <div className="mt-1 text-[14px] text-muted">{accounts.length} wallet aktif</div>
+        {tagihan > 0 && <div className="mt-0.5 text-[14px] font-semibold text-neg">Tagihan paylater {rupiah(tagihan)}</div>}
       </div>
 
       {accounts.length > 0 && (

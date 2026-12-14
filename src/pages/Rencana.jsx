@@ -11,6 +11,7 @@ import Modal from '../components/ui/Modal'
 import { useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { navTransition } from '../lib/view/vt'
+import { cashAccounts } from '../lib/finance/paylater'
 import Bersama from './Bersama'
 
 const TOP = [
@@ -117,7 +118,7 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
       <div>
         <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan bersama'}
                     onBack={bersamaDetail ? bersamaDetail.back : back} />
-        {d.online ? <Bersama userId={d.userId} wallets={d.accounts} onDetail={setBersamaDetail} /> : <OfflineNote />}
+        {d.online ? <Bersama userId={d.userId} wallets={cashAccounts(d.accounts)} onDetail={setBersamaDetail} /> : <OfflineNote />}
       </div>
     )
   } else if (sub === 'anggaran') {

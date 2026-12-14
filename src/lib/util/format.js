@@ -63,7 +63,7 @@ export const initialsOf = (name) => {
 }
 
 /* Label jenis wallet, satu sumber untuk daftar, sheet, dan form tambah. */
-export const WALLET_KIND = { tunai: 'Tunai', bank: 'Bank', ewallet: 'E-wallet' }
+export const WALLET_KIND = { tunai: 'Tunai', bank: 'Bank', ewallet: 'E-wallet', paylater: 'Paylater' }
 
 /* Monogram wallet: dua huruf pertama bila namanya satu kata (BCA → BC),
    atau inisial dua kata pertama (Bank Neo → BN). Beda dengan `initialsOf`

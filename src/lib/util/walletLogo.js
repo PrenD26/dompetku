@@ -16,6 +16,8 @@
    Menambah sebutan lain: tambahkan ke `ALIASES`. Menaikkan versi paket:
    perbarui `LOGO_VERSION` dan cek slug baru di README idn-finlogos. */
 
+import { isPaylaterName } from '../finance/paylater.js'
+
 export const LOGO_VERSION = '2.5.0'
 export const walletLogoUrl = (slug) =>
   `https://cdn.jsdelivr.net/npm/idn-finlogos@${LOGO_VERSION}/dist/icons/${slug}.svg`
@@ -297,11 +299,13 @@ function resolve(name) {
 }
 
 /* E-wallet yang belum punya logo di katalog tetap dikenali jenisnya. */
-const EXTRA_EWALLET = new Set(['sakuku', 'bcasakuku', 'isaku', 'paylater', 'dompetdigital', 'ewallet'])
+const EXTRA_EWALLET = new Set(['sakuku', 'bcasakuku', 'isaku', 'dompetdigital', 'ewallet'])
 
-/** Jenis wallet dari namanya: 'bank' atau 'ewallet'. Katalog dulu; lalu kata kunci (…pay, wallet,
- *  saku); nama yang tak dikenal dianggap bank (jenis paling umum). Pengguna tetap bisa mengubahnya. */
+/** Jenis wallet dari namanya: 'paylater', 'bank' atau 'ewallet'. Paylater/kartu kredit lebih dulu ("GoPay Later"
+ *  punya logo GoPay tapi bukan e-wallet); lalu katalog; lalu kata kunci (…pay, wallet, saku); nama yang
+ *  tak dikenal dianggap bank (jenis paling umum). Pengguna tetap bisa mengubahnya. */
 export function walletKind(name) {
+  if (isPaylaterName(name)) return 'paylater'
   const slug = walletLogoSlug(name)
   if (slug) return KIND_OF.get(slug) ?? 'bank'
   if (EXTRA_EWALLET.has(squash(name))) return 'ewallet'

@@ -14,6 +14,7 @@ import TimeWheel from '../ui/TimeWheel'
 import { editTransaction, saveTransaction } from '../../lib/data/offline'
 import { useViewLayer } from '../../lib/view/history'
 import { pickerRows, walletLabel } from '../../lib/finance/walletInduk'
+import { amountLabel, isBayarTagihan, isPaylater, shownAmount } from '../../lib/finance/paylater'
 import { EMPTY, press, valueOf } from '../../lib/util/kalkulator'
 import { clock, timeLabel } from '../../lib/util/dates'
 
@@ -108,7 +109,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   }
   const available = balanceOf(accountId) - oldEffect(accountId)
   const spends = kind === 'pengeluaran' || kind === 'transfer'
-  const short = spends && nominal > available
+  /* Paylater tidak pernah kekurangan saldo: pengeluarannya menambah tagihan (limit tidak dicatat). */
+  const short = spends && !isPaylater(accounts.find((a) => a.id === accountId)) && nominal > available
   const wallet = accounts.find((a) => a.id === accountId)
 
   /* Urutan kategori: yang paling sering dipakai di 400 transaksi terakhir lebih
@@ -353,7 +355,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
               {a ? walletLabel(a, accounts) : 'Pilih wallet'}
             </span>
             {a && (
-              <span className="block text-xs text-muted [@media(max-height:640px)]:hidden">Saldo {rupiah(a.balance)}</span>
+              <span className="block text-xs text-muted [@media(max-height:640px)]:hidden">{amountLabel(a)} {rupiah(shownAmount(a))}</span>
             )}
           </span>
           <Icon name="chevron-right" size={18} className="shrink-0 text-muted" />
@@ -364,7 +366,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       <>
         {row('Dari', accountId, 'from')}
         <div aria-hidden="true" className="mx-5 h-px shrink-0 bg-line" />
-        {row('Ke', toId, 'to')}
+        {row(isBayarTagihan(accounts.find((x) => x.id === accountId), accounts.find((x) => x.id === toId)) ? 'Ke · Bayar tagihan' : 'Ke', toId, 'to')}
         <button type="button" onClick={swapWallets} disabled={!toId} aria-label="Tukar wallet asal dan tujuan"
                 className="absolute right-[7px] top-1/2 grid h-11 w-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-[3px] border-[var(--surface)] bg-[var(--tile)] text-brand-600 disabled:cursor-not-allowed disabled:opacity-50">
           <Icon name="swap-v" size={18} />
@@ -451,7 +453,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
               <WalletMark name={a.name} kind={a.kind} size={kid ? 34 : 40} />
               <span className="min-w-0 flex-1">
                 <span className={'block truncate text-[16px] ' + (on ? 'font-semibold text-brand-600' : 'font-medium text-ink')}>{r.name}</span>
-                <span className="block text-[13px] tabular-nums text-muted">{r.sub ? r.sub + ' · ' : ''}{rupiah(a.balance)}</span>
+                <span className="block text-[13px] tabular-nums text-muted">{r.sub ? r.sub + ' · ' : ''}{isPaylater(a) ? 'Tagihan ' : ''}{rupiah(shownAmount(a))}</span>
               </span>
               {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
             </button>
@@ -535,7 +537,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                 : 'Jumlah'}
             </span>
             <span className={'shrink-0 whitespace-nowrap text-[13px] ' + (short ? 'font-semibold text-neg' : 'font-medium text-muted')}>
-              Saldo {rupiah(balanceOf(accountId))}
+              {amountLabel(wallet)} {rupiah(wallet ? shownAmount(wallet) : balanceOf(accountId))}
             </span>
           </div>
           <div className="mt-1 flex min-h-14 items-center justify-between gap-2">

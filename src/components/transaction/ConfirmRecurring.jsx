@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
+import { kurangSaldo, shownAmount } from '../../lib/finance/paylater'
 import { label, pillBtn } from '../../lib/view/ui'
 import MoneyInput from '../ui/MoneyInput'
 import DateField from '../ui/DateField'
@@ -28,7 +29,7 @@ export default function ConfirmRecurring({ item, wallet, title, onSaved, onClose
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const short = item.kind === 'pengeluaran' && !!wallet && Number(amount) > Number(wallet.balance)
+  const short = item.kind === 'pengeluaran' && kurangSaldo(wallet, amount)
 
   const submit = async (e) => {
     e.preventDefault()
@@ -62,7 +63,7 @@ export default function ConfirmRecurring({ item, wallet, title, onSaved, onClose
         <div className="mt-1"><MoneyInput id="conf-amount" bare large value={amount}
                                          onChange={(v) => { setAmount(v); setError('') }} /></div>
         <p className={'mt-1 text-[12.5px] ' + (short ? 'font-bold text-neg' : 'text-muted')}>
-          {wallet ? `Saldo wallet ${rupiah(wallet.balance)}` : 'Wallet tidak ditemukan'}
+          {wallet ? `${wallet.kind === 'paylater' ? 'Tagihan' : 'Saldo'} wallet ${rupiah(shownAmount(wallet))}` : 'Wallet tidak ditemukan'}
         </p>
       </div>
       {short && (

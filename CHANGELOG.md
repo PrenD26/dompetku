@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.6.4] — 2026-12-14
+
+### Baru
+- Wallet paylater kini punya jenis sendiri dan dicatat sebagai tagihan, bukan saldo.
+- Belanja lewat paylater tidak lagi memotong saldo uang yang kamu pegang.
+- Membayar tagihan paylater dicatat sebagai transfer, jadi tidak terhitung dua kali.
+- Total Kekayaan menampilkan tagihan paylater di barisnya sendiri.
+- Wallet lama seperti SPayLater bisa diubah jenisnya lewat Opsi wallet.
+
 ## [3.6.3] — 2026-12-14
 
 ### Diperbaiki

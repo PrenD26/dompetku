@@ -114,7 +114,7 @@ export async function countWalletUse(id) {
 export function WalletOptions({
   wallet, count = null, fixed = false, info = { role: 'biasa', parent: null, kids: [] },
   arsip = { ok: true, reason: '' }, canMakeKantong = false,
-  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease, onKartu, onWarna, onDesain,
+  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease, onKartu, onWarna, onDesain, onJenis,
 }) {
   const loading = count == null
   const del = !loading && walletFate(wallet.balance, count) === 'delete'
@@ -122,7 +122,7 @@ export function WalletOptions({
   const title = isKantong ? kantongShort(wallet, info.parent) : wallet.name
   const sub = isKantong
     ? `Kantong ${indukName(info.parent)} · ${rupiah(wallet.balance)}`
-    : `${WALLET_KIND[wallet.kind]}${info.role === 'induk' ? ` · ${info.kids.length} kantong` : ''} · ${rupiah(wallet.balance)}`
+    : `${WALLET_KIND[wallet.kind]}${info.role === 'induk' ? ` · ${info.kids.length} kantong` : ''} · ${wallet.kind === 'paylater' ? 'Tagihan ' + rupiah(-Number(wallet.balance || 0)) : rupiah(wallet.balance)}`
   const kantongItems = (isKantong ? [] : [
     onAddKantong && <Item key="add" icon="plus" title="Tambah kantong" desc={`Pisahkan sebagian uang ${wallet.name}`} onClick={onAddKantong} />,
     canMakeKantong && info.role === 'biasa' && <Item key="make" icon="piggy-bank" title="Jadikan kantong dari…" desc="Masukkan wallet ini ke wallet lain" onClick={onMakeKantong} />,
@@ -138,10 +138,15 @@ export function WalletOptions({
       </div>
 
       <div className="mt-5 overflow-hidden rounded-card bg-[var(--inset)]">
-        <Item icon="sliders" title="Sesuaikan saldo" desc="Samakan dengan angka di rekening" onClick={onAdjust} />
+        {wallet.kind === 'paylater'
+          ? <Item icon="sliders" title="Sesuaikan tagihan" desc="Samakan dengan tagihan di aplikasi" onClick={onAdjust} />
+          : <Item icon="sliders" title="Sesuaikan saldo" desc="Samakan dengan angka di rekening" onClick={onAdjust} />}
         {!fixed && <Item icon="pencil" title="Ganti nama" onClick={onRename} />}
         {onWarna && !isKantong && <Item icon="palette" title="Warna kartu" desc={PALET.find((p) => p.key === wallet.warna)?.label ?? 'Otomatis'} onClick={onWarna} />}
         {onDesain && !isKantong && <Item icon="grid" title="Desain kartu" desc={KARTU_DESAIN.find((d) => d.key === wallet.desain)?.label ?? 'Otomatis'} onClick={onDesain} />}
+        {onJenis && wallet.kind !== 'tunai' && !isKantong && (
+          <Item icon="swap" title="Jenis wallet" desc={WALLET_KIND[wallet.kind]} onClick={onJenis} />
+        )}
         {onKartu && wallet.kind !== 'tunai' && !isKantong && (
           <Item icon="wallet" title="4 digit terakhir"
                 desc={cleanAkhir(wallet.kartu_akhir) ? `\u2022\u2022\u2022\u2022 ${wallet.kartu_akhir}` : 'Tampil di kartu wallet'} onClick={onKartu} />
@@ -308,6 +313,51 @@ const desainChip = (wallet, key) => {
 }
 
 const DESAIN_LABEL = new Map(KARTU_DESAIN.map((d) => [d.key, d.label]))
+
+/* Isi lembar "Jenis wallet": Bank, E-wallet, atau Paylater. Untuk wallet yang dibuat sebelum ada jenis
+   Paylater (mis. "SPayLater" yang tercatat sebagai e-wallet): saldonya tidak berubah, hanya cara
+   membacanya. Saldo minus tampil sebagai Tagihan dan tidak lagi ikut "saldo". Menyentuh satu jenis
+   langsung menyimpan. */
+const JENIS = [
+  { key: 'bank', label: 'Bank', desc: 'Rekening dan kartu debit' },
+  { key: 'ewallet', label: 'E-wallet', desc: 'Saldo aplikasi seperti GoPay atau OVO' },
+  { key: 'paylater', label: 'Paylater', desc: 'Belanja dulu, bayar nanti. Pengeluaran menambah tagihan, bukan memotong saldo.' },
+]
+
+export function JenisSheet({ wallet, onDone }) {
+  const [error, setError] = useState('')
+  useToastFrom(error, setError)
+  const [busy, setBusy] = useState(false)
+
+  const pick = async (key) => {
+    if (busy) return
+    if (key === wallet.kind) return onDone(false)
+    setBusy(true)
+    const { error } = await supabase.from('accounts').update({ kind: key }).eq('id', wallet.id)
+    setBusy(false)
+    if (error) return setError(key === 'paylater' && /kind|check/i.test(error.message) ? 'Jenis Paylater belum aktif di server. Jalankan migrasi terbaru dulu.' : error.message)
+    onDone(true)
+  }
+
+  return (
+    <div>
+      <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Jenis wallet</h3>
+      <p className="m-0 mt-1 text-[14px] text-muted">Jenis {wallet.name}. Transaksi dan saldonya tidak berubah.</p>
+      <div className="mt-4 overflow-hidden rounded-card bg-[var(--inset)]">
+        {JENIS.map((j) => (
+          <button key={j.key} type="button" onClick={() => pick(j.key)} aria-pressed={wallet.kind === j.key} disabled={busy}
+                  className="relative flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-bold leading-tight">{j.label}</span>
+              <span className="block text-[13.5px] text-muted">{j.desc}</span>
+            </span>
+            {wallet.kind === j.key && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 export function DesainSheet({ wallet, onDone }) {
   const [error, setError] = useState('')

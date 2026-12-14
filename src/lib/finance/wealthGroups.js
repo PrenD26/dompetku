@@ -7,6 +7,7 @@
    angka yang paling menjelaskan total langsung terlihat. */
 import { TYPE_LABEL, SUBTYPE_LABEL, qtyText } from './investasi.js'
 import { groupByInduk, kantongName } from './walletInduk.js'
+import { cashAccounts } from './paylater.js'
 
 /* Kelompok berisi satu baris tidak perlu dropdown: membukanya hanya menampilkan
    satu baris yang sudah bisa ditulis langsung. Ubah di sini bila ambangnya mau
@@ -18,7 +19,7 @@ export const isCollapsible = (g) => g.items.length >= MIN_COLLAPSIBLE
    dibuka-tutup (kelompok sudah urut dari terbesar). */
 export const defaultOpenKey = (groups) => groups.find(isCollapsible)?.key ?? null
 
-export const WALLET_KIND_LABEL = { bank: 'Bank', ewallet: 'E-wallet', tunai: 'Tunai' }
+export const WALLET_KIND_LABEL = { bank: 'Bank', ewallet: 'E-wallet', tunai: 'Tunai', paylater: 'Paylater' }
 
 const byAmount = (a, b) => b.amount - a.amount
 const byTotal = (a, b) => b.total - a.total || a.label.localeCompare(b.label, 'id')
@@ -36,9 +37,10 @@ function bucket(rows, keyOf, labelOf) {
   return [...map.values()].sort(byTotal)
 }
 
-/* accounts: [{ id, name, kind, balance }] → [{ key, label, total, items: [{ id, name, kind, amount }] }] */
+/* accounts: [{ id, name, kind, balance }] → [{ key, label, total, items: [{ id, name, kind, amount }] }]
+   Wallet paylater tidak ikut: tagihannya punya kartu sendiri (`paylaterRows`), bukan saldo. */
 export function groupWallets(accounts = []) {
-  return bucket(foldInduk(accounts), (r) => r.kind ?? 'lainnya', (k) => WALLET_KIND_LABEL[k] ?? 'Lainnya')
+  return bucket(foldInduk(cashAccounts(accounts)), (r) => r.kind ?? 'lainnya', (k) => WALLET_KIND_LABEL[k] ?? 'Lainnya')
 }
 
 /* Wallet berkantong (induk + kantongnya) tampil sebagai SATU baris:

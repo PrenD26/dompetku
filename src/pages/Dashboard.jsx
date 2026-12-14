@@ -19,6 +19,7 @@ import Riwayat from './Riwayat'
 import { toast, useToastFrom } from '../lib/view/toast'
 import { groupByDay } from '../lib/util/dates'
 import { CSV_HEADER, csvRows } from '../lib/finance/riwayat'
+import { cashAccounts } from '../lib/finance/paylater'
 import { afterBack, openLayers, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { reduced } from '../lib/view/smooth'
@@ -921,7 +922,7 @@ export default function Dashboard({ session, onReady }) {
 
         {mounted.includes('investasi') && (
           <div hidden={tab !== 'investasi'} className={tab === 'investasi' ? tabAnim : undefined}>
-            <Investasi userId={userId} holdings={holdings} wallets={accounts} snapshots={base.snapshots} online={online} reload={load} />
+            <Investasi userId={userId} holdings={holdings} wallets={cashAccounts(accounts)} snapshots={base.snapshots} online={online} reload={load} />
           </div>
         )}
 

@@ -5,6 +5,7 @@ import WealthGroup, { WealthPocket, WealthRow } from './WealthGroup'
 import AssetLogo from '../invest/AssetLogo'
 import { initialsOf, maskedRupiah, useMasked } from '../../lib/util/format'
 import { defaultOpenKey, groupHoldings, groupWallets, isCollapsible } from '../../lib/finance/wealthGroups'
+import { paylaterRows } from '../../lib/finance/paylater'
 import { KelolaTitle } from '../layout/KelolaFrame'
 import { EmptyNote, GroupCard, ListRow, ShareBar, StatRow, SummaryCard } from '../ui/DetailParts'
 
@@ -31,6 +32,9 @@ const assetLogo = (h, size) => (
 export default function WealthSources({ total, saldo, accounts, holdings, investTotal, groupNow, groupCount, net, receivable, payable, onClose }) {
   useMasked()
   const wallets = groupWallets(accounts)
+  /* Tagihan paylater: bukan saldo, jadi tidak ada di daftar wallet, tetapi dikurangkan dari Total aset. */
+  const tagihan = paylaterRows(accounts)
+  const tagihanTotal = tagihan.reduce((s, r) => s + r.amount, 0)
   const invest = groupHoldings(holdings)
   const [open, setOpen] = useState(() => new Set([
     defaultOpenKey(wallets) && 'w:' + defaultOpenKey(wallets),
@@ -63,7 +67,7 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
       <KelolaTitle title="Total Kekayaan" onClose={onClose} closeIcon={<Icon name="x" size={18} />} />
 
       <SummaryCard eyebrow="Total aset" value={maskedRupiah(total)}
-                   note="Saldo wallet + investasi + bagian tabungan bersama.">
+                   note={tagihanTotal > 0 ? 'Saldo wallet + investasi + bagian tabungan bersama, dikurangi tagihan paylater.' : 'Saldo wallet + investasi + bagian tabungan bersama.'}>
         <ShareBar parts={[
           { key: 'saldo', label: 'Saldo', value: saldo },
           { key: 'investasi', label: 'Investasi', value: investTotal },
@@ -71,6 +75,7 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
         ]} />
         {net != null && (
           <div className="mt-4 border-t border-line pt-1">
+            {tagihanTotal > 0 && <StatRow label="Tagihan paylater" sub="belanja yang belum dibayar" value={'\u2212' + maskedRupiah(tagihanTotal)} tone="text-neg" />}
             {receivable > 0 && <StatRow label="Piutang" sub="uang di tangan orang lain" value={'+' + maskedRupiah(receivable)} tone="text-pos" />}
             {payable > 0 && <StatRow label="Hutang" sub="sisa yang harus dibayar" value={'\u2212' + maskedRupiah(payable)} tone="text-neg" />}
             <StatRow label="Kekayaan bersih" sub={'Total aset + piutang \u2212 hutang'}
@@ -91,6 +96,15 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
           </WealthGroup>
         )))}
       </GroupCard>
+
+      {tagihan.length > 0 && (
+        <GroupCard title="Tagihan paylater" total={-tagihanTotal}>
+          {tagihan.map((r) => (
+            <WealthRow key={r.id} name={r.name} sub="Belum dibayar" amount={-r.amount}
+                       mark={<WalletMark name={r.name} kind={r.kind} size={36} />} />
+          ))}
+        </GroupCard>
+      )}
 
       <GroupCard title="Investasi" total={investTotal}>
         {invest.length === 0 && <EmptyNote>Belum ada aset yang dimiliki.</EmptyNote>}

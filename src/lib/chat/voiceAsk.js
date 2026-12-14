@@ -21,6 +21,7 @@ import { cleanSearchSpeech, findDatePhrase, monthNumber, parseDateQuery } from '
 import { searchTxs } from '../finance/cariHasil.js'
 import { buildHoldings, totalOf, TYPE_LABEL } from '../finance/investasi.js'
 import { netWorth } from '../finance/networth.js'
+import { cashTotal } from '../finance/paylater.js'
 import { dayFromSpec, findAmount, searchWithAmounts, tokenize } from './voiceCapture.js'
 import { nearWords } from './voiceBunyi.js'
 import { normalizeAsk } from './voiceNorm.js'
@@ -319,7 +320,7 @@ function balanceAnswer(text, n, { accounts }) {
     }
   }
 
-  const value = accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0)
+  const value = cashTotal(accounts)
   return {
     title: 'Total saldo',
     value: rp(value),

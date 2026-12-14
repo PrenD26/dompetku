@@ -13,6 +13,7 @@ import MoneyInput from '../ui/MoneyInput'
 import WalletMark from '../wallet/WalletMark'
 import { Switch } from '../ui/Controls'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
+import { isPaylater } from '../../lib/finance/paylater'
 
 /* Tambah dan Edit Hutang & Piutang sebagai modal (isi `Modal` dipasang
    `DebtReceivable`): jumlah besar di tengah, satu kartu baris untuk Nama,
@@ -86,7 +87,8 @@ const TYPE_HINT = {
 }
 
 export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) {
-  const wallets = accounts.filter((a) => !a.archived_at)
+  /* Paylater bukan sumber/tujuan uang untuk hutang-piutang. */
+  const wallets = accounts.filter((a) => !a.archived_at && !isPaylater(a))
   const [type, setType] = useState(prefill?.type ?? 'piutang') // piutang = orang berhutang ke saya, hutang = saya berhutang
   const [contactName, setContactName] = useState(prefill?.contact ?? '')
   const [amount, setAmount] = useState(prefill?.amount ? String(prefill.amount) : '')

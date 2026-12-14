@@ -11,6 +11,7 @@ import { groupShares } from '../../lib/data/local'
 import { kelompokMap, walletLabels } from '../../lib/finance/walletInduk'
 import { cycleFor, safeToSpend } from '../../lib/finance/budget'
 import { netWorth, monthChange } from '../../lib/finance/networth'
+import { cashTotal, paylaterBill } from '../../lib/finance/paylater'
 import { learnRules } from '../../lib/finance/rules'
 import { newestFirst } from '../../lib/util/dates'
 import { computeBootFacts, saveBootInsight } from '../../lib/view/bootInsight'
@@ -73,7 +74,10 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
     return () => clearTimeout(id)
   }, [loaded, userId, view.txs, base.budgets, base.categories, base.profile?.payday_day])
 
-  const total = accounts.reduce((s, a) => s + Number(a.balance), 0)
+  /* `total` = uang yang dipegang: tagihan paylater (saldo minus wallet paylater) tidak ikut, karena belanja
+     paylater belum mengeluarkan uang. Tagihan itu baru dikurangkan di Total Kekayaan di bawah. */
+  const total = cashTotal(accounts)
+  const tagihanPaylater = paylaterBill(accounts)
 
   const holdings = buildHoldings(view.investments, view.trades)
   const investTotal = totalOf(holdings)
@@ -83,7 +87,9 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   const groupParts = Object.values(groupShares(base.gtx || [])).filter((v) => v > 0)
   const groupNow = groupParts.reduce((s, v) => s + v, 0)
 
-  const wealthTotal = total + investTotal + groupNow
+  /* Dikurangi tagihan paylater: angkanya sama dengan dulu (saldo minus ikut terjumlah), jadi grafik harian
+     dari database (jumlah semua saldo) tetap sejalan dan Kekayaan Bersih tidak berubah. */
+  const wealthTotal = total + investTotal + groupNow - tagihanPaylater
   /* Kekayaan bersih = aset bruto + piutang berjalan - sisa hutang. Tetap
      ditampilkan sebagai baris kedua: grafik `wealth_snapshots` hanya menyimpan
      saldo + investasi, jadi riwayat bersih belum bisa digambar jujur. */

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { groupByInduk, kantongName } from '../../lib/finance/walletInduk'
+import { shownAmount } from '../../lib/finance/paylater'
 import Collapse from '../ui/Collapse'
 import Icon from '../ui/Icon'
 
@@ -29,7 +30,7 @@ export default function DashWallets({ accounts }) {
           <div className="text-xs text-muted">{sub}</div>
         </div>
       </div>
-      <b>{rupiah(a.balance)}</b>
+      <b>{rupiah(shownAmount(a))}</b>
     </div>
   )
   return groupByInduk(accounts).map((e) => (e.type === 'wallet' ? line(e.wallet, e.wallet.name, WALLET_KIND[e.wallet.kind]) : (

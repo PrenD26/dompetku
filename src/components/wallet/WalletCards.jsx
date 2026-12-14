@@ -5,6 +5,7 @@ import { kartuWarna, tampilSemua } from '../../lib/finance/walletKartu'
 import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { balanceSeries, entryMain, entryWallets } from '../../lib/finance/walletFlow'
+import { amountLabel, shownAmount } from '../../lib/finance/paylater'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { SHARE_TONES, ShareBar } from '../ui/DetailParts'
@@ -46,12 +47,14 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
     const main = entryMain(e)
     const id = e.type === 'wallet' ? 'w-' + e.wallet.id : 'i-' + e.key
     const name = e.type === 'wallet' ? e.wallet.name : e.name
-    const amount = e.type === 'wallet' ? e.wallet.balance : e.total
+    /* Grafik memakai saldo asli; kartu menampilkan tagihan (positif) untuk paylater. */
+    const balance = e.type === 'wallet' ? e.wallet.balance : e.total
+    const amount = e.type === 'wallet' ? shownAmount(e.wallet) : e.total
     const sub = e.type === 'wallet' ? WALLET_KIND[main.kind] : `${WALLET_KIND[main.kind]} \u00B7 ${e.items.length} kantong`
-    const series = balanceSeries(txs, new Set(wallets.map((w) => w.id)), amount, HIST_DAYS)
+    const series = balanceSeries(txs, new Set(wallets.map((w) => w.id)), balance, HIST_DAYS)
     return {
       id, entry: e, tone: kartuWarna(main).hex,
-      label: `${name}, saldo ${maskedRupiah(amount)}`,
+      label: `${name}, ${amountLabel(main).toLowerCase()} ${maskedRupiah(amount)}`,
       front: <WalletCard main={main} name={name} amount={amount} sub={sub} />,
       mini: <WalletCardMini main={main} name={name} amount={amount} kantong={e.type === 'wallet' ? 0 : e.items.length} />,
       back: <WalletTrend series={series} name={name} main={main} />,

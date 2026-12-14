@@ -1,6 +1,7 @@
 import { maskedRupiah, useMasked, WALLET_KIND } from '../../lib/util/format'
 import { fitFontSize } from '../../lib/util/fit'
 import { cleanAkhir, kartuDesain, kartuGaya, kartuTeks, kartuWarna, maskNomor } from '../../lib/finance/walletKartu'
+import { amountLabel } from '../../lib/finance/paylater'
 import WalletMark from './WalletMark'
 import WalletDecor from './WalletDecor'
 
@@ -53,6 +54,8 @@ export default function WalletCard({ main, name, amount, sub }) {
   const nomor = maskNomor(main)
   const text = maskedRupiah(amount)
   const kind = main.kind
+  /* "Tagihan" untuk paylater, "Saldo" untuk lainnya; angkanya sudah disiapkan pemanggil (`shownAmount`). */
+  const amountText = amountLabel(main)
 
   const logo = (size) => (
     <span className="shrink-0 rounded-xl bg-white p-0.5"><WalletMark name={main.name} kind={kind} size={size} /></span>
@@ -78,7 +81,7 @@ export default function WalletCard({ main, name, amount, sub }) {
       <>
         <div className="flex shrink-0 items-center gap-2">{logo(32)}{nameText}</div>
         <div className="mt-auto min-w-0 [container-type:inline-size]">
-          <span className="block text-[10.5px] font-bold uppercase tracking-[.16em] opacity-70">Saldo</span>
+          <span className="block text-[10.5px] font-bold uppercase tracking-[.16em] opacity-70">{amountText}</span>
           {balance('30px')}
           <div className="mt-1">{smallRow(subText, nomor)}</div>
         </div>
@@ -97,7 +100,7 @@ export default function WalletCard({ main, name, amount, sub }) {
           </div>
           {/* Lebar pasti: `cqw` tidak boleh bergantung pada lebar saldo itu sendiri. */}
           <div className="w-[58%] shrink-0 text-right [container-type:inline-size]">
-            <span className="block text-[10px] font-bold uppercase tracking-[.16em] opacity-70">Saldo</span>
+            <span className="block text-[10px] font-bold uppercase tracking-[.16em] opacity-70">{amountText}</span>
             {balance('26px')}
           </div>
         </div>
@@ -112,7 +115,7 @@ export default function WalletCard({ main, name, amount, sub }) {
           {nomor && <span className="mt-0.5 max-w-full truncate text-[11px] font-semibold tracking-[.18em] opacity-80">{nomor}</span>}
         </div>
         <div className="mt-auto min-w-0 text-center [container-type:inline-size]">
-          <span className="block text-[10px] font-bold uppercase tracking-[.16em] opacity-70">Saldo</span>
+          <span className="block text-[10px] font-bold uppercase tracking-[.16em] opacity-70">{amountText}</span>
           {balance('26px')}
           <span className="mt-0.5 block truncate text-[11px] font-semibold opacity-80">{subText}</span>
         </div>
@@ -136,7 +139,7 @@ export default function WalletCard({ main, name, amount, sub }) {
           <span className="ml-auto min-w-0 flex-1 truncate text-right text-[13px] font-bold lowercase tracking-wide opacity-95">{name}</span>
         </div>
         <div className="mt-auto min-w-0 [container-type:inline-size]">
-          <span className="block text-[10px] font-bold uppercase tracking-[.18em] opacity-80">Saldo</span>
+          <span className="block text-[10px] font-bold uppercase tracking-[.18em] opacity-80">{amountText}</span>
           {balance('28px')}
           <div className="mt-0.5">{smallRow(subText, nomor)}</div>
         </div>

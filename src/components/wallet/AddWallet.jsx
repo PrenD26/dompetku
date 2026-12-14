@@ -4,17 +4,20 @@ import { rupiah } from '../../lib/util/format'
 import { MAX_WALLETS, applySuggestion, parseWalletDraft, removePart, splitParts, suggestWallets, toggleName, walletKey } from '../../lib/util/walletDraft'
 import { pillBtn, input } from '../../lib/view/ui'
 import { indukCandidates, indukName, kantongName, kantongStoredName, orderByInduk } from '../../lib/finance/walletInduk'
+import { PAYLATER, nextKind, openingOf } from '../../lib/finance/paylater'
 import MoneyInput from '../ui/MoneyInput'
 import AkhirField from './AkhirField'
 import Icon from '../ui/Icon'
 import WalletMark from './WalletMark'
 
 /* Satu lembar, satu kolom: ketik nama wallet (satu ATAU banyak, dipisah koma) atau ketuk wallet populer.
-   Jenis (Bank / E-wallet) dan logo dicari otomatis dari namanya (`walletKind`, katalog idn-finlogos), jadi
+   Jenis (Bank / E-wallet / Paylater) dan logo dicari otomatis dari namanya (`walletKind`, katalog idn-finlogos), jadi
    tidak ada lagi pilihan jenis yang harus diisi dulu. Salah tebak? Ketuk label jenis di barisnya.
 
    - "BCA, OVO 150rb, GoPay" langsung jadi tiga wallet; angka di belakang nama = saldo awal
      ("150rb", "2jt", "2.500.000"). Aturan lengkapnya ada di `lib/util/walletDraft.js`.
+   - Paylater (SPayLater, Kredivo, kartu kredit, ...): angka di belakang nama = TAGIHAN saat ini, disimpan
+     sebagai saldo minus (lihat `lib/finance/paylater.js`).
    - Chip "Populer" bisa diketuk berkali-kali: tiap ketukan menambah/mencabut nama itu dari kolom.
    - Saat mengetik, potongan terakhir (setelah koma) dicarikan saran nama dari katalog ("sea" → SeaBank).
      Saran dan Populer berbagi SATU baris geser di bawah kolom, jadi tingginya tetap. Nama yang sudah
@@ -34,7 +37,7 @@ const POPULAR = [
   'BCA', 'BRI', 'Mandiri', 'BNI', 'BSI', 'Jago', 'SeaBank', 'Jenius',
   'GoPay', 'OVO', 'DANA', 'ShopeePay', 'LinkAja',
 ]
-const KIND_TEXT = { tunai: 'Tunai', bank: 'Bank', ewallet: 'E-wallet' }
+const KIND_TEXT = { tunai: 'Tunai', bank: 'Bank', ewallet: 'E-wallet', paylater: 'Paylater' }
 const DUP_TEXT = { ada: 'Sudah ada, dilewati', dobel: 'Dobel, dilewati' }
 /* Tinggi daftar: 92% area di atas keyboard (setinggi maksimum lembar) dikurangi isi lain di lembar
    (pegangan, judul, kolom, baris saran, tombol, bantalan ≈ 21 rem). Minimal 8 rem; di bawah itu
@@ -46,7 +49,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
   const [text, setText] = useState(defaultName)
   /* Jenis dari pemanggil hanya dipakai bila bukan bank biasa (mis. dari ucapan "jenis e-wallet"). */
   const [over, setOver] = useState(() => (
-    defaultName && (defaultKind === 'ewallet' || defaultKind === 'tunai')
+    defaultName && (defaultKind === 'ewallet' || defaultKind === 'tunai' || defaultKind === PAYLATER)
       ? { [walletKey(defaultName)]: { kind: defaultKind } }
       : {}
   ))
@@ -85,8 +88,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
     field.current?.focus()
   }
   const flip = (e) => {
-    const next = e.kind === 'ewallet' ? 'bank' : 'ewallet'
-    setOver((o) => ({ ...o, [e.key]: { kind: next } }))
+    setOver((o) => ({ ...o, [e.key]: { kind: nextKind(e.kind) } }))
   }
 
   const submit = async (ev) => {
@@ -101,13 +103,14 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
     } : {
       name: e.name,
       kind: e.kind,
-      opening_balance: e.opening || (single ? Number(opening) || 0 : 0),
+      opening_balance: openingOf(e.kind, e.opening || (single ? Number(opening) || 0 : 0)),
       /* Kolom kartu hanya dikirim bila diisi, supaya tambah wallet tetap jalan sebelum migrasi kartu_wallet. */
       ...(single && e.kind !== 'tunai' && akhir.length === 4 ? { kartu_akhir: akhir } : {}),
     }))
     const { data, error: err } = await supabase.from('accounts').insert(rows).select('id')
     setBusy(false)
-    if (err) return setError(err.message)
+    /* Kolom `kind` punya batas jenis di database; sebelum migrasi paylater dijalankan, jenis ini ditolak. */
+    if (err) return setError(todo.some((e) => e.kind === PAYLATER) && /kind|check/i.test(err.message) ? 'Jenis Paylater belum aktif di server. Jalankan migrasi terbaru dulu.' : err.message)
     const ids = (data ?? []).map((r) => r.id)
     onSaved(ids[0], ids)
   }
@@ -181,12 +184,12 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[16px] font-bold leading-tight">{e.name}</span>
                 <span className={'block truncate text-[13px] leading-tight ' + (e.dup ? 'font-semibold text-neg' : 'text-muted')}>
-                  {e.dup ? DUP_TEXT[e.dup] : induk ? `Kantong ${group}` : e.opening > 0 ? `Saldo awal ${rupiah(e.opening)}` : 'Otomatis dikenali'}
+                  {e.dup ? DUP_TEXT[e.dup] : induk ? `Kantong ${group}` : e.opening > 0 ? `${e.kind === PAYLATER ? 'Tagihan saat ini' : 'Saldo awal'} ${rupiah(e.opening)}` : 'Otomatis dikenali'}
                 </span>
               </span>
               {!e.dup && !induk && (
                 <button type="button" onClick={() => flip(e)}
-                        aria-label={`Jenis ${KIND_TEXT[e.kind]}. Ketuk untuk ubah ke ${e.kind === 'ewallet' ? 'Bank' : 'E-wallet'}`}
+                        aria-label={`Jenis ${KIND_TEXT[e.kind]}. Ketuk untuk ubah ke ${KIND_TEXT[nextKind(e.kind)]}`}
                         className="flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--chip)] px-3 text-[13px] font-bold text-brand-600">
                   {KIND_TEXT[e.kind]}
                   <Icon name="swap" size={12} />
@@ -218,8 +221,8 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
         <div className="mt-4 rounded-card bg-[var(--inset)] px-5">
           <div className="flex min-h-16 items-center justify-between gap-3">
             <span className="shrink-0">
-              <span className="block text-[16px] font-bold leading-tight">Saldo awal</span>
-              <span className="block text-[13px] text-muted">Opsional</span>
+              <span className="block text-[16px] font-bold leading-tight">{todo[0].kind === PAYLATER ? 'Tagihan saat ini' : 'Saldo awal'}</span>
+              <span className="block text-[13px] text-muted">{todo[0].kind === PAYLATER ? 'Opsional · utang paylater yang belum dibayar' : 'Opsional'}</span>
             </span>
             {/* Rp + angka rata kanan sebagai satu kesatuan (field-sizing: lebar input
                 mengikuti isinya). Browser tanpa field-sizing jatuh ke tampilan lama. */}
@@ -245,7 +248,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
         <p className="m-0 mt-3 px-1 text-[13px] text-muted">Kantong baru mulai dari Rp 0. Pindahkan saldo lewat transfer dari {group}.</p>
       )}
       {entries.length > 1 && !induk && (
-        <p className="m-0 mt-3 px-1 text-[13px] text-muted">Saldo awal: tulis di belakang nama, contoh “OVO 150rb” atau “Jago 2jt”.</p>
+        <p className="m-0 mt-3 px-1 text-[13px] text-muted">Saldo awal: tulis di belakang nama, contoh “OVO 150rb” atau “Jago 2jt”. Untuk paylater, itu tagihan saat ini.</p>
       )}
 
       {error && <p role="alert" className="mb-0 mt-3 text-[13px] font-semibold text-neg">{error}</p>}

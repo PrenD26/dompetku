@@ -10,6 +10,7 @@ import IconTile from '../ui/IconTile'
 import { BottomSheet } from './WalletSheets'
 import WalletMark from './WalletMark'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
+import { amountLabel, kurangSaldo, shownAmount } from '../../lib/finance/paylater'
 
 /* Pemilih wallet untuk form di dalam Modal (tabungan bersama, jual-beli investasi).
 
@@ -40,7 +41,7 @@ export default function WalletPick({ wallets, value, onChange, title, need = 0, 
   useViewLayer(open, () => setOpen(false), 'wal')
 
   const w = wallets.find((x) => x.id === value)
-  const short = need > 0 && w && need > Number(w.balance)
+  const short = need > 0 && kurangSaldo(w, need)
   const none = value === 'none'
   const pick = (id) => { onChange(id); setOpen(false) }
 
@@ -55,7 +56,7 @@ export default function WalletPick({ wallets, value, onChange, title, need = 0, 
           <span className={'block truncate text-[15px] font-bold leading-tight ' + (w || none ? 'text-ink' : 'text-muted')}>
             {w ? walletLabel(w, wallets) : (none ? 'Tidak dari wallet' : wallets.length === 0 ? 'Belum ada wallet' : 'Pilih wallet')}
           </span>
-          {w && <span className="block text-[12.5px] tabular-nums text-muted">Saldo {rupiah(w.balance)}</span>}
+          {w && <span className="block text-[12.5px] tabular-nums text-muted">{amountLabel(w)} {rupiah(shownAmount(w))}</span>}
         </span>
         <Icon name="chevron-down" size={14} className="shrink-0 text-muted" />
       </button>
@@ -82,7 +83,7 @@ export default function WalletPick({ wallets, value, onChange, title, need = 0, 
                     <WalletMark name={a.name} kind={a.kind} size={40} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[16px] font-bold leading-tight">{walletLabel(a, wallets)}</span>
-                      <span className="block text-[13.5px] tabular-nums text-muted">{rupiah(a.balance)}</span>
+                      <span className="block text-[13.5px] tabular-nums text-muted">{rupiah(shownAmount(a))}</span>
                     </span>
                     {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
                   </button>

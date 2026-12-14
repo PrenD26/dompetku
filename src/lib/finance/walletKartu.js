@@ -2,7 +2,7 @@
 
    Murni (tanpa React/DOM/jaringan): diuji lewat `node tests/test-wallet-kartu.mjs`.
 
-   - `kartuGaya`  : bank | ewallet | tunai, dari `kind` wallet.
+   - `kartuGaya`  : bank | ewallet | tunai, dari `kind` wallet (paylater berkartu seperti e-wallet).
    - `kartuWarna` : pilihan pengguna (`warna`) > tabel merek > palet dari nama (stabil). Tunai selalu hijau
                     kecuali dipilih lain. Wallet kantong memakai nama induknya (bagian sebelum " · ").
    - `kartuTeks`  : warna teks di atas warna kartu (putih, atau gelap bila kartunya terang).
@@ -40,6 +40,7 @@ const byKey = new Map(PALET.map((p) => [p.key, p]))
 /** Gaya kartu menurut jenis wallet. Jenis tak dikenal dianggap bank. */
 export function kartuGaya(account) {
   const kind = account?.kind
+  if (kind === 'paylater') return 'ewallet'
   return kind === 'tunai' || kind === 'ewallet' ? kind : 'bank'
 }
 

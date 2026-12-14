@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "3.6.3",
+  "version": "3.6.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -69,6 +69,7 @@
     "test:kekayaan": "node tests/test-wealth-groups.mjs",
     "test:reksadana": "node tests/test-reksadana.mjs",
     "test:debts": "node tests/test-debts.mjs",
+    "test:paylater": "node tests/test-paylater.mjs",
     "test:cari": "node tests/test-cari.mjs",
     "test:tanggal": "node tests/test-cari-tanggal.mjs",
     "test:nominal": "node tests/test-cari-nominal.mjs",
