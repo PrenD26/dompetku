@@ -16,6 +16,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.6.6] — 2026-12-14
+
+### Baru
+- Riwayat lebih ringkas: jenis dan kategori ada di satu baris tombol.
+- Jenis transaksi kini dipilih lewat lembar filter.
+- Grafik masuk dan keluar kini berupa dua garis dengan skala nilai di kanan.
+- Total masuk, keluar, dan selisih bulan terpilih tampil di atas grafik.
+- Jenis statistik dan rentang grafik kini berupa tombol kecil di dalam kartu.
+
+### Dihapus
+- Kolom cari di Riwayat dihapus karena sama dengan pencarian global.
+- Tombol kamera di Riwayat dihapus; scan struk tetap ada di tombol +.
+
 ## [3.6.5] — 2026-12-14
 
 ### Baru

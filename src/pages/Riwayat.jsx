@@ -23,7 +23,6 @@ import { topMover, withChange } from '../lib/finance/kategori'
 import { LINE_REST, LINE_STYLES } from '../components/budget/CategoryLines'
 import { useHeldPanel } from '../lib/view/panel'
 import { newestFirst } from '../lib/util/dates'
-import { searchTxs } from '../lib/finance/cariHasil'
 import { kelompokMap, walletLabels } from '../lib/finance/walletInduk'
 const ymd = (d) => d.toLocaleDateString('en-CA')
 const monthOf = (d) => ymd(d).slice(0, 7) + '-01'
@@ -57,11 +56,6 @@ const compact = (n) => {
 }
 const RANGES = [['6', '6 bln'], ['12', '12 bln'], ['all', 'Semua']]
 const KINDS = [['semua', 'Semua'], ['pemasukan', 'Masuk'], ['pengeluaran', 'Keluar'], ['transfer', 'Transfer'], ['investasi', 'Investasi']]
-/* Daftar item SegTabs dibuat sekali di scope modul: kalau dibuat di dalam
-   render, identitas array-nya berubah tiap render dan efek pengukuran pil
-   (ResizeObserver) ikut dibongkar-pasang terus. */
-const KIND_ITEMS = KINDS.map(([key, label]) => ({ key, label }))
-const RANGE_ITEMS = RANGES.map(([key, label]) => ({ key, label }))
 /* Segmen kontrol: permukaan `.dock-seg` (token --dock-*, lihat index.css) +
    pil aktif aksen tipis seperti `.dock-indicator`. Bukan aksen solid. */
 const segBtn = 'grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-[var(--chip2)] text-brand-600 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40'
@@ -115,9 +109,10 @@ function ChangeChip({ change, k }) {
    garisnya. Ketuk baris = sorot garisnya; ketuk lagi = buka rincian kategori.
    Di scope modul, BUKAN di dalam `Riwayat`: komponen yang dideklarasikan di
    dalam render punya identitas baru setiap render, jadi React me-remount
-   seluruh kartu tiap ganti bulan/filter. Pemanggil memberi `key={kind}` agar
-   sorotan ikut reset saat ganti jenis. */
-const CAT_KIND_ITEMS = [{ key: 'pengeluaran', label: 'Pengeluaran' }, { key: 'pemasukan', label: 'Pemasukan' }]
+   seluruh kartu tiap ganti bulan/filter. */
+/* Daftar item SegTabs dibuat sekali di scope modul: kalau dibuat di dalam render, identitas
+   array-nya berubah tiap render dan efek pengukuran pil (ResizeObserver) ikut dibongkar-pasang. */
+const CAT_KIND_ITEMS = [{ key: 'pengeluaran', label: 'Keluar' }, { key: 'pemasukan', label: 'Masuk' }]
 /* Donat total per kategori. Irisnya memakai warna garis kategori (LINE_STYLES) supaya
    sama dengan legenda lama; nama, persen, dan nominal tetap ada di daftar di bawahnya,
    jadi warna bukan satu-satunya petunjuk. */
@@ -150,7 +145,81 @@ function Donut({ slices, total, label, ariaLabel }) {
     </div>
   )
 }
-function CategoryCard({ kind, lines, month, total, prev, prevMap = {}, catName = {}, onPick, onAll }) {
+/* Langkah sumbu nilai grafik garis: 1/2/3/5 × 10^n terkecil yang membuat nilai tertinggi
+   muat dalam paling banyak empat selang, jadi label kanan selalu angka bulat (500 rb, 1 jt, 3 jt). */
+function niceStep(max) {
+  const base = 10 ** Math.floor(Math.log10(Math.max(max, 1) / 4))
+  for (const m of [1, 2, 3, 5, 10]) if (Math.ceil(max / (m * base)) <= 4) return m * base
+  return 10 * base
+}
+/* Grafik garis Masuk dan keluar: dua garis per bulan, sumbu nilai di kanan, bulan terpilih
+   disorot kapsul tipis + dua titik. Garis digambar dalam viewBox 0-100 yang direntangkan
+   (`non-scaling-stroke` menjaga tebal garis); titik dan label berupa elemen HTML supaya
+   tidak ikut melar. Tiap bulan = satu tombol transparan selebar kolomnya. */
+function FlowChart({ rows, month, colFmt, onPick }) {
+  const n = rows.length
+  const max = Math.max(0, ...rows.flatMap((r) => [Number(r.income), Number(r.expense)]))
+  const step = niceStep(max)
+  const parts = Math.max(2, Math.ceil(max / step))
+  const top = parts * step
+  const y = (v) => 100 - (Number(v) / top) * 100
+  const x = (i) => ((i + 0.5) / n) * 100
+  const line = (key) => rows.map((r, i) => `${x(i)},${y(r[key])}`).join(' ')
+  const sel = rows.findIndex((r) => r.month === month)
+  const dense = n > 18
+  const every = n <= 8 ? 1 : Math.ceil(n / 6)
+  const cols = { gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }
+  const ticks = Array.from({ length: parts + 1 }, (_, i) => i * step)
+  return (
+    <div className="mt-3 flex items-start gap-2">
+      <div className="min-w-0 flex-1" role="group" aria-label={`Grafik masuk dan keluar per bulan, skala 0 sampai ${compact(top)} rupiah`}>
+        <div className="relative h-[150px]">
+          {ticks.map((t, i) => (
+            <div key={t} aria-hidden="true" className="absolute inset-x-0 border-t border-line" style={{ top: `${100 - (i / parts) * 100}%` }} />
+          ))}
+          {sel >= 0 && (
+            <div aria-hidden="true" className={'absolute inset-y-0 bg-[var(--chip)] ' + (dense ? 'rounded-sm' : 'rounded-2xl')}
+                 style={{ left: `${(sel / n) * 100}%`, width: `${100 / n}%` }} />
+          )}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full overflow-visible">
+            <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={dense ? 2 : 3} vectorEffect="non-scaling-stroke">
+              <polyline points={line('income')} stroke="var(--color-brand-500)" vectorEffect="non-scaling-stroke" />
+              <polyline points={line('expense')} stroke="var(--neg)" vectorEffect="non-scaling-stroke" />
+            </g>
+          </svg>
+          {sel >= 0 && ['income', 'expense'].map((k) => (
+            <span key={k} aria-hidden="true"
+                  className={'absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white ' + (k === 'income' ? 'bg-brand-500' : 'bg-neg')}
+                  style={{ left: `${x(sel)}%`, top: `${y(rows[sel][k])}%` }} />
+          ))}
+          <div className="absolute inset-0 grid" style={cols}>
+            {rows.map((r) => (
+              <button key={r.month} type="button" aria-haspopup="dialog" aria-current={r.month === month ? 'true' : undefined}
+                      aria-label={`Lihat transaksi ${label(r.month)} · masuk ${rupiah(Number(r.income))}, keluar ${rupiah(Number(r.expense))}`}
+                      onClick={() => onPick(r.month)}
+                      className="cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400" />
+            ))}
+          </div>
+        </div>
+        <div className="mt-1.5 grid" style={cols} aria-hidden="true">
+          {rows.map((r, i) => (
+            <span key={r.month} className={'flex min-w-0 justify-center text-[10.5px] ' + (i === sel ? 'font-bold text-ink' : 'text-muted')}>
+              {(n - 1 - i) % every === 0 && <span className="whitespace-nowrap">{label(r.month, colFmt)}</span>}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="relative h-[150px] w-11 shrink-0" aria-hidden="true">
+        {ticks.map((t, i) => (
+          <span key={t} className="absolute right-0 -translate-y-1/2 text-[11px] tabular-nums text-muted" style={{ top: `${100 - (i / parts) * 100}%` }}>
+            {t === 0 ? '0' : compact(t)}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+function CategoryCard({ kind, lines, month, total, prev, prevMap = {}, catName = {}, onKind, onPick, onAll }) {
   const { months, series } = lines
   const sel = months.indexOf(month)
   const at = sel >= 0 ? sel : months.length - 1
@@ -174,8 +243,13 @@ function CategoryCard({ kind, lines, month, total, prev, prevMap = {}, catName =
   const slices = rows.filter((r) => r.total > 0).map((r) => ({ key: r.key, color: r.style.color, value: r.total }))
   return (
     <section className={card}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="m-0 text-[22px] font-extrabold leading-tight">Per kategori</h2>
+        <SegTabs fill={false} className="shrink-0" role="group" label="Jenis statistik" value={kind} onChange={onKind}
+                 itemClass="h-8 text-[13px]" items={CAT_KIND_ITEMS} />
+      </div>
       {series.length === 0 || sumRows === 0 ? (
-        <p className="m-0 text-sm text-muted">Belum ada data untuk ditampilkan.</p>
+        <p className="m-0 mt-4 text-sm text-muted">Belum ada data untuk ditampilkan.</p>
       ) : (
         <>
           <Donut slices={slices} total={total} label={'Total ' + noun}
@@ -192,7 +266,6 @@ function CategoryCard({ kind, lines, month, total, prev, prevMap = {}, catName =
             ))}
           </div>
           <div className="mt-4 border-t border-line">
-            <h2 className="m-0 pt-4 text-[18px] font-extrabold leading-tight">Per kategori</h2>
             {rows.map((r, i) => {
               const pct = total > 0 ? Math.round((r.total / total) * 100) : 0
               const body = (
@@ -239,7 +312,7 @@ function CategoryCard({ kind, lines, month, total, prev, prevMap = {}, catName =
 }
 
 export default function Riwayat({
- onEdit, onScan, onBulkDelete, onBulkCategory, onDuplicate, liveGroup = 0,categories, wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail,
+ onEdit, onBulkDelete, onBulkCategory, onDuplicate, liveGroup = 0,categories, wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail,
 }) {
   const current = monthOf(new Date())
   const [range, setRange] = useState('6')
@@ -247,7 +320,6 @@ export default function Riwayat({
   const [kind, setKind] = useState('semua')
   const [catFilter, setCatFilter] = useState('')
   const [sec, setSec] = useState('transaksi')
-  const [q, setQ] = useState('') // pencarian teks di tab Daftar (semua bulan)
   const [pdfOpen, setPdfOpen] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
    const [dayFilter, setDayFilter] = useState(null)
@@ -304,17 +376,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
     () => categoryLines({ txs, trades, kind: akind, endMonth: current, n: lineN, includeInv: countInv }),
     [txs, trades, akind, current, lineN, countInv]
   )
-  /* Pencarian di Daftar memakai pencocokan yang sama dengan panel Cari (nama, kategori, wallet,
-     nominal, tanggal) dan mencari di SEMUA bulan, bukan hanya bulan terpilih. */
-  const searchRes = useMemo(() => {
-    if (!q.trim()) return null
-    return searchTxs(q, {
-      txs, trades,
-      inv: Object.fromEntries(investments.map((i) => [i.id, i])),
-      accName: walletLabels(wallets),
-      catName: Object.fromEntries(categories.map((c) => [c.id, c.name])),
-    })
-  }, [q, txs, trades, investments, wallets, categories])
   const monthEnd = shift(month, 1)
   const monthTxs = useMemo(
     () => txs.filter((t) => t.occurred_on >= month && t.occurred_on < monthEnd),
@@ -354,12 +415,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
       .sort((a, b) => b.total - a.total)
 
   // Grafik pemasukan/pengeluaran
-  const maxBar = Math.max(1, ...summary.flatMap((r) => [Number(r.income), Number(r.expense)]))
-  const h = (v, max) => (v > 0 ? Math.max(3, Math.round((v / max) * 100)) : 0)
   const colFmt = range === '6' ? { month: 'short' } : { month: 'short', year: '2-digit' }
-  /* Rentang "Semua" bisa mencapai 60 bulan; di kartu 256 px satu slot tinggal
-     ±4 px, jadi celah dipersempit supaya batangnya tidak habis jadi celah. */
-  const dense = summary.length > 18
 
   // Riwayat transaksi + investasi
   const monthTrades = trades.filter((t) => t.occurred_on >= month && t.occurred_on < monthEnd)
@@ -376,17 +432,16 @@ const [pdfBusy, setPdfBusy] = useState(false)
   /* Daftar memakai bulan terpilih, kecuali rentang tanggal kustom sedang aktif
      (melintasi bulan). Filter, total,
      CSV, dan aksi massal semuanya bekerja pada `visible` yang sama. */
-  const searching = Boolean(searchRes)
-  const wide = Boolean(dateFrom || dateTo) || searching
-  const pool = searching ? [...searchRes.all].sort(newestFirst) : wide ? allItems : items
+  const wide = Boolean(dateFrom || dateTo)
+  const pool = wide ? allItems : items
   const names = { cat: catName, wallet: walletName, inv: invName }
   const filters = { kind, catFilter, walletFilter, dayFilter, minAmt, maxAmt, dateFrom, dateTo, countInv }
   const visible = applyFilters(pool, filters)
   const shown = totalsOf(visible, countInv)
   const advCount = activeFilterCount(filters)
-  const hasFilter = kind !== 'semua' || advCount > 0 || Boolean(dayFilter) || searching
+  const hasFilter = kind !== 'semua' || advCount > 0 || Boolean(dayFilter)
   const resetFilters = () => {
-    setKind('semua'); setCatFilter(''); setDayFilter(null); setWalletFilter(''); setQ('')
+    setKind('semua'); setCatFilter(''); setDayFilter(null); setWalletFilter('')
     setDateFrom(''); setDateTo(''); setMinAmt(''); setMaxAmt('')
   }
   /* Filter lanjutan yang sedang aktif, ditampilkan sebagai chip di atas daftar supaya
@@ -396,7 +451,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
     : has(minAmt) ? `Min ${compact(Number(minAmt))}` : `Maks ${compact(Number(maxAmt))}`
   const activeChips = [
     dayFilter && { key: 'day', text: dayLabel(dayFilter), clear: () => setDayFilter(null) },
-    catFilter && { key: 'cat', text: catName[catFilter] ?? 'Kategori', clear: () => setCatFilter('') },
     walletFilter && { key: 'wallet', text: walletName[walletFilter] ?? 'Wallet', clear: () => setWalletFilter('') },
     (dateFrom || dateTo) && {
       key: 'date', text: `${dateFrom ? dayLabel(dateFrom) : '…'} – ${dateTo ? dayLabel(dateTo) : '…'}`,
@@ -437,10 +491,13 @@ const [pdfBusy, setPdfBusy] = useState(false)
   const groups = groupWithTotals(visible, countInv)
   const sparse = summary.every((r) => !r.income && !r.expense)
   const vis = (k) => (sec === k ? '' : 'hidden lg:block')
-  /* Chip hanya dipakai di dalam lembar filter: di sana butuh kotak statis,
+  /* Chip lembar filter: di sana butuh kotak statis,
      sebab tanpa latar ia terbaca sebagai teks biasa dan tidak terlihat bisa
-     ditekan. Latar aktif `--chip` sama dengan pil indikator segmen.
-     (Baris jenis transaksi tidak lagi memakai chip — lihat SegTabs.) */
+     ditekan. Latar aktif `--chip` sama dengan pil indikator segmen. */
+  const kindText = kind === 'semua' ? 'Semua jenis' : (KINDS.find(([k]) => k === kind)?.[1] ?? 'Jenis')
+  /* Tombol baris kontrol di atas daftar (jenis, kategori, Pilih). */
+  const chipTop = (on) => 'inline-flex h-10 min-w-0 cursor-pointer items-center gap-1 rounded-full px-3.5 text-[13px] font-bold '
+    + (on ? 'bg-[var(--chip)] text-brand-600' : 'bg-[var(--chip2)] text-muted')
   const chipSheet = (on) => 'shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold '
     + (on ? 'bg-[var(--chip)] text-brand-600' : 'bg-[var(--chip2)] text-muted')
 
@@ -488,87 +545,49 @@ const [pdfBusy, setPdfBusy] = useState(false)
         {/* ===== Analisis ===== */}
         <section className={vis('analisis') + ' min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1'}>
           <div className="flex flex-col gap-4">
-            <SegTabs role="group" label="Jenis statistik" value={akind} onChange={setAkind}
-                     itemClass="h-11 text-[14px]" items={CAT_KIND_ITEMS} />
-            <CategoryCard key={akind} kind={akind} lines={lines} month={month}
+            <CategoryCard kind={akind} lines={lines} month={month}
                           total={akind === 'pengeluaran' ? expense : income}
                           prev={prevSum(akind)} prevMap={prevMap(akind)} catName={catName}
-                          onPick={setCatDetail} onAll={() => setSec('transaksi')} />
+                          onKind={setAkind} onPick={setCatDetail} onAll={() => setSec('transaksi')} />
             <section className={card}>
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <div className="flex items-center justify-between gap-3">
                 <h2 className="m-0 text-[22px] font-extrabold leading-tight">Masuk dan keluar</h2>
-                <SegTabs fill={false} className="shrink-0" role="group" label="Rentang grafik" value={range}
-                         onChange={setRange} itemClass="h-8 text-[13px]" items={RANGE_ITEMS} />
+                <label className="relative shrink-0">
+                  <span className="sr-only">Rentang grafik</span>
+                  <select value={range} onChange={(e) => setRange(e.target.value)}
+                          className="h-[34px] cursor-pointer appearance-none rounded-full border-0 bg-[var(--chip)] pl-3.5 pr-8 text-[13px] font-bold text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                    {RANGES.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+                  </select>
+                  <span aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-brand-600">
+                    <Icon name="chevron-down" size={14} />
+                  </span>
+                </label>
               </div>
               {sparse ? (
                 <p className="mt-3 text-sm text-muted">Belum ada transaksi untuk ditampilkan.</p>
               ) : (
                 <>
-                  <div className="mt-3 flex gap-4 text-[13.5px] text-muted">
-                    <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-brand-500" />Pemasukan</span>
-                    <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-neg" />Pengeluaran</span>
-                  </div>
-                  {/* Grafik selebar kartu, tanpa scroller. Kolom `minmax(0,1fr)`
-                      wajib supaya batangnya menyusut, bukan melebarkan kartu.
-                      Mengetuk kolom memilih bulan dan membuka lembar rincian
-                      transaksinya (seperti rincian kategori), jadi tidak ada
-                      lagi lompat ke tab Transaksi. Label bulan ada di dalam
-                      tombol supaya ikut tersorot. Batang = span
-                      (bukan div) karena berada di dalam button. */}
-                  <div className="mt-3 grid items-end"
-                       style={{ gap: dense ? 1 : 3, gridTemplateColumns: `repeat(${summary.length}, minmax(0, 1fr))` }}>
-                    {summary.map((r) => {
-                      const on = r.month === month
-                      return (
-                        <button key={r.month} onClick={() => { setMonth(r.month); setDayFilter(null); setMonthDetail(r.month) }}
-                                aria-haspopup="dialog"
-                                aria-label={`Lihat transaksi ${label(r.month)} · selisih ${signed(Number(r.income) - Number(r.expense))}`}
-                                aria-current={on ? 'true' : undefined}
-                                className={'flex min-w-0 cursor-pointer flex-col items-center rounded-2xl pb-1.5 pt-2 ' + (on ? 'bg-[var(--chip)]' : '')}>
-                          <span className="flex h-[124px] w-full items-end justify-center" style={{ gap: dense ? 0 : 2 }}>
-                            <span className={'max-w-[14px] flex-1 bg-brand-500 ' + (dense ? 'rounded-t-[2px]' : 'rounded-t-[7px] rounded-b-[3px]')}
-                                  style={{ height: `${h(Number(r.income), maxBar)}%` }} />
-                            <span className={'max-w-[14px] flex-1 bg-neg ' + (dense ? 'rounded-t-[2px]' : 'rounded-t-[7px] rounded-b-[3px]')}
-                                  style={{ height: `${h(Number(r.expense), maxBar)}%` }} />
-                          </span>
-                          {!dense && (
-                            <span className={'mt-1.5 max-w-full truncate ' + (summary.length > 6 ? 'text-[10.5px] ' : 'text-[13px] ')
-                              + (on ? 'font-bold text-ink' : 'text-muted')}>
-                              {label(r.month, { month: 'short' })}
-                            </span>
-                          )}
-                        </button>
-                      )
-                    })}
-                  </div>
-                  {dense && (
-                    <div className="mt-1 flex items-baseline justify-between text-[10px] text-muted">
-                      <span>{label(summary[0].month, colFmt)}</span>
-                      <span>{label(summary[summary.length - 1].month, colFmt)}</span>
+                  {/* Angka bulan terpilih dari kartu kategori (income/expense), jadi sama persis dengan
+                      yang di atas dan tetap benar untuk bulan di luar rentang grafik. */}
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div className="min-w-0 rounded-2xl bg-[var(--ok-bg)] p-3">
+                      <div className="inline-flex items-center gap-1 text-[12.5px] font-bold text-pos"><Icon name="arrow-up" size={12} />Masuk</div>
+                      <b className="mt-0.5 block truncate text-[19px] tabular-nums" title={rupiah(income)}>Rp {compact(income)}</b>
                     </div>
-                  )}
-                  {/* Ringkasan bulan terpilih. Angka dari kartu hero (kategori),
-                      jadi sama persis dengan yang di atas dan tetap benar untuk
-                      bulan di luar rentang grafik. */}
-                  <div className="mt-4 rounded-2xl bg-[var(--chip2)] p-4" data-tren-month>
-                    <div className="text-[16px] font-extrabold">{label(month)}</div>
-                    <div className="mt-2 grid grid-cols-3 gap-3">
-                      <div className="min-w-0">
-                        <div className="text-[13.5px] text-muted">Masuk</div>
-                        <b className="block truncate text-[18px] tabular-nums text-brand-600" title={rupiah(income)}>{compact(income)}</b>
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-[13.5px] text-muted">Keluar</div>
-                        <b className="block truncate text-[18px] tabular-nums text-neg" title={rupiah(expense)}>{compact(expense)}</b>
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-[13.5px] text-muted">Selisih</div>
-                        <b className="block truncate text-[18px] tabular-nums" title={signed(net)}>
-                          {(net > 0 ? '+ ' : net < 0 ? '- ' : '') + compact(net)}
-                        </b>
-                      </div>
+                    <div className="min-w-0 rounded-2xl bg-[var(--alert-bg)] p-3">
+                      <div className="inline-flex items-center gap-1 text-[12.5px] font-bold text-neg"><Icon name="arrow-down" size={12} />Keluar</div>
+                      <b className="mt-0.5 block truncate text-[19px] tabular-nums" title={rupiah(expense)}>Rp {compact(expense)}</b>
                     </div>
                   </div>
+                  <div className="mt-2.5 flex items-baseline justify-between gap-3 px-1" data-tren-month>
+                    <span className="text-[13px] text-muted">Selisih {label(month)}</span>
+                    <b className={'text-[15px] tabular-nums ' + tone(net)} title={signed(net)}>
+                      {(net > 0 ? '+ ' : net < 0 ? '- ' : '') + 'Rp ' + compact(net)}
+                    </b>
+                  </div>
+                  {/* Mengetuk bulan memilihnya dan membuka lembar rincian transaksinya. */}
+                  <FlowChart rows={summary} month={month} colFmt={colFmt}
+                             onPick={(m) => { setMonth(m); setDayFilter(null); setMonthDetail(m) }} />
                 </>
               )}
             </section>
@@ -579,55 +598,27 @@ const [pdfBusy, setPdfBusy] = useState(false)
         {/* ===== Transaksi ===== */}
         <section className={vis('transaksi') + ' min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1'}>
           <div>
-            {/* Jenis transaksi: segmen bergaya dock — satu pil absolut yang
-                diukur dari tombol aktif lalu digeser `translate3d`, jadi latar
-                tombol tidak pernah berubah (itu yang membuat chip lama
-                berkedip saat ditekan). `fill={false}`: lebar mengikuti isi
-                label supaya "Transfer"/"Investasi" tetap utuh di 320 px walau
-                ikon filter memakai ujung baris. Ikon kanan membuka lembar
-                filter kategori + perhitungan investasi, dan menyala hanya saat
-                lembar terbuka atau filter kategori aktif. */}
-            {/* Kolom cari langsung di atas daftar (semua bulan). Panel Cari di header tetap ada. */}
-            <div className="mb-2 flex items-center gap-2">
-              <div className="relative min-w-0 flex-1">
-                <label htmlFor="riwayat-cari" className="sr-only">Cari transaksi</label>
-                <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">
-                  <Icon name="search" size={18} />
-                </span>
-                <input id="riwayat-cari" type="search" value={q} onChange={(e) => setQ(e.target.value)}
-                       enterKeyHint="search" autoComplete="off" placeholder="Cari nama, kategori, atau nominal"
-                       className="h-12 w-full appearance-none rounded-full border border-line bg-white pl-11 pr-11 text-[16px] text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-400 [&::-webkit-search-cancel-button]:appearance-none" />
-                {q ? (
-                  <button type="button" aria-label="Hapus pencarian" onClick={() => setQ('')}
-                          className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-muted">
-                    <Icon name="x" size={16} />
-                  </button>
-                ) : onScan && (
-                  <button type="button" aria-label="Scan struk dengan kamera" onClick={onScan}
-                          className="absolute right-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-brand-600">
-                    <Icon name="camera" size={22} />
-                  </button>
-                )}
-              </div>
+            {/* Satu baris kontrol. Jenis dan kategori membuka lembar filter; cari teks ada di Cari global
+                (ikon di header), bukan di sini. */}
+            <div className="flex items-center gap-2">
+              <button type="button" aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}
+                      className={chipTop(kind !== 'semua')}>
+                {kindText}<Icon name="chevron-down" size={14} />
+              </button>
+              {catEnabled && (
+                <button type="button" aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}
+                        className={chipTop(Boolean(catFilter))}>
+                  <span className="truncate">{catFilter ? (catName[catFilter] ?? 'Kategori') : 'Semua kategori'}</span>
+                  <Icon name="chevron-down" size={14} />
+                </button>
+              )}
+              <span className="flex-1" />
               <button type="button" aria-pressed={bulk.selecting} data-select-toggle onClick={bulk.toggleMode}
-                      className={btn2 + ' shrink-0 !min-h-12 !rounded-full !px-4 !text-[12.5px]'}>
+                      className={chipTop(bulk.selecting)}>
                 {bulk.selecting ? 'Selesai' : 'Pilih'}
               </button>
             </div>
             <BulkInfo bulk={bulk} />
-            <div className="flex items-center gap-1">
-              <SegTabs fill={false} className="min-w-0 flex-1" role="group"
-                       label="Filter jenis transaksi" value={kind}
-                       onChange={(k) => { setKind(k); setCatFilter('') }}
-                       itemClass="h-8 text-[10px] min-[360px]:text-[11px]"
-                       items={KIND_ITEMS} />
-              <button aria-label="Filter transaksi" aria-haspopup="dialog" aria-expanded={filterOpen}
-                      onClick={() => setFilterOpen(true)}
-                      className={'-mr-1 grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full '
-                        + (filterOpen || advCount > 0 ? 'bg-[var(--chip)] text-brand-600' : 'text-muted')}>
-                <Icon name="sliders" size={16} />
-              </button>
-            </div>
             {activeChips.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2" data-active-filters>
                 {activeChips.map((c) => (
@@ -638,30 +629,20 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 ))}
               </div>
             )}
-            {/* Ringkasan daftar yang tampil: jumlah + total masuk/keluar. Selalu ada (kartu hero lama
-                dihapus); saat disaring menambah "dari N" dan tombol Atur ulang. */}
-            <div className="mt-2 rounded-2xl bg-[var(--chip2)] px-3.5 py-3 text-[13px]" data-filter-summary>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 truncate">
-                  <b>{shown.count}</b>{hasFilter ? ` dari ${pool.length}` : ''} transaksi
-                  {searching ? ` · “${q.trim()}” di semua bulan` : wide ? ' · lintas bulan' : ' · ' + label(month)}
-                </span>
-                {hasFilter && (
-                  <button type="button" onClick={resetFilters}
-                          className="shrink-0 cursor-pointer font-bold text-brand-600">Atur ulang</button>
-                )}
-              </div>
-              {(shown.masuk > 0 || shown.keluar > 0) && (
-                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-bold tabular-nums">
-                  {shown.masuk > 0 && <span className="text-pos">Masuk + {rupiah(shown.masuk)}</span>}
-                  {shown.keluar > 0 && <span className="text-neg">Keluar - {rupiah(shown.keluar)}</span>}
-                </div>
+            {/* Ringkasan daftar yang tampil: jumlah + total masuk/keluar; saat disaring menambah "dari N" dan Atur ulang. */}
+            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 text-[13px]" data-filter-summary>
+              <span className="text-muted">
+                <b className="text-ink">{shown.count}</b>{hasFilter ? ` dari ${pool.length}` : ''} transaksi{wide ? ' · lintas bulan' : ''}
+              </span>
+              {shown.masuk > 0 && <b className="tabular-nums text-pos">Masuk + Rp {compact(shown.masuk)}</b>}
+              {shown.keluar > 0 && <b className="tabular-nums text-neg">Keluar - Rp {compact(shown.keluar)}</b>}
+              {hasFilter && (
+                <button type="button" onClick={resetFilters} className="cursor-pointer font-bold text-brand-600">Atur ulang</button>
               )}
-              {searching && searchRes.similar && <div className="mt-1 text-muted">Tidak ada yang persis sama, ini hasil yang mirip.</div>}
             </div>
             {groups.length === 0 && (
               <div className="py-8 text-center text-sm text-muted">
-                <p className="m-0">{searching ? `Tidak ada hasil untuk “${q.trim()}”.` : hasFilter ? 'Tidak ada transaksi untuk filter ini.' : 'Tidak ada transaksi.'}</p>
+                <p className="m-0">{hasFilter ? 'Tidak ada transaksi untuk filter ini.' : 'Tidak ada transaksi.'}</p>
               </div>
             )}
             {groups.map((g) => (
@@ -699,7 +680,15 @@ const [pdfBusy, setPdfBusy] = useState(false)
           <div className="max-h-[85vh] w-full max-w-md overflow-auto rounded-card bg-white">
             <SheetHead title="Filter transaksi" sub={label(month)} onClose={() => setFilterOpen(false)} />
             <div className="p-4">
-              <div className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-muted">Kategori</div>
+              <div className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-muted">Jenis</div>
+              <div className="mt-2 flex flex-wrap gap-1.5" data-kind-filter>
+                {KINDS.map(([key, text]) => (
+                  <button key={key} type="button" aria-pressed={kind === key} className={chipSheet(kind === key)}
+                          onClick={() => { setKind(key); setCatFilter('') }}>{text}</button>
+                ))}
+              </div>
+
+              <div className="mt-4 text-[11px] font-extrabold uppercase tracking-[0.09em] text-muted">Kategori</div>
               {catEnabled ? (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <button className={chipSheet(!catFilter)} onClick={() => setCatFilter('')}>Semua</button>
@@ -780,7 +769,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
             <div className="flex gap-2 border-t border-line p-4">
               <button className={btn2 + ' flex-1 !min-h-12 !rounded-full'}
                       onClick={resetFilters}>Atur ulang</button>
-              <button className={btn + ' flex-1 !min-h-12 !rounded-full'} onClick={() => setFilterOpen(false)}>Selesai</button>
+              <button className={btn + ' flex-1 !min-h-12 !rounded-full'} onClick={() => setFilterOpen(false)}>Tampilkan {visible.length} transaksi</button>
             </div>
           </div>
         </Modal>

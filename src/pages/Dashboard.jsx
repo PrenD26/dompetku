@@ -914,7 +914,7 @@ export default function Dashboard({ session, onReady }) {
             `position: sticky` di dalam tab tetap bekerja. */}
         {mounted.includes('riwayat') && (
           <div hidden={tab !== 'riwayat'} className={tab === 'riwayat' ? tabAnim : undefined}>
-            <Riwayat onScan={openScanCamera} liveGroup={groupNow} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
+            <Riwayat liveGroup={groupNow} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
                      trades={view.trades} txs={sortedTxs} openings={base.openings}
                      liveSaldo={total} liveInvest={investTotal} />
           </div>

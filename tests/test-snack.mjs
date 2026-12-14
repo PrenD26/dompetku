@@ -188,9 +188,9 @@ check('tombol AI tetap polos; bintangnya bergradasi bergerak lewat mask', () => 
   assert.match(read('src/components/layout/Dock.jsx'), /<AiStar size=\{22\} \/>/)
 })
 
-check('kamera scan ada di search bar atas kartu (Dashboard) dan kolom cari Riwayat, bukan panel Cari', () => {
+check('kamera scan ada di search bar atas kartu (Dashboard); Riwayat tidak punya kolom cari sendiri (pakai Cari global)', () => {
   assert.match(read('src/pages/Dashboard.jsx'), /onClick=\{openScanCamera\} aria-label="Scan struk dengan kamera"/)
-  assert.match(read('src/pages/Riwayat.jsx'), /aria-label="Scan struk dengan kamera" onClick=\{onScan\}/)
+  assert.doesNotMatch(read('src/pages/Riwayat.jsx'), /Scan struk dengan kamera|searchTxs|riwayat-cari/)
   assert.doesNotMatch(read('src/components/transaction/SearchPanel.jsx'), /camera/)
 })
 
