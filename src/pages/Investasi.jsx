@@ -93,8 +93,6 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
      riwayat transaksinya dibuka. */
   const [exp, setExp] = useState({})
   const [open, setOpen] = useState({})
-  /* Akordeon Ringkasan: jenis aset yang terbuka. `undefined` = belum dipilih (terbuka yang terbesar), `null` = semua tertutup. */
-  const [grp, setGrp] = useState(undefined)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [refreshing, setRefreshing] = useState(false)
@@ -642,11 +640,8 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
       return (!h.jewelry && !h.dep && h.price_source !== 'auto' && age > 30) || missed.includes(marketKey(h))
     })
     const trend = (investSeries.daily.length >= 2 ? investSeries.daily : investSeries.monthly).map((r) => r.val)
-    /* Satu jenis terbuka: bawaannya yang terbesar; ketuk lagi untuk menutup. */
-    const openK = grp === undefined ? (cards[0]?.rows.length ? cards[0].k : null) : grp
     /* Warna bilah dan titik: aksen dengan keburaman menurun, jadi ikut tema dan mode gelap. */
     const seg = (n) => ({ background: 'var(--wgt-bar-on)', opacity: Math.max(0.2, 1 - n * 0.24) })
-    const chip = 'cursor-pointer rounded-full bg-[var(--chip)] px-3 py-2 text-[12.5px] font-bold text-brand-600 disabled:cursor-not-allowed disabled:opacity-60'
     /* Teks cari dikosongkan: kotak cari dipakai bersama semua jenis, dan "bbca" tidak
        berarti apa-apa di daftar crypto. */
     const toKelas = (k, s) => { remember(); setMarketText(''); navTransition('fade', () => { setKelas(k); setSub(s) }) }
@@ -694,14 +689,20 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
           <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-line pt-3 text-[12px] text-muted">
             <span>Modal <b className="tabular-nums text-ink">{rupiah(totalCost)}</b></span>
             {realized !== 0
-              ? <span>Terealisasi <b className={'tabular-nums ' + tone(realized)}>{signed(realized)}</b></span>
+              ? (
+                <button type="button" onClick={() => toSales('semua')} aria-label="Lihat semua penjualan"
+                        className="inline-flex cursor-pointer items-center gap-0.5 text-[12px] text-muted">
+                  Terealisasi <b className={'tabular-nums ' + tone(realized)}>{signed(realized)}</b>
+                  <Icon name="chevron-right" size={14} />
+                </button>
+              )
               : <span>Di luar Total Saldo</span>}
           </div>
         </div>
       </section>
 
       {attention.length > 0 && (
-        <button type="button" onClick={() => setGrp(attention[0].type)}
+        <button type="button" onClick={() => toKelas(attention[0].type, 'dimiliki')}
                 className="mt-3 flex w-full cursor-pointer items-center gap-2 rounded-2xl bg-[var(--warn-bg)] px-4 py-2.5 text-left text-[12.5px] font-bold text-[var(--amber)]">
           <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--amber)]" />
           {attention.length} aset perlu dicek
@@ -709,49 +710,30 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
         </button>
       )}
 
-      {/* Akordeon: satu baris per jenis aset; aset, aksi, dan riwayatnya terbuka di tempat, tanpa pindah halaman. */}
-      <section className={card + ' mt-3 !px-4 !py-1'}>
+      {/* Halaman ini hanya pintu masuk: satu baris per jenis aset, ketuk langsung masuk ke halamannya
+          (Dimiliki, Jelajahi, Riwayat, tambah, dan perbarui harga ada di sana). */}
+      <h2 className="m-0 mb-1.5 mt-5 px-2 text-[12px] font-bold text-muted">Jenis aset</h2>
+      <section className={card + ' !px-4 !py-1'}>
         {cards.map(({ k, rows, value }, n) => {
-          const isOpen = openK === k
           const cost = rows.reduce((a, h) => a + h.cost, 0)
           const gain = rows.reduce((a, h) => a + h.gain, 0)
           const share = totalValue > 0 ? Math.round((value / totalValue) * 100) : 0
-          const upd = updatable.filter((h) => h.type === k)
           return (
-            <div key={k} className="border-t border-line first:border-t-0">
-              <button type="button" aria-expanded={isOpen} onClick={() => setGrp(isOpen ? null : k)}
-                      className="flex w-full cursor-pointer items-center gap-3 py-3.5 text-left">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={rows.length ? seg(n) : { background: 'var(--tile-line)' }} />
-                <span className="min-w-0 flex-1">
-                  <b className="block text-[14px]">{LABEL[k]}</b>
-                  <span className="block text-[11.5px] text-muted">{rows.length ? `${rows.length} aset · ${share}%` : 'Belum ada'}</span>
+            <button key={k} type="button" onClick={() => toKelas(k, 'dimiliki')}
+                    className="flex w-full cursor-pointer items-center gap-3 border-t border-line py-3.5 text-left first:border-t-0">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={rows.length ? seg(n) : { background: 'var(--tile-line)' }} />
+              <span className="min-w-0 flex-1">
+                <b className="block text-[14px]">{LABEL[k]}</b>
+                <span className="block text-[11.5px] text-muted">{rows.length ? `${rows.length} aset · ${share}%` : 'Belum ada'}</span>
+              </span>
+              {rows.length > 0 && (
+                <span className="shrink-0 text-right">
+                  <b className="block text-[14px] tabular-nums">{rupiah(value)}</b>
+                  <span className={'block text-[11.5px] font-bold ' + tone(gain)}>{cost > 0 ? sgnPct((gain / cost) * 100) : signed(gain)}</span>
                 </span>
-                {rows.length > 0 && (
-                  <span className="shrink-0 text-right">
-                    <b className="block text-[14px] tabular-nums">{rupiah(value)}</b>
-                    <span className={'block text-[11.5px] font-bold ' + tone(gain)}>{cost > 0 ? sgnPct((gain / cost) * 100) : signed(gain)}</span>
-                  </span>
-                )}
-                <Icon name="chevron-down" size={14} className={'shrink-0 text-muted transition-transform ' + (isOpen ? '' : '-rotate-90')} />
-              </button>
-              <Collapse open={isOpen} className="pb-3">
-                {rows.length === 0 && <p className="m-0 pb-2 text-[12.5px] text-muted">Belum ada {LABEL[k]}.</p>}
-                {rows.map(renderAsset)}
-                <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-                  <button type="button" className={chip} disabled={!online} onClick={() => setPanel({ type: 'add', startType: k })}>+ Tambah</button>
-                  {(k === 'saham' || k === 'emas') && rows.length > 0 && (
-                    <button type="button" className={chip} onClick={() => toKelas(k, 'dimiliki')}>Grafik</button>
-                  )}
-                  {(k === 'saham' || k === 'emas' || k === 'crypto') && (
-                    <button type="button" className={chip} onClick={() => toKelas(k, 'jelajahi')}>Jelajahi</button>
-                  )}
-                  {rows.length > 0 && <button type="button" className={chip} onClick={() => toSales(k)}>Riwayat jual</button>}
-                  {upd.length > 0 && (
-                    <button type="button" className={chip} onClick={() => setPanel({ type: 'price', items: upd })}>Perbarui harga</button>
-                  )}
-                </div>
-              </Collapse>
-            </div>
+              )}
+              <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
+            </button>
           )
         })}
       </section>

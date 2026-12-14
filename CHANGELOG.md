@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.5.9] — 2026-12-14
+
+### Baru
+- Halaman Investasi kini jadi pintu masuk, ketuk jenis aset untuk membukanya.
+- Hasil terealisasi di kartu portofolio bisa diketuk untuk melihat semua penjualan.
+
+### Dihapus
+- Daftar jenis aset yang bisa dibuka di tempat, beserta tombol kecilnya.
+
 ## [3.5.8] — 2026-12-14
 
 ### Baru
