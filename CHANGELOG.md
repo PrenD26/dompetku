@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.7.1] — 2026-12-15
+
+### Diperbaiki
+- Chip persentase di layar masuk kini terbaca jelas.
+- Bintang dan koin di ilustrasi layar masuk tidak lagi terpotong.
+
 ## [3.7.0] — 2026-12-15
 
 ### Baru

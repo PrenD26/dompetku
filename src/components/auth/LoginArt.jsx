@@ -8,10 +8,13 @@ export default function LoginArt({ className = '' }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const card = `lg-card-${uid}`
   const sheen = `lg-sheen-${uid}`
+  /* Posisi di <g> luar: animasi CSS di <path> menimpa atribut transform, jadi tidak boleh
+     bertumpuk di elemen yang sama (bintang akan loncat ke pojok kiri atas dan terpotong). */
   const Star = ({ x, y, s = 1, fill, delay = 0 }) => (
-    <path className="lg-twinkle" style={{ animationDelay: `${delay}s` }} fill={fill}
-          transform={`translate(${x} ${y}) scale(${s})`}
-          d="M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" />
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path className="lg-twinkle" style={{ animationDelay: `${delay}s` }} fill={fill}
+            d="M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" />
+    </g>
   )
   const Coin = ({ cx, cy, r, delay = 0 }) => (
     <g className="lg-bob" style={{ animationDelay: `${delay}s` }}>
@@ -28,7 +31,7 @@ export default function LoginArt({ className = '' }) {
   )
 
   return (
-    <svg viewBox="0 0 342 236" aria-hidden="true" focusable="false" className={className}>
+    <svg viewBox="0 0 342 236" aria-hidden="true" focusable="false" className={className} style={{ overflow: 'visible' }}>
       <defs>
         <linearGradient id={card} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="var(--a400)" />
@@ -52,10 +55,11 @@ export default function LoginArt({ className = '' }) {
                 d="M18 112 C40 108 50 112 70 102 S104 106 122 92 S158 96 186 78" />
         </g>
       </g>
-      <g transform="translate(176 22)">
+      <g transform="translate(200 6)">
         <g className="lg-pop">
-          <rect width="64" height="26" rx="13" fill="var(--ok-bg)" />
-          <text x="32" y="17.5" textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--pos)">+12,4%</text>
+          <rect width="68" height="28" rx="14" fill="var(--surface)" />
+          <rect width="68" height="28" rx="14" fill="var(--ok-bg)" />
+          <text x="34" y="18.5" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="var(--pos)">+12,4%</text>
         </g>
       </g>
 
@@ -70,7 +74,7 @@ export default function LoginArt({ className = '' }) {
 
       <Coin cx={40} cy={30} r={12} />
       <Coin cx={318} cy={62} r={10} delay={-1.5} />
-      <Coin cx={118} cy={14} r={8} delay={-2.5} />
+      <Coin cx={118} cy={26} r={8} delay={-2.5} />
       <Star x={258} y={74} fill="var(--a500)" />
       <Star x={30} y={197} s={0.85} fill="var(--a400)" delay={-1.2} />
       <Star x={326} y={146} s={0.7} fill="var(--a300)" delay={-0.6} />
