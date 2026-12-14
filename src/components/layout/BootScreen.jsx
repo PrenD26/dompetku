@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Logo from '../ui/Logo'
+import BootArt from './BootArt'
 import { playSfx } from '../../lib/view/sfx'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { readBootInsight, renderBootInsights } from '../../lib/view/bootInsight'
@@ -121,6 +122,13 @@ export default function BootScreen({ ready, userId }) {
           </svg>
           <span aria-hidden="true" className="boot-ripple" />
           <Logo size={92} shine className="boot-logo relative drop-shadow-xl" />
+          {/* Data siap: centang hijau muncul di pojok tile. */}
+          {done && (
+            <svg aria-hidden="true" viewBox="0 0 34 34" className="bt-tick absolute -bottom-0.5 -right-0.5 h-[34px] w-[34px]">
+              <circle cx="17" cy="17" r="15" fill="#1F8A5F" stroke="var(--base)" strokeWidth="3" />
+              <path d="M10.5 17.5 L15 22 L23.5 12.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
         </div>
 
         <span className="boot-word mt-[18px] flex text-[27px] font-extrabold tracking-tight" aria-hidden="true">
@@ -128,14 +136,23 @@ export default function BootScreen({ ready, userId }) {
         </span>
         <span className="boot-tag mt-1 text-[13px] font-medium text-muted">Keuangan rapi, tabungan jelas</span>
 
+        <BootArt className="boot-tag mt-6 block h-auto w-[260px]" />
+        <span aria-hidden="true" className="boot-tag mt-3 flex h-5 items-center text-[13px] font-semibold"
+              style={done ? { color: 'var(--pos)' } : { color: 'var(--muted)' }}>
+          {done ? 'Siap, selamat datang!' : (
+            <>Menyiapkan datamu<i className="bt-dot" /><i className="bt-dot" style={{ animationDelay: '.15s' }} /><i className="bt-dot" style={{ animationDelay: '.3s' }} /></>
+          )}
+        </span>
+
         {insights.length > 0 && (
-          <div className="boot-stat relative mt-6 h-16 w-[240px] text-center">
-            <span className="block text-[10.5px] font-bold uppercase tracking-[.08em]" style={{ color: 'var(--bk)' }}>
+          <div className="boot-stat relative mt-5 h-[70px] w-[280px] rounded-[22px] border border-line text-center shadow-[var(--shadow)]"
+               style={{ background: 'var(--surface)' }}>
+            <span className="block pt-3 text-[10.5px] font-bold uppercase tracking-[.08em]" style={{ color: 'var(--bk)' }}>
               Insight keuanganmu
             </span>
             {insights.map((text, i) => (
               <span key={i} data-on={i === shown ? '' : undefined}
-                    className="boot-ins absolute inset-x-0 top-5 text-[13.5px] font-semibold leading-snug">
+                    className="boot-ins absolute inset-x-4 top-[34px] text-[13.5px] font-semibold leading-snug">
                 {text}
               </span>
             ))}

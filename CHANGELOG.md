@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.7.2] — 2026-12-15
+
+### Baru
+- Layar pembuka kini punya ilustrasi koin yang menumpuk dan tunas yang tumbuh.
+- Layar pembuka menampilkan status memuat dan tanda centang saat data siap.
+- Insight di layar pembuka kini tampil dalam kartu.
+
 ## [3.7.1] — 2026-12-15
 
 ### Diperbaiki
