@@ -16,6 +16,9 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Diperbaiki
+- Tumpukan widget kecil di Ringkasan tidak lagi melebar dan menimpa kartu di sebelahnya.
+
 ## [3.9.2] — 2026-12-15
 
 ### Baru

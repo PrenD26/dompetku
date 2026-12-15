@@ -125,7 +125,7 @@ export function createWidgetRenderer({
 
   const renderItem = (it) => it.kind === 'stack'
     ? (
-      <CardStack label={it.ids.map((id) => WIDGETS[id].label).join(', ')}
+      <CardStack bleed={it.size !== 'half'} label={it.ids.map((id) => WIDGETS[id].label).join(', ')}
                  slides={it.ids.map((id) => ({ id, label: WIDGETS[id].label, node: renderWidget(id, sizeOf(layout, id) ?? 'full') }))} />
     )
     : renderWidget(it.id, it.size)

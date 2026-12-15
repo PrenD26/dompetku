@@ -40,7 +40,7 @@ import { InStack, reduced, setHeight } from '../../lib/view/smooth'
    tidak menunggu ini. */
 const SETTLE_MS = 160
 
-export default function CardStack({ slides, label = 'Tumpukan kartu' }) {
+export default function CardStack({ slides, label = 'Tumpukan kartu', bleed = true }) {
   const ref = useRef(null)
   const slideEls = useRef([])
   const heights = useRef([])
@@ -188,12 +188,17 @@ export default function CardStack({ slides, label = 'Tumpukan kartu' }) {
   }
 
   return (
-    <div role="group" aria-roledescription="carousel" aria-label={label} data-no-swipe>
+    /* `min-w-0 w-full`: tumpukan sering jadi anak flex/grid (baris Kecil). Tanpa ini
+       lebar minimum otomatisnya = jumlah lebar SEMUA slide, wadah melebar melewati
+       kolomnya, dan slide `w-full` ikut melebar lalu menimpa kartu di sebelahnya. */
+    <div role="group" aria-roledescription="carousel" aria-label={label} data-no-swipe
+         className="w-full min-w-0 max-w-full">
       {/* `items-start`: tiap kartu setinggi isinya; kartu pendek tidak ditarik
           memanjang. `px-0.5` memberi ruang agar cincin fokus tidak terpotong;
           `pb-3` memberi ruang bagi bayangan kartu (wadah memotong luapan). */}
       <div ref={ref}
-           className="hide-scroll -mx-3 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-3 lg:-mx-8 lg:gap-8 lg:px-8">
+           className={'hide-scroll flex snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden overscroll-x-contain '
+             + (bleed ? '-mx-3 gap-3 px-3 lg:-mx-8 lg:gap-8 lg:px-8' : 'gap-3 lg:gap-4')}>
         {order.map((idx, k) => {
           const s = slides[idx]
           const ghost = loop && (k === 0 || k === order.length - 1)
