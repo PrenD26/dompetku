@@ -16,8 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.9.3] — 2026-12-15
+
 ### Diperbaiki
 - Tumpukan widget kecil di Ringkasan tidak lagi melebar dan menimpa kartu di sebelahnya.
+
+### Dihapus
+- Titik penanda di bawah widget bertumpuk, supaya Ringkasan lebih pendek.
 
 ## [3.9.2] — 2026-12-15
 

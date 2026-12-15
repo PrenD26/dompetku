@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { InStack, reduced, setHeight } from '../../lib/view/smooth'
+import { useLayoutEffect, useRef } from 'react'
+import { InStack, setHeight } from '../../lib/view/smooth'
 
 /* Tumpukan kartu: beberapa kartu berbagi satu slot dan digeser ke samping,
    seperti widget bertumpuk di iOS/Samsung. Halaman Ringkasan jadi jauh lebih
@@ -33,7 +33,8 @@ import { InStack, reduced, setHeight } from '../../lib/view/smooth'
    - Slide yang menjauh dari posisi diam memudar (`.stack-fade` di index.css).
      Itu timeline gulir CSS, bukan tulisan style per frame: opacity dianimasikan
      compositor, tanpa raster ulang kartu.
-   - Titik di bawah adalah tombol sungguhan (bisa diketuk/keyboard), bukan hiasan.
+   - Tanpa indikator titik: baris titik menambah tinggi halaman Ringkasan, dan
+     kartu tetangga yang mengintip dari tepi sudah cukup menandakan geser.
    - `slides`: [{ id, label, node }]; `node` sudah elemen siap-render. */
 
 /* Cadangan `scrollend` untuk Safari, hanya untuk lompatan salinan ujung. Tinggi
@@ -47,7 +48,6 @@ export default function CardStack({ slides, label = 'Tumpukan kartu', bleed = tr
   const stride = useRef(0)
   const frame = useRef(0)
   const settle = useRef(0)
-  const [at, setAt] = useState(0)
   const n = slides.length
   const key = slides.map((s) => s.id).join('|')
 
@@ -92,13 +92,6 @@ export default function CardStack({ slides, label = 'Tumpukan kartu', bleed = tr
       const h = targetAt()
       if (h) setHeight(el, h, animate)
     }
-    const indexAt = () => {
-      const s = stride.current
-      if (!s) return 0
-      const p = Math.min(total - 1, Math.max(0, Math.round(el.scrollLeft / s)))
-      if (!isLoop) return p
-      return p === 0 ? n - 1 : p === total - 1 ? 0 : p - 1
-    }
     /* Hanya saat benar-benar sudah snap: pertengahan geseran juga boleh berhenti
        sejenak (timer), dan melompat di tengah dua kartu akan terlihat. */
     const recenter = () => {
@@ -123,7 +116,6 @@ export default function CardStack({ slides, label = 'Tumpukan kartu', bleed = tr
     }
     const onScroll = () => {
       if (!stride.current) return
-      setAt(indexAt())
       if (!frame.current) {
         frame.current = requestAnimationFrame(() => {
           frame.current = 0
@@ -159,7 +151,6 @@ export default function CardStack({ slides, label = 'Tumpukan kartu', bleed = tr
         /* Lebar berubah (rotasi): jaga posisi pecahan supaya titik dan tinggi
            tidak melompat ke kartu lain. */
         if (prev && stride.current && prev !== stride.current) el.scrollLeft = pos * stride.current
-        setAt(indexAt())
         settleHeight()
       })
       els.forEach((e) => e && ro.observe(e))
@@ -173,19 +164,6 @@ export default function CardStack({ slides, label = 'Tumpukan kartu', bleed = tr
       ro?.disconnect()
     }
   }, [key, n])
-
-  const go = (k) => {
-    const el = ref.current
-    const s = stride.current
-    if (!el || !s) return
-    if (n > 1) {
-      /* Sedang di salinan ujung (sebelum lompatan): pindah dulu ke aslinya. */
-      const p = Math.round(el.scrollLeft / s)
-      if (p === 0) el.scrollLeft = n * s
-      else if (p === n + 1) el.scrollLeft = s
-    }
-    el.scrollTo({ left: ((n > 1 ? 1 : 0) + k) * s, behavior: reduced() ? 'auto' : 'smooth' })
-  }
 
   return (
     /* `min-w-0 w-full`: tumpukan sering jadi anak flex/grid (baris Kecil). Tanpa ini
@@ -212,17 +190,6 @@ export default function CardStack({ slides, label = 'Tumpukan kartu', bleed = tr
             </div>
           )
         })}
-      </div>
-      <div className="flex items-center justify-center">
-        {slides.map((s, k) => (
-          <button key={s.id} type="button" onClick={() => go(k)}
-                  aria-label={`Tampilkan ${s.label}`} aria-current={k === at || undefined}
-                  className="group grid h-9 min-w-9 cursor-pointer place-items-center">
-            <span aria-hidden="true"
-                  className={'block h-1.5 rounded-full transition-all '
-                    + (k === at ? 'w-5 bg-brand-500' : 'w-1.5 bg-muted/40 group-hover:bg-muted/60')} />
-          </button>
-        ))}
       </div>
     </div>
   )
