@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.7.5] — 2026-12-15
+
+### Diperbaiki
+- Lembar tambah anggaran, investasi, dan hutang kini menutup seluruh layar.
+- Latar gelap di belakang lembar tidak lagi menutupi separuh layar saja.
+- Catatan perubahan tidak lagi berkedip sesaat saat dibuka dari Pengaturan.
+
 ## [3.7.4] — 2026-12-15
 
 ### Baru

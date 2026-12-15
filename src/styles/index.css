@@ -477,8 +477,13 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
    oleh AnimatedHeight. */
 @keyframes sheet-body-in { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
 @keyframes sheet-body-in-back { from { opacity: 0; transform: translateY(-12px) } to { opacity: 1; transform: none } }
-.anim-sheet-body { animation: sheet-body-in .3s cubic-bezier(.32, .72, 0, 1) both; }
-.anim-sheet-body-back { animation: sheet-body-in-back .26s cubic-bezier(.32, .72, 0, 1) both; }
+/* `backwards`, bukan `both`: keyframe akhirnya sama dengan gaya alami (opacity 1,
+   transform none), jadi tidak ada lompatan. `both` akan menahan
+   `matrix(1,0,0,1,0,0)` selamanya, dan transform identitas pun sudah cukup untuk
+   menjadikan isi lembar containing block — dialog `position: fixed` di dalamnya
+   (mis. pemilih tanggal) ikut terkurung di kotak isi, bukan menempel layar. */
+.anim-sheet-body { animation: sheet-body-in .3s cubic-bezier(.32, .72, 0, 1) backwards; }
+.anim-sheet-body-back { animation: sheet-body-in-back .26s cubic-bezier(.32, .72, 0, 1) backwards; }
 @keyframes sheet-out { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(18px) scale(.98) } }
 .anim-fade-out { animation: fade-out .16s ease-in forwards; }
 .anim-sheet-out { animation: sheet-out .16s ease-in forwards; }
@@ -919,34 +924,51 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) { .anim-tab-right, .anim-tab-left { animation: none; } }
 
 /* ===== Gerak isi: blok masuk berurutan =====
-   `.rise-stagger` dipasang di wadah; anak langsungnya naik sedikit sambil
-   muncul, berurutan 45 ms per anak (maksimal delapan anak pertama, supaya
-   daftar panjang tidak terasa lambat). Dipakai saat isi tab/halaman dipasang:
-   kartu Ringkasan, bagian Pengaturan, dan daftar yang dirender ulang.
+   `.rise-stagger` dipasang di wadah; anak langsungnya muncul berurutan 45 ms
+   per anak (maksimal delapan anak pertama, supaya daftar panjang tidak terasa
+   lambat). Dipakai saat isi tab/halaman dipasang: kartu Ringkasan, bagian
+   Pengaturan, dan daftar yang dirender ulang.
    Hanya jalan di Sedang/Penuh. Di Halus dan Mati tidak ada animasi sama sekali
    dan isi tampil apa adanya — tidak ada keadaan tersembunyi yang harus
    dibersihkan JS, jadi tidak mungkin "hilang" bila animasi gagal.
-   `header` dikecualikan: header sudah punya gerak sendiri (OneHeader). Lapisan
-   `position: fixed` (lembar, panel, dialog) juga dikecualikan lewat `.fixed`:
-   semuanya sudah punya animasi buka-tutup sendiri, dan transform tambahan di
-   wadahnya akan membuat `position: fixed` di dalamnya tidak lagi menempel layar.
-   Tanpa `animation-fill-mode` pada wadah: `transform` yang tertinggal akan
-   membuat wadah jadi containing block untuk panel `position: fixed`. */
+
+   HANYA `opacity` — jangan tambahkan `transform`/`translate` di sini, dan
+   jangan pakai `fill-mode: both`. Dua aturan itu sudah dicoba dan merusak
+   lapisan `position: fixed`:
+   - `transform` apa pun di elemen beranimasi (walau `matrix(1,0,0,1,0,0)`,
+     walau `none !important`) menjadikannya containing block untuk keturunan
+     `position: fixed`. Lembar/dialog yang dirender di dalam halaman jadi
+     menempel ke anak itu, bukan ke viewport — inilah sebab sheet "+ tambah"
+     tidak menutup layar dan blur hanya menutupi separuh layar.
+   - `both` menahan hasil akhir animasi selamanya. Untuk `opacity` itu artinya
+     stacking context permanen di setiap anak, sehingga panel `fixed` di
+     dalamnya tertimbun elemen ber-`z-index` lain (mis. dock). `backwards`
+     hanya menahan keadaan awal sebelum animasi mulai, lalu melepas semuanya.
+   `header` dikecualikan karena sudah punya gerak sendiri (OneHeader);
+   `.fixed` dikecualikan karena lapisan itu punya animasi buka-tutup sendiri.
+
+   Aturan JEDA wajib memakai pengecualian yang SAMA. Dulu tidak: `.fixed` tetap
+   kena `animation-delay` dari `:nth-child`. Lembar yang jadi anak ke-9+ (mis.
+   "Pembaruan & catatan" di Pengaturan) tidak ikut animasi naik, tapi kelas
+   `.anim-fade` miliknya sendiri baru mulai 360 ms kemudian — dan karena
+   `fill-mode` bawaan `none`, selama 360 ms itu lembar tampil OPAK, lalu
+   melompat ke transparan sebelum memudar masuk. Persis kedipan yang dikeluhkan:
+   sekejap layar Pengaturan tembus lembar. */
 @keyframes rise-block {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed) {
-  animation: rise-block .38s cubic-bezier(.22, 1, .36, 1) both;
+  animation: rise-block .38s cubic-bezier(.22, 1, .36, 1) backwards;
 }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(2) { animation-delay: 45ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(3) { animation-delay: 90ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(4) { animation-delay: 135ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(5) { animation-delay: 180ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(6) { animation-delay: 225ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(7) { animation-delay: 270ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(8) { animation-delay: 315ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(n+9) { animation-delay: 360ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(2) { animation-delay: 45ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(3) { animation-delay: 90ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(4) { animation-delay: 135ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(5) { animation-delay: 180ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(6) { animation-delay: 225ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(7) { animation-delay: 270ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(8) { animation-delay: 315ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(n+9) { animation-delay: 360ms; }
 
 /* Kartu dan tombol melayang terangkat 2 px saat ditunjuk tetikus. Memakai
    `translate`, bukan `transform`, supaya tidak bertabrakan dengan animasi
