@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.0.6] — 2026-12-16
+
+### Baru
+- Profil punya halaman Kebijakan privasi.
+- Layar masuk menautkan Kebijakan privasi yang bisa dibuka tanpa login.
+
+### Diperbaiki
+- Penjelasan data mode tamu kini sesuai kenyataan.
+
 ## [4.0.5] — 2026-12-16
 
 ### Baru

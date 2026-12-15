@@ -117,7 +117,7 @@ export default function LockScreen({ user, onUnlock }) {
     const email = user.email
     if (!email) {
       setRecoverMsg(isGuest(user)
-        ? 'Akun tamu tidak punya email untuk pemulihan PIN. Keluar akan menghapus data tamu di perangkat ini.'
+        ? 'Akun tamu tidak punya email untuk pemulihan PIN. Keluar membuat data tamu tidak bisa dibuka lagi.'
         : 'Akun ini tidak punya email untuk menerima tautan. Coba keluar lalu masuk lagi.')
       return
     }

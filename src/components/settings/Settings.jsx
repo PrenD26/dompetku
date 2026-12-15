@@ -37,6 +37,7 @@ import { navTransition } from '../../lib/view/vt'
 import OneHeader, { useIsDesktop } from '../layout/OneHeader'
 import ScrollSeed from '../layout/ScrollSeed'
 import ChangelogSheet from './ChangelogSheet'
+import PrivasiPage from './PrivasiPage'
 import GuidePage from '../guide/GuidePage'
 import { readGuide, startGuide } from '../../lib/view/guide'
 import VoiceMemory from './VoiceMemory'
@@ -58,6 +59,7 @@ const TITLES = {
   wipe: 'Hapus semua data',
   lock: 'Keamanan',
   guide: 'Guide',
+  privasi: 'Kebijakan privasi',
 }
 
 /* Baris menu Kelola di halaman utama Pengaturan, dua kartu. Bentuknya
@@ -420,7 +422,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                 <div className="min-w-0 flex-1">
                   <h2 className="m-0 text-[15px] font-extrabold">Kamu masuk sebagai tamu</h2>
                   <p className="mb-0 mt-1 text-[12.5px] leading-relaxed text-muted">
-                    Datamu hanya ada di perangkat ini dan terhapus permanen kalau kamu keluar. Tautkan akun Google supaya aman dan bisa dibuka dari perangkat lain.
+                    Datamu terikat ke sesi tamu di perangkat ini dan tidak bisa dipulihkan kalau kamu keluar. Tautkan akun Google supaya aman dan bisa dibuka dari perangkat lain.
                   </p>
                 </div>
               </div>
@@ -467,6 +469,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           <Section>
             <Row icon="sliders" tint="pink" title="Preferensi" onClick={() => go('prefs')} />
             <Row icon="lock" tint="green" title="Keamanan" onClick={() => go('lock')} />
+            <Row icon="file" tint="slate" title="Kebijakan privasi" onClick={() => go('privasi')} />
           </Section>
 
           <Section>
@@ -668,6 +671,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       {page === 'drive' && <DriveList user={user} online={online} onRestored={onDataChanged} />}
       {page === 'lock' && <LockSettings user={user} />}
       {page === 'guide' && <GuidePage user={user} onStart={startFromGuide} />}
+      {page === 'privasi' && <PrivasiPage />}
 
       {page === 'wipe' && (
         <div className="mt-2 rounded-card border border-line bg-white p-4">

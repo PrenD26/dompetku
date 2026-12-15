@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'node:fs'
 import { parseChangelog } from './src/lib/util/changelog.js'
+import { privasiHtml } from './scripts/privasi-html.mjs'
 import fontScale from './scripts/postcss-font-scale.mjs'
 import gerakScale from './scripts/postcss-gerak-scale.mjs'
 
@@ -28,6 +29,19 @@ const versionJson = {
       res.setHeader('Content-Type', 'application/json')
       res.setHeader('Cache-Control', 'no-store')
       res.end(versionInfo())
+    })
+  },
+}
+
+/* `/privasi.html`: Kebijakan Privasi publik tanpa login, dibuat dari src/lib/legal/privasi.js
+   (sumber yang sama dengan Profil → Kebijakan privasi). Alamatnya dipasang di layar persetujuan Google. */
+const privasiPage = {
+  name: 'avara-privasi-html',
+  generateBundle() { this.emitFile({ type: 'asset', fileName: 'privasi.html', source: privasiHtml() }) },
+  configureServer(server) {
+    server.middlewares.use('/privasi.html', (_req, res) => {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.end(privasiHtml())
     })
   },
 }
@@ -118,6 +132,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     versionJson,
+    privasiPage,
     VitePWA({
       registerType: 'prompt',
       /* Pendaftaran SW hanya lewat modul virtual (useRegisterSW di UpdatePrompt),
@@ -151,6 +166,8 @@ export default defineConfig({
         /* Suara sistem (public/sounds/*.mp3) ikut disimpan untuk offline, termasuk bunyi pembuka. */
         globPatterns: ['**/*.{js,css,html,mp3}'],
         navigateFallback: '/index.html',
+        /* Halaman privasi publik berdiri sendiri, bukan bagian SPA. */
+        navigateFallbackDenylist: [/^\/privasi\.html$/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

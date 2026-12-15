@@ -197,7 +197,8 @@ export default function App() {
             Masuk sebagai tamu
           </button>
           <p className="mb-0 mt-3 text-balance text-center text-[11px] leading-relaxed text-muted">
-            Dengan masuk, kamu menyetujui Ketentuan dan Kebijakan Privasi.
+            Dengan masuk, kamu menyetujui{' '}
+            <a href="/privasi.html" target="_blank" rel="noopener" className="font-bold text-brand-600 underline">Kebijakan Privasi</a>.
           </p>
           </>)}
         </section>
