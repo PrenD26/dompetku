@@ -139,6 +139,7 @@ Detail ada di komentar kepala tiap berkas; tabel ini hanya penunjuk dan aturan y
 | Scan struk | Tahan **+** di HP, tombol Scan di laptop; `lib/scan/` | Dipotong dan diratakan di perangkat; jalur baca mengikuti saklar Avara AI. |
 | Kekayaan bersih | `lib/finance/networth.js` | Saldo wallet + investasi + bagian tabungan bersama + piutang − sisa hutang. Angka besar di hero tetap Total Kekayaan (aset bruto). |
 | Tujuan dan siklus gajian | `lib/finance/goals.js`, `budget.js` | Siklus ikut tanggal gajian pengguna. |
+| Paylater | `lib/finance/paylater.js`, Kelola → wallet → Tagihan & limit | Saldo minus = tagihan. Tanggal jatuh tempo (opsional) memasukkan tagihan ke prakiraan arus kas dan saran; butuh migrasi `paylater_tagihan`. Uji: `test:paylater`. |
 | Saran dan arus kas | `lib/finance/insights.js`, `cashflow.js` | Mesin aturan (bukan model bahasa): tiap saran bisa dijelaskan dengan angka nyata. Tes: `test:insights`, `test:cashflow`. |
 | Pasar dan investasi | `pages/Investasi.jsx`, `lib/pasar/`, `components/invest/` | Daftar emiten di `src/data/saham.js` (perbarui lewat `scripts/build-saham.mjs`). |
 | Harga emas | `/api/gold/<berkas>` | Diteruskan ke GoldPedia oleh proxy Vite (dev) dan rewrite Vercel (`vercel.json`), karena sumbernya tanpa header CORS. Cache 3 jam di `localStorage`. |

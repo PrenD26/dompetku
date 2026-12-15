@@ -106,4 +106,40 @@ check('hutang yang sudah lunas diabaikan', () => {
   assert.equal(f.enough, false)
 })
 
+check('tagihan paylater mengurangi saldo pada tanggal jatuh tempo', () => {
+  const f = forecast({
+    cycle: nov, balance: 1000000,
+    paylater: [{ id: 'spl', name: 'SPayLater', date: '2026-11-20', days: 5, amount: 300000 }],
+  }, at('2026-11-15'))
+  assert.equal(f.enough, true)
+  assert.equal(f.events.length, 1)
+  assert.equal(f.events[0].label, 'Tagihan SPayLater')
+  assert.equal(f.events[0].kind, 'keluar')
+  assert.equal(f.endScheduled, 700000)
+})
+
+check('tagihan paylater di luar siklus atau sudah lewat diabaikan', () => {
+  const f = forecast({
+    cycle: nov, balance: 1000000,
+    paylater: [
+      { id: 'a', name: 'A', date: '2026-12-15', amount: 300000 },
+      { id: 'b', name: 'B', date: '2026-11-10', amount: 300000 },
+      { id: 'c', name: 'C', date: '2026-11-20', amount: 0 },
+    ],
+  }, at('2026-11-15'))
+  assert.equal(f.events.length, 0)
+  assert.equal(f.endScheduled, 1000000)
+})
+
+check('tagihan paylater hanya satu kali, tidak menggandakan jadwal lain', () => {
+  const f = forecast({
+    cycle: nov, balance: 1000000,
+    recurring: [{ id: 'r1', kind: 'pengeluaran', note: 'Sewa', amount: 300000, day_of_month: 20, next_due: '2026-11-20' }],
+    paylater: [{ id: 'spl', name: 'SPayLater', date: '2026-11-20', amount: 200000 }],
+  }, at('2026-11-15'))
+  assert.equal(f.events.length, 2)
+  assert.equal(f.endScheduled, 500000)
+  assert.equal(f.low, 500000)
+})
+
 console.log(`\n${n} pemeriksaan arus kas lulus`)

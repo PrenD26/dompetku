@@ -11,7 +11,7 @@ import { groupShares } from '../../lib/data/local'
 import { kelompokMap, walletLabels } from '../../lib/finance/walletInduk'
 import { cycleFor, safeToSpend } from '../../lib/finance/budget'
 import { netWorth, monthChange } from '../../lib/finance/networth'
-import { cashTotal, paylaterBill } from '../../lib/finance/paylater'
+import { cashTotal, paylaterBill, paylaterDue } from '../../lib/finance/paylater'
 import { learnRules } from '../../lib/finance/rules'
 import { newestFirst } from '../../lib/util/dates'
 import { computeBootFacts, saveBootInsight } from '../../lib/view/bootInsight'
@@ -164,6 +164,12 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
      query atau tabel baru. Keduanya fungsi murni, jadi hasilnya sama untuk data
      yang sama dan bisa diuji di `tests/test-insights.mjs` / `test-cashflow.mjs`. */
   const todayKey = new Date().toLocaleDateString('en-CA')
+  /* Tagihan paylater yang tanggal bayarnya diisi (Kelola → wallet → Tagihan & limit): masuk prakiraan dan saran. */
+  const paylaterTagihan = useMemo(
+    () => paylaterDue(accounts, view.txs, todayKey),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view.accounts, view.txs, todayKey],
+  )
   const { insights, status } = useMemo(() => {
     const input = {
       txs: view.txs,
@@ -178,6 +184,7 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
       balances,
       paydayDay: base.profile?.payday_day ?? null,
       today: todayKey,
+      paylaterDue: paylaterTagihan,
     }
     const fmt = masked ? maskedRupiah : rupiah
     return {
@@ -187,7 +194,7 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   },
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [view.txs, base.budgets, base.categories, base.recurring, view.debts, goals,
-    balances, cycle.start, cycle.end, cycle.daysLeft, safe?.left, masked, hiddenInsights, spent, todayKey])
+    balances, cycle.start, cycle.end, cycle.daysLeft, safe?.left, masked, hiddenInsights, spent, todayKey, paylaterTagihan])
 
   const cashflow = useMemo(() => forecast({
     balance: total,
@@ -198,9 +205,10 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
     txs: view.txs,
     cycle,
     paydayDay: base.profile?.payday_day ?? null,
+    paylater: paylaterTagihan,
   }, new Date()),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [total, base.recurring, view.debts, base.budgets, spent, view.txs, cycle.start, cycle.end, todayKey])
+  [total, base.recurring, view.debts, base.budgets, spent, view.txs, cycle.start, cycle.end, todayKey, paylaterTagihan])
 
   /* Isi tab Arus kas di kartu Siklus ini: strip pengeluaran 12 hari terakhir, total masuk/keluar
      siklus, dan tanggal gajian berikutnya. Semuanya dari transaksi yang sudah dimuat. */

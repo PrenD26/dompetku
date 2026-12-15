@@ -7,7 +7,7 @@ setiap patch dirilis, dan perbarui README bila perilaku yang terdokumentasi beru
 | Fase | Judul | Perlu migrasi DB | Status |
 | --- | --- | --- | --- |
 | 1 | Batas percobaan PIN yang tahan tutup aplikasi | Tidak | Selesai (v3.7.8) |
-| 2 | Paylater masuk prakiraan arus kas | Ya | Belum |
+| 2 | Paylater masuk prakiraan arus kas | Ya | Selesai (v3.7.9) |
 | 3 | Jadwal berulang multi-frekuensi, gaji ikut prakiraan | Ya | Belum |
 | 4 | Hutang: cicilan, bunga, piutang tak tertagih | Ya | Belum |
 | 5 | Biaya admin transfer, anggaran bergulir dan peringatan | Ya | Belum |
@@ -34,19 +34,33 @@ menghapus data situs tetap lolos; yang ditutup adalah tebak-tebakan lewat layar 
 
 **Uji.** `npm run test:kunci`.
 
-## Fase 2 - Paylater masuk prakiraan arus kas
+## Fase 2 - Paylater masuk prakiraan arus kas (selesai)
 
 **Masalah.** `forecast()` memakai uang yang dipegang dan mengurangi jadwal berulang, sisa hutang, anggaran, dan kebiasaan.
 Tagihan paylater/kartu kredit tidak punya tanggal, jadi tidak pernah jadi kejadian "keluar". Prakiraan terlalu longgar
 tepat saat tagihan jatuh tempo.
 
-**Rencana.**
-- Kolom opsional di wallet paylater: tanggal cetak tagihan, tanggal jatuh tempo, limit.
-- Tagihan berjalan menjadi kejadian keluar di prakiraan pada tanggal jatuh tempo (tanpa menghitung ganda belanja yang sama).
-- Kartu paylater menampilkan sisa limit bila limit diisi. Pembukuan saldo minus tidak berubah.
-- Saran baru: tagihan paylater jatuh tempo dalam 3 hari.
+**Perubahan.**
+- Migrasi `20261215120000_paylater_tagihan.sql`: kolom opsional `tagihan_cetak`, `tagihan_tempo` (tanggal 1-31) dan `limit_kredit` di
+  `accounts`. Aman dijalankan ulang; klien mundur ke pembacaan lama bila migrasi belum jalan.
+- Kelola → wallet paylater → **Tagihan & limit**: tiga isian opsional. Pembukuan saldo minus tidak berubah.
+- `paylaterDue()` (`lib/finance/paylater.js`) menghitung satu tagihan per wallet pada jatuh tempo berikutnya (hari ini ikut):
+  - tanpa tanggal cetak: seluruh tagihan berjalan;
+  - dengan tanggal cetak yang sudah lewat: tagihan berjalan dikurangi belanja wallet itu sesudah tanggal cetak (itu tagihan bulan berikutnya);
+  - tanggal cetak yang belum tiba: seluruh tagihan berjalan;
+  - pembayaran sebelumnya sudah ada di saldo, jadi otomatis mengurangi.
+- `forecast()` menerima `paylater` sebagai kejadian keluar. Tidak terhitung ganda: belanjanya sudah terjadi dan tagihan memang tidak ikut
+  uang yang dipegang.
+- Saran baru "Tagihan <nama>" saat jatuh tempo dalam 3 hari (bisa disembunyikan seperti saran lain).
+- Daftar Tagihan paylater di Kekayaan menampilkan jatuh tempo dan sisa limit (ikut menyamarkan angka bila mode samar aktif).
 
-**Uji.** Perluas `test:cashflow` dan `test:paylater`.
+**Batas yang disengaja.**
+- Hanya jatuh tempo berikutnya yang masuk prakiraan; tagihan yang sudah lewat dan belum dibayar ikut terhitung pada jatuh tempo berikutnya
+  (tidak ada penanda "terlambat" untuk paylater, karena saldo awal wallet baru tidak bisa dibedakan dari tagihan lama).
+- Limit hanya untuk tampilan sisa limit; pencatatan tidak dibatasi.
+- Belum ada isian tagihan di form Tambah wallet dan belum ada sisa limit di kartu wallet; pengisian lewat Kelola.
+
+**Uji.** `test:paylater`, `test:cashflow`, `test:insights` (sudah diperluas).
 
 ## Fase 3 - Jadwal berulang multi-frekuensi
 

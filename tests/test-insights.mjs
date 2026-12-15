@@ -174,4 +174,30 @@ check('urutan mengikuti prioritas', () => {
   assert.deepEqual(out.map((i) => i.priority).sort((a, b) => b - a), out.map((i) => i.priority))
 })
 
+check('tagihan paylater dalam 3 hari jadi saran, lebih jauh tidak', () => {
+  const near = [{ id: 'spl', name: 'SPayLater', date: '2026-11-17', amount: 300000 }]
+  const list = buildInsights({ cycle: nov, categories, paylaterDue: near }, at('2026-11-15'))
+  assert.ok(has(list, 'paylater-tempo:spl'))
+  const item = list.find((i) => i.id === 'paylater-tempo:spl')
+  assert.equal(item.tone, 'warn')
+  assert.match(item.body, /^2 hari lagi/)
+  const far = [{ id: 'spl', name: 'SPayLater', date: '2026-11-25', amount: 300000 }]
+  assert.ok(!has(buildInsights({ cycle: nov, categories, paylaterDue: far }, at('2026-11-15')), 'paylater-tempo'))
+})
+
+check('tagihan paylater hari ini mendesak dan bisa disembunyikan sampai siklus berikutnya', () => {
+  const due = [{ id: 'spl', name: 'SPayLater', date: '2026-11-15', amount: 300000 }]
+  const list = buildInsights({ cycle: nov, categories, paylaterDue: due }, at('2026-11-15'))
+  const item = list.find((i) => i.id === 'paylater-tempo:spl')
+  assert.equal(item.tone, 'urgent')
+  assert.match(item.body, /^Jatuh tempo hari ini/)
+  const hidden = { 'paylater-tempo:spl': nov.start }
+  assert.ok(!has(buildInsights({ cycle: nov, categories, paylaterDue: due }, at('2026-11-15'), { hidden }), 'paylater-tempo'))
+})
+
+check('tagihan paylater nol atau tanpa tanggal tidak jadi saran', () => {
+  const bad = [{ id: 'a', name: 'A', date: '2026-11-16', amount: 0 }, { id: 'b', name: 'B', amount: 1000 }]
+  assert.ok(!has(buildInsights({ cycle: nov, categories, paylaterDue: bad }, at('2026-11-15')), 'paylater-tempo'))
+})
+
 console.log(`\n${n} pemeriksaan saran lulus`)

@@ -4,8 +4,9 @@
    pengeluaran yang sama dua kali membuat angkanya terlihat lebih buruk daripada
    kenyataan:
 
-   1. terjadwal - transaksi berulang (dua arah) dan sisa hutang yang punya
-      tanggal jatuh tempo;
+   1. terjadwal - transaksi berulang (dua arah), sisa hutang yang punya
+      tanggal jatuh tempo, dan tagihan paylater yang tanggal bayarnya diisi
+      (`paylater` = hasil `paylaterDue`);
    2. anggaran  - sisa anggaran kategori yang TIDAK punya jadwal berulang,
       dibagi rata sampai akhir siklus;
    3. kebiasaan - median belanja harian kategori yang tidak punya jadwal
@@ -71,7 +72,7 @@ function scheduleOf(item, today, until) {
 export function forecast(input = {}, now = new Date()) {
   const {
     balance = 0, recurring = [], debts = [], budgets = [], spent = {},
-    txs = [], cycle = null, paydayDay = null,
+    txs = [], cycle = null, paydayDay = null, paylater = [],
   } = input
   const empty = { enough: false, start: 0, endTypical: 0, endScheduled: 0, low: 0, lowDate: '', variablePerDay: 0, budgetPerDay: 0, until: '', series: [], events: [] }
   if (!cycle?.end) return empty
@@ -139,6 +140,20 @@ export function forecast(input = {}, now = new Date()) {
       amount: left,
       kind: 'keluar',
       overdue: d.due_date < today,
+    })
+  }
+
+  /* Tagihan paylater dibayar dari uang yang dipegang pada tanggal jatuh tempo. Belanjanya sendiri sudah terjadi dan
+     tidak mengurangi `balance` (tagihan tidak ikut uang yang dipegang), jadi tidak terhitung ganda. */
+  for (const p of paylater) {
+    if (!(num(p.amount) > 0) || !p.date || p.date < today || p.date > until) continue
+    events.push({
+      id: `paylater:${p.id}:${p.date}`,
+      date: p.date,
+      label: `Tagihan ${p.name || 'paylater'}`,
+      amount: num(p.amount),
+      kind: 'keluar',
+      overdue: false,
     })
   }
 

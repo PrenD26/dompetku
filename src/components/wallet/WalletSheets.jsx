@@ -12,6 +12,8 @@ import WalletMark from './WalletMark'
 import WalletDecor from './WalletDecor'
 import AnimatedHeight from '../ui/AnimatedHeight'
 import AkhirField from './AkhirField'
+import MoneyInput from '../ui/MoneyInput'
+import { dayOk, limitOf } from '../../lib/finance/paylater'
 
 /* Lembar dari bawah untuk halaman Kelola (gaya One UI): pegangan, sudut 32 px,
    latar gelap tipis yang menutup saat diketuk. Dipasang di DALAM panel Kelola
@@ -114,7 +116,7 @@ export async function countWalletUse(id) {
 export function WalletOptions({
   wallet, count = null, fixed = false, info = { role: 'biasa', parent: null, kids: [] },
   arsip = { ok: true, reason: '' }, canMakeKantong = false,
-  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease, onKartu, onWarna, onDesain, onJenis,
+  onAdjust, onRename, onArchive, onAddKantong, onMakeKantong, onRelease, onKartu, onWarna, onDesain, onJenis, onTagihan,
 }) {
   const loading = count == null
   const del = !loading && walletFate(wallet.balance, count) === 'delete'
@@ -146,6 +148,9 @@ export function WalletOptions({
         {onDesain && !isKantong && <Item icon="grid" title="Desain kartu" desc={KARTU_DESAIN.find((d) => d.key === wallet.desain)?.label ?? 'Otomatis'} onClick={onDesain} />}
         {onJenis && wallet.kind !== 'tunai' && !isKantong && (
           <Item icon="swap" title="Jenis wallet" desc={WALLET_KIND[wallet.kind]} onClick={onJenis} />
+        )}
+        {onTagihan && wallet.kind === 'paylater' && !isKantong && (
+          <Item icon="calendar" title="Tagihan & limit" onClick={onTagihan} />
         )}
         {onKartu && wallet.kind !== 'tunai' && !isKantong && (
           <Item icon="wallet" title="4 digit terakhir"
@@ -434,6 +439,63 @@ export function KartuSheet({ wallet, onDone }) {
       <div className="soft-form">
         <AkhirField id="kt-akhir" value={v} onChange={setV} autoFocus
                     className={input + ' !min-h-12 font-bold tabular-nums tracking-widest'} />
+      </div>
+      <button className={pillBtn + ' mt-5 w-full !min-h-14 !text-[17px]'} disabled={busy}>
+        {busy ? 'Menyimpan…' : 'Simpan'}
+      </button>
+    </form>
+  )
+}
+
+/* Isi lembar "Tagihan & limit" untuk wallet paylater (docs/peningkatan-kualitas.md, fase 2). Semua isian opsional:
+   - tanggal cetak tagihan: belanja sesudahnya masuk tagihan bulan berikutnya;
+   - tanggal jatuh tempo: mengaktifkan tagihan ini di prakiraan arus kas dan saran "tagihan jatuh tempo";
+   - limit: hanya untuk menampilkan sisa limit, tidak membatasi pencatatan. */
+export function TagihanSheet({ wallet, onDone }) {
+  const [cetak, setCetak] = useState(wallet.tagihan_cetak ? String(wallet.tagihan_cetak) : '')
+  const [tempo, setTempo] = useState(wallet.tagihan_tempo ? String(wallet.tagihan_tempo) : '')
+  const [limit, setLimit] = useState(limitOf(wallet) > 0 ? String(limitOf(wallet)) : '')
+  const [error, setError] = useState('')
+  useToastFrom(error, setError)
+  const [busy, setBusy] = useState(false)
+  const digits = (v) => v.replace(/\D/g, '').slice(0, 2)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (cetak && dayOk(cetak) == null) return setError('Tanggal cetak harus 1 sampai 31')
+    if (tempo && dayOk(tempo) == null) return setError('Tanggal jatuh tempo harus 1 sampai 31')
+    const next = { tagihan_cetak: dayOk(cetak), tagihan_tempo: dayOk(tempo), limit_kredit: Number(limit) > 0 ? Number(limit) : null }
+    const same = next.tagihan_cetak === (dayOk(wallet.tagihan_cetak) ?? null)
+      && next.tagihan_tempo === (dayOk(wallet.tagihan_tempo) ?? null)
+      && (next.limit_kredit ?? 0) === limitOf(wallet)
+    if (same) return onDone(false)
+    setBusy(true)
+    const { error } = await supabase.from('accounts').update(next).eq('id', wallet.id)
+    setBusy(false)
+    if (error) return setError(/tagihan_|limit_kredit/i.test(error.message) ? 'Fitur ini belum aktif di server. Jalankan migrasi terbaru dulu.' : error.message)
+    onDone(true)
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Tagihan & limit</h3>
+      <p className="m-0 mt-1 text-[14px] text-muted">
+        Isi tanggal jatuh tempo {wallet.name} supaya tagihannya masuk prakiraan arus kas dan pengingat. Semua isian boleh dikosongkan.
+      </p>
+      <label htmlFor="tg-tempo" className="mb-2 mt-5 block text-[14px] font-bold text-muted">Tanggal jatuh tempo</label>
+      <div className="soft-form">
+        <input id="tg-tempo" value={tempo} onChange={(e) => setTempo(digits(e.target.value))} inputMode="numeric" autoComplete="off"
+               placeholder="Mis. 15" className={input + ' !min-h-12 font-bold tabular-nums'} />
+      </div>
+      <label htmlFor="tg-cetak" className="mb-2 mt-4 block text-[14px] font-bold text-muted">Tanggal cetak tagihan</label>
+      <div className="soft-form">
+        <input id="tg-cetak" value={cetak} onChange={(e) => setCetak(digits(e.target.value))} inputMode="numeric" autoComplete="off"
+               placeholder="Mis. 25" className={input + ' !min-h-12 font-bold tabular-nums'} />
+      </div>
+      <p className="m-0 mt-2 text-[13px] text-muted">Belanja sesudah tanggal cetak masuk tagihan bulan berikutnya.</p>
+      <label htmlFor="tg-limit" className="mb-2 mt-4 block text-[14px] font-bold text-muted">Limit</label>
+      <div className="soft-form">
+        <MoneyInput id="tg-limit" value={limit} onChange={setLimit} />
       </div>
       <button className={pillBtn + ' mt-5 w-full !min-h-14 !text-[17px]'} disabled={busy}>
         {busy ? 'Menyimpan…' : 'Simpan'}

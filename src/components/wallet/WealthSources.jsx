@@ -33,7 +33,7 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
   useMasked()
   const wallets = groupWallets(accounts)
   /* Tagihan paylater: bukan saldo, jadi tidak ada di daftar wallet, tetapi dikurangkan dari Total aset. */
-  const tagihan = paylaterRows(accounts)
+  const tagihan = paylaterRows(accounts, maskedRupiah)
   const tagihanTotal = tagihan.reduce((s, r) => s + r.amount, 0)
   const invest = groupHoldings(holdings)
   const [open, setOpen] = useState(() => new Set([
@@ -100,7 +100,7 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
       {tagihan.length > 0 && (
         <GroupCard title="Tagihan paylater" total={-tagihanTotal}>
           {tagihan.map((r) => (
-            <WealthRow key={r.id} name={r.name} sub="Belum dibayar" amount={-r.amount}
+            <WealthRow key={r.id} name={r.name} sub={r.sub} amount={-r.amount}
                        mark={<WalletMark name={r.name} kind={r.kind} size={36} />} />
           ))}
         </GroupCard>

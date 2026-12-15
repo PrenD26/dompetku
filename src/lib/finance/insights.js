@@ -76,7 +76,7 @@ export function buildInsights(input = {}, now = new Date(), opts = {}) {
   const {
     txs = [], budgets = [], categories = [], spent = {}, cycle = null,
     safe = null, recurring = [], goals = [], balances = {},
-    paydayDay = null, today: todayArg = null,
+    paydayDay = null, today: todayArg = null, paylaterDue = [],
   } = input
   if (!cycle?.start) return []
 
@@ -184,6 +184,28 @@ export function buildInsights(input = {}, now = new Date(), opts = {}) {
       amount: num(due.r.amount),
       priority: 90 - due.days,
       action: { kind: 'due', item: due.r, label: 'Catat' },
+    })
+  }
+
+  /* 4b. Tagihan paylater yang jatuh tempo dalam 3 hari (`paylaterDue` dari paylater.js; hanya wallet yang tanggal
+     jatuh temponya diisi). Satu saran, yang paling dekat. */
+  const plDue = paylaterDue
+    .filter((p) => num(p.amount) > 0 && p.date)
+    .map((p) => ({ p, days: diffDays(today, p.date) }))
+    .filter((x) => x.days <= 3)
+    .sort((a, b) => a.days - b.days)[0]
+
+  if (plDue) {
+    push({
+      id: `paylater-tempo:${plDue.p.id}`,
+      tone: plDue.days <= 0 ? 'urgent' : 'warn',
+      title: `Tagihan ${clamp(plDue.p.name, 28)}`,
+      body: plDue.days <= 0
+        ? `Jatuh tempo hari ini · ${fmt(plDue.p.amount)}`
+        : `${plDue.days} hari lagi · ${fmt(plDue.p.amount)}`,
+      amount: num(plDue.p.amount),
+      priority: 89 - Math.max(0, plDue.days),
+      action: { kind: 'panel', panel: 'kekayaan', label: 'Lihat' },
     })
   }
 

@@ -34,6 +34,11 @@ export const writeSaranAi = (uid, value) => {
    kosong karena galat. Kolom kartu (`kartu_akhir`, `warna`, `desain`; docs/kartu-wallet.md) diperlakukan sama:
    bila migrasinya belum jalan, pembacaan mundur satu langkah ke pilihan kolom sebelumnya. */
 export async function fetchOpenings() {
+  /* Kolom tagihan paylater (`tagihan_cetak`, `tagihan_tempo`, `limit_kredit`) paling baru: bila migrasinya belum jalan,
+     pembacaan mundur ke rantai lama di bawah. Galat yang menyebut kolom bertingkat lain juga mundur. */
+  const r0 = await supabase.from('accounts')
+    .select('id, opening_balance, induk_id, kartu_akhir, warna, desain, tagihan_cetak, tagihan_tempo, limit_kredit')
+  if (!r0.error || !/tagihan_cetak|tagihan_tempo|limit_kredit|kartu_akhir|warna|desain|induk/i.test(r0.error.message || '')) return r0
   const r = await supabase.from('accounts').select('id, opening_balance, induk_id, kartu_akhir, warna, desain')
   if (!r.error || !/kartu_akhir|warna|desain|induk/i.test(r.error.message || '')) return r
   const r2 = await supabase.from('accounts').select('id, opening_balance, induk_id, kartu_akhir, warna')

@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.7.9] — 2026-12-15
+
+### Baru
+- Wallet paylater kini bisa diisi tanggal jatuh tempo, tanggal cetak tagihan, dan limit.
+- Tagihan paylater masuk perkiraan arus kas pada tanggal jatuh tempo.
+- Muncul saran saat tagihan paylater jatuh tempo dalam tiga hari.
+- Daftar tagihan paylater menampilkan jatuh tempo dan sisa limit.
+
+### Diperbaiki
+- Perkiraan arus kas tidak lagi terlalu longgar saat ada tagihan paylater.
+
 ## [3.7.8] — 2026-12-15
 
 ### Baru

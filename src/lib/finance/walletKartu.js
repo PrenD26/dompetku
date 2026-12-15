@@ -152,7 +152,7 @@ export function akhirDariKepala(lines = [], kind = 'bank') {
   return found.size === 1 ? [...found][0] : ''
 }
 
-/** Menempelkan `kartu_akhir`, `warna`, dan `desain` dari baris `accounts` ke daftar wallet. */
+/** Menempelkan `kartu_akhir`, `warna`, `desain`, serta tagihan/limit paylater dari baris `accounts` ke daftar wallet. */
 export function mergeKartu(accounts = [], rows = []) {
   const byId = new Map((rows || []).map((r) => [r.id, r]))
   return (accounts || []).map((a) => {
@@ -162,6 +162,9 @@ export function mergeKartu(accounts = [], rows = []) {
       kartu_akhir: r?.kartu_akhir ?? a.kartu_akhir ?? null,
       warna: r?.warna ?? a.warna ?? null,
       desain: r?.desain ?? a.desain ?? null,
+      tagihan_cetak: r?.tagihan_cetak ?? a.tagihan_cetak ?? null,
+      tagihan_tempo: r?.tagihan_tempo ?? a.tagihan_tempo ?? null,
+      limit_kredit: r?.limit_kredit ?? a.limit_kredit ?? null,
     }
   })
 }
