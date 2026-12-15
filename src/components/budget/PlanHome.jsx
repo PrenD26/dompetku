@@ -183,7 +183,7 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
   } else if (rows.length === 0) {
     body = (
       <Empty title="Belum ada anggaran" hint="Batasi pengeluaran per kategori supaya terpantau tiap siklus.">
-        <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={onAdd}>
+        <button type="button" data-guide="anggaran-tambah" className={pillBtn + ' mt-4 w-full'} onClick={onAdd}>
           <Icon name="plus" size={13} />Tambah anggaran
         </button>
       </Empty>
@@ -248,7 +248,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
     <div>
       {goals.length === 0 ? (
         <Empty title="Belum ada tujuan" hint="Sisihkan sebagian saldo wallet untuk tujuanmu. Satu wallet bisa dipakai beberapa tujuan.">
-          <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={onCreate}>
+          <button type="button" data-guide="tujuan-tambah" className={pillBtn + ' mt-4 w-full'} onClick={onCreate}>
             <Icon name="plus" size={13} />Buat tujuan
           </button>
         </Empty>

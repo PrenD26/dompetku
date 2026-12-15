@@ -13,12 +13,21 @@ import { GUIDE_EVENT, TOUR_ID, guideSteps, markDone, markWelcomed, readGuide, st
 
    - `blocked`: ada panel, mode atur, atau pilih massal. Tur menunggu sampai bebas, jadi tur yang
      dimulai dari Pengaturan baru jalan setelah panelnya selesai menutup.
-   - `panelKey` + `actions`: panel yang sedang terbuka, serta `open(kunci)` dan `close()` milik Dashboard,
-     untuk panduan praktik yang membuka form (transaksi, wallet, kategori, anggaran, tujuan, hutang).
+   - `panelKey` + `actions`: panel yang sedang terbuka, serta `open(kunci)`, `close()`, dan `openGuide()` milik
+     Dashboard. Form praktik dibuka lewat tombol aslinya; `open` hanya cadangan. `close()` menutup panel
+     dan lembar yang dibuka tur. `openGuide()` membuka lagi Pengaturan → Guide.
+   - `back: 'guide'` (tur dimulai dari Pengaturan → Guide): saat tur selesai atau dilewati, Pengaturan → Guide
+     dibuka lagi setelah semua lembar tertutup, supaya pengguna bisa lanjut ke topik lain.
    - `fresh`: belum ada transaksi. Sambutan hanya untuk pengguna seperti ini, sekali saja
      (ditandai saat ditutup); pengguna lama tidak terganggu dan cukup membuka Pengaturan → Guide.
    - Tombol kembali perangkat menutup tur/sambutan lebih dulu, bukan keluar dari aplikasi. */
 const WELCOME_DELAY = 1400
+/* Lapisan di dalam halaman yang dibuka tur (lembar form) dan perlu ditutup lagi sebelum Guide dibuka. */
+const INNER = ['sub', 'view', 'sheet', 'grup']
+const innerOpen = () => {
+  const st = typeof history !== 'undefined' && typeof history.state === 'object' ? history.state : null
+  return st ? INNER.filter((k) => st[k]).length : 0
+}
 const POINTS = [
   ['pencil', 'Catat pemasukan dan pengeluaran'],
   ['home', 'Lihat sisa uang bulan ini'],
@@ -29,6 +38,7 @@ export default function GuideHost({ userId, loaded, fresh, blocked, tab, onTab, 
   const [tour, setTour] = useState(null)
   const [want, setWant] = useState(null)
   const [welcome, setWelcome] = useState(false)
+  const [reopen, setReopen] = useState(false)
   const held = useHeldPanel(welcome || null)
   const tourRef = useRef(tour)
   const tabRef = useRef(tab)
@@ -37,16 +47,16 @@ export default function GuideHost({ userId, loaded, fresh, blocked, tab, onTab, 
   useEffect(() => { tourRef.current = tour; tabRef.current = tab; panelRef.current = panelKey })
 
   useEffect(() => {
-    const on = (e) => setWant(e.detail?.id ?? TOUR_ID)
+    const on = (e) => setWant({ id: e.detail?.id ?? TOUR_ID, back: e.detail?.back ?? null })
     window.addEventListener(GUIDE_EVENT, on)
     return () => window.removeEventListener(GUIDE_EVENT, on)
   }, [])
 
   useEffect(() => {
     if (!want || blocked || !loaded || tour || held.mounted) return
-    const steps = guideSteps(want)
+    const steps = guideSteps(want.id)
     setWant(null)
-    if (steps.length) setTour({ id: want, steps, from: tabRef.current })
+    if (steps.length) setTour({ id: want.id, steps, from: tabRef.current, back: want.back, inner: innerOpen() })
   }, [want, blocked, loaded, tour, held.mounted])
 
   useEffect(() => {
@@ -62,10 +72,33 @@ export default function GuideHost({ userId, loaded, fresh, blocked, tab, onTab, 
     if (completed) markDone(userId, t.id)
     setTour(null)
     sawPanel.current = false
-    /* Panduan praktik membuka form: tutup lagi tanpa menyimpan apa pun. */
-    if (t.steps.some((s) => s.open) && panelRef.current) actions.close()
+    /* Panduan praktik membuka form (lembar di tab atau panel): tutup lagi tanpa menyimpan apa pun. */
+    if (t.steps.some((s) => s.via || s.open || s.click)) actions.close(t.inner)
     if (t.from && t.from !== tabRef.current) onTab(t.from)
+    /* Dimulai dari Pengaturan → Guide: kembali ke sana setelah semuanya tertutup. */
+    if (t.back === 'guide') setReopen(true)
   }
+
+  /* Tunggu panel selesai menutup dan lapisan riwayat tur terlepas, baru buka Pengaturan → Guide:
+     membuka lapisan baru selagi back masih berjalan justru membuangnya. */
+  useEffect(() => {
+    if (!reopen || tour || blocked || !loaded) return undefined
+    let stop = false
+    let timer = 0
+    let tries = 0
+    const tick = () => {
+      if (stop) return
+      const st = typeof history.state === 'object' ? history.state : null
+      tries += 1
+      if ((st && st.guide) || innerOpen() > 0) {
+        if (tries < 25) { timer = window.setTimeout(tick, 80); return }
+      }
+      setReopen(false)
+      actions.openGuide()
+    }
+    timer = window.setTimeout(tick, 120)
+    return () => { stop = true; window.clearTimeout(timer) }
+  }, [reopen, tour, blocked, loaded]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Panel yang dibuka tur tertutup oleh hal lain (tombol kembali perangkat): akhiri tur juga. */
   useEffect(() => {

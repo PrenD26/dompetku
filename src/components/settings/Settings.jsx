@@ -248,10 +248,11 @@ export default function Settings({ user, name, avatar, online, summary, onChange
     navTransition('push', () => { pushLayer(p, 'profil'); setPage(p) })
   }
   /* Guide: tur berjalan di atas layar aplikasi, jadi panel Pengaturan ditutup dulu. `afterBack` menunggu
-     riwayat selesai mundur; GuideHost lalu menunggu animasi tutup panel sebelum tur dimulai. */
+     riwayat selesai mundur; GuideHost lalu menunggu animasi tutup panel sebelum tur dimulai. `back: 'guide'`
+     membuat Guide dibuka lagi setelah tur selesai, jadi topik lain bisa langsung dilanjutkan. */
   const startFromGuide = (id) => {
     if (closing) return
-    afterBack(() => startGuide(id))
+    afterBack(() => startGuide(id, { back: 'guide' }))
     onClose()
   }
   const goBack = () => {

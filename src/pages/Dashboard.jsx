@@ -773,13 +773,19 @@ export default function Dashboard({ session, onReady }) {
     else if (key === 'kategori') { setCategoryPrefill(null); setPanel('kategori') }
     else openFromHub(key, null)
   }
-  /* Tur selesai atau dilewati: tutup lembar di dalam panel (Tambah anggaran, Buat tujuan, Tambah hutang)
-     lebih dulu lewat riwayat, baru panelnya, supaya tidak ada entri riwayat tersisa. Tanpa menyimpan. */
-  const guideClose = () => {
+  /* Tur selesai atau dilewati: tutup lembar yang dibuka tur (Tambah wallet, Tambah anggaran, Buat tujuan,
+     Tambah hutang) lebih dulu lewat riwayat, baru panelnya bila ada, supaya tidak ada entri riwayat
+     tersisa. `base` = lapisan yang sudah terbuka sebelum tur mulai, tidak ikut ditutup. Tanpa menyimpan. */
+  const guideClose = (base = 0) => {
     const st = typeof history.state === 'object' ? history.state : null
-    const inner = st ? ['sub', 'view', 'sheet', 'grup'].filter((k) => st[k]).length : 0
-    if (inner) { afterBack(close); history.go(-inner) } else close()
+    const all = st ? ['sub', 'view', 'sheet', 'grup'].filter((k) => st[k]).length : 0
+    const inner = Math.max(0, all - base)
+    if (panelNow) { if (inner) { afterBack(close); history.go(-inner) } else close() }
+    else if (inner) history.go(-inner)
   }
+  /* Tur dari Pengaturan → Guide selesai: buka Pengaturan langsung di halaman Guide (jalur yang sama
+     dengan perintah suara "buka menu"). */
+  const guideBack = () => openVoiceMenu({ panel: 'menu', page: 'guide' })
 
   /* Lingkaran dari elemen asal berlaku untuk seluruh tumpukan panel yang dibuka dari situ
      (Pengaturan dan halaman di dalamnya, rincian kekayaan). Cari dan Scan punya Modal sendiri
@@ -1059,7 +1065,7 @@ export default function Dashboard({ session, onReady }) {
       {/* Guide: tur dengan sorotan + sambutan untuk pengguna baru (belum punya transaksi). */}
       <GuideHost userId={userId} loaded={loaded} fresh={sortedTxs.length === 0}
                  blocked={!!panel || editing || !!pilihAktif} tab={tab} onTab={changeTab}
-                 panelKey={panelNow} actions={{ open: guideOpen, close: guideClose }} />
+                 panelKey={panelNow} actions={{ open: guideOpen, close: guideClose, openGuide: guideBack }} />
 
       {panel && loaded && (
         <DashboardPanels {...{

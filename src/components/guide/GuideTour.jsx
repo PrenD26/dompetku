@@ -8,8 +8,10 @@ import { pillBtn } from '../../lib/view/ui'
    Langkah dibaca dari lib/view/guide.js. Elemen dicari lewat penyeleksi `target`; menu atau panel
    yang baru dibuka butuh waktu tampil, jadi pencarian diulang sampai ±1,2 detik. Tidak ketemu →
    kartu di tengah tanpa sorotan, jadi tur tetap bisa dibaca (mis. laptop tanpa Dock).
-   Langkah praktik membuka panel/form lewat `actions.open(kunci)` dan mengetuk tombol (`click`)
-   untuk membuka lembarnya. Tidak ada yang disimpan: tur hanya menyorot dan menjelaskan.
+   Langkah praktik membuka form lewat jalur asli: satu langkah menyorot menu dan tombol Tambah, lalu
+   langkah berikutnya mengetuk tombol itu (`via`). Hanya bila tombolnya tidak ada, panel dibuka lewat
+   `actions.open(kunci)` sebagai cadangan. `click` mengetuk tombol di dalam panel yang sudah terbuka.
+   Tidak ada yang disimpan: tur hanya menyorot dan menjelaskan.
    Lapisan ini menutup seluruh layar: ketukan tidak menembus ke aplikasi di bawahnya, dan fokus
    keyboard tetap di kartu (form yang terbuka di belakang sering meminta fokus sendiri). */
 const PAD = 8
@@ -19,8 +21,9 @@ const visible = (el) => { const r = el.getBoundingClientRect(); return r.width >
 const findTarget = (sel) => [...document.querySelectorAll(sel)].find(visible) ?? null
 const boxOf = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height } }
 
-/* Tunggu elemen tampil (maks ±1,5 detik), lalu panggil `fn(el)` sekali. Mengembalikan pembatal. */
-function whenReady(selector, fn, tries = 25) {
+/* Tunggu elemen tampil (maks ±1,5 detik), lalu panggil `fn(el)` sekali. Tidak muncul sampai habis
+   waktu → `onMiss()`. Mengembalikan pembatal. */
+function whenReady(selector, fn, tries = 25, onMiss = null) {
   let stop = false
   let timer = 0
   let n = 0
@@ -30,6 +33,7 @@ function whenReady(selector, fn, tries = 25) {
     if (el) { fn(el); return }
     n += 1
     if (n < tries) timer = window.setTimeout(tick, 60)
+    else onMiss?.()
   }
   tick()
   return () => { stop = true; clearTimeout(timer) }
@@ -76,14 +80,23 @@ export default function GuideTour({ steps, tab, onTab, panelKey, actions, onDone
   useEffect(() => { panelRef.current = panelKey })
   useEscape(onExit, { active: true, priority: 20 })
 
-  /* Kembali hanya bila tidak perlu menutup sesuatu: tidak setelah ada langkah berklik (lembar sudah
-     terbuka), dan tidak melintasi pergantian panel. */
-  const canBack = i > 0 && !steps.slice(0, i).some((s) => s.click) && steps[i - 1].open === step.open
+  /* Kembali hanya bila tidak perlu menutup sesuatu: tidak setelah ada langkah yang mengetuk tombol
+     (form atau lembar sudah terbuka). */
+  const canBack = i > 0 && !steps.slice(0, i).some((s) => s.via || s.click)
 
-  /* Siapkan layar untuk langkah ini: menu, panel, lalu tombol yang diketuk. */
+  /* Siapkan layar untuk langkah ini: menu, lalu tombol yang diketuk. `via` mengetuk tombol asli
+     (segmen atau Tambah); kalau tidak ada dan langkah punya `open`, formnya dibuka lewat panel. */
   useEffect(() => {
     if (step.tab && step.tab !== tab) onTab(step.tab)
-    if (step.open && panelRef.current !== step.open) actions.open(step.open)
+    if (step.via) {
+      let retry
+      const first = whenReady(step.via, (el) => el.click(), 25, () => {
+        if (!step.open) return
+        if (panelRef.current !== step.open) actions.open(step.open)
+        retry = whenReady(step.via, (el) => el.click())
+      })
+      return () => { first(); retry?.() }
+    }
     return step.click ? whenReady(step.click, (el) => el.click()) : undefined
   }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
 

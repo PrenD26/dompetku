@@ -324,7 +324,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
         </section>
 
         {embedded && (
-          <button type="button" onClick={openAdd}
+          <button type="button" data-guide="hutang-tambah" onClick={openAdd}
                   style={{ borderColor: 'color-mix(in srgb, var(--a600) 35%, transparent)' }}
                   className="mt-3.5 flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-card border border-dashed bg-[var(--chip2)] px-4 text-left text-[14px] font-bold text-brand-600">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"

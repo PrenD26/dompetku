@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.9.9] — 2026-12-16
+
+### Baru
+- Panduan praktik kini menyorot menu dan tombol Tambah sebelum form terbuka.
+
+### Diperbaiki
+- Selesai atau melewati tur dari Pengaturan, daftar topik Guide terbuka lagi.
+
 ## [3.9.8] — 2026-12-16
 
 ### Baru

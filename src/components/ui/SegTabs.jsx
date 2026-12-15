@@ -73,7 +73,7 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
           ? { role: 'tab', 'aria-selected': on }
           : { 'aria-pressed': on }
         return (
-          <button key={it.key} type="button" data-seg-item onClick={() => { onChange(it.key) }}
+          <button key={it.key} type="button" data-seg-item data-seg={it.key} onClick={() => { onChange(it.key) }}
                   {...aria}
                   aria-current={on ? 'true' : undefined}
                   className={'relative z-10 cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-full py-2 text-center font-bold ' + slot + ' '

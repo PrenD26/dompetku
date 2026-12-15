@@ -49,8 +49,27 @@ for (const t of TOPICS) {
   for (const s of t.steps) {
     if (s.open) { assert.ok(PANELS.has(s.open), `${t.id}: panel "${s.open}" dikenal`); n += 1 }
     if (s.click) { assert.ok(s.target, `${t.id}: langkah berklik punya target`); n += 1 }
+    if (s.via) { assert.ok(s.target, `${t.id}: langkah via punya target`); n += 1 }
+    /* `open` hanya cadangan bila tombol asli tidak ada: tanpa `via`, form akan dibuka langsung dan pengguna tidak melihat menunya. */
+    if (s.open) { assert.ok(s.via, `${t.id}: \"${s.title}\" membuka panel tanpa lewat tombol asli`); n += 1 }
   }
 }
+
+/* topik praktik: menu (tab) disorot dulu, baru form dibuka lewat tombol asli, dan tombol Tambah tidak diketuk di langkah pertama */
+for (const id of ['wallet', 'kategori', 'anggaran', 'tujuan', 'hutang']) {
+  const st = guideSteps(id)
+  const firstVia = st.findIndex((s) => s.open)
+  assert.ok(firstVia >= 2, `${id}: menu dan tombol disorot sebelum form dibuka`); n += 1
+  assert.ok(st[0].tab && st[0].target, `${id}: langkah pertama menyorot menu`); n += 1
+  assert.ok(!st[0].via && !st[1].open, `${id}: dua langkah awal tidak membuka form`); n += 1
+}
+assert.ok(guideSteps('transaksi').findIndex((s) => s.open) >= 1, 'transaksi: tombol + disorot sebelum form dibuka'); n += 1
+
+/* segmen yang diketuk tur (`data-seg`) dipasang SegTabs; Pengaturan dan Dashboard menyambungkan jalur kembali ke Guide */
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
+assert.ok(read('../src/components/ui/SegTabs.jsx').includes('data-seg={it.key}'), 'SegTabs memasang data-seg'); n += 1
+assert.ok(read('../src/components/settings/Settings.jsx').includes("startGuide(id, { back: 'guide' })"), 'Pengaturan meminta kembali ke Guide'); n += 1
+assert.ok(/openGuide: \w+/.test(read('../src/pages/Dashboard.jsx')), 'Dashboard memberi aksi openGuide'); n += 1
 
 /* tur dan topik mengembalikan salinan; id asing kosong */
 eq(guideSteps('tidak-ada'), [], 'id asing kosong')
@@ -82,5 +101,11 @@ startGuide('hutang')
 eq(got, 'hutang', 'peristiwa membawa id')
 startGuide()
 eq(got, TOUR_ID, 'tanpa id = tur singkat')
+let gotBack = 'x'
+window.addEventListener('avara:guide', (e) => { gotBack = e.detail.back })
+startGuide('wallet', { back: 'guide' })
+eq(gotBack, 'guide', 'peristiwa membawa tujuan kembali')
+startGuide('wallet')
+eq(gotBack, null, 'tanpa opsi tidak kembali ke Guide')
 
 console.log(`ok: ${n} pemeriksaan`)
