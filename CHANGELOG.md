@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.0.4] — 2026-12-16
+
+### Baru
+- Lembar filter Wallet menampilkan logo tiap wallet.
+
+### Diperbaiki
+- Menggeser baris filter di Riwayat tidak lagi pindah menu.
+
 ## [4.0.3] — 2026-12-16
 
 ### Baru

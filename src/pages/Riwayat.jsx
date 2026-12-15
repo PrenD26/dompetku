@@ -10,6 +10,8 @@ import {
 import MoneyInput from '../components/ui/MoneyInput'
 import { monthlySummary, categorySummary } from '../lib/data/local'
 import Icon, { hasIcon } from '../components/ui/Icon'
+import IconTile from '../components/ui/IconTile'
+import WalletMark from '../components/wallet/WalletMark'
 import TxRow from '../components/transaction/TxRow'
 import { BulkBar, BulkNote, BulkTop, useBulkSelect } from '../components/transaction/BulkSelect'
 import Modal from '../components/ui/Modal'
@@ -669,7 +671,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 (ikon di header), bukan di sini. */}
             <BulkTop bulk={bulk} total={signed(totalsOf(bulk.rows, countInv).net)} totalTone={tone(totalsOf(bulk.rows, countInv).net)} />
             <div className="flex items-center gap-2">
-              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-filter-chips>
+              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-filter-chips data-no-swipe="">
                 {bulk.selecting && (
                   <button type="button" aria-haspopup="dialog" onClick={() => setCalOpen(true)} className={chipTop(false) + ' shrink-0'}>
                     <Icon name="calendar" size={14} />{label(month)}
@@ -789,9 +791,11 @@ const [pdfBusy, setPdfBusy] = useState(false)
               })()}
               {whichFilter === 'wallet' && (
                 <>
-                  <FilterOption label="Semua wallet" sel={!walletFilter} onClick={() => { setWalletFilter(''); setFilterOpen('') }} />
+                  <FilterOption label="Semua wallet" sel={!walletFilter} lead={<IconTile icon="wallet" tint="slate" size={36} />}
+                                onClick={() => { setWalletFilter(''); setFilterOpen('') }} />
                   {wallets.map((w) => (
                     <FilterOption key={w.id} label={w.name} sel={walletFilter === w.id}
+                                  lead={<WalletMark name={w.name} kind={w.kind} size={36} />}
                                   onClick={() => { setWalletFilter(w.id); setFilterOpen('') }} />
                   ))}
                 </>
