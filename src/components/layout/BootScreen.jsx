@@ -145,14 +145,13 @@ export default function BootScreen({ ready, userId }) {
         </span>
 
         {insights.length > 0 && (
-          <div className="boot-stat relative mt-5 h-[70px] w-[280px] rounded-[22px] border border-line text-center shadow-[var(--shadow)]"
-               style={{ background: 'var(--surface)' }}>
-            <span className="block pt-3 text-[10.5px] font-bold uppercase tracking-[.08em]" style={{ color: 'var(--bk)' }}>
+          <div className="boot-insight relative mt-5 h-[58px] w-[292px] text-center">
+            <span className="block text-[10.5px] font-bold uppercase tracking-[.08em]" style={{ color: 'var(--bk)' }}>
               Insight keuanganmu
             </span>
             {insights.map((text, i) => (
               <span key={i} data-on={i === shown ? '' : undefined}
-                    className="boot-ins absolute inset-x-4 top-[34px] text-[13.5px] font-semibold leading-snug">
+                    className="boot-ins absolute inset-x-0 top-[21px] text-[13.5px] font-semibold leading-snug">
                 {text}
               </span>
             ))}

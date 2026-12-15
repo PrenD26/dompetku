@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.7.6] — 2026-12-15
+
+### Diperbaiki
+- Insight di layar pembuka kini tampil langsung tanpa kotak di belakangnya.
+
 ## [3.7.5] — 2026-12-15
 
 ### Diperbaiki

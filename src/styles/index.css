@@ -528,7 +528,7 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 .boot-done .boot-ripple { animation: boot-ripple .9s ease-out .5s; }
 .boot-word span { display: inline-block; animation: boot-rise .55s cubic-bezier(.22, .61, .25, 1) calc(.5s + var(--i) * 55ms) backwards; }
 .boot-tag { animation: boot-fade .6s ease .95s backwards; }
-.boot-stat { animation: boot-fade .5s ease 1.2s backwards; }
+.boot-insight { animation: boot-fade .5s ease 1.2s backwards; }
 .boot-ins { opacity: 0; transform: translateY(6px); transition: opacity .35s ease, transform .35s ease; }
 .boot-ins[data-on] { opacity: 1; transform: none; }
 .boot-leave { animation: boot-out .48s cubic-bezier(.5, 0, .2, 1) forwards; }
@@ -593,7 +593,7 @@ button.scrim:not(:disabled), button.scrim:not(:disabled):active { transform: non
   .anim-fade, .anim-sheet, .anim-toast, .anim-fade-out, .anim-sheet-out,
   .anim-swipe, .anim-swipe-out, .anim-sheet-body, .anim-sheet-body-back,
   .boot-blob, .boot-logo, .boot-star, .boot-sweep, .boot-ring, .boot-ring .pg, .boot-ripple, .boot-word span,
-  .boot-tag, .boot-stat, .boot-leave, .boot-leave .boot-inner { animation: none; }
+  .boot-tag, .boot-insight, .boot-leave, .boot-leave .boot-inner { animation: none; }
   .boot-blob { opacity: var(--bo); }
   .boot-ins { transition: none; }
   button:not(:disabled):active { transform: none; }
@@ -656,7 +656,7 @@ html[data-gerak="halus"] :is(
 /* Intro boot adalah hiasan sekali jalan: dimatikan di Halus dan Sedang. */
 html:is([data-gerak="halus"], [data-gerak="sedang"]) :is(
   .boot-blob, .boot-logo, .boot-star, .boot-sweep, .boot-ring, .boot-ring .pg,
-  .boot-ripple, .boot-word span, .boot-tag, .boot-stat, .boot-leave, .boot-leave .boot-inner
+  .boot-ripple, .boot-word span, .boot-tag, .boot-insight, .boot-leave, .boot-leave .boot-inner
 ) { animation: none; }
 html:is([data-gerak="halus"], [data-gerak="sedang"]) .boot-blob { opacity: var(--bo); }
 html:is([data-gerak="halus"], [data-gerak="sedang"]) .boot-ins { transition: none; }
