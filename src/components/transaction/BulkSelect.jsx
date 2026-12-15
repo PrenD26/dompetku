@@ -26,6 +26,9 @@ export function useBulkSelect(visible, { onBulkDelete, onBulkCategory, onDuplica
   const kind = kinds.size === 1 ? [...kinds][0] : null
   const canCategory = rows.length > 0 && (kind === 'pemasukan' || kind === 'pengeluaran')
   const clear = () => { setSelecting(false); setPicked(new Set()) }
+  /* Back sistem / geser kembali keluar dari mode pilih (kunci `pilih`, beda dari `view`
+     milik pemilih kategori di atasnya, jadi back menutup pemilih dulu). */
+  useViewLayer(selecting, clear, 'pilih')
   const run = async (fn) => {
     if (busy) return
     setBusy(true)

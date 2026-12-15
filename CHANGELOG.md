@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.8.8] — 2026-12-15
+
+### Baru
+- Tombol kembali dan geser kembali kini keluar dari mode pilih di Riwayat.
+- Dock kaca memakai blur dan transparan yang sudah pas.
+
+### Dihapus
+- Pengaturan tingkat blur dan transparan dock kaca.
+
 ## [3.8.7] — 2026-12-15
 
 ### Baru

@@ -998,9 +998,8 @@ html.input-locked #root { pointer-events: none; }
   --dock-pill: color-mix(in srgb, var(--a500) 26%, transparent);
   --dock-lit: rgba(255, 255, 255, .92);
   --dock-shadow: 0 0 0 0 transparent; /* tanpa bayangan luar: di atas kaca terlihat seperti potongan */
-  /* Tingkat kaca ditulis JS (lib/view/navStyle) sebagai --glass-a dan --glass-blur;
-     angka di sini hanya cadangan sebelum JS jalan. */
-  --glass-a: .38;
+  /* Nilai kaca tetap (tanpa pengaturan pengguna): latar ±40% dan blur 16 px. */
+  --glass-a: .40;
   --glass-blur: 16px;
   --dock-glass-bg: rgb(255 255 255 / var(--glass-a));
   --dock-glass-edge: rgba(255, 255, 255, .70);
@@ -1013,6 +1012,7 @@ html.input-locked #root { pointer-events: none; }
   --dock-shadow: 0 0 0 0 transparent;
   --dock-glass-bg: rgb(20 26 44 / var(--glass-a));
   --dock-glass-edge: rgba(255, 255, 255, .16);
+  --glass-a: .46;
 }
 /* ===== Dark mode AMOLED (opsional) =====
    Hitam pekat ala One UI: kanvas #000, kartu abu gelap netral (tanpa tint biru).
@@ -1187,9 +1187,9 @@ html.input-locked #root { pointer-events: none; }
    belakang dock tetap memaksa blur dihitung ulang — itu sifat kaca; uji di HP
    asli bila ada laporan kedip.
 
-   Warna kaca (`--dock-glass-bg`) dan blurnya (`--glass-blur`) mengikuti tingkat
-   yang dipilih pengguna (Pengaturan → Dock kaca); bawaannya ±38% dan 16 px, cukup
-   bening untuk terlihat seperti kaca tapi ikon tetap terbaca. Bilah aksi
+   Warna kaca (`--dock-glass-bg`) dan blurnya (`--glass-blur`) memakai nilai tetap
+   (terang ±40%, gelap ±46%, blur 16 px): cukup bening untuk terlihat seperti kaca
+   tapi ikon tetap terbaca, dan pengguna tidak perlu mengaturnya. Bilah aksi
    pilih di Riwayat memakai `.dock-glass` yang sama (plus `.bulk-glass`). Tanpa blur atau saat pengguna minta transparansi dikurangi,
    dock kembali solid seperti varian biasa (aturan fallback di bawah). */
 .dock-glass { isolation: isolate; }
