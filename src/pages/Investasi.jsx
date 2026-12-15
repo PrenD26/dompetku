@@ -757,7 +757,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   const salesK = subShown === 'riwayat' ? allSales(holdings).filter((s) => s.type === kelas) : []
   const gainSales = salesK.reduce((a, s) => a + s.gain, 0)
   return (
-    <div>
+    <div className="rise-stagger">
       <div className="mt-4 flex items-center justify-between gap-2">
         <BackButton onClick={goHub}>Investasi</BackButton>
         {subShown === 'dimiliki' && updatable.some((h) => h.type === kelas) && (

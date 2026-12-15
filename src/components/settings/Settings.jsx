@@ -376,7 +376,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const nums = (n) => Number(n).toLocaleString('id-ID')
 
   return (
-    <div ref={rootRef} data-flat="" className="mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+    <div ref={rootRef} data-flat="" className="rise-stagger mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
       {/* Halaman utama: tombol tutup (X) di kiri; sub-halaman: panah kembali. */}
       <ScrollSeed key={page} y={page === 'main' ? mainScroll.current : 0} />
       <OneHeader key={page} title={page === 'main' ? 'Pengaturan' : TITLES[page]}

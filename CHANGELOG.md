@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.7.4] — 2026-12-15
+
+### Baru
+- Kartu di Beranda, Pengaturan, dan menu lain muncul berurutan saat dibuka.
+- Kartu dan tombol sedikit terangkat saat ditunjuk dengan tetikus.
+- Garis tab aktif bergeser halus saat tab diganti di halaman Investasi.
+
 ## [3.7.3] — 2026-12-15
 
 ### Baru

@@ -29,7 +29,7 @@ export default function HomeTab({ d }) {
       )}
 
       {!editing && (queue.length > 0 || due.length > 0 || debtDue.length > 0 || urgentInsights.length > 0) && (
-        <section aria-label="Hari ini" className="mt-4 flex flex-col gap-2 [&>*]:!mt-0">
+        <section aria-label="Hari ini" className="rise-stagger mt-4 flex flex-col gap-2 [&>*]:!mt-0">
           {urgentInsights.map((item) => (
             <button key={item.id} type="button" onClick={() => runInsight(item)}
                     className="wgt wgt-warn flex w-full items-center gap-3 !rounded-[24px] !px-3.5 !py-3 text-left">

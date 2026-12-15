@@ -913,7 +913,7 @@ export default function Dashboard({ session, onReady }) {
             itu memicu reflow. `clip` tidak membuat scroll container, jadi
             `position: sticky` di dalam tab tetap bekerja. */}
         {mounted.includes('riwayat') && (
-          <div hidden={tab !== 'riwayat'} className={tab === 'riwayat' ? tabAnim : undefined}>
+          <div hidden={tab !== 'riwayat'} className={tab === 'riwayat' ? (tabAnim ? tabAnim + ' ' : '') + 'rise-stagger' : undefined}>
             <Riwayat liveGroup={groupNow} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
                      trades={view.trades} txs={sortedTxs} openings={base.openings}
                      liveSaldo={total} liveInvest={investTotal} />
@@ -921,13 +921,13 @@ export default function Dashboard({ session, onReady }) {
         )}
 
         {mounted.includes('investasi') && (
-          <div hidden={tab !== 'investasi'} className={tab === 'investasi' ? tabAnim : undefined}>
+          <div hidden={tab !== 'investasi'} className={tab === 'investasi' ? (tabAnim ? tabAnim + ' ' : '') + 'rise-stagger' : undefined}>
             <Investasi userId={userId} holdings={holdings} wallets={cashAccounts(accounts)} snapshots={base.snapshots} online={online} reload={load} />
           </div>
         )}
 
         {hubNav && tab === 'rencana' && (
-          <div className={tabAnim}>
+          <div className={(tabAnim ? tabAnim + ' ' : '') + 'rise-stagger'}>
             <HeaderTitleContext.Provider value={headerTitle}>
               <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle}
                        d={{ userId, base, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, runInsight, dismissInsight, openCategories, OfflineNote }} />
@@ -936,7 +936,7 @@ export default function Dashboard({ session, onReady }) {
         )}
 
         {hubNav && mounted.includes('kekayaan') && (
-          <div hidden={tab !== 'kekayaan'} className={tab === 'kekayaan' ? tabAnim : undefined}>
+          <div hidden={tab !== 'kekayaan'} className={tab === 'kekayaan' ? (tabAnim ? tabAnim + ' ' : '') + 'rise-stagger' : undefined}>
             <Kekayaan sub={kekSub} onSub={setKekSub} active={tab === 'kekayaan'} onOpen={openFromHub}
                       d={{ userId, base, accounts, archived, everyWallet, view, sortedTxs, online, load, wealthTotal, net: wealthNet.net, saldo: total, investTotal, groupNow, wealthSeries,
                            cardsCtx: { accName, kelompok, catName, catIcon, invName, onEditTx: onEdit, onCatat: openCatat } }} />
@@ -944,7 +944,7 @@ export default function Dashboard({ session, onReady }) {
         )}
 
         {tab === 'ringkasan' && (
-          <div className={tabAnim}>
+          <div className={(tabAnim ? tabAnim + ' ' : '') + 'rise-stagger'}>
             <HomeTab d={{
               editing, setEditing, layout, changeLayout, stackReady, stackList, isDefault, defaultLayout,
               setStack, queue, due, debtDue, urgentInsights, runInsight, accName, catName, invName,

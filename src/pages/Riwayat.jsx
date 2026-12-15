@@ -520,7 +520,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
   )
 
   return (
-    <div className="mt-4">
+    <div className="rise-stagger mt-4">
       {/* Bilah konteks: navigator bulan + unduh. Navigator tetap tampil di Tren
           karena batang grafik sekarang ikut memindah bulan terpilih (rincian
           muncul di bawah grafik, tanpa pindah tab). Pilihan rentang grafik

@@ -21,7 +21,7 @@ const SUBS = [
 export default function Kekayaan({ sub, onSub, active, onOpen, d }) {
   const openDetail = (e) => onOpen('kekayaan', e.currentTarget)
   return (
-    <div data-flat="">
+    <div data-flat="" className="rise-stagger">
       <SegTabs className="mt-6" items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Kekayaan" />
 
       {active && sub === 'hutang' && (

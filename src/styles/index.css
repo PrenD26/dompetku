@@ -918,6 +918,49 @@ img { -webkit-user-drag: none; }
 .anim-tab-left { animation: tab-in-left .22s cubic-bezier(.22, .61, .25, 1); }
 @media (prefers-reduced-motion: reduce) { .anim-tab-right, .anim-tab-left { animation: none; } }
 
+/* ===== Gerak isi: blok masuk berurutan =====
+   `.rise-stagger` dipasang di wadah; anak langsungnya naik sedikit sambil
+   muncul, berurutan 45 ms per anak (maksimal delapan anak pertama, supaya
+   daftar panjang tidak terasa lambat). Dipakai saat isi tab/halaman dipasang:
+   kartu Ringkasan, bagian Pengaturan, dan daftar yang dirender ulang.
+   Hanya jalan di Sedang/Penuh. Di Halus dan Mati tidak ada animasi sama sekali
+   dan isi tampil apa adanya — tidak ada keadaan tersembunyi yang harus
+   dibersihkan JS, jadi tidak mungkin "hilang" bila animasi gagal.
+   `header` dikecualikan: header sudah punya gerak sendiri (OneHeader). Lapisan
+   `position: fixed` (lembar, panel, dialog) juga dikecualikan lewat `.fixed`:
+   semuanya sudah punya animasi buka-tutup sendiri, dan transform tambahan di
+   wadahnya akan membuat `position: fixed` di dalamnya tidak lagi menempel layar.
+   Tanpa `animation-fill-mode` pada wadah: `transform` yang tertinggal akan
+   membuat wadah jadi containing block untuk panel `position: fixed`. */
+@keyframes rise-block {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed) {
+  animation: rise-block .38s cubic-bezier(.22, 1, .36, 1) both;
+}
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(2) { animation-delay: 45ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(3) { animation-delay: 90ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(4) { animation-delay: 135ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(5) { animation-delay: 180ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(6) { animation-delay: 225ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(7) { animation-delay: 270ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(8) { animation-delay: 315ms; }
+html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :nth-child(n+9) { animation-delay: 360ms; }
+
+/* Kartu dan tombol melayang terangkat 2 px saat ditunjuk tetikus. Memakai
+   `translate`, bukan `transform`, supaya tidak bertabrakan dengan animasi
+   `transform` lain (mis. `button:active` mengecil, fab-item masuk). Hanya di
+   perangkat bertetikus; sentuhan tidak punya hover yang bisa "nyangkut". */
+@media (hover: hover) and (pointer: fine) {
+  html:is([data-gerak="sedang"], [data-gerak="penuh"]) :is(.wgt, .pop-shadow) {
+    transition: translate .18s ease;
+  }
+  html:is([data-gerak="sedang"], [data-gerak="penuh"]) :is(.wgt, .pop-shadow):hover {
+    translate: 0 -2px;
+  }
+}
+
 /* ===== Tumpukan kartu (CardStack) =====
    Pudar slide tetangga dijalankan timeline gulir CSS, bukan JS per event:
    opacity dianimasikan compositor, jadi tidak ada tulis style, raster ulang,
