@@ -3,12 +3,16 @@ import { when } from '../../lib/data/groups'
 import { toast } from '../../lib/view/toast'
 import { backupNow, lastBackupAt, parseBackup, restoreBackup, saveBackupFile } from '../../lib/data/backup'
 import { getToken, ensureFolder, listBackups, downloadBackup } from '../../lib/data/drive'
-import { btn, btn2, input } from '../../lib/view/ui'
+import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { BottomSheet } from '../wallet/WalletSheets'
+import { PickerLayer } from '../wallet/WalletPick'
 import { Section, Row, Switch } from '../ui/Controls'
+import Icon from '../ui/Icon'
+import MoneyInput from '../ui/MoneyInput'
+import DateField from '../ui/DateField'
 
 const kb = (n) => (n ? `${Math.max(1, Math.round(Number(n) / 1024))} KB` : '')
 const dateLong = (iso) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -30,36 +34,92 @@ function useRun() {
 }
 
 /* Konfirmasi pemulihan (lembar bawah): sengaja harus mengetik, karena menimpa seluruh
-   data. Dipakai bersama oleh pemulihan dari Drive dan dari file. */
+   data. Sebelum itu transaksi cadangan bisa diperiksa, diubah, atau dikeluarkan lewat
+   lembar ubah yang sama polanya dengan menu impor. Dipakai bersama oleh pemulihan dari
+   Drive dan dari file. */
 function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
   const held = useHeldPanel(payload || null)
   const [text, setText] = useState('')
+  const [txs, setTxs] = useState(() => (payload?.data?.transactions ?? []).map((t) => ({ ...t, _excluded: false })))
+  const [edit, setEdit] = useState(-1)
+  const [showCount, setShowCount] = useState(5)
+  const heldEdit = useHeldPanel(edit >= 0 ? { i: edit } : null)
   useViewLayer(!!payload, onCancel, 'restore')
-  useEffect(() => { if (!payload) setText('') }, [payload])
+  useViewLayer(!!payload && edit >= 0, () => setEdit(-1), 'sheet')
+  useEffect(() => {
+    if (!payload) return
+    setText('')
+    setEdit(-1)
+    setShowCount(5)
+    setTxs((payload.data?.transactions ?? []).map((t) => ({ ...t, _excluded: false })))
+  }, [payload])
   if (!held.mounted) return null
-  const d = held.data?.data ?? {}
-  const n = (v) => (v?.length ?? 0).toLocaleString('id-ID')
+
+  const base = held.data
+  const d = base?.data ?? {}
+  const n = (v) => (v ?? 0).toLocaleString('id-ID')
   const wallets = Array.isArray(d.accounts) ? d.accounts : []
-  const txs = Array.isArray(d.transactions) ? d.transactions : []
+  const categories = Array.isArray(d.categories) ? d.categories : []
   const goals = Array.isArray(d.savings_goals) ? d.savings_goals : []
-  const catName = new Map((Array.isArray(d.categories) ? d.categories : []).map((c) => [c.id, c.name]))
+  const catName = new Map(categories.map((c) => [c.id, c.name]))
+  const walletName = new Map(wallets.map((a) => [a.id, a.name]))
   const dates = txs.map((t) => t.occurred_on).filter(Boolean).sort()
-  const recent = [...txs]
-    .sort((a, b) => String(b.occurred_on || '').localeCompare(String(a.occurred_on || ''))
-      || String(b.created_at || '').localeCompare(String(a.created_at || '')))
-    .slice(0, 5)
+  const kept = txs.filter((t) => !t._excluded).length
+  const order = txs.map((t, i) => ({ t, i }))
+    .sort((a, b) => String(b.t.occurred_on || '').localeCompare(String(a.t.occurred_on || ''))
+      || String(b.t.created_at || '').localeCompare(String(a.t.created_at || '')))
+  const visible = order.slice(0, showCount)
+
+  const nameOf = (t) => String(t.note || '').trim() || catName.get(t.category_id)
+    || (t.kind === 'transfer' ? 'Transfer' : 'Tanpa keterangan')
+  const subOf = (t) => [
+    dayShort(t.occurred_on),
+    t.kind === 'transfer' ? `Transfer ke ${walletName.get(t.to_account_id) || 'wallet lain'}` : catName.get(t.category_id),
+    walletName.get(t.account_id),
+  ].filter(Boolean).join(' · ')
+  const patchTx = (i, p) => setTxs((ts) => ts.map((x, j) => (j === i ? { ...x, ...p } : x)))
+  const excludeTx = (i, v) => patchTx(i, { _excluded: v })
+  const changeKind = (i, kind) => setTxs((ts) => ts.map((x, j) => {
+    if (j !== i) return x
+    const next = { ...x, kind }
+    if (kind === 'transfer' || kind !== x.kind) next.category_id = null
+    if (kind === 'transfer') next.to_account_id = x.to_account_id || wallets.find((a) => a.id !== x.account_id)?.id || ''
+    else next.to_account_id = null
+    return next
+  }))
+  const restorePayload = () => {
+    if (!base) return base
+    return {
+      ...base,
+      data: {
+        ...base.data,
+        transactions: txs.filter((t) => !t._excluded).map((t) => {
+          const copy = { ...t }
+          delete copy._excluded
+          return copy
+        }),
+      },
+    }
+  }
+
+  const editing = heldEdit.mounted ? heldEdit.data?.i ?? -1 : -1
+  const t = editing >= 0 ? txs[editing] : null
+  const kind = t ? (t.kind === 'pemasukan' ? 'pemasukan' : t.kind === 'transfer' ? 'transfer' : 'pengeluaran') : ''
+  const kinds = [['pengeluaran', 'Pengeluaran'], ['pemasukan', 'Pemasukan'], ['transfer', 'Transfer']]
+  const cats = t ? categories.filter((c) => c.kind === kind) : []
+
   return (
     <BottomSheet label="Pulihkan cadangan" onClose={onCancel} closing={held.closing}>
-      <div className="text-[18px] font-bold">Pulihkan cadangan {when(held.data.createdAt)}?</div>
+      <div className="text-[18px] font-bold">Pulihkan cadangan {when(base?.createdAt)}?</div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <span className={chip}>{n(d.transactions)} transaksi</span>
-        <span className={chip}>{n(d.accounts)} wallet</span>
-        <span className={chip}>{n(d.investments)} investasi</span>
-        <span className={chip}>{n(d.budgets)} anggaran</span>
-        <span className={chip}>{n(d.recurring)} jadwal berulang</span>
+        <span className={chip}>{n(kept)} transaksi</span>
+        <span className={chip}>{n(wallets.length)} wallet</span>
+        <span className={chip}>{n(Array.isArray(d.investments) ? d.investments.length : 0)} investasi</span>
+        <span className={chip}>{n(Array.isArray(d.budgets) ? d.budgets.length : 0)} anggaran</span>
+        <span className={chip}>{n(Array.isArray(d.recurring) ? d.recurring.length : 0)} jadwal berulang</span>
       </div>
 
-      {(wallets.length > 0 || recent.length > 0 || goals.length > 0) && (
+      {(wallets.length > 0 || txs.length > 0 || goals.length > 0) && (
         <div className="mt-3 overflow-hidden rounded-box border border-line" data-restore-preview>
           {wallets.length > 0 && (
             <div className="px-3.5 py-3">
@@ -76,40 +136,64 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
             </div>
           )}
 
-          {recent.length > 0 && (
-            <div className={'px-3.5 py-3' + (wallets.length > 0 ? ' border-t border-line' : '')}>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-muted">Transaksi terbaru</span>
+          {txs.length > 0 && (
+            <div className={wallets.length > 0 ? 'border-t border-line' : ''}>
+              <div className="flex items-baseline justify-between gap-2 px-3.5 pt-3">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-muted">Transaksi</span>
                 {dates.length > 0 && (
-                  <span className="text-[11.5px] text-muted">{dayShort(dates[0])} – {dayShort(dates[dates.length - 1])}</span>
+                  <span className="truncate text-[11.5px] text-muted">{dayShort(dates[0])} – {dayShort(dates[dates.length - 1])}</span>
                 )}
               </div>
-              <ul className="m-0 mt-1.5 list-none space-y-1.5 p-0">
-                {recent.map((t, i) => {
-                  const name = String(t.note || '').trim() || catName.get(t.category_id) || 'Tanpa keterangan'
-                  const sign = t.kind === 'pemasukan' ? '+' : t.kind === 'pengeluaran' ? '−' : ''
+              <div className="px-3.5 pb-1 pt-0.5 text-[11.5px] text-muted">
+                {kept === txs.length
+                  ? `${n(txs.length)} transaksi · ketuk baris untuk mengubah`
+                  : `${n(kept)} dari ${n(txs.length)} transaksi akan dipulihkan`}
+              </div>
+              <div className="mt-1 border-t border-line">
+                {visible.map(({ t: row, i }) => {
+                  const off = row._excluded
+                  const plus = row.kind === 'pemasukan'
+                  const sign = plus ? '+' : row.kind === 'pengeluaran' ? '−' : ''
                   return (
-                    <li key={t.id || i} className="flex items-baseline justify-between gap-3 text-[12.5px]">
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold">{name}</span>
-                        <span className="text-[11.5px] text-muted">{dayShort(t.occurred_on)}</span>
-                      </span>
-                      <span className={'shrink-0 font-bold tabular-nums '
-                        + (t.kind === 'pemasukan' ? 'text-pos' : t.kind === 'pengeluaran' ? 'text-neg' : '')}>
-                        {sign}{rupiah(Number(t.amount) || 0)}
-                      </span>
-                    </li>
+                    <div key={row.id || i} className="flex items-start gap-2 border-t border-line px-3.5 py-2 first:border-t-0">
+                      <label className="-my-1 -ml-3 -mr-1 grid h-10 w-10 shrink-0 cursor-pointer place-items-center">
+                        <input type="checkbox" checked={!off} onChange={(e) => excludeTx(i, !e.target.checked)}
+                               className="peer sr-only" aria-label={`Sertakan ${nameOf(row)}`} />
+                        <span aria-hidden="true"
+                              className="grid h-[20px] w-[20px] place-items-center rounded-md border-2 border-muted/50 text-white peer-checked:border-brand-500 peer-checked:bg-brand-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400 [&_svg]:opacity-0 peer-checked:[&_svg]:opacity-100">
+                          <Icon name="check" size={12} />
+                        </span>
+                      </label>
+                      <button type="button" onClick={() => setEdit(i)} aria-haspopup="dialog"
+                              className="min-w-0 flex-1 cursor-pointer py-1 text-left">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className={'truncate text-[13.5px] font-semibold ' + (off ? 'text-muted line-through' : '')}>
+                            {nameOf(row)}
+                          </span>
+                          <b className={'shrink-0 text-[13px] tabular-nums '
+                            + (off ? 'text-muted' : plus ? 'text-pos' : row.kind === 'pengeluaran' ? 'text-neg' : '')}>
+                            {sign}{rupiah(Number(row.amount) || 0)}
+                          </b>
+                        </div>
+                        <div className="truncate text-[11.5px] text-muted">
+                          {subOf(row)}{off ? ' · tidak dipulihkan' : ''}
+                        </div>
+                      </button>
+                    </div>
                   )
                 })}
-              </ul>
-              {txs.length > recent.length && (
-                <div className="mt-1.5 text-[12px] text-muted">+{(txs.length - recent.length).toLocaleString('id-ID')} transaksi lain</div>
+              </div>
+              {order.length > showCount && (
+                <button type="button" onClick={() => setShowCount((v) => Math.min(v + 50, txs.length))}
+                        className="min-h-11 w-full cursor-pointer border-t border-line text-[13px] font-extrabold text-brand-600">
+                  Tampilkan {Math.min(50, txs.length - showCount).toLocaleString('id-ID')} transaksi lainnya
+                </button>
               )}
             </div>
           )}
 
           {goals.length > 0 && (
-            <div className={'px-3.5 py-3' + (wallets.length > 0 || recent.length > 0 ? ' border-t border-line' : '')}>
+            <div className={'px-3.5 py-3' + (wallets.length > 0 || txs.length > 0 ? ' border-t border-line' : '')}>
               <div className="text-[11px] font-bold uppercase tracking-wide text-muted">Tujuan tabungan</div>
               <div className="mt-1 truncate text-[13px] font-semibold">
                 {goals.slice(0, 3).map((g) => g.name).filter(Boolean).join(' · ')}
@@ -126,11 +210,105 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
       <label className="mt-3.5 block text-[12px] text-muted">Ketik PULIHKAN untuk melanjutkan</label>
       <input className={input + ' mt-1.5'} value={text} placeholder="PULIHKAN" onChange={(e) => setText(e.target.value)} />
       <div className="mt-4 flex gap-2">
-        <button className={btn + ' flex-1'} disabled={text !== 'PULIHKAN' || !!busy} onClick={onConfirm}>
+        <button className={btn + ' flex-1'} disabled={text !== 'PULIHKAN' || !!busy} onClick={() => onConfirm(restorePayload())}>
           {busy === 'restore' ? 'Memulihkan...' : 'Pulihkan'}
         </button>
         <button className={btn2} onClick={onCancel}>Batal</button>
       </div>
+
+      {heldEdit.mounted && t && (
+        <PickerLayer>
+          <BottomSheet label="Ubah transaksi" layer="z-[55]" onClose={() => setEdit(-1)} closing={heldEdit.closing}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="m-0 min-w-0 truncate text-[22px] font-extrabold tracking-tight">{nameOf(t)}</h3>
+              <b className={'shrink-0 text-[22px] tracking-tight tabular-nums ' + (kind === 'pemasukan' ? 'text-pos' : 'text-ink')}>
+                {kind === 'pemasukan' ? '+' : kind === 'pengeluaran' ? '−' : ''}{rupiah(Number(t.amount) || 0)}
+              </b>
+            </div>
+
+            <label className={label}>Jenis</label>
+            <div className="flex gap-1 rounded-2xl bg-[var(--chip2)] p-1" role="radiogroup" aria-label="Jenis transaksi">
+              {kinds.map(([k, txt]) => (
+                <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => changeKind(editing, k)}
+                        className={'min-h-12 flex-1 cursor-pointer rounded-xl text-[15px] font-extrabold '
+                          + (kind === k ? 'bg-brand-500 text-white' : 'text-ink')}>
+                  {txt}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <label className={label}>Nominal</label>
+                <MoneyInput value={String(t.amount ?? '')} onChange={(v) => patchTx(editing, { amount: Number(v) || 0 })} />
+              </div>
+              <div className="min-w-0">
+                <label className={label}>Tanggal</label>
+                <DateField short value={t.occurred_on || ''} onChange={(d) => patchTx(editing, { occurred_on: d })} />
+              </div>
+            </div>
+
+            <label className={label}>{kind === 'transfer' ? 'Dari wallet' : 'Wallet'}</label>
+            <select className={input + ' !min-h-12 font-bold'} value={t.account_id || ''}
+                    onChange={(e) => patchTx(editing, { account_id: e.target.value })}>
+              <option value="">Pilih wallet</option>
+              {t.account_id && !wallets.some((a) => a.id === t.account_id) && <option value={t.account_id}>Wallet saat ini</option>}
+              {wallets.map((a) => <option key={a.id} value={a.id}>{a.name || 'Tanpa nama'}</option>)}
+            </select>
+
+            {kind === 'transfer' && (
+              <>
+                <label className={label}>Wallet tujuan</label>
+                <select className={input + ' !min-h-12 font-bold'} value={t.to_account_id || ''}
+                        onChange={(e) => patchTx(editing, { to_account_id: e.target.value })}>
+                  <option value="">Pilih wallet tujuan</option>
+                  {t.to_account_id && !wallets.some((a) => a.id === t.to_account_id) && (
+                    <option value={t.to_account_id}>Wallet saat ini</option>
+                  )}
+                  {wallets.filter((a) => a.id !== t.account_id).map((a) => (
+                    <option key={a.id} value={a.id}>{a.name || 'Tanpa nama'}</option>
+                  ))}
+                </select>
+              </>
+            )}
+
+            {kind !== 'transfer' && (
+              <>
+                <label className={label}>Kategori</label>
+                <select className={input + ' !min-h-12 font-bold'} value={t.category_id || ''}
+                        onChange={(e) => patchTx(editing, { category_id: e.target.value || null })}>
+                  <option value="">Tanpa kategori</option>
+                  {t.category_id && !cats.some((c) => c.id === t.category_id) && (
+                    <option value={t.category_id}>Kategori saat ini</option>
+                  )}
+                  {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </>
+            )}
+
+            <label className={label}>Keterangan</label>
+            <textarea className={input + ' min-h-16 resize-none'} rows={2} value={t.note || ''}
+                      onChange={(e) => patchTx(editing, { note: e.target.value })} />
+
+            <div className="mt-6 flex flex-col gap-1">
+              <button type="button" className={pillBtn + ' w-full !min-h-14 !text-[17px]'} onClick={() => setEdit(-1)}>Selesai</button>
+              {t._excluded
+                ? (
+                  <button type="button" className="min-h-11 cursor-pointer text-[15px] font-extrabold text-brand-600"
+                          onClick={() => { excludeTx(editing, false); setEdit(-1) }}>
+                    Sertakan baris ini
+                  </button>
+                )
+                : (
+                  <button type="button" className="min-h-11 cursor-pointer text-[15px] font-extrabold text-neg"
+                          onClick={() => { excludeTx(editing, true); setEdit(-1) }}>
+                    Jangan sertakan baris ini
+                  </button>
+                )}
+            </div>
+          </BottomSheet>
+        </PickerLayer>
+      )}
     </BottomSheet>
   )
 }
@@ -199,8 +377,8 @@ export function DriveList({ user, online, onRestored }) {
     setPreview(parseBackup(await downloadBackup(tk, f.id)))
   })
 
-  const doRestore = () => run('restore', async () => {
-    await restoreBackup(preview)
+  const doRestore = (p) => run('restore', async () => {
+    await restoreBackup(p ?? preview)
     setPreview(null)
     toast.success('Data berhasil dipulihkan.')
     onRestored()
@@ -251,8 +429,8 @@ export function ImportSection({ online, disabled, onImportCsv, onRestored }) {
     run('import', async () => setPreview(parseBackup(await f.text())))
   }
 
-  const doRestore = () => run('restore', async () => {
-    await restoreBackup(preview)
+  const doRestore = (p) => run('restore', async () => {
+    await restoreBackup(p ?? preview)
     setPreview(null)
     toast.success('Data berhasil dipulihkan.')
     onRestored()

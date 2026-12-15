@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.0.8] — 2026-12-16
+
+### Baru
+- Isi transaksi di pratinjau pemulihan cadangan kini bisa diubah sebelum dipulihkan.
+
 ## [4.0.7] — 2026-12-16
 
 ### Baru
