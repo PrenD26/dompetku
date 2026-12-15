@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.1.0] — 2026-12-16
+
+### Baru
+- Impor transaksi kini membaca jam dari berkas dan jamnya bisa diubah sebelum disimpan.
+- Jam transaksi bisa diisi saat mencatat banyak transaksi sekaligus dan saat memulihkan cadangan.
+
+### Diperbaiki
+- Transaksi dari hutang, piutang, dan pelunasannya kini menyimpan jam.
+
 ## [4.0.9] — 2026-12-16
 
 ### Baru

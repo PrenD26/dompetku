@@ -5,6 +5,7 @@ import { backupNow, lastBackupAt, parseBackup, restoreBackup, saveBackupFile } f
 import { getToken, ensureFolder, listBackups, downloadBackup } from '../../lib/data/drive'
 import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
+import { clock as clockNow, timeLabel } from '../../lib/util/dates'
 import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { BottomSheet } from '../wallet/WalletSheets'
@@ -14,6 +15,7 @@ import { Section, Row, Switch } from '../ui/Controls'
 import Icon from '../ui/Icon'
 import MoneyInput from '../ui/MoneyInput'
 import DateField from '../ui/DateField'
+import TimeWheel from '../ui/TimeWheel'
 
 const kb = (n) => (n ? `${Math.max(1, Math.round(Number(n) / 1024))} KB` : '')
 const dateLong = (iso) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -46,6 +48,7 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
   const [txs, setTxs] = useState(() => (payload?.data?.transactions ?? []).map((t) => ({ ...t, _excluded: false })))
   const [edit, setEdit] = useState(-1)
   const [showCount, setShowCount] = useState(5)
+  const [showTime, setShowTime] = useState(false)
   const heldEdit = useHeldPanel(edit >= 0 ? { i: edit } : null)
   useViewLayer(!!payload, onCancel, 'restore')
   useViewLayer(!!payload && edit >= 0, () => setEdit(-1), 'sheet')
@@ -54,8 +57,10 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
     setText('')
     setEdit(-1)
     setShowCount(5)
+    setShowTime(false)
     setTxs((payload.data?.transactions ?? []).map((t) => ({ ...t, _excluded: false })))
   }, [payload])
+  useEffect(() => { setShowTime(false) }, [edit])
   if (!held.mounted) return null
 
   const base = held.data
@@ -76,7 +81,7 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
   const nameOf = (t) => String(t.note || '').trim() || catName.get(t.category_id)
     || (t.kind === 'transfer' ? 'Transfer' : 'Tanpa keterangan')
   const subOf = (t) => [
-    dayShort(t.occurred_on),
+    [dayShort(t.occurred_on), timeLabel(t.occurred_time)].filter(Boolean).join(' · '),
     t.kind === 'transfer' ? `Transfer ke ${walletName.get(t.to_account_id) || 'wallet lain'}` : catName.get(t.category_id),
     walletName.get(t.account_id),
   ].filter(Boolean).join(' · ')
@@ -251,6 +256,32 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
                 <DateField short value={t.occurred_on || ''} onChange={(d) => patchTx(editing, { occurred_on: d })} />
               </div>
             </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <label className={label}>Jam</label>
+              <button type="button" onClick={() => setShowTime((v) => !v)} aria-expanded={showTime}
+                      className={mini}>
+                {t.occurred_time ? timeLabel(t.occurred_time) : 'Tanpa jam'}
+              </button>
+            </div>
+            {showTime && (
+              <div className="rounded-card bg-white px-2 pb-1.5">
+                <TimeWheel compact value={timeLabel(t.occurred_time) || clockNow()}
+                           onChange={(v) => patchTx(editing, { occurred_time: v })} />
+                <div className="flex justify-end gap-4 px-2 pb-1 pt-0.5">
+                  <button type="button" className="min-h-11 cursor-pointer text-[13px] font-extrabold text-brand-600"
+                          onClick={() => patchTx(editing, { occurred_time: clockNow() })}>
+                    Sekarang
+                  </button>
+                  {t.occurred_time && (
+                    <button type="button" className="min-h-11 cursor-pointer text-[13px] font-extrabold text-neg"
+                            onClick={() => { patchTx(editing, { occurred_time: null }); setShowTime(false) }}>
+                      Hapus jam
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             <label className={label}>{kind === 'transfer' ? 'Dari wallet' : 'Wallet'}</label>
             <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto" role="radiogroup" aria-label="Wallet">

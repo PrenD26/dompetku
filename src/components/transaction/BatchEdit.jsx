@@ -14,11 +14,13 @@
 
 import { useState } from 'react'
 import { rupiah } from '../../lib/util/format'
+import { clock, timeLabel } from '../../lib/util/dates'
 import { input, label, pillBtn } from '../../lib/view/ui'
 import { useVoice } from '../../lib/view/voice'
 import { flagAmount, redictate, rowProblem, suggestNote } from '../../lib/chat/voiceBatchEdit'
 import DateField from '../ui/DateField'
 import MoneyInput from '../ui/MoneyInput'
+import TimeWheel from '../ui/TimeWheel'
 import SegTabs from '../ui/SegTabs'
 import { VoiceWave } from '../ui/VoiceWave'
 import Icon from '../ui/Icon'
@@ -41,6 +43,7 @@ export default function BatchEdit({
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [clarify, setClarify] = useState(null)
+  const [showTime, setShowTime] = useState(false)
   const set = (patch) => { setDraft((d) => ({ ...d, ...patch })); setError(''); setNote('') }
 
   /* Ucapan ulang: hanya baris ini yang berubah. Pilihan ambigu ditawarkan sebagai chip. */
@@ -210,6 +213,31 @@ export default function BatchEdit({
       {/* Tanggal */}
       <span className={label}>Tanggal</span>
       <DateField value={draft.date || today} onChange={(date) => set({ date })} />
+
+      {/* Jam: kosong = tanpa jam (baris lama tetap urut lewat waktu simpan). */}
+      <span className={label}>Jam</span>
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => setShowTime((v) => !v)} aria-expanded={showTime} className={chip}>
+          {draft.time ? timeLabel(draft.time) : 'Tanpa jam'}
+        </button>
+        {draft.time && (
+          <button type="button" onClick={() => { set({ time: '' }); setShowTime(false) }}
+                  className="min-h-11 cursor-pointer text-[13px] font-bold text-neg">
+            Hapus jam
+          </button>
+        )}
+      </div>
+      {showTime && (
+        <div className="mt-1 rounded-box bg-white px-2 pb-1.5">
+          <TimeWheel compact value={timeLabel(draft.time) || clock()} onChange={(v) => set({ time: v })} />
+          <div className="flex justify-end px-2 pb-1">
+            <button type="button" onClick={() => set({ time: clock() })}
+                    className="min-h-11 cursor-pointer text-[13px] font-extrabold text-brand-600">
+              Sekarang
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && <p role="alert" className="mb-0 mt-3 text-[13px] font-semibold text-neg">{error}</p>}
 

@@ -7,6 +7,7 @@
 export const parseMoney = (value) => Math.round(Number(String(value ?? '').replace(/\./g, ''))) || 0
 
 import { nextDate } from './recurring.js'
+import { clock } from '../util/dates.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -90,7 +91,8 @@ export function deleteNote(debt, payments = [], wallets = []) {
   return `${head} ${who} dikembalikan lewat transaksi pembalik.`
 }
 
-/* Transaksi kas yang menyertai pencatatan/pelunasan/pembatalan. */
+/* Transaksi kas yang menyertai pencatatan/pelunasan/pembatalan. Jam diisi jam
+   perangkat karena uangnya bergerak saat dicatat, bukan saat tanggal jatuh tempo. */
 export const cashflowTx = ({ userId, walletId, kind, amount, note }) => ({
   id: crypto.randomUUID(),
   user_id: userId,
@@ -101,6 +103,7 @@ export const cashflowTx = ({ userId, walletId, kind, amount, note }) => ({
   amount,
   note: note || null,
   occurred_on: today(),
+  occurred_time: clock(),
 })
 
 /* ---- Cicilan, bunga, piutang tak tertagih (docs/peningkatan-kualitas.md, fase 4) ----------------------------------------

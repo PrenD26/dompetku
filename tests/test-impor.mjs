@@ -7,7 +7,7 @@ import autoTable from 'jspdf-autotable'
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { zipSync, strToU8 } from 'fflate'
 import {
-  parseAmount, parseAmountCents, amountSign, parseDate, rowsFromCsv, rowsFromMatrix, linesFromItems, rowsFromPdfPages,
+  parseAmount, parseAmountCents, amountSign, parseDate, parseTime, rowsFromCsv, rowsFromMatrix, linesFromItems, rowsFromPdfPages,
   finalizeRows, markDuplicates, dedupeKey, cleanNote, cleanPdfText, composePdfNote, cellText, dateText,
   withSaldoChain, saldoMeta, sumWalletEffects, rowEffect, planSaldo, findTransferPairs,
   roleOfLabel, parseStatementDate, findStatementPeriod,
@@ -681,6 +681,14 @@ console.log('--- PDF blu by BCA Digital (nominal di tengah baris, pemasukan tanp
   const head = headFromPages([items])
   eq(head.some((l) => /Gopay/.test(l)), false, 'blu: kepala dokumen berhenti di judul tabel')
 }
+
+console.log('--- jam dari berkas ---')
+eq(parseTime('14:01'), '14:01', 'jam titik dua')
+eq(parseTime('01/12/2025 14:01:33'), '14:01', 'jam setelah tanggal')
+eq(parseTime('11.04 WIB'), '11:04', 'jam titik + WIB')
+eq(parseTime('01.12.2025'), null, 'tanggal titik bukan jam')
+eq(parseTime('1.234.567'), null, 'ribuan bukan jam')
+eq(parseTime('11.04 WIB', { dot: false }), null, 'titik diabaikan di sel lain')
 
 console.log(fails ? `\n${fails} GAGAL` : '\nSEMUA LULUS')
 process.exit(fails ? 1 : 0)

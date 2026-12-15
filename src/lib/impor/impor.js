@@ -62,6 +62,20 @@ export function parseDate(raw, dayFirst = true) {
   return null
 }
 
+/* Jam dari teks berkas: "14:01", "14.01", "14:01:33". Titik hanya diterima bila
+   seluruh teks bukan tanggal ("12.05.2025" bukan jam 12:05), dan untuk sel lain
+   cukup titik dua supaya angka ribuan tidak terbaca sebagai jam. */
+export function parseTime(raw, { dot = true } = {}) {
+  const s = String(raw ?? '').trim()
+  if (!s) return null
+  if (/^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}$/.test(s)) return null
+  const colon = /(?:^|\D)([01]?\d|2[0-3]):([0-5]\d)(?!\d)/.exec(s)
+  if (colon) return `${colon[1].padStart(2, '0')}:${colon[2]}`
+  if (!dot) return null
+  const dotted = /(?:^|\D)([01]?\d|2[0-3])\.([0-5]\d)(?!\d)/.exec(s)
+  return dotted ? `${dotted[1].padStart(2, '0')}:${dotted[2]}` : null
+}
+
 /* "Rp 1.234.567", "1,234,567.89", "(25.000)", "-Rp 25.000", "1.234,56".
    `parseAmountValue` mengembalikan nilai apa adanya (sen tetap utuh) — dipakai
    untuk mencocokkan total ringkasan bank; `parseAmount` membulatkan ke rupiah
@@ -410,10 +424,13 @@ export function rowsFromMatrix(matrix, opts = {}) {
 
     const note = cleanNote(map.note != null ? r[map.note] : '')
     if (!kind) kind = kindOfText(note) || fallbackKind
+    /* Jam ikut bila tercetak di sel tanggal ("01/12/2025 14:01") atau di kolom lain. */
+    const time = parseTime(rawDate) || parseTime(joined, { dot: false })
 
     out.push({
       date,
       rawDate,
+      time,
       amount,
       kind,
       note,
@@ -1110,6 +1127,7 @@ export function rowsFromPdfPages(pages, opts = {}) {
       out.push({
         date: a.date,
         rawDate: a.dateCell.text,
+        time: parseTime(a.dateCell.text) || parseTime(a.text, { dot: false }),
         amount,
         kind: kind || opts.fallbackKind || 'pengeluaran',
         note,

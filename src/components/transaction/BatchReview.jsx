@@ -93,6 +93,7 @@ export default function BatchReview({ userId, items: initial, heard, accounts, c
         amount: Number(it.amount),
         note: it.note?.trim() || null,
         occurred_on: it.date || today(),
+        occurred_time: it.time || null,
       })
       if (res.error) {
         setBusy(false)
@@ -171,6 +172,7 @@ export default function BatchReview({ userId, items: initial, heard, accounts, c
                     {it.kind === 'transfer'
                       ? `${accName(it.accountId)} → ${accName(it.toId)}`
                       : `${catName(it.categoryId) || KIND[it.kind]} · ${accName(it.accountId)}`}
+                    {it.time ? ` · ${it.time}` : ''}
                   </span>
                   {flag && (
                     <span className="mt-1 inline-block rounded-lg bg-[var(--warn-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--amber)]">

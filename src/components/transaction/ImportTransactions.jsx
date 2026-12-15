@@ -19,12 +19,14 @@ import { smartParse } from '../../lib/impor/bacaTabel'
 import { walletKind } from '../../lib/util/walletLogo'
 import { planInduk } from '../../lib/finance/walletInduk'
 import { walletKey } from '../../lib/util/walletDraft'
+import { clock, timeLabel } from '../../lib/util/dates'
 import { aiOn } from '../../lib/view/avaraAi'
 import Icon, { hasIcon } from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import KelolaHead, { KLABEL, KCARD, KROW, CatTile } from '../layout/KelolaHead'
 import DateField from '../ui/DateField'
 import MoneyInput from '../ui/MoneyInput'
+import TimeWheel from '../ui/TimeWheel'
 import AnimatedRupiah from '../ui/AnimatedRupiah'
 import Collapse from '../ui/Collapse'
 import WalletMark from '../wallet/WalletMark'
@@ -179,6 +181,8 @@ export default function ImportTransactions({
   const [showAll, setShowAll] = useState(false)
   const [showWarn, setShowWarn] = useState(false)
   const [edit, setEdit] = useState(-1)
+  const [showTime, setShowTime] = useState(false)
+  useEffect(() => { setShowTime(false) }, [edit])
   const [progress, setProgress] = useState('')
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -650,6 +654,7 @@ export default function ImportTransactions({
         amount: Math.round(Number(r.amount)),
         note: (r.note || '').trim() || null,
         occurred_on: r.date,
+        occurred_time: r.time || null,
       }
     })
     /* Transaksi lama yang jadi pasangan diubah MENJADI transfer. Baris pasangan
@@ -1233,6 +1238,34 @@ export default function ImportTransactions({
           </div>
         </div>
 
+        {/* Jam: terisi dari berkas bila tercetak; boleh dikosongkan. */}
+        <div className="flex items-center justify-between gap-3">
+          <label className={label}>Jam</label>
+          <div className="flex items-center gap-2">
+            {r.time && (
+              <button type="button" onClick={() => { patch(idx, { time: null }); setShowTime(false) }}
+                      className="min-h-11 cursor-pointer text-[13px] font-bold text-neg">
+                Hapus jam
+              </button>
+            )}
+            <button type="button" onClick={() => setShowTime((v) => !v)} aria-expanded={showTime}
+                    className="min-h-10 cursor-pointer rounded-full bg-[var(--chip)] px-3.5 text-[13px] font-bold text-brand-600">
+              {r.time ? timeLabel(r.time) : 'Tanpa jam'}
+            </button>
+          </div>
+        </div>
+        {showTime && (
+          <div className="rounded-card bg-white px-2 pb-1.5">
+            <TimeWheel compact value={timeLabel(r.time) || clock()} onChange={(v) => patch(idx, { time: v })} />
+            <div className="flex justify-end px-2 pb-1">
+              <button type="button" onClick={() => patch(idx, { time: clock() })}
+                      className="min-h-11 cursor-pointer text-[13px] font-extrabold text-brand-600">
+                Sekarang
+              </button>
+            </div>
+          </div>
+        )}
+
         <label className={label}>Wallet</label>
         <button type="button" onClick={() => setPickFor(idx)} aria-haspopup="dialog" data-row-wallet
                 aria-label={`Wallet: ${w?.name ?? 'belum dipilih'}`}
@@ -1610,6 +1643,7 @@ export default function ImportTransactions({
                       </div>
                       <div className="truncate text-[13px] text-muted">
                         {r.pair ? `Transfer ↔ ${otherName}` : (categories.find((c) => c.id === r.category_id)?.name || 'Tanpa kategori')}
+                        {r.time ? ` · ${timeLabel(r.time)}` : ''}
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 empty:hidden">
                         {r.categoryGuessed && <span className={tagSoft}>kategori ditebak</span>}

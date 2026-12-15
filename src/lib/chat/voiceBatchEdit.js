@@ -157,6 +157,7 @@ export function blankItem({ accounts = [], lastAccountId = '', today = '' } = {}
     amount: 0,
     note: '',
     date: today,
+    time: '',
     heard: '',
     blank: true,
   }
