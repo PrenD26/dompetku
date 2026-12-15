@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.9.0] — 2026-12-15
+
+### Baru
+- Tombol Tambah widget dan Selesai kini ikut tampilan kaca dock.
+
 ## [3.8.9] — 2026-12-15
 
 ### Baru

@@ -5,6 +5,7 @@ import { reduced } from '../../lib/view/gerak'
 import { Switch } from '../ui/Controls'
 import { Sheet } from '../ui/PanelParts'
 import Icon from '../ui/Icon'
+import { useGlassUi } from '../../lib/view/navStyle'
 
 /* Mode atur Ringkasan: edit di tempat.
    1) Halaman tetap tampil dengan widget ASLI (data sungguhan, tidak bisa diketuk isinya).
@@ -340,15 +341,23 @@ export function EditPanel({ id, size, pair, canUp, canDown, onSize, onMove, onHi
 
 /* Bilah aksi bawah (menggantikan dock selama mode atur). */
 export function EditActions({ hiddenCount, onAdd, onDone }) {
+  /* Mengikuti Dock kaca (hanya gaya Navigasi Dock): kedua tombol jadi kaca beku yang sama dengan
+     kapsul dock; "Tambah widget" diberi rona aksen supaya tetap terbaca sebagai aksi utama. */
+  const glass = useGlassUi()
+  const base = 'inline-flex min-h-14 cursor-pointer items-center justify-center rounded-full text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-60 '
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[41] flex justify-center px-4 lg:pl-[288px] pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))]">
       <div className="pointer-events-auto flex w-full max-w-[420px] gap-2.5">
         <button type="button" disabled={hiddenCount === 0} onClick={onAdd}
-                className={btn + ' !min-h-14 flex-1 !rounded-full !text-[15px] shadow-[0_8px_24px_rgba(0,0,0,.22)]'}>
+                className={glass
+                  ? base + 'bulk-glass dock-glass glass-accent relative flex-1 gap-2 border px-4 text-brand-600'
+                  : btn + ' !min-h-14 flex-1 !rounded-full !text-[15px] shadow-[0_8px_24px_rgba(0,0,0,.22)]'}>
           <Icon name="plus" size={16} />{hiddenCount === 0 ? 'Semua widget terpasang' : 'Tambah widget'}
         </button>
         <button type="button" onClick={onDone}
-                className="inline-flex min-h-14 cursor-pointer items-center justify-center rounded-full bg-white px-5 text-[15px] font-bold text-ink shadow-[0_8px_24px_rgba(0,0,0,.14)]">
+                className={glass
+                  ? base + 'bulk-glass dock-glass relative border px-5 text-ink'
+                  : 'inline-flex min-h-14 cursor-pointer items-center justify-center rounded-full bg-white px-5 text-[15px] font-bold text-ink shadow-[0_8px_24px_rgba(0,0,0,.14)]'}>
           Selesai
         </button>
       </div>

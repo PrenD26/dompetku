@@ -1223,6 +1223,10 @@ html.input-locked #root { pointer-events: none; }
 .dark .bulk-glass {
   box-shadow: 0 6px 24px rgba(0, 0, 0, .38), inset 0 1px 0 var(--dock-glass-edge);
 }
+/* Tombol aksen di atas kaca (Tambah widget): kaca yang sama dengan rona aksen. Dua kelas supaya
+   menang atas `.dock-glass`. */
+.dock-glass.glass-accent { background-color: color-mix(in srgb, var(--a500) 26%, var(--dock-glass-bg)); }
+.dark .dock-glass.glass-accent { background-color: color-mix(in srgb, var(--atd) 30%, var(--dock-glass-bg)); }
 /* Ikon non-aktif digeser ke `--ink` agar tetap terbaca di atas isi halaman
    yang ter-blur; warna aksen tab aktif tidak diubah. */
 .nav-float.dock-glass .nav-cap:not(.is-on) { color: color-mix(in srgb, var(--ink) 80%, transparent); }
@@ -1244,12 +1248,16 @@ html.input-locked #root { pointer-events: none; }
   .nav-float.dock-glass { background-color: var(--surface); border-color: var(--line); }
   .nav-float.dock-glass { box-shadow: 0 2px 16px rgba(15, 23, 42, .12), 0 0 0 1px var(--line); }
   .dock-glass::before { display: none; }
+  .dock-glass.glass-accent,
+  .dark .dock-glass.glass-accent { background-color: color-mix(in srgb, var(--a500) 14%, var(--surface)); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .dock-glass,
   .nav-float.dock-glass { background-color: var(--surface); border-color: var(--line); }
   .nav-float.dock-glass { box-shadow: 0 2px 16px rgba(15, 23, 42, .12), 0 0 0 1px var(--line); }
   .dock-glass::before { display: none; }
+  .dock-glass.glass-accent,
+  .dark .dock-glass.glass-accent { background-color: color-mix(in srgb, var(--a500) 14%, var(--surface)); }
 }
 
 /* Hover baris menu rail: netral, bukan aksen. Aksen hanya milik pil indikator

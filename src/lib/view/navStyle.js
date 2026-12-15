@@ -60,3 +60,10 @@ export function subscribeNavStyle(fn) {
 
 export const useNavStyle = () => useSyncExternalStore(subscribeNavStyle, getNavStyle, () => DEFAULT_NAV_STYLE)
 export const useDockGlass = () => useSyncExternalStore(subscribeNavStyle, getDockGlass, () => DEFAULT_DOCK_GLASS)
+/* Permukaan kaca untuk bilah/tombol melayang lain (bilah aksi Riwayat, Tambah widget / Selesai):
+   menyala bila Dock kaca aktif DAN gaya Navigasi = Dock, sama seperti kapsul dock. */
+export function useGlassUi() {
+  const on = useDockGlass()
+  const nav = useNavStyle()
+  return on && nav === 'dock'
+}

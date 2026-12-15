@@ -6,7 +6,7 @@ import { ask } from '../../lib/view/confirm'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { isSelectable } from '../../lib/finance/riwayat'
-import { useDockGlass, useNavStyle } from '../../lib/view/navStyle'
+import { useGlassUi } from '../../lib/view/navStyle'
 
 const fabBtn = 'flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-[11.5px] font-bold disabled:cursor-not-allowed disabled:opacity-40'
 const chip = 'shrink-0 cursor-pointer rounded-full bg-[var(--chip2)] px-3 py-1.5 text-xs font-bold text-muted disabled:opacity-50'
@@ -133,9 +133,7 @@ export function BulkNote({ bulk }) {
 export function BulkBar({ bulk, categories, className }) {
   const sheet = useHeldPanel(bulk.catPick)
   /* Mengikuti Dock kaca (hanya bila gaya Navigasi = Dock), sama seperti kapsul dock. */
-  const glassOn = useDockGlass()
-  const navStyle = useNavStyle()
-  const glass = glassOn && navStyle === 'dock'
+  const glass = useGlassUi()
   return (
     <>
       {bulk.selecting && (
