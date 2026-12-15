@@ -9,6 +9,7 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { BottomSheet } from '../wallet/WalletSheets'
 import { PickerLayer } from '../wallet/WalletPick'
+import WalletMark from '../wallet/WalletMark'
 import { Section, Row, Switch } from '../ui/Controls'
 import Icon from '../ui/Icon'
 import MoneyInput from '../ui/MoneyInput'
@@ -21,6 +22,8 @@ const dayShort = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString(
 const note = 'px-2 text-[12px] leading-relaxed text-muted'
 const mini = 'shrink-0 cursor-pointer rounded-full bg-brand-100 px-3.5 py-1.5 text-[13px] font-bold text-brand-600 disabled:opacity-50'
 const chip = 'rounded-full bg-[var(--chip)] px-3 py-1.5 text-[13px] font-semibold'
+const walletChip = (on) => 'inline-flex min-h-10 max-w-full cursor-pointer items-center gap-2 rounded-full border-[1.5px] py-0.5 pl-1 pr-3.5 text-[13.5px] font-bold '
+  + (on ? 'border-brand-500 bg-[var(--chip)] text-brand-600' : 'border-line bg-white text-ink')
 
 /* Satu pembungkus untuk semua aksi cadangan: menandai sibuk dan menampilkan galat. */
 function useRun() {
@@ -126,8 +129,9 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
               <div className="text-[11px] font-bold uppercase tracking-wide text-muted">Wallet</div>
               <ul className="m-0 mt-1.5 list-none space-y-1 p-0">
                 {wallets.slice(0, 5).map((a, i) => (
-                  <li key={a.id || i} className="flex items-center justify-between gap-3 text-[13px]">
-                    <span className="truncate font-semibold">{a.name || 'Tanpa nama'}</span>
+                  <li key={a.id || i} className="flex items-center gap-2.5 text-[13px]">
+                    <WalletMark name={a.name} kind={a.kind} size={28} />
+                    <span className="min-w-0 flex-1 truncate font-semibold">{a.name || 'Tanpa nama'}</span>
                     <span className="shrink-0 text-[12px] text-muted">{WALLET_KIND[a.kind] || a.kind || ''}</span>
                   </li>
                 ))}
@@ -249,26 +253,41 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
             </div>
 
             <label className={label}>{kind === 'transfer' ? 'Dari wallet' : 'Wallet'}</label>
-            <select className={input + ' !min-h-12 font-bold'} value={t.account_id || ''}
-                    onChange={(e) => patchTx(editing, { account_id: e.target.value })}>
-              <option value="">Pilih wallet</option>
-              {t.account_id && !wallets.some((a) => a.id === t.account_id) && <option value={t.account_id}>Wallet saat ini</option>}
-              {wallets.map((a) => <option key={a.id} value={a.id}>{a.name || 'Tanpa nama'}</option>)}
-            </select>
+            <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto" role="radiogroup" aria-label="Wallet">
+              {t.account_id && !wallets.some((a) => a.id === t.account_id) && (
+                <span className={walletChip(true)}>Wallet saat ini</span>
+              )}
+              {wallets.map((a) => {
+                const on = a.id === t.account_id
+                return (
+                  <button key={a.id} type="button" role="radio" aria-checked={on}
+                          onClick={() => patchTx(editing, { account_id: a.id })} className={walletChip(on)}>
+                    <WalletMark name={a.name} kind={a.kind} size={22} />
+                    <span className="min-w-0 truncate">{a.name || 'Tanpa nama'}</span>
+                  </button>
+                )
+              })}
+              {wallets.length === 0 && <p className="m-0 text-xs text-muted">Cadangan ini tidak punya wallet.</p>}
+            </div>
 
             {kind === 'transfer' && (
               <>
                 <label className={label}>Wallet tujuan</label>
-                <select className={input + ' !min-h-12 font-bold'} value={t.to_account_id || ''}
-                        onChange={(e) => patchTx(editing, { to_account_id: e.target.value })}>
-                  <option value="">Pilih wallet tujuan</option>
+                <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto" role="radiogroup" aria-label="Wallet tujuan">
                   {t.to_account_id && !wallets.some((a) => a.id === t.to_account_id) && (
-                    <option value={t.to_account_id}>Wallet saat ini</option>
+                    <span className={walletChip(true)}>Wallet saat ini</span>
                   )}
-                  {wallets.filter((a) => a.id !== t.account_id).map((a) => (
-                    <option key={a.id} value={a.id}>{a.name || 'Tanpa nama'}</option>
-                  ))}
-                </select>
+                  {wallets.filter((a) => a.id !== t.account_id).map((a) => {
+                    const on = a.id === t.to_account_id
+                    return (
+                      <button key={a.id} type="button" role="radio" aria-checked={on}
+                              onClick={() => patchTx(editing, { to_account_id: a.id })} className={walletChip(on)}>
+                        <WalletMark name={a.name} kind={a.kind} size={22} />
+                        <span className="min-w-0 truncate">{a.name || 'Tanpa nama'}</span>
+                      </button>
+                    )
+                  })}
+                </div>
               </>
             )}
 

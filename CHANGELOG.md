@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.0.9] — 2026-12-16
+
+### Baru
+- Logo wallet tampil di pratinjau dan pilihan wallet saat memulihkan cadangan.
+
 ## [4.0.8] — 2026-12-16
 
 ### Baru
