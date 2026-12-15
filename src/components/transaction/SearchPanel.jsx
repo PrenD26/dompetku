@@ -4,10 +4,8 @@ import { BulkBar, BulkInfo, useBulkSelect } from './BulkSelect'
 import { downloadCsv } from '../../lib/impor/csv'
 import { CSV_HEADER, csvRows } from '../../lib/finance/riwayat'
 import { toast } from '../../lib/view/toast'
-import { btn2 } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
-import { KCARD } from '../layout/KelolaHead'
 import { dayLabel, groupByDay } from '../../lib/util/dates'
 import { useVoice } from '../../lib/view/voice'
 import { searchTxs } from '../../lib/finance/cariHasil'
@@ -17,7 +15,12 @@ import {
   RECENT_SHOWN, addRecent, buildVocab, complete, loadRecent, removeRecent, saveRecent, topPhrases,
 } from '../../lib/finance/cari'
 
-const DAY = 'mb-2 mt-5 px-2 text-[13px] font-bold text-muted'
+const DAY = 'mb-2 mt-5 px-3 text-[13px] font-bold text-muted'
+
+/* Kartu tanpa border di atas kanvas, seperti widget Ringkasan: permukaan `--surface`, sudut 28. */
+const SURF = 'mx-1 overflow-hidden rounded-card bg-[var(--surface)]'
+/* Hairline antarbaris di dalam kartu, dimulai sesudah ikon. */
+const SEP = 'relative [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-12 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
 
 /* Filter jenis. Kuncinya sama dengan `type` pada item hasil: `kind` transaksi
    ('pengeluaran' | 'pemasukan' | 'transfer') atau 'investasi' untuk trade. */
@@ -33,7 +36,7 @@ const FILTERS = [
    dibuatkan saran sendiri (lihat `saran` di bawah). */
 const SUGGESTIONS = ['mie ayam', 'gaji', 'BBCA', '50000', 'oktober']
 
-const CHIP = 'min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold'
+const CHIP = 'min-h-11 cursor-pointer rounded-full px-[18px] text-sm font-semibold'
 
 export default function SearchPanel({ txs, trades, investments, accName, kelompok = null, catName, catIcon = {}, invName, userId, initialQuery = '', onQueryChange, initialFilter = 'semua', onFilterChange, onOpen, onClose, categories = [], onBulkDelete, onBulkCategory, onDuplicate }) {
   /* `initialQuery` dipakai saat panel dibuka dari sebuah saran (mis. "Kopi
@@ -44,6 +47,8 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
   const [f, setF] = useState(initialFilter)
   const [recent, setRecent] = useState(() => loadRecent(userId))
   const [allRecent, setAllRecent] = useState(false)
+  /* Menu titik tiga di atas hasil (Ekspor CSV, Pilih). */
+  const [menu, setMenu] = useState(false)
   /* Kata kunci dan filter dilaporkan ke induk supaya bisa dipulihkan saat
      pengguna kembali dari layar ubah transaksi (panel ini di-mount ulang). */
   useEffect(() => { onQueryChange?.(q) }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -103,7 +108,7 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
 
   const micBtn = voice.supported && (
     <button type="button" onClick={voice.toggle} aria-label={voice.on ? 'Berhenti mendengarkan' : 'Cari dengan suara'} aria-pressed={voice.on}
-            className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full ' + (voice.on ? 'bg-brand-500 text-white' : 'text-ink')}>
+            className={'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full ' + (voice.on ? 'bg-brand-500 text-white' : 'bg-brand-100 text-brand-600')}>
       <Icon name="mic" size={22} />
     </button>
   )
@@ -111,53 +116,69 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
   const idle = q.trim() === ''
   const shown = allRecent ? recent : recent.slice(0, RECENT_SHOWN)
 
+  const stats = results
+    ? [results.keluar > 0 && ['Keluar', results.keluar], results.masuk > 0 && ['Masuk', results.masuk]].filter(Boolean)
+    : []
+  const countText = results ? (results.list.length === 100 ? '100 hasil teratas' : `${results.list.length} hasil`) : ''
+
+  useEffect(() => {
+    if (!menu) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') setMenu(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menu])
+
   return (
     <div className="pb-6">
-      {/* Kolom cari di atas, seperti mode pencarian One UI: panah kembali di
-          kiri, mikrofon di kanan. Menempel di atas saat daftar digulir. Jarak
-          aman atas dipegang di sini karena OneHeader tidak dipakai. */}
+      {/* Kolom cari di atas, seperti mode pencarian One UI: panah kembali di kiri,
+          lalu satu pil putih berisi ikon cari, kata kunci, dan mikrofon. Menempel di
+          atas saat daftar digulir. Jarak aman atas dipegang di sini karena OneHeader
+          tidak dipakai. */}
       <div className="sticky top-0 z-20 -mx-3 bg-[var(--base)] px-2 pt-[env(safe-area-inset-top)]">
-        <form role="search" onSubmit={submit} className="flex h-16 items-center gap-1">
+        <form role="search" onSubmit={submit} className="flex h-[68px] items-center gap-1">
           <button type="button" onClick={onClose} aria-label="Kembali"
                   className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink">
             <Icon name="chevron-left" size={22} />
           </button>
-          {/* Input tetap terpasang (hanya disembunyikan) selama merekam: kalau dilepas lalu dipasang lagi,
-              autoFocus memunculkan keyboard begitu rekaman selesai. */}
-          <input value={q} onChange={(e) => setQ(e.target.value)} type="text" autoFocus={!initialQuery}
-                 inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
-                 aria-label="Cari transaksi dan investasi" placeholder="Cari transaksi" hidden={voice.on}
-                 className="min-w-0 flex-1 bg-transparent text-[19px] text-ink outline-none placeholder:text-muted" />
-          {voice.on ? (
-            <div className="voice-shell h-12 min-w-0 flex-1 rounded-full">
-              <div className="flex h-full items-center rounded-full bg-white pr-1">
-                <VoiceWave voice={voice} />
-                {micBtn}
+          <div className={'flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-full bg-[var(--surface)] ' + (voice.on ? 'p-0.5' : 'pl-4 pr-1')}>
+            {!voice.on && <span className="shrink-0 text-muted"><Icon name="search" size={20} /></span>}
+            {/* Input tetap terpasang (hanya disembunyikan) selama merekam: kalau dilepas lalu dipasang lagi,
+                autoFocus memunculkan keyboard begitu rekaman selesai. */}
+            <input value={q} onChange={(e) => setQ(e.target.value)} type="text" autoFocus={!initialQuery}
+                   inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
+                   aria-label="Cari transaksi dan investasi" placeholder="Cari transaksi" hidden={voice.on}
+                   className="min-w-0 flex-1 bg-transparent text-base font-semibold text-ink outline-none placeholder:text-muted" />
+            {voice.on ? (
+              <div className="voice-shell h-12 min-w-0 flex-1 rounded-full">
+                <div className="flex h-full items-center rounded-full bg-white pr-1">
+                  <VoiceWave voice={voice} />
+                  {micBtn}
+                </div>
               </div>
-            </div>
-          ) : (
-            <>
-              {q !== '' && (
-                <button type="button" onClick={() => setQ('')} aria-label="Hapus kata kunci"
-                        className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted">
-                  <Icon name="x" size={18} />
-                </button>
-              )}
-              {micBtn}
-            </>
-          )}
+            ) : (
+              <>
+                {q !== '' && (
+                  <button type="button" onClick={() => setQ('')} aria-label="Hapus kata kunci"
+                          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted">
+                    <Icon name="x" size={18} />
+                  </button>
+                )}
+                {micBtn}
+              </>
+            )}
+          </div>
         </form>
       </div>
 
-      {/* Filter jenis: chip pil terisi (bukan tab bergaris). Lima chip dibagi
-          rata selebar layar dan TIDAK bisa digeser horizontal. */}
-      <div role="group" aria-label="Jenis transaksi" className="mt-1 grid grid-cols-5 gap-1">
+      {/* Filter jenis: satu bilah pil putih, pilihan aktif bertint aksen. Lima pilihan
+          dibagi rata selebar layar dan TIDAK bisa digeser horizontal. */}
+      <div role="group" aria-label="Jenis transaksi" className="mx-1 mt-2 grid h-[52px] grid-cols-5 gap-0.5 rounded-full bg-[var(--surface)] p-1">
         {FILTERS.map((x) => {
           const on = f === x.key
           return (
             <button key={x.key} type="button" aria-pressed={on} onClick={() => setF(x.key)}
-                    className={'min-h-11 min-w-0 cursor-pointer rounded-full text-[11px] font-bold min-[380px]:text-[12.5px] '
-                      + (on ? 'bg-brand-500 text-white' : 'border border-line bg-white text-ink')}>
+                    className={'min-w-0 cursor-pointer rounded-full text-[11px] min-[380px]:text-[12.5px] '
+                      + (on ? 'bg-brand-100 font-extrabold text-brand-600' : 'font-bold text-muted')}>
               {x.label}
             </button>
           )
@@ -166,86 +187,112 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
 
       {/* Pelengkap kata: mengetuk mengganti kata yang sedang diketik. */}
       {!idle && lengkapi.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mx-1 mt-3 flex flex-wrap gap-2">
           {lengkapi.map((s) => (
             <button key={s} type="button" onClick={() => pick(s)} className={CHIP + ' bg-brand-100 text-brand-600'}>{s}</button>
           ))}
         </div>
       )}
 
-      {results && (
-        <p role="status" className="m-0 mt-3 px-2 text-sm text-muted">
-          {results.similar
-            ? `Tidak ada yang persis “${q.trim()}”. ${results.list.length === 100 ? '100 hasil teratas' : `${results.list.length} hasil`} yang mirip`
-            : `${results.list.length === 100 ? '100 hasil teratas' : `${results.list.length} hasil`} untuk “${q.trim()}”`}
-        </p>
-      )}
-
-      {results && results.list.length > 0 && (results.masuk > 0 || results.keluar > 0) && (
-        <p className="m-0 mt-1 px-2 text-sm font-semibold text-ink">
-          {[results.keluar > 0 && `Keluar ${rupiah(results.keluar)}`, results.masuk > 0 && `Masuk ${rupiah(results.masuk)}`].filter(Boolean).join(' · ')}
-        </p>
-      )}
-
+      {/* Ringkasan hasil: total besar di kiri, menu titik tiga (Ekspor CSV, Pilih) di kanan.
+          Saat mode pilih menyala, titik tiga diganti tombol Selesai yang selalu terlihat. */}
       {results && results.list.length > 0 && (
-        <>
-          <div className="mt-3 flex justify-end gap-2">
-            <button type="button" onClick={exportCsv} className={btn2 + ' !min-h-11 !rounded-full !px-4 !text-[12.5px]'}>
-              Ekspor CSV
-            </button>
-            <button type="button" aria-pressed={bulk.selecting} onClick={bulk.toggleMode}
-                    className={btn2 + ' !min-h-11 !rounded-full !px-4 !text-[12.5px]'}>
-              {bulk.selecting ? 'Selesai' : 'Pilih'}
-            </button>
+        <div className="mt-4 flex items-start justify-between gap-2 pl-3">
+          <div role="status" className="min-w-0">
+            <div className="text-[13px] font-semibold text-muted">
+              {results.similar
+                ? `Tidak ada yang persis “${q.trim()}” · ${countText} yang mirip`
+                : `${stats.length === 1 ? `Total ${stats[0][0].toLowerCase()} · ` : ''}${countText}`}
+            </div>
+            {stats.length > 0 && (
+              <div className="mt-0.5 flex flex-wrap items-baseline gap-x-4">
+                {stats.map(([label, v]) => (
+                  <div key={label}>
+                    {stats.length > 1 && <span className="mr-1.5 text-[13px] font-semibold text-muted">{label}</span>}
+                    <span className={'font-extrabold tracking-tight ' + (stats.length > 1 ? 'text-xl' : 'text-[28px]')}>{rupiah(v)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="mt-2"><BulkInfo bulk={bulk} /></div>
-        </>
+          {bulk.selecting ? (
+            <button type="button" onClick={bulk.toggleMode}
+                    className="min-h-11 shrink-0 cursor-pointer rounded-full bg-[var(--surface)] px-5 text-sm font-bold text-brand-600">
+              Selesai
+            </button>
+          ) : (
+            <div className="relative shrink-0">
+              <button type="button" aria-label="Opsi hasil" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}
+                      className="grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-[var(--surface)] text-ink">
+                <Icon name="more" size={20} />
+              </button>
+              {menu && (
+                <>
+                  <button type="button" aria-label="Tutup menu" tabIndex={-1} onClick={() => setMenu(false)}
+                          className="fixed inset-0 z-30 cursor-default" />
+                  <div role="menu" className="absolute right-0 top-12 z-40 w-44 overflow-hidden rounded-box bg-[var(--surface)] py-1 shadow-[var(--shadow)] ring-1 ring-line">
+                    <button type="button" role="menuitem" onClick={() => { setMenu(false); exportCsv() }}
+                            className="flex min-h-11 w-full cursor-pointer items-center px-4 text-left text-sm font-semibold text-ink">
+                      Ekspor CSV
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => { setMenu(false); bulk.toggleMode() }}
+                            className="flex min-h-11 w-full cursor-pointer items-center px-4 text-left text-sm font-semibold text-ink">
+                      Pilih
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       )}
+      {results && results.list.length > 0 && bulk.selecting && <div className="mt-3"><BulkInfo bulk={bulk} /></div>}
 
       {idle && (
         <>
           {recent.length > 0 && (
             <>
-              <div className="mb-2 mt-5 flex items-center justify-between px-2">
+              <div className="mb-2 mt-5 flex items-center justify-between px-3">
                 <span className="text-[13px] font-bold text-muted">Pencarian terakhir</span>
                 <button type="button" onClick={clearRecent}
-                        className="-my-3 min-h-11 cursor-pointer px-2 text-[13px] font-bold text-brand-600">Hapus semua</button>
+                        className="-my-3 -mr-2 min-h-11 cursor-pointer px-2 text-[13px] font-bold text-brand-600">Hapus semua</button>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className={SURF}>
                 {shown.map((r) => (
-                  <span key={r} className="flex min-h-11 items-center rounded-full border border-line bg-white">
+                  <div key={r} className={SEP + ' flex min-h-14 items-center gap-3 pl-4 pr-1'}>
+                    <span className="shrink-0 text-muted"><Icon name="clock" size={20} /></span>
                     <button type="button" onClick={() => pick(r)}
-                            className="min-h-11 cursor-pointer pl-4 pr-1 text-sm font-semibold text-ink">{r}</button>
+                            className="min-h-14 min-w-0 flex-1 cursor-pointer truncate text-left text-[15px] font-semibold text-ink">{r}</button>
                     <button type="button" onClick={() => drop(r)} aria-label={`Hapus “${r}” dari pencarian terakhir`}
-                            className="grid h-11 w-9 cursor-pointer place-items-center text-muted">
-                      <Icon name="x" size={13} />
+                            className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center text-muted">
+                      <Icon name="x" size={16} />
                     </button>
-                  </span>
+                  </div>
                 ))}
-                {!allRecent && recent.length > RECENT_SHOWN && (
-                  <button type="button" onClick={() => setAllRecent(true)} aria-label="Tampilkan semua pencarian terakhir"
-                          className="grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-[var(--chip2)] text-muted">
-                    <Icon name="more" size={18} />
-                  </button>
-                )}
               </div>
+              {!allRecent && recent.length > RECENT_SHOWN && (
+                <button type="button" onClick={() => setAllRecent(true)} aria-label="Tampilkan semua pencarian terakhir"
+                        className="mx-1 mt-1 min-h-11 w-full cursor-pointer text-center text-[13px] font-bold text-brand-600">
+                  Tampilkan semua ({recent.length})
+                </button>
+              )}
             </>
           )}
 
           <div className={DAY}>Saran</div>
-          <div className="flex flex-wrap gap-2">
+          <div className="mx-1 flex flex-wrap gap-2">
             {saran.map((kata) => (
-              <button key={kata} type="button" onClick={() => pick(kata)} className={CHIP + ' bg-brand-100 text-brand-600'}>{kata}</button>
+              <button key={kata} type="button" onClick={() => pick(kata)} className={CHIP + ' bg-[var(--surface)] text-ink'}>{kata}</button>
             ))}
           </div>
-          <p className="mb-0 mt-3 px-2 text-xs leading-relaxed text-muted">
+          <p className="mb-0 mt-6 px-3 text-xs leading-relaxed text-muted">
             Mencari di keterangan, kategori, wallet, nominal, dan catatan investasi.
           </p>
         </>
       )}
 
       {results && results.list.length === 0 && (
-        <div className={KCARD + ' mt-5 px-4 py-8 text-center'}>
+        <div className={SURF + ' mt-5 px-4 py-8 text-center'}>
           <IconTile icon="search" tint="accent" size={52} className="mx-auto" />
           <p className="mb-0 mt-3 text-[15px] font-bold">Tidak ada hasil untuk “{q}”</p>
           <p className="mb-0 mt-1 text-xs text-muted">Coba kata lain, atau cari nominal seperti 50000.</p>
@@ -255,9 +302,9 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
       {results && groupByDay(results.list).map((g) => (
         <div key={g.date}>
           <div className={DAY}>{dayLabel(g.date)}</div>
-          <div className={KCARD}>
+          <div className={SURF}>
             {g.rows.map((x) => (
-              <TxRow card key={x.type + x.id} x={x} accName={accName} kelompok={kelompok} catName={catName} catIcon={catIcon} invName={invName} onOpen={open} select={bulk.rowSelect(x)} />
+              <TxRow card round mark={q} key={x.type + x.id} x={x} accName={accName} kelompok={kelompok} catName={catName} catIcon={catIcon} invName={invName} onOpen={open} select={bulk.rowSelect(x)} />
             ))}
           </div>
         </div>

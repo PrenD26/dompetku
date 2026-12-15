@@ -20,7 +20,18 @@ const ROUND_TINT = {
   green: 'wgt-pos text-pos', red: 'wgt-neg text-neg', blue: 'wgt-tint wgt-ink', slate: 'bg-[var(--chip)] text-muted',
 }
 
-export default function TxRow({ x, accName, catName, catIcon = {}, invName = {}, onOpen, select = null, card = false, kelompok = null, round = false }) {
+/* Menyorot kata kunci pencarian pada judul baris. Hanya kata dengan 2 huruf atau lebih,
+   supaya satu huruf tidak menyorot di mana-mana. */
+function Hl({ text, q }) {
+  const ws = String(q ?? '').toLowerCase().split(/\s+/).filter((w) => w.length >= 2)
+  if (!ws.length) return text
+  const re = new RegExp(`(${ws.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi')
+  return String(text).split(re).map((p, i) => (i % 2
+    ? <mark key={i} className="rounded bg-brand-100 px-0.5 text-brand-600">{p}</mark>
+    : p))
+}
+
+export default function TxRow({ x, accName, catName, catIcon = {}, invName = {}, onOpen, select = null, card = false, kelompok = null, round = false, mark = '' }) {
   const trade = x.type === 'investasi'
   let title, sub, amount, tone = '', icon, tint
   if (trade) {
@@ -80,7 +91,7 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
           )
           : <CatTile icon={icon} tint={tint} size={38} />}
         <div className="min-w-0">
-          <div className="truncate text-sm font-bold">{title}</div>
+          <div className="truncate text-sm font-bold">{mark ? <Hl text={title} q={mark} /> : title}</div>
           <div className="truncate text-xs text-muted">{sub}</div>
         </div>
       </div>
@@ -89,11 +100,12 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
   )
   /* `card`: baris di dalam kartu One UI (px-4, pemisah hairline 16 px kiri-kanan
      seperti `Row`). Tanpa `card`: baris lepas di dalam kartu lain, pemisah garis penuh. */
+  /* `round` + `card` (hasil Cari): ikon bulat di dalam kartu, tetap dengan padding dan pemisah kartu. */
   const cls = 'flex w-full items-center justify-between gap-3 text-left '
-    + (round ? 'min-h-[60px] py-2' : 'py-3 ')
-    + (round ? '' : card
+    + (round ? (card ? 'py-2 ' : 'min-h-[60px] py-2') : 'py-3 ')
+    + (card
       ? 'relative min-h-[68px] px-4 [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
-      : 'border-t border-line')
+      : round ? '' : 'border-t border-line')
   if (select) {
     return (
       <button type="button" disabled={!select.can} role="checkbox" aria-checked={select.checked}
@@ -110,4 +122,4 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
       {inner}
     </button>
   )
-}
+}

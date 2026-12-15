@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.0.2] — 2026-12-16
+
+### Baru
+- Halaman Cari tampil lebih bersih, dengan kolom cari berbentuk pil.
+- Filter jenis transaksi menjadi satu bilah yang rapi.
+- Pencarian terakhir tampil sebagai daftar, bukan deretan chip.
+- Total keluar dan masuk tampil besar di atas hasil.
+- Ekspor CSV dan Pilih dipindah ke tombol titik tiga.
+- Kata yang dicari disorot pada hasil.
+
 ## [4.0.1] — 2026-12-16
 
 ### Baru
