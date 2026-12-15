@@ -16,6 +16,8 @@ import { rupiah } from '../util/format.js'
 import { ringkasRupiah } from '../util/ringkas.js'
 import { merchantKey } from './rules.js'
 import { goalSaved } from './goals.js'
+import { cadenceLabel, cadenceOf } from './recurring.js'
+import { detectSalary } from './gaji.js'
 
 const DAY = 86400000
 const ymd = (d) => d.toLocaleDateString('en-CA')
@@ -226,7 +228,11 @@ export function buildInsights(input = {}, now = new Date(), opts = {}) {
         const b = list[j]
         const diffAmount = Math.abs(num(a.amount) - num(b.amount)) / Math.max(num(a.amount), num(b.amount))
         const diffDay = Math.abs(num(a.day_of_month) - num(b.day_of_month))
-        if (diffAmount <= 0.1 && diffDay <= 2) { twin = { a, b }; break }
+        /* Frekuensi berbeda (mis. mingguan dan bulanan) bukan langganan ganda. */
+        const ca = cadenceOf(a)
+        const cb = cadenceOf(b)
+        const sameCadence = ca.freq === cb.freq && ca.interval === cb.interval
+        if (sameCadence && diffAmount <= 0.1 && diffDay <= 2) { twin = { a, b }; break }
       }
     }
     if (twin) break
@@ -240,6 +246,22 @@ export function buildInsights(input = {}, now = new Date(), opts = {}) {
       amount: num(twin.a.amount),
       priority: 40,
       action: { kind: 'panel', panel: 'berulang', label: 'Periksa' },
+    })
+  }
+
+  /* 5b. Gaji yang jelas berulang di riwayat tetapi belum punya jadwal. Prakiraan arus kas tidak mengarang
+     pemasukan, jadi tanpa jadwal ini ia hanya melihat pengeluaran. Hanya muncul bila prakiraan memang
+     kekurangan pemasukan (tidak ada jadwal pemasukan sebanding). */
+  const salary = detectSalary({ txs, recurring }, now)
+  if (salary) {
+    push({
+      id: `jadwal-gaji:${salary.key}`,
+      tone: 'info',
+      title: 'Jadwalkan gaji',
+      body: `${clamp(salary.note || 'Pemasukan', 22)} ${fmt(salary.amount)} · ${cadenceLabel(salary).toLowerCase()}`,
+      amount: salary.amount,
+      priority: 55,
+      action: { kind: 'jadwal', draft: salary, label: 'Buat' },
     })
   }
 

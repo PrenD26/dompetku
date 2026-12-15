@@ -50,7 +50,7 @@ export default function DashboardPanels({
   setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
   setSearchQuery, settingsPage, signOut, sortedTxs, spent, total,
   userId, view, walletPrefill, wealthNet, wealthTotal,
-  bulkDelete, bulkCategory, duplicateFromSearch,
+  bulkDelete, bulkCategory, duplicateFromSearch, recurDraft, setRecurDraft,
 }) {
   /* Anggaran, Berulang, Arus kas: satu pintu di Kelola, tiga tab di kepala panelnya.
      Saran terbuka sebagai modal sendiri (bukan tab keempat). */
@@ -224,7 +224,8 @@ export default function DashboardPanels({
       )}
       {panel === 'berulang' && (
         <RecurringList items={base.recurring} accounts={accounts} allWallets={everyWallet}
-                       categories={base.categories} reload={load} tabs={siklusTabs} onClose={goBack} />
+                       categories={base.categories} reload={load} tabs={siklusTabs} onClose={goBack}
+                       draft={recurDraft} onDraftUsed={() => setRecurDraft(null)} />
       )}
       {panel === 'konfirmasi' && confirmItem && (
         <ConfirmRecurring item={confirmItem}

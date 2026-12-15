@@ -4,9 +4,10 @@
    pengeluaran yang sama dua kali membuat angkanya terlihat lebih buruk daripada
    kenyataan:
 
-   1. terjadwal - transaksi berulang (dua arah), sisa hutang yang punya
-      tanggal jatuh tempo, dan tagihan paylater yang tanggal bayarnya diisi
-      (`paylater` = hasil `paylaterDue`);
+   1. terjadwal - transaksi berulang (dua arah, semua frekuensi: mingguan
+      sampai tahunan), sisa hutang yang punya tanggal jatuh tempo, dan tagihan
+      paylater yang tanggal bayarnya diisi (`paylater` = hasil `paylaterDue`).
+      Jadwal yang dijeda tidak ikut;
    2. anggaran  - sisa anggaran kategori yang TIDAK punya jadwal berulang,
       dibagi rata sampai akhir siklus;
    3. kebiasaan - median belanja harian kategori yang tidak punya jadwal
@@ -17,10 +18,15 @@
    dihitung sebagai tagihan sekaligus sebagai kebiasaan belanja.
 
    Hasilnya perkiraan, bukan jaminan: transfer antar wallet tidak dihitung
-   karena hanya memindahkan uang (net nol) terhadap total saldo. */
+   karena hanya memindahkan uang (net nol) terhadap total saldo.
+
+   Pemasukan hanya datang dari jadwal berulang; prakiraan tidak mengarang gaji.
+   Bila belum ada jadwal pemasukan, atau kebiasaan belanja belum terbaca, hasilnya
+   membawa `notes` ('tanpa-pemasukan', 'tanpa-kebiasaan') supaya layar bisa
+   mengatakannya dengan jelas. */
 
 import { cycleFor } from './budget.js'
-import { occurrence } from './recurring.js'
+import { scheduleOf } from './recurring.js'
 
 const DAY = 86400000
 const ymd = (d) => d.toLocaleDateString('en-CA')
@@ -47,34 +53,12 @@ function cyclesBefore(cycle, paydayDay, count) {
   return out
 }
 
-/* Satu jadwal berulang bisa muncul beberapa kali dalam satu siklus kalau
-   siklusnya lebih panjang dari sebulan, jadi tanggalnya dibangkitkan dari
-   `day_of_month`, bukan hanya dari `next_due`. `next_due` yang sudah lewat
-   dianggap jatuh hari ini - kartu Tagihan juga menampilkannya begitu. */
-function scheduleOf(item, today, until) {
-  const day = Math.min(31, Math.max(1, Math.round(num(item.day_of_month) || Number(String(item.next_due ?? '').slice(8, 10)) || 1)))
-  const due = item.next_due
-  if (!due) return []
-  if (diffDays(today, due) < 0) return [{ date: today, overdue: true }]
-
-  const [y, m] = due.split('-').map(Number)
-  const out = []
-  for (let i = 0; i < 4; i++) {
-    const date = occurrence(y, m - 1 + i, day)
-    if (date > until) break
-    if (date < today) continue
-    if (i === 0 && date < due) continue
-    out.push({ date, overdue: false })
-  }
-  return out
-}
-
 export function forecast(input = {}, now = new Date()) {
   const {
     balance = 0, recurring = [], debts = [], budgets = [], spent = {},
     txs = [], cycle = null, paydayDay = null, paylater = [],
   } = input
-  const empty = { enough: false, start: 0, endTypical: 0, endScheduled: 0, low: 0, lowDate: '', variablePerDay: 0, budgetPerDay: 0, until: '', series: [], events: [] }
+  const empty = { enough: false, notes: [], start: 0, endTypical: 0, endScheduled: 0, low: 0, lowDate: '', variablePerDay: 0, budgetPerDay: 0, until: '', series: [], events: [] }
   if (!cycle?.end) return empty
 
   const today = ymd(now)
@@ -84,7 +68,9 @@ export function forecast(input = {}, now = new Date()) {
   const start = num(balance)
   const days = Math.max(1, diffDays(today, until) + 1)
 
-  const expenseSchedules = recurring.filter((r) => r.kind === 'pengeluaran')
+  /* Jadwal yang dijeda (`active === false`) tidak ikut; baris tanpa kolom `active` dianggap aktif. */
+  const live = recurring.filter((r) => r.active !== false)
+  const expenseSchedules = live.filter((r) => r.kind === 'pengeluaran')
   const recurringCats = new Set(expenseSchedules.map((r) => r.category_id).filter(Boolean))
   const budgetCats = new Set(budgets.map((b) => b.category_id))
 
@@ -111,7 +97,7 @@ export function forecast(input = {}, now = new Date()) {
   const budgetPerDay = Math.round(budgetLeft / days)
 
   const events = []
-  for (const r of recurring) {
+  for (const r of live) {
     if (!r.kind || !(num(r.amount) > 0)) continue
     for (const sched of scheduleOf(r, today, until)) {
       events.push({
@@ -177,8 +163,13 @@ export function forecast(input = {}, now = new Date()) {
 
   const enough = events.length > 0 || variablePerDay > 0 || budgetLeft > 0
 
+  const notes = []
+  if (!live.some((r) => r.kind === 'pemasukan' && num(r.amount) > 0)) notes.push('tanpa-pemasukan')
+  if (variablePerDay === 0) notes.push('tanpa-kebiasaan')
+
   return {
     enough,
+    notes,
     start,
     endTypical: Math.round(typical),
     endScheduled: Math.round(scheduled),

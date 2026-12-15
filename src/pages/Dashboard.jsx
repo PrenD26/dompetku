@@ -67,6 +67,8 @@ export default function Dashboard({ session, onReady }) {
   const userId = session.user.id
   const [base, setBase] = useState(() => ({ ...EMPTY, profile: readProfile(userId) }))
   const [confirmItem, setConfirmItem] = useState(null)
+  /* Tawaran jadwal dari saran (gaji dari riwayat): membuka form jadwal baru yang sudah terisi. */
+  const [recurDraft, setRecurDraft] = useState(null)
   const [editTx, setEditTx] = useState(null)
   const [hiddenInsights, setHiddenInsights] = useState(() => readHiddenInsights(userId))
   /* Narasi saran dari AI untuk kondisi siklus ini; null = pakai kalimat template. */
@@ -694,6 +696,10 @@ export default function Dashboard({ session, onReady }) {
     const action = item?.action
     if (!action) return
     if (action.kind === 'panel') return setPanel(action.panel)
+    if (action.kind === 'jadwal') {
+      setRecurDraft(action.draft ?? null)
+      return setPanel('berulang')
+    }
     if (action.kind === 'search') {
       setSearchQuery(action.query || '')
       return setPanel('cari')
@@ -1000,7 +1006,7 @@ export default function Dashboard({ session, onReady }) {
           setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
           setSearchQuery, settingsPage, signOut, sortedTxs, spent, total,
           userId, view, walletPrefill, wealthNet, wealthTotal,
-          bulkDelete, bulkCategory, duplicateFromSearch,
+          bulkDelete, bulkCategory, duplicateFromSearch, recurDraft, setRecurDraft,
         }} />
       )}
 

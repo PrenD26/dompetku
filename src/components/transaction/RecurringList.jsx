@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
 import Icon, { hasIcon } from '../ui/Icon'
@@ -11,6 +11,7 @@ import { pillBtn } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
 import { walletLabels } from '../../lib/finance/walletInduk'
+import { cadenceLabel, perMonth } from '../../lib/finance/recurring'
 
 /* Gaya One UI: kepala dengan tombol bulat, kartu "Berikutnya" berisi blok
    tanggal + total per bulan, lalu daftar dalam kartu radius 28 dengan kotak
@@ -60,13 +61,21 @@ function ModalHead({ title, onBack, onClose }) {
 /* `modal` = dipasang di dalam `Modal` (menu Rencana, HP): kepala dengan tombol tutup, tombol \"+ Tambah\" di
    label Aktif, daftar Dijeda dilipat, urut dari yang terdekat jatuh tempo, dan form tambah/ubah tampil di
    modal yang sama (tanpa pindah halaman). Tanpa `modal` = halaman Kelola seperti semula (panel laptop). */
-export default function RecurringList({ items, accounts, allWallets, categories, reload, tabs = null, modal = false, onClose }) {
-  const [view, setView] = useState(null)
+export default function RecurringList({ items, accounts, allWallets, categories, reload, tabs = null, modal = false, onClose, draft = null, onDraftUsed }) {
+  const [view, setView] = useState(draft ? { item: null, draft } : null)
   const [showPaused, setShowPaused] = useState(false)
   const [error, setError] = useState('')
   const walletName = walletLabels(allWallets)
   const catName = Object.fromEntries(categories.map((c) => [c.id, c.name]))
   const catIcon = Object.fromEntries(categories.map((c) => [c.id, c.icon]))
+
+  /* Tawaran jadwal (mis. gaji dari riwayat) membuka form baru yang sudah terisi, juga bila daftar sudah terbuka. */
+  useEffect(() => {
+    if (!draft) return
+    setView({ item: null, draft })
+    onDraftUsed?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft])
 
   const swap = (next) => (modal ? setView(next) : navTransition(next ? 'push' : 'back', () => setView(next)))
   const done = async () => { await reload(); swap(null) }
@@ -92,7 +101,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
     return (
       <div>
         {modal && <ModalHead title={view.item ? 'Edit jadwal' : 'Tambah jadwal'} onBack={() => swap(null)} onClose={onClose} />}
-        <RecurringForm item={view.item} accounts={accounts} categories={categories} bare={modal}
+        <RecurringForm item={view.item} draft={view.draft ?? null} accounts={accounts} categories={categories} bare={modal}
                        onSaved={done} onBack={() => swap(null)} onClose={onClose} />
         {view.item && (
           <button type="button" onClick={async () => { if (await remove(view.item)) swap(null) }}
@@ -110,7 +119,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
   const paused = items.filter((r) => !r.active)
   const nextUp = active.filter((r) => r.next_due)
     .sort((x, y) => String(x.next_due).localeCompare(String(y.next_due)))[0]
-  const total = (kind) => active.filter((r) => r.kind === kind).reduce((s, r) => s + Number(r.amount || 0), 0)
+  const total = (kind) => active.filter((r) => r.kind === kind).reduce((s, r) => s + perMonth(r), 0)
 
   const renderRow = (r, i) => {
     const income = r.kind === 'pemasukan'
@@ -132,11 +141,11 @@ export default function RecurringList({ items, accounts, allWallets, categories,
                 <>
                   {r.active && r.next_due
                     ? <b className="text-brand-600">{whenLabel(daysLeft(r.next_due))}</b>
-                    : <>Tiap tgl {r.day_of_month}</>}
+                    : <>{cadenceLabel(r)}</>}
                   {' · '}{walletName[r.account_id] ?? 'Wallet'}{' · '}{r.mode === 'otomatis' ? 'Otomatis' : 'Ingatkan'}
                 </>
               ) : (
-                <>Tiap tgl {r.day_of_month} · {walletName[r.account_id] ?? 'Wallet'}</>
+                <>{cadenceLabel(r)} · {walletName[r.account_id] ?? 'Wallet'}</>
               )}
             </span>
           </span>
@@ -167,7 +176,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
           <span className="mt-0.5 block truncate text-[12.5px] text-muted">
             {n != null
               ? <><span className={soon ? 'font-semibold text-brand-600' : ''}>{whenLabel(n)}</span>{' · '}</>
-              : <>Tiap tgl {r.day_of_month}{' · '}</>}
+              : <>{cadenceLabel(r)}{' · '}</>}
             {walletName[r.account_id] ?? 'Wallet'}{' · '}{r.mode === 'otomatis' ? 'Otomatis' : 'Ingatkan'}
           </span>
         </span>
@@ -237,7 +246,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
           <span className="mx-auto flex justify-center"><KTile icon="repeat" tint="teal" soft size={44} /></span>
           <p className="mt-3 text-base font-bold">Belum ada jadwal berulang</p>
           <p className="mx-auto mt-1 max-w-[16rem] text-[13px] text-muted">
-            Cocok untuk gaji, tagihan, atau cicilan yang datang tiap bulan.
+            Cocok untuk gaji, tagihan, atau cicilan yang datang berkala: mingguan sampai tahunan.
           </p>
           <button type="button" className={pillBtn + ' mt-5'} onClick={() => { setError(''); swap({ item: null }) }}>
             <Icon name="plus" size={14} />Tambah jadwal

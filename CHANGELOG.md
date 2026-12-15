@@ -16,6 +16,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.8.0] — 2026-12-15
+
+### Baru
+- Jadwal berulang kini bisa mingguan, dua mingguan, bulanan, kuartalan, atau tahunan.
+- Gaji yang rutin masuk di riwayat ditawarkan jadi jadwal dengan satu ketukan.
+- Perkiraan arus kas menyebut jelas bila pemasukan atau kebiasaan belanja belum terbaca.
+- Total tagihan dan langganan per bulan ikut menghitung jadwal mingguan sampai tahunan.
+
+### Diperbaiki
+- Jadwal yang dijeda tidak lagi ikut dihitung di perkiraan arus kas.
+- Dua jadwal dengan frekuensi berbeda tidak lagi dianggap langganan ganda.
+
 ## [3.7.9] — 2026-12-15
 
 ### Baru

@@ -6,6 +6,8 @@
    Aturan umum: hanya `pengeluaran` yang dihitung sebagai uang keluar; transfer antar wallet
    tidak (sama dengan harian.js dan cashflow.js). "Bulan" = bulan kalender, bukan siklus gajian. */
 
+import { perMonth } from './recurring.js'
+
 const num = (v) => Number(v) || 0
 const parse = (s) => new Date(s + 'T00:00:00')
 const ymd = (d) => d.toLocaleDateString('en-CA')
@@ -201,13 +203,13 @@ export function savingsRate(txs = [], cycle, prev) {
 }
 
 /* ---- Langganan bulanan ----------------------------------------------------------------
-   Jadwal berulang pengeluaran yang aktif. Jadwal berulang Avara selalu bulanan (tanggal tetap
-   tiap bulan), jadi totalnya langsung dijumlahkan. `items` = tiga terbesar. */
+   Jadwal berulang pengeluaran yang aktif. Jadwal bisa mingguan sampai tahunan (fase 3), jadi tiap
+   nominal diubah ke setara per bulan (`perMonth`) sebelum diurutkan dan dijumlahkan. `items` = tiga terbesar. */
 export function subscriptions(recurring = [], catName = {}, limit = 3) {
   const list = []
   for (const r of recurring) {
     if (!r?.active || r.kind !== 'pengeluaran' || !(num(r.amount) > 0)) continue
-    list.push({ key: String(r.id), name: r.note || catName[r.category_id] || 'Langganan', amount: num(r.amount) })
+    list.push({ key: String(r.id), name: r.note || catName[r.category_id] || 'Langganan', amount: perMonth(r) })
   }
   list.sort((a, b) => b.amount - a.amount)
   return { items: list.slice(0, limit), total: list.reduce((s, x) => s + x.amount, 0), count: list.length }

@@ -200,4 +200,37 @@ check('tagihan paylater nol atau tanpa tanggal tidak jadi saran', () => {
   assert.ok(!has(buildInsights({ cycle: nov, categories, paylaterDue: bad }, at('2026-11-15')), 'paylater-tempo'))
 })
 
+const salaryTxs = ['2026-08-25', '2026-09-25', '2026-10-26', '2026-11-12'].map((d) => ({
+  kind: 'pemasukan', occurred_on: d, amount: 5000000, note: 'Gaji PT Maju', category_id: 'gaji', account_id: 'bca',
+}))
+
+check('gaji yang berulang di riwayat ditawarkan jadi jadwal, lengkap dengan isian', () => {
+  const txs = salaryTxs.map((t) => (t.occurred_on === '2026-11-12' ? { ...t, occurred_on: '2026-11-25' } : t))
+  const list = buildInsights({ cycle: nov, categories, txs }, at('2026-11-26'))
+  const item = list.find((i) => i.id.startsWith('jadwal-gaji:'))
+  assert.ok(item)
+  assert.equal(item.action.kind, 'jadwal')
+  assert.equal(item.action.draft.freq, 'bulanan')
+  assert.equal(item.action.draft.amount, 5000000)
+  assert.equal(item.action.draft.next_due, '2026-12-25')
+  assert.match(item.body, /tiap tgl 25$/)
+})
+
+check('tawaran gaji hilang bila sudah ada jadwal pemasukan, atau disembunyikan', () => {
+  const txs = salaryTxs.map((t) => (t.occurred_on === '2026-11-12' ? { ...t, occurred_on: '2026-11-25' } : t))
+  const recurring = [{ id: 'g', kind: 'pemasukan', amount: 5000000, day_of_month: 25, next_due: '2026-12-25', active: true }]
+  assert.ok(!has(buildInsights({ cycle: nov, categories, txs, recurring }, at('2026-11-26')), 'jadwal-gaji'))
+  const first = buildInsights({ cycle: nov, categories, txs }, at('2026-11-26')).find((i) => i.id.startsWith('jadwal-gaji:'))
+  const hidden = { [first.id]: nov.start }
+  assert.ok(!has(buildInsights({ cycle: nov, categories, txs }, at('2026-11-26'), { hidden }), 'jadwal-gaji'))
+})
+
+check('dua jadwal mirip hanya bila frekuensinya sama', () => {
+  const a = { id: 'a', kind: 'pengeluaran', note: 'Netflix', amount: 54000, day_of_month: 5 }
+  const b = { id: 'b', kind: 'pengeluaran', note: 'Netflix', amount: 54000, day_of_month: 5 }
+  assert.ok(has(buildInsights({ cycle: nov, categories, recurring: [a, b] }, at('2026-11-15')), 'langganan-mirip'))
+  const weekly = { ...b, freq: 'mingguan' }
+  assert.ok(!has(buildInsights({ cycle: nov, categories, recurring: [a, weekly] }, at('2026-11-15')), 'langganan-mirip'))
+})
+
 console.log(`\n${n} pemeriksaan saran lulus`)

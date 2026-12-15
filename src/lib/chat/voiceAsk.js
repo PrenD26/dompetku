@@ -22,6 +22,7 @@ import { searchTxs } from '../finance/cariHasil.js'
 import { buildHoldings, totalOf, TYPE_LABEL } from '../finance/investasi.js'
 import { netWorth } from '../finance/networth.js'
 import { cashTotal } from '../finance/paylater.js'
+import { perMonth } from '../finance/recurring.js'
 import { dayFromSpec, findAmount, searchWithAmounts, tokenize } from './voiceCapture.js'
 import { nearWords } from './voiceBunyi.js'
 import { normalizeAsk } from './voiceNorm.js'
@@ -1339,11 +1340,11 @@ function recurringAnswer(n, data) {
     }
   }
   const out = active.filter((r) => r.kind !== 'pemasukan')
-  const total = out.reduce((s, r) => s + Number(r.amount || 0), 0)
+  const total = out.reduce((s, r) => s + perMonth(r), 0)
   return {
     title: 'Total tagihan berulang',
     value: rp(total),
-    detail: `${out.length} jadwal per bulan`,
+    detail: `${out.length} jadwal, setara per bulan`,
     speak: `Total tagihan berulang ${say(total)} dari ${out.length} jadwal`,
   }
 }

@@ -8,7 +8,7 @@ setiap patch dirilis, dan perbarui README bila perilaku yang terdokumentasi beru
 | --- | --- | --- | --- |
 | 1 | Batas percobaan PIN yang tahan tutup aplikasi | Tidak | Selesai (v3.7.8) |
 | 2 | Paylater masuk prakiraan arus kas | Ya | Selesai (v3.7.9) |
-| 3 | Jadwal berulang multi-frekuensi, gaji ikut prakiraan | Ya | Belum |
+| 3 | Jadwal berulang multi-frekuensi, gaji ikut prakiraan | Ya | Selesai (v3.8.0) |
 | 4 | Hutang: cicilan, bunga, piutang tak tertagih | Ya | Belum |
 | 5 | Biaya admin transfer, anggaran bergulir dan peringatan | Ya | Belum |
 | 6 | Offline: operasi hutang atomik, antrean ubah dan hapus | Ya (RPC) | Belum |
@@ -62,17 +62,38 @@ tepat saat tagihan jatuh tempo.
 
 **Uji.** `test:paylater`, `test:cashflow`, `test:insights` (sudah diperluas).
 
-## Fase 3 - Jadwal berulang multi-frekuensi
+## Fase 3 - Jadwal berulang multi-frekuensi (selesai)
 
 **Masalah.** `recurring.js` hanya mengenal "tanggal sekian tiap bulan". Gaji mingguan atau dua mingguan, asuransi atau pajak
 tahunan, dan langganan kuartalan tidak bisa dicatat benar, dan prakiraan ikut salah. Pemasukan di prakiraan hanya datang
 dari jadwal berulang, jadi pengguna tanpa jadwal gaji tidak punya pemasukan sama sekali di prakiraan.
 
-**Rencana.**
-- Kolom `freq` (mingguan, dua mingguan, bulanan, kuartalan, tahunan) dan `interval`, bawaan bulanan agar data lama utuh.
-- `occurrence`, `firstDue`, `scheduleOf` mengikuti frekuensi; konfirmasi dan lewati jadwal tetap sama.
-- Tawaran membuat jadwal gaji dari pemasukan terbesar yang berulang di riwayat.
-- Label "data belum cukup" yang jelas di prakiraan untuk pengguna baru.
+**Perubahan.**
+- Migrasi `20261215130000_jadwal_frekuensi.sql`: kolom `freq` (mingguan, dua_mingguan, bulanan, kuartalan, tahunan, bawaan bulanan)
+  dan `interval` (kelipatan 1-12, bawaan 1) di `recurring`, plus fungsi `recurring_next()` yang dipakai fungsi server untuk
+  memajukan `next_due`. Aman dijalankan ulang; klien tetap menyimpan jadwal bulanan bila migrasi belum jalan.
+- `recurring.js`: `nextDate`, `alignDue`, `scheduleOf`, `perMonth`, `cadenceLabel`, `perLabel`; `occurrence` dan `firstDue` tidak berubah.
+  Mingguan dan dua mingguan berjalan dari `next_due`; bulanan, kuartalan, tahunan memakai `day_of_month` (29-31 dijepit ke akhir bulan pendek).
+- Form jadwal: baris **Frekuensi**. Bulanan tetap "Tiap tanggal"; frekuensi lain memakai satu tanggal jatuh tempo. Jatuh tempo baru dihitung ulang
+  hanya bila frekuensi atau tanggalnya berubah (menyunting nominal tidak menggeser jadwal yang berjalan).
+- Daftar jadwal: label ("Tiap Jumat", "Tiap 3 bulan · tgl 15") dan total masuk/keluar per bulan memakai nominal setara per bulan (`perMonth`).
+  Widget Langganan dan jawaban suara "total tagihan berulang" ikut.
+- `forecast()` memakai `scheduleOf` baru: satu jadwal bisa muncul beberapa kali dalam siklus. Jadwal yang dijeda tidak lagi ikut
+  (sebelumnya ikut terhitung). Hasilnya membawa `notes`: `tanpa-pemasukan` (tak ada jadwal pemasukan aktif) dan `tanpa-kebiasaan`
+  (belanja belum terbaca); panel Arus kas menuliskannya, dan teks "belum cukup data" menyebut apa yang dibutuhkan.
+- `gaji.js` (`detectSalary`): saran "Jadwalkan gaji" dari pemasukan yang jelas berulang di riwayat (3 tanggal atau lebih dalam 400 hari, jarak rapi,
+  nominal dalam 25% dari median, belum berhenti). Yang dipilih setara per bulan terbesar; tak ada tawaran bila sudah ada jadwal pemasukan
+  aktif yang setara (70% atau lebih). Mengetuk "Buat" membuka form jadwal baru yang sudah terisi; pengguna yang menyimpan.
+- Saran "dua jadwal mirip" hanya untuk frekuensi yang sama.
+
+**Batas yang disengaja.**
+- Prakiraan tetap tidak mengarang pemasukan: tanpa jadwal pemasukan, ia hanya memberi catatan dan tawaran.
+- Jadwal yang terlambat dihitung satu kejadian hari ini (seperti dulu) ditambah kejadian berikutnya yang jatuh di siklus ini; kejadian yang terlewat lebih dari satu tidak dihitung terpisah.
+- Kategori yang punya jadwal berulang tetap dikeluarkan dari anggaran dan kebiasaan belanja seluruh siklus, juga untuk jadwal kuartalan dan tahunan.
+- `interval` didukung di data dan perhitungan, tetapi form belum punya isian kelipatan; nilainya dipertahankan saat menyunting.
+- Deteksi gaji tidak mengenali gaji tahunan (terlalu jarang untuk disimpulkan) dan menggabungkan hanya pemasukan dengan keterangan serupa atau kategori sama.
+
+**Uji.** `test:berulang` (baru), `test:cashflow`, `test:insights`, `test:widget` (sudah diperluas).
 
 ## Fase 4 - Hutang: cicilan, bunga, piutang tak tertagih
 

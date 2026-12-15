@@ -6,7 +6,7 @@ import { EYEBROW } from '../ui/PanelParts'
 import { KelolaTitle } from '../layout/KelolaFrame'
 import { StatRow, SummaryCard } from '../ui/DetailParts'
 import CashflowChart from './CashflowChart'
-import { CashflowStatus, shortDate } from './CashflowCard'
+import { CashflowNotes, CashflowStatus, shortDate } from './CashflowCard'
 
 /* Isi panel "Arus kas" (Modal + KelolaFrame disediakan Dashboard): rincian dari
    kartu perkiraan. Susunan: kartu ringkasan (angka, status, grafik, tiga baris
@@ -28,7 +28,8 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
         <KelolaTitle title="Arus kas" onClose={onClose} closeIcon={closeIcon} />
         {tabs}
         <p className="mt-3 rounded-card border border-dashed border-line bg-white p-5 text-[13px] text-muted">
-          Belum cukup data untuk memperkirakan arus kas. Catat beberapa transaksi atau tagihan berulang dulu.
+          Belum cukup data untuk memperkirakan arus kas. Perkiraan muncul setelah ada jadwal berulang
+          (gaji atau tagihan), anggaran kategori, atau belanja dari dua siklus.
         </p>
       </div>
     )
@@ -52,6 +53,7 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
       <SummaryCard eyebrow="Perkiraan saldo akhir siklus" value={maskedRupiah(endTypical)}
                    note={`sampai ${shortDate(until)}, dengan kebiasaan belanja`}>
         <CashflowStatus forecast={forecast} />
+        <CashflowNotes notes={forecast.notes} />
         <CashflowChart series={series} negative={low < 0} />
         <div className="mt-3 border-t border-line [&>*+*]:border-t [&>*+*]:border-line">
           <StatRow label="Saldo sekarang" value={maskedRupiah(start)} />

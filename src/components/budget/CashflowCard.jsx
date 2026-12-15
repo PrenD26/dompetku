@@ -41,6 +41,22 @@ export function CashflowStatus({ forecast }) {
   )
 }
 
+/* Catatan data di bawah status: apa yang belum diketahui prakiraan, supaya angkanya tidak dikira lengkap.
+   Pemasukan hanya datang dari jadwal berulang; kebiasaan belanja butuh dua siklus berisi belanja. */
+const NOTE_TEXT = {
+  'tanpa-pemasukan': 'Belum ada jadwal pemasukan, jadi gaji tidak ikut diperkirakan. Buat jadwal gaji di Berulang.',
+  'tanpa-kebiasaan': 'Kebiasaan belanja belum terbaca (butuh dua siklus berisi belanja), jadi angka hanya memakai tagihan dan anggaran.',
+}
+export function CashflowNotes({ notes = [] }) {
+  const lines = notes.map((k) => NOTE_TEXT[k]).filter(Boolean)
+  if (!lines.length) return null
+  return (
+    <ul className="m-0 mt-2 list-none space-y-1 p-0 text-[12px] leading-snug text-muted">
+      {lines.map((t) => <li key={t}>{t}</li>)}
+    </ul>
+  )
+}
+
 /* Isi tab Arus kas di kartu Siklus ini (gaya One UI, docs/redesign-ringkasan.md).
 
    Angka besar = sisa siklus ini = masuk - keluar sejak awal siklus. Di bawahnya

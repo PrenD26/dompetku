@@ -107,6 +107,17 @@ check('langganan bulanan: hanya pengeluaran aktif, tiga terbesar, total semuanya
   assert.equal(s.count, 4)
 })
 
+check('langganan: jadwal mingguan dan tahunan diubah ke setara per bulan', () => {
+  const r = (id, amount, note, extra = {}) => ({ id, active: true, kind: 'pengeluaran', amount, note, ...extra })
+  const s = subscriptions([
+    r(1, 100000, 'Kebersihan', { freq: 'mingguan' }),
+    r(2, 1200000, 'Asuransi', { freq: 'tahunan' }),
+    r(3, 90000, 'Internet'),
+  ])
+  assert.deepEqual(s.items.map((x) => [x.name, x.amount]), [['Kebersihan', 433333], ['Asuransi', 100000], ['Internet', 90000]])
+  assert.equal(s.total, 623333)
+})
+
 check('hari paling boros: rata-rata per hari dalam sepekan, null bila datanya sedikit', () => {
   const out = (day, amount) => ({ kind: 'pengeluaran', occurred_on: day, amount })
   const txs = [out('2026-12-12', 400000), out('2026-12-05', 220000), out('2026-12-07', 50000), out('2026-12-08', 50000), out('2026-12-09', 50000), out('2026-12-10', 50000)]
