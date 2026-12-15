@@ -8,7 +8,7 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { zipSync, strToU8 } from 'fflate'
 import {
   parseAmount, parseAmountCents, amountSign, parseDate, rowsFromCsv, rowsFromMatrix, linesFromItems, rowsFromPdfPages,
-  finalizeRows, reparseDates, markDuplicates, dedupeKey, cleanNote, cleanPdfText, composePdfNote, cellText, dateText,
+  finalizeRows, markDuplicates, dedupeKey, cleanNote, cleanPdfText, composePdfNote, cellText, dateText,
   withSaldoChain, saldoMeta, sumWalletEffects, rowEffect, planSaldo, findTransferPairs,
   roleOfLabel, parseStatementDate, findStatementPeriod,
   headFromPages,
@@ -454,7 +454,6 @@ console.log('--- Urutan tanggal ambigu ---')
 {
   const res = rowsFromCsv('tanggal;keterangan;jumlah\n05/03/2025;uji;10000\n')
   eq(res.rows[0].date, '2025-03-05', 'ambigu: dd/mm default')
-  eq(reparseDates(res.rows, false)[0].date, '2025-05-03', 'ambigu: dibalik jadi mm/dd')
   const en = rowsFromCsv('Date,Description,Amount\n05/03/2025,test,10000\n')
   eq(en.rows[0].date, '2025-05-03', 'ambigu: berkas Inggris mm/dd')
 }

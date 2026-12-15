@@ -1207,15 +1207,6 @@ export function rowsFromPdfPages(pages, opts = {}) {
   }
 }
 
-/* Membaca ulang tanggal angka setelah pengguna membalik urutan hari/bulan. */
-export function reparseDates(rows, dayFirst) {
-  return rows.map((r) => {
-    if (!r.rawDate) return r
-    const d = parseDate(r.rawDate, dayFirst)
-    return d ? { ...r, date: d } : r
-  })
-}
-
 /* Mengambil potongan teks tiap halaman PDF memakai pdf.js (dimuat saat dibutuhkan). */
 export async function extractPdfPages(file) {
   const pdfjs = await import('pdfjs-dist')

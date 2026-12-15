@@ -45,8 +45,8 @@ const TONE = {
 const ILLU = [
   [/dihapus/i, 'trash'],
   [/disalin/i, 'copy'],
-  [/diekspor|diunduh/i, 'download'],
-  [/diimpor/i, 'upload'],
+  [/diekspor|diunduh/i, 'upload'],
+  [/diimpor/i, 'download'],
   [/cadangan|dipulihkan|online|internet/i, 'cloud'],
   [/\bPIN\b|kunci/i, 'lock'],
   [/gajian|tanggal/i, 'calendar'],

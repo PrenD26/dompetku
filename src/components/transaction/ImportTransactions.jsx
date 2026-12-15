@@ -8,7 +8,7 @@ import { useViewLayer } from '../../lib/view/history'
 import { downloadCsv } from '../../lib/impor/csv'
 import { rulesFromTransactions, suggestCategory } from '../../lib/finance/rules'
 import {
-  readImportFile, finalizeRows, markDuplicates, dedupeKey, reparseDates,
+  readImportFile, finalizeRows, markDuplicates, dedupeKey,
   findTransferPairs, planSaldo, matchName,
   pairByRef, markPairDuplicates, splitPockets, planKantong,
 } from '../../lib/impor/impor'
@@ -39,7 +39,7 @@ const shortDate = (d) =>
   d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 
 const chipCls = 'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold'
-/* Kapsul pilihan di kartu "Urutan tanggal": terpilih = biru penuh, lainnya = biru lembut. */
+/* Kapsul pilihan di kartu cara membaca berkas: terpilih = biru penuh, lainnya = biru lembut. */
 const pickCls = (on) => 'min-h-10 cursor-pointer rounded-full px-3.5 text-[14px] font-bold '
   + (on ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')
 /* Pilihan jenis (segmen) di lembar bawah: terpilih = biru penuh, di atas alas biru sangat lembut. */
@@ -173,7 +173,6 @@ export default function ImportTransactions({
   const [meta, setMeta] = useState(null)
   const [warnings, setWarnings] = useState([])
   const [fileName, setFileName] = useState('')
-  const [dayFirst, setDayFirst] = useState(true)
   const [account, setAccount] = useState('')
   const [unsigned, setUnsigned] = useState('pengeluaran')
   const [saldoMode, setSaldoMode] = useState('samakan')
@@ -383,7 +382,6 @@ export default function ImportTransactions({
       setRows(ready)
       setMeta(res.meta ?? null)
       setWarnings(res.warnings || [])
-      setDayFirst(res.dayFirst ?? true)
       setFileName(file.name || 'berkas')
       setShowAll(ready.length <= 200)
       setSaldoMode('samakan')
@@ -454,12 +452,6 @@ export default function ImportTransactions({
   const held = useHeldPanel(sheetOpen ? { edit, pickFor, newFor } : null)
   const closeSheet = () => { setEdit(-1); setPickFor(null); closeNew() }
   useViewLayer(sheetOpen, closeSheet, 'baris')
-
-  const changeDayOrder = (first) => {
-    setDayFirst(first)
-    setEdit(-1)
-    setRows((rs) => reparseDates(rs, first))
-  }
 
   const changeUnsigned = (kind) => {
     setUnsigned(kind)
@@ -1495,20 +1487,9 @@ export default function ImportTransactions({
       </section>
 
       {/* CARA MEMBACA BERKAS */}
-      <div className="mt-4 rounded-card border border-line bg-white px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <span className="text-[15px]">Urutan tanggal</span>
-          <div className="flex gap-2">
-            {[[true, 'Hari/bulan'], [false, 'Bulan/hari']].map(([v, text]) => (
-              <button key={text} type="button" onClick={() => changeDayOrder(v)} aria-pressed={dayFirst === v}
-                      className={pickCls(dayFirst === v)}>
-                {text}
-              </button>
-            ))}
-          </div>
-        </div>
-        {guessed && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-3">
+      {guessed && (
+        <div className="mt-4 rounded-card border border-line bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-[15px]">Nominal tanpa tanda dianggap</span>
             <div className="flex gap-2">
               {[['pengeluaran', 'Pengeluaran'], ['pemasukan', 'Pemasukan']].map(([v, text]) => (
@@ -1519,8 +1500,8 @@ export default function ImportTransactions({
               ))}
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* TRANSAKSI */}
       <section aria-label="Daftar transaksi" className="mt-6">

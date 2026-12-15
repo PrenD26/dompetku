@@ -4,6 +4,7 @@ import { toast } from '../../lib/view/toast'
 import { backupNow, lastBackupAt, parseBackup, restoreBackup, saveBackupFile } from '../../lib/data/backup'
 import { getToken, ensureFolder, listBackups, downloadBackup } from '../../lib/data/drive'
 import { btn, btn2, input } from '../../lib/view/ui'
+import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { BottomSheet } from '../wallet/WalletSheets'
@@ -12,6 +13,7 @@ import { Section, Row, Switch } from '../ui/Controls'
 const kb = (n) => (n ? `${Math.max(1, Math.round(Number(n) / 1024))} KB` : '')
 const dateLong = (iso) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
 const clock = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+const dayShort = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 const note = 'px-2 text-[12px] leading-relaxed text-muted'
 const mini = 'shrink-0 cursor-pointer rounded-full bg-brand-100 px-3.5 py-1.5 text-[13px] font-bold text-brand-600 disabled:opacity-50'
 const chip = 'rounded-full bg-[var(--chip)] px-3 py-1.5 text-[13px] font-semibold'
@@ -37,6 +39,15 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
   if (!held.mounted) return null
   const d = held.data?.data ?? {}
   const n = (v) => (v?.length ?? 0).toLocaleString('id-ID')
+  const wallets = Array.isArray(d.accounts) ? d.accounts : []
+  const txs = Array.isArray(d.transactions) ? d.transactions : []
+  const goals = Array.isArray(d.savings_goals) ? d.savings_goals : []
+  const catName = new Map((Array.isArray(d.categories) ? d.categories : []).map((c) => [c.id, c.name]))
+  const dates = txs.map((t) => t.occurred_on).filter(Boolean).sort()
+  const recent = [...txs]
+    .sort((a, b) => String(b.occurred_on || '').localeCompare(String(a.occurred_on || ''))
+      || String(b.created_at || '').localeCompare(String(a.created_at || '')))
+    .slice(0, 5)
   return (
     <BottomSheet label="Pulihkan cadangan" onClose={onCancel} closing={held.closing}>
       <div className="text-[18px] font-bold">Pulihkan cadangan {when(held.data.createdAt)}?</div>
@@ -47,6 +58,67 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
         <span className={chip}>{n(d.budgets)} anggaran</span>
         <span className={chip}>{n(d.recurring)} jadwal berulang</span>
       </div>
+
+      {(wallets.length > 0 || recent.length > 0 || goals.length > 0) && (
+        <div className="mt-3 overflow-hidden rounded-box border border-line" data-restore-preview>
+          {wallets.length > 0 && (
+            <div className="px-3.5 py-3">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-muted">Wallet</div>
+              <ul className="m-0 mt-1.5 list-none space-y-1 p-0">
+                {wallets.slice(0, 5).map((a, i) => (
+                  <li key={a.id || i} className="flex items-center justify-between gap-3 text-[13px]">
+                    <span className="truncate font-semibold">{a.name || 'Tanpa nama'}</span>
+                    <span className="shrink-0 text-[12px] text-muted">{WALLET_KIND[a.kind] || a.kind || ''}</span>
+                  </li>
+                ))}
+              </ul>
+              {wallets.length > 5 && <div className="mt-1 text-[12px] text-muted">+{(wallets.length - 5).toLocaleString('id-ID')} wallet lain</div>}
+            </div>
+          )}
+
+          {recent.length > 0 && (
+            <div className={'px-3.5 py-3' + (wallets.length > 0 ? ' border-t border-line' : '')}>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-muted">Transaksi terbaru</span>
+                {dates.length > 0 && (
+                  <span className="text-[11.5px] text-muted">{dayShort(dates[0])} – {dayShort(dates[dates.length - 1])}</span>
+                )}
+              </div>
+              <ul className="m-0 mt-1.5 list-none space-y-1.5 p-0">
+                {recent.map((t, i) => {
+                  const name = String(t.note || '').trim() || catName.get(t.category_id) || 'Tanpa keterangan'
+                  const sign = t.kind === 'pemasukan' ? '+' : t.kind === 'pengeluaran' ? '−' : ''
+                  return (
+                    <li key={t.id || i} className="flex items-baseline justify-between gap-3 text-[12.5px]">
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold">{name}</span>
+                        <span className="text-[11.5px] text-muted">{dayShort(t.occurred_on)}</span>
+                      </span>
+                      <span className={'shrink-0 font-bold tabular-nums '
+                        + (t.kind === 'pemasukan' ? 'text-pos' : t.kind === 'pengeluaran' ? 'text-neg' : '')}>
+                        {sign}{rupiah(Number(t.amount) || 0)}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+              {txs.length > recent.length && (
+                <div className="mt-1.5 text-[12px] text-muted">+{(txs.length - recent.length).toLocaleString('id-ID')} transaksi lain</div>
+              )}
+            </div>
+          )}
+
+          {goals.length > 0 && (
+            <div className={'px-3.5 py-3' + (wallets.length > 0 || recent.length > 0 ? ' border-t border-line' : '')}>
+              <div className="text-[11px] font-bold uppercase tracking-wide text-muted">Tujuan tabungan</div>
+              <div className="mt-1 truncate text-[13px] font-semibold">
+                {goals.slice(0, 3).map((g) => g.name).filter(Boolean).join(' · ')}
+                {goals.length > 3 ? ` · +${goals.length - 3}` : ''}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       <p className="mb-0 mt-3.5 rounded-box border border-[#E0A526] bg-[#FFFBEF] px-3.5 py-3 text-[13px] leading-relaxed text-neg">
         Semua data keuanganmu saat ini akan <b>diganti</b>. Tabungan bersama tidak ikut berubah, dan catatan offline yang
         belum terkirim dibuang.

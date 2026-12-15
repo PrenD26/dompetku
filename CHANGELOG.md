@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.0.7] — 2026-12-16
+
+### Baru
+- Pemulihan cadangan kini menampilkan isi data sebelum dikonfirmasi.
+
+### Diperbaiki
+- Ikon toast ekspor dan impor kini sesuai arah panahnya.
+
+### Dihapus
+- Pilihan urutan tanggal hari/bulan di pratinjau impor dihapus.
+
 ## [4.0.6] — 2026-12-16
 
 ### Baru
