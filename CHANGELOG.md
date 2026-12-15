@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.0.0] — 2026-12-16
+
+### Baru
+- Setiap langkah Guide kini menyorot bagian yang dibahas.
+
+### Diperbaiki
+- Sorotan Guide pas pada tombol, menu, dan isian form.
+- Kartu Guide tidak lagi keluar layar atau menutupi sorotan.
+- Lapisan kotak di sudut kartu Guide dihilangkan.
+- Gambar catat suara dirapikan, angka dan gelombang tidak bertabrakan.
+
 ## [3.9.9] — 2026-12-16
 
 ### Baru

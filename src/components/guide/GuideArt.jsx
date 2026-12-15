@@ -56,19 +56,22 @@ const ART = {
   ),
   suara: (
     <>
-      <rect x="12" y="12" width="92" height="26" rx="13" fill={SURF} />
-      <path d="M30 38l-4 8 11-8z" fill={SURF} />
-      <text x="58" y="29" textAnchor="middle" fontSize="9.5" fontWeight="700" fill={INK}>beli kopi 25 rb</text>
-      <path d="M44 56v10m0 0l-4-4m4 4l4-4" stroke={A5} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="14" y="72" width="64" height="20" rx="10" fill={A2} />
-      <circle cx="26" cy="82" r="4.5" fill={GOLD} />
-      <text x="34" y="85.5" fontSize="9" fontWeight="800" fill={A6}>Rp 25.000</text>
-      <circle className="gd-ping" cx="128" cy="62" r="19" fill="none" stroke={A5} strokeWidth="2" />
-      <circle cx="128" cy="62" r="19" fill={A5} />
-      <rect x="123" y="50" width="10" height="16" rx="5" fill="#fff" />
-      <path d="M118 62a10 10 0 0 0 20 0M128 72v5" stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      {[0, 1, 2, 3].map((i) => <rect key={i} className="gd-bar" style={{ animationDelay: `${i * 0.18}s` }} x={96 + i * 4.5} y={55 + (i % 2) * 2} width="2.6" height={14 - (i % 2) * 4} rx="1.3" fill={A3} />)}
-      <Spark x="146" y="26" s="6" />
+      {/* Kiri: ucapan menjadi catatan. Kanan: mikrofon dengan gelombang yang simetris di kedua sisi. */}
+      <rect x="6" y="14" width="88" height="24" rx="12" fill={SURF} />
+      <path d="M72 37l12 8-2-9z" fill={SURF} />
+      <text x="50" y="29.5" textAnchor="middle" fontSize="9" fontWeight="700" fill={INK}>beli kopi 25 rb</text>
+      <path d="M50 46v11m-4.5-4.5L50 57l4.5-4.5" stroke={A5} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="11" y="66" width="78" height="22" rx="11" fill={A2} />
+      <circle cx="23" cy="77" r="5" fill={GOLD} />
+      <text x="56" y="80.3" textAnchor="middle" fontSize="9.5" fontWeight="800" fill={A6}>Rp 25.000</text>
+      <circle className="gd-ping" cx="126" cy="55" r="17" fill="none" stroke={A5} strokeWidth="2" />
+      <circle cx="126" cy="55" r="17" fill={A5} />
+      <rect x="121.5" y="44" width="9" height="15" rx="4.5" fill="#fff" />
+      <path d="M117 55a9 9 0 0 0 18 0M126 64v4" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      {[[99, 8], [104, 15], [145.4, 15], [150.4, 8]].map(([x, h], i) => (
+        <rect key={x} className="gd-bar gd-wave" style={{ animationDelay: `${i * 0.18}s`, transformOrigin: 'center' }} x={x} y={55 - h / 2} width="2.6" height={h} rx="1.3" fill={A5} opacity=".55" />
+      ))}
+      <Spark x="142" y="22" s="6" />
     </>
   ),
   ringkasan: (

@@ -67,7 +67,7 @@ export default function GoalSheet({ editing, patch, error, busy, canSave, closin
             </button>
           </div>
         ) : (
-          <button type="button" onClick={() => setLook(true)} aria-expanded={false}
+          <button type="button" data-guide="tujuan-ikon" onClick={() => setLook(true)} aria-expanded={false}
                   className="mx-auto mt-3 flex cursor-pointer flex-col items-center gap-3 bg-transparent p-0">
             <span className="relative">
               <IconTile icon={editing.icon} tint={editing.color} size={64} />

@@ -51,11 +51,11 @@ const S = {
   ringkasan: { tab: 'ringkasan', target: WIDGET, art: 'ringkasan', title: 'Ringkasan: uangmu sekilas', text: 'Sisa uang siklus ini, anggaran, hutang, dan tujuan tabungan tampil sebagai widget.' },
   profil: { tab: 'ringkasan', target: PROFIL, art: 'profil', title: 'Foto profil membuka Pengaturan', text: 'Di sana ada akun, tampilan, keamanan, cadangan data, dan Guide ini.' },
   rencana: { tab: 'rencana', target: nav('rencana'), art: 'rencana', title: 'Rencana: atur jatah belanja', text: 'Buat anggaran per kategori supaya pengeluaran tidak melewati batas. Avara memberi tahu saat hampir habis.' },
-  tabungan: { tab: 'rencana', art: 'tabungan', title: 'Tabungan untuk tujuanmu', text: 'Pindah ke segmen Tabungan untuk membuat tujuan, menambah dana, dan melihat kemajuannya.' },
+  tabungan: { tab: 'rencana', via: seg('Bagian Rencana', 'tabungan'), target: seg('Bagian Rencana', 'tabungan'), art: 'tabungan', title: 'Tabungan untuk tujuanmu', text: 'Pindah ke segmen Tabungan untuk membuat tujuan, menambah dana, dan melihat kemajuannya.' },
   kekayaan: { tab: 'kekayaan', target: nav('kekayaan'), art: 'kekayaan', title: 'Kekayaan: semua uangmu', text: 'Wallet, hutang dan piutang, serta kategori ada di sini.' },
   investasi: { tab: 'investasi', target: nav('investasi'), art: 'investasi', title: 'Investasi: pantau hasilnya', text: 'Portofolio menunjukkan nilai dan return. Segmen Pasar menampilkan harga saham, emas, dan kripto.' },
   aiPil: { tab: 'ringkasan', target: AI, art: 'suara', title: 'Avara AI di tombol bintang', text: 'Ketuk untuk mengetik, tahan untuk bicara. Cocok untuk mencatat cepat.' },
-  tanya: { tab: 'ringkasan', art: 'tanya', title: 'Bisa juga bertanya', text: 'Tanyakan sisa uang atau pengeluaran bulan ini, Avara menjawab dari catatanmu.' },
+  tanya: { tab: 'ringkasan', target: AI, art: 'tanya', title: 'Bisa juga bertanya', text: 'Tanyakan sisa uang atau pengeluaran bulan ini, Avara menjawab dari catatanmu.' },
   /* Praktik di dalam form. Hanya disorot, tidak ada yang disimpan. */
   tJenis: { via: PLUS, open: 'transaksi', target: '[aria-label="Jenis transaksi"]', art: 'jenis', title: 'Pilih jenisnya dulu', text: 'Pengeluaran untuk uang keluar, Pemasukan untuk uang masuk, Transfer untuk memindahkan uang antar wallet.' },
   tNominal: { target: '[data-guide="nominal"]', art: 'nominal', title: 'Isi jumlahnya', text: 'Ketuk angka di papan angka. Tombol 000 mempercepat, dan kalkulator ada di kartu ini untuk menghitung dulu.' },
@@ -68,7 +68,7 @@ const S = {
   wBuka: { tab: 'kekayaan', via: seg('Bagian Kekayaan', 'wallet'), target: ADD_WALLET, art: 'walletbaru', title: 'Ketuk Tambah di segmen Wallet', text: 'Tombol + Tambah ada di atas tumpukan wallet. Avara mengetukkannya untukmu.' },
   wNama: { via: ADD_WALLET, open: 'wallet', target: '[data-guide="wallet-nama"]', art: 'walletbaru', title: 'Tulis nama wallet', text: 'Misalnya BCA, OVO, atau Tunai. Mau banyak sekaligus? Pisahkan dengan koma.' },
   wPopuler: { target: '[aria-label="Wallet populer"]', art: 'walletbaru', title: 'Atau pilih yang populer', text: 'Geser daftarnya lalu ketuk bank atau e-wallet. Jenis dan logonya terisi otomatis.' },
-  wSaldo: { art: 'saldo', title: 'Isi saldo awal', text: 'Setelah nama terisi, kolom saldo awal muncul. Isi sesuai saldo sekarang supaya angkanya cocok dengan aslinya.' },
+  wSaldo: { target: '[data-guide="wallet-nama"]', art: 'saldo', title: 'Isi saldo awal', text: 'Setelah nama terisi, kolom saldo awal muncul. Isi sesuai saldo sekarang supaya angkanya cocok dengan aslinya.' },
   wSimpan: { target: '[data-guide="wallet-simpan"]', art: 'simpan', title: 'Simpan wallet', text: 'Tombolnya aktif setelah ada nama. Wallet baru langsung bisa dipakai di form Catat.' },
   kBuka: { tab: 'kekayaan', via: seg('Bagian Kekayaan', 'kategori'), target: ADD_CAT, art: 'jenis', title: 'Ketuk Tambah kategori', text: 'Pilih di bagian Pengeluaran atau Pemasukan, jenisnya ikut terpilih. Pengeluaran bisa diberi anggaran, pemasukan untuk gaji dan sejenisnya.' },
   kNama: { via: ADD_CAT, open: 'kategori', target: '[data-guide="kategori-nama"]', art: 'ikon', title: 'Beri nama', text: 'Pakai nama yang mudah dikenali, misalnya Hobi atau Langganan.' },
@@ -79,7 +79,7 @@ const S = {
   aBatas: { target: '[data-guide="anggaran-batas"]', art: 'rencana', title: 'Tentukan batasnya', text: 'Isi jumlah maksimal per siklus. Tombol cepat di bawahnya membantu menaikkan batas, dan Avara memberi tahu saat hampir habis.' },
   aSimpan: { target: '[data-guide="anggaran-simpan"]', art: 'simpan', title: 'Simpan anggaran', text: 'Sisa anggaran bisa dipantau di Ringkasan dan menu Rencana.' },
   gBuka: { tab: 'rencana', via: seg('Bagian Rencana', 'tabungan'), target: ADD_GOAL, art: 'tabungan', title: 'Ketuk Buat tujuan', text: 'Tujuan memisahkan uang untuk sesuatu yang kamu inginkan. Sudah punya tujuan? Ketuk Lihat semua tujuan, lalu +.' },
-  gIkon: { via: ADD_GOAL, open: 'tujuan', target: '[aria-label="Ikon tujuan"]', art: 'tabungan', title: 'Pilih ikon dan warna', text: 'Ikon dan warna membantumu mengenali tujuan ini di antara yang lain.' },
+  gIkon: { via: ADD_GOAL, open: 'tujuan', target: '[data-guide="tujuan-ikon"]', art: 'tabungan', title: 'Pilih ikon dan warna', text: 'Ketuk Ubah ikon dan warna supaya tujuan ini mudah dikenali.' },
   gIsi: { target: '[data-guide="tujuan-isi"]', art: 'tabungan', title: 'Nama dan target', text: 'Tulis nama tujuan dan jumlah yang ingin dicapai. Tanggal target boleh diisi nanti.' },
   gSimpan: { target: '[data-guide="tujuan-simpan"]', art: 'simpan', title: 'Simpan tujuan', text: 'Setelah itu, isi dananya lewat tombol Tambah dana di kartu tujuan.' },
   dBuka: { tab: 'kekayaan', via: seg('Bagian Kekayaan', 'hutang'), target: ADD_DEBT, art: 'hutang', title: 'Ketuk Tambah di segmen Hutang', text: 'Hutang adalah uang yang kamu pinjam, piutang adalah uang yang kamu pinjamkan. Ketuk tombol tambah untuk mencatatnya.' },
@@ -118,6 +118,46 @@ export function guideSteps(id) {
   if (id === TOUR_ID) return TOUR.map((s) => ({ ...s }))
   const t = TOPICS.find((x) => x.id === id)
   return t ? t.steps.map((s) => ({ ...s })) : []
+}
+
+/* Letak kartu tur. Kartu tidak boleh keluar layar maupun menutupi sorotan: pilih sisi atas atau
+   bawah yang muat; kalau dua-duanya sempit, ilustrasi dikecilkan (atau disembunyikan); kalau masih
+   tidak muat, teksnya yang digulir.
+   `spot` = kotak sorotan (null = tengah layar), `height` = tinggi kartu dengan ilustrasi penuh. */
+export const ART_H = 100
+export const ART_MIN = 48
+export function placeCard({ spot, height, vw, vh, safeTop = 0, safeBottom = 0 }) {
+  const edge = 12
+  const gap = 14
+  const width = Math.min(360, vw - 32)
+  const min = safeTop + edge
+  const max = vh - safeBottom - edge
+  const fit = (space) => {
+    const art = Math.min(ART_H, Math.max(0, space - (height - ART_H)))
+    /* Tanpa ilustrasi, jarak atasnya (14 px) ikut hilang. */
+    const shown = art >= ART_MIN ? art : 0
+    const h = Math.min(space, height - ART_H + shown - (shown ? 0 : 14))
+    return { art: shown, height: h }
+  }
+  const center = () => {
+    const f = fit(max - min)
+    return { ...f, width, left: (vw - width) / 2, top: min + (max - min - f.height) / 2, side: null, caret: 0 }
+  }
+  if (!spot) return center()
+  const above = spot.top - gap - min
+  const below = max - (spot.top + spot.height + gap)
+  const preferBelow = spot.top + spot.height / 2 < vh / 2
+  let side = preferBelow ? 'below' : 'above'
+  const room = { above, below }
+  const other = side === 'below' ? 'above' : 'below'
+  if (room[side] < height && room[other] > room[side]) side = other
+  /* Sorotan hampir memenuhi layar: tidak ada sisi yang layak, tampilkan di tengah. */
+  if (room[side] < 180) return { ...center(), top: max - fit(max - min).height }
+  const f = fit(room[side])
+  const cx = spot.left + spot.width / 2
+  const left = Math.min(Math.max(16, cx - width / 2), vw - width - 16)
+  const top = side === 'below' ? spot.top + spot.height + gap : spot.top - gap - f.height
+  return { ...f, width, left, top, side, caret: Math.min(Math.max(cx - left, 28), width - 28) }
 }
 
 const keyOf = (uid) => `avara:guide:${uid}`

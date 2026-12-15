@@ -71,6 +71,23 @@ assert.ok(read('../src/components/ui/SegTabs.jsx').includes('data-seg={it.key}')
 assert.ok(read('../src/components/settings/Settings.jsx').includes("startGuide(id, { back: 'guide' })"), 'Pengaturan meminta kembali ke Guide'); n += 1
 assert.ok(/openGuide: \w+/.test(read('../src/pages/Dashboard.jsx')), 'Dashboard memberi aksi openGuide'); n += 1
 
+/* letak kartu: selalu di dalam layar dan tidak menutupi sorotan */
+const { placeCard } = await import('../src/lib/view/guide.js')
+for (const vh of [640, 720, 790, 900]) {
+  for (let top = 0; top <= vh - 70; top += 10) {
+    for (const h of [56, 120, 210]) {
+      if (top + h > vh) continue
+      const spot = { top, left: 20, width: 340, height: h }
+      const c = placeCard({ spot, height: 340, vw: 384, vh })
+      assert.ok(c.top >= 0 && c.top + c.height <= vh, `kartu di dalam layar (vh ${vh}, top ${top}, h ${h})`)
+      if (c.side) assert.ok(c.side === 'below' ? c.top >= top + h : c.top + c.height <= top, `kartu tidak menutupi sorotan (vh ${vh}, top ${top}, h ${h})`)
+    }
+  }
+}
+n += 1
+/* semua langkah punya sorotan */
+for (const t of TOPICS) for (const s of t.steps) { assert.ok(s.target, `${t.id}: "${s.title}" punya sorotan`); n += 1 }
+
 /* tur dan topik mengembalikan salinan; id asing kosong */
 eq(guideSteps('tidak-ada'), [], 'id asing kosong')
 eq(guideSteps(TOUR_ID).length > 0, true, 'tur punya langkah')
