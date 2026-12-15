@@ -746,7 +746,9 @@ input, select, textarea { font-size: max(16px, 1em); }
    Dipakai Toaster.jsx. Pil gelap 56 px, sudut penuh, aksi teks 44 px di kanan.
    Warna dari token `--snack-*`. Mode gelap membalik permukaannya jadi TERANG
    (permukaan terbalik Material 3), jadi tiap warna punya pasangan di `.dark`:
-   teks 12:1, aksi 5,4:1, titik >= 3:1 di atas latar masing-masing.
+   teks 12:1, aksi 5,4:1, ikon nada >= 3:1 di atas latar masing-masing.
+   Nada per jenis (`--tone`): sukses `--snack-ok`, galat `--snack-bad`, peringatan `--snack-warn`,
+   info `--snack-info`. Dipakai untuk rona latar, bingkai dalam, dan lingkaran ikon.
    Aksi memakai biru tetap (bukan aksen pengguna): aksen kuning/oranye di atas
    permukaan gelap ini tidak terbaca. */
 :root {
@@ -755,6 +757,8 @@ input, select, textarea { font-size: max(16px, 1em); }
   --snack-action: #9BBFFF;
   --snack-bad: #FF9F96;
   --snack-warn: #F5C95C;
+  --snack-ok: #6FD3A8;
+  --snack-info: #9BBFFF;
   --snack-drop: drop-shadow(0 6px 9px rgba(15, 23, 42, .30)) drop-shadow(0 1px 2px rgba(15, 23, 42, .25));
 }
 .dark {
@@ -763,6 +767,8 @@ input, select, textarea { font-size: max(16px, 1em); }
   --snack-action: #2F5DB0;
   --snack-bad: #B4443C;
   --snack-warn: #B37A00;
+  --snack-ok: #1F7A55;
+  --snack-info: #2F5DB0;
   --snack-drop: drop-shadow(0 6px 11px rgba(0, 0, 0, .55)) drop-shadow(0 1px 2px rgba(0, 0, 0, .35));
 }
 
@@ -800,11 +806,60 @@ input, select, textarea { font-size: max(16px, 1em); }
 }
 
 .snack {
+  --tone: var(--snack-info);
   background-color: var(--snack-bg);
   color: var(--snack-ink);
+  /* Rona nada dari kiri yang memudar ke tengah, plus bingkai dalam sehalus rambut. `inset` tidak
+     terpotong `clip-path`, jadi bingkainya ikut bentuk tetesan saat masuk dan keluar. */
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--tone) 16%, transparent), transparent 58%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, transparent);
 }
-.snack-dot-bad { background-color: var(--snack-bad); }
-.snack-dot-warn { background-color: var(--snack-warn); }
+.snack[data-toast="success"] { --tone: var(--snack-ok); }
+.snack[data-toast="error"] { --tone: var(--snack-bad); }
+.snack[data-toast="warning"] { --tone: var(--snack-warn); }
+/* Lingkaran ikon 34 px. Pembungkus luar ikut dipudarkan `.anim-toast > *`; yang membal adalah
+   lingkaran dalam, supaya dua animasi tidak saling menimpa. Tanpa animasi (gerak dikurangi/Mati)
+   keadaan dasarnya sudah final: centang terisi penuh, ikon ukuran penuh. */
+.snack-ic { position: relative; display: grid; flex: none; }
+.snack-ic-in {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--tone) 20%, transparent);
+  color: var(--tone);
+  animation: snack-pop .5s cubic-bezier(.2, .9, .3, 1.35) .42s backwards;
+}
+.snack[data-toast="success"] .snack-ic-in { animation: snack-pop .5s cubic-bezier(.2, .9, .3, 1.35) .42s backwards, snack-ring .7s ease-out .86s; }
+.snack[data-toast="warning"] .snack-ic-in { animation: snack-pop .5s cubic-bezier(.2, .9, .3, 1.35) .42s backwards, snack-wiggle .55s ease-in-out .96s; }
+.snack-check { stroke-dasharray: 24; animation: snack-check .3s ease-out .68s backwards; }
+/* Lencana centang kecil di pojok ilustrasi sukses; warna cincinnya = latar kartu agar tampak terpotong. */
+.snack-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background-color: var(--tone);
+  color: var(--snack-bg);
+  box-shadow: 0 0 0 2px var(--snack-bg);
+  animation: snack-pop .35s cubic-bezier(.2, .9, .3, 1.5) .8s backwards;
+}
+@keyframes snack-pop { from { transform: scale(0); } }
+@keyframes snack-check { from { stroke-dashoffset: 24; } }
+@keyframes snack-ring {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone) 45%, transparent); }
+  to { box-shadow: 0 0 0 9px transparent; }
+}
+@keyframes snack-wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -14deg; } 60% { rotate: 10deg; } }
+/* Getar kartu galat memakai properti `translate` (terpisah dari `transform` milik tetesan), jadi
+   boleh berjalan bersama `toast-drip-in` tanpa saling menimpa. */
+@keyframes snack-shake { 0%, 100% { translate: 0 0; } 20% { translate: -5px 0; } 45% { translate: 4px 0; } 70% { translate: -2px 0; } }
+.snack[data-toast="error"].anim-toast { animation: toast-drip-in .64s linear, snack-shake .38s ease-in-out .7s; }
 .snack-action { color: var(--snack-action); }
 /* Lapisan keadaan ala Material: sentuhan/hover menebalkan latar aksi sedikit. */
 .snack-action:hover { background-color: color-mix(in srgb, var(--snack-action) 10%, transparent); }
@@ -847,6 +902,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .anim-toast > * { animation: toast-kids-in .64s linear; }
 .anim-toast-out > *, .anim-toast-swipe > * { animation: toast-kids-out .44s linear forwards; }
 @media (prefers-reduced-motion: reduce) {
+  .snack-ic-in, .snack[data-toast] .snack-ic-in, .snack-badge, .snack-check, .snack[data-toast].anim-toast { animation: none; }
   .pfill { transition: none; }
   .pfill::after { animation: none; opacity: 0; }
   .anim-toast, .anim-toast > *, .anim-toast-out > *, .anim-toast-swipe > * { animation: none; }

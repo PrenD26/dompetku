@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.9.6] — 2026-12-15
+
+### Baru
+- Notifikasi kini berona sesuai jenisnya, dengan ikon berwarna di kiri.
+- Ikon notifikasi menyesuaikan kejadian, misalnya tempat sampah, awan, atau gembok.
+- Centang notifikasi tergambar sendiri, galat bergetar, dan peringatan bergoyang.
+
 ## [3.9.5] — 2026-12-15
 
 ### Baru

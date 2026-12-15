@@ -18,6 +18,9 @@ const clampDuration = (ms) => {
    (atau apa pun) tidak pernah menjadi child React — React akan menolak objek
    dan seluruh pohon ikut gagal render.
 
+   `icon`: nama ikon (Icon.jsx) untuk ilustrasi kejadian, mis. `{ icon: 'trash' }`. Tanpa `icon`,
+   Toaster menebaknya dari isi pesan; `icon: false` mematikan tebakan dan memakai ikon bawaan jenisnya.
+
    `id` sengaja TIDAK dibuat acak di sini: `Toaster` memakai `opts.id` (bila
    pemanggil memberinya) atau `jenis|pesan` sebagai kunci dedupe. Id acak dulu
    membuat pesan yang sama selalu tampil sebagai kartu baru. */

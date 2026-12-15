@@ -1,13 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EVENT } from '../../lib/view/toast'
 import { playSfx } from '../../lib/view/sfx'
+import Icon from './Icon'
 
 /* Snackbar gaya Material 3 / One UI: pil gelap setinggi 56 px selebar teksnya (pesan pendek ringkas,
    pesan panjang melebar sampai lebar maksimum host), satu baris teks,
-   satu aksi teks di kanan (area ketuk 44 px). Tidak ada ikon per jenis, garis
-   progres, atau tombol X; pesan hilang sendiri. Jenis hanya terbaca dari titik
-   kecil di kiri teks: merah untuk galat, kuning untuk peringatan. Sukses dan info
-   netral. Pesan panjang tanpa aksi (dua baris) diberi "Tutup".
+   satu aksi teks di kanan (area ketuk 44 px). Tidak ada garis progres atau tombol X;
+   pesan hilang sendiri. Pesan panjang tanpa aksi (dua baris) diberi "Tutup".
+
+   Jenis terbaca dari NADA (`--tone`, diset per `data-toast` di index.css): lingkaran ikon di kiri,
+   rona tipis di latar kartu, dan bingkai dalam sehalus rambut. Sukses hijau, galat merah,
+   peringatan kuning, info biru. Ikonnya ilustrasi sesuai kejadian: `opts.icon` (nama ikon di
+   Icon.jsx) bila pemanggil menyebutnya, `icon: false` untuk mematikan tebakan, kalau tidak ditebak
+   dari isi pesan (`ILLU`: dihapus = tempat sampah, disalin = salinan, dst). Tanpa tebakan: centang
+   yang tergambar sendiri (sukses), tanda seru (galat/peringatan), huruf i (info). Ilustrasi pada
+   toast sukses diberi lencana centang kecil. Gerak mikro semuanya CSS (`.snack-*`): ikon
+   membal setelah pil melebar, centang tergambar, cincin sukses, kartu galat bergetar, ikon
+   peringatan bergoyang. Semuanya mati bersama `.anim-toast` saat gerak dikurangi.
 
    Warna dari token `--snack-*` (index.css): gelap di mode terang, TERANG di mode
    gelap (permukaan terbalik, seperti Material 3).
@@ -23,9 +32,40 @@ import { playSfx } from '../../lib/view/sfx'
    lubang, animasi yang sama dengan tutup otomatis tetapi dimulai dari posisi jari; kalau tidak, kembali
    ke tempatnya. Selama digeser timernya berhenti (alasan jeda 'press'). Ketukan biasa dan tombol aksi
    tidak terpengaruh: jari baru "mengambil" kartu setelah bergeser > SWIPE_START px ke atas. */
-const DOT = {
-  error: { cls: 'snack-dot-bad', sr: 'Galat. ' },
-  warning: { cls: 'snack-dot-warn', sr: 'Peringatan. ' },
+const TONE = {
+  success: { icon: 'check', sr: '' },
+  error: { icon: 'alert', sr: 'Galat. ' },
+  warning: { icon: 'alert', sr: 'Peringatan. ' },
+  info: { icon: 'info', sr: '' },
+}
+
+/* Tebakan ilustrasi dari isi pesan, hanya untuk sukses dan info; urutannya penting (yang pertama
+   cocok menang: "Dihapus, akan dikirim saat online" jadi tempat sampah, bukan awan). Galat dan
+   peringatan selalu memakai tanda serunya sendiri. */
+const ILLU = [
+  [/dihapus/i, 'trash'],
+  [/disalin/i, 'copy'],
+  [/diekspor|diunduh/i, 'download'],
+  [/diimpor/i, 'upload'],
+  [/cadangan|dipulihkan|online|internet/i, 'cloud'],
+  [/\bPIN\b|kunci/i, 'lock'],
+  [/gajian|tanggal/i, 'calendar'],
+  [/tertaut|akun google/i, 'shield-halved'],
+  [/tabungan|bergabung/i, 'piggy-bank'],
+  [/disesuaikan/i, 'wallet'],
+  [/lunas|pelunasan|penarikan|saldo|tagihan/i, 'coins'],
+  [/avara ai/i, 'ai'],
+]
+
+/* Ikon yang ditampilkan: `{ name, illu }`. `illu` = ilustrasi kejadian (bukan ikon bawaan jenisnya). */
+function pickIcon(type, message, icon) {
+  const tone = TONE[type] ?? TONE.info
+  if (icon) return { name: icon, illu: true }
+  if (icon !== false && (type === 'success' || type === 'info')) {
+    const hit = ILLU.find(([re]) => re.test(message))
+    if (hit) return { name: hit[1], illu: true }
+  }
+  return { name: tone.icon, illu: false }
 }
 
 const MAX = 2
@@ -101,6 +141,7 @@ export default function Toaster() {
         type,
         message,
         action: d.action,
+        icon: d.icon,
         duration: clampDuration(d.duration),
         n: nonce.current,
         paused: false,
@@ -203,7 +244,8 @@ function Snack({ t, dismiss, setHold }) {
     if (el && el.scrollHeight > 30) setWrap(true)
   }, [])
 
-  const dot = DOT[t.type]
+  const tone = TONE[t.type] ?? TONE.info
+  const pic = pickIcon(t.type, t.message, t.icon)
   const action = t.action ?? (wrap ? { label: 'Tutup', run: () => {} } : null)
 
   const move = (dy) => {
@@ -282,7 +324,7 @@ function Snack({ t, dismiss, setHold }) {
       onBlurCapture={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setHold(t.key, 'focus', false)
       }}
-      className={'snack pointer-events-auto flex min-h-14 w-fit max-w-full self-center items-center gap-3 rounded-[28px] py-3 pl-5 '
+      className={'snack pointer-events-auto flex min-h-14 w-fit max-w-full self-center items-center gap-3 rounded-[28px] py-3 pl-[11px] '
         + (action ? 'pr-2 ' : 'pr-5 ')
         + (t.leaving === 'swipe' ? 'anim-toast-swipe' : t.leaving ? 'anim-toast-out' : 'anim-toast')}
       style={{
@@ -291,9 +333,26 @@ function Snack({ t, dismiss, setHold }) {
         ...(t.leaving === 'swipe' ? { '--sw': `${t.offset ?? 0}px`, '--so': String(fadeAt(t.offset ?? 0)) } : null),
       }}
     >
-      {dot && <span aria-hidden="true" className={'snack-dot h-2 w-2 shrink-0 rounded-full ' + dot.cls} />}
+      <span aria-hidden="true" className="snack-ic">
+        <span className="snack-ic-in">
+          {pic.name === 'check' && !pic.illu
+            ? (
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path className="snack-check" d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            )
+            : <Icon name={pic.name} size={18} />}
+        </span>
+        {pic.illu && t.type === 'success' && (
+          <span className="snack-badge">
+            <svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          </span>
+        )}
+      </span>
       <div ref={msg} className="min-w-0 flex-1 break-words text-[14px] font-medium leading-5">
-        {dot && <span className="sr-only">{dot.sr}</span>}
+        {tone.sr && <span className="sr-only">{tone.sr}</span>}
         {t.message}
       </div>
       {action && (
