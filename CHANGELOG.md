@@ -16,6 +16,20 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.0.3] — 2026-12-16
+
+### Baru
+- Riwayat punya tombol filter sendiri: Jenis, Kategori, Wallet, Tanggal, dan Nominal.
+- Tiap tombol membuka lembar pendek yang hanya berisi pilihannya.
+- Tombol filter yang aktif langsung menampilkan pilihanmu.
+- Kategori punya kolom cari, ikon, dan jumlah transaksi.
+- Tanggal punya pilihan cepat: bulan ini, 7 hari, dan 30 hari.
+- Nominal punya pilihan cepat selain isian sendiri.
+- Pilihan investasi sebagai arus kas pindah ke lembar Jenis.
+
+### Dihapus
+- Panel filter yang panjang dan baris chip filter aktif.
+
 ## [4.0.2] — 2026-12-16
 
 ### Baru
