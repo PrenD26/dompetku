@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { rupiah } from '../lib/util/format'
 import { btn, btn2, card } from '../lib/view/ui'
 import { toast } from '../lib/view/toast'
@@ -11,7 +11,7 @@ import MoneyInput from '../components/ui/MoneyInput'
 import { monthlySummary, categorySummary } from '../lib/data/local'
 import Icon from '../components/ui/Icon'
 import TxRow from '../components/transaction/TxRow'
-import { BulkBar, BulkInfo, useBulkSelect } from '../components/transaction/BulkSelect'
+import { BulkBar, BulkNote, BulkTop, useBulkSelect } from '../components/transaction/BulkSelect'
 import Modal from '../components/ui/Modal'
 import CalendarPicker from '../components/ui/CalendarPicker'
 import DateField from '../components/ui/DateField'
@@ -312,7 +312,7 @@ function CategoryCard({ kind, lines, month, total, prev, prevMap = {}, catName =
 }
 
 export default function Riwayat({
- onEdit, onBulkDelete, onBulkCategory, onDuplicate, liveGroup = 0,categories, wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail,
+ onEdit, onBulkDelete, onBulkCategory, onDuplicate, onSelecting, liveGroup = 0,categories, wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail,
 }) {
   const current = monthOf(new Date())
   const [range, setRange] = useState('6')
@@ -466,6 +466,12 @@ const [pdfBusy, setPdfBusy] = useState(false)
   const pickTo = (d) => { setDateTo(d); if (dateFrom && dateFrom > d) setDateFrom(d); setDayFilter(null) }
 
   const bulk = useBulkSelect(visible, { onBulkDelete, onBulkCategory, onDuplicate })
+  /* Dashboard menyembunyikan header dan dock (termasuk tombol AI dan +) selama mode pilih,
+     supaya hanya ada satu bilah aksi di bawah. */
+  useEffect(() => {
+    onSelecting?.(bulk.selecting)
+    return () => onSelecting?.(false)
+  }, [bulk.selecting, onSelecting])
   const exportCsv = () => {
     setPdfOpen(false)
     if (visible.length === 0) return toast.error('Tidak ada transaksi di daftar untuk diekspor')
@@ -496,7 +502,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
      ditekan. Latar aktif `--chip` sama dengan pil indikator segmen. */
   const kindText = kind === 'semua' ? 'Semua jenis' : (KINDS.find(([k]) => k === kind)?.[1] ?? 'Jenis')
   /* Tombol baris kontrol di atas daftar (jenis, kategori, Pilih). */
-  const chipTop = (on) => 'inline-flex h-10 min-w-0 cursor-pointer items-center gap-1 rounded-full px-3.5 text-[13px] font-bold '
+  const chipTop = (on) => 'inline-flex h-10 min-w-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold '
     + (on ? 'bg-[var(--chip)] text-brand-600' : 'bg-[var(--chip2)] text-muted')
   const chipSheet = (on) => 'shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold '
     + (on ? 'bg-[var(--chip)] text-brand-600' : 'bg-[var(--chip2)] text-muted')
@@ -525,7 +531,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
           karena batang grafik sekarang ikut memindah bulan terpilih (rincian
           muncul di bawah grafik, tanpa pindah tab). Pilihan rentang grafik
           ada di dalam kartu grafik. */}
-      <div className="flex items-center gap-2">
+      <div className={bulk.selecting ? 'hidden items-center gap-2 lg:flex' : 'flex items-center gap-2'}>
         {monthBar}
         <button className={roundBtn} aria-label="Unduh atau ekspor" aria-haspopup="dialog" aria-expanded={pdfOpen}
                 onClick={() => setPdfOpen(true)}>
@@ -533,7 +539,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </button>
       </div>
 
-      <SegTabs className="mt-3 lg:hidden" role="tablist" label="Bagian riwayat"
+      <SegTabs className={'mt-3 lg:hidden' + (bulk.selecting ? ' hidden' : '')} role="tablist" label="Bagian riwayat"
                value={sec} onChange={setSec}
                items={[['transaksi', 'Daftar'], ['analisis', 'Statistik']].map(([key, label]) => ({ key, label }))} />
 
@@ -600,9 +606,15 @@ const [pdfBusy, setPdfBusy] = useState(false)
           <div>
             {/* Satu baris kontrol. Jenis dan kategori membuka lembar filter; cari teks ada di Cari global
                 (ikon di header), bukan di sini. */}
+            <BulkTop bulk={bulk} total={signed(totalsOf(bulk.rows, countInv).net)} totalTone={tone(totalsOf(bulk.rows, countInv).net)} />
             <div className="flex items-center gap-2">
+              {bulk.selecting && (
+                <button type="button" aria-haspopup="dialog" onClick={() => setCalOpen(true)} className={chipTop(false) + ' shrink-0'}>
+                  <Icon name="calendar" size={14} />{label(month)}
+                </button>
+              )}
               <button type="button" aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}
-                      className={chipTop(kind !== 'semua')}>
+                      className={chipTop(kind !== 'semua') + ' shrink-0'}>
                 {kindText}<Icon name="chevron-down" size={14} />
               </button>
               {catEnabled && (
@@ -613,12 +625,14 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 </button>
               )}
               <span className="flex-1" />
-              <button type="button" aria-pressed={bulk.selecting} data-select-toggle onClick={bulk.toggleMode}
-                      className={chipTop(bulk.selecting)}>
-                {bulk.selecting ? 'Selesai' : 'Pilih'}
-              </button>
+              {!bulk.selecting && (
+                <button type="button" aria-pressed={false} data-select-toggle onClick={bulk.toggleMode}
+                        className={chipTop(false) + ' shrink-0'}>
+                  Pilih
+                </button>
+              )}
             </div>
-            <BulkInfo bulk={bulk} />
+            <BulkNote bulk={bulk} />
             {activeChips.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2" data-active-filters>
                 {activeChips.map((c) => (
@@ -630,6 +644,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
               </div>
             )}
             {/* Ringkasan daftar yang tampil: jumlah + total masuk/keluar; saat disaring menambah "dari N" dan Atur ulang. */}
+            {!bulk.selecting && (
             <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 text-[13px]" data-filter-summary>
               <span className="text-muted">
                 <b className="text-ink">{shown.count}</b>{hasFilter ? ` dari ${pool.length}` : ''} transaksi{wide ? ' · lintas bulan' : ''}
@@ -640,6 +655,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 <button type="button" onClick={resetFilters} className="cursor-pointer font-bold text-brand-600">Atur ulang</button>
               )}
             </div>
+            )}
             {groups.length === 0 && (
               <div className="py-8 text-center text-sm text-muted">
                 <p className="m-0">{hasFilter ? 'Tidak ada transaksi untuk filter ini.' : 'Tidak ada transaksi.'}</p>
@@ -663,7 +679,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 </div>
               </Reveal>
             ))}
-            <BulkBar bulk={bulk} categories={categories} className="bottom-[calc(7.75rem+env(safe-area-inset-bottom))] lg:bottom-4" />
+            <BulkBar bulk={bulk} categories={categories} className="bottom-[calc(1rem+env(safe-area-inset-bottom))] lg:bottom-4" />
           </div>
         </section>
       </div>

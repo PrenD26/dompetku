@@ -313,6 +313,9 @@ export default function Dashboard({ session, onReady }) {
      supaya tidak "tertinggal" aktif saat pengguna kembali. */
   const [layout, setLayout] = useState(() => readLayout(userId))
   const [editing, setEditing] = useState(false)
+  /* Mode pilih Riwayat: header dan dock disembunyikan, bilah aksi massal menggantikannya. */
+  const [riwayatPilih, setRiwayatPilih] = useState(false)
+  const pilihAktif = riwayatPilih && tab === 'riwayat'
   const changeLayout = (fn) => {
     const next = fn(layout)
     if (next === layout) return
@@ -856,7 +859,7 @@ export default function Dashboard({ session, onReady }) {
             `data-mini` dari OneHeader). */}
         {!isDesktop ? (
         <>
-          <OneHeader
+          {!pilihAktif && <OneHeader
             windowScroll
             ready={loaded}
             viewKey={tab === 'rencana' ? tab + ':' + (rencTitle ?? '') : tab}
@@ -886,7 +889,7 @@ export default function Dashboard({ session, onReady }) {
                 </div>
               </div>
             )}
-          />
+          />}
         </>
         ) : (
         <header className="sticky top-0 z-30 -mx-3 flex items-center justify-between gap-3 bg-[var(--base)] px-3 pb-2 pt-[max(1.5rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0">
@@ -920,7 +923,7 @@ export default function Dashboard({ session, onReady }) {
             `position: sticky` di dalam tab tetap bekerja. */}
         {mounted.includes('riwayat') && (
           <div hidden={tab !== 'riwayat'} className={tab === 'riwayat' ? (tabAnim ? tabAnim + ' ' : '') + 'rise-stagger' : undefined}>
-            <Riwayat liveGroup={groupNow} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
+            <Riwayat liveGroup={groupNow} onSelecting={setRiwayatPilih} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
                      trades={view.trades} txs={sortedTxs} openings={base.openings}
                      liveSaldo={total} liveInvest={investTotal} />
           </div>
@@ -985,7 +988,7 @@ export default function Dashboard({ session, onReady }) {
           )}
         </>
       )}
-      {!editing && <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick}
+      {!editing && !pilihAktif && <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick}
             variant={navStyle === 'dock' ? 'dock' : 'classic'} items={navItems}
             hintReady={loaded && !panel}
             onVoice={voice.supported ? startVoice : undefined} onVoiceTap={openAsk} onVoiceRelease={releaseVoice}

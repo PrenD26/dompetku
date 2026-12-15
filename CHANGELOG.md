@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.8.6] — 2026-12-15
+
+### Baru
+- Memilih transaksi di Riwayat kini lebih rapi, dengan satu bilah aksi di bawah.
+- Saat memilih, tampil jumlah dan total transaksi yang terpilih.
+
+### Diperbaiki
+- Tombol AI dan tambah tidak lagi menumpuk di atas bilah aksi saat memilih.
+- Teks "Semua jenis" tidak lagi terpotong jadi dua baris.
+
 ## [3.8.5] — 2026-12-15
 
 ### Diperbaiki

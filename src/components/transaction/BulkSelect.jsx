@@ -85,6 +85,47 @@ export function BulkInfo({ bulk }) {
   )
 }
 
+/* Mode pilih di Riwayat: bilah atas menggantikan header halaman (✕ selesai, jumlah + total
+   terpilih, pilih semua). Menempel di atas saat daftar digulir. */
+export function BulkTop({ bulk, total, totalTone }) {
+  if (!bulk.selecting) return null
+  const { rows, selectable } = bulk
+  const all = rows.length > 0 && rows.length === selectable.length
+  return (
+    <div className="sticky top-0 z-30 -mx-3 bg-[var(--base)] px-3 pb-2 pt-[max(.75rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pt-0" data-selectbar>
+      <div className="flex items-center gap-2">
+        <button type="button" aria-label="Selesai memilih" data-select-toggle onClick={bulk.toggleMode}
+                className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-ink">
+          <Icon name="x" size={20} />
+        </button>
+        <div className="min-w-0 flex-1 pl-1">
+          <div className="text-[20px] font-extrabold leading-tight" aria-live="polite">{rows.length} dipilih</div>
+          {rows.length > 0 && <div className={'truncate text-[12.5px] font-bold tabular-nums ' + (totalTone || 'text-muted')}>{total}</div>}
+        </div>
+        <button type="button" disabled={selectable.length === 0} onClick={bulk.toggleAll}
+                className="h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[13.5px] font-extrabold text-brand-600 disabled:opacity-40">
+          {all ? 'Kosongkan' : `Pilih semua (${selectable.length})`}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/* Catatan singkat satu pil di bawah baris filter: apa yang tidak bisa dipilih / dilakukan. */
+export function BulkNote({ bulk }) {
+  if (!bulk.selecting) return null
+  const notes = []
+  if (bulk.hidden > 0) notes.push('Investasi, tabungan bersama, dan catatan yang belum terkirim tidak bisa dipilih.')
+  if (bulk.rows.length > 0 && !bulk.canCategory) notes.push('Ganti kategori hanya untuk pilihan yang semuanya pemasukan atau semuanya pengeluaran.')
+  if (notes.length === 0) return null
+  return (
+    <div className="mt-2 flex items-start gap-2 rounded-2xl bg-[var(--chip2)] px-3 py-2 text-[12px] leading-snug text-muted">
+      <span className="mt-px shrink-0"><Icon name="info" size={16} /></span>
+      <span>{notes.join(' ')}</span>
+    </div>
+  )
+}
+
 export function BulkBar({ bulk, categories, className }) {
   const sheet = useHeldPanel(bulk.catPick)
   return (
