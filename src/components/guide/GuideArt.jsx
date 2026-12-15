@@ -199,6 +199,107 @@ const ART = {
       <Spark x="140" y="82" s="5" fill={A5} />
     </>
   ),
+  jenis: (
+    <>
+      <rect x="12" y="12" width="136" height="26" rx="13" fill={SURF} />
+      <rect x="14" y="14" width="42" height="22" rx="11" fill={A5} />
+      <text x="35" y="29" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#fff">Keluar</text>
+      <text x="80" y="29" textAnchor="middle" fontSize="8.5" fontWeight="700" fill={INK}>Masuk</text>
+      <text x="124" y="29" textAnchor="middle" fontSize="8.5" fontWeight="700" fill={INK}>Transfer</text>
+      {[[35, NEG], [80, POS], [125, A5]].map(([x, c]) => <circle key={x} cx={x} cy="68" r="19" fill={SURF} />)}
+      <path d="M35 77V59m-7 7l7-7 7 7" stroke={NEG} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M80 59v18m-7-7l7 7 7-7" stroke={POS} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M115 63h20m-5-5l5 5-5 5M135 73h-20m5-5l-5 5 5 5" stroke={A5} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  nominal: (
+    <>
+      <rect x="12" y="8" width="136" height="36" rx="12" fill={SURF} />
+      <text x="24" y="33" fontSize="10" fontWeight="600" fill={A3}>Rp</text>
+      <text x="40" y="34" fontSize="20" fontWeight="800" fill={INK}>25.000</text>
+      {[['1', 12, 49], ['2', 60, 49], ['3', 108, 49], ['4', 12, 69], ['5', 60, 69], ['000', 108, 69]].map(([k, x, y]) => (
+        <g key={k}>
+          <rect x={x} y={y} width="40" height="17" rx="8.5" fill={k === '5' ? A5 : SURF} />
+          <text x={x + 20} y={y + 12} textAnchor="middle" fontSize="9.5" fontWeight="800" fill={k === '5' ? '#fff' : INK}>{k}</text>
+        </g>
+      ))}
+    </>
+  ),
+  kategori: (
+    <>
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
+        const x = 30 + (n % 4) * 34
+        const y = n < 4 ? 28 : 68
+        const on = n === 1
+        return (
+          <g key={n}>
+            <circle cx={x} cy={y} r="12" fill={on ? A5 : SURF} />
+            {on ? <path d={`M${x - 5} ${y}l3.5 3.5 6.5-7`} stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /> : <circle cx={x} cy={y} r="4" fill={n % 3 === 0 ? GOLD : A3} />}
+            <rect x={x - 9} y={y + 16} width="18" height="3.5" rx="1.75" fill={on ? A5 : A3} />
+          </g>
+        )
+      })}
+    </>
+  ),
+  tanggal: (
+    <>
+      <rect x="14" y="10" width="64" height="80" rx="12" fill={SURF} />
+      <path d="M14 22a12 12 0 0 1 12-12h40a12 12 0 0 1 12 12v8H14z" fill={A5} />
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => <circle key={n} cx={30 + (n % 3) * 18} cy={44 + Math.floor(n / 3) * 15} r="4.6" fill={n === 4 ? A5 : A2} />)}
+      <rect x="88" y="22" width="62" height="56" rx="12" fill={SURF} />
+      <rect x="97" y="33" width="44" height="4.5" rx="2.25" fill={A3} />
+      <rect x="97" y="44" width="34" height="4" rx="2" fill={A2} />
+      <rect x="97" y="54" width="40" height="4" rx="2" fill={A2} />
+      <path d="M128 76l16-16 4 4-16 16-6 2z" fill={GOLD} />
+    </>
+  ),
+  simpan: (
+    <>
+      <rect x="34" y="22" width="92" height="30" rx="15" fill={A5} />
+      <path d="M52 37l5 5 9-10" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <text x="96" y="41" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff">Simpan</text>
+      <rect x="44" y="62" width="72" height="20" rx="10" fill={A2} />
+      <text x="80" y="75.5" textAnchor="middle" fontSize="9" fontWeight="800" fill={A6}>Simpan cepat</text>
+      <Spark x="22" y="26" s="6" />
+      <Spark x="140" y="70" s="5" fill={A5} />
+    </>
+  ),
+  walletbaru: (
+    <>
+      <rect x="18" y="26" width="92" height="56" rx="14" fill={A2} />
+      <rect x="24" y="18" width="92" height="56" rx="14" fill={A3} />
+      <rect x="40" y="14" width="106" height="68" rx="15" fill={SURF} stroke={A5} strokeWidth="2.4" strokeDasharray="6 5" />
+      <circle className="gd-ping" cx="93" cy="48" r="14" fill="none" stroke={A5} strokeWidth="2" />
+      <circle cx="93" cy="48" r="14" fill={A5} />
+      <path d="M93 41v14M86 48h14" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+      <rect x="62" y="68" width="62" height="4" rx="2" fill={A3} />
+    </>
+  ),
+  ikon: (
+    <>
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
+        const x = 14 + (n % 5) * 27
+        const y = n < 5 ? 16 : 52
+        const on = n === 2
+        return (
+          <g key={n}>
+            <rect x={x} y={y} width="23" height="30" rx="9" fill={on ? A5 : SURF} />
+            <circle cx={x + 11.5} cy={y + 15} r="5.5" fill={on ? '#fff' : n % 4 === 1 ? GOLD : A3} />
+          </g>
+        )
+      })}
+    </>
+  ),
+  saldo: (
+    <>
+      <rect x="14" y="20" width="132" height="60" rx="16" fill={SURF} />
+      <rect x="28" y="32" width="48" height="5" rx="2.5" fill={A3} />
+      <text x="28" y="65" fontSize="16" fontWeight="800" fill={INK}>Rp 2.500.000</text>
+      <circle cx="128" cy="38" r="9" fill={GOLD} />
+      <circle cx="128" cy="38" r="5" fill="none" stroke="#C98E1F" strokeWidth="1.6" />
+      <rect x="28" y="72" width="100" height="1.5" rx=".75" fill={A5} />
+    </>
+  ),
   hero: (
     <>
       <rect x="46" y="8" width="68" height="84" rx="15" fill={SURF} />

@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.9.8] — 2026-12-16
+
+### Baru
+- Guide kini mengajarkan cara mengisi form transaksi, wallet, dan kategori.
+- Ada panduan praktik membuat anggaran, tujuan tabungan, dan hutang.
+- Panduan praktik hanya menyorot form dan tidak menyimpan apa pun.
+- Topik Guide dikelompokkan jadi dasar, praktik langsung, dan lanjutan.
+
 ## [3.9.7] — 2026-12-15
 
 ### Baru

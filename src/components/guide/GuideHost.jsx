@@ -13,6 +13,8 @@ import { GUIDE_EVENT, TOUR_ID, guideSteps, markDone, markWelcomed, readGuide, st
 
    - `blocked`: ada panel, mode atur, atau pilih massal. Tur menunggu sampai bebas, jadi tur yang
      dimulai dari Pengaturan baru jalan setelah panelnya selesai menutup.
+   - `panelKey` + `actions`: panel yang sedang terbuka, serta `open(kunci)` dan `close()` milik Dashboard,
+     untuk panduan praktik yang membuka form (transaksi, wallet, kategori, anggaran, tujuan, hutang).
    - `fresh`: belum ada transaksi. Sambutan hanya untuk pengguna seperti ini, sekali saja
      (ditandai saat ditutup); pengguna lama tidak terganggu dan cukup membuka Pengaturan → Guide.
    - Tombol kembali perangkat menutup tur/sambutan lebih dulu, bukan keluar dari aplikasi. */
@@ -23,14 +25,16 @@ const POINTS = [
   ['chart', 'Atur anggaran supaya tidak boros'],
 ]
 
-export default function GuideHost({ userId, loaded, fresh, blocked, tab, onTab }) {
+export default function GuideHost({ userId, loaded, fresh, blocked, tab, onTab, panelKey, actions }) {
   const [tour, setTour] = useState(null)
   const [want, setWant] = useState(null)
   const [welcome, setWelcome] = useState(false)
   const held = useHeldPanel(welcome || null)
   const tourRef = useRef(tour)
   const tabRef = useRef(tab)
-  useEffect(() => { tourRef.current = tour; tabRef.current = tab })
+  const panelRef = useRef(panelKey)
+  const sawPanel = useRef(false)
+  useEffect(() => { tourRef.current = tour; tabRef.current = tab; panelRef.current = panelKey })
 
   useEffect(() => {
     const on = (e) => setWant(e.detail?.id ?? TOUR_ID)
@@ -57,8 +61,18 @@ export default function GuideHost({ userId, loaded, fresh, blocked, tab, onTab }
     if (!t) return
     if (completed) markDone(userId, t.id)
     setTour(null)
+    sawPanel.current = false
+    /* Panduan praktik membuka form: tutup lagi tanpa menyimpan apa pun. */
+    if (t.steps.some((s) => s.open) && panelRef.current) actions.close()
     if (t.from && t.from !== tabRef.current) onTab(t.from)
   }
+
+  /* Panel yang dibuka tur tertutup oleh hal lain (tombol kembali perangkat): akhiri tur juga. */
+  useEffect(() => {
+    if (!tour) return
+    if (panelKey) sawPanel.current = true
+    else if (sawPanel.current) endTour(false)
+  }, [panelKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const closeWelcome = (start) => {
     setWelcome(false)
     markWelcomed(userId)
@@ -69,7 +83,7 @@ export default function GuideHost({ userId, loaded, fresh, blocked, tab, onTab }
 
   return (
     <>
-      {tour && <GuideTour steps={tour.steps} tab={tab} onTab={onTab} onDone={() => endTour(true)} onExit={() => endTour(false)} />}
+      {tour && <GuideTour steps={tour.steps} tab={tab} onTab={onTab} panelKey={panelKey} actions={actions} onDone={() => endTour(true)} onExit={() => endTour(false)} />}
       {held.mounted && (
         <BottomSheet label="Selamat datang di Avara" onClose={() => closeWelcome(false)} closing={held.closing}>
           <div className="h-[116px] overflow-hidden rounded-3xl bg-brand-100"><GuideArt name="hero" /></div>

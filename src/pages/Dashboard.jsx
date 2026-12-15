@@ -764,6 +764,23 @@ export default function Dashboard({ session, onReady }) {
     needOnline(() => openPanelFrom(el, key))()
   }
 
+  /* Panduan praktik (Guide) membuka form yang sama dengan jalur biasa, tanpa isian awal. Aturan
+     online mengikuti pintu masuk aslinya (Rencana/Kekayaan lewat `openFromHub`). */
+  const guideOpen = (key) => {
+    if (!loaded) return
+    if (key === 'transaksi') openAdd()
+    else if (key === 'wallet') { setWalletPrefill(null); setPanel('wallet') }
+    else if (key === 'kategori') { setCategoryPrefill(null); setPanel('kategori') }
+    else openFromHub(key, null)
+  }
+  /* Tur selesai atau dilewati: tutup lembar di dalam panel (Tambah anggaran, Buat tujuan, Tambah hutang)
+     lebih dulu lewat riwayat, baru panelnya, supaya tidak ada entri riwayat tersisa. Tanpa menyimpan. */
+  const guideClose = () => {
+    const st = typeof history.state === 'object' ? history.state : null
+    const inner = st ? ['sub', 'view', 'sheet', 'grup'].filter((k) => st[k]).length : 0
+    if (inner) { afterBack(close); history.go(-inner) } else close()
+  }
+
   /* Lingkaran dari elemen asal berlaku untuk seluruh tumpukan panel yang dibuka dari situ
      (Pengaturan dan halaman di dalamnya, rincian kekayaan). Cari dan Scan punya Modal sendiri
      (kunci berbeda) dan tidak memakai asal ini. */
@@ -1041,7 +1058,8 @@ export default function Dashboard({ session, onReady }) {
             voiceDisabled={!loaded} voiceOn={pillUp || pill.mounted} />}
       {/* Guide: tur dengan sorotan + sambutan untuk pengguna baru (belum punya transaksi). */}
       <GuideHost userId={userId} loaded={loaded} fresh={sortedTxs.length === 0}
-                 blocked={!!panel || editing || !!pilihAktif} tab={tab} onTab={changeTab} />
+                 blocked={!!panel || editing || !!pilihAktif} tab={tab} onTab={changeTab}
+                 panelKey={panelNow} actions={{ open: guideOpen, close: guideClose }} />
 
       {panel && loaded && (
         <DashboardPanels {...{

@@ -578,7 +578,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             = angka pertama yang SUDAH terkunci setelah operator ditekan. */}
         {picking ? categoriesPanel() : (
         <>
-        <div className="mt-3 flex min-h-[150px] flex-1 flex-col justify-between rounded-card bg-white px-5 pb-4 pt-4">
+        <div data-guide="nominal" className="mt-3 flex min-h-[150px] flex-1 flex-col justify-between rounded-card bg-white px-5 pb-4 pt-4">
           {/* Satu baris, tinggi tetap (kartu tidak melompat saat operator ditekan):
               kiri = label "Jumlah", berganti ekspresi berjalan saat ada operasi
               menunggu; kanan = saldo, tidak pernah dipotong. */}

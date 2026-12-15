@@ -1,7 +1,8 @@
 /* Guide: isi topik, langkah tur, dan penyimpanan kemajuan.
    Jalankan: `node tests/test-guide.mjs` */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 
 const mem = new Map()
 globalThis.localStorage = {
@@ -12,7 +13,7 @@ let changed = 0
 globalThis.window = new EventTarget()
 window.addEventListener('avara:guide-changed', () => { changed += 1 })
 
-const { TOPICS, TOUR_ID, guideSteps, readGuide, markDone, markWelcomed, markOpened, resetGuide, topicsDone, startGuide } = await import('../src/lib/view/guide.js')
+const { GROUPS, TOPICS, TOUR_ID, guideSteps, readGuide, markDone, markWelcomed, markOpened, resetGuide, topicsDone, startGuide } = await import('../src/lib/view/guide.js')
 
 let n = 0
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
@@ -30,6 +31,26 @@ for (const t of TOPICS) {
 const art = readFileSync(new URL('../src/components/guide/GuideArt.jsx', import.meta.url), 'utf8')
 const used = new Set([...TOPICS.map((t) => t.art), ...TOPICS.flatMap((t) => t.steps.map((s) => s.art)), ...guideSteps(TOUR_ID).map((s) => s.art), 'hero'])
 for (const a of used) { assert.ok(new RegExp(`^  ${a}: \\(`, 'm').test(art), `ilustrasi "${a}" ada`); n += 1 }
+
+/* kelompok: tiap topik masuk satu kelompok yang ada */
+for (const t of TOPICS) { assert.ok(GROUPS.some(([k]) => k === t.group), `${t.id}: kelompok dikenal`); n += 1 }
+
+/* penanda [data-guide="x"] yang disorot tur harus ada di kode form (kalau form berubah, tes ini memberi tahu) */
+const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
+const srcText = walk(new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')).filter((f) => /\.jsx$/.test(f) && !/[\\/]guide[\\/]/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n')
+const sel = TOPICS.flatMap((t) => t.steps).flatMap((s) => [s.target, s.click]).filter(Boolean)
+for (const m of sel.flatMap((x) => [...x.matchAll(/data-guide="([^"]+)"/g)].map((r) => r[1]))) {
+  assert.ok(srcText.includes(`data-guide="${m}"`), `penanda data-guide="${m}" ada di form`); n += 1
+}
+
+/* langkah praktik: panel yang dibuka dikenal, dan tiap langkah berklik punya target */
+const PANELS = new Set(['transaksi', 'wallet', 'kategori', 'anggaran', 'tujuan', 'hutang-piutang'])
+for (const t of TOPICS) {
+  for (const s of t.steps) {
+    if (s.open) { assert.ok(PANELS.has(s.open), `${t.id}: panel "${s.open}" dikenal`); n += 1 }
+    if (s.click) { assert.ok(s.target, `${t.id}: langkah berklik punya target`); n += 1 }
+  }
+}
 
 /* tur dan topik mengembalikan salinan; id asing kosong */
 eq(guideSteps('tidak-ada'), [], 'id asing kosong')

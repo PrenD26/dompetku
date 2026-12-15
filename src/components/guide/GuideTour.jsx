@@ -5,10 +5,13 @@ import { useEscape } from '../../lib/util/escape'
 import { pillBtn } from '../../lib/view/ui'
 
 /* Tur Guide: layar digelapkan, satu elemen disorot, dan kartu kecil menjelaskannya.
-   Langkah dibaca dari lib/view/guide.js. Elemen dicari lewat penyeleksi `target`; menu yang baru
-   dibuka butuh waktu tampil, jadi pencarian diulang sampai ±1,2 detik. Tidak ketemu → kartu di
-   tengah tanpa sorotan, jadi tur tetap bisa dibaca di layar tanpa Dock (laptop).
-   Lapisan ini menutup seluruh layar: ketukan tidak menembus ke aplikasi di bawahnya. */
+   Langkah dibaca dari lib/view/guide.js. Elemen dicari lewat penyeleksi `target`; menu atau panel
+   yang baru dibuka butuh waktu tampil, jadi pencarian diulang sampai ±1,2 detik. Tidak ketemu →
+   kartu di tengah tanpa sorotan, jadi tur tetap bisa dibaca (mis. laptop tanpa Dock).
+   Langkah praktik membuka panel/form lewat `actions.open(kunci)` dan mengetuk tombol (`click`)
+   untuk membuka lembarnya. Tidak ada yang disimpan: tur hanya menyorot dan menjelaskan.
+   Lapisan ini menutup seluruh layar: ketukan tidak menembus ke aplikasi di bawahnya, dan fokus
+   keyboard tetap di kartu (form yang terbuka di belakang sering meminta fokus sendiri). */
 const PAD = 8
 const DIM = 'rgba(8,12,24,.7)'
 
@@ -16,52 +19,83 @@ const visible = (el) => { const r = el.getBoundingClientRect(); return r.width >
 const findTarget = (sel) => [...document.querySelectorAll(sel)].find(visible) ?? null
 const boxOf = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height } }
 
+/* Tunggu elemen tampil (maks ±1,5 detik), lalu panggil `fn(el)` sekali. Mengembalikan pembatal. */
+function whenReady(selector, fn, tries = 25) {
+  let stop = false
+  let timer = 0
+  let n = 0
+  const tick = () => {
+    if (stop) return
+    const el = findTarget(selector)
+    if (el) { fn(el); return }
+    n += 1
+    if (n < tries) timer = window.setTimeout(tick, 60)
+  }
+  tick()
+  return () => { stop = true; clearTimeout(timer) }
+}
+
 function useTarget(selector, stepKey) {
   const [box, setBox] = useState(null)
   useEffect(() => {
     setBox(null)
     if (!selector) return undefined
     window.scrollTo(0, 0)
-    let stop = false
-    let tries = 0
-    let timer = 0
-    const measure = () => {
+    let stopped = false
+    const follow = () => {
       const el = findTarget(selector)
-      if (el) setBox(boxOf(el))
-      return !!el
+      if (!stopped && el) setBox(boxOf(el))
     }
-    const tick = () => {
-      if (stop || measure()) return
-      tries += 1
-      if (tries < 20) timer = window.setTimeout(tick, 60)
-    }
-    tick()
-    const follow = () => { if (!stop) measure() }
+    const cancel = whenReady(selector, (el) => {
+      /* Elemen di dalam panel yang bisa digulir mungkin di luar layar: bawa ke tengah dulu. */
+      const r = el.getBoundingClientRect()
+      if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center' })
+      setBox(boxOf(el))
+      window.setTimeout(follow, 260)
+    }, 20)
     window.addEventListener('resize', follow)
-    window.addEventListener('scroll', follow, { passive: true })
+    window.addEventListener('scroll', follow, { passive: true, capture: true })
     return () => {
-      stop = true
-      clearTimeout(timer)
+      stopped = true
+      cancel()
       window.removeEventListener('resize', follow)
-      window.removeEventListener('scroll', follow)
+      window.removeEventListener('scroll', follow, { capture: true })
     }
   }, [selector, stepKey])
   return box
 }
 
-export default function GuideTour({ steps, tab, onTab, onDone, onExit }) {
+export default function GuideTour({ steps, tab, onTab, panelKey, actions, onDone, onExit }) {
   const [i, setI] = useState(0)
   const step = steps[i]
   const last = i === steps.length - 1
   const box = useTarget(step.target, i)
   const nextRef = useRef(null)
+  const rootRef = useRef(null)
+  const panelRef = useRef(panelKey)
+  useEffect(() => { panelRef.current = panelKey })
   useEscape(onExit, { active: true, priority: 20 })
 
-  /* Pindahkan menu bila langkah ini butuh menu lain. */
+  /* Kembali hanya bila tidak perlu menutup sesuatu: tidak setelah ada langkah berklik (lembar sudah
+     terbuka), dan tidak melintasi pergantian panel. */
+  const canBack = i > 0 && !steps.slice(0, i).some((s) => s.click) && steps[i - 1].open === step.open
+
+  /* Siapkan layar untuk langkah ini: menu, panel, lalu tombol yang diketuk. */
   useEffect(() => {
     if (step.tab && step.tab !== tab) onTab(step.tab)
+    if (step.open && panelRef.current !== step.open) actions.open(step.open)
+    return step.click ? whenReady(step.click, (el) => el.click()) : undefined
   }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { nextRef.current?.focus({ preventScroll: true }) }, [i])
+
+  /* Fokus tetap di kartu: form di belakang yang meminta fokus (dan memunculkan keyboard) dikembalikan. */
+  useEffect(() => {
+    nextRef.current?.focus({ preventScroll: true })
+    const keep = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) nextRef.current?.focus({ preventScroll: true })
+    }
+    document.addEventListener('focusin', keep)
+    return () => document.removeEventListener('focusin', keep)
+  }, [i])
 
   const vw = window.innerWidth
   const vh = window.innerHeight
@@ -79,7 +113,7 @@ export default function GuideTour({ steps, tab, onTab, onDone, onExit }) {
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Tur panduan Avara" data-no-swipe=""
+    <div ref={rootRef} role="dialog" aria-modal="true" aria-label="Tur panduan Avara" data-no-swipe=""
          className="fixed inset-0 z-[70] touch-none" onClick={(e) => e.stopPropagation()}>
       {box ? (
         <div aria-hidden="true" className="gd-spot pointer-events-none fixed"
@@ -90,7 +124,7 @@ export default function GuideTour({ steps, tab, onTab, onDone, onExit }) {
              }} />
       ) : <div aria-hidden="true" className="fixed inset-0" style={{ background: DIM }} />}
 
-      <div className="fixed rounded-[26px] border border-line bg-white p-4 pop-shadow" style={pos}>
+      <div className="fixed max-h-[calc(100%-32px)] overflow-y-auto rounded-[26px] border border-line bg-white p-4 pop-shadow" style={pos}>
         {caret && (
           <span aria-hidden="true" className="absolute h-4 w-4 rotate-45 border-line bg-white"
                 style={{ left: caret.x - 8, ...(caret.below ? { top: -8, borderTopWidth: 1, borderLeftWidth: 1 } : { bottom: -8, borderBottomWidth: 1, borderRightWidth: 1 }) }} />
@@ -109,7 +143,7 @@ export default function GuideTour({ steps, tab, onTab, onDone, onExit }) {
         <div className="mt-3 flex items-center gap-2">
           <button type="button" onClick={onExit} className="min-h-11 rounded-full px-3 text-[14px] font-semibold text-muted">Lewati</button>
           <span className="flex-1" />
-          {i > 0 && (
+          {canBack && (
             <button type="button" aria-label="Langkah sebelumnya" onClick={() => setI(i - 1)}
                     className="grid h-11 w-11 place-items-center rounded-full bg-[var(--chip)] text-brand-600">
               <Icon name="chevron-left" size={20} />

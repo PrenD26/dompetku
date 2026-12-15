@@ -130,7 +130,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
         </button>
       </header>
 
-      <label className="block rounded-2xl border-2 border-brand-500 bg-[var(--inset)] px-4 py-2.5">
+      <label data-guide="wallet-nama" className="block rounded-2xl border-2 border-brand-500 bg-[var(--inset)] px-4 py-2.5">
         <span className="block text-[13px] font-medium text-muted">Nama wallet · banyak sekaligus? pisahkan koma</span>
         <input ref={field} value={text} onChange={(e) => change(e.target.value)} autoComplete="off" enterKeyHint="done"
                placeholder="BCA, OVO, GoPay"
@@ -252,7 +252,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
       )}
 
       {error && <p role="alert" className="mb-0 mt-3 text-[13px] font-semibold text-neg">{error}</p>}
-      <button className={pillBtn + ' mt-4 w-full !min-h-[52px] !text-[17px]'} disabled={busy || todo.length === 0}>
+      <button data-guide="wallet-simpan" className={pillBtn + ' mt-4 w-full !min-h-[52px] !text-[17px]'} disabled={busy || todo.length === 0}>
         <span className="min-w-0 truncate">{label}</span>
       </button>
     </form>

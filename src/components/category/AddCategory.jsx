@@ -91,7 +91,7 @@ export default function AddCategory({ categories, defaultKind = 'pengeluaran', l
               ? <span aria-hidden="true" className="text-[18px] font-extrabold">{initialsOf(n)}</span>
               : <Icon name="tag" size={22} className="text-muted" />}
         </button>
-        <label className="flex min-h-[60px] min-w-0 flex-1 flex-col justify-center rounded-2xl border-2 border-brand-500 bg-[var(--inset)] px-4 py-1.5">
+        <label data-guide="kategori-nama" className="flex min-h-[60px] min-w-0 flex-1 flex-col justify-center rounded-2xl border-2 border-brand-500 bg-[var(--inset)] px-4 py-1.5">
           <span className="block text-[13px] font-medium leading-tight text-muted">Nama kategori</span>
           <input value={name} onChange={(e) => { setName(e.target.value); setError('') }}
                  autoComplete="off" enterKeyHint="done" placeholder="misal: Hobi"
@@ -120,7 +120,7 @@ export default function AddCategory({ categories, defaultKind = 'pengeluaran', l
       </div>
 
       {error && <p role="alert" className="mb-0 mt-3 text-[13px] font-semibold text-neg">{error}</p>}
-      <button className={pillBtn + ' mt-5 w-full !min-h-[52px] !text-[17px]'} disabled={busy || n === ''}>
+      <button data-guide="kategori-simpan" className={pillBtn + ' mt-5 w-full !min-h-[52px] !text-[17px]'} disabled={busy || n === ''}>
         {busy ? 'Menyimpan…' : 'Simpan kategori'}
       </button>
     </form>

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import Icon from '../ui/Icon'
 import GuideArt from './GuideArt'
-import { TOPICS, TOUR_ID, markOpened, resetGuide, topicsDone, useGuideProgress } from '../../lib/view/guide'
+import { GROUPS, TOPICS, TOUR_ID, markOpened, resetGuide, topicsDone, useGuideProgress } from '../../lib/view/guide'
 
 /* Isi halaman Pengaturan → Guide: kartu tur singkat di atas, lalu daftar topik dengan ilustrasi
    kecil dan tanda selesai. Mengetuk topik memanggil `onStart(id)`; Pengaturan menutup panelnya
@@ -31,7 +31,7 @@ export default function GuidePage({ user, onStart }) {
       </section>
 
       <div className="mb-2 mt-6 flex items-baseline justify-between px-2">
-        <h2 className="m-0 text-[13px] font-semibold text-muted">Topik</h2>
+        <h2 className="m-0 text-[13px] font-semibold text-muted">Topik panduan</h2>
         <span className="text-[12.5px] text-muted tabular-nums">{done} dari {TOPICS.length} selesai</span>
       </div>
       <div role="progressbar" aria-label="Topik yang sudah selesai" aria-valuemin={0} aria-valuemax={TOPICS.length} aria-valuenow={done}
@@ -39,24 +39,29 @@ export default function GuidePage({ user, onStart }) {
         <div className="h-full rounded-full bg-brand-500 transition-[width] duration-300" style={{ width: `${(done / TOPICS.length) * 100}%` }} />
       </div>
 
-      <div className="overflow-hidden rounded-card border border-line bg-white">
-        {TOPICS.map((t) => {
-          const ok = g.done.includes(t.id)
-          return (
-            <button key={t.id} type="button" onClick={() => onStart(t.id)}
-                    className={'relative flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
-              <span aria-hidden="true" className="h-12 w-[68px] shrink-0 overflow-hidden rounded-2xl bg-brand-100"><GuideArt name={t.art} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold">{t.title}</span>
-                <span className="mt-px block text-[12px] leading-snug text-muted">{t.desc}</span>
-              </span>
-              {ok
-                ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-pos text-[var(--surface)]" role="img" aria-label="Selesai"><Icon name="check" size={16} /></span>
-                : <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />}
-            </button>
-          )
-        })}
-      </div>
+      {GROUPS.map(([key, label]) => (
+        <section key={key} className="mt-4 first:mt-0">
+          <h3 className="mb-2 px-2 text-[13px] font-semibold text-muted">{label}</h3>
+          <div className="overflow-hidden rounded-card border border-line bg-white">
+            {TOPICS.filter((t) => t.group === key).map((t) => {
+              const ok = g.done.includes(t.id)
+              return (
+                <button key={t.id} type="button" onClick={() => onStart(t.id)}
+                        className={'relative flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
+                  <span aria-hidden="true" className="h-12 w-[68px] shrink-0 overflow-hidden rounded-2xl bg-brand-100"><GuideArt name={t.art} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold">{t.title}</span>
+                    <span className="mt-px block text-[12px] leading-snug text-muted">{t.desc}</span>
+                  </span>
+                  {ok
+                    ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-pos text-[var(--surface)]" role="img" aria-label="Selesai"><Icon name="check" size={16} /></span>
+                    : <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />}
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      ))}
 
       {any && (
         <button type="button" onClick={() => resetGuide(user.id)}

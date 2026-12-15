@@ -108,7 +108,7 @@ export default function GoalSheet({ editing, patch, error, busy, canSave, closin
           </div>
         </Collapse>
 
-        <div className={KCARD + ' mt-4'}>
+        <div data-guide="tujuan-isi" className={KCARD + ' mt-4'}>
           <FieldRow id="goal-name" label="Nama tujuan">
             <input id="goal-name" className={BARE} value={editing.name} maxLength={60} placeholder="misal: Dana liburan"
                    onChange={(e) => patch({ name: e.target.value })} />
@@ -164,7 +164,7 @@ export default function GoalSheet({ editing, patch, error, busy, canSave, closin
 
         <div className="sticky bottom-0 -mx-5 mt-4 px-5 pb-1 pt-3"
              style={{ background: 'linear-gradient(to top, var(--surface) 70%, transparent)' }}>
-          <button type="submit" className={pillBtn + ' !min-h-14 w-full !text-base'} disabled={!canSave}>
+          <button type="submit" data-guide="tujuan-simpan" className={pillBtn + ' !min-h-14 w-full !text-base'} disabled={!canSave}>
             {busy ? 'Menyimpan...' : 'Simpan'}
           </button>
         </div>

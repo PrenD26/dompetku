@@ -335,7 +335,7 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
         )}
       </div>
 
-      <button type="submit" disabled={busy} className={pillBtn + ' mt-4 w-full !min-h-14 !text-[17px]'}>
+      <button type="submit" data-guide="hutang-simpan" disabled={busy} className={pillBtn + ' mt-4 w-full !min-h-14 !text-[17px]'}>
         {busy ? 'Menyimpan…' : 'Simpan'}
       </button>
     </form>

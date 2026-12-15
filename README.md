@@ -52,15 +52,20 @@ Petunjuk "Tahan + untuk pilihan cepat" tampil sekali seumur perangkat.
 
 ### Guide (panduan untuk pengguna awam)
 
-Pengaturan → **Guide** (baris pertama bagian Aplikasi, berlencana "Baru" sampai dibuka) berisi kartu **tur singkat** (±1 menit) dan enam topik:
-Mencatat transaksi, Membaca Ringkasan, Anggaran dan Tabungan, Hutang dan piutang, Investasi, Suara dan Avara AI. Tiap topik bisa diulang kapan saja
-dan diberi tanda centang setelah selesai. Mengetuk topik menutup Pengaturan, lalu tur menyorot elemen aslinya di layar (tombol +, tombol bintang,
-menu bawah, foto profil) lengkap dengan ilustrasi.
+Pengaturan → **Guide** (baris pertama bagian Aplikasi, berlencana "Baru" sampai dibuka) berisi kartu **tur singkat** (±1 menit) dan 11 topik dalam
+tiga kelompok: *Mulai dari sini* (Ringkasan, tombol +), *Praktik langsung* (mengisi transaksi, menambah wallet, membuat kategori, anggaran, tujuan
+tabungan, hutang dan piutang) dan *Lebih jauh* (menu Rencana, Investasi, Suara dan Avara AI). Tiap topik bisa diulang dan diberi centang setelah selesai.
+Mengetuk topik menutup Pengaturan, lalu tur menyorot elemen aslinya di layar, lengkap dengan ilustrasi.
 
+- **Panduan praktik** membuka form aslinya (`open`: `transaksi`, `wallet`, `kategori`, `anggaran`, `tujuan`, `hutang-piutang`), kalau perlu mengetuk tombol Tambah
+  (`click`) agar lembarnya terbuka, lalu menyorot kolomnya satu per satu. **Tidak ada yang disimpan**; form ditutup lagi saat tur selesai atau dilewati.
+  Kolom yang disorot ditandai `data-guide="..."` di form (atau memakai `aria-label`/`id` yang sudah ada). Kalau form berubah, `npm run test:guide` memberi tahu
+  bila penanda hilang.
 - Isi dan kemajuan: `lib/view/guide.js` (satu sumber; kemajuan per pengguna di `avara:guide:<uid>`). Mulai dari mana saja dengan `startGuide('mulai')` atau `startGuide('<id topik>')`.
 - Tampilan: `components/guide/` (`GuidePage` daftar topik, `GuideTour` sorotan, `GuideHost` pemasang di Dashboard, `GuideArt` ilustrasi SVG yang ikut aksen dan mode gelap).
+- Dashboard memberi `GuideHost` dua aksi: `open(kunci)` (jalur buka form yang sama dengan biasa, tanpa isian awal) dan `close()` (menutup lembar di dalam panel lewat riwayat, lalu panelnya).
 - Pengguna baru (belum punya transaksi) mendapat lembar sambutan sekali: Mulai tur atau Nanti saja. Pengguna lama tidak diganggu.
-- Menambah langkah: tambah objek `{ tab, target, art, title, text }` di `lib/view/guide.js`. Tanpa `target` (atau elemennya tidak ada, mis. laptop tanpa Dock) kartu tampil di tengah. Ilustrasi baru = satu entri di `GuideArt.jsx`.
+- Menambah langkah: tambah objek `{ tab, open, click, target, art, title, text }` di `lib/view/guide.js`. Tanpa `target` (atau elemennya tidak ada, mis. laptop tanpa Dock) kartu tampil di tengah. Ilustrasi baru = satu entri di `GuideArt.jsx`.
 - Tes: `npm run test:guide`.
 
 ### Ringkasan (`pages/Dashboard.jsx`, isi tab di `pages/dashboard/HomeTab.jsx`, tata letak di `lib/finance/ringkasan.js`)

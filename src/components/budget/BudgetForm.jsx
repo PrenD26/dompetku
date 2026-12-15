@@ -185,7 +185,7 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
         </>
       )}
 
-      <div className="mt-5 rounded-[26px] border border-line px-[18px] pb-4 pt-3.5">
+      <div data-guide="anggaran-batas" className="mt-5 rounded-[26px] border border-line px-[18px] pb-4 pt-3.5">
         <label htmlFor="budget-amount" className="text-[13px] font-semibold text-muted">Batas per siklus</label>
         <div className="mt-1">
           <MoneyInput id="budget-amount" bare xl value={val} onChange={(v) => { setVal(v); setError('') }} />
@@ -227,7 +227,7 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
         {mode === 'edit'
           ? <button type="button" className={pillBtn2 + ' !text-neg'} disabled={busy} onClick={remove}>Hapus batas</button>
           : <button type="button" className={pillBtn2} disabled={busy} onClick={onClose}>Batal</button>}
-        <button type="button" className={pillBtn} disabled={busy} onClick={save}>
+        <button type="button" data-guide="anggaran-simpan" className={pillBtn} disabled={busy} onClick={save}>
           {busy ? 'Menyimpan...' : 'Simpan'}
         </button>
       </div>

@@ -11,10 +11,16 @@ import { useEffect, useState } from 'react'
    Cara memulai dari mana saja: `startGuide('mulai')` (tur singkat) atau `startGuide('<id topik>')`.
    Host mendengarkan peristiwa itu dan menunggu panel yang sedang menutup selesai.
 
-   Langkah = { tab?, target?, art, title, text }.
+   Langkah = { tab?, open?, click?, target?, art, title, text }.
    - `tab`    menu yang harus aktif (Host memindahkannya lewat Dashboard).
+   - `open`   kunci panel yang harus terbuka (`transaksi`, `wallet`, `kategori`, `anggaran`, `tujuan`,
+              `hutang-piutang`). Dibuka sekali saat langkah mulai; panduan praktik hanya menyorot form
+              dan TIDAK menyimpan apa pun. Panel ditutup lagi saat tur selesai atau dilewati.
+   - `click`  penyeleksi tombol yang diketuk otomatis saat langkah mulai (mis. tombol Tambah agar
+              lembarnya terbuka). Setelah ada langkah berklik, tombol Kembali tidak dipakai.
    - `target` penyeleksi CSS elemen yang disorot. Tanpa target, atau elemennya tidak ketemu
               (mis. laptop tidak punya Dock), kartu tampil di tengah layar tanpa sorotan.
+              Penanda `[data-guide="..."]` dipasang di form yang tidak punya label stabil.
    Kemajuan disimpan per pengguna di perangkat ini (`avara:guide:<uid>`). */
 
 export const GUIDE_EVENT = 'avara:guide'
@@ -35,20 +41,57 @@ const S = {
   rencana: { tab: 'rencana', target: nav('rencana'), art: 'rencana', title: 'Rencana: atur jatah belanja', text: 'Buat anggaran per kategori supaya pengeluaran tidak melewati batas. Avara memberi tahu saat hampir habis.' },
   tabungan: { tab: 'rencana', art: 'tabungan', title: 'Tabungan untuk tujuanmu', text: 'Pindah ke segmen Tabungan untuk membuat tujuan, menambah dana, dan melihat kemajuannya.' },
   kekayaan: { tab: 'kekayaan', target: nav('kekayaan'), art: 'kekayaan', title: 'Kekayaan: semua uangmu', text: 'Wallet, hutang dan piutang, serta kategori ada di sini.' },
-  hutang: { tab: 'kekayaan', art: 'hutang', title: 'Catat hutang dan piutang', text: 'Buka segmen Hutang untuk mencatat uang yang kamu pinjam atau pinjamkan, lalu catat pelunasannya.' },
   investasi: { tab: 'investasi', target: nav('investasi'), art: 'investasi', title: 'Investasi: pantau hasilnya', text: 'Portofolio menunjukkan nilai dan return. Segmen Pasar menampilkan harga saham, emas, dan kripto.' },
   aiPil: { tab: 'ringkasan', target: AI, art: 'suara', title: 'Avara AI di tombol bintang', text: 'Ketuk untuk mengetik, tahan untuk bicara. Cocok untuk mencatat cepat.' },
   tanya: { tab: 'ringkasan', art: 'tanya', title: 'Bisa juga bertanya', text: 'Tanyakan sisa uang atau pengeluaran bulan ini, Avara menjawab dari catatanmu.' },
+  /* Praktik di dalam form. Hanya disorot, tidak ada yang disimpan. */
+  tJenis: { open: 'transaksi', target: '[aria-label="Jenis transaksi"]', art: 'jenis', title: 'Pilih jenisnya dulu', text: 'Pengeluaran untuk uang keluar, Pemasukan untuk uang masuk, Transfer untuk memindahkan uang antar wallet.' },
+  tNominal: { open: 'transaksi', target: '[data-guide="nominal"]', art: 'nominal', title: 'Isi jumlahnya', text: 'Ketuk angka di papan angka. Tombol 000 mempercepat, dan kalkulator ada di kartu ini untuk menghitung dulu.' },
+  tKategori: { open: 'transaksi', target: '[aria-label="Kategori cepat"]', art: 'kategori', title: 'Pilih kategori', text: 'Ketuk satu kategori, atau Semua untuk daftar lengkap. Kategori dipakai untuk anggaran dan laporan.' },
+  tWallet: { open: 'transaksi', target: 'button[aria-label^="Wallet:"]', art: 'kekayaan', title: 'Dari wallet mana?', text: 'Ketuk untuk memilih wallet yang dipakai. Belum ada? Tambahkan langsung dari daftar pilihan itu.' },
+  tTanggal: { open: 'transaksi', target: 'button[aria-label^="Tanggal dan waktu"]', art: 'tanggal', title: 'Tanggal dan catatan', text: 'Lupa mencatat kemarin? Ubah tanggalnya. Catatan membantumu mengingat transaksi itu nanti.' },
+  tSimpan: { open: 'transaksi', target: '[data-guide="simpan"]', art: 'simpan', title: 'Simpan', text: 'Simpan menutup form. Simpan cepat menyimpan lalu membiarkan form terbuka untuk catatan berikutnya.' },
+  wNama: { open: 'wallet', target: '[data-guide="wallet-nama"]', art: 'walletbaru', title: 'Tulis nama wallet', text: 'Misalnya BCA, OVO, atau Tunai. Mau banyak sekaligus? Pisahkan dengan koma.' },
+  wPopuler: { open: 'wallet', target: '[aria-label="Wallet populer"]', art: 'walletbaru', title: 'Atau pilih yang populer', text: 'Geser daftarnya lalu ketuk bank atau e-wallet. Jenis dan logonya terisi otomatis.' },
+  wSaldo: { open: 'wallet', art: 'saldo', title: 'Isi saldo awal', text: 'Setelah nama terisi, kolom saldo awal muncul. Isi sesuai saldo sekarang supaya angkanya cocok dengan aslinya.' },
+  wSimpan: { open: 'wallet', target: '[data-guide="wallet-simpan"]', art: 'simpan', title: 'Simpan wallet', text: 'Tombolnya aktif setelah ada nama. Wallet baru langsung bisa dipakai di form Catat.' },
+  kJenis: { open: 'kategori', target: '[aria-label="Jenis kategori"]', art: 'jenis', title: 'Pengeluaran atau pemasukan?', text: 'Pilih jenisnya dulu. Kategori pengeluaran bisa diberi anggaran, kategori pemasukan untuk gaji dan sejenisnya.' },
+  kNama: { open: 'kategori', target: '[data-guide="kategori-nama"]', art: 'ikon', title: 'Beri nama', text: 'Pakai nama yang mudah dikenali, misalnya Hobi atau Langganan.' },
+  kIkon: { open: 'kategori', target: '[aria-label="Ikon kategori"]', art: 'ikon', title: 'Pilih ikon', text: 'Ikon membuat kategori mudah ditemukan saat mencatat. Ketuk Lainnya untuk melihat lebih banyak ikon.' },
+  kSimpan: { open: 'kategori', target: '[data-guide="kategori-simpan"]', art: 'simpan', title: 'Simpan kategori', text: 'Setelah disimpan, kategori langsung muncul di form Catat dan bisa diberi anggaran.' },
+  aTambah: { open: 'anggaran', target: '[aria-label="Tambah anggaran"]', art: 'rencana', title: 'Mulai dari tombol tambah', text: 'Anggaran adalah batas belanja per kategori untuk satu siklus gajian. Ketuk + untuk membuat yang baru.' },
+  aKategori: { click: '[aria-label="Tambah anggaran"]', target: '[role="group"][aria-label="Kategori"]', art: 'kategori', title: 'Pilih kategorinya', text: 'Pilih kategori yang mau dibatasi, misalnya Makan atau Transport.' },
+  aBatas: { target: '[data-guide="anggaran-batas"]', art: 'rencana', title: 'Tentukan batasnya', text: 'Isi jumlah maksimal per siklus. Tombol cepat di bawahnya membantu menaikkan batas, dan Avara memberi tahu saat hampir habis.' },
+  aSimpan: { target: '[data-guide="anggaran-simpan"]', art: 'simpan', title: 'Simpan anggaran', text: 'Sisa anggaran bisa dipantau di Ringkasan dan menu Rencana.' },
+  gBuat: { open: 'tujuan', target: '[aria-label="Buat tujuan"]', art: 'tabungan', title: 'Buat tujuan tabungan', text: 'Tujuan memisahkan uang untuk sesuatu yang kamu inginkan, misalnya liburan atau dana darurat.' },
+  gIkon: { click: '[aria-label="Buat tujuan"]', target: '[aria-label="Ikon tujuan"]', art: 'tabungan', title: 'Pilih ikon dan warna', text: 'Ikon dan warna membantumu mengenali tujuan ini di antara yang lain.' },
+  gIsi: { target: '[data-guide="tujuan-isi"]', art: 'tabungan', title: 'Nama dan target', text: 'Tulis nama tujuan dan jumlah yang ingin dicapai. Tanggal target boleh diisi nanti.' },
+  gSimpan: { target: '[data-guide="tujuan-simpan"]', art: 'simpan', title: 'Simpan tujuan', text: 'Setelah itu, isi dananya lewat tombol Tambah dana di kartu tujuan.' },
+  dTambah: { open: 'hutang-piutang', target: '[aria-label="Tambah hutang/piutang"]', art: 'hutang', title: 'Catat hutang atau piutang', text: 'Hutang adalah uang yang kamu pinjam, piutang adalah uang yang kamu pinjamkan. Ketuk + untuk mencatatnya.' },
+  dJenis: { click: '[aria-label="Tambah hutang/piutang"]', target: '[role="group"][aria-label="Jenis"]', art: 'hutang', title: 'Hutang atau piutang?', text: 'Pilih satu. Petunjuk di bawahnya menjelaskan artinya.' },
+  dNama: { target: '#debt-name', art: 'hutang', title: 'Siapa orangnya?', text: 'Tulis nama peminjam atau pemberi pinjaman. Jatuh tempo dan cicilan bisa diatur di bawahnya.' },
+  dSimpan: { target: '[data-guide="hutang-simpan"]', art: 'simpan', title: 'Simpan', text: 'Pelunasan bisa dicatat nanti dari rincian hutang itu.' },
 }
 
-/* Topik di halaman Guide. `icon` = nama di Icon.jsx, `art` = ilustrasi kecil di daftar. */
+/* Topik di halaman Guide. `icon` = nama di Icon.jsx, `art` = ilustrasi kecil di daftar,
+   `group` = kelompok di halaman (kunci `GROUPS`). */
+export const GROUPS = [
+  ['dasar', 'Mulai dari sini'],
+  ['praktik', 'Praktik langsung'],
+  ['lanjut', 'Lebih jauh'],
+]
 export const TOPICS = [
-  { id: 'catat', icon: 'plus', art: 'catat', title: 'Mencatat transaksi', desc: 'Ketuk +, tahan untuk menu cepat', steps: [S.plus, S.ai, S.riwayat] },
-  { id: 'ringkasan', icon: 'home', art: 'ringkasan', title: 'Membaca Ringkasan', desc: 'Sisa uang, anggaran, dan widget', steps: [S.ringkasan, S.profil] },
-  { id: 'rencana', icon: 'chart', art: 'rencana', title: 'Anggaran dan Tabungan', desc: 'Atur jatah belanja di menu Rencana', steps: [S.rencana, S.tabungan] },
-  { id: 'hutang', icon: 'hand-holding-dollar', art: 'hutang', title: 'Hutang dan piutang', desc: 'Catat pinjaman dan pelunasan', steps: [S.kekayaan, S.hutang] },
-  { id: 'investasi', icon: 'invest', art: 'investasi', title: 'Investasi', desc: 'Portofolio dan harga pasar', steps: [S.investasi] },
-  { id: 'suara', icon: 'mic', art: 'suara', title: 'Suara dan Avara AI', desc: 'Catat dengan bicara atau ketik', steps: [S.aiPil, S.tanya] },
+  { id: 'ringkasan', group: 'dasar', icon: 'home', art: 'ringkasan', title: 'Membaca Ringkasan', desc: 'Sisa uang, anggaran, dan widget', steps: [S.ringkasan, S.profil] },
+  { id: 'catat', group: 'dasar', icon: 'plus', art: 'catat', title: 'Tombol + dan cara mencatat', desc: 'Ketuk +, tahan untuk menu cepat', steps: [S.plus, S.ai, S.riwayat] },
+  { id: 'transaksi', group: 'praktik', icon: 'pencil', art: 'nominal', title: 'Mengisi catatan transaksi', desc: 'Jenis, jumlah, kategori, wallet', steps: [S.tJenis, S.tNominal, S.tKategori, S.tWallet, S.tTanggal, S.tSimpan] },
+  { id: 'wallet', group: 'praktik', icon: 'wallet', art: 'walletbaru', title: 'Menambah wallet', desc: 'Bank, e-wallet, atau tunai', steps: [S.wNama, S.wPopuler, S.wSaldo, S.wSimpan] },
+  { id: 'kategori', group: 'praktik', icon: 'tag', art: 'ikon', title: 'Membuat kategori', desc: 'Nama, ikon, dan jenisnya', steps: [S.kJenis, S.kNama, S.kIkon, S.kSimpan] },
+  { id: 'anggaran', group: 'praktik', icon: 'chart', art: 'rencana', title: 'Membuat anggaran', desc: 'Batas belanja per kategori', steps: [S.aTambah, S.aKategori, S.aBatas, S.aSimpan] },
+  { id: 'tujuan', group: 'praktik', icon: 'piggy-bank', art: 'tabungan', title: 'Membuat tujuan tabungan', desc: 'Nama, target, dan ikon', steps: [S.gBuat, S.gIkon, S.gIsi, S.gSimpan] },
+  { id: 'hutang', group: 'praktik', icon: 'hand-holding-dollar', art: 'hutang', title: 'Mencatat hutang dan piutang', desc: 'Pinjaman keluar dan masuk', steps: [S.kekayaan, S.dTambah, S.dJenis, S.dNama, S.dSimpan] },
+  { id: 'rencana', group: 'lanjut', icon: 'plan', art: 'rencana', title: 'Menu Rencana', desc: 'Anggaran dan tabungan sekilas', steps: [S.rencana, S.tabungan] },
+  { id: 'investasi', group: 'lanjut', icon: 'invest', art: 'investasi', title: 'Investasi', desc: 'Portofolio dan harga pasar', steps: [S.investasi] },
+  { id: 'suara', group: 'lanjut', icon: 'mic', art: 'suara', title: 'Suara dan Avara AI', desc: 'Catat dengan bicara atau ketik', steps: [S.aiPil, S.tanya] },
 ]
 
 /* Tur singkat: satu langkah pilihan dari tiap bagian utama. */
