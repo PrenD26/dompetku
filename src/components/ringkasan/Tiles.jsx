@@ -130,7 +130,7 @@ export function MingguTile({ week, onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Pengeluaran minggu ini ${maskedRupiah(week.total)}, rata-rata ${maskedRupiah(Math.round(week.avg))} per hari. Buka riwayat`}
-            className={TILE + ' min-h-[172px]'}>
+            className={TILE + ' h-[184px]'}>
       <span className="text-[13px] font-semibold leading-[18px] text-muted">Minggu ini</span>
       <span aria-hidden="true" className="mt-2 grid flex-1 grid-cols-7 gap-1.5">
         {week.days.map((d, i) => (
@@ -163,7 +163,7 @@ export function InvestasiTile({ total, trend, onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Investasi ${maskedRupiah(total)}. ${note}. Buka investasi`}
-            className={TILE + ' wgt-pos min-h-[172px]'}>
+            className={TILE + ' wgt-pos h-[184px]'}>
       <span className={'text-[13px] font-semibold leading-[18px] ' + GOOD}>Investasi</span>
       <span className="mt-1.5 block truncate text-[24px] font-extrabold leading-8 tabular-nums">{maskedRingkas(total)}</span>
       <span className={'block truncate text-[13px] font-semibold ' + (pct != null && pct < 0 ? 'text-neg' : GOOD)}>{note}</span>
@@ -266,9 +266,9 @@ export function RasioTile({ rate, onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Rasio menabung ${pct} persen siklus ini. ${note}. Buka arus kas`}
-            className={TILE + ' wgt-tint min-h-[184px]'}>
+            className={TILE + ' wgt-tint h-[184px]'}>
       <span className="wgt-ink text-[13px] font-semibold leading-[18px]">Rasio menabung</span>
-      <span className="flex flex-1 items-center justify-center py-2">
+      <span className="flex flex-1 items-center justify-center py-1">
         <span className="relative grid h-[104px] w-[104px] place-items-center">
           <svg viewBox="0 0 100 100" aria-hidden="true" className="anim-wgt-breathe absolute inset-0 h-full w-full">
             <circle cx="50" cy="50" r="40" fill="none" strokeWidth="14" className="ring-track-wgt" />

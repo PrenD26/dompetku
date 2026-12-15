@@ -24,7 +24,7 @@ export default function BersamaTile({ total, parts = [], name = '', onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Tabungan bersama: bagianmu ${maskedRupiah(total)} di ${n} tabungan. Buka tabungan bersama`}
-            className="wgt @container flex min-h-[172px] w-full min-w-0 cursor-pointer flex-col text-left">
+            className="wgt @container flex h-[184px] w-full min-w-0 cursor-pointer flex-col text-left">
       <span className="text-[13px] font-semibold text-muted">Tabungan bersama</span>
       <span className="mt-3.5 flex flex-1 flex-col @min-[17rem]:flex-row @min-[17rem]:items-center @min-[17rem]:justify-between @min-[17rem]:gap-4">
         <span aria-hidden="true" className="flex">

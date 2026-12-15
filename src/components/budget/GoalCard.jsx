@@ -73,7 +73,7 @@ export default function GoalCard({ goals = [], balances = {}, tujuanId = null, s
 
   const { goal, saved, target, pct, done } = rows[0]
   return (
-    <section className="wgt wgt-pos @container relative flex min-h-[172px] w-full min-w-0 flex-col text-left">
+    <section className="wgt wgt-pos @container relative flex h-[184px] w-full min-w-0 flex-col text-left">
       {cover(`Tujuan ${goal.name}, ${Math.round(pct)} persen, ${maskedRupiah(saved)} dari ${maskedRupiah(target)}. Buka tujuan tabungan`)}
       <div className="pointer-events-none relative flex min-h-0 flex-1 flex-col">
         <span className="truncate pr-9 text-[13px] font-semibold text-muted">Tujuan tabungan</span>

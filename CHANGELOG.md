@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.9.4] — 2026-12-15
+
+### Diperbaiki
+- Semua widget kecil di Ringkasan kini setinggi sama, termasuk saat ditumpuk.
+
 ## [3.9.3] — 2026-12-15
 
 ### Diperbaiki
