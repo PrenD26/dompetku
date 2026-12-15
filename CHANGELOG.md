@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.1.1] — 2026-12-16
+
+### Baru
+- Pilihan Pengeluaran dan Pemasukan di impor transaksi kini berupa tab geser.
+
+### Diperbaiki
+- Tombol jam di impor transaksi tidak lagi menempel pada kolom tanggal.
+
 ## [4.1.0] — 2026-12-16
 
 ### Baru

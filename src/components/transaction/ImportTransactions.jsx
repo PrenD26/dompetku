@@ -22,6 +22,7 @@ import { walletKey } from '../../lib/util/walletDraft'
 import { clock, timeLabel } from '../../lib/util/dates'
 import { aiOn } from '../../lib/view/avaraAi'
 import Icon, { hasIcon } from '../ui/Icon'
+import SegTabs from '../ui/SegTabs'
 import IconTile from '../ui/IconTile'
 import KelolaHead, { KLABEL, KCARD, KROW, CatTile } from '../layout/KelolaHead'
 import DateField from '../ui/DateField'
@@ -1218,14 +1219,8 @@ export default function ImportTransactions({
         </div>
 
         <label className={label}>Jenis</label>
-        <div className="flex gap-1 rounded-2xl bg-[var(--chip2)] p-1" role="radiogroup" aria-label="Jenis transaksi">
-          {kinds.map(([k, text]) => (
-            <button key={k} type="button" role="radio" aria-checked={kindNow === k} onClick={() => changeKind(idx, k)}
-                    className={segCls(kindNow === k)}>
-              {text}
-            </button>
-          ))}
-        </div>
+        <SegTabs label="Jenis transaksi" items={kinds.map(([key, text]) => ({ key, label: text }))} value={kindNow}
+                 onChange={(k) => { if (k !== kindNow) changeKind(idx, k) }} itemClass="text-[14px]" />
 
         <div className="grid grid-cols-2 gap-3">
           <div className="min-w-0">
@@ -1239,8 +1234,8 @@ export default function ImportTransactions({
         </div>
 
         {/* Jam: terisi dari berkas bila tercetak; boleh dikosongkan. */}
-        <div className="flex items-center justify-between gap-3">
-          <label className={label}>Jam</label>
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <label className="block text-[13px] font-semibold text-muted">Jam</label>
           <div className="flex items-center gap-2">
             {r.time && (
               <button type="button" onClick={() => { patch(idx, { time: null }); setShowTime(false) }}
