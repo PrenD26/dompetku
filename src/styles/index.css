@@ -998,7 +998,11 @@ html.input-locked #root { pointer-events: none; }
   --dock-pill: color-mix(in srgb, var(--a500) 26%, transparent);
   --dock-lit: rgba(255, 255, 255, .92);
   --dock-shadow: 0 0 0 0 transparent; /* tanpa bayangan luar: di atas kaca terlihat seperti potongan */
-  --dock-glass-bg: rgba(255, 255, 255, .58);
+  /* Tingkat kaca ditulis JS (lib/view/navStyle) sebagai --glass-a dan --glass-blur;
+     angka di sini hanya cadangan sebelum JS jalan. */
+  --glass-a: .38;
+  --glass-blur: 16px;
+  --dock-glass-bg: rgb(255 255 255 / var(--glass-a));
   --dock-glass-edge: rgba(255, 255, 255, .70);
 }
 .dark {
@@ -1007,7 +1011,7 @@ html.input-locked #root { pointer-events: none; }
   --dock-pill: color-mix(in srgb, var(--atd) 28%, transparent);
   --dock-lit: rgba(255, 255, 255, .10);
   --dock-shadow: 0 0 0 0 transparent;
-  --dock-glass-bg: rgba(20, 26, 44, .62);
+  --dock-glass-bg: rgb(20 26 44 / var(--glass-a));
   --dock-glass-edge: rgba(255, 255, 255, .16);
 }
 /* ===== Dark mode AMOLED (opsional) =====
@@ -1024,7 +1028,7 @@ html.input-locked #root { pointer-events: none; }
   --inset: var(--field);
   --line: rgba(255, 255, 255, .08);
   --dock-bg: rgba(22, 22, 24, .92);
-  --dock-glass-bg: rgba(20, 20, 22, .62);
+  --dock-glass-bg: rgb(20 20 22 / var(--glass-a));
 }
 
 .dock {
@@ -1183,9 +1187,10 @@ html.input-locked #root { pointer-events: none; }
    belakang dock tetap memaksa blur dihitung ulang — itu sifat kaca; uji di HP
    asli bila ada laporan kedip.
 
-   Warna kaca (`--dock-glass-bg`) cukup pekat (58-62%) supaya ikon tetap
-   terbaca di atas isi halaman apa pun; blur hanya melembutkan warna di
-   belakangnya. Tanpa blur atau saat pengguna minta transparansi dikurangi,
+   Warna kaca (`--dock-glass-bg`) dan blurnya (`--glass-blur`) mengikuti tingkat
+   yang dipilih pengguna (Pengaturan → Dock kaca); bawaannya ±38% dan 16 px, cukup
+   bening untuk terlihat seperti kaca tapi ikon tetap terbaca. Bilah aksi
+   pilih di Riwayat memakai `.dock-glass` yang sama (plus `.bulk-glass`). Tanpa blur atau saat pengguna minta transparansi dikurangi,
    dock kembali solid seperti varian biasa (aturan fallback di bawah). */
 .dock-glass { isolation: isolate; }
 .dock-glass {
@@ -1199,8 +1204,8 @@ html.input-locked #root { pointer-events: none; }
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
 }
 /* Kapsul dock: ganti latar solid `--surface` dan cincin 1 px dengan kaca.
    Cincin tepi tetap ada (lewat inset), ditambah highlight tipis di bibir atas. */
@@ -1210,6 +1215,13 @@ html.input-locked #root { pointer-events: none; }
 }
 .dark .nav-float.dock-glass {
   box-shadow: 0 6px 24px rgba(0, 0, 0, .38), 0 0 0 1px var(--line), inset 0 1px 0 var(--dock-glass-edge);
+}
+/* Bilah aksi pilih di Riwayat: kaca yang sama, tepinya dari border bawaan. */
+.bulk-glass {
+  box-shadow: 0 6px 24px rgba(15, 23, 42, .14), inset 0 1px 0 var(--dock-glass-edge);
+}
+.dark .bulk-glass {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .38), inset 0 1px 0 var(--dock-glass-edge);
 }
 /* Ikon non-aktif digeser ke `--ink` agar tetap terbaca di atas isi halaman
    yang ter-blur; warna aksen tab aktif tidak diubah. */

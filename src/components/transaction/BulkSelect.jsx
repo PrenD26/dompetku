@@ -6,6 +6,7 @@ import { ask } from '../../lib/view/confirm'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { isSelectable } from '../../lib/finance/riwayat'
+import { useDockGlass, useNavStyle } from '../../lib/view/navStyle'
 
 const fabBtn = 'flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-[11.5px] font-bold disabled:cursor-not-allowed disabled:opacity-40'
 const chip = 'shrink-0 cursor-pointer rounded-full bg-[var(--chip2)] px-3 py-1.5 text-xs font-bold text-muted disabled:opacity-50'
@@ -128,11 +129,16 @@ export function BulkNote({ bulk }) {
 
 export function BulkBar({ bulk, categories, className }) {
   const sheet = useHeldPanel(bulk.catPick)
+  /* Mengikuti Dock kaca (hanya bila gaya Navigasi = Dock), sama seperti kapsul dock. */
+  const glassOn = useDockGlass()
+  const navStyle = useNavStyle()
+  const glass = glassOn && navStyle === 'dock'
   return (
     <>
       {bulk.selecting && (
         <div className={'sticky z-10 mt-4 ' + className} data-bulkbar>
-          <div className="grid grid-cols-3 gap-1 rounded-full border border-line bg-white p-1.5 pop-shadow">
+          <div className={'grid grid-cols-3 gap-1 rounded-full border p-1.5 '
+            + (glass ? 'bulk-glass dock-glass relative' : 'border-line bg-white pop-shadow')}>
             <button type="button" disabled={bulk.busy || bulk.rows.length !== 1} onClick={bulk.duplicate}
                     className={fabBtn + ' text-brand-600'}>
               <Icon name="copy" size={18} />Duplikat

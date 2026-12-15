@@ -42,6 +42,7 @@ export default function BootArt({ className = '' }) {
       </g>
       <Coin cx={216} cy={72} r={11} />
       <Coin cx={242} cy={118} r={8.5} delay={-2} />
+      <Coin cx={208} cy={138} r={9.5} delay={-1} />
       <Star x={96} y={52} fill="var(--a500)" />
       <Star x={204} y={30} s={0.8} fill="var(--a400)" delay={-1.2} />
       <Star x={236} y={160} s={0.7} fill="var(--a300)" delay={-0.6} />

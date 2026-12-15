@@ -28,7 +28,7 @@ import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, pr
 import { fontOf } from '../../lib/view/font'
 import { FS_MIN, FS_MAX, FS_STEP, FS_DEFAULT, FW_MIN, FW_MAX, FW_STEP, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
 import { GERAK, getGerak, setGerak, effectiveGerak, gerakLabel } from '../../lib/view/gerak'
-import { NAV_STYLES, useNavStyle, setNavStyle, useDockGlass, setDockGlass } from '../../lib/view/navStyle'
+import { NAV_STYLES, useNavStyle, setNavStyle, useDockGlass, setDockGlass, useDockBlur, setDockBlur, useDockClear, setDockClear } from '../../lib/view/navStyle'
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
@@ -136,6 +136,8 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const [gerakAwal] = useState(getGerak)
   const navStyle = useNavStyle()
   const glass = useDockGlass()
+  const glassBlur = useDockBlur()
+  const glassClear = useDockClear()
   /* Di HP, untuk kedua gaya bilah: anggaran, tabungan, wallet, dan kategori sudah punya menu sendiri
      (Rencana, Kekayaan; hutang & piutang ada di tab Hutang di Kekayaan), jadi baris Kelola keuangan tidak perlu lagi
      di sini. Laptop tetap menampilkannya. */
@@ -624,10 +626,20 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                 bentuk yang bisa dibuat transparan. Barisnya tetap tampil agar
                 opsinya bisa ditemukan, tapi redup saat Navigasi = Klasik. */}
             <Row icon="eye" tint="blue" title="Dock kaca"
-                 desc={navStyle === 'dock' ? 'Latar bening dengan blur seperti iOS' : 'Aktif setelah memilih Navigasi Dock'}
+                 desc={navStyle === 'dock' ? 'Latar bening dengan blur, juga untuk bilah aksi Riwayat' : 'Aktif setelah memilih Navigasi Dock'}
                  disabled={navStyle !== 'dock'}
                  trailing={<Switch checked={glass} label="Dock kaca" disabled={navStyle !== 'dock'}
                                    onChange={(v) => setDockGlass(v)} />} />
+            {glass && navStyle === 'dock' && (
+              <>
+                <SliderRow icon="eye" tint="blue" title="Tingkat blur" value={glassBlur + '%'}
+                           current={glassBlur} min={0} max={100} step={5} minLabel="−" maxLabel="+"
+                           onChange={setDockBlur} />
+                <SliderRow icon="eye" tint="blue" title="Tingkat transparan" value={glassClear + '%'}
+                           current={glassClear} min={0} max={100} step={5} minLabel="−" maxLabel="+"
+                           onChange={setDockClear} />
+              </>
+            )}
             <Row icon="bell" tint="pink" title="Suara sistem"
                  trailing={<Switch checked={sound} label="Suara sistem"
                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />

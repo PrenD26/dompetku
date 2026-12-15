@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.8.7] — 2026-12-15
+
+### Baru
+- Bilah aksi di Riwayat (duplikat, kategori, hapus) kini ikut tampilan kaca dock.
+- Tingkat blur dan transparan dock kaca bisa diatur di Pengaturan.
+- Dock kaca kini lebih bening, tidak lagi terlihat solid.
+- Layar pembuka punya satu koin tambahan agar tidak terlihat kosong.
+
 ## [3.8.6] — 2026-12-15
 
 ### Baru
