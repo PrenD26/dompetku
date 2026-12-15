@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.9.5] — 2026-12-15
+
+### Baru
+- Tombol AI kini berwarna aksen lembut, tidak lagi berbalik gelap dan terang.
+
 ## [3.9.4] — 2026-12-15
 
 ### Diperbaiki

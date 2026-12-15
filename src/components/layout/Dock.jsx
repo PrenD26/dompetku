@@ -43,8 +43,7 @@ import { NAV_ITEMS } from './items'
    hilang sendiri; hilang juga bila tombol disentuh. Ia dianggap sudah dilihat
    begitu tampil, atau begitu menu cepat pernah dibuka.
 
-   Tombol asisten AI (lingkaran 44 px, ikon bintang berkilau sama dengan pil suara, warna `.ai-fab`
-   supaya tidak menyatu dengan latar) ada di kiri tombol Catat.
+   Tombol asisten AI (lingkaran 44 px, ikon bintang berkilau sama dengan pil suara, tint aksen lembut `.ai-fab`) ada di kiri tombol Catat.
    Muncul bila `onVoiceTap` diberikan dan hilang selama pil AI tampil (`voiceOn`), karena pil itu
    sendiri yang dipakai untuk bicara atau mengetik. Dua gestur:
    - Tahan ≥ VOICE_HOLD_MS = mikrofon menyala (`onVoice`, hanya bila pengenal suara didukung) dan

@@ -1381,11 +1381,21 @@ html.input-locked #root { pointer-events: none; }
 .dark .voice-bar { background: var(--atd); }
 
 /* ===== Tombol asisten AI di Dock (kiri tombol Catat) =====
-   Terang: lingkaran gelap (`--ink`), bintang dua warna aksen. Gelap: `--ink` berbalik jadi terang,
-   aksen tuanya yang menonjol. Jadi di kedua mode tombol ini jelas berbeda dari bilah bawah
-   (putih/tint) dan dari tombol Catat (aksen penuh), apa pun aksennya. */
-.ai-fab { background-color: var(--ink); color: var(--atd); }
-.dark .ai-fab { color: var(--a600); }
+   Tint aksen lembut di kedua mode: terang = aksen 12% di atas `--surface`, gelap = aksen muda 16%.
+   Lingkarannya berpigura tipis supaya tetap terbaca di atas kartu putih, dan beda dari tombol Catat
+   (aksen penuh), apa pun aksennya. Tidak lagi berbalik gelap/terang yang terlalu kontras.
+   Warna dicampur dengan `--surface` (bukan transparan) agar isi di belakang tombol tidak tembus. */
+.ai-fab {
+  background-color: color-mix(in srgb, var(--a600) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--a600) 24%, transparent);
+}
+.dark .ai-fab {
+  background-color: color-mix(in srgb, var(--atd) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--atd) 24%, transparent);
+}
+/* Bintang di atas tint pucat: tua di terang, muda di gelap; kilau tengahnya aksen sedang. */
+.ai-fab .ai-star { --ai-deep: var(--a600); --ai-light: var(--a400); }
+.dark .ai-fab .ai-star { --ai-deep: var(--atd); --ai-light: var(--a400); }
 /* Hanya BINTANGNYA yang berwarna (bukan lingkaran tombol): bintang dipakai sebagai cetakan (`mask`,
    lihat `AiStar` di Icon.jsx) dan warna aksen (tua + muda) mengalir di dalamnya seperti titik embun.
    Tidak ada putih. Tiap lapisan punya ukuran berbeda, jadi satu gerak posisi menghasilkan pergeseran
