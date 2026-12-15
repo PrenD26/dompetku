@@ -18,20 +18,51 @@ export const isNetworkError = (e) =>
   !!e && (!navigator.onLine || (!e.code && /fetch|network|load failed/i.test(e.message ?? '')))
 const isAuthError = (e) => e?.code === 'PGRST301' || /jwt/i.test(e?.message ?? '')
 
-// ---- Antrean (jenis: tx = transaksi, trade = beli/jual investasi, price = perbarui harga) ----
+// ---- Antrean (jenis: tx = transaksi baru, tx_edit / tx_delete = ubah / hapus transaksi yang sudah di server,
+//      trade = beli/jual investasi, price = perbarui harga, debt_* = operasi hutang) ----
 const getQueue = (uid) => read(qKey(uid), []).map((x) => ({ ...x, type: x.type ?? 'tx' }))
 const setQueue = (uid, q) => { write(qKey(uid), q); notify() }
+/** Jumlah catatan di antrean (menunggu + ditolak). */
+export const queueSize = (uid) => getQueue(uid).length
 export const clearQueue = (uid) => { localStorage.removeItem(qKey(uid)); notify() }
 export const removeItem = (uid, id) => setQueue(uid, getQueue(uid).filter((x) => x.id !== id))
+/* "Coba lagi" atas catatan yang bentrok (diubah di perangkat lain) berarti pengguna memilih menimpa. */
 export const retryItem = (uid, id) =>
-  setQueue(uid, getQueue(uid).map((x) => (x.id === id ? { ...x, status: 'pending', error: null } : x)))
+  setQueue(uid, getQueue(uid).map((x) => (x.id === id
+    ? { ...x, status: 'pending', error: null, ...(x.conflict ? { conflict: false, force: true } : {}) }
+    : x)))
 const editItem = (uid, id, payload) =>
   setQueue(uid, getQueue(uid).map((x) => (x.id === id ? { ...x, payload: { ...x.payload, ...payload }, status: 'pending', error: null } : x)))
 
 
 const insertTx = (tx) => supabase.from('transactions').insert(tx)
 
+/* Operasi hutang berjalan sebagai SATU transaksi database lewat fungsi RPC (fase 6). Bila fungsinya belum ada
+   (migrasi belum dijalankan), jatuh ke cara berurutan lama di `execDebtLegacy`. */
+const rpcMissing = (e) =>
+  e?.code === 'PGRST202' || e?.code === '42883'
+  || (/debt_(create|pay|edit|delete)/.test(e?.message || '') && /could not find|does not exist/i.test(e?.message || ''))
+
+const debtRpc = (x) => {
+  const p = x.payload
+  if (x.type === 'debt_create') return ['debt_create', { p_debt: p.debt, p_cashflow: p.cashflow ?? null }]
+  if (x.type === 'debt_pay')
+    return ['debt_pay', { p_debt_id: p.debtId, p_payment: p.payment, p_cashflow: p.cashflow ?? null, p_debt_update: p.debtUpdate ?? {} }]
+  if (x.type === 'debt_edit')
+    return ['debt_edit', { p_debt_id: p.debtId, p_correction: p.correction ?? null, p_update: p.update ?? {} }]
+  if (x.type === 'debt_delete') return ['debt_delete', { p_debt_id: p.debtId, p_reversals: p.reversals ?? [] }]
+  return null
+}
+
 const execDebt = async (x) => {
+  const call = debtRpc(x)
+  if (!call) return { error: { message: 'Operasi tidak dikenal' } }
+  const { error } = await supabase.rpc(call[0], call[1])
+  if (error && rpcMissing(error)) return execDebtLegacy(x)
+  return error ? { error } : {}
+}
+
+const execDebtLegacy = async (x) => {
   const p = x.payload
   if (x.type === 'debt_create') {
     const { error } = await supabase.from('debts').insert(p.debt)
@@ -98,8 +129,30 @@ const execDebt = async (x) => {
   return { error: { message: 'Operasi tidak dikenal' } }
 }
 
+/* Ubah / hapus transaksi yang sudah ada di server. `baseUpdatedAt` = `updated_at` yang dilihat pengguna saat mengubah.
+   Bila baris di server sudah berubah sejak itu (perangkat lain), operasi TIDAK menimpa diam-diam: catatan ditandai
+   bentrok dan pengguna memilih "Coba lagi" (timpa) atau "Hapus" (buang). Baris yang sudah tidak ada = selesai. */
+const CONFLICT = 'AVARA_CONFLICT'
+const guarded = async (x, q, msg) => {
+  const p = x.payload
+  const { data, error } = await (p.baseUpdatedAt && !x.force ? q.eq('updated_at', p.baseUpdatedAt) : q).select('id')
+  if (error) return { error }
+  if (data?.length) return {}
+  const { data: row, error: e2 } = await supabase.from('transactions').select('id').eq('id', p.txId).maybeSingle()
+  if (e2) return { error: e2 }
+  return row ? { error: { code: CONFLICT, message: msg } } : {}
+}
+const execTxEdit = (x) =>
+  guarded(x, supabase.from('transactions').update({ ...x.payload.changes, updated_at: new Date().toISOString() }).eq('id', x.payload.txId),
+    'Transaksi ini diubah di perangkat lain. Coba lagi untuk menimpanya.')
+const execTxDelete = (x) =>
+  guarded(x, supabase.from('transactions').delete().eq('id', x.payload.txId),
+    'Transaksi ini diubah di perangkat lain. Coba lagi untuk tetap menghapusnya.')
+
 const execOp = (x) => {
   const p = x.payload
+  if (x.type === 'tx_edit') return execTxEdit(x)
+  if (x.type === 'tx_delete') return execTxDelete(x)
   if (x.type === 'trade') return supabase.from('investment_trades').insert({ id: x.id, ...p })
   if (x.type === 'price')
     return supabase.from('investments')
@@ -163,18 +216,71 @@ export async function saveTransfer(uid, payload, fee = 0) {
   return { ...res, feeError: migrasi ? 'Jalankan migrasi terbaru dulu' : r2.error.message }
 }
 
-/* Ubah transaksi. Yang masih di antrean cukup ditambal payload-nya (nanti
-   dikirim sebagai satu insert); yang sudah ada di server diperbarui langsung.
-   Mengubah transaksi server butuh internet — Dashboard sudah menolaknya lebih
-   dulu di `onEdit`, jadi di sini tidak ada jalur antrean baru untuk update. */
+const snap = (t) => ({
+  kind: t.kind,
+  account_id: t.account_id,
+  to_account_id: t.to_account_id ?? null,
+  category_id: t.category_id ?? null,
+  amount: t.amount,
+  note: t.note ?? null,
+  occurred_on: t.occurred_on,
+  occurred_time: t.occurred_time ?? null,
+})
+const editFor = (items, txId) => items.find((x) => x.type === 'tx_edit' && x.payload.txId === txId)
+const newItem = (type, payload) =>
+  ({ id: crypto.randomUUID(), type, payload, status: 'pending', error: null, createdAt: Date.now() })
+
+/* Ubah transaksi (fase 6).
+   - Belum terkirim (masih di antrean): cukup tambal payload-nya.
+   - Sudah di server: online = diperbarui langsung; offline atau jaringan putus = masuk antrean `tx_edit` yang menyimpan
+     `old` (isi yang dilihat pengguna, untuk menghitung saldo tampilan) dan `baseUpdatedAt` (untuk mendeteksi bentrok).
+   - Sudah ada catatan ubah yang menunggu: digabung, `old` dan `baseUpdatedAt` tetap yang pertama. */
 export async function editTransaction(uid, tx, payload) {
-  if (tx.pending) {
+  const items = getQueue(uid)
+  if (items.some((x) => x.id === tx.id && x.type === 'tx')) {
     editItem(uid, tx.id, payload)
     return { queued: true }
   }
-  const { error } = await supabase.from('transactions')
-    .update({ ...payload, updated_at: new Date().toISOString() }).eq('id', tx.id)
-  return error ? { error } : {}
+  const prev = editFor(items, tx.id)
+  if (prev?.status === 'pending') {
+    setQueue(uid, items.map((x) => (x.id === prev.id
+      ? { ...x, payload: { ...x.payload, changes: { ...x.payload.changes, ...payload } }, error: null }
+      : x)))
+    return { queued: true }
+  }
+  const rest = prev ? items.filter((x) => x.id !== prev.id) : items
+  if (navigator.onLine) {
+    const { error } = await supabase.from('transactions')
+      .update({ ...payload, updated_at: new Date().toISOString() }).eq('id', tx.id)
+    if (!error) { if (prev) setQueue(uid, rest); return {} }
+    if (!isNetworkError(error)) return { error }
+  }
+  setQueue(uid, [...rest, newItem('tx_edit', { txId: tx.id, changes: payload, old: snap(tx), baseUpdatedAt: tx.updated_at ?? null })])
+  return { queued: true }
+}
+
+/* Hapus transaksi (fase 6). Hasil: `{}` terhapus, `{ local: true }` hanya membuang catatan yang belum terkirim,
+   `{ queued: true, itemId }` menunggu dikirim (Urungkan = buang catatan itu), `{ error }` gagal. */
+export async function deleteTransaction(uid, t) {
+  const items = getQueue(uid)
+  if (items.some((x) => x.id === t.id && x.type === 'tx')) {
+    setQueue(uid, items.filter((x) => x.id !== t.id && !(x.type === 'tx' && x.payload?.fee_of === t.id)))
+    return { local: true }
+  }
+  const prev = editFor(items, t.id)
+  const rest = prev ? items.filter((x) => x.id !== prev.id) : items
+  if (navigator.onLine) {
+    const { error } = await supabase.from('transactions').delete().eq('id', t.id)
+    if (!error) { if (prev) setQueue(uid, rest); return {} }
+    if (!isNetworkError(error)) return { error }
+  }
+  const item = newItem('tx_delete', {
+    txId: t.id,
+    old: prev ? prev.payload.old : snap(t),
+    baseUpdatedAt: prev ? prev.payload.baseUpdatedAt : (t.updated_at ?? null),
+  })
+  setQueue(uid, [...rest, item])
+  return { queued: true, itemId: item.id }
 }
 
 let syncing = false
@@ -193,7 +299,9 @@ export async function syncQueue(uid) {
       } else if (isNetworkError(error) || isAuthError(error)) {
         break
       } else {
-        setQueue(uid, getQueue(uid).map((x) => (x.id === item.id ? { ...x, status: 'failed', error: error.message } : x)))
+        setQueue(uid, getQueue(uid).map((x) => (x.id === item.id
+          ? { ...x, status: 'failed', error: error.message, conflict: error.code === CONFLICT }
+          : x)))
       }
     }
   } finally {
@@ -217,60 +325,8 @@ export function usePending(uid) {
   return q
 }
 
-// Tampilan = data server + catatan yang masih menunggu dikirim
-export function project(d, queue) {
-  const delta = {}
-  const add = (id, v) => { if (id) delta[id] = (delta[id] ?? 0) + v }
-  const applyTx = (p) => {
-    const a = Number(p.amount)
-    if (p.kind === 'pemasukan') add(p.account_id, a)
-    else if (p.kind === 'pengeluaran') add(p.account_id, -a)
-    else { add(p.account_id, -a); add(p.to_account_id, a) }
-  }
-  const newTxs = []
-  const newTrades = []
-  const prices = {}
-  let debts = d.debts ? [...d.debts] : undefined
-  for (const x of queue) {
-    if (x.status !== 'pending') continue
-    const p = x.payload
-    const created_at = new Date(x.createdAt).toISOString()
-    if (x.type === 'tx') {
-      applyTx(p)
-      newTxs.push({ ...p, id: x.id, pending: true, created_at })
-    } else if (x.type === 'trade') {
-      const a = Number(p.amount)
-      const f = Number(p.fee || 0)
-      if (p.account_id) add(p.account_id, p.kind === 'beli' ? -(a + f) : a - f)
-      newTrades.push({ ...p, id: x.id, pending: true, created_at })
-    } else if (x.type === 'price') {
-      prices[p.investment_id] = p
-    } else if (x.type === 'debt_create' && debts) {
-      if (p.cashflow) applyTx(p.cashflow)
-      if (p.debt && !debts.some((d2) => d2.id === p.debt.id)) debts.unshift({ ...p.debt, pending: true })
-    } else if (x.type === 'debt_pay' && debts) {
-      if (p.cashflow) applyTx(p.cashflow)
-      debts = debts.map((d2) => (d2.id === p.debtId ? { ...d2, ...(p.debtUpdate || {}), pending: true } : d2))
-    } else if (x.type === 'debt_edit' && debts) {
-      if (p.correction) applyTx(p.correction)
-      debts = debts.map((d2) => (d2.id === p.debtId ? { ...d2, ...(p.update || {}), pending: true } : d2))
-    } else if (x.type === 'debt_delete' && debts) {
-      for (const tx of p.reversals || []) applyTx(tx)
-      debts = debts.filter((d2) => d2.id !== p.debtId)
-    }
-  }
-  return {
-    accounts: d.accounts.map((a) => ({ ...a, balance: Number(a.balance) + (delta[a.id] ?? 0) })),
-    txs: [...newTxs, ...d.txs],
-    trades: [...d.trades, ...newTrades],
-    investments: d.investments.map((i) =>
-      prices[i.id]
-        ? { ...i, current_price: prices[i.id].current_price, price_source: 'manual', price_updated_at: prices[i.id].price_updated_at }
-        : i
-    ),
-    ...(debts ? { debts } : {}),
-  }
-}
+// Tampilan = data server + catatan yang masih menunggu dikirim (logika murni di project.js agar bisa diuji lewat Node)
+export { project } from './project.js'
 
 // ---- Data terakhir di HP (IndexedDB) supaya semua halaman bisa dibuka offline ----
 const openDb = () =>

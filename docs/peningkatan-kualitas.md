@@ -11,8 +11,8 @@ setiap patch dirilis, dan perbarui README bila perilaku yang terdokumentasi beru
 | 3 | Jadwal berulang multi-frekuensi, gaji ikut prakiraan | Ya | Selesai (v3.8.0) |
 | 4 | Hutang: cicilan, bunga, piutang tak tertagih | Ya | Selesai (v3.8.1) |
 | 5 | Biaya admin transfer, anggaran bergulir dan peringatan | Ya | Selesai (v3.8.2) |
-| 6 | Offline: operasi hutang atomik, antrean ubah dan hapus | Ya (RPC) | Belum |
-| 7 | Investasi: dividen, bunga deposito berjalan, mata uang asing | Ya | Belum |
+| 6 | Offline: operasi hutang atomik, antrean ubah dan hapus | Ya (RPC) | Selesai (v3.8.3) |
+| 7 | Investasi: dividen, bunga deposito berjalan, mata uang asing | Ya | Selesai (v3.8.4) |
 
 ## Fase 1 - Batas percobaan PIN (selesai)
 
@@ -161,23 +161,65 @@ di Ringkasan yang baru terlihat bila aplikasi dibuka.
 
 **Uji.** `test:anggaran` (baru); `test:budget`, `test:insights`, `test:cashflow` tidak berubah.
 
-## Fase 6 - Offline lebih tahan
+## Fase 6 - Offline lebih tahan (selesai)
 
 **Masalah.** `execDebt` menjalankan beberapa langkah berurutan dan membatalkan manual bila gagal di tengah; bila pembatalan
 ikut gagal, data setengah jadi. Mengubah atau menghapus transaksi yang sudah tersimpan wajib online.
 
-**Rencana.**
-- Pindahkan `debt_create`, `debt_pay`, `debt_edit`, `debt_delete` ke fungsi RPC server (satu transaksi database), mengikuti pola
-  `impor_transaksi` dan `skip_recurring`.
-- Antrean untuk ubah dan hapus transaksi, dengan penyelesaian konflik lewat `updated_at`.
-- Keluar akun dengan antrean tersisa menawarkan "kirim dulu" sebelum membuangnya.
+**Perubahan.**
+- Migrasi `20261217120000_hutang_atomik.sql`: fungsi `debt_create`, `debt_pay`, `debt_edit`, `debt_delete` (plus pembantu `_insert_json`,
+  `_debt_patch`, `_debt_tx`). Tiap fungsi menjalankan semua langkahnya dalam satu transaksi database, berjalan sebagai pemanggil (RLS tetap
+  berlaku), memaksa `user_id` = `auth.uid()`, dan hanya memakai kunci JSON yang cocok dengan kolom tabel (kolom bawaan tidak tertimpa NULL).
+  Aman dijalankan ulang. Klien mundur ke cara berurutan lama (`execDebtLegacy`) bila fungsinya belum ada.
+- Semua jalur tulis hutang (Catat, Pelunasan, Edit, Hapus) kini lewat `saveOp`, jadi online dan antrean memakai satu operasi yang sama; tidak
+  ada lagi pembatalan manual di komponen. Id baris dibuat klien, jadi kirim ulang yang sebenarnya sudah berhasil berakhir 23505 dan dianggap terkirim.
+- Antrean `tx_edit` dan `tx_delete` (`lib/data/offline.js`): mengubah atau menghapus transaksi yang sudah di server tidak lagi butuh internet.
+  Catatan menyimpan `old` (isi yang dilihat pengguna) dan `baseUpdatedAt`. Tampilan (`lib/data/project.js`) membalik efek `old` lalu menerapkan
+  perubahan, jadi saldo, daftar, dan wallet ikut; baris yang diubah bertanda "menunggu dikirim". Menghapus transfer ikut membuang biaya adminnya.
+- Konflik lewat `updated_at`: saat dikirim, ubah/hapus hanya berlaku bila `updated_at` di server masih sama dengan `baseUpdatedAt`. Bila berbeda,
+  catatan ditandai ditolak ("diubah di perangkat lain"); **Coba lagi** menimpa (`force`), **Hapus** membuangnya. Baris yang sudah tidak ada di server
+  dianggap selesai.
+- Mengubah transaksi yang sama berulang kali digabung jadi satu catatan; menghapus transaksi yang masih punya catatan ubah membuang catatan ubahnya.
+  Menghapus transaksi yang belum pernah terkirim hanya membuangnya dari antrean (berikut biaya admin yang menempel).
+- Hapus offline menampilkan toast dengan **Urungkan** (membuang catatan hapus). Kartu "Menunggu dikirim" menampilkan jenis operasinya.
+- Keluar akun dengan antrean tersisa dan internet ada: tanya "Kirim dulu?" (Kirim dulu / Lewati). Bila setelah itu masih ada yang tersisa,
+  peringatan lama tetap muncul dengan jumlah terbaru. Offline: peringatan menyebut HP sedang offline.
 
-## Fase 7 - Investasi
+**Batas yang disengaja.**
+- Hapus dan ubah massal (mode pilih di Riwayat) tetap butuh internet, begitu juga edit/hapus hutang (butuh membaca daftar pelunasan dulu) dan
+  tombol tak tertagih; yang atomik di sini adalah penulisannya.
+- Ubah online memakai pembaruan langsung seperti sebelumnya (tanpa pemeriksaan bentrok); pemeriksaan hanya untuk catatan yang diantre.
+- Urutan antrean dikirim apa adanya; ubah atau hapus yang bergantung pada transaksi baru yang masih di antrean memakai catatan transaksi itu sendiri.
+- Waktu `updated_at` dibandingkan sama persis; tidak ada penggabungan per kolom.
+
+**Uji.** `test:antrean` (baru); `test:debts`, `test:cashflow`, `test:version` tidak berubah.
+
+## Fase 7 - Investasi (selesai)
 
 **Catatan.** Nilai deposito yang baru naik saat jatuh tempo adalah pilihan sengaja (kartu menyebut "belum masuk ke nilai"),
 bukan galat. Fase ini menjadikannya pilihan, bukan mengubah bawaan.
 
-**Rencana.**
-- Jenis transaksi dividen/kupon/bagi hasil: menambah saldo wallet tanpa mengubah jumlah unit, dan ikut hasil investasi.
-- Opsi "hitung bunga berjalan" untuk deposito, dengan pengaturan pajak bunga yang bisa diisi pengguna.
-- Mata uang asing untuk wallet dan transaksi, dengan kurs yang dicatat per transaksi.
+**Perubahan.**
+- Migrasi `20261218120000_dividen_bunga_kurs.sql`: `investment_trades.kind` menerima `dividen` (jumlah unit 0; cek lama untuk `kind` dan
+  `quantity` diganti), `investments.accrue_interest` (bawaan false) dan `interest_tax` (bawaan 0), serta `transactions.fx_currency`,
+  `fx_amount`, `fx_rate`. Aman dijalankan ulang; klien menolak fitur barunya dengan "Jalankan migrasi terbaru dulu" bila migrasi belum jalan.
+- Dividen/kupon/bunga cair/bagi hasil (`summarize` di `lib/finance/investasi.js`): uang masuk tanpa mengubah unit atau modal; masuk `income`
+  dan `realized` (jadi ikut "Terealisasi"), tidak masuk daftar penjualan. Tombol **+ Catat dividen/bunga/bagi hasil** di riwayat tiap aset;
+  memakai TradePanel (mode `dividen`), jadi antrean offline, ubah, dan hapus ikut. Saldo wallet dihitung seperti penjualan (kind bukan `beli`).
+  Label di Riwayat, statement, kartu antrean, dan arus kas (`riwayat.js`) mengenali `dividen` sebagai pemasukan.
+- Deposito: sakelar **Hitung bunga berjalan** (bunga terkumpul masuk nilai tiap hari) dan isian **Pajak bunga (%)**. Bawaan tetap: bunga baru
+  masuk nilai saat jatuh tempo, tanpa pajak. Angka di kartu deposito bersih setelah pajak (`netAccrued`, `netTotal`); bunga yang sudah dicairkan
+  lewat catatan dividen dikurangkan agar tidak dihitung dua kali.
+- Kurs asing: chip **Kurs** di form Catat (bukan transfer) membuka lembar kode mata uang, jumlah asing, dan kurs; nominal rupiah dihitung otomatis
+  dan disimpan di `amount`, sedangkan nominal asli dan kurs dicatat di baris transaksi dan tampil di daftar.
+
+**Batas yang disengaja.**
+- Wallet dengan saldo mata uang asing BELUM ada: semua saldo, anggaran, dan laporan tetap rupiah. Kurs hanya catatan per transaksi (tanpa
+  selisih kurs, tanpa kurs otomatis), dan tidak dibawa saat menduplikasi atau menjadwalkan transaksi.
+- Pajak bunga satu angka persen untuk seluruh bunga aset itu; tidak ada pemotongan otomatis saat bunga dicairkan.
+- Deposito baru bisa diberi pilihan bunga berjalan/pajak lewat satu pembaruan susulan setelah dibuat (RPC `add_investment` tidak diubah).
+- Dividen tidak otomatis (tidak ada jadwal atau pengambilan dari pasar); dicatat manual per kejadian.
+- Fungsi saldo di server harus memperlakukan kind selain `beli` sebagai uang masuk (sama seperti `jual`); periksa bila saldo wallet tidak
+  sesuai setelah mencatat dividen.
+
+**Uji.** `test:dividen` (baru).

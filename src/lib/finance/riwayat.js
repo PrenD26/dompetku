@@ -19,7 +19,7 @@ export const isSelectable = (x) => !isLocked(x) && !x.pending
    aturan yang sama dengan `categorySummary`. */
 export function flowOf(x, countInv) {
   if (x.type === 'investasi') {
-    return countInv && x.account_id ? (x.kind === 'jual' ? 'pemasukan' : 'pengeluaran') : 'investasi'
+    return countInv && x.account_id ? (x.kind !== 'beli' ? 'pemasukan' : 'pengeluaran') : 'investasi'
   }
   return x.type
 }
@@ -28,7 +28,7 @@ export function flowOf(x, countInv) {
    beli = nominal + biaya, jual = nominal - biaya. */
 export function flowAmount(x) {
   if (x.type === 'investasi') {
-    return x.kind === 'jual' ? num(x.amount) - num(x.fee) : num(x.amount) + num(x.fee)
+    return x.kind !== 'beli' ? num(x.amount) - num(x.fee) : num(x.amount) + num(x.fee)
   }
   return num(x.amount)
 }
@@ -96,7 +96,7 @@ export function detailItems({ txs, trades, cd }) {
   const key = cd.category_id
   const list = key === '__inv_beli' || key === '__inv_jual'
     ? trades
-        .filter((t) => t.account_id && t.kind === (key === '__inv_beli' ? 'beli' : 'jual'))
+        .filter((t) => t.account_id && (t.kind === 'beli') === (key === '__inv_beli'))
         .map((t) => ({ ...t, type: 'investasi' }))
     : txs
         .filter((t) => t.kind === cd.kind && (t.category_id ?? null) === (key ?? null))

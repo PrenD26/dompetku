@@ -9,6 +9,7 @@ import { quoteOf, useQuote } from '../../lib/pasar/pasar'
 import { input, pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
 import MoneyInput from '../ui/MoneyInput'
+import { Switch } from '../ui/Controls'
 import Collapse from '../ui/Collapse'
 import SegTabs from '../ui/SegTabs'
 import Icon from '../ui/Icon'
@@ -140,6 +141,9 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
   const [fee, setFee] = useState('')
   const [rate, setRate] = useState(holding?.rate_pa ? String(holding.rate_pa).replace('.', ',') : '')
   const [tenor, setTenor] = useState(holding?.tenor_months ? String(holding.tenor_months) : '')
+  /* Pilihan fase 7: bunga masuk nilai tiap hari (bawaan: baru saat jatuh tempo) dan pajak bunga yang diisi sendiri. */
+  const [accrue, setAccrue] = useState(!!holding?.accrue_interest)
+  const [tax, setTax] = useState(Number(holding?.interest_tax) > 0 ? String(holding.interest_tax).replace('.', ',') : '')
   /* Tenor punya SATU nilai (`tenor`). Ubin 1/3/6/12 menulisnya; ubin "Lain"
      hanya menyalakan isian bulan (`customTenor` = mode tampilan), jadi tidak ada
      dua angka yang bisa bertentangan. Saat mengubah, tenor lama yang tidak ada
@@ -269,7 +273,11 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       const m = Number(tenor)
       if (!Number.isInteger(m) || m < 1 || m > 360) return setError('Tenor deposito minimal 1 bulan')
       if (!(r > 0 && r <= 100)) return setError('Isi bunga deposito, contoh: 4,75')
+      if (!(toNum(tax) >= 0 && toNum(tax) <= 100)) return setError('Pajak bunga antara 0 dan 100 persen')
     }
+    /* Kolom baru hanya dikirim bila dipakai, supaya aset biasa tetap jalan tanpa migrasi fase 7. */
+    const extras = isDeposito && (accrue || toNum(tax) > 0 || holding?.accrue_interest || Number(holding?.interest_tax) > 0)
+      ? { accrue_interest: accrue, interest_tax: toNum(tax) || 0 } : null
 
     /* ---- Mode ubah: hanya identitas aset, tidak menyentuh angka pembelian ---- */
     if (edit) {
@@ -277,12 +285,12 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       const payload = { name: finalName }
       if (isEmas) Object.assign(payload, { subtype, provider: provider || null, venue: venueN || null })
       if (isSaham || isReksadana || isCrypto) payload.venue = venueN || null
-      if (isDeposito) Object.assign(payload, { rate_pa: toNum(rate), tenor_months: Number(tenor) })
+      if (isDeposito) Object.assign(payload, { rate_pa: toNum(rate), tenor_months: Number(tenor), ...(extras ? extras : {}) })
 
       setBusy(true)
       const { error: err } = await supabase.from('investments').update(payload).eq('id', holding.id)
       setBusy(false)
-      if (err) return setError(err.message)
+      if (err) return setError(/accrue_interest|interest_tax/.test(err.message) ? 'Jalankan migrasi terbaru dulu' : err.message)
       return onSaved()
     }
 
@@ -315,6 +323,13 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       p_venue: venueN || null,
       p_separate: !!(existing && separate),
     })
+    if (!err && extras) {
+      /* RPC tidak mengembalikan id: ambil deposito terbaru dengan nama ini lalu isi pilihannya. */
+      const { data: row } = await supabase.from('investments').select('id').eq('type', 'deposito').eq('name', finalName)
+        .order('created_at', { ascending: false }).limit(1)
+      const { error: e2 } = row?.[0] ? await supabase.from('investments').update(extras).eq('id', row[0].id) : {}
+      if (e2) setError(/accrue_interest|interest_tax/.test(e2.message) ? 'Deposito tersimpan, tapi pilihan bunga berjalan butuh migrasi terbaru.' : e2.message)
+    }
     setBusy(false)
     if (err) return setError(err.message)
     if (stay) { clearAsset(); onSaved('again'); return }
@@ -496,6 +511,24 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
                 </>
               )}
             </div>
+          </>
+        )}
+
+        {isDeposito && (
+          <>
+            <span className={CAP}>Bunga</span>
+            <div className={GROUP}>
+              <div className={ROW + ' cursor-default'}>
+                <span className="text-[16px]">Hitung bunga berjalan</span>
+                <Switch checked={accrue} onChange={setAccrue} label="Hitung bunga berjalan" />
+              </div>
+              <label htmlFor="inv-pajak" className={ROW + ' cursor-text border-t border-line'}>
+                <span className="text-[16px]">Pajak bunga (%)</span>
+                <input id="inv-pajak" className={NUM_INPUT + ' w-20'} inputMode="decimal" placeholder="0" value={tax}
+                       onChange={(e) => { setTax(e.target.value); setError('') }} />
+              </label>
+            </div>
+            <p className="mx-4 mb-0 mt-1.5 text-[12px] text-muted">Bawaan: bunga baru masuk ke nilai saat jatuh tempo, tanpa pajak. Isi pajak bila bank memotongnya.</p>
           </>
         )}
 

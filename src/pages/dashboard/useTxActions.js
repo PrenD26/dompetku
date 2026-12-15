@@ -3,7 +3,7 @@
    tanpa mengubah perilaku; semua state dan navigasi tetap milik Dashboard dan
    masuk lewat parameter. */
 import { supabase } from '../../lib/data/supabase'
-import { clearQueue, removeItem } from '../../lib/data/offline'
+import { clearQueue, removeItem, deleteTransaction, syncQueue, queueSize } from '../../lib/data/offline'
 import { ask } from '../../lib/view/confirm'
 import { toast } from '../../lib/view/toast'
 import { isGuest } from '../../lib/auth/guest'
@@ -20,9 +20,14 @@ export function useTxActions({
   const balanceOf = (id) => Number(everyWallet.find((a) => a.id === id)?.balance ?? 0)
   const usesArchived = (t) => archived.some((w) => w.id === t.account_id || w.id === t.to_account_id)
 
+  /* Transaksi yang masih di antrean (belum pernah terkirim) cukup dibuang dari antrean; yang sudah di server dihapus
+     langsung bila online, atau masuk antrean hapus bila offline (fase 6). */
   const remove = async (t) => {
-    if (t.pending) { removeItem(userId, t.id); close(); return }
-    if (!navigator.onLine) return setError('Menghapus transaksi butuh internet.')
+    if (t.pending && queue.some((x) => x.id === t.id && x.type === 'tx')) {
+      await deleteTransaction(userId, t)
+      close()
+      return
+    }
     if (usesArchived(t))
       return setError('Transaksi ini memakai wallet yang diarsipkan. Pulihkan wallet dulu sebelum menghapusnya.')
     if (t.kind === 'pemasukan' && balanceOf(t.account_id) < t.amount)
@@ -32,9 +37,17 @@ export function useTxActions({
     /* Hapus tanpa dialog, lalu tawarkan undo. Dialog konfirmasi untuk satu baris
        yang bisa dikembalikan hanya menambah gesekan; yang tidak bisa diurungkan
        (hapus semua data, keluar grup, arsip wallet) tetap memakai `ask()`. */
-    const { error } = await supabase.from('transactions').delete().eq('id', t.id)
-    if (error) return setError(error.message)
+    const res = await deleteTransaction(userId, t)
+    if (res.error) return setError(res.error.message)
     close()
+    if (res.queued) {
+      toast('Dihapus, akan dikirim saat online', {
+        id: `hapus:${t.id}`,
+        duration: 6000,
+        action: { label: 'Urungkan', run: () => removeItem(userId, res.itemId) },
+      })
+      return
+    }
     load()
     toast('Transaksi dihapus', {
       id: `hapus:${t.id}`,
@@ -186,7 +199,6 @@ export function useTxActions({
   }
 
   const onEdit = (t) => {
-    if (!t.pending && !navigator.onLine) return setError('Mengubah transaksi butuh internet.')
     if (usesArchived(t))
       return setError('Transaksi ini memakai wallet yang diarsipkan. Pulihkan wallet dulu sebelum mengubahnya.')
     setEditTx(t)
@@ -203,11 +215,25 @@ export function useTxActions({
 
   const signOut = async () => {
     const guest = isGuest(session.user)
+    /* Ada catatan yang belum terkirim: tawarkan kirim dulu sebelum membuangnya (fase 6). Hanya yang menunggu
+       yang dikirim; yang ditolak server tetap dihitung di peringatan berikutnya. */
+    let left = queue.length
+    if (!guest && left > 0 && navigator.onLine) {
+      const send = await ask(
+        `Ada ${left} catatan yang belum terkirim. Kirim dulu sebelum keluar?`,
+        { title: 'Kirim dulu?', confirm: 'Kirim dulu', cancel: 'Lewati', danger: false }
+      )
+      if (send) {
+        await syncQueue(userId)
+        left = queueSize(userId)
+        load()
+      }
+    }
     const ok = await ask(
       guest
         ? 'Kamu masuk sebagai tamu. Keluar akan menghapus semua datamu secara permanen dan tidak bisa dikembalikan. Kalau datamu penting, tautkan akun Google atau simpan cadangan dulu.'
-        : queue.length > 0
-          ? `Ada ${queue.length} catatan yang belum terkirim. Keluar akan menghapusnya dari HP ini.`
+        : left > 0
+          ? `Masih ada ${left} catatan yang belum terkirim${navigator.onLine ? '' : ' (HP sedang offline)'}. Keluar akan menghapusnya dari HP ini.`
           : 'Kamu akan keluar dari akun di perangkat ini. Datamu tetap tersimpan di akunmu.',
       guest
         ? { title: 'Hapus data tamu?', confirm: 'Hapus & keluar', danger: true }
@@ -216,7 +242,7 @@ export function useTxActions({
     if (!ok) return
     /* Tamu tidak bisa kembali ke datanya: hapus dari server sebelum keluar. */
     if (guest) await supabase.rpc('wipe_my_data', { p_all: true })
-    if (queue.length > 0) clearQueue(userId)
+    if (left > 0 || queue.length > 0) clearQueue(userId)
     await supabase.auth.signOut()
   }
 

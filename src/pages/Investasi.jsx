@@ -3,7 +3,7 @@ import { supabase } from '../lib/data/supabase'
 import { rupiah, useMasked } from '../lib/util/format'
 import { btn, btn2, card } from '../lib/view/ui'
 import {
-  TYPE_LABEL, SUBTYPE_LABEL, LOT, COIN_DECIMALS, hasQty, qtyText, fmtNum, daysSince, gainPct, totalOf, marketKey, allSales, cryptoCode,
+  TYPE_LABEL, SUBTYPE_LABEL, LOT, COIN_DECIMALS, hasQty, incomeLabel, qtyText, fmtNum, daysSince, gainPct, totalOf, marketKey, allSales, cryptoCode,
 } from '../lib/finance/investasi'
 import { dayLabel, groupByDay, timeLabel } from '../lib/util/dates'
 import { toast, useToastFrom } from '../lib/view/toast'
@@ -300,7 +300,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
 
   const removeTrade = async (t) => {
     if (!navigator.onLine) return setError('Fitur ini butuh internet.')
-    if (t.kind === 'jual' && t.account_id && balanceOf(t.account_id) < Number(t.amount) - Number(t.fee))
+    if (t.kind !== 'beli' && t.account_id && balanceOf(t.account_id) < Number(t.amount) - Number(t.fee))
       return setError('Tidak bisa menghapus: saldo wallet akan menjadi minus.')
     if (!await ask('Hapus catatan ini?')) return
     const { error } = await supabase.from('investment_trades').delete().eq('id', t.id)
@@ -323,7 +323,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
 
   const TradeRow = ({ h, t }) => {
     const buy = t.kind === 'beli'
-    const title = hasQty(h.type) ? `${buy ? 'Beli' : 'Jual'} ${tradeQty(h, t)}` : buy ? 'Setoran' : 'Dicairkan'
+    const title = t.kind === 'dividen' ? incomeLabel(h.type) : hasQty(h.type) ? `${buy ? 'Beli' : 'Jual'} ${tradeQty(h, t)}` : buy ? 'Setoran' : 'Dicairkan'
     const wn = t.account_id ? walletName[t.account_id] ?? 'Wallet' : 'Tanpa wallet'
     const sub = [timeLabel(t.occurred_time), wn, t.fee > 0 ? `biaya ${rupiah(t.fee)}` : null, t.pending ? 'menunggu dikirim' : null].filter(Boolean).join(' · ')
     return (
@@ -356,6 +356,10 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
      punya tiga lapisan latar bertumpuk. */
   const History = ({ h }) => (
     <div className="mt-3 border-t border-line pt-1">
+      {h.qty > 0 && (
+        <button type="button" className="mt-2 cursor-pointer text-[13px] font-semibold text-brand-600"
+                onClick={() => setPanel({ type: 'dividen', h })}>+ Catat {incomeLabel(h.type).toLowerCase()}</button>
+      )}
       {groupByDay(h.trades).map((g) => (
         <div key={g.date} className="mt-2 first:mt-0">
           <div className="text-[11.5px] font-bold text-muted">{dayLabel(g.date)}</div>
@@ -461,16 +465,16 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                   <Tile label="Jatuh tempo" value={`${shortDate(h.dep.end)} ${h.dep.end.slice(0, 4)}`} />
                   <Tile label={h.dep.matured ? 'Bunga diterima' : 'Bunga per hari'}
-                        value={h.dep.matured ? rupiah(h.dep.total) : '± ' + rupiah(Math.round(h.dep.perDay))} />
+                        value={h.dep.matured ? rupiah(h.dep.netTotal) : '± ' + rupiah(Math.round(h.dep.perDay * (1 - h.dep.taxPct / 100)))} />
                   {!h.dep.matured && (
                     <>
-                      <Tile label="Terkumpul" value={rupiah(h.dep.accrued)} />
-                      <Tile label="Bunga jatuh tempo" value={'+ ' + rupiah(h.dep.total)} cls="text-pos" />
+                      <Tile label="Terkumpul" value={rupiah(h.dep.netAccrued)} />
+                      <Tile label="Bunga jatuh tempo" value={'+ ' + rupiah(h.dep.netTotal)} cls="text-pos" />
                     </>
                   )}
                 </div>
                 <div className="mt-2 text-[11px] text-muted">
-                  {h.dep.matured ? 'Sudah masuk ke nilai · sebelum pajak' : 'Perkiraan sebelum pajak · belum masuk ke nilai'}
+                  {(h.dep.matured ? 'Sudah masuk ke nilai' : h.accrue_interest ? 'Bunga berjalan sudah masuk ke nilai' : 'Belum masuk ke nilai') + (h.dep.taxPct > 0 ? ` · setelah pajak ${h.dep.taxPct}%` : ' · sebelum pajak')}
                 </div>
               </div>
             )}
@@ -486,7 +490,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   /* Panel berbentuk form (tambah aset, ubah aset, beli, jual, ubah catatan) memakai
      kerangka panel Catat: layar penuh + geser naik/turun (`Modal full` tanpa
      `origin`). Panel sisanya tetap lembar bawah biasa. */
-  const fullForm = ['add', 'buy', 'asset', 'edit', 'beli', 'jual'].includes(sheet.data?.type)
+  const fullForm = ['add', 'buy', 'asset', 'edit', 'beli', 'jual', 'dividen'].includes(sheet.data?.type)
   const modals = sheet.data && (fullForm ? (
     <Modal full closing={sheet.closing}>
       {sheet.data.type === 'add' && (
@@ -504,7 +508,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
         <EditTrade holding={sheet.data.h} trade={sheet.data.t} wallets={wallets}
                    onSaved={saved} onClose={close} onDelete={() => removeTrade(sheet.data.t)} />
       )}
-      {(sheet.data.type === 'beli' || sheet.data.type === 'jual') && (
+      {(sheet.data.type === 'beli' || sheet.data.type === 'jual' || sheet.data.type === 'dividen') && (
         <TradeForm userId={userId} holding={sheet.data.h} mode={sheet.data.type} wallets={wallets} onSaved={saved} onClose={close} />
       )}
     </Modal>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { rupiah } from '../../lib/util/format'
-import { LOT, COIN_QTY, today, coinInput, cryptoCode, hasQty, qtyText, toCoinQty } from '../../lib/finance/investasi'
+import { LOT, COIN_QTY, today, coinInput, cryptoCode, hasQty, incomeLabel, qtyText, toCoinQty } from '../../lib/finance/investasi'
 import { goldDayLabel, useGoldLatest } from '../../lib/pasar/gold'
 import { sahamDayLabel, useSahamLatest } from '../../lib/pasar/saham'
 import { hargaKripto, loadCoins } from '../../lib/pasar/crypto'
@@ -36,18 +36,20 @@ const CHIP_ON = 'min-h-8 cursor-pointer rounded-full bg-brand-500 px-3 py-1.5 te
      jumlah lembar tetap memakai isian total supaya angkanya tidak berubah.
    - `onSubmit(payload)` menyimpan dan mengembalikan `{ error, queued }`. */
 export default function TradePanel({ holding: h, mode, trade: t = null, wallets = [], onSubmit, onSaved, onClose, onDelete }) {
-  const sell = mode === 'jual'
+  const div = mode === 'dividen'
+  const sell = mode === 'jual' || div
   const edit = !!t
   const isSaham = h.type === 'saham'
   const isEmas = h.type === 'emas'
   const isReksadana = h.type === 'reksadana'
   const isCrypto = h.type === 'crypto'
-  const qtyMode = hasQty(h.type)
+  const qtyMode = hasQty(h.type) && !div
+  const lbl = incomeLabel(h.type)
 
   const initQty = !edit || !qtyMode ? '' : isSaham ? String(Number(t.quantity) / LOT) : isCrypto ? coinInput(t.quantity) : fmtIn(t.quantity)
   const initPrice = edit && isSaham && Number(initQty) > 0 ? Number(t.amount) / (Number(initQty) * LOT) : null
   /* Mode harga per lembar: transaksi baru, atau catatan lama yang totalnya pas. */
-  const priceMode = isSaham && (!edit || Number.isInteger(initPrice))
+  const priceMode = !div && isSaham && (!edit || Number.isInteger(initPrice))
 
   const [view, setView] = useState('form')
   const [qty, setQty] = useState(initQty)
@@ -90,7 +92,7 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
   const coinDay = coinQuote.data?.rows?.[coinQuote.data.rows.length - 1]?.day
   const marketPrice = goldPrice || coinPrice
 
-  const q = isSaham ? Number(qty) * LOT : isCrypto ? toCoinQty(qty) : isEmas || isReksadana ? toNum(qty) : edit ? Number(t.quantity) : h.qty
+  const q = div ? 0 : isSaham ? Number(qty) * LOT : isCrypto ? toCoinQty(qty) : isEmas || isReksadana ? toNum(qty) : edit ? Number(t.quantity) : h.qty
   const amount = priceMode ? Math.round(Number(qty) * LOT * Number(price)) : Number(total) || 0
   const feeN = Number(fee) || 0
   /* Yang boleh dijual: sisa posisi, ditambah jumlah catatan ini bila sedang diubah. */
@@ -161,10 +163,10 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
     onSaved(res?.queued ? 'queued' : undefined)
   }
 
-  const title = edit
+  const title = div ? `${edit ? 'Ubah' : 'Catat'} ${lbl.toLowerCase()}` : edit
     ? (sell ? (qtyMode ? 'Ubah penjualan' : 'Ubah pencairan') : qtyMode ? 'Ubah pembelian' : 'Ubah setoran')
     : sell ? (qtyMode ? `Jual ${NAMA[h.type]}` : 'Cairkan') : qtyMode ? `Beli ${NAMA[h.type]}` : 'Tambah setoran'
-  const heroLabel = !sell ? (qtyMode ? 'Total beli' : 'Total setoran') : qtyMode ? (priceMode ? 'Perkiraan diterima' : 'Total diterima') : 'Nilai yang dicairkan'
+  const heroLabel = div ? `${lbl} diterima` : !sell ? (qtyMode ? 'Total beli' : 'Total setoran') : qtyMode ? (priceMode ? 'Perkiraan diterima' : 'Total diterima') : 'Nilai yang dicairkan'
   const avgText = !edit && qtyMode && h.qty > 0 && h.avg > 0
     ? ` · rata-rata ${isCrypto ? hargaKripto(h.avg) : rupiah(Math.round(h.avg))}/${unit}` : ''
   const net = sell ? amount - feeN : amount + feeN
@@ -183,7 +185,7 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
           <div className="min-w-0 flex-1">
             <p className="m-0 truncate text-[14px] font-extrabold text-ink">{h.name}</p>
             <p className="m-0 mt-0.5 text-[12px] text-muted">
-              {qtyMode ? `${edit ? 'Sekarang kamu punya' : 'Kamu punya'} ${qtyText(h)}${avgText}` : `Nilai tercatat ${rupiah(h.price)}`}
+              {hasQty(h.type) ? `${edit ? 'Sekarang kamu punya' : 'Kamu punya'} ${qtyText(h)}${avgText}` : `Nilai tercatat ${rupiah(h.price)}`}
             </p>
           </div>
         </div>
@@ -337,7 +339,7 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
               </button>
             )}
             <button type="button" className={btn + ' min-w-0 flex-1'} disabled={busy || over || short} onClick={submit}>
-              {busy ? 'Menyimpan…' : edit ? 'Simpan' : sell ? (qtyMode ? 'Simpan penjualan' : 'Simpan pencairan') : 'Simpan pembelian'}
+              {busy ? 'Menyimpan…' : edit ? 'Simpan' : div ? `Simpan ${lbl.toLowerCase()}` : sell ? (qtyMode ? 'Simpan penjualan' : 'Simpan pencairan') : 'Simpan pembelian'}
             </button>
           </div>
         </div>

@@ -16,6 +16,30 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.8.4] — 2026-12-15
+
+### Baru
+- Dividen, bunga cair, dan bagi hasil bisa dicatat di tiap investasi.
+- Dividen yang dicatat menambah saldo wallet dan ikut hasil investasi.
+- Deposito bisa menghitung bunga berjalan setiap hari.
+- Pajak bunga deposito bisa diisi sendiri, nilai dan bunga tampil bersih.
+- Transaksi bisa mencatat jumlah dalam mata uang asing beserta kursnya.
+
+### Diperbaiki
+- Bunga deposito yang sudah dicairkan tidak lagi dihitung dua kali di nilai.
+
+## [3.8.3] — 2026-12-15
+
+### Baru
+- Transaksi yang sudah tersimpan kini bisa diubah saat offline.
+- Transaksi yang sudah tersimpan kini bisa dihapus saat offline.
+- Saat keluar akun, catatan yang belum terkirim bisa dikirim dulu.
+- Catatan yang bentrok dengan perubahan di perangkat lain bisa ditimpa atau dibuang.
+
+### Diperbaiki
+- Mencatat, melunasi, mengubah, dan menghapus hutang kini tersimpan utuh atau tidak sama sekali.
+- Hutang tidak lagi tersimpan setengah jadi bila internet putus di tengah proses.
+
 ## [3.8.2] — 2026-12-15
 
 ### Baru

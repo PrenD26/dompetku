@@ -55,6 +55,12 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   const [note, setNote] = useState(tx?.note ?? prefill?.note ?? '')
   /* Biaya admin transfer (opsional, hanya transfer baru): dicatat sebagai pengeluaran "Biaya admin" dari wallet asal. */
   const [fee, setFee] = useState('')
+  /* Kurs asing (fase 7): nominal asli + kurs dicatat bersama transaksi; `amount` tetap rupiah. */
+  const [fx, setFx] = useState({
+    cur: tx?.fx_currency ?? '', amt: tx?.fx_amount ? String(Number(tx.fx_amount)) : '', rate: tx?.fx_rate ? String(Number(tx.fx_rate)) : '',
+  })
+  const fxNum = (s) => Number(String(s).trim().replace(',', '.')) || 0
+  const fxOn = fx.cur.trim() && fxNum(fx.amt) > 0 && fxNum(fx.rate) > 0
   const [date, setDate] = useState(tx?.occurred_on || prefill?.date || today())
   /* Jam "HH:MM"; kosong = otomatis. Transaksi baru tanpa pilihan jam memakai
      jam perangkat saat disimpan; transaksi lama tanpa jam tetap kosong. */
@@ -161,13 +167,15 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
          punya jam, biarkan tetap kosong supaya tidak berubah diam-diam. */
       occurred_time: time || (edit ? null : clock()),
     }
+    if (fxOn) Object.assign(payload, { fx_currency: fx.cur.trim().toUpperCase(), fx_amount: fxNum(fx.amt), fx_rate: fxNum(fx.rate) })
+    else if (edit && tx.fx_currency) Object.assign(payload, { fx_currency: null, fx_amount: null, fx_rate: null })
     const res = edit
       ? await editTransaction(userId, tx, payload)
       : feeAmt > 0
         ? await saveTransfer(userId, payload, feeAmt)
         : await saveTransaction(userId, payload)
     setBusy(false)
-    if (res.error) return setError(res.error.message)
+    if (res.error) return setError(/fx_(currency|amount|rate)/.test(res.error.message) ? 'Jalankan migrasi terbaru dulu' : res.error.message)
     if (res.feeError) toast.warn(`Transfer tersimpan, tapi biaya admin belum tercatat. ${res.feeError}.`, { id: 'fee-error', duration: 6000 })
     /* Ucapan yang membawa pola (Avara AI / kebiasaan suara) mengingat nilai AKHIR yang disimpan,
        termasuk koreksi pengguna di form ini. */
@@ -400,6 +408,29 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     </Sheet>
   )
 
+  const fxSheet = (
+    <Sheet dialog title="Mata uang asing" onClose={() => setView('form')}>
+      <p className="mb-0 mt-1 text-[13px] text-muted">Isi jumlah asing dan kurs; nominal rupiah dihitung otomatis. Kurs dicatat bersama transaksi ini saja.</p>
+      <div className="mt-3 grid grid-cols-[5rem_1fr] gap-2">
+        <input aria-label="Kode mata uang" placeholder="USD" maxLength={5} value={fx.cur}
+               onChange={(e) => setFx({ ...fx, cur: e.target.value.toUpperCase() })}
+               className="min-w-0 rounded-[18px] border border-line bg-transparent px-3 py-3 text-[16px] font-semibold uppercase focus:outline-none" />
+        <input aria-label="Jumlah asing" placeholder="Jumlah, contoh 12,5" inputMode="decimal" value={fx.amt}
+               onChange={(e) => setFx({ ...fx, amt: e.target.value })}
+               className="min-w-0 rounded-[18px] border border-line bg-transparent px-3 py-3 text-[16px] font-semibold tabular-nums focus:outline-none" />
+      </div>
+      <input aria-label="Kurs ke rupiah" placeholder="Kurs ke rupiah, contoh 16.250" inputMode="decimal" value={fx.rate}
+             onChange={(e) => setFx({ ...fx, rate: e.target.value.replace(/\./g, '') })}
+             className="mt-2 w-full rounded-[18px] border border-line bg-transparent px-3 py-3 text-[16px] font-semibold tabular-nums focus:outline-none" />
+      <p className="mb-0 mt-2 text-[13px] text-muted">{fxOn ? `= ${rupiah(Math.round(fxNum(fx.amt) * fxNum(fx.rate)))}` : 'Nominal rupiah belum terhitung'}</p>
+      <div className="mt-4 flex gap-3">
+        <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => { setFx({ cur: '', amt: '', rate: '' }); setView('form') }}>Hapus</button>
+        <button type="button" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'}
+                onClick={() => { if (fxOn) setPad({ entry: String(Math.round(fxNum(fx.amt) * fxNum(fx.rate))), pending: null, fresh: true }); setView('form') }}>Selesai</button>
+      </div>
+    </Sheet>
+  )
+
   const feeSheet = (
     <Sheet dialog title="Biaya admin" onClose={() => setView('form')}>
       <p className="mb-0 mt-1 text-[13px] text-muted">Dicatat sebagai pengeluaran “Biaya admin” dari wallet asal, di luar nominal transfer.</p>
@@ -602,6 +633,14 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                 <span className="truncate">{feeAmt > 0 ? rupiah(feeAmt) : 'Biaya'}</span>
               </button>
             )}
+            {kind !== 'transfer' && (
+              <button type="button" onClick={() => setView('fx')} aria-label={fxOn ? `Kurs asing: ${fx.cur} ${fx.amt}` : 'Tambah kurs asing'}
+                      className={'flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[14px] font-medium '
+                        + (fxOn ? 'bg-brand-100 text-brand-600' : 'bg-[var(--tile)] text-ink')}>
+                <Icon name="wallet" size={16} className={'shrink-0 ' + (fxOn ? '' : 'text-muted')} />
+                <span className="truncate">{fxOn ? `${fx.cur.trim().toUpperCase()} ${fx.amt}` : 'Kurs'}</span>
+              </button>
+            )}
             <button type="button" onClick={() => setView('date')} aria-label={`Tanggal dan waktu: ${dateTimeChip(date, time)}`}
                     className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--tile)] px-3 text-[14px] font-medium text-ink">
               <Icon name="calendar" size={16} className="text-muted" />{dateTimeChip(date, time)}
@@ -648,6 +687,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
 
       {view === 'note' && noteSheet}
       {view === 'fee' && feeSheet}
+      {view === 'fx' && fxSheet}
       {view === 'date' && dateSheet}
       {view === 'wallet' && walletSheet}
       {view === 'walletNew' && walletNewSheet}

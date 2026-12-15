@@ -46,7 +46,7 @@ export default function ConfirmHost() {
         <h3 id="cf-t" className="m-0 text-lg font-extrabold">{cur.title}</h3>
         <p id="cf-m" className="mb-0 mt-2 text-sm text-muted">{cur.message}</p>
         <div className="mt-5 flex gap-2">
-          <button ref={cancelRef} className={btn2 + ' flex-1'} onClick={() => finish(false)}>Batal</button>
+          <button ref={cancelRef} className={btn2 + ' flex-1'} onClick={() => finish(false)}>{cur.cancel || 'Batal'}</button>
           <button onClick={() => finish(true)}
                   className={'inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-2xl px-4 py-2.5 text-sm font-bold text-white '
                     + (cur.danger ? 'bg-[#C0453B]' : 'bg-brand-500')}>

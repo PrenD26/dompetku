@@ -5,7 +5,7 @@ import { useToastFrom, toast } from '../../lib/view/toast'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { navTransition } from '../../lib/view/vt'
-import { isNetworkError } from '../../lib/data/offline'
+import { isNetworkError, saveOp } from '../../lib/data/offline'
 import { cashflowTx, cashWalletIds, dueOf, dueShort, isOverdue, isUncollectible, owed, subLine } from '../../lib/finance/debts'
 import IconTile from '../ui/IconTile'
 import Collapse from '../ui/Collapse'
@@ -229,38 +229,14 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
         })
       }
 
-      const insertedTxIds = []
-      try {
-        for (const r of reversals) {
-          if (!r.amount) continue
-          const tx = cashflowTx({ userId: uid, walletId: r.walletId, kind: r.kind, amount: r.amount, note: r.note })
-          const { error: txErr } = await supabase.from('transactions').insert(tx)
-          if (txErr) {
-            if (isNetworkError(txErr)) throw new Error('Butuh koneksi internet untuk menghapus data ini')
-            throw new Error(`Gagal mengembalikan saldo: ${txErr.message}`)
-          }
-          insertedTxIds.push(tx.id)
-        }
+      /* Pembalikan saldo, hapus pelunasan, dan hapus hutang berjalan sebagai SATU operasi (fase 6):
+         berhasil semua atau tidak sama sekali. Terputus di tengah jalan = masuk antrean. */
+      const txs = reversals.filter((r) => r.amount)
+        .map((r) => cashflowTx({ userId: uid, walletId: r.walletId, kind: r.kind, amount: r.amount, note: r.note }))
+      const res = await saveOp(uid, 'debt_delete', { debtId: item.id, reversals: txs })
+      if (res.error) throw res.error
 
-        if ((rows || []).length > 0) {
-          const { error: delPayErr } = await supabase.from('debt_payments').delete().eq('debt_id', item.id)
-          if (delPayErr) {
-            if (isNetworkError(delPayErr)) throw new Error('Butuh koneksi internet untuk menghapus data ini')
-            throw delPayErr
-          }
-        }
-
-        const { error: delErr } = await supabase.from('debts').delete().eq('id', item.id)
-        if (delErr) {
-          if (isNetworkError(delErr)) throw new Error('Butuh koneksi internet untuk menghapus data ini')
-          throw delErr
-        }
-      } catch (inner) {
-        if (insertedTxIds.length > 0) await supabase.from('transactions').delete().in('id', insertedTxIds)
-        throw inner
-      }
-
-      toast.success(hasCashflow ? 'Dihapus dan saldo dikembalikan' : 'Dihapus')
+      toast.success(res.queued ? 'Dihapus, akan dikirim saat online' : hasCashflow ? 'Dihapus dan saldo dikembalikan' : 'Dihapus')
       await synced()
       return true
     } catch (e) {

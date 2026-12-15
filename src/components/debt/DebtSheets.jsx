@@ -6,7 +6,7 @@ import { pillBtn, pillBtn2, pillDanger } from '../../lib/view/ui'
 import { useToastFrom, toast } from '../../lib/view/toast'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
-import { saveOp, isNetworkError } from '../../lib/data/offline'
+import { saveOp } from '../../lib/data/offline'
 import { applyPayment, cashflowTx, deleteNote, dueAmount, installmentOn, interestOf, owed, today } from '../../lib/finance/debts'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
@@ -66,7 +66,11 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
       : `Pelunasan hutang ke ${debt.contact_name}`
     const res = applyPayment(debt, amt, now)
 
-    const queuePay = (uid) => {
+    try {
+      const uid = userId || (await supabase.auth.getUser()).data?.user?.id
+      if (!uid) throw new Error('Tidak ada sesi')
+      /* Pelunasan, transaksi arus kas, dan status hutang berjalan sebagai SATU operasi (fase 6); bila
+         internet putus, seluruhnya masuk antrean dan dikirim utuh nanti. */
       const payment = {
         id: crypto.randomUUID(), debt_id: debt.id, user_id: uid, amount: amt,
         wallet_id: affects ? walletId : null, affects_cashflow: !!affects,
@@ -75,57 +79,15 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
       const cash = affects ? cashflowTx({
         userId: uid, walletId, kind: piutang ? 'pemasukan' : 'pengeluaran', amount: amt, note,
       }) : null
-      saveOp(uid, 'debt_pay', {
+      const out = await saveOp(uid, 'debt_pay', {
         debtId: debt.id, payment, ...(cash ? { cashflow: cash } : {}),
         debtUpdate: { ...res.update, updated_at: new Date().toISOString() },
       })
-      toast.success('Dicatat, akan dikirim saat online')
-      onSaved()
-    }
-
-    try {
-      const uid = userId || (await supabase.auth.getUser()).data?.user?.id
-      if (!uid) throw new Error('Tidak ada sesi')
-      if (!navigator.onLine) { queuePay(uid); return }
-
-      const { data: payment, error: payErr } = await supabase.from('debt_payments').insert({
-        debt_id: debt.id,
-        user_id: uid,
-        amount: amt,
-        wallet_id: affects ? walletId : null,
-        affects_cashflow: affects,
-        note: null,
-        paid_at: today(),
-      }).select().single()
-      if (payErr) {
-        if (isNetworkError(payErr)) { queuePay(uid); return }
-        throw payErr
-      }
-
-      if (affects) {
-        const { error: txErr } = await supabase.from('transactions').insert(cashflowTx({
-          userId: uid, walletId, kind: piutang ? 'pemasukan' : 'pengeluaran', amount: amt, note,
-        }))
-        if (txErr) {
-          await supabase.from('debt_payments').delete().eq('id', payment.id)
-          if (isNetworkError(txErr)) { queuePay(uid); return }
-          throw new Error(`Gagal mencatat transaksi: ${txErr.message}`)
-        }
-      }
-
-      const { error: debtErr } = await supabase.from('debts').update({
-        ...res.update,
-        updated_at: new Date().toISOString(),
-      }).eq('id', debt.id)
-      if (debtErr) throw new Error(`Pelunasan tercatat, tapi gagal memperbarui status: ${debtErr.message}`)
-
-      toast.success(res.status === 'paid' ? 'Lunas!' : 'Pelunasan berhasil dicatat')
+      if (out.error) throw out.error
+      if (out.queued) toast.success('Dicatat, akan dikirim saat online')
+      else toast.success(res.status === 'paid' ? 'Lunas!' : 'Pelunasan berhasil dicatat')
       onSaved()
     } catch (err) {
-      if (isNetworkError(err)) {
-        const uid = userId || (await supabase.auth.getUser().catch(() => ({}))).data?.user?.id
-        if (uid) { queuePay(uid); return }
-      }
       setError(err?.message || 'Gagal menyimpan')
     } finally {
       setBusy(false)

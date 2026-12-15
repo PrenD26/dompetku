@@ -38,7 +38,7 @@ export async function buildStatement({
     if (!t.account_id) continue
     const d = t.kind === 'beli' ? -(Number(t.amount) + Number(t.fee || 0)) : Number(t.amount) - Number(t.fee || 0)
     ev.push({ date: t.occurred_on, at: String(t.created_at), kind: 'investasi', total: d,
-      title: `${t.kind === 'beli' ? 'Beli' : 'Jual'} ${invName[t.investment_id] || 'investasi'}`,
+      title: `${t.kind === 'beli' ? 'Beli' : t.kind === 'dividen' ? 'Dividen' : 'Jual'} ${invName[t.investment_id] || 'investasi'}`,
       sub: 'Investasi', wallet: wName[t.account_id], deltas: [[t.account_id, d]] })
   }
   ev.sort((x, y) => x.date.localeCompare(y.date) || x.at.localeCompare(y.at))

@@ -3,12 +3,31 @@ import { btn2 } from '../../lib/view/ui'
 
 const link = 'cursor-pointer text-sm font-medium text-brand-600 underline'
 
+const DEBT_TITLE = {
+  debt_create: 'Catat hutang/piutang',
+  debt_pay: 'Pelunasan hutang/piutang',
+  debt_edit: 'Ubah hutang/piutang',
+  debt_delete: 'Hapus hutang/piutang',
+}
+
 function describe(x, accName, catName, invName) {
-  const p = x.payload
+  let p = x.payload
+  if (DEBT_TITLE[x.type]) {
+    const amt = p.payment?.amount ?? p.debt?.amount ?? p.update?.amount
+    return {
+      title: DEBT_TITLE[x.type] + (p.debt?.contact_name || p.update?.contact_name ? ` · ${p.debt?.contact_name || p.update?.contact_name}` : ''),
+      sub: p.payment?.paid_at ?? p.debt?.due_date ?? '',
+      amount: amt != null ? rupiah(amt) : '',
+      tone: '',
+    }
+  }
+  /* Ubah / hapus transaksi: tampil sebagai transaksinya, dengan awalan jenis operasi. */
+  const prefix = x.type === 'tx_edit' ? 'Ubah: ' : x.type === 'tx_delete' ? 'Hapus: ' : ''
+  if (prefix) p = { ...p.old, ...(x.type === 'tx_edit' ? p.changes : {}) }
   if (x.type === 'trade') {
     const buy = p.kind === 'beli'
     return {
-      title: `${buy ? 'Beli' : 'Jual'} ${invName[p.investment_id] ?? 'investasi'}`,
+      title: `${buy ? 'Beli' : p.kind === 'dividen' ? 'Dividen' : 'Jual'} ${invName[p.investment_id] ?? 'investasi'}`,
       sub: p.occurred_on,
       amount: rupiah(p.amount),
       tone: '',
@@ -24,9 +43,9 @@ function describe(x, accName, catName, invName) {
   }
   const isIn = p.kind === 'pemasukan'
   return {
-    title: p.kind === 'transfer'
+    title: prefix + (p.kind === 'transfer'
       ? `Transfer ${accName[p.account_id] ?? ''} ke ${accName[p.to_account_id] ?? ''}`
-      : p.note || catName[p.category_id] || (isIn ? 'Pemasukan' : 'Pengeluaran'),
+      : p.note || catName[p.category_id] || (isIn ? 'Pemasukan' : 'Pengeluaran')),
     sub: p.occurred_on,
     amount: (isIn ? '+ ' : p.kind === 'pengeluaran' ? '- ' : '') + rupiah(p.amount),
     tone: isIn ? 'text-pos' : p.kind === 'pengeluaran' ? 'text-neg' : '',

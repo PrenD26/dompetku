@@ -7,6 +7,10 @@ export const SOURCE_LABEL = {
 }
 export const LOT = 100
 
+/* Nama penghasilan menurut jenis aset (fase 7). */
+export const incomeLabel = (type) =>
+  type === 'saham' || type === 'crypto' ? 'Dividen' : type === 'deposito' ? 'Bunga' : type === 'reksadana' ? 'Bagi hasil' : 'Hasil'
+
 export const hasQty = (type) => type === 'emas' || type === 'saham' || type === 'reksadana' || type === 'crypto'
 
 /* Crypto dihitung dalam koin utuh dengan sampai 8 desimal (satoshi). Jumlah diketik
@@ -47,11 +51,14 @@ const byDate = (a, b) =>
 
 // Metode harga rata-rata: modal, jumlah, rata-rata, dan untung yang sudah terealisasi
 export function summarize(trades) {
-  let qty = 0, cost = 0, realized = 0
+  let qty = 0, cost = 0, realized = 0, income = 0
   const sales = []
   for (const t of [...trades].sort(byDate)) {
     const q = Number(t.quantity), amount = Number(t.amount), fee = Number(t.fee)
-    if (t.kind === 'beli') {
+    if (t.kind === 'dividen') {
+      /* Dividen, kupon, bunga cair, bagi hasil: uang masuk tanpa mengubah jumlah unit atau modal. */
+      income += amount - fee
+    } else if (t.kind === 'beli') {
       qty += q
       cost += amount + fee
     } else {
@@ -65,7 +72,7 @@ export function summarize(trades) {
     }
   }
   if (qty < 1e-9) { qty = 0; cost = 0 }
-  return { qty, cost: Math.round(cost), avg: qty > 0 ? cost / qty : 0, realized: Math.round(realized), sales }
+  return { qty, cost: Math.round(cost), avg: qty > 0 ? cost / qty : 0, realized: Math.round(realized + income), income: Math.round(income), sales }
 }
 
 export function buildHoldings(investments, trades) {
@@ -80,7 +87,10 @@ export function buildHoldings(investments, trades) {
     const price = Number(i.current_price ?? 0)
       || (i.type === 'reksadana' && s.qty > 0 ? s.avg : 0)
     const dep = s.qty > 0 ? depositInfo(i, list, s.cost) : null
-    const value = jewelry ? s.cost : dep ? s.cost + (dep.matured ? dep.total : 0) : Math.round(s.qty * price)
+    /* Deposito: bunga baru masuk nilai saat jatuh tempo, atau berjalan harian bila `accrue_interest` menyala. Bunga yang
+       sudah dicairkan (catatan dividen) tidak dihitung dua kali. */
+    const accrual = dep && (dep.matured || i.accrue_interest) ? Math.max(0, (dep.matured ? dep.netTotal : dep.netAccrued) - s.income) : 0
+    const value = jewelry ? s.cost : dep ? s.cost + accrual : Math.round(s.qty * price)
     return { ...i, ...s, trades: [...list].reverse(), jewelry, dep, price, value, gain: value - s.cost }
   })
 }
@@ -133,7 +143,11 @@ export function depositInfo(i, list, principal) {
   if (!p) return null
   const today = new Date().toLocaleDateString('en-CA')
   const elapsed = Math.min(p.days, Math.max(0, daysBetween(start, today)))
-  return { ...p, start, elapsed, accrued: Math.round(p.perDay * elapsed), matured: today >= p.end }
+  /* Pajak bunga (% yang diisi pengguna, bawaan 0) hanya memengaruhi angka bersih; angka kotor tetap ada. */
+  const taxPct = Math.min(100, Math.max(0, Number(i.interest_tax) || 0))
+  const net = (v) => Math.round(v * (1 - taxPct / 100))
+  const accrued = Math.round(p.perDay * elapsed)
+  return { ...p, start, elapsed, accrued, taxPct, netAccrued: net(accrued), netTotal: net(p.total), matured: today >= p.end }
 }
 
 export const allSales = (holdings) =>

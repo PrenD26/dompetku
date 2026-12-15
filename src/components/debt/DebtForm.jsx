@@ -223,43 +223,19 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
       pack = { debt, cash }
       return pack
     }
-    const queue = (uid) => {
-      const { debt, cash } = build(uid)
-      saveOp(uid, 'debt_create', { debt, ...(cash ? { cashflow: cash } : {}) })
-      toast.success('Dicatat, akan dikirim saat online')
-      onSaved()
-    }
-
     try {
       const uid = userId || (await supabase.auth.getUser()).data?.user?.id
       if (!uid) throw new Error('Tidak ada sesi')
       const { debt, cash } = build(uid)
-
-      if (!navigator.onLine) { queue(uid); return }
-
-      const { error: debtErr } = await supabase.from('debts').insert(debt)
-      if (debtErr) {
-        if (isNetworkError(debtErr)) { queue(uid); return }
-        if (Object.keys(planCols).length && migrasiMsg(debtErr)) throw new Error(migrasiMsg(debtErr))
-        throw debtErr
+      /* Hutang dan transaksi arus kasnya disimpan sebagai SATU operasi (fase 6); internet putus = masuk antrean. */
+      const out = await saveOp(uid, 'debt_create', { debt, ...(cash ? { cashflow: cash } : {}) })
+      if (out.error) {
+        if (Object.keys(planCols).length && migrasiMsg(out.error)) throw new Error(migrasiMsg(out.error))
+        throw out.error
       }
-
-      if (cash) {
-        const { error: txErr } = await supabase.from('transactions').insert(cash)
-        if (txErr) {
-          await supabase.from('debts').delete().eq('id', debt.id)
-          if (isNetworkError(txErr)) { queue(uid); return }
-          throw new Error(`Gagal mencatat transaksi: ${txErr.message}`)
-        }
-      }
-
-      toast.success('Berhasil disimpan')
+      toast.success(out.queued ? 'Dicatat, akan dikirim saat online' : 'Berhasil disimpan')
       onSaved()
     } catch (err) {
-      if (isNetworkError(err)) {
-        const uid = userId || (await supabase.auth.getUser().catch(() => ({}))).data?.user?.id
-        if (uid) { queue(uid); return }
-      }
       setError(err?.message || 'Gagal menyimpan')
     } finally {
       setBusy(false)
@@ -430,7 +406,7 @@ export function DebtEdit({ debt, accounts = [], locked = false, onSaved, onBack 
       const delta = amt - Number(debt.amount || 0)
       const needsCorrection = noPayments && delta !== 0 && debt.affects_cashflow && debt.wallet_id
 
-      let correctionTxId = null
+      let correction = null
       if (needsCorrection) {
         // Piutang awal = kas keluar (pengeluaran). Hutang awal = kas masuk (pemasukan).
         const baseKind = debt.type === 'piutang' ? 'pengeluaran' : 'pemasukan'
@@ -453,12 +429,7 @@ export function DebtEdit({ debt, accounts = [], locked = false, onSaved, onBack 
           amount: correctionAmt,
           note: `Koreksi ${debt.type === 'piutang' ? 'piutang' : 'hutang'} - ${contactName.trim() || debt.contact_name || ''}`.trim(),
         })
-        const { error: txErr } = await supabase.from('transactions').insert(tx)
-        if (txErr) {
-          if (isNetworkError(txErr)) { setBusy(false); return setError('Butuh koneksi internet untuk mengubah data ini') }
-          throw new Error(`Gagal menyesuaikan saldo: ${txErr.message}`)
-        }
-        correctionTxId = tx.id
+        correction = tx
       }
 
       const update = {
@@ -475,14 +446,14 @@ export function DebtEdit({ debt, accounts = [], locked = false, onSaved, onBack 
         update.remaining = debt.remaining
       }
       Object.assign(update, planned.out)
-      const { error: upErr } = await supabase.from('debts').update(update).eq('id', debt.id)
-      if (upErr) {
-        if (correctionTxId) await supabase.from('transactions').delete().eq('id', correctionTxId)
-        if (isNetworkError(upErr)) { setBusy(false); return setError('Butuh koneksi internet untuk mengubah data ini') }
-        if (Object.keys(planned.out).length && migrasiMsg(upErr)) throw new Error(migrasiMsg(upErr))
-        throw upErr
+      /* Koreksi saldo dan perubahan hutang disimpan sebagai SATU operasi (fase 6). */
+      const out = await saveOp(userId || (await supabase.auth.getUser()).data?.user?.id, 'debt_edit',
+        { debtId: debt.id, ...(correction ? { correction } : {}), update })
+      if (out.error) {
+        if (Object.keys(planned.out).length && migrasiMsg(out.error)) throw new Error(migrasiMsg(out.error))
+        throw out.error
       }
-      toast.success('Berhasil diperbarui')
+      toast.success(out.queued ? 'Dicatat, akan dikirim saat online' : 'Berhasil diperbarui')
       onSaved()
     } catch (err) {
       if (isNetworkError(err)) setError('Butuh koneksi internet untuk mengubah data ini')

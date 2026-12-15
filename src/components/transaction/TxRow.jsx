@@ -25,7 +25,7 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
   let title, sub, amount, tone = '', icon, tint
   if (trade) {
     const buy = x.kind === 'beli'
-    title = `${buy ? 'Beli' : 'Jual'} ${invName[x.investment_id] ?? 'investasi'}`
+    title = `${buy ? 'Beli' : x.kind === 'dividen' ? 'Dividen' : 'Jual'} ${invName[x.investment_id] ?? 'investasi'}`
     sub = x.account_id ? accName[x.account_id] : 'Tanpa wallet'
     amount = x.account_id
       ? (buy ? '- ' : '+ ') + rupiah(buy ? Number(x.amount) + Number(x.fee) : Number(x.amount) - Number(x.fee))
@@ -59,6 +59,7 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
      Catatan lama tanpa jam, termasuk investasi lama, tampil seperti dulu. */
   const hm = timeLabel(x.occurred_time)
   if (hm) sub = sub ? `${hm} · ${sub}` : hm
+  if (x.fx_currency && Number(x.fx_amount) > 0) sub = `${sub ? sub + ' · ' : ''}${x.fx_currency} ${Number(x.fx_amount)} @ ${Number(x.fx_rate).toLocaleString('id-ID')}`
   if (x.pending) sub += ' · menunggu dikirim'
 
   const inner = (
