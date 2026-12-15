@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "3.7.7",
+  "version": "3.7.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -84,6 +84,7 @@
     "test:gerak": "node tests/test-gerak.mjs",
     "test:navigasi": "node tests/test-nav-style.mjs",
     "test:rencana": "node tests/test-rencana.mjs",
+    "test:kunci": "node tests/test-lock-throttle.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

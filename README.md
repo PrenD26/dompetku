@@ -142,7 +142,7 @@ Detail ada di komentar kepala tiap berkas; tabel ini hanya penunjuk dan aturan y
 | Saran dan arus kas | `lib/finance/insights.js`, `cashflow.js` | Mesin aturan (bukan model bahasa): tiap saran bisa dijelaskan dengan angka nyata. Tes: `test:insights`, `test:cashflow`. |
 | Pasar dan investasi | `pages/Investasi.jsx`, `lib/pasar/`, `components/invest/` | Daftar emiten di `src/data/saham.js` (perbarui lewat `scripts/build-saham.mjs`). |
 | Harga emas | `/api/gold/<berkas>` | Diteruskan ke GoldPedia oleh proxy Vite (dev) dan rewrite Vercel (`vercel.json`), karena sumbernya tanpa header CORS. Cache 3 jam di `localStorage`. |
-| Keamanan | Pengaturan → Aplikasi → Keamanan | PIN 4 angka, disimpan sebagai hash PBKDF2 di perangkat. Ini kunci tampilan, bukan enkripsi. |
+| Keamanan | Pengaturan → Aplikasi → Keamanan | PIN 4 angka, disimpan sebagai hash PBKDF2 di perangkat. Ini kunci tampilan, bukan enkripsi. Tiap 5 PIN salah berturut-turut memberi jeda yang makin lama (30 detik sampai 30 menit), dan hitungannya tersimpan di perangkat (`lib/auth/lock.js`, uji `test:kunci`). |
 | Pembaruan PWA | `components/layout/UpdatePrompt.jsx` | `registerType: 'prompt'`: pembaruan hanya dipasang atas persetujuan pengguna lewat modal pembaruan. |
 | Layar pembuka | `components/layout/BootScreen.jsx`, kelas `.boot-*` | Murni CSS/SVG, mati bila `prefers-reduced-motion`. |
 | Ikon PWA | `scripts/icons.mjs`, `public/favicon.svg` | Dihasilkan dari SVG; geometri logo diduplikasi di `ui/Logo.jsx`, ubah keduanya. |

@@ -28,6 +28,14 @@ const RECOVER_TTL_MS = 15 * 60_000
 /** Aplikasi minta PIN lagi setelah sekian lama di latar belakang. */
 export const LOCK_AFTER_MS = 60_000
 
+/* Batas percobaan PIN. Hitungan salah disimpan di perangkat (bukan di state layar),
+   jadi menutup lalu membuka aplikasi tidak mengembalikan percobaan. Tiap
+   TRIES_PER_ROUND salah berturut-turut, jedanya naik mengikuti WAITS_S dan
+   jeda terakhir terus dipakai. PIN benar atau PIN baru mengosongkan hitungan. */
+export const TRIES_PER_ROUND = 5
+export const WAITS_S = [30, 120, 600, 1800]
+const failKey = (uid) => `avara:lock-fail:${uid}`
+
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 
@@ -39,6 +47,49 @@ const write = (uid, v) => {
 }
 
 export const hasPin = (uid) => !!read(uid)?.hash
+
+const readFail = (uid) => {
+  let v = null
+  try { v = JSON.parse(localStorage.getItem(failKey(uid))) } catch { /* abaikan */ }
+  return { fails: Math.max(0, Math.floor(Number(v?.fails) || 0)), until: Number(v?.until) || 0 }
+}
+const writeFail = (uid, v) => {
+  try { localStorage.setItem(failKey(uid), JSON.stringify(v)) } catch { /* penyimpanan penuh */ }
+}
+
+/** Murni: dari jumlah salah berturut-turut → { waitS, left }. `waitS` > 0 hanya saat putaran baru saja penuh. */
+export function failOutcome(fails) {
+  const n = Math.max(0, Math.floor(Number(fails) || 0))
+  if (n > 0 && n % TRIES_PER_ROUND === 0) {
+    const round = n / TRIES_PER_ROUND
+    return { waitS: WAITS_S[Math.min(round, WAITS_S.length) - 1], left: 0 }
+  }
+  return { waitS: 0, left: TRIES_PER_ROUND - (n % TRIES_PER_ROUND) }
+}
+
+/** Sisa jeda dalam detik (0 = boleh mencoba). Jam perangkat yang dimundurkan tidak bisa memperpanjang jeda melebihi batas terakhir. */
+export function lockWait(uid, now = Date.now()) {
+  const { until } = readFail(uid)
+  const max = WAITS_S[WAITS_S.length - 1] * 1000
+  const left = Math.min(until - now, max)
+  return left > 0 ? Math.ceil(left / 1000) : 0
+}
+
+/** Catat satu PIN salah → { waitS, left }. */
+export function recordFail(uid, now = Date.now()) {
+  const { fails } = readFail(uid)
+  const next = fails + 1
+  const out = failOutcome(next)
+  writeFail(uid, { fails: next, until: out.waitS > 0 ? now + out.waitS * 1000 : 0 })
+  return out
+}
+
+export function clearFails(uid) {
+  try { localStorage.removeItem(failKey(uid)) } catch { /* abaikan */ }
+}
+
+/** "30 detik", "2 menit". */
+export const waitText = (s) => (s < 60 ? `${s} detik` : `${Math.ceil(s / 60)} menit`)
 
 /** Panjang PIN yang tersimpan di perangkat ini (6 untuk konfigurasi lama). */
 export const pinLength = (uid) => read(uid)?.len ?? LEGACY_LEN
@@ -69,6 +120,7 @@ export async function setPin(uid, pin) {
   /* PIN baru membatalkan niat pemulihan tautan yang mungkin masih menggantung,
      supaya tautan lama tidak menghapus PIN yang baru dibuat. */
   clearRecoveryIntent()
+  clearFails(uid)
   write(uid, {
     v: 1,
     len: PIN_LEN,
@@ -90,9 +142,23 @@ export async function verifyPin(uid, pin) {
   }
 }
 
+/* Periksa PIN dengan batas percobaan. Selama masa jeda PIN tidak diperiksa sama sekali,
+   jadi menebak tidak ada gunanya. → { ok, waitS, left }. */
+export async function tryPin(uid, pin, now = Date.now()) {
+  const waiting = lockWait(uid, now)
+  if (waiting > 0) return { ok: false, waitS: waiting, left: 0 }
+  if (await verifyPin(uid, pin)) {
+    clearFails(uid)
+    return { ok: true, waitS: 0, left: TRIES_PER_ROUND }
+  }
+  const out = recordFail(uid, now)
+  return { ok: false, ...out }
+}
+
 /** Matikan kunci sekaligus buang seluruh konfigurasinya. */
 export function removeLock(uid) {
   try { localStorage.removeItem(key(uid)) } catch { /* abaikan */ }
+  clearFails(uid)
 }
 
 // ---- Pemulihan "lupa PIN" lewat tautan email ----

@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.7.8] — 2026-12-15
+
+### Baru
+- Jeda PIN salah kini makin lama: 30 detik, 2 menit, 10 menit, lalu 30 menit.
+- Mengganti atau mematikan PIN di Pengaturan memakai batas percobaan yang sama.
+
+### Diperbaiki
+- Menutup lalu membuka aplikasi tidak lagi mengembalikan lima percobaan PIN.
+- Layar kunci yang dibuka saat jeda masih berjalan langsung terkunci dengan sisa waktunya.
+
 ## [3.7.7] — 2026-12-15
 
 ### Baru

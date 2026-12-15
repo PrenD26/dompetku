@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { lockInfo, setPin, verifyPin, removeLock, pinLength, PIN_LEN } from '../../lib/auth/lock'
+import { lockInfo, setPin, tryPin, waitText, removeLock, pinLength, PIN_LEN } from '../../lib/auth/lock'
 import { Section, Row, Switch } from '../ui/Controls'
 import { btn2 } from '../../lib/view/ui'
 import { ask } from '../../lib/view/confirm'
@@ -33,9 +33,13 @@ export default function LockSettings({ user }) {
     if (busy) return
     if (step === 'verify') {
       setBusy(true)
-      const ok = await verifyPin(uid, pin)
+      const res = await tryPin(uid, pin)
       setBusy(false)
-      if (!ok) { setError('PIN sekarang salah.'); setReset((r) => r + 1); return }
+      if (!res.ok) {
+        setError(res.waitS > 0 ? `PIN salah. Coba lagi dalam ${waitText(res.waitS)}.` : 'PIN sekarang salah.')
+        setReset((r) => r + 1)
+        return
+      }
       open('create')
       return
     }

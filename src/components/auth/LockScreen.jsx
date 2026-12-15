@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react'
-import { verifyPin, pinLength, setPin, removeLock, setRecoveryIntent, clearRecoveryIntent, PIN_LEN } from '../../lib/auth/lock'
+import { tryPin, lockWait, waitText, pinLength, setPin, removeLock, setRecoveryIntent, clearRecoveryIntent, PIN_LEN } from '../../lib/auth/lock'
 import { supabase } from '../../lib/data/supabase'
 import { isGuest } from '../../lib/auth/guest'
 import PinPad from './PinPad'
 import Logo from '../ui/Logo'
 import Icon from '../ui/Icon'
 import { gerakMs } from '../../lib/view/gerak'
-
-const MAX_TRIES = 5
-const WAIT_S = 30
 
 function maskEmail(email = '') {
   const [local = '', domain = ''] = String(email).split('@')
@@ -23,11 +20,12 @@ function maskEmail(email = '') {
 export default function LockScreen({ user, onUnlock }) {
   const uid = user.id
   const name = user.user_metadata?.full_name || user.email || 'Akun'
-  const [error, setError] = useState('')
+  /* Jeda PIN salah ikut tersimpan di perangkat: menutup lalu membuka aplikasi
+     tidak menghapusnya, jadi layar ini langsung terkunci bila jedanya masih jalan. */
+  const [wait, setWait] = useState(() => lockWait(uid))
+  const [error, setError] = useState(() => (wait > 0 ? `Terlalu banyak PIN salah. Coba lagi dalam ${waitText(wait)}.` : ''))
   const [busy, setBusy] = useState(false)
   const [reset, setReset] = useState(0)
-  const [tries, setTries] = useState(0)
-  const [wait, setWait] = useState(0)
   const [askOut, setAskOut] = useState(false)
   const [recover, setRecover] = useState('idle') // idle | sent
   const [recoverMsg, setRecoverMsg] = useState('')
@@ -58,7 +56,8 @@ export default function LockScreen({ user, onUnlock }) {
     setBusy(true)
 
     if (stage === 'unlock') {
-      const ok = await verifyPin(uid, pin)
+      const res = await tryPin(uid, pin)
+      const ok = res.ok
       setBusy(false)
       if (ok) {
         /* PIN baru (atau konfigurasi 4 angka) langsung membuka. PIN lama 6
@@ -71,15 +70,12 @@ export default function LockScreen({ user, onUnlock }) {
         setStage('create')
         return
       }
-      const n = tries + 1
-      setTries(n)
       setReset((r) => r + 1)
-      if (n >= MAX_TRIES) {
-        setTries(0)
-        setWait(WAIT_S)
-        setError(`PIN salah ${MAX_TRIES} kali. Coba lagi dalam ${WAIT_S} detik.`)
+      if (res.waitS > 0) {
+        setWait(res.waitS)
+        setError(`PIN salah. Coba lagi dalam ${waitText(res.waitS)}.`)
       } else {
-        setError(`PIN salah. Sisa ${MAX_TRIES - n} percobaan.`)
+        setError(`PIN salah. Sisa ${res.left} percobaan.`)
       }
       return
     }

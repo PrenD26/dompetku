@@ -1,0 +1,99 @@
+# Peningkatan kualitas Avara
+
+Rencana bertahap dari tinjauan fitur (Desember 2026). Satu fase = satu patch + satu naik versi + satu catatan di `CHANGELOG.md`.
+Urutan disusun dari yang paling memengaruhi angka harian pengguna dan paling kecil risikonya. Tandai fase selesai di tabel ini
+setiap patch dirilis, dan perbarui README bila perilaku yang terdokumentasi berubah.
+
+| Fase | Judul | Perlu migrasi DB | Status |
+| --- | --- | --- | --- |
+| 1 | Batas percobaan PIN yang tahan tutup aplikasi | Tidak | Selesai (v3.7.8) |
+| 2 | Paylater masuk prakiraan arus kas | Ya | Belum |
+| 3 | Jadwal berulang multi-frekuensi, gaji ikut prakiraan | Ya | Belum |
+| 4 | Hutang: cicilan, bunga, piutang tak tertagih | Ya | Belum |
+| 5 | Biaya admin transfer, anggaran bergulir dan peringatan | Ya | Belum |
+| 6 | Offline: operasi hutang atomik, antrean ubah dan hapus | Ya (RPC) | Belum |
+| 7 | Investasi: dividen, bunga deposito berjalan, mata uang asing | Ya | Belum |
+
+## Fase 1 - Batas percobaan PIN (selesai)
+
+**Masalah.** Hitungan PIN salah dan jeda 30 detik hanya hidup di state `LockScreen`. Menutup lalu membuka aplikasi
+mengembalikan lima percobaan penuh, sehingga PIN 4 angka (10.000 kombinasi) bisa ditebak tanpa hambatan berarti.
+Dialog ubah/matikan PIN di Pengaturan juga memeriksa PIN tanpa batas apa pun.
+
+**Perubahan.**
+- Hitungan salah dan waktu buka disimpan di perangkat per pengguna (`avara:lock-fail:<uid>`).
+- Tiap 5 PIN salah berturut-turut jeda naik: 30 detik, 2 menit, 10 menit, lalu 30 menit untuk seterusnya.
+- Selama jeda PIN tidak diperiksa sama sekali, jadi PIN yang benar pun ditolak sampai jeda habis.
+- Layar kunci yang dibuka ulang saat jeda masih jalan langsung terkunci dengan sisa waktunya.
+- Jam perangkat yang dimundurkan tidak bisa memperpanjang jeda melebihi 30 menit.
+- Dialog di Pengaturan memakai batas yang sama dengan layar kunci.
+- PIN benar, PIN baru, dan mematikan kunci mengosongkan hitungan.
+
+**Batas yang tetap.** Ini masih kunci tampilan, bukan enkripsi (lihat README). Orang yang membuka devtools atau
+menghapus data situs tetap lolos; yang ditutup adalah tebak-tebakan lewat layar kunci.
+
+**Uji.** `npm run test:kunci`.
+
+## Fase 2 - Paylater masuk prakiraan arus kas
+
+**Masalah.** `forecast()` memakai uang yang dipegang dan mengurangi jadwal berulang, sisa hutang, anggaran, dan kebiasaan.
+Tagihan paylater/kartu kredit tidak punya tanggal, jadi tidak pernah jadi kejadian "keluar". Prakiraan terlalu longgar
+tepat saat tagihan jatuh tempo.
+
+**Rencana.**
+- Kolom opsional di wallet paylater: tanggal cetak tagihan, tanggal jatuh tempo, limit.
+- Tagihan berjalan menjadi kejadian keluar di prakiraan pada tanggal jatuh tempo (tanpa menghitung ganda belanja yang sama).
+- Kartu paylater menampilkan sisa limit bila limit diisi. Pembukuan saldo minus tidak berubah.
+- Saran baru: tagihan paylater jatuh tempo dalam 3 hari.
+
+**Uji.** Perluas `test:cashflow` dan `test:paylater`.
+
+## Fase 3 - Jadwal berulang multi-frekuensi
+
+**Masalah.** `recurring.js` hanya mengenal "tanggal sekian tiap bulan". Gaji mingguan atau dua mingguan, asuransi atau pajak
+tahunan, dan langganan kuartalan tidak bisa dicatat benar, dan prakiraan ikut salah. Pemasukan di prakiraan hanya datang
+dari jadwal berulang, jadi pengguna tanpa jadwal gaji tidak punya pemasukan sama sekali di prakiraan.
+
+**Rencana.**
+- Kolom `freq` (mingguan, dua mingguan, bulanan, kuartalan, tahunan) dan `interval`, bawaan bulanan agar data lama utuh.
+- `occurrence`, `firstDue`, `scheduleOf` mengikuti frekuensi; konfirmasi dan lewati jadwal tetap sama.
+- Tawaran membuat jadwal gaji dari pemasukan terbesar yang berulang di riwayat.
+- Label "data belum cukup" yang jelas di prakiraan untuk pengguna baru.
+
+## Fase 4 - Hutang: cicilan, bunga, piutang tak tertagih
+
+**Masalah.** Hutang hanya punya satu tanggal jatuh tempo dan prakiraan menganggap seluruh sisa dibayar sekaligus.
+Tidak ada bunga atau jadwal angsuran. Piutang yang menunggak berbulan-bulan tetap dihitung penuh di kekayaan bersih.
+
+**Rencana.**
+- Jadwal angsuran opsional (jumlah dan tanggal per bulan) yang masuk prakiraan dan pengingat.
+- Bunga sederhana opsional, tampil sebagai sisa yang diperbarui.
+- Tanda "tidak dihitung" untuk piutang tak tertagih; keluar dari kekayaan bersih tanpa menghapus catatan.
+
+## Fase 5 - Biaya admin transfer, anggaran bergulir
+
+**Rencana.**
+- Transfer antar wallet punya kolom biaya opsional yang tercatat sebagai pengeluaran kategori "Biaya admin".
+- Anggaran kategori bisa membawa sisa (atau kelebihan) ke siklus berikutnya.
+- Peringatan 80% dan 100% sebagai notifikasi, bukan hanya saran di Ringkasan.
+
+## Fase 6 - Offline lebih tahan
+
+**Masalah.** `execDebt` menjalankan beberapa langkah berurutan dan membatalkan manual bila gagal di tengah; bila pembatalan
+ikut gagal, data setengah jadi. Mengubah atau menghapus transaksi yang sudah tersimpan wajib online.
+
+**Rencana.**
+- Pindahkan `debt_create`, `debt_pay`, `debt_edit`, `debt_delete` ke fungsi RPC server (satu transaksi database), mengikuti pola
+  `impor_transaksi` dan `skip_recurring`.
+- Antrean untuk ubah dan hapus transaksi, dengan penyelesaian konflik lewat `updated_at`.
+- Keluar akun dengan antrean tersisa menawarkan "kirim dulu" sebelum membuangnya.
+
+## Fase 7 - Investasi
+
+**Catatan.** Nilai deposito yang baru naik saat jatuh tempo adalah pilihan sengaja (kartu menyebut "belum masuk ke nilai"),
+bukan galat. Fase ini menjadikannya pilihan, bukan mengubah bawaan.
+
+**Rencana.**
+- Jenis transaksi dividen/kupon/bagi hasil: menambah saldo wallet tanpa mengubah jumlah unit, dan ikut hasil investasi.
+- Opsi "hitung bunga berjalan" untuk deposito, dengan pengaturan pajak bunga yang bisa diisi pengguna.
+- Mata uang asing untuk wallet dan transaksi, dengan kurs yang dicatat per transaksi.
