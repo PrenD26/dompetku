@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { btn } from '../../lib/view/ui'
-import { WIDGETS, sizeOf, toRows } from '../../lib/finance/ringkasan'
+import { WIDGETS, dropSlot, sizeOf, toRows } from '../../lib/finance/ringkasan'
 import { reduced } from '../../lib/view/gerak'
 import { Switch } from '../ui/Controls'
 import { Sheet } from '../ui/PanelParts'
@@ -10,9 +11,11 @@ import { useGlassUi } from '../../lib/view/navStyle'
 /* Mode atur Ringkasan: edit di tempat.
    1) Halaman tetap tampil dengan widget ASLI (data sungguhan, tidak bisa diketuk isinya).
       Tiap widget diberi garis putus-putus, tombol − (sembunyikan) dan pegangan seret di atasnya.
-   2) Ketuk widget: panel di bawah (EditPanel) untuk ukuran, Naik/Turun, dan Sembunyikan.
+   2) Seret dari pegangan: penanda (garis atau kotak putus-putus) menunjukkan tempat widget akan masuk,
+      termasuk ruang kosong di samping kartu Kecil. Lepas di mana saja; widget hanya kembali ke asal bila dibatalkan.
+   3) Ketuk widget: panel di bawah (EditPanel) untuk ukuran, Naik/Turun, dan Sembunyikan.
       Widget di atas panel berubah langsung saat ukuran diganti.
-   3) "Tambah widget": lembar berisi widget asli yang belum terpasang (AddSheet).
+   4) "Tambah widget": lembar berisi widget asli yang belum terpasang (AddSheet).
    Bukan kanvas bebas pixel; tetap grid Kecil/Lebar Avara. */
 
 const HOLD_MS = 480
@@ -124,12 +127,12 @@ export function EditTop({ onDone, canReset, onReset, stack, stackReady, groups =
   )
 }
 
-function Tile({ it, selected, over, drag, setRef, onSelect, onHide, onGrip, onMove, children }) {
+function Tile({ it, selected, drag, setRef, onSelect, onHide, onGrip, onMove, children }) {
   const meta = WIDGETS[it.id]
   const dragging = !!drag
   const outline = dragging || selected
     ? '3px solid var(--wgt-ink)'
-    : over ? '3px dashed var(--wgt-ink)' : '2px dashed color-mix(in srgb, var(--ink) 24%, transparent)'
+    : '2px dashed color-mix(in srgb, var(--ink) 24%, transparent)'
   const onKey = (e) => {
     if (e.target !== e.currentTarget) return
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -170,12 +173,12 @@ function Tile({ it, selected, over, drag, setRef, onSelect, onHide, onGrip, onMo
   )
 }
 
-/* Widget asli dalam kerangka atur. Seret dari pegangan: saat dilepas di atas widget lain, widget
-   yang diseret menempati posisinya. Gulir otomatis di dekat tepi layar. */
+/* Widget asli dalam kerangka atur. Seret dari pegangan: tempat masuknya dihitung dari posisi jari
+   (`dropSlot`) dan ditandai di layar; saat dilepas widget masuk ke sana. Gulir otomatis di dekat tepi layar. */
 export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMove, onMoveTo }) {
   const rows = toRows(items)
-  const ids = items.map((it) => it.id)
   const tiles = useRef(new Map())
+  const box = useRef(null)
   const run = useRef(null)
   const [drag, setDrag] = useState(null)
   useEffect(() => () => { if (run.current) window.clearInterval(run.current.timer) }, [])
@@ -185,16 +188,19 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
     if (!s) return
     const dx = s.cx - s.x
     const dy = s.cy - s.y + (window.scrollY - s.sy)
-    let over = null
+    const rects = {}
     for (const [id, el] of tiles.current) {
       if (id === s.id || !el) continue
       const r = el.getBoundingClientRect()
-      if (s.cx >= r.left && s.cx <= r.right && s.cy >= r.top && s.cy <= r.bottom) { over = id; break }
+      rects[id] = { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
     }
-    s.over = over
-    if (s.last && s.last.dx === dx && s.last.dy === dy && s.last.over === over) return
-    s.last = { dx, dy, over }
-    setDrag({ id: s.id, dx, dy, over })
+    const b = box.current?.getBoundingClientRect()
+    const slot = b ? dropSlot(items, s.id, { x: s.cx, y: s.cy }, rects, { left: b.left, right: b.right }) : null
+    s.slot = slot
+    const key = slot ? [slot.to, slot.mark.left, slot.mark.top, slot.mark.width, slot.mark.height].map(Math.round).join() : ''
+    if (s.last && s.last.dx === dx && s.last.dy === dy && s.last.key === key) return
+    s.last = { dx, dy, key }
+    setDrag({ id: s.id, dx, dy, mark: slot?.mark ?? null })
   }
   const stop = (commit) => {
     const s = run.current
@@ -202,7 +208,7 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
     window.clearInterval(s.timer)
     run.current = null
     setDrag(null)
-    if (commit && s.over) onMoveTo(s.id, ids.indexOf(s.over))
+    if (commit && s.slot) onMoveTo(s.id, s.slot.to)
   }
   const begin = (id, e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -210,7 +216,7 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
     e.stopPropagation()
     const grip = e.currentTarget
     grip.setPointerCapture?.(e.pointerId)
-    const s = { id, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, sy: window.scrollY, over: null, last: null, timer: 0 }
+    const s = { id, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, sy: window.scrollY, slot: null, last: null, timer: 0 }
     s.timer = window.setInterval(() => {
       if (s.cy < 140) window.scrollBy(0, -12)
       else if (s.cy > window.innerHeight - 200) window.scrollBy(0, 12)
@@ -247,13 +253,25 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
     return () => window.clearTimeout(t)
   }, [selected])
 
+  const m = drag?.mark
   return (
-    <div>
+    <div ref={box}>
+      {m && createPortal(
+        <div aria-hidden="true" className="pointer-events-none fixed z-[29]"
+             style={{
+               left: m.left, top: m.top, width: m.width, height: m.height,
+               borderRadius: m.box ? 28 : 999,
+               ...(m.box
+                 ? { border: '3px dashed var(--wgt-ink)', background: 'color-mix(in srgb, var(--wgt-ink) 8%, transparent)' }
+                 : { background: 'var(--wgt-ink)' }),
+             }} />,
+        document.body,
+      )}
       {rows.map((row) => (
         <div key={row.items.map((it) => it.id).join('+')} className={'mt-4 ' + (row.half ? 'grid grid-cols-2 gap-4' : '')}>
           {row.items.map((it) => (
             <Tile key={it.id} it={it} selected={selected === it.id}
-                  over={drag?.over === it.id} drag={drag?.id === it.id ? drag : null}
+                  drag={drag?.id === it.id ? drag : null}
                   setRef={(el) => { if (el) tiles.current.set(it.id, el); else tiles.current.delete(it.id) }}
                   onSelect={onSelect} onHide={onHide} onGrip={begin} onMove={onMove}>
               {renderItem(it)}

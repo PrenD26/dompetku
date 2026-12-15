@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  DEFAULT_ORDER, STACKABLE, WIDGETS, defaultLayout, isDefault, moveTo, moveWidget, plan, readLayout, sanitize,
+  DEFAULT_ORDER, STACKABLE, WIDGETS, defaultLayout, dropSlot, isDefault, moveTo, moveWidget, plan, readLayout, sanitize,
   setSize, setStack, setTujuan, sizeOf, stackGroups, toRows, toggleHidden, writeLayout,
 } from '../src/lib/finance/ringkasan.js'
 
@@ -267,6 +267,57 @@ check('baris: tumpukan setengah berbagi baris dengan kartu setengah', () => {
   assert.deepEqual(toRows([full('a'), st]).map((r) => r.half), [false, true])
   const fullStack = { kind: 'stack', ids: ['siklus', 'tujuan'], size: 'full' }
   assert.deepEqual(toRows([fullStack, half('c')]).map((r) => r.items.length), [1, 1])
+})
+
+/* Seret-lepas (`dropSlot`). Daftar selebar 0-400, jarak 16: kartu Kecil kiri 0-192, kanan 208-400. */
+const bounds = { left: 0, right: 400 }
+const rc = (left, top, right, bottom) => ({ left, top, right, bottom })
+const minus = (rects, id) => Object.fromEntries(Object.entries(rects).filter(([k]) => k !== id))
+const rowsOf = (items) => toRows(items).map((r) => r.items.map((i) => i.id))
+const place = (items, id, to) => {
+  const rest = items.filter((i) => i.id !== id)
+  rest.splice(to, 0, items.find((i) => i.id === id))
+  return rest
+}
+
+check('seret: ruang kosong di samping kartu Kecil yang sendirian adalah tujuan yang sah', () => {
+  /* [a Lebar] [b Kecil, sisi kanan kosong] [c Lebar] [d Kecil] -> seret d ke ruang kosong di samping b */
+  const items = [full('a'), half('b'), full('c'), half('d')]
+  const rects = { a: rc(0, 0, 400, 100), b: rc(0, 116, 192, 216), c: rc(0, 232, 400, 332), d: rc(0, 348, 192, 448) }
+  const s = dropSlot(items, 'd', { x: 300, y: 160 }, minus(rects, 'd'), bounds)
+  assert.equal(s.to, 2)
+  assert.deepEqual(s.mark, { box: true, left: 208, top: 116, width: 192, height: 100 })
+  assert.deepEqual(rowsOf(place(items, 'd', s.to)), [['a'], ['b', 'd'], ['c']])
+})
+
+const items5 = [full('a'), half('b'), half('c'), half('d'), full('e')]
+const rects5 = { a: rc(0, 0, 400, 100), b: rc(0, 116, 192, 216), c: rc(208, 116, 400, 216), d: rc(0, 232, 192, 332), e: rc(0, 348, 400, 448) }
+
+check('seret: kartu Kecil di tengah baris berpasangan -> garis tegak di celah, menurut sisi jari', () => {
+  const s = dropSlot(items5, 'd', { x: 220, y: 160 }, minus(rects5, 'd'), bounds)
+  assert.equal(s.to, 2, 'antara b dan c')
+  assert.equal(s.mark.box, false)
+  assert.equal(s.mark.left + s.mark.width / 2, 200)
+  assert.equal(dropSlot(items5, 'd', { x: 10, y: 160 }, minus(rects5, 'd'), bounds).to, 1, 'sisi kiri b: sebelum b')
+  assert.equal(dropSlot(items5, 'd', { x: 390, y: 160 }, minus(rects5, 'd'), bounds).to, 3, 'sisi kanan c: setelah c')
+})
+
+check('seret: kartu Lebar masuk di atas/bawah baris terdekat menurut separuh tinggi baris', () => {
+  const r = minus(rects5, 'e')
+  assert.equal(dropSlot(items5, 'e', { x: 300, y: 250 }, r, bounds).to, 3, 'separuh atas baris d: sebelum d')
+  assert.equal(dropSlot(items5, 'e', { x: 300, y: 320 }, r, bounds).to, 4, 'separuh bawah baris d: setelah d')
+  assert.equal(dropSlot(items5, 'e', { x: 10, y: -50 }, r, bounds).to, 0, 'di atas semua: paling awal')
+  assert.equal(dropSlot(items5, 'a', { x: 10, y: 500 }, minus(rects5, 'a'), bounds).to, 4, 'di bawah semua: paling akhir')
+})
+
+check('seret: kartu Kecil di atas kartu Lebar masuk sebelum atau sesudahnya', () => {
+  const r = minus(rects5, 'b')
+  assert.equal(dropSlot(items5, 'b', { x: 200, y: 30 }, r, bounds).to, 0)
+  assert.equal(dropSlot(items5, 'b', { x: 200, y: 90 }, r, bounds).to, 1)
+})
+
+check('seret: tanpa kartu lain tidak ada tujuan', () => {
+  assert.equal(dropSlot([half('b')], 'b', { x: 1, y: 1 }, {}, bounds), null)
 })
 
 console.log(`\n${n} pemeriksaan lulus`)

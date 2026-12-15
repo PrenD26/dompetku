@@ -206,6 +206,61 @@ export function toRows(items) {
   return rows
 }
 
+/* Titik sisip untuk seret-lepas di mode atur. Dihitung dari POSISI JARI, bukan dari widget yang
+   tertimpa, jadi ruang kosong di samping kartu Kecil yang sendirian juga jadi tujuan yang sah.
+   - `items`: item yang sedang tampil (urutan layar); `dragId`: yang diseret.
+   - `pt`: { x, y } jari; `rects`: id -> { left, top, right, bottom } (semua kartu selain yang diseret);
+     `bounds`: { left, right } lebar daftar.
+   - Kartu Kecil yang dilepas di baris Kecil: masuk di kiri/kanan kartu (menurut sisi jari). Selain itu
+     (kartu Lebar, atau baris Lebar): masuk di atas/bawah baris terdekat (menurut separuh tinggi baris).
+   Hasil: { to, mark } atau null. `to` = indeks akhir di antara kartu lain (untuk `moveTo`);
+   `mark` = kotak penanda di layar: { box, left, top, width, height } (`box` = ruang kosong, bukan garis). */
+export function dropSlot(items, dragId, pt, rects, bounds, gap = 16) {
+  const dragged = items.find((it) => it.id === dragId)
+  const others = items.filter((it) => it.id !== dragId)
+  if (!dragged || others.length === 0) return null
+  const at = (it) => others.findIndex((o) => o.id === it.id)
+  const rows = []
+  for (const row of toRows(items)) {
+    const rest = row.items.filter((it) => it.id !== dragId && rects[it.id])
+    if (rest.length === 0) continue
+    const rs = rest.map((it) => rects[it.id])
+    rows.push({ half: row.half, rest, rs, top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)) })
+  }
+  if (rows.length === 0) return null
+  const away = (r) => (pt.y < r.top ? r.top - pt.y : pt.y > r.bottom ? pt.y - r.bottom : 0)
+  const row = rows.reduce((best, r) => (away(r) < away(best) ? r : best), rows[0])
+  const bar = 4
+
+  if (!(dragged.size === 'half' && row.half)) {
+    const after = pt.y > (row.top + row.bottom) / 2
+    return {
+      to: after ? at(row.rest[row.rest.length - 1]) + 1 : at(row.rest[0]),
+      mark: { box: false, left: bounds.left, top: (after ? row.bottom + gap / 2 : row.top - gap / 2) - bar / 2, width: bounds.right - bounds.left, height: bar },
+    }
+  }
+
+  const k = row.rest.filter((it) => (rects[it.id].left + rects[it.id].right) / 2 < pt.x).length
+  const to = at(row.rest[0]) + k
+  const first = row.rs[0]
+  const last = row.rs[row.rs.length - 1]
+  const height = row.bottom - row.top
+  if (row.rest.length === 1) {
+    /* Kartu yang tersisa di kiri atau kanan? Sisi satunya kosong; masuk ke sisi kosong = kotak putus-putus. */
+    const emptyRight = (first.left + first.right) / 2 < (bounds.left + bounds.right) / 2
+    if ((k === 1) === emptyRight) {
+      return {
+        to,
+        mark: emptyRight
+          ? { box: true, left: first.right + gap, top: row.top, width: bounds.right - first.right - gap, height }
+          : { box: true, left: bounds.left, top: row.top, width: first.left - gap - bounds.left, height },
+      }
+    }
+  }
+  const x = k === 0 ? first.left - gap / 2 : k === row.rest.length ? last.right + gap / 2 : (row.rs[k - 1].right + row.rs[k].left) / 2
+  return { to, mark: { box: false, left: x - bar / 2, top: row.top, width: bar, height } }
+}
+
 /* Pasangan sebaris di mode atur: id -> id tetangganya (hanya dua kartu Kecil berdampingan). */
 export function pairMap(items) {
   const map = {}

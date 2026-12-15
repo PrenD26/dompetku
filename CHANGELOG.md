@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.9.1] — 2026-12-15
+
+### Baru
+- Penanda tempat muncul saat menyeret widget di Ringkasan.
+
+### Diperbaiki
+- Widget kini bisa dilepas di ruang kosong, tidak kembali ke tempat awal.
+
 ## [3.9.0] — 2026-12-15
 
 ### Baru
