@@ -7,6 +7,7 @@
    tidak (sama dengan harian.js dan cashflow.js). "Bulan" = bulan kalender, bukan siklus gajian. */
 
 import { perMonth } from './recurring.js'
+import { dueAmount, dueOf, installmentOn } from './debts.js'
 
 const num = (v) => Number(v) || 0
 const parse = (s) => new Date(s + 'T00:00:00')
@@ -31,8 +32,9 @@ export function upcomingBills({ recurring = [], debts = [], catName = {}, today,
     list.push({ key: 'r-' + r.id, date: r.next_due, name: r.note || catName[r.category_id] || 'Tagihan', amount: num(r.amount) })
   }
   for (const d of debts) {
-    if (d?.type !== 'hutang' || d.status === 'paid' || !within(d.due_date)) continue
-    list.push({ key: 'd-' + d.id, date: d.due_date, name: `Bayar ${d.contact_name || 'hutang'}`, amount: num(d.remaining) })
+    const date = dueOf(d)
+    if (d?.type !== 'hutang' || d.status === 'paid' || !within(date)) continue
+    list.push({ key: 'd-' + d.id, date, name: `${installmentOn(d) ? 'Cicilan' : 'Bayar'} ${d.contact_name || 'hutang'}`, amount: dueAmount(d) })
   }
   list.sort((a, b) => a.date.localeCompare(b.date))
   const soon = addDays(today, 3)

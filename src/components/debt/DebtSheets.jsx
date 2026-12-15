@@ -7,7 +7,7 @@ import { useToastFrom, toast } from '../../lib/view/toast'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { saveOp, isNetworkError } from '../../lib/data/offline'
-import { cashflowTx, deleteNote, today } from '../../lib/finance/debts'
+import { applyPayment, cashflowTx, deleteNote, dueAmount, installmentOn, interestOf, owed, today } from '../../lib/finance/debts'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { Switch } from '../ui/Controls'
@@ -22,8 +22,12 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'back']
 const keyCls = 'grid h-12 cursor-pointer place-items-center rounded-box bg-[var(--inset)] text-[24px] font-semibold tabular-nums'
 
 export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 0, payWalletId = null }) {
-  const remaining = Number(debt.remaining) || 0
-  const [digits, setDigits] = useState(initialAmount > 0 ? String(Math.min(initialAmount, remaining)) : '')
+  /* Yang harus dibayar = sisa pokok + bunga berjalan; pelunasan membayar bunga lebih dulu (lib/finance/debts.js). */
+  const [now] = useState(() => new Date())
+  const remaining = owed(debt, now)
+  const interest = interestOf(debt, now).total
+  const first = initialAmount > 0 ? initialAmount : installmentOn(debt) ? dueAmount(debt, now) : 0
+  const [digits, setDigits] = useState(first > 0 ? String(Math.min(first, remaining)) : '')
   const [affects, setAffects] = useState(debt.affects_cashflow ?? true)
   const [error, setError] = useState('')
   useToastFrom(error, setError)
@@ -60,8 +64,7 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
     const note = piutang
       ? `Pelunasan piutang dari ${debt.contact_name}`
       : `Pelunasan hutang ke ${debt.contact_name}`
-    const newRemaining = remaining - amt
-    const newStatus = newRemaining === 0 ? 'paid' : 'partial'
+    const res = applyPayment(debt, amt, now)
 
     const queuePay = (uid) => {
       const payment = {
@@ -74,7 +77,7 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
       }) : null
       saveOp(uid, 'debt_pay', {
         debtId: debt.id, payment, ...(cash ? { cashflow: cash } : {}),
-        debtUpdate: { remaining: newRemaining, status: newStatus, updated_at: new Date().toISOString() },
+        debtUpdate: { ...res.update, updated_at: new Date().toISOString() },
       })
       toast.success('Dicatat, akan dikirim saat online')
       onSaved()
@@ -111,13 +114,12 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
       }
 
       const { error: debtErr } = await supabase.from('debts').update({
-        remaining: newRemaining,
-        status: newStatus,
+        ...res.update,
         updated_at: new Date().toISOString(),
       }).eq('id', debt.id)
       if (debtErr) throw new Error(`Pelunasan tercatat, tapi gagal memperbarui status: ${debtErr.message}`)
 
-      toast.success(newRemaining === 0 ? 'Lunas!' : 'Pelunasan berhasil dicatat')
+      toast.success(res.status === 'paid' ? 'Lunas!' : 'Pelunasan berhasil dicatat')
       onSaved()
     } catch (err) {
       if (isNetworkError(err)) {
@@ -150,7 +152,7 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
           {rupiah(amt)}
         </div>
         <div className="mt-1 text-[14px] text-muted">
-          Sisa {rupiah(remaining)} ·{' '}
+          Sisa {rupiah(remaining)}{interest > 0 ? ` (termasuk bunga ${rupiah(interest)})` : ''} ·{' '}
           <button type="button" onClick={() => { setError(''); setDigits(String(remaining)) }}
                   className="cursor-pointer font-bold text-brand-600">
             Lunasi semua

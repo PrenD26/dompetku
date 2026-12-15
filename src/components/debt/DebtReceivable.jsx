@@ -6,7 +6,7 @@ import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { navTransition } from '../../lib/view/vt'
 import { isNetworkError } from '../../lib/data/offline'
-import { cashflowTx, cashWalletIds, dueShort, isOverdue, subLine } from '../../lib/finance/debts'
+import { cashflowTx, cashWalletIds, dueOf, dueShort, isOverdue, isUncollectible, owed, subLine } from '../../lib/finance/debts'
 import IconTile from '../ui/IconTile'
 import Collapse from '../ui/Collapse'
 import KelolaHead, { KCARD, KLABEL, useEmbedded } from '../layout/KelolaHead'
@@ -37,18 +37,20 @@ const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:
   + '[&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 '
   + '[&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
 
-const sum = (list) => list.reduce((s, i) => s + Number(i.remaining), 0)
+/* Piutang tak tertagih tidak ikut total (catatannya tetap tampil di daftar). */
+const sum = (list) => list.filter((i) => !isUncollectible(i)).reduce((s, i) => s + owed(i), 0)
 
 /* Baris ringkas: nama + keterangan di kiri, sisa di kanan. Status "Belum lunas"
    tidak ditulis (itu keadaan biasa); hanya jatuh tempo (teks merah) dan cicilan
    ("dari ...") yang diberi tanda. */
 function DebtRow({ item, onOpen }) {
   const amount = Number(item.amount) || 0
-  const remaining = Number(item.remaining) || 0
+  const remaining = owed(item)
   const paid = item.status === 'paid'
-  const late = !paid && !item.pending && isOverdue(item.due_date)
-  const partial = !paid && remaining < amount
-  const sub = item.pending ? 'Menunggu' : late ? `Jatuh tempo ${dueShort(item.due_date)}` : subLine(item)
+  const dead = isUncollectible(item)
+  const late = !paid && !dead && !item.pending && isOverdue(dueOf(item))
+  const partial = !paid && Number(item.remaining) < amount
+  const sub = item.pending ? 'Menunggu' : dead ? 'Tak tertagih · tidak dihitung' : late ? `Jatuh tempo ${dueShort(dueOf(item))}` : subLine(item)
   return (
     <button type="button" onClick={onOpen}
             className={'relative block w-full cursor-pointer px-4 py-3.5 text-left ' + SEP}>
@@ -62,7 +64,7 @@ function DebtRow({ item, onOpen }) {
           <span className={'mt-0.5 block truncate text-[13.5px] ' + (late ? 'font-semibold text-neg' : 'text-muted')}>{sub}</span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block text-[15px] font-extrabold tabular-nums">{rupiah(paid ? amount : remaining)}</span>
+          <span className={'block text-[15px] font-extrabold tabular-nums ' + (dead ? 'text-muted' : '')}>{rupiah(paid ? amount : remaining)}</span>
           {partial && <span className="mt-0.5 block text-[12.5px] tabular-nums text-muted">dari {rupiah(amount)}</span>}
         </span>
       </span>
@@ -71,7 +73,7 @@ function DebtRow({ item, onOpen }) {
 }
 
 /* Jatuh tempo naik ke atas; sisanya tetap urut dari yang terbaru (sort stabil). */
-const urgentFirst = (list) => [...list].sort((a, b) => Number(isOverdue(b.due_date)) - Number(isOverdue(a.due_date)))
+const urgentFirst = (list) => [...list].sort((a, b) => Number(isOverdue(dueOf(b)) && !isUncollectible(b)) - Number(isOverdue(dueOf(a)) && !isUncollectible(a)))
 
 export default function DebtReceivable({ accounts = [], debts: propDebts, userId, onClose, focusDebt = null, voice = null, tabs = null, reload }) {
   /* null = daftar | { type: 'add' } | { type: 'detail', id, item, root }.
@@ -139,7 +141,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
      berubah). Dialog Hapus memakainya untuk teks konsekuensi, jadi dimuat SEBELUM
      dialog dibuka, bukan di dalamnya. */
   const payId = current?.id ?? null
-  const payKey = current ? `${current.remaining}:${current.status}` : null
+  const payKey = current ? `${current.remaining}:${current.status}:${current.interest_booked ?? 0}` : null
   useEffect(() => {
     if (!payId) return undefined
     let alive = true
@@ -268,6 +270,26 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     }
   }
 
+  /* Tandai/batalkan tak tertagih: hanya mengubah satu kolom, tanpa transaksi dan tanpa menyentuh saldo wallet. */
+  const toggleUncollectible = async (item) => {
+    if (!navigator.onLine) { setError('Butuh koneksi internet untuk mengubah data ini'); return }
+    const on = !isUncollectible(item)
+    try {
+      setError('')
+      const { error: upErr } = await supabase.from('debts')
+        .update({ uncollectible: on, updated_at: new Date().toISOString() }).eq('id', item.id)
+      if (upErr) {
+        if (isNetworkError(upErr)) setError('Butuh koneksi internet untuk mengubah data ini')
+        else setError(/column|schema cache/i.test(upErr.message || '') ? 'Jalankan migrasi terbaru dulu' : upErr.message)
+        return
+      }
+      toast.success(on ? 'Ditandai tak tertagih' : 'Dihitung lagi')
+      await synced()
+    } catch (e) {
+      setError(isNetworkError(e) ? 'Butuh koneksi internet untuk mengubah data ini' : (e?.message || 'Gagal memperbarui'))
+    }
+  }
+
   /* Daftar adalah dasar tumpukan, jadi rincian `root` pun mendarat di daftar. */
   const confirmDelete = async () => {
     if (!debt || !(await remove(debt))) return false
@@ -282,7 +304,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     body = (
       <DebtDetail debt={current} accounts={accounts} payments={pays} onBack={leave}
                   onPay={() => openSub({ type: 'pay' })} onEdit={() => openSub({ type: 'edit' })}
-                  onDelete={() => openSub({ type: 'delete' })} />
+                  onDelete={() => openSub({ type: 'delete' })} onToggleUncollectible={() => toggleUncollectible(current)} />
     )
   } else {
     const active = items.filter((i) => i.status !== 'paid')

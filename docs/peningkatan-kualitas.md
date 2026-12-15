@@ -9,7 +9,7 @@ setiap patch dirilis, dan perbarui README bila perilaku yang terdokumentasi beru
 | 1 | Batas percobaan PIN yang tahan tutup aplikasi | Tidak | Selesai (v3.7.8) |
 | 2 | Paylater masuk prakiraan arus kas | Ya | Selesai (v3.7.9) |
 | 3 | Jadwal berulang multi-frekuensi, gaji ikut prakiraan | Ya | Selesai (v3.8.0) |
-| 4 | Hutang: cicilan, bunga, piutang tak tertagih | Ya | Belum |
+| 4 | Hutang: cicilan, bunga, piutang tak tertagih | Ya | Selesai (v3.8.1) |
 | 5 | Biaya admin transfer, anggaran bergulir dan peringatan | Ya | Belum |
 | 6 | Offline: operasi hutang atomik, antrean ubah dan hapus | Ya (RPC) | Belum |
 | 7 | Investasi: dividen, bunga deposito berjalan, mata uang asing | Ya | Belum |
@@ -95,15 +95,36 @@ dari jadwal berulang, jadi pengguna tanpa jadwal gaji tidak punya pemasukan sama
 
 **Uji.** `test:berulang` (baru), `test:cashflow`, `test:insights`, `test:widget` (sudah diperluas).
 
-## Fase 4 - Hutang: cicilan, bunga, piutang tak tertagih
+## Fase 4 - Hutang: cicilan, bunga, piutang tak tertagih (selesai)
 
 **Masalah.** Hutang hanya punya satu tanggal jatuh tempo dan prakiraan menganggap seluruh sisa dibayar sekaligus.
 Tidak ada bunga atau jadwal angsuran. Piutang yang menunggak berbulan-bulan tetap dihitung penuh di kekayaan bersih.
 
-**Rencana.**
-- Jadwal angsuran opsional (jumlah dan tanggal per bulan) yang masuk prakiraan dan pengingat.
-- Bunga sederhana opsional, tampil sebagai sisa yang diperbarui.
-- Tanda "tidak dihitung" untuk piutang tak tertagih; keluar dari kekayaan bersih tanpa menghapus catatan.
+**Perubahan.**
+- Migrasi `20261215140000_hutang_cicilan_bunga.sql`: kolom opsional di `debts` - `installment_amount`, `installment_next`,
+  `installment_day`, `interest_rate`, `interest_from`, `interest_booked`, `uncollectible`. Aman dijalankan ulang; hutang biasa tetap
+  disimpan tanpa kolom baru bila migrasi belum jalan (cicilan, bunga, dan tanda tak tertagih ditolak dengan "Jalankan migrasi terbaru dulu").
+- Form Catat dan Edit hutang: kartu **Cicilan dan bunga** (cicilan per bulan, cicilan pertama, bunga per bulan dalam persen).
+- Cicilan bulanan (`installmentEvents` di `lib/finance/debts.js`): `installment_next` adalah jatuh tempo berikutnya; tiap pelunasan
+  memajukannya satu bulan per cicilan penuh. Tanggal 29-31 dijepit ke akhir bulan pendek.
+  - `forecast()` memuat satu kejadian per cicilan di siklus ini, total dijepit ke sisa yang harus dibayar; tanpa jadwal tetap seluruh sisa pada jatuh tempo.
+  - Kartu Hari ini, widget Tagihan mendatang, dan jawaban suara memakai tanggal dan nominal cicilan; lembar pelunasan terisi satu cicilan.
+- Bunga sederhana: sisa pokok x tarif x **bulan penuh** sejak `interest_from`. `remaining` tetap sisa pokok; yang harus dibayar = `owed()`
+  (pokok + bunga). Rincian menampilkan "Pokok + bunga"; kekayaan bersih, widget, prakiraan, dan suara memakai `owed()`.
+- Pelunasan (`applyPayment`) membayar bunga lebih dulu, sisanya mengurangi pokok; bunga yang belum terbayar dibukukan (`interest_booked`)
+  dan hitungan bulan penuh maju. Lunas bila pokok dan bunga terbukukan sama-sama nol. Mengubah tarif membukukan bunga yang sudah jatuh lebih dulu.
+- Piutang tak tertagih: tombol **Tandai tak tertagih** / **Hitung lagi** di rincian (hanya satu kolom berubah, saldo wallet tidak disentuh).
+  Keluar dari kekayaan bersih, total daftar, widget Hutang & piutang, dan pengingat; catatan dan riwayat pelunasan tetap ada.
+
+**Batas yang disengaja.**
+- Bunga hanya sederhana dan per bulan penuh; tidak ada bunga harian, bunga berbunga, atau denda keterlambatan.
+- Awal hitung bunga adalah hari mengisi tarif (harinya dibatasi 28); belum ada isian tanggal mulai pinjaman.
+- Pelunasan yang kurang dari satu cicilan tidak memajukan jadwal, dan kelebihannya tidak dibawa ke cicilan berikutnya.
+- Hanya hutang yang masuk prakiraan; piutang tidak, karena prakiraan tidak mengarang pemasukan.
+- Cicilan, bunga, dan tanda tak tertagih diubah dari Edit/rincian dan butuh koneksi (seperti Edit lain); mencatat pelunasan tetap bisa offline.
+- Cicilan yang terlambat dihitung satu kejadian hari ini; cicilan terlewat lebih dari satu tidak dihitung terpisah.
+
+**Uji.** `test:cicilan` (baru); `test:debts`, `test:cashflow`, `test:insights`, `test:widget`, `test:hutang` tetap lulus.
 
 ## Fase 5 - Biaya admin transfer, anggaran bergulir
 

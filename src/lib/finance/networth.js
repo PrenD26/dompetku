@@ -6,12 +6,15 @@
    dari kondisi sebenarnya. Modul ini murni angka - tidak menyentuh database.
 
    Aturan yang disengaja:
-   - `debts.remaining` adalah sisa yang masih berjalan; status `paid` = 0.
+   - Sisa = pokok + bunga berjalan (`owed`); status `paid` = 0.
+   - Piutang yang ditandai tak tertagih tidak dihitung (catatannya tetap ada).
    - Piutang menambah kekayaan (uang di tangan orang lain), utang mengurangi.
    - Angka negatif tidak dimunculkan sebagai "sisa": remaining dibatasi >= 0. */
 
-export const outstanding = (debt) =>
-  debt?.status === 'paid' ? 0 : Math.max(0, Number(debt?.remaining) || 0)
+import { isUncollectible, owed } from './debts.js'
+
+export const outstanding = (debt, now = new Date()) =>
+  (isUncollectible(debt) ? 0 : owed(debt, now))
 
 /* → { receivable, payable } dalam rupiah. */
 export function debtTotals(debts = []) {

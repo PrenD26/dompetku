@@ -2,7 +2,7 @@
    Tabungan bersama). Komponennya hanya menggambar; semua pemilihan data ada di sini supaya bisa
    diuji di Node (`npm run test:tile`). Lihat docs/redesign-ringkasan.md, Fase 3. */
 
-import { isOverdue } from './debts.js'
+import { dueOf, isOverdue, isUncollectible, owed } from './debts.js'
 
 const num = (v) => Number(v) || 0
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
@@ -13,10 +13,11 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
    - `piutangPct`: lebar segmen piutang di bilah pembagi (0-100), null bila keduanya 0
      (widgetnya tidak tampil). Segmen hutang = 100 - piutangPct. */
 export function debtSplit(debts = [], now = new Date()) {
-  const open = debts.filter((d) => (d.type === 'piutang' || d.type === 'hutang') && d.status !== 'paid')
+  /* Piutang tak tertagih tidak dihitung (catatannya tetap ada di daftar). */
+  const open = debts.filter((d) => (d.type === 'piutang' || d.type === 'hutang') && d.status !== 'paid' && !isUncollectible(d))
   const side = (type) => {
     const list = open.filter((d) => d.type === type)
-    return { total: list.reduce((s, d) => s + num(d.remaining), 0), count: list.length }
+    return { total: list.reduce((s, d) => s + owed(d, now), 0), count: list.length }
   }
   const piutang = side('piutang')
   const hutang = side('hutang')
@@ -25,7 +26,7 @@ export function debtSplit(debts = [], now = new Date()) {
     piutang,
     hutang,
     count: open.length,
-    overdue: open.filter((d) => isOverdue(d.due_date, now)).length,
+    overdue: open.filter((d) => isOverdue(dueOf(d), now)).length,
     piutangPct: sum > 0 ? (piutang.total / sum) * 100 : null,
   }
 }

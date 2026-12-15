@@ -13,6 +13,7 @@
 
 import { findAmount, tokenize } from './voiceCapture.js'
 import { fullMatches } from './voicePick.js'
+import { owed } from '../finance/debts.js'
 
 const words = (s) => String(s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
 const title = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase())
@@ -111,7 +112,7 @@ function payFrom(raw, t, ctx, { noun, amount, payAt }) {
   }
 
   const debt = cands[0]
-  const remaining = Number(debt.remaining) || 0
+  const remaining = owed(debt)
   let value = amount?.value
   if (value == null) {
     if (!FULL_PAY.has(t[payAt])) return fail('Sebut nominalnya, misalnya "bayar hutang Budi 200 ribu".')

@@ -6,7 +6,7 @@ import { toast, useToastFrom } from '../../lib/view/toast'
 import { useViewLayer } from '../../lib/view/history'
 import { addMonths } from '../../lib/util/dates'
 import { saveOp, isNetworkError } from '../../lib/data/offline'
-import { cashflowTx, parseMoney } from '../../lib/finance/debts'
+import { cashflowTx, installmentOn, parseMoney, rateOf, settleInterest, today } from '../../lib/finance/debts'
 import DateField from '../ui/DateField'
 import Icon from '../ui/Icon'
 import MoneyInput from '../ui/MoneyInput'
@@ -81,6 +81,70 @@ function DueRow({ value, onChange, chips = true }) {
   )
 }
 
+/* Cicilan bulanan dan bunga sederhana (opsional; docs/peningkatan-kualitas.md, fase 4). `plan` = { on, inst, first, rate }
+   dalam teks isian; `planFields` mengubahnya jadi kolom `debts` atau pesan galat. */
+const planOf = (debt) => ({
+  on: installmentOn(debt) || rateOf(debt) > 0,
+  inst: debt?.installment_amount ? String(debt.installment_amount) : '',
+  first: debt?.installment_next || '',
+  rate: rateOf(debt) > 0 ? String(rateOf(debt)).replace('.', ',') : '',
+})
+const parseRate = (s) => Math.round((Number(String(s ?? '').replace(',', '.')) || 0) * 100) / 100
+
+/* Awal hitung bunga: hari ini, harinya dibatasi 28 supaya bulan pendek tidak menggeser tanggal hitung. */
+const interestAnchor = () => {
+  const t = today()
+  return t.slice(0, 8) + String(Math.min(28, Number(t.slice(8, 10)))).padStart(2, '0')
+}
+
+function planFields(plan, amount) {
+  if (!plan.on) return { fields: { installment_amount: null, installment_next: null, installment_day: null, rate: 0 } }
+  const inst = parseMoney(plan.inst)
+  const rate = parseRate(plan.rate)
+  if (rate < 0 || rate > 100) return { error: 'Bunga harus antara 0 dan 100 persen' }
+  if (inst > 0 && inst > amount) return { error: 'Cicilan tidak boleh lebih besar dari jumlah' }
+  if (inst > 0 && !plan.first) return { error: 'Isi tanggal cicilan pertama' }
+  return {
+    fields: inst > 0
+      ? { installment_amount: inst, installment_next: plan.first, installment_day: Number(plan.first.slice(8, 10)), rate }
+      : { installment_amount: null, installment_next: null, installment_day: null, rate },
+  }
+}
+
+const migrasiMsg = (err) => (/column|schema cache/i.test(err?.message || '') ? 'Jalankan migrasi terbaru dulu' : null)
+
+function PlanCard({ plan, setPlan, onTouch }) {
+  const set = (patch) => { setPlan((p) => ({ ...p, ...patch })); onTouch?.() }
+  return (
+    <div className={CARD + ' mt-3'}>
+      <div className="flex min-h-16 items-center justify-between gap-3 px-4 py-2.5">
+        <div className="min-w-0">
+          <div className="text-[16px] font-bold leading-tight">Cicilan dan bunga</div>
+          <div className="text-[13.5px] text-muted">{plan.on ? 'Opsional, isi yang perlu saja' : 'Bayar sekali atau tanpa bunga'}</div>
+        </div>
+        <Switch checked={plan.on} onChange={(v) => set({ on: v, first: v && !plan.first ? addMonths(1) : plan.first })} label="Cicilan dan bunga" />
+      </div>
+      {plan.on && (
+        <>
+          <InRow id="debt-inst" label="Cicilan per bulan">
+            <input id="debt-inst" className={TXT} inputMode="numeric" value={plan.inst} maxLength={13} autoComplete="off"
+                   placeholder="Rp" onChange={(e) => set({ inst: e.target.value.replace(/\D/g, '') })} />
+          </InRow>
+          <div className="px-4 py-0.5">
+            <DateField bare label="Cicilan pertama" title="Cicilan pertama" placeholder="Belum diatur" short
+                       value={plan.first} shortcuts={[{ label: 'Bulan depan', date: addMonths(1) }]}
+                       onChange={(v) => set({ first: v })} onClear={() => set({ first: '' })} />
+          </div>
+          <InRow id="debt-rate" label="Bunga per bulan (%)">
+            <input id="debt-rate" className={TXT} inputMode="decimal" value={plan.rate} maxLength={5} autoComplete="off"
+                   placeholder="0" onChange={(e) => set({ rate: e.target.value.replace(/[^\d.,]/g, '') })} />
+          </InRow>
+        </>
+      )}
+    </div>
+  )
+}
+
 const TYPE_HINT = {
   piutang: 'Saya menghutangi orang lain',
   hutang: 'Saya berhutang ke orang lain/bank',
@@ -98,6 +162,7 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
   const [affects, setAffects] = useState(true)
   const [dueDate, setDueDate] = useState('')
   const [description, setDescription] = useState(prefill?.note ?? '')
+  const [plan, setPlan] = useState(() => planOf(null))
   const [error, setError] = useState('')
   useToastFrom(error, setError)
   const [busy, setBusy] = useState(false)
@@ -118,6 +183,13 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
       // Piutang = saya meminjamkan uang -> kas keluar.
       if (piutang && amt > Number(wallet.balance || 0)) return setError('Saldo wallet tidak mencukupi')
     }
+    const extra = planFields(plan, amt)
+    if (extra.error) return setError(extra.error)
+    /* Kolom baru hanya ikut dikirim bila dipakai, supaya database yang belum dimigrasi tetap menerima hutang biasa. */
+    const planCols = {}
+    if (extra.fields.installment_amount) Object.assign(planCols, extra.fields)
+    delete planCols.rate
+    if (extra.fields.rate > 0) Object.assign(planCols, { interest_rate: extra.fields.rate, interest_from: interestAnchor() })
     setBusy(true)
     setError('')
 
@@ -139,6 +211,7 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
         description: desc || null,
         due_date: dueDate || null,
         status: 'active',
+        ...planCols,
       }
       const cash = affects ? cashflowTx({
         userId: uid,
@@ -167,6 +240,7 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
       const { error: debtErr } = await supabase.from('debts').insert(debt)
       if (debtErr) {
         if (isNetworkError(debtErr)) { queue(uid); return }
+        if (Object.keys(planCols).length && migrasiMsg(debtErr)) throw new Error(migrasiMsg(debtErr))
         throw debtErr
       }
 
@@ -258,6 +332,8 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
         </InRow>
       </div>
 
+      <PlanCard plan={plan} setPlan={setPlan} onTouch={() => setError('')} />
+
       <div className={CARD + ' mt-3'}>
         <div className="flex min-h-16 items-center justify-between gap-3 px-4 py-2.5">
           <div className="min-w-0">
@@ -299,15 +375,43 @@ export function DebtEdit({ debt, accounts = [], locked = false, onSaved, onBack 
   const [amount, setAmount] = useState(String(debt.amount))
   const [dueDate, setDueDate] = useState(debt.due_date || '')
   const [description, setDescription] = useState(debt.description || '')
+  const [plan, setPlan] = useState(() => planOf(debt))
   const [error, setError] = useState('')
   useToastFrom(error, setError)
   const [busy, setBusy] = useState(false)
+
+  /* Hanya kolom cicilan/bunga yang berubah ikut dikirim. Mengubah tarif membukukan bunga yang sudah jatuh lebih dulu,
+     jadi tarif baru tidak menulis ulang bulan-bulan yang lewat. */
+  const planUpdate = (amt) => {
+    const { fields, error: bad } = planFields(plan, amt)
+    if (bad) return { error: bad }
+    const out = {}
+    const had = Number(debt.installment_amount) > 0
+    if (fields.installment_amount) {
+      if (!had || fields.installment_amount !== Number(debt.installment_amount)) out.installment_amount = fields.installment_amount
+      if (fields.installment_next !== debt.installment_next) {
+        out.installment_next = fields.installment_next
+        out.installment_day = fields.installment_day
+      }
+    } else if (had) {
+      Object.assign(out, { installment_amount: null, installment_next: null, installment_day: null })
+    }
+    if (fields.rate !== rateOf(debt)) {
+      const settled = settleInterest(debt)
+      out.interest_booked = settled.interest_booked
+      out.interest_rate = fields.rate > 0 ? fields.rate : null
+      out.interest_from = fields.rate > 0 ? (rateOf(debt) > 0 ? settled.interest_from : interestAnchor()) : settled.interest_from
+    }
+    return { out }
+  }
 
   const submit = async (e) => {
     e.preventDefault()
     if (!contactName.trim()) return setError('Nama wajib diisi')
     const amt = parseMoney(amount)
     if (!amt || amt <= 0) return setError('Jumlah wajib diisi')
+    const planned = planUpdate(amt)
+    if (planned.error) return setError(planned.error)
     if (!navigator.onLine) return setError('Butuh koneksi internet untuk mengubah data ini')
     setBusy(true)
     setError('')
@@ -370,10 +474,12 @@ export function DebtEdit({ debt, accounts = [], locked = false, onSaved, onBack 
       } else {
         update.remaining = debt.remaining
       }
+      Object.assign(update, planned.out)
       const { error: upErr } = await supabase.from('debts').update(update).eq('id', debt.id)
       if (upErr) {
         if (correctionTxId) await supabase.from('transactions').delete().eq('id', correctionTxId)
         if (isNetworkError(upErr)) { setBusy(false); return setError('Butuh koneksi internet untuk mengubah data ini') }
+        if (Object.keys(planned.out).length && migrasiMsg(upErr)) throw new Error(migrasiMsg(upErr))
         throw upErr
       }
       toast.success('Berhasil diperbarui')
@@ -408,6 +514,7 @@ export function DebtEdit({ debt, accounts = [], locked = false, onSaved, onBack 
                  placeholder="Opsional" onChange={(e) => setDescription(e.target.value)} />
         </InRow>
       </div>
+      <PlanCard plan={plan} setPlan={setPlan} onTouch={() => setError('')} />
       {locked && <p className="mb-0 mt-2.5 px-2 text-center text-[13px] text-muted">Jumlah terkunci karena sudah ada pelunasan</p>}
 
       <button type="submit" disabled={busy} className={pillBtn + ' mt-5 w-full !min-h-14 !text-[17px]'}>

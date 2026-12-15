@@ -1,4 +1,5 @@
 import { rupiah } from '../../lib/util/format'
+import { dueAmount, dueOf, installmentOn } from '../../lib/finance/debts'
 import Icon from '../ui/Icon'
 
 /* Bagian "Hari ini" di Ringkasan: tiap tagihan jatuh tempo (transaksi berulang atau hutang/piutang)
@@ -64,12 +65,14 @@ export default function DueCard({ items = [], debts = [], catName = {}, onConfir
       })}
       {debts.map((d) => {
         const piutang = d.type === 'piutang'
-        const late = daysLate(d.due_date)
-        const when = !d.due_date ? 'Tanpa jatuh tempo' : late > 0 ? `Terlambat ${late} hari` : late === 0 ? 'Jatuh tempo hari ini' : dueLabel(d.due_date)
+        const dueDay = dueOf(d)
+        const late = daysLate(dueDay)
+        const cicil = installmentOn(d)
+        const when = !dueDay ? 'Tanpa jatuh tempo' : late > 0 ? `Terlambat ${late} hari` : late === 0 ? (cicil ? 'Cicilan hari ini' : 'Jatuh tempo hari ini') : dueLabel(dueDay)
         return (
           <Ribbon key={'d-' + d.id} title={`${piutang ? 'Tagih' : 'Bayar ke'} ${d.contact_name || '-'}`}
-                  sub={`${when} · ${rupiah(d.remaining)}`}>
-            <button type="button" className={capsule} onClick={() => onPayDebt?.(d)}>Lunasi</button>
+                  sub={`${when} · ${rupiah(dueAmount(d))}`}>
+            <button type="button" className={capsule} onClick={() => onPayDebt?.(d)}>{cicil ? 'Bayar cicilan' : 'Lunasi'}</button>
           </Ribbon>
         )
       })}

@@ -26,6 +26,7 @@ import {
   savingsRate, subscriptions, topCategories, upcomingBills, weekBars, weekdaySpend,
 } from '../../lib/finance/widgetData'
 import { debtSplit } from '../../lib/finance/tile'
+import { dueOf, isUncollectible } from '../../lib/finance/debts'
 import { writeSaranAi } from './data'
 
 export function useDashboardData({ userId, base, loaded, masked, hiddenInsights, saranAi, setSaranAi }) {
@@ -135,10 +136,10 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   const today = new Date().toLocaleDateString('en-CA')
   const due = base.recurring.filter((r) => r.active && r.next_due <= today)
   const debtDue = (view.debts || []).filter((d) => {
-    if (d.status === 'paid') return false
-    if (!d.due_date) return false
-    return d.due_date <= today
-  }).sort((a, b) => (a.due_date || '').localeCompare(b.due_date || ''))
+    if (d.status === 'paid' || isUncollectible(d)) return false
+    const when = dueOf(d)
+    return !!when && when <= today
+  }).sort((a, b) => dueOf(a).localeCompare(dueOf(b)))
 
   /* Label wallet "Induk · Kantong" (docs/kantong.md fase 2); `kelompok` mengenali transfer "Pindah kantong". */
   const accName = walletLabels(everyWallet)

@@ -1,6 +1,6 @@
 import { rupiah } from '../../lib/util/format'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
-import { cashWalletIds, dueLabel, isOverdue, statusChip, typeText } from '../../lib/finance/debts'
+import { cashWalletIds, dueLabel, installmentOn, interestOf, isOverdue, isUncollectible, owed, rateOf, statusChip, typeText } from '../../lib/finance/debts'
 import Icon from '../ui/Icon'
 import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
 import ProgressBar from '../ui/ProgressBar'
@@ -24,13 +24,17 @@ function InfoRow({ label, value, tone = '' }) {
 
 /* Halaman rincian satu hutang/piutang. `payments` = { rows, loading } dimuat
    induk (dialog Hapus butuh data yang sama). Tombol kembali mundur ke daftar. */
-export default function DebtDetail({ debt, accounts, payments, onBack, onPay, onEdit, onDelete }) {
+export default function DebtDetail({ debt, accounts, payments, onBack, onPay, onEdit, onDelete, onToggleUncollectible }) {
   const chip = statusChip(debt)
   const piutang = debt.type === 'piutang'
-  const overdue = isOverdue(debt.due_date) && debt.status !== 'paid'
+  const cicil = installmentOn(debt)
+  const overdue = isOverdue(cicil ? debt.installment_next : debt.due_date) && debt.status !== 'paid'
   const total = Number(debt.amount) || 0
+  /* Kemajuan dihitung dari pokok; bunga ditampilkan terpisah. */
   const paid = Math.max(0, total - (Number(debt.remaining) || 0))
   const pct = total ? Math.min(100, Math.round((paid / total) * 100)) : 0
+  const interest = interestOf(debt).total
+  const dead = isUncollectible(debt)
   const wallet = accounts.find((a) => a.id === debt.wallet_id)
   const open = debt.status !== 'paid'
   const refunds = cashWalletIds(debt, payments.rows).length > 0
@@ -51,8 +55,9 @@ export default function DebtDetail({ debt, accounts, payments, onBack, onPay, on
             <div className="text-[15px] text-muted">Sisa</div>
             <div className={'break-words text-[34px] font-extrabold leading-[1.1] tracking-tight tabular-nums '
               + (piutang ? 'text-pos' : 'text-neg')}>
-              {rupiah(debt.remaining)}
+              {rupiah(owed(debt))}
             </div>
+            {interest > 0 && <div className="mt-0.5 text-[13.5px] tabular-nums text-muted">Pokok {rupiah(debt.remaining)} + bunga {rupiah(interest)}</div>}
           </div>
           <div className="shrink-0 text-right">
             <div className="text-[15px] text-muted">Total</div>
@@ -67,10 +72,18 @@ export default function DebtDetail({ debt, accounts, payments, onBack, onPay, on
       </section>
 
       <section className={KCARD + ' mt-3'}>
-        {debt.due_date && (
+        {cicil && (
+          <InfoRow label="Cicilan" value={`${rupiah(debt.installment_amount)} per bulan`} />
+        )}
+        {cicil && (
+          <InfoRow label="Cicilan berikutnya" value={dueLabel(debt.installment_next) + (overdue ? ' · lewat' : '')}
+                   tone={overdue ? 'text-neg' : ''} />
+        )}
+        {!cicil && debt.due_date && (
           <InfoRow label="Jatuh tempo" value={dueLabel(debt.due_date) + (overdue ? ' · lewat' : '')}
                    tone={overdue ? 'text-neg' : ''} />
         )}
+        {rateOf(debt) > 0 && <InfoRow label="Bunga" value={`${String(rateOf(debt)).replace('.', ',')}% per bulan`} />}
         <InfoRow label="Pengaruh kas" value={debt.affects_cashflow ? 'Ya' : 'Tidak'} />
         {debt.affects_cashflow && <InfoRow label="Wallet" value={wallet ? walletLabel(wallet, accounts) : '—'} />}
         {debt.description && <InfoRow label="Catatan" value={debt.description} />}
@@ -88,6 +101,19 @@ export default function DebtDetail({ debt, accounts, payments, onBack, onPay, on
           </>
         )}
       </div>
+
+      {piutang && open && (
+        <button type="button" onClick={onToggleUncollectible}
+                className={KCARD + ' mt-3 flex min-h-[72px] w-full cursor-pointer items-center gap-4 px-5 py-3 text-left'}>
+          <Icon name="alert" size={20} className="w-6 shrink-0 text-muted" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-bold leading-tight">{dead ? 'Hitung lagi' : 'Tandai tak tertagih'}</span>
+            <span className="block text-[14px] text-muted">
+              {dead ? 'Masuk lagi ke kekayaan bersih' : 'Keluar dari kekayaan bersih, catatan tetap ada'}
+            </span>
+          </span>
+        </button>
+      )}
 
       <button type="button" onClick={onDelete} disabled={payments.loading}
               className={KCARD + ' mt-3 flex min-h-[72px] w-full items-center gap-4 px-5 py-3 text-left '

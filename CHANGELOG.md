@@ -16,6 +16,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.8.1] — 2026-12-15
+
+### Baru
+- Hutang dan piutang kini bisa punya cicilan bulanan dengan tanggal cicilan pertama.
+- Cicilan hutang masuk perkiraan arus kas dan pengingat di Ringkasan.
+- Bunga per bulan bisa diisi, dan sisa yang harus dibayar ikut naik.
+- Pelunasan membayar bunga lebih dulu, lalu sisa pokok.
+- Piutang yang sulit ditagih bisa ditandai tak tertagih tanpa dihapus.
+
+### Diperbaiki
+- Piutang tak tertagih tidak lagi dihitung di kekayaan bersih dan widget hutang.
+- Perkiraan arus kas kini memakai sisa hutang beserta bunganya.
+
 ## [3.8.0] — 2026-12-15
 
 ### Baru

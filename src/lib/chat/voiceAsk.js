@@ -21,6 +21,7 @@ import { cleanSearchSpeech, findDatePhrase, monthNumber, parseDateQuery } from '
 import { searchTxs } from '../finance/cariHasil.js'
 import { buildHoldings, totalOf, TYPE_LABEL } from '../finance/investasi.js'
 import { netWorth } from '../finance/networth.js'
+import { dueOf, isUncollectible, owed } from '../finance/debts.js'
 import { cashTotal } from '../finance/paylater.js'
 import { perMonth } from '../finance/recurring.js'
 import { dayFromSpec, findAmount, searchWithAmounts, tokenize } from './voiceCapture.js'
@@ -1186,8 +1187,8 @@ function wealthAnswer(n, data) {
 const debtTitle = (d) => (d.type === 'piutang' ? 'Piutang' : 'Hutang')
 
 function debtFor(d) {
-  const left = Math.max(0, Number(d.remaining) || 0)
-  const due = d.due_date ? ` · ${dayLabel(d.due_date)}` : ''
+  const left = owed(d)
+  const due = dueOf(d) ? ` · ${dayLabel(dueOf(d))}` : ''
   return {
     title: `${debtTitle(d)}${d.contact_name ? ` ${d.contact_name}` : ''}`,
     value: rp(left),
@@ -1205,7 +1206,7 @@ function debtAnswer(raw, n, data, today) {
   const piutang = WORD_PIUTANG.test(n)
   const hutang = WORD_HUTANG.test(n) || WORD_UTANG.test(n)
   if (!hutang && !piutang) return null
-  const open = data.debts.filter((d) => d.status !== 'paid' && Number(d.remaining) > 0)
+  const open = data.debts.filter((d) => d.status !== 'paid' && !isUncollectible(d) && owed(d) > 0)
   const wantPiutang = piutang && !hutang
   const wantHutang = hutang && !piutang
   const list = wantPiutang ? open.filter((d) => d.type === 'piutang') : wantHutang ? open.filter((d) => d.type === 'hutang') : open
@@ -1226,17 +1227,17 @@ function debtAnswer(raw, n, data, today) {
   }
 
   if (/(jatuh tempo|tempo|terdekat|telat|terlambat|lewat)/.test(n)) {
-    const due = list.filter((d) => d.due_date).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))
+    const due = list.filter((d) => dueOf(d)).sort((a, b) => String(dueOf(a)).localeCompare(String(dueOf(b))))
     if (!due.length) {
       return { title: 'Jatuh tempo', value: 'Tidak ada', detail: 'Tidak ada tenggat tercatat.', speak: 'Tidak ada jatuh tempo' }
     }
     const d = due[0]
-    const late = String(d.due_date) < today
+    const late = String(dueOf(d)) < today
     return {
       title: `${debtTitle(d)} ${late ? 'telat' : 'terdekat'}`,
-      value: rp(d.remaining),
-      detail: `${d.contact_name || 'Tanpa nama'} · ${dayLabel(d.due_date)}${late ? ' · lewat' : ''}`,
-      speak: `${debtTitle(d)} ${d.contact_name || ''} ${late ? 'sudah lewat' : 'jatuh tempo'} ${say(d.remaining)}`,
+      value: rp(owed(d)),
+      detail: `${d.contact_name || 'Tanpa nama'} · ${dayLabel(dueOf(d))}${late ? ' · lewat' : ''}`,
+      speak: `${debtTitle(d)} ${d.contact_name || ''} ${late ? 'sudah lewat' : 'jatuh tempo'} ${say(owed(d))}`,
     }
   }
 
@@ -1248,7 +1249,7 @@ function debtAnswer(raw, n, data, today) {
       speak: 'Tidak ada',
     }
   }
-  const total = list.reduce((s, d) => s + (Number(d.remaining) || 0), 0)
+  const total = list.reduce((s, d) => s + owed(d), 0)
   if (!wantPiutang && !wantHutang) {
     const t = netWorth(0, data.debts)
     return {

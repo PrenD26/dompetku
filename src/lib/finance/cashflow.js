@@ -5,7 +5,8 @@
    kenyataan:
 
    1. terjadwal - transaksi berulang (dua arah, semua frekuensi: mingguan
-      sampai tahunan), sisa hutang yang punya tanggal jatuh tempo, dan tagihan
+      sampai tahunan), hutang (cicilan bulanan bila ada jadwal, selain itu seluruh
+      sisa pokok + bunga pada tanggal jatuh tempo), dan tagihan
       paylater yang tanggal bayarnya diisi (`paylater` = hasil `paylaterDue`).
       Jadwal yang dijeda tidak ikut;
    2. anggaran  - sisa anggaran kategori yang TIDAK punya jadwal berulang,
@@ -27,6 +28,7 @@
 
 import { cycleFor } from './budget.js'
 import { scheduleOf } from './recurring.js'
+import { installmentEvents, installmentOn, isUncollectible, owed } from './debts.js'
 
 const DAY = 86400000
 const ymd = (d) => d.toLocaleDateString('en-CA')
@@ -111,11 +113,25 @@ export function forecast(input = {}, now = new Date()) {
     }
   }
 
-  /* Sisa hutang dihitung keluar pada tanggal jatuh tempo; yang sudah lewat
-     dianggap dibayar hari ini supaya prediksi tidak terlihat lebih longgar. */
+  /* Hutang dengan jadwal cicilan: satu kejadian per cicilan di siklus ini, jumlahnya dijepit ke sisa yang harus
+     dibayar. Tanpa jadwal: seluruh sisa (pokok + bunga) pada tanggal jatuh tempo; yang sudah lewat dianggap dibayar
+     hari ini supaya prediksi tidak terlihat lebih longgar. */
   for (const d of debts) {
-    if (d.type !== 'hutang' || d.status === 'paid') continue
-    const left = num(d.remaining)
+    if (d.type !== 'hutang' || d.status === 'paid' || isUncollectible(d)) continue
+    if (installmentOn(d)) {
+      for (const e of installmentEvents(d, today, until, now)) {
+        events.push({
+          id: `debt:${d.id}:${e.date}`,
+          date: e.date,
+          label: `Cicilan ${d.contact_name || 'hutang'}`,
+          amount: e.amount,
+          kind: 'keluar',
+          overdue: e.overdue,
+        })
+      }
+      continue
+    }
+    const left = owed(d, now)
     if (!(left > 0) || !d.due_date) continue
     const date = d.due_date < today ? today : d.due_date
     if (date > until) continue
