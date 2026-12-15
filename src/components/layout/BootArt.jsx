@@ -25,11 +25,11 @@ const Star = ({ x, y, s = 1, fill, delay = 0 }) => (
 
 export default function BootArt({ className = '' }) {
   return (
-    <svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" className={className} style={{ overflow: 'visible' }}>
-      <ellipse cx="150" cy="182" rx="112" ry="9" fill="var(--a500)" opacity=".16" />
-      <rect className="bt-bar" x="36" y="138" width="16" height="30" rx="6" fill="var(--a300)" />
-      <rect className="bt-bar" style={{ animationDelay: '.15s' }} x="58" y="118" width="16" height="50" rx="6" fill="var(--a400)" />
-      <rect className="bt-bar" style={{ animationDelay: '.3s' }} x="80" y="94" width="16" height="74" rx="6" fill="var(--a500)" />
+    <svg viewBox="26 16 248 180" aria-hidden="true" focusable="false" className={className} style={{ overflow: 'visible' }}>
+      <ellipse cx="150" cy="182" rx="104" ry="9" fill="var(--a500)" opacity=".16" />
+      <rect className="bt-bar" x="46" y="138" width="16" height="30" rx="6" fill="var(--a300)" />
+      <rect className="bt-bar" style={{ animationDelay: '.15s' }} x="68" y="118" width="16" height="50" rx="6" fill="var(--a400)" />
+      <rect className="bt-bar" style={{ animationDelay: '.3s' }} x="90" y="94" width="16" height="74" rx="6" fill="var(--a500)" />
       <g className="bt-c1"><Disc y={168} /></g>
       <g className="bt-c2"><Disc y={158} /></g>
       <g className="bt-c3"><Disc y={148} /></g>
@@ -40,11 +40,11 @@ export default function BootArt({ className = '' }) {
           <path d="M150 110 C168 110 178 96 180 82 C164 82 152 92 150 110 Z" fill="#1F8A5F" />
         </g>
       </g>
-      <Coin cx={232} cy={70} r={10} />
-      <Coin cx={262} cy={118} r={7.5} delay={-2} />
+      <Coin cx={216} cy={72} r={11} />
+      <Coin cx={242} cy={118} r={8.5} delay={-2} />
       <Star x={96} y={52} fill="var(--a500)" />
       <Star x={204} y={30} s={0.8} fill="var(--a400)" delay={-1.2} />
-      <Star x={254} y={160} s={0.7} fill="var(--a300)" delay={-0.6} />
+      <Star x={236} y={160} s={0.7} fill="var(--a300)" delay={-0.6} />
     </svg>
   )
 }

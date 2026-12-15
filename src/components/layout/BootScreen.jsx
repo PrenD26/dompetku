@@ -136,7 +136,7 @@ export default function BootScreen({ ready, userId }) {
         </span>
         <span className="boot-tag mt-1 text-[13px] font-medium text-muted">Keuangan rapi, tabungan jelas</span>
 
-        <BootArt className="boot-tag mt-6 block h-auto w-[260px]" />
+        <BootArt className="boot-tag mt-5 block h-auto w-[min(300px,84vw)]" />
         <span aria-hidden="true" className="boot-tag mt-3 flex h-5 items-center text-[13px] font-semibold"
               style={done ? { color: 'var(--pos)' } : { color: 'var(--muted)' }}>
           {done ? 'Siap, selamat datang!' : (

@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.8.5] — 2026-12-15
+
+### Diperbaiki
+- Gambar di layar pembuka kini lebih besar dan pas di tengah.
+
 ## [3.8.4] — 2026-12-15
 
 ### Baru
