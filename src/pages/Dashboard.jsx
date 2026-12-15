@@ -327,6 +327,9 @@ export default function Dashboard({ session, onReady }) {
     writeLayout(userId, next)
   }
   useEffect(() => { if (tab !== 'ringkasan') setEditing(false) }, [tab])
+  /* Susunan saat mode atur dibuka, untuk tombol Batal. */
+  const layoutAwal = useRef(layout)
+  useEffect(() => { if (editing) layoutAwal.current = layout }, [editing]) // eslint-disable-line react-hooks/exhaustive-deps
   /* Mode atur: widget yang sedang dipilih (panel bawah) dan lembar Tambah widget. */
   const [selId, setSelId] = useState(null)
   const [adding, setAdding] = useState(false)
@@ -1043,7 +1046,10 @@ export default function Dashboard({ session, onReady }) {
                        onTujuan={(id) => changeLayout((l) => setTujuan(l, id))}
                        canStack={candidates.length > 0} onStack={() => setStackSheet(true)} />
           ) : (
-            <EditActions hiddenCount={lay.hidden.length} onAdd={() => setAdding(true)} onDone={() => setEditing(false)} />
+            <EditActions hiddenCount={lay.hidden.length} canReset={!isDefault(layout)}
+                         onCancel={() => { changeLayout(() => layoutAwal.current); setEditing(false) }}
+                         onReset={() => changeLayout(() => defaultLayout())}
+                         onAdd={() => setAdding(true)} onDone={() => setEditing(false)} />
           )}
           {stackSheet && selected && (
             <StackSheet candidates={candidates} adding={selectedItem?.kind === 'stack'}

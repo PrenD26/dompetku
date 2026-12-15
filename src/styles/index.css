@@ -1450,6 +1450,15 @@ html.input-locked #root { pointer-events: none; }
   border-color: color-mix(in srgb, var(--atd) 24%, transparent);
 }
 /* Bintang di atas tint pucat: tua di terang, muda di gelap; kilau tengahnya aksen sedang. */
+/* Dock kaca: tombol AI memakai kaca yang sama dengan kapsul dock, dengan rona aksen tipis. */
+.ai-fab.dock-glass { background-color: color-mix(in srgb, var(--a500) 16%, var(--dock-glass-bg)); border-color: var(--dock-glass-edge); }
+.dark .ai-fab.dock-glass { background-color: color-mix(in srgb, var(--atd) 22%, var(--dock-glass-bg)); }
+@media (prefers-reduced-transparency: reduce) {
+  .ai-fab.dock-glass, .dark .ai-fab.dock-glass { background-color: color-mix(in srgb, var(--a600) 12%, var(--surface)); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ai-fab.dock-glass, .dark .ai-fab.dock-glass { background-color: color-mix(in srgb, var(--a600) 12%, var(--surface)); }
+}
 .ai-fab .ai-star { --ai-deep: var(--a600); --ai-light: var(--a400); }
 .dark .ai-fab .ai-star { --ai-deep: var(--atd); --ai-light: var(--a400); }
 /* Hanya BINTANGNYA yang berwarna (bukan lingkaran tombol): bintang dipakai sebagai cetakan (`mask`,

@@ -4,11 +4,11 @@
 import Icon from '../../components/ui/Icon'
 import PendingCard from '../../components/transaction/PendingCard'
 import DueCard from '../../components/budget/DueCard'
-import { EditCanvas, EditEntry, EditTop, HoldToEdit } from '../../components/budget/RingkasanEditor'
+import { EditCanvas, EditEntry, HoldToEdit } from '../../components/budget/RingkasanEditor'
 
 export default function HomeTab({ d }) {
   const {
-    editing, setEditing, layout, changeLayout, isDefault, defaultLayout,
+    editing, setEditing, changeLayout,
     queue, due, debtDue, urgentInsights, runInsight, accName, catName, invName,
     online, syncQueue, userId, load, retryItem, removeItem, setConfirmItem, setPanel, catIcon,
     needOnline, skipDue, setFocusDebt, lay, renderItem, selected, setSelId, hideWidget,
@@ -17,14 +17,6 @@ export default function HomeTab({ d }) {
 
   return (
     <>
-
-      {/* Mode atur: bilah di paling atas (tidak menempel), dan kartu "Hari ini"
-          disembunyikan sementara — isinya tidak bisa diatur, hanya mendorong
-          daftar yang sedang diurutkan ke bawah. */}
-      {editing && (
-        <EditTop onDone={() => setEditing(false)}
-                 canReset={!isDefault(layout)} onReset={() => changeLayout(() => defaultLayout())} />
-      )}
 
       {!editing && (queue.length > 0 || due.length > 0 || debtDue.length > 0 || urgentInsights.length > 0) && (
         <section aria-label="Hari ini" className="rise-stagger mt-4 flex flex-col gap-2 [&>*]:!mt-0">

@@ -91,31 +91,6 @@ function sizeLabel(id, size) {
   return size ? String(size) : (meta?.def === 'half' ? 'Kecil' : 'Lebar')
 }
 
-/* Bagian atas mode atur: judul, Selesai, dan atur ulang. Tumpukan dibuat per widget dari panel bawahnya. */
-export function EditTop({ onDone, canReset, onReset }) {
-  return (
-    <section aria-label="Atur tampilan" className="mt-4">
-      <div className="flex items-start gap-3 px-1">
-        <div className="min-w-0 flex-1">
-          <h2 className="m-0 text-[22px] font-extrabold leading-tight">Atur Ringkasan</h2>
-          <p className="m-0 mt-1 text-[13px] leading-snug text-muted">
-            Ketuk widget untuk mengatur. Seret pegangan di atasnya untuk memindah. Widget seukuran bisa ditumpuk dari panelnya.
-          </p>
-        </div>
-        <button type="button" className={btn + ' shrink-0 !px-4'} onClick={onDone}>
-          <Icon name="check" size={16} />Selesai
-        </button>
-      </div>
-      <div className="mt-2 flex justify-center">
-        <button type="button" disabled={!canReset} onClick={onReset}
-                className="inline-flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[12.5px] font-bold text-muted disabled:cursor-default disabled:opacity-40">
-          Atur ulang ke bawaan
-        </button>
-      </div>
-    </section>
-  )
-}
-
 function Tile({ it, selected, drag, setRef, onSelect, onHide, onGrip, onMove, children }) {
   const stack = it.kind === 'stack'
   const label = stack ? it.ids.map((x) => WIDGETS[x].label).join(' + ') : WIDGETS[it.id].label
@@ -446,26 +421,30 @@ export function StackSheet({ candidates, adding = false, onConfirm, onClose }) {
   )
 }
 
-/* Bilah aksi bawah (menggantikan dock selama mode atur). */
-export function EditActions({ hiddenCount, onAdd, onDone }) {
-  /* Mengikuti Dock kaca (hanya gaya Navigasi Dock): kedua tombol jadi kaca beku yang sama dengan
-     kapsul dock; "Tambah widget" diberi rona aksen supaya tetap terbaca sebagai aksi utama. */
+/* Bilah aksi bawah (menggantikan dock selama mode atur): satu kapsul berisi Batal, Atur ulang, Tambah,
+   Selesai. Mengikuti Dock kaca: kapsulnya kaca beku yang sama dengan kapsul dock; tanpa itu solid,
+   supaya tidak tenggelam di atas widget berwarna. */
+export function EditActions({ hiddenCount, canReset, onCancel, onReset, onAdd, onDone }) {
   const glass = useGlassUi()
-  const base = 'inline-flex min-h-14 cursor-pointer items-center justify-center rounded-full text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-60 '
+  const item = 'flex h-[60px] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-full text-[11.5px] font-bold disabled:cursor-default disabled:opacity-40 '
+  const plain = item + 'text-ink'
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[41] flex justify-center px-4 lg:pl-[288px] pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))]">
-      <div className="pointer-events-auto flex w-full max-w-[420px] gap-2.5">
-        <button type="button" disabled={hiddenCount === 0} onClick={onAdd}
-                className={glass
-                  ? base + 'bulk-glass dock-glass glass-accent relative flex-1 gap-2 border px-4 text-brand-600'
-                  : btn + ' !min-h-14 flex-1 !rounded-full !text-[15px] shadow-[0_8px_24px_rgba(0,0,0,.22)]'}>
-          <Icon name="plus" size={16} />{hiddenCount === 0 ? 'Semua widget terpasang' : 'Tambah widget'}
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[41] flex justify-center px-3.5 lg:pl-[286px] pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))]">
+      <div role="toolbar" aria-label="Atur Ringkasan"
+           className={'pointer-events-auto relative flex w-full max-w-[420px] gap-1 rounded-full border p-[7px] '
+             + (glass ? 'bulk-glass dock-glass' : 'border-line bg-[var(--surface)] shadow-[0_8px_30px_rgba(15,23,42,.24)]')}>
+        <button type="button" onClick={onCancel} className={plain}>
+          <Icon name="x" size={18} />Batal
         </button>
-        <button type="button" onClick={onDone}
-                className={glass
-                  ? base + 'bulk-glass dock-glass relative border px-5 text-ink'
-                  : 'inline-flex min-h-14 cursor-pointer items-center justify-center rounded-full bg-white px-5 text-[15px] font-bold text-ink shadow-[0_8px_24px_rgba(0,0,0,.14)]'}>
-          Selesai
+        <button type="button" disabled={!canReset} onClick={onReset} className={plain}>
+          <Icon name="rotate" size={18} />Atur ulang
+        </button>
+        <button type="button" disabled={hiddenCount === 0} onClick={onAdd} className={plain}
+                aria-label={hiddenCount === 0 ? 'Semua widget terpasang' : 'Tambah widget'}>
+          <Icon name="plus" size={18} />Tambah
+        </button>
+        <button type="button" onClick={onDone} className={item + 'bg-brand-500 text-white'}>
+          <Icon name="check" size={18} />Selesai
         </button>
       </div>
     </div>

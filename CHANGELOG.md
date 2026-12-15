@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.0.1] — 2026-12-16
+
+### Baru
+- Mode atur Ringkasan punya satu bilah: Batal, Atur ulang, Tambah, Selesai.
+- Tombol Batal mengembalikan susunan widget seperti sebelum diatur.
+- Bilah atur dan tombol AI ikut kaca buram saat Dock kaca aktif.
+
+### Dihapus
+- Judul, petunjuk, dan tombol Selesai di atas mode atur.
+
 ## [4.0.0] — 2026-12-16
 
 ### Baru

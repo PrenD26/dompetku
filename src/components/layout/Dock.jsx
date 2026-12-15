@@ -326,7 +326,8 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
             <button type="button" ref={voiceBtn} onPointerDown={voiceDown}
                     onClick={(e) => { if (e.detail) return; onVoiceTap(voiceBtn.current) }}
                     disabled={voiceDisabled} aria-label={onVoice ? 'Asisten AI Avara: ketuk untuk mengetik, tahan untuk bicara' : 'Asisten AI Avara: ketuk untuk mengetik'}
-                    className={'ai-fab pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer touch-none select-none place-items-center rounded-full pop-shadow disabled:cursor-not-allowed disabled:opacity-60'
+                    className={'ai-fab pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer touch-none select-none place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60'
+                      + (glass && variant === 'dock' ? ' dock-glass bulk-glass relative' : ' pop-shadow')
                       + (returning ? ' is-returning' : '')}>
               <AiStar size={22} />
             </button>
