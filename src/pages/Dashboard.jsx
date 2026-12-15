@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import GuideHost from '../components/guide/GuideHost'
 import { useMasked } from '../lib/util/format'
 import { backupNow, autoEnabled, isDue, silentAllowed, markSilentFail, canRemind } from '../lib/data/backup'
 import { syncQueue, retryItem, removeItem, readProfile } from '../lib/data/offline'
@@ -1038,6 +1039,9 @@ export default function Dashboard({ session, onReady }) {
             hintReady={loaded && !panel}
             onVoice={voice.supported ? startVoice : undefined} onVoiceTap={openAsk} onVoiceRelease={releaseVoice}
             voiceDisabled={!loaded} voiceOn={pillUp || pill.mounted} />}
+      {/* Guide: tur dengan sorotan + sambutan untuk pengguna baru (belum punya transaksi). */}
+      <GuideHost userId={userId} loaded={loaded} fresh={sortedTxs.length === 0}
+                 blocked={!!panel || editing || !!pilihAktif} tab={tab} onTab={changeTab} />
 
       {panel && loaded && (
         <DashboardPanels {...{

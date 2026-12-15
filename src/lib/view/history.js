@@ -84,7 +84,7 @@ export function openLayers() {
    popstate selama state baru masih membawa kuncinya, jadi dua lapisan
    berkunci sama tidak akan pernah bisa ditutup (dulu: panel Investasi `view`
    + lembar wallet/kalender di dalamnya `view`). */
-const LAYER_KEYS = ['panel', 'profil', 'photo', 'sub', 'view', 'sheet', 'grup', 'inv', 'cal', 'fab', 'pilih', 'ai', 'upd', 'updcl']
+const LAYER_KEYS = ['panel', 'profil', 'photo', 'sub', 'view', 'sheet', 'grup', 'inv', 'cal', 'fab', 'pilih', 'ai', 'upd', 'updcl', 'guide', 'welcome']
 
 /* Dipanggil sekali saat aplikasi mulai (main.jsx).
 

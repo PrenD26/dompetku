@@ -1683,3 +1683,19 @@ html[data-gerak="mati"] .anim-wgt-flow::after { animation: none; opacity: 0; }
 .dark .wgt-saran .saran-track { background-color: color-mix(in srgb, var(--ink) 12%, transparent); }
 .dark .wgt-saran .saran-fill { background-color: var(--amber); }
 .dark .wgt-saran .saran-fill2 { background-color: color-mix(in srgb, var(--ink) 40%, transparent); }
+
+/* Guide (Pengaturan → Guide, tur, sambutan): gerak kecil pada ilustrasi dan sorotan. Mati di Animasi "mati"
+   dan saat sistem meminta gerak dikurangi. Bentuknya SVG, jadi transform-box mengikuti kotak tiap bentuk. */
+@keyframes gd-ping { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes gd-bar { 0%, 100% { transform: scaleY(.5); } 50% { transform: scaleY(1); } }
+@keyframes gd-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.gd-ping { transform-box: fill-box; transform-origin: center; animation: gd-ping 1.9s ease-out infinite; }
+.gd-bar { transform-box: fill-box; transform-origin: center bottom; animation: gd-bar 1.2s ease-in-out infinite; }
+.gd-draw { stroke-dasharray: 100; animation: gd-draw 1.3s ease-out both; }
+.gd-spot { transition: top .22s ease, left .22s ease, width .22s ease, height .22s ease, border-radius .22s ease; }
+html[data-gerak="mati"] :is(.gd-ping, .gd-bar, .gd-draw) { animation: none; }
+html[data-gerak="mati"] .gd-spot { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .gd-ping, .gd-bar, .gd-draw { animation: none; }
+  .gd-spot { transition: none; }
+}

@@ -31,12 +31,14 @@ import { GERAK, getGerak, setGerak, effectiveGerak, gerakLabel } from '../../lib
 import { NAV_STYLES, useNavStyle, setNavStyle, useDockGlass, setDockGlass } from '../../lib/view/navStyle'
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
-import { pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
+import { afterBack, pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
 import { useUpdateStatus } from '../../lib/view/pwa'
 import { navTransition } from '../../lib/view/vt'
 import OneHeader, { useIsDesktop } from '../layout/OneHeader'
 import ScrollSeed from '../layout/ScrollSeed'
 import ChangelogSheet from './ChangelogSheet'
+import GuidePage from '../guide/GuidePage'
+import { readGuide, startGuide } from '../../lib/view/guide'
 import VoiceMemory from './VoiceMemory'
 import { useHeldPanel } from '../../lib/view/panel'
 
@@ -55,6 +57,7 @@ const TITLES = {
   drive: 'Cadangan di Drive',
   wipe: 'Hapus semua data',
   lock: 'Keamanan',
+  guide: 'Guide',
 }
 
 /* Baris menu Kelola di halaman utama Pengaturan, dua kartu. Bentuknya
@@ -243,6 +246,13 @@ export default function Settings({ user, name, avatar, online, summary, onChange
     if (closing) return
     if (page === 'main') saveMainScroll()
     navTransition('push', () => { pushLayer(p, 'profil'); setPage(p) })
+  }
+  /* Guide: tur berjalan di atas layar aplikasi, jadi panel Pengaturan ditutup dulu. `afterBack` menunggu
+     riwayat selesai mundur; GuideHost lalu menunggu animasi tutup panel sebelum tur dimulai. */
+  const startFromGuide = (id) => {
+    if (closing) return
+    afterBack(() => startGuide(id))
+    onClose()
   }
   const goBack = () => {
     if (closing) return
@@ -447,6 +457,9 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           )}
 
           <Section label="Aplikasi">
+            <Row icon="book" tint="amber" title="Guide" desc="Panduan pemakaian Avara"
+                 badge={readGuide(user.id).opened ? null : <span className="shrink-0 rounded-full bg-brand-100 px-2 py-[3px] text-[10px] font-bold text-brand-600">Baru</span>}
+                 onClick={() => go('guide')} />
             <Row icon="cloud" tint="blue" title="Data & Cadangan" onClick={() => go('data')} />
           </Section>
 
@@ -653,6 +666,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       )}
       {page === 'drive' && <DriveList user={user} online={online} onRestored={onDataChanged} />}
       {page === 'lock' && <LockSettings user={user} />}
+      {page === 'guide' && <GuidePage user={user} onStart={startFromGuide} />}
 
       {page === 'wipe' && (
         <div className="mt-2 rounded-card border border-line bg-white p-4">

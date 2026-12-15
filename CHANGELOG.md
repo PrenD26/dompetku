@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.9.7] — 2026-12-15
+
+### Baru
+- Guide baru di Pengaturan: tur singkat untuk mengenal Avara.
+- Enam topik panduan bergambar, bisa diulang kapan saja.
+- Pengguna baru ditawari tur satu menit, hanya sekali.
+- Topik yang sudah selesai ditandai centang.
+
 ## [3.9.6] — 2026-12-15
 
 ### Baru
