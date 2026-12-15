@@ -89,14 +89,14 @@ export function BulkInfo({ bulk }) {
   )
 }
 
-/* Mode pilih di Riwayat: bilah atas menggantikan header halaman (✕ selesai, jumlah + total
-   terpilih, pilih semua). Menempel di atas saat daftar digulir. */
+/* Mode pilih di Riwayat, LAPTOP saja: bilah atas menggantikan header halaman (✕ selesai, jumlah + total
+   terpilih, pilih semua). Di HP semua itu dipindah ke One Header oleh Dashboard (lihat `onSelecting`). */
 export function BulkTop({ bulk, total, totalTone }) {
   if (!bulk.selecting) return null
   const { rows, selectable } = bulk
   const all = rows.length > 0 && rows.length === selectable.length
   return (
-    <div className="sticky top-0 z-30 -mx-3 bg-[var(--base)] px-3 pb-2 pt-[max(.75rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pt-0" data-selectbar>
+    <div className="hidden lg:static lg:mx-0 lg:block lg:bg-transparent lg:px-0 lg:pb-2 lg:pt-0" data-selectbar>
       <div className="flex items-center gap-2">
         <button type="button" aria-label="Selesai memilih" data-select-toggle onClick={bulk.toggleMode}
                 className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-ink">

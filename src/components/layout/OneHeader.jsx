@@ -45,6 +45,9 @@ import { EXPAND_AT, EXPAND_MS, MIN_ROOM, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SN
    diam di layar), dan animasi bisa dihentikan bila jari menyentuh lagi di tengah gerak, lalu dilanjutkan
    begitu jari lepas.
 
+   `miniSub`: baris kecil di bawah judul kecil (mis. total transaksi terpilih); judul besar memakai
+   `subtitle` untuk hal yang sama.
+
    `backIcon`: ikon tombol `onBack`. Bawaannya panah kembali; panel tingkat teratas yang ditutup
    (Pengaturan) memakai 'x'. Tanpa `left` maupun `onBack` (tab utama), judul kecil dirapatkan ke
    tepi kiri isi halaman.
@@ -149,7 +152,7 @@ const scrollParentOf = (el) => {
    Tingkat modul supaya selamat dari pemasangan ulang efek. Layar yang belum pernah dibuka = 0. */
 const winPos = {}
 
-export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', backIcon = 'chevron-left', left = null, right = null, fold = null, bleed = true, windowScroll = false, ready = true }) {
+export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', backIcon = 'chevron-left', left = null, right = null, fold = null, miniSub = null, bleed = true, windowScroll = false, ready = true }) {
   const rootRef = useRef(null)
   const barRef = useRef(null)
   const regionRef = useRef(null)
@@ -587,6 +590,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
             <span aria-hidden="true" className={'min-w-0 flex-1 truncate pr-[var(--rw,0px)] text-left text-[19px] font-bold ' + (left ? 'pl-[72px]' : onBack ? 'pl-[60px]' : 'pl-2')}
                   style={{ opacity: 'var(--tp, 0)', transform: 'translateY(calc((1 - var(--tp, 0)) * 8px * var(--hm, 1)))', transition: 'var(--tp-t, none)' }}>
               {flat}
+              {miniSub ? <span className="block truncate text-[12px] font-bold leading-tight">{miniSub}</span> : null}
             </span>
           </div>
         </div>

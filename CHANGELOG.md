@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.8.9] — 2026-12-15
+
+### Baru
+- Mode pilih di Riwayat kini memakai header besar yang mengecil saat digulir.
+- Jumlah dan total transaksi terpilih tampil di judul header.
+- Tombol keluar dan Pilih semua kini ada di baris aksi header.
+
 ## [3.8.8] — 2026-12-15
 
 ### Baru

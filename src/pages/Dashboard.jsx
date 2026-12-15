@@ -314,8 +314,11 @@ export default function Dashboard({ session, onReady }) {
   const [layout, setLayout] = useState(() => readLayout(userId))
   const [editing, setEditing] = useState(false)
   /* Mode pilih Riwayat: header dan dock disembunyikan, bilah aksi massal menggantikannya. */
-  const [riwayatPilih, setRiwayatPilih] = useState(false)
-  const pilihAktif = riwayatPilih && tab === 'riwayat'
+  /* Keadaan mode pilih Riwayat (null = tidak memilih), dilaporkan Riwayat lewat `onSelecting`. Di HP ia
+     mengubah One Header jadi header mode pilih; di laptop hanya menyembunyikan tombol-tombol Dock. */
+  const [riwayatPilih, setRiwayatPilih] = useState(null)
+  const pilihAktif = !!riwayatPilih && tab === 'riwayat'
+  const pil = pilihAktif ? riwayatPilih : null
   const changeLayout = (fn) => {
     const next = fn(layout)
     if (next === layout) return
@@ -859,13 +862,26 @@ export default function Dashboard({ session, onReady }) {
             `data-mini` dari OneHeader). */}
         {!isDesktop ? (
         <>
-          {!pilihAktif && <OneHeader
+          <OneHeader
             windowScroll
             ready={loaded}
             viewKey={tab === 'rencana' ? tab + ':' + (rencTitle ?? '') : tab}
-            title={headerTitle}
-            subtitle={tab === 'ringkasan' ? `${greet()}, ${name}` : null}
-            right={(
+            title={pil ? (pil.n > 0 ? `${pil.n} dipilih` : 'Pilih transaksi') : headerTitle}
+            subtitle={pil ? (pil.total ? <span className={'font-bold ' + pil.tone}>{pil.total}</span> : null)
+              : tab === 'ringkasan' ? `${greet()}, ${name}` : null}
+            miniSub={pil?.total ? <span className={pil.tone}>{pil.total}</span> : null}
+            left={pil ? (
+              <button type="button" aria-label="Selesai memilih" data-select-toggle onClick={pil.exit}
+                      className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-ink">
+                <Icon name="x" size={20} />
+              </button>
+            ) : null}
+            right={pil ? (
+              <button type="button" disabled={pil.selectable === 0} onClick={pil.toggleAll}
+                      className="h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[13.5px] font-extrabold text-brand-600 disabled:opacity-40">
+                {pil.all ? 'Kosongkan' : `Pilih semua (${pil.selectable})`}
+              </button>
+            ) : (
               <>
                 <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.cancel(); setPanel('cari') }} aria-label="Cari transaksi"
                         className={ICON_BTN + ' hdr-pop'}>
@@ -875,6 +891,7 @@ export default function Dashboard({ session, onReady }) {
               </>
             )}
             fold={(
+              <div className={pil ? 'hidden' : undefined}>
               <div className="voice-shell mb-3 h-14 rounded-full">
                 <div className="flex h-full items-center rounded-full bg-white pl-1 pr-1.5">
                   <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.cancel(); setPanel('cari') }} aria-label="Cari transaksi"
@@ -888,8 +905,9 @@ export default function Dashboard({ session, onReady }) {
                   </button>
                 </div>
               </div>
+              </div>
             )}
-          />}
+          />
         </>
         ) : (
         <header className="sticky top-0 z-30 -mx-3 flex items-center justify-between gap-3 bg-[var(--base)] px-3 pb-2 pt-[max(1.5rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0">

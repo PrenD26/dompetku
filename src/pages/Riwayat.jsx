@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { rupiah } from '../lib/util/format'
 import { btn, btn2, card } from '../lib/view/ui'
 import { toast } from '../lib/view/toast'
@@ -466,12 +466,27 @@ const [pdfBusy, setPdfBusy] = useState(false)
   const pickTo = (d) => { setDateTo(d); if (dateFrom && dateFrom > d) setDateFrom(d); setDayFilter(null) }
 
   const bulk = useBulkSelect(visible, { onBulkDelete, onBulkCategory, onDuplicate })
-  /* Dashboard menyembunyikan header dan dock (termasuk tombol AI dan +) selama mode pilih,
-     supaya hanya ada satu bilah aksi di bawah. */
+  /* Mode pilih di HP: Dashboard menyembunyikan dock (termasuk tombol AI dan +) dan memakai One Header
+     untuk judul "N dipilih", total, tombol keluar, dan Pilih semua, jadi tinggal satu bilah aksi di bawah.
+     Riwayat hanya melaporkan keadaannya (`null` di luar mode pilih); aksinya lewat ref supaya
+     objek yang dilaporkan tidak berganti tiap render. Laptop tetap memakai `BulkTop`. */
+  const bulkRef = useRef(bulk)
+  useEffect(() => { bulkRef.current = bulk })
+  const selCount = bulk.rows.length
+  const selSelectable = bulk.selectable.length
+  const selNet = totalsOf(bulk.rows, countInv).net
   useEffect(() => {
-    onSelecting?.(bulk.selecting)
-    return () => onSelecting?.(false)
-  }, [bulk.selecting, onSelecting])
+    onSelecting?.(bulk.selecting ? {
+      n: selCount,
+      selectable: selSelectable,
+      all: selCount > 0 && selCount === selSelectable,
+      total: selCount > 0 ? signed(selNet) : null,
+      tone: tone(selNet),
+      exit: () => bulkRef.current.toggleMode(),
+      toggleAll: () => bulkRef.current.toggleAll(),
+    } : null)
+  }, [bulk.selecting, selCount, selSelectable, selNet, onSelecting])
+  useEffect(() => () => onSelecting?.(null), [onSelecting])
   const exportCsv = () => {
     setPdfOpen(false)
     if (visible.length === 0) return toast.error('Tidak ada transaksi di daftar untuk diekspor')
