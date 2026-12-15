@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Switch } from '../ui/Controls'
+import { cycleFor } from '../../lib/finance/budget'
+import { askNotifPermission, notifState } from '../../lib/view/anggaranNotif'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { gerakMs } from '../../lib/view/gerak'
@@ -42,7 +45,7 @@ const TILE = 'flex min-h-[88px] cursor-pointer flex-col items-center gap-1.5 rou
 
 /* Isi lembar. `mode`: 'edit' (id = kategori yang diubah) atau 'add' (id = kategori
    terpilih, boleh kosong → yang pertama belum dibatasi). */
-function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = null, onClose, onDone, onOpenCategories }) {
+function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null, spent, userId, defaultAmount = null, onClose, onDone, onOpenCategories }) {
   /* Yang belum dibatasi, diurutkan dari pemakaian siklus ini yang terbesar: itu yang paling mungkin dibatasi. */
   const free = cats.filter((c) => !(limitOf[c.id] > 0)).sort((a, b) => (spent[b.id] ?? 0) - (spent[a.id] ?? 0))
   const [pick, setPick] = useState(mode === 'add' ? (id ?? free[0]?.id ?? null) : id)
@@ -52,6 +55,9 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
   )
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  /* "Bawa sisa" (fase 5): menyala bila `rollover_since` terisi. Menyalakannya mencatat awal siklus ini; sisa baru ikut
+     mulai siklus berikutnya. */
+  const [roll, setRoll] = useState(Boolean(mode === 'edit' && budgetOf[id]?.rollover_since))
   const [all, setAll] = useState(false) // daftar lengkap kategori (ubin "Semua")
   const [q, setQ] = useState('')
   const cat = cats.find((c) => c.id === pick)
@@ -75,7 +81,10 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
 
   const used = spent[cat.id] ?? 0
   const limit = Number(val) || 0
-  const pct = limit > 0 ? (used / limit) * 100 : 0
+  /* Sisa/kelebihan siklus lalu yang sudah menambah (atau mengurangi) batas siklus ini. */
+  const carry = limit > 0 ? (budgetOf[cat.id]?.carry ?? 0) : 0
+  const effLimit = limit > 0 ? Math.max(1, limit + carry) : 0
+  const pct = effLimit > 0 ? (used / effLimit) * 100 : 0
   const tone = pct >= 100 ? 'pfill-bad' : pct >= 80 ? 'pfill-warn' : ''
 
   const bump = (n) => { setVal(String(Math.min((Number(val) || 0) + n, 9999999999999))); setError('') }
@@ -85,10 +94,14 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
     const amount = Number(val)
     if (!(amount > 0)) return setError(mode === 'edit' ? 'Isi batas lebih dari 0, atau pilih Hapus batas.' : 'Isi batas lebih dari 0.')
     setBusy(true)
+    const since = budgetOf[cat.id]?.rollover_since ?? null
+    const row = { user_id: userId, category_id: cat.id, amount }
+    if (roll) row.rollover_since = since ?? cycleStart
+    else if (since) row.rollover_since = null
     const { error: err } = await supabase.from('budgets')
-      .upsert({ user_id: userId, category_id: cat.id, amount }, { onConflict: 'user_id,category_id' })
+      .upsert(row, { onConflict: 'user_id,category_id' })
     setBusy(false)
-    if (err) return setError(friendlyError(err))
+    if (err) return setError(/rollover_since|column|schema cache/i.test(err.message || '') ? 'Jalankan migrasi terbaru dulu' : friendlyError(err))
     onDone(`Batas ${cat.name} disimpan`)
   }
 
@@ -181,8 +194,8 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
         <div className="mt-1.5 flex items-baseline justify-between gap-2 text-[12.5px] tabular-nums">
           <span className="min-w-0 truncate text-muted">Terpakai {rupiah(used)} siklus ini</span>
           {limit > 0 && (
-            <span className={'shrink-0 font-bold ' + (used > limit ? 'text-neg' : 'text-muted')}>
-              {used > limit ? `Lewat ${rupiah(used - limit)}` : `${Math.round(pct)}% dari batas`}
+            <span className={'shrink-0 font-bold ' + (used > effLimit ? 'text-neg' : 'text-muted')}>
+              {used > effLimit ? `Lewat ${rupiah(used - effLimit)}` : `${Math.round(pct)}% dari batas`}
             </span>
           )}
         </div>
@@ -192,6 +205,20 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
           <button key={n} type="button" onClick={() => bump(n)} className={QCHIP}>{label}</button>
         ))}
         {used > 0 && <button type="button" onClick={same} className={QCHIP}>Pas terpakai</button>}
+      </div>
+
+      {carry !== 0 && (
+        <p className="mb-0 mt-3 text-[12.5px] text-muted">
+          Dari siklus lalu: {carry > 0 ? `sisa ${rupiah(carry)} ditambahkan` : `kelebihan ${rupiah(-carry)} dikurangkan`} ke batas siklus ini.
+        </p>
+      )}
+
+      <div className="mt-4 flex items-center gap-3 rounded-[22px] border border-line px-4 py-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold">Bawa sisa</span>
+          <span className="block text-[12.5px] text-muted">Sisa atau kelebihan siklus ini ikut ke batas siklus berikutnya.</span>
+        </span>
+        <Switch checked={roll} onChange={setRoll} label="Bawa sisa ke siklus berikutnya" />
       </div>
 
       {error && <p role="alert" className="mb-0 mt-3 text-sm text-neg">{error}</p>}
@@ -208,6 +235,24 @@ function BudgetSheet({ mode, id, cats, limitOf, spent, userId, defaultAmount = n
   )
 }
 
+/* Notifikasi sistem untuk peringatan 80% dan 100%: izin hanya diminta dari tombol ini. Peringatan di dalam aplikasi
+   (toast) tetap muncul tanpa izin. Kartu hilang setelah izin diberikan atau ditolak. */
+function AlertCard() {
+  const [state, setState] = useState(notifState)
+  if (state !== 'default') return null
+  return (
+    <>
+      <h2 className={KLABEL}>Peringatan anggaran</h2>
+      <div className={KCARD + ' p-4'}>
+        <p className="m-0 text-[14px] text-muted">Dapat pemberitahuan saat anggaran sebuah kategori mencapai 80% dan 100%.</p>
+        <button type="button" className={pillBtn2 + ' mt-3 w-full'} onClick={async () => setState(await askNotifPermission())}>
+          Nyalakan notifikasi
+        </button>
+      </div>
+    </>
+  )
+}
+
 /* Isi modal "Semua kategori" (menu Rencana, HP). Menggantikan layar penuh lama: daftar ringkas dalam
    jendela di atas halaman Anggaran, tanpa tombol "+" karena "Tambah" sudah ada di halamannya (chip
    "Belum dibatasi" tetap jalan pintas). Ketuk baris atau chip membuka lembar ubah/tambah di jendela yang
@@ -218,7 +263,11 @@ const SEARCH_AT = 8
 
 export function BudgetAll({ userId, categories, budgets, spent = {}, payday = null, online = true, onChanged, onOpenCategories, onClose }) {
   const cats = categories.filter((c) => c.kind === 'pengeluaran')
+  /* `budgets` membawa batas efektif (`amount`, termasuk sisa siklus lalu); lembar ubah batas memakai `base_amount`. */
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
+  const baseOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.base_amount ?? b.amount)]))
+  const budgetOf = Object.fromEntries(budgets.map((b) => [b.category_id, b]))
+  const cycleStart = cycleFor(payday).start
   const [target, setTarget] = useState(null) // { mode: 'edit' | 'add', id }
   const [q, setQ] = useState('')
   const toList = () => setTarget(null)
@@ -229,7 +278,7 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
     .map((c) => {
       const limit = limitOf[c.id]
       const used = spent[c.id] ?? 0
-      return { id: c.id, name: c.name, icon: c.icon, limit, used, pct: (used / limit) * 100 }
+      return { id: c.id, name: c.name, icon: c.icon, limit, used, pct: (used / limit) * 100, carry: budgetOf[c.id]?.carry ?? 0 }
     })
     .sort((a, b) => b.pct - a.pct)
   const free = cats.filter((c) => !(limitOf[c.id] > 0))
@@ -263,7 +312,7 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
         </div>
         <div className="mt-2">
           <BudgetSheet key={target.mode + (target.id ?? '')} mode={target.mode} id={target.id}
-                       cats={cats} limitOf={limitOf} spent={spent} userId={userId}
+                       cats={cats} limitOf={baseOf} budgetOf={budgetOf} cycleStart={cycleStart} spent={spent} userId={userId}
                        onClose={toList} onDone={done} onOpenCategories={toCategories} />
         </div>
       </div>
@@ -348,6 +397,8 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
         <p className="m-0 py-6 text-center text-sm text-muted">Tidak ada kategori yang cocok.</p>
       )}
 
+      <AlertCard />
+
       <PaydayCard userId={userId} payday={payday} online={online} onChanged={onChanged} />
     </div>
   )
@@ -359,7 +410,11 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
    (lihat `BudgetHome`), `onSeeAll` membuka daftar lengkap. */
 export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, tabs = null, payday = null, online = true, home = false, cycle = null, more = null, plan = null, title = 'Anggaran', onSeeAll, onChanged, onOpenCategories, onClose }) {
   const cats = categories.filter((c) => c.kind === 'pengeluaran')
+  /* `budgets` membawa batas efektif (`amount`, termasuk sisa siklus lalu); lembar ubah batas memakai `base_amount`. */
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
+  const baseOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.base_amount ?? b.amount)]))
+  const budgetOf = Object.fromEntries(budgets.map((b) => [b.category_id, b]))
+  const cycleStart = cycleFor(payday).start
   /* voicePrefill: { name, amount } dari asisten suara — buka lembar tambah dengan kategori terdekat. */
   const voiceId = (() => {
     if (!voicePrefill?.name) return null
@@ -386,7 +441,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
     .map((c) => {
       const limit = limitOf[c.id]
       const used = spent[c.id] ?? 0
-      return { id: c.id, name: c.name, icon: c.icon, limit, used, pct: (used / limit) * 100 }
+      return { id: c.id, name: c.name, icon: c.icon, limit, used, pct: (used / limit) * 100, carry: budgetOf[c.id]?.carry ?? 0 }
     })
     /* Yang paling dekat atau melewati batas di atas: itu yang perlu dilihat dulu. */
     .sort((a, b) => b.pct - a.pct)
@@ -412,7 +467,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
     <Modal closing={sheet.closing} label={sheet.data.mode === 'edit' ? 'Ubah batas anggaran' : 'Tambah anggaran'} onClose={closeSheet}>
       <BudgetSheet key={sheet.data.mode + (sheet.data.id ?? '') + String(sheet.data.amount ?? '')}
                    mode={sheet.data.mode} id={sheet.data.id}
-                   cats={cats} limitOf={limitOf} spent={spent} userId={userId}
+                   cats={cats} limitOf={baseOf} budgetOf={budgetOf} cycleStart={cycleStart} spent={spent} userId={userId}
                    defaultAmount={sheet.data.amount ?? null}
                    onClose={closeSheet} onDone={done} onOpenCategories={toCategories} />
     </Modal>
@@ -501,6 +556,8 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
           )}
         </>
       )}
+
+      <AlertCard />
 
       <PaydayCard userId={userId} payday={payday} online={online} onChanged={onChanged} />
 

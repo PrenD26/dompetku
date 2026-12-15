@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.8.2] — 2026-12-15
+
+### Baru
+- Transfer antar wallet kini bisa diberi biaya admin, tercatat sebagai pengeluaran.
+- Anggaran bisa membawa sisa atau kelebihan ke siklus berikutnya.
+- Peringatan muncul saat anggaran sebuah kategori mencapai 80% dan 100%.
+- Notifikasi peringatan anggaran bisa dinyalakan dari halaman Anggaran.
+
+### Diperbaiki
+- Saldo wallet asal kini dicek bersama biaya admin sebelum transfer disimpan.
+
 ## [3.8.1] — 2026-12-15
 
 ### Baru

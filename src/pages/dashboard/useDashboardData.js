@@ -9,7 +9,9 @@ import { usePending, project } from '../../lib/data/offline'
 import { buildHoldings, totalOf } from '../../lib/finance/investasi'
 import { groupShares } from '../../lib/data/local'
 import { kelompokMap, walletLabels } from '../../lib/finance/walletInduk'
-import { cycleFor, safeToSpend } from '../../lib/finance/budget'
+import { cycleFor, safeToSpend, withCarry } from '../../lib/finance/budget'
+import { keepCurrent, pendingAlerts } from '../../lib/finance/anggaranAlert'
+import { notifyAnggaran } from '../../lib/view/anggaranNotif'
 import { netWorth, monthChange } from '../../lib/finance/networth'
 import { cashTotal, paylaterBill, paylaterDue } from '../../lib/finance/paylater'
 import { learnRules } from '../../lib/finance/rules'
@@ -63,17 +65,38 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.txs, cycle.start, cycle.end])
 
+  /* Anggaran dengan sisa siklus lalu (fase 5): `amount` = batas efektif siklus ini, `base_amount` = yang diisi pengguna.
+     Semua angka turunan di bawah memakai ini; lembar ubah batas memakai `base_amount`. */
+  const budgets = useMemo(
+    () => withCarry(base.budgets, view.txs, base.profile?.payday_day),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base.budgets, view.txs, base.profile?.payday_day, cycle.start],
+  )
+
+  /* Peringatan 80% dan 100%: sekali per tingkat per kategori per siklus, diingat di perangkat. */
+  useEffect(() => {
+    if (!loaded || budgets.length === 0) return
+    const key = `avara:anggaran-alert:${userId}`
+    let seen = []
+    try { seen = JSON.parse(localStorage.getItem(key)) ?? [] } catch { seen = [] }
+    const { alerts, keys } = pendingAlerts({ budgets, spent, categories: base.categories, cycle, seen })
+    if (keys.length === 0) return
+    try { localStorage.setItem(key, JSON.stringify([...keepCurrent(seen, cycle.start), ...keys])) } catch { /* penyimpanan penuh */ }
+    notifyAnggaran(alerts)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, userId, budgets, spent, base.categories, cycle.start])
+
   /* Ringkasan untuk insight di layar pembuka berikutnya (lib/view/bootInsight.js). Disimpan di perangkat
      setelah data dimuat dan tiap berubah; ditunda supaya rentetan perubahan hanya menulis sekali. */
   useEffect(() => {
     if (!loaded) return
     const id = setTimeout(() => {
       saveBootInsight(userId, computeBootFacts({
-        txs: view.txs, budgets: base.budgets, categories: base.categories, paydayDay: base.profile?.payday_day,
+        txs: view.txs, budgets: budgets, categories: base.categories, paydayDay: base.profile?.payday_day,
       }))
     }, 1500)
     return () => clearTimeout(id)
-  }, [loaded, userId, view.txs, base.budgets, base.categories, base.profile?.payday_day])
+  }, [loaded, userId, view.txs, budgets, base.categories, base.profile?.payday_day])
 
   /* `total` = uang yang dipegang: tagihan paylater (saldo minus wallet paylater) tidak ikut, karena belanja
      paylater belum mengeluarkan uang. Tagihan itu baru dikurangkan di Total Kekayaan di bawah. */
@@ -121,13 +144,13 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   }, [base.snapshots, groupNow, wealthTotal])
 
   const budgetMap = Object.fromEntries(
-    base.budgets.map((b) => [b.category_id, { limit: Number(b.amount), spent: spent[b.category_id] ?? 0 }])
+    budgets.map((b) => [b.category_id, { limit: Number(b.amount), spent: spent[b.category_id] ?? 0 }])
   )
   /* Angka total dipakai dua tempat: cincin anggaran di Ringkasan dan "Aman
      sampai gajian". Anggaran bernilai 0 tidak dihitung, sama dengan daftar
      per kategori. */
-  const budgetLimit = base.budgets.reduce((s, b) => s + Math.max(0, Number(b.amount || 0)), 0)
-  const budgetUsed = base.budgets.reduce((s, b) => s + (Number(b.amount || 0) > 0 ? (spent[b.category_id] ?? 0) : 0), 0)
+  const budgetLimit = budgets.reduce((s, b) => s + Math.max(0, Number(b.amount || 0)), 0)
+  const budgetUsed = budgets.reduce((s, b) => s + (Number(b.amount || 0) > 0 ? (spent[b.category_id] ?? 0) : 0), 0)
   const budgetPct = budgetLimit ? (budgetUsed / budgetLimit) * 100 : 0
   /* "Aman sampai gajian" hanya masuk akal kalau ada anggaran. Pengeluaran
      yang dihitung adalah yang punya baris anggaran, sama dengan total cincin. */
@@ -174,7 +197,7 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   const { insights, status } = useMemo(() => {
     const input = {
       txs: view.txs,
-      budgets: base.budgets,
+      budgets: budgets,
       categories: base.categories,
       spent,
       cycle,
@@ -194,14 +217,14 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
     }
   },
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [view.txs, base.budgets, base.categories, base.recurring, view.debts, goals,
+  [view.txs, budgets, base.categories, base.recurring, view.debts, goals,
     balances, cycle.start, cycle.end, cycle.daysLeft, safe?.left, masked, hiddenInsights, spent, todayKey, paylaterTagihan])
 
   const cashflow = useMemo(() => forecast({
     balance: total,
     recurring: base.recurring,
     debts: view.debts || [],
-    budgets: base.budgets,
+    budgets: budgets,
     spent,
     txs: view.txs,
     cycle,
@@ -209,7 +232,7 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
     paylater: paylaterTagihan,
   }, new Date()),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [total, base.recurring, view.debts, base.budgets, spent, view.txs, cycle.start, cycle.end, todayKey, paylaterTagihan])
+  [total, base.recurring, view.debts, budgets, spent, view.txs, cycle.start, cycle.end, todayKey, paylaterTagihan])
 
   /* Isi tab Arus kas di kartu Siklus ini: strip pengeluaran 12 hari terakhir, total masuk/keluar
      siklus, dan tanggal gajian berikutnya. Semuanya dari transaksi yang sudah dimuat. */
@@ -302,7 +325,7 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
     queue, view, sortedAccounts, accounts, archived, everyWallet, sortedTxs,
     cycle, spent, total, holdings, investTotal, groupParts, groupNow,
     wealthTotal, wealthNet, wealthSeries, wealthMonth,
-    budgetMap, budgetLimit, budgetUsed, budgetPct, safe,
+    budgets, budgetMap, budgetLimit, budgetUsed, budgetPct, safe,
     today, todayKey, due, debtDue, debtTile,
     accName, kelompok, catName, catIcon, invName, balances, goals, rules,
     insights, status, cashflow, cycleDays, cycleTotals, cycleNext,

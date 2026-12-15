@@ -10,7 +10,7 @@ setiap patch dirilis, dan perbarui README bila perilaku yang terdokumentasi beru
 | 2 | Paylater masuk prakiraan arus kas | Ya | Selesai (v3.7.9) |
 | 3 | Jadwal berulang multi-frekuensi, gaji ikut prakiraan | Ya | Selesai (v3.8.0) |
 | 4 | Hutang: cicilan, bunga, piutang tak tertagih | Ya | Selesai (v3.8.1) |
-| 5 | Biaya admin transfer, anggaran bergulir dan peringatan | Ya | Belum |
+| 5 | Biaya admin transfer, anggaran bergulir dan peringatan | Ya | Selesai (v3.8.2) |
 | 6 | Offline: operasi hutang atomik, antrean ubah dan hapus | Ya (RPC) | Belum |
 | 7 | Investasi: dividen, bunga deposito berjalan, mata uang asing | Ya | Belum |
 
@@ -126,12 +126,40 @@ Tidak ada bunga atau jadwal angsuran. Piutang yang menunggak berbulan-bulan teta
 
 **Uji.** `test:cicilan` (baru); `test:debts`, `test:cashflow`, `test:insights`, `test:widget`, `test:hutang` tetap lulus.
 
-## Fase 5 - Biaya admin transfer, anggaran bergulir
+## Fase 5 - Biaya admin transfer, anggaran bergulir dan peringatan (selesai)
 
-**Rencana.**
-- Transfer antar wallet punya kolom biaya opsional yang tercatat sebagai pengeluaran kategori "Biaya admin".
-- Anggaran kategori bisa membawa sisa (atau kelebihan) ke siklus berikutnya.
-- Peringatan 80% dan 100% sebagai notifikasi, bukan hanya saran di Ringkasan.
+**Masalah.** Biaya admin transfer (bank ke e-wallet) harus dicatat sebagai pengeluaran terpisah secara manual, jadi sering terlewat
+dan anggaran tidak pernah melihatnya. Anggaran selalu mulai dari nol tiap siklus, dan peringatan 80% atau 100% hanya berupa saran
+di Ringkasan yang baru terlihat bila aplikasi dibuka.
+
+**Perubahan.**
+- Migrasi `20261216120000_biaya_admin_bergulir.sql`: `transactions.fee_of` (menunjuk transfer, `on delete cascade`) dan
+  `budgets.rollover_since` (tanggal awal siklus saat "Bawa sisa" dinyalakan). Aman dijalankan ulang; klien mundur ke perilaku lama
+  bila migrasi belum jalan (biaya admin dan "Bawa sisa" ditolak dengan "Jalankan migrasi terbaru dulu").
+- Biaya admin: chip **Biaya** di form Transfer baru membuka lembar isian. Biaya tersimpan sebagai pengeluaran dari wallet asal,
+  kategori "Biaya admin" (dibuat otomatis bila belum ada), catatan "Biaya admin transfer", tanggal dan jam sama dengan transfer.
+  Saldo wallet asal dicek terhadap nominal + biaya. Saldo tetap dihitung dari transaksi, jadi tidak ada perubahan di tampilan saldo.
+  Menghapus transfer ikut menghapus biayanya (`saveTransfer` di `lib/data/offline.js`; offline: dua catatan berurutan di antrean).
+- Anggaran bergulir (`withCarry` di `lib/finance/budget.js`): sakelar **Bawa sisa** di lembar batas kategori. Sisa (atau kelebihan)
+  SATU siklus sebelumnya = batas dasar - belanja kategori itu di siklus tersebut, ditambahkan ke batas siklus ini. Baru berlaku bila
+  siklus sebelumnya dimulai pada atau sesudah `rollover_since`, jadi menyalakannya tidak langsung menambah batas dari riwayat lama.
+  Batas efektif (`amount`) dipakai cincin, "Aman sampai gajian", saran, dan prakiraan; lembar ubah batas tetap memakai `base_amount`.
+  Baris kategori menampilkan bawaan ("+Rp 200.000 bawaan").
+- Peringatan (`lib/finance/anggaranAlert.js`, `lib/view/anggaranNotif.js`): saat data dimuat, kategori yang baru melewati 80% atau 100%
+  memunculkan satu toast gabungan (maksimal tiga nama). Tiap kategori hanya sekali per tingkat per siklus (`avara:anggaran-alert:<uid>`);
+  melewati 100% langsung menandai 80% terkirim. Bila izin notifikasi sudah diberikan, pesan yang sama dikirim sebagai notifikasi sistem.
+  Izin hanya diminta lewat kartu **Peringatan anggaran** di halaman Anggaran, tidak pernah otomatis.
+
+**Batas yang disengaja.**
+- Sisa hanya dibawa satu siklus dan tidak berantai; sisa yang sudah dibawa tidak dibawa lagi. Batas dasar siklus lalu dianggap sama dengan
+  batas sekarang (riwayat batas tidak disimpan).
+- Batas efektif minimal Rp 1: kelebihan besar tetap terbaca "lewat batas", bukan anggaran yang hilang.
+- Biaya admin hanya untuk transfer baru; mengubah transfer lama tidak menyentuh biayanya, dan biaya yang sudah tercatat diubah seperti
+  pengeluaran biasa. Bila offline dan kategori "Biaya admin" belum ada, biaya dicatat tanpa kategori.
+- Notifikasi muncul saat aplikasi dimuat atau datanya diperbarui; belum ada push dari server saat aplikasi tertutup.
+- Bila biaya gagal tersimpan sesudah transfernya berhasil, transfer tetap ada dan pengguna diberi tahu lewat toast.
+
+**Uji.** `test:anggaran` (baru); `test:budget`, `test:insights`, `test:cashflow` tidak berubah.
 
 ## Fase 6 - Offline lebih tahan
 

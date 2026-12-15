@@ -115,8 +115,8 @@ const execOp = (x) => {
 }
 
 // Simpan: langsung kirim kalau online, masuk antrean kalau offline atau jaringan putus
-export async function saveOp(uid, type, payload) {
-  const item = { id: crypto.randomUUID(), type, payload, status: 'pending', error: null, createdAt: Date.now() }
+export async function saveOp(uid, type, payload, id = crypto.randomUUID()) {
+  const item = { id, type, payload, status: 'pending', error: null, createdAt: Date.now() }
   if (navigator.onLine) {
     const { error } = await execOp(item)
     if (!error) return { queued: false }
@@ -126,6 +126,42 @@ export async function saveOp(uid, type, payload) {
   return { queued: true }
 }
 export const saveTransaction = (uid, payload) => saveOp(uid, 'tx', payload)
+
+/* Kategori "Biaya admin": dicari menurut nama, dibuat bila belum ada. Offline dan belum ada = tanpa kategori. */
+async function feeCategoryId() {
+  if (!navigator.onLine) return null
+  const { data: found, error } = await supabase.from('categories').select('id')
+    .eq('kind', 'pengeluaran').ilike('name', 'Biaya admin').limit(1)
+  if (error) return null
+  if (found?.[0]) return found[0].id
+  const { data, error: err } = await supabase.from('categories')
+    .insert({ kind: 'pengeluaran', name: 'Biaya admin' }).select('id').single()
+  return err ? null : data.id
+}
+
+/* Transfer + biaya admin opsional (docs/peningkatan-kualitas.md, fase 5). Biaya = pengeluaran dari wallet asal pada tanggal
+   yang sama, menunjuk transfernya lewat `fee_of`; dikirim sesudah transfer (antrean berurutan). Bila biaya gagal tersimpan,
+   transfernya tetap ada dan hasilnya membawa `feeError`. */
+export async function saveTransfer(uid, payload, fee = 0) {
+  const id = crypto.randomUUID()
+  const res = await saveOp(uid, 'tx', payload, id)
+  if (res.error || !(fee > 0)) return res
+  const feeTx = {
+    kind: 'pengeluaran',
+    account_id: payload.account_id,
+    to_account_id: null,
+    category_id: await feeCategoryId(),
+    amount: fee,
+    note: 'Biaya admin transfer',
+    occurred_on: payload.occurred_on,
+    occurred_time: payload.occurred_time,
+    fee_of: id,
+  }
+  const r2 = await saveOp(uid, 'tx', feeTx)
+  if (!r2.error) return { queued: Boolean(res.queued || r2.queued) }
+  const migrasi = /column|schema cache|fee_of/i.test(r2.error.message || '')
+  return { ...res, feeError: migrasi ? 'Jalankan migrasi terbaru dulu' : r2.error.message }
+}
 
 /* Ubah transaksi. Yang masih di antrean cukup ditambal payload-nya (nanti
    dikirim sebagai satu insert); yang sudah ada di server diperbarui langsung.

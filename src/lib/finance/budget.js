@@ -78,3 +78,39 @@ export function safeToSpend(totalLimit, totalSpent, cycle) {
     until: cycle?.endLabel ?? '',
   }
 }
+
+/* Anggaran bergulir (docs/peningkatan-kualitas.md, fase 5).
+
+   `budgets.rollover_since` = awal siklus saat "Bawa sisa" dinyalakan (NULL = mati). Sisa (atau kelebihan) SATU siklus
+   sebelumnya - batas dasar dikurangi belanja kategori itu di siklus tersebut - ditambahkan ke batas siklus ini, asal siklus
+   sebelumnya dimulai pada atau sesudah `rollover_since`. Tidak berantai: sisa yang sudah dibawa tidak dibawa lagi. */
+
+/** Siklus tepat sebelum `cycle` (sama-sama mengikuti tanggal gajian). */
+export function prevCycle(paydayDay, cycle) {
+  return cycleFor(paydayDay, new Date(parse(cycle.start) - DAY))
+}
+
+/** Batas efektif per anggaran: `amount` = batas siklus ini (dasar + bawaan), `base_amount` = batas yang diisi pengguna,
+    `carry` = sisa (+) atau kelebihan (-) dari siklus lalu. Batas efektif minimal 1 supaya kelebihan besar tetap terbaca
+    sebagai "lewat batas", bukan anggaran yang hilang. */
+export function withCarry(budgets = [], txs = [], paydayDay = null, now = new Date()) {
+  const cycle = cycleFor(paydayDay, now)
+  const prev = prevCycle(paydayDay, cycle)
+  const usedPrev = {}
+  let scanned = false
+  const scan = () => {
+    scanned = true
+    for (const t of txs) {
+      if (t.kind === 'pengeluaran' && prev.inCycle(t.occurred_on))
+        usedPrev[t.category_id] = (usedPrev[t.category_id] ?? 0) + Number(t.amount)
+    }
+  }
+  return budgets.map((b) => {
+    const base = Number(b.amount) || 0
+    const since = b.rollover_since
+    if (!since || !(base > 0) || prev.start < since) return { ...b, base_amount: base, carry: 0 }
+    if (!scanned) scan()
+    const carry = Math.round(base - (usedPrev[b.category_id] ?? 0))
+    return { ...b, base_amount: base, carry, amount: Math.max(1, base + carry) }
+  })
+}

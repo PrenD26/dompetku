@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "3.8.1",
+  "version": "3.8.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -52,6 +52,7 @@
     "test:kata": "node tests/test-voice-words.mjs",
     "test:memori": "node tests/test-voice-memory.mjs",
     "test:budget": "node tests/test-budget.mjs",
+    "test:anggaran": "node tests/test-anggaran-bergulir.mjs",
     "test:rules": "node tests/test-rules.mjs",
     "test:insights": "node tests/test-insights.mjs",
     "test:tujuan": "node tests/test-goals.mjs",

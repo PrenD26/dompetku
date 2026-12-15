@@ -34,7 +34,10 @@ export default function BudgetRow({ row, onClick, chevron = false, large = false
         </span>
         <span className="mt-1.5 block"><ProgressBar thin value={Math.min(100, pct)} tone={lv.bar} /></span>
         <span className="mt-1 flex items-baseline justify-between gap-2 text-[12.5px] tabular-nums">
-          <span className="min-w-0 truncate text-muted">{rupiah(used)} / {rupiah(limit)}</span>
+          <span className="min-w-0 truncate text-muted">
+            {rupiah(used)} / {rupiah(limit)}
+            {row.carry ? ` · ${row.carry > 0 ? '+' : '−'}${rupiah(Math.abs(row.carry))} bawaan` : ''}
+          </span>
           <span className={'shrink-0 whitespace-nowrap font-bold ' + (left >= 0 ? '' : 'text-neg')}>
             {left >= 0 ? `Sisa ${rupiah(left)}` : `Lewat ${rupiah(-left)}`}
           </span>

@@ -517,7 +517,7 @@ export default function Dashboard({ session, onReady }) {
     queue, view, accounts, archived, everyWallet, sortedTxs,
     cycle, spent, total, holdings, investTotal, groupParts, groupNow,
     wealthTotal, wealthNet, wealthSeries, wealthMonth,
-    budgetMap, budgetLimit, budgetUsed, budgetPct, safe,
+    budgets, budgetMap, budgetLimit, budgetUsed, budgetPct, safe,
     due, debtDue, debtTile,
     accName, kelompok, catName, catIcon, invName, balances, goals, rules,
     insights, status, cashflow, cycleDays, cycleTotals, cycleNext,
@@ -936,7 +936,7 @@ export default function Dashboard({ session, onReady }) {
           <div className={(tabAnim ? tabAnim + ' ' : '') + 'rise-stagger'}>
             <HeaderTitleContext.Provider value={headerTitle}>
               <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle}
-                       d={{ userId, base, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, runInsight, dismissInsight, openCategories, OfflineNote }} />
+                       d={{ userId, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, runInsight, dismissInsight, openCategories, OfflineNote }} />
             </HeaderTitleContext.Provider>
           </div>
         )}
@@ -994,7 +994,7 @@ export default function Dashboard({ session, onReady }) {
       {panel && loaded && (
         <DashboardPanels {...{
           OfflineNote, accName, kelompok, accounts, archived, avatar, balances,
-          base, batch, bersamaDetail, budgetMap, budgetPrefill, cashflow,
+          base, batch, bersamaDetail, budgets, budgetMap, budgetPrefill, cashflow,
           catIcon, catName, categoryPrefill, close, closing, confirmItem, confirmTitle,
           cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
           focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,

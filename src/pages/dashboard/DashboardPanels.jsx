@@ -38,7 +38,7 @@ import { KELOLA_FULL, PANEL_LABEL } from './panelMeta'
 
 export default function DashboardPanels({
   OfflineNote, accName, kelompok, accounts, archived, avatar, balances,
-  base, batch, bersamaDetail, budgetMap, budgetPrefill, cashflow,
+  base, batch, bersamaDetail, budgets, budgetMap, budgetPrefill, cashflow,
   catIcon, catName, categoryPrefill, close, closing, confirmItem, confirmTitle,
   cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
   focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
@@ -197,7 +197,7 @@ export default function DashboardPanels({
                         onClose={() => { setFocusDebt(null); setDebtVoice(null); goBack() }} />
       )}
       {panel === 'anggaran' && (
-        <BudgetForm userId={userId} categories={base.categories} budgets={base.budgets} spent={spent}
+        <BudgetForm userId={userId} categories={base.categories} budgets={budgets} spent={spent}
                     voicePrefill={budgetPrefill} tabs={siklusTabs}
                     payday={base.profile?.payday_day ?? null} online={online}
                     onChanged={load} onOpenCategories={openCategories} onClose={goBack} />

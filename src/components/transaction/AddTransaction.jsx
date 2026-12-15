@@ -11,7 +11,8 @@ import { Monogram, Sheet } from '../ui/PanelParts'
 import WalletMark from '../wallet/WalletMark'
 import SegTabs from '../ui/SegTabs'
 import TimeWheel from '../ui/TimeWheel'
-import { editTransaction, saveTransaction } from '../../lib/data/offline'
+import MoneyInput from '../ui/MoneyInput'
+import { editTransaction, saveTransaction, saveTransfer } from '../../lib/data/offline'
 import { useViewLayer } from '../../lib/view/history'
 import { pickerRows, walletLabel } from '../../lib/finance/walletInduk'
 import { amountLabel, isBayarTagihan, isPaylater, shownAmount } from '../../lib/finance/paylater'
@@ -52,6 +53,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     return amount ? { entry: String(amount), pending: null, fresh: true } : EMPTY
   })
   const [note, setNote] = useState(tx?.note ?? prefill?.note ?? '')
+  /* Biaya admin transfer (opsional, hanya transfer baru): dicatat sebagai pengeluaran "Biaya admin" dari wallet asal. */
+  const [fee, setFee] = useState('')
   const [date, setDate] = useState(tx?.occurred_on || prefill?.date || today())
   /* Jam "HH:MM"; kosong = otomatis. Transaksi baru tanpa pilihan jam memakai
      jam perangkat saat disimpan; transaksi lama tanpa jam tetap kosong. */
@@ -110,7 +113,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   const available = balanceOf(accountId) - oldEffect(accountId)
   const spends = kind === 'pengeluaran' || kind === 'transfer'
   /* Paylater tidak pernah kekurangan saldo: pengeluarannya menambah tagihan (limit tidak dicatat). */
-  const short = spends && !isPaylater(accounts.find((a) => a.id === accountId)) && nominal > available
+  const feeAmt = kind === 'transfer' && !edit ? Number(fee) || 0 : 0
+  const short = spends && !isPaylater(accounts.find((a) => a.id === accountId)) && nominal + feeAmt > available
   const wallet = accounts.find((a) => a.id === accountId)
 
   /* Urutan kategori: yang paling sering dipakai di 400 transaksi terakhir lebih
@@ -159,9 +163,12 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     }
     const res = edit
       ? await editTransaction(userId, tx, payload)
-      : await saveTransaction(userId, payload)
+      : feeAmt > 0
+        ? await saveTransfer(userId, payload, feeAmt)
+        : await saveTransaction(userId, payload)
     setBusy(false)
     if (res.error) return setError(res.error.message)
+    if (res.feeError) toast.warn(`Transfer tersimpan, tapi biaya admin belum tercatat. ${res.feeError}.`, { id: 'fee-error', duration: 6000 })
     /* Ucapan yang membawa pola (Avara AI / kebiasaan suara) mengingat nilai AKHIR yang disimpan,
        termasuk koreksi pengguna di form ini. */
     if (!edit && prefill?.learn?.key) onLearn?.(prefill.learn, payload)
@@ -174,6 +181,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
        bukan jam transaksi sebelumnya. */
     setPad(EMPTY)
     setNote('')
+    setFee('')
     setTime('')
     setCategoryId('')
     setError('')
@@ -392,6 +400,20 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     </Sheet>
   )
 
+  const feeSheet = (
+    <Sheet dialog title="Biaya admin" onClose={() => setView('form')}>
+      <p className="mb-0 mt-1 text-[13px] text-muted">Dicatat sebagai pengeluaran “Biaya admin” dari wallet asal, di luar nominal transfer.</p>
+      <div className="mt-3 rounded-[26px] border border-line px-[18px] py-3.5">
+        <label htmlFor="transfer-fee" className="text-[13px] font-semibold text-muted">Biaya</label>
+        <MoneyInput id="transfer-fee" bare xl value={fee} onChange={setFee} />
+      </div>
+      <div className="mt-4 flex gap-3">
+        <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => setFee('')}>Tanpa biaya</button>
+        <button type="button" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'} onClick={() => setView('form')}>Selesai</button>
+      </div>
+    </Sheet>
+  )
+
   /* Jam yang ditampilkan di pemilih: pilihan pengguna, atau jam perangkat saat
      ini selama masih otomatis. Mengetuk "Sekarang" membuatnya eksplisit. */
   const shownTime = time || clock()
@@ -571,6 +593,15 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                 <Icon name="chevron-down" size={12} className="shrink-0" />
               </button>
             )}
+            {kind === 'transfer' && !edit && (
+              <button type="button" onClick={() => setView('fee')}
+                      aria-label={feeAmt > 0 ? `Biaya admin: ${rupiah(feeAmt)}` : 'Tambah biaya admin'}
+                      className={'flex h-9 min-w-0 max-w-[9rem] shrink cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[14px] font-medium '
+                        + (feeAmt > 0 ? 'bg-brand-100 text-brand-600' : 'bg-[var(--tile)] text-ink')}>
+                <Icon name="wallet" size={16} className={'shrink-0 ' + (feeAmt > 0 ? '' : 'text-muted')} />
+                <span className="truncate">{feeAmt > 0 ? rupiah(feeAmt) : 'Biaya'}</span>
+              </button>
+            )}
             <button type="button" onClick={() => setView('date')} aria-label={`Tanggal dan waktu: ${dateTimeChip(date, time)}`}
                     className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--tile)] px-3 text-[14px] font-medium text-ink">
               <Icon name="calendar" size={16} className="text-muted" />{dateTimeChip(date, time)}
@@ -616,6 +647,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       </form>
 
       {view === 'note' && noteSheet}
+      {view === 'fee' && feeSheet}
       {view === 'date' && dateSheet}
       {view === 'wallet' && walletSheet}
       {view === 'walletNew' && walletNewSheet}

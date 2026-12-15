@@ -123,7 +123,7 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
     )
   } else if (sub === 'anggaran') {
     body = (
-      <BudgetForm home userId={d.userId} categories={d.base.categories} budgets={d.base.budgets} spent={d.spent}
+      <BudgetForm home userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
                   cycle={d.cycle} payday={d.base.profile?.payday_day ?? null} online={d.online}
                   more={budgetMore} plan={plan} onSeeAll={() => setAllOpen(true)}
                   onChanged={d.load} onOpenCategories={d.openCategories} />
@@ -149,7 +149,7 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
       )}
       {all.mounted && (
         <Modal closing={all.closing} label="Semua kategori" onClose={closeAll}>
-          <BudgetAll userId={d.userId} categories={d.base.categories} budgets={d.base.budgets} spent={d.spent}
+          <BudgetAll userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
                      payday={d.base.profile?.payday_day ?? null} online={d.online}
                      onChanged={d.load} onOpenCategories={d.openCategories} onClose={closeAll} />
         </Modal>
