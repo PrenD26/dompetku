@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.0.5] — 2026-12-16
+
+### Baru
+- Tombol kamera di kolom cari kini berlatar lingkaran.
+- Layar Pindai Struk memenuhi seluruh layar tanpa garis hitam di samping.
+- Tombol galeri pindah ke layar kamera, senter ada di kanan atas.
+
+### Dihapus
+- Layar pilihan kamera atau galeri sebelum memindai struk.
+
 ## [4.0.4] — 2026-12-16
 
 ### Baru

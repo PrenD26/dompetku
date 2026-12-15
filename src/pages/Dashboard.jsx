@@ -554,16 +554,12 @@ export default function Dashboard({ session, onReady }) {
     fromSearch.current = true
     onEdit(t)
   }
-  /* Tombol kamera di kolom cari (di atas kartu): buka pemindai struk dengan kamera langsung menyala,
-     bukan layar pilihan kamera/galeri. Penanda dibersihkan begitu panel scan ditutup. */
-  const [scanCamera, setScanCamera] = useState(false)
+  /* Tombol kamera di kolom cari (di atas kartu): buka pemindai struk, yang langsung menyalakan kamera. */
   const openScanCamera = () => {
     if (voice.on) voice.cancel()
     setScanPrefill(null)
-    setScanCamera(true)
     setPanel('scan')
   }
-  useEffect(() => { if (panelNow !== 'scan' && scanCamera) setScanCamera(false) }, [panelNow, scanCamera])
    const saved = (flag) => {
     fromMenu.current = false
     fromSearch.current = false
@@ -942,7 +938,7 @@ export default function Dashboard({ session, onReady }) {
                     <span className="truncate">Cari transaksi</span>
                   </button>
                   <button type="button" disabled={!loaded} onClick={openScanCamera} aria-label="Scan struk dengan kamera"
-                          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+                          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-100 text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
                     <Icon name="camera" size={22} />
                   </button>
                 </div>
@@ -1082,7 +1078,7 @@ export default function Dashboard({ session, onReady }) {
           focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
           holdings, importFile, insights, invName, investTotal, kelolaTab,
           leaveTransfer, load, menuPage, menuY, name, needOnline, online, openCategories,
-          openFromSearch, scanCamera, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
+          openFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
           profileSummary, remove, rules, runInsight, safe, saldoWallet, saranNarasi, status,
           saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
           setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,

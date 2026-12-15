@@ -43,110 +43,15 @@ const labelFor = (status = '', pass = 1) => {
 /* Judul layar per langkah. Panel ini halaman penuh (lihat KELOLA_FULL di
    Dashboard): tombol tutup bulat + judul besar, sama dengan halaman Kelola. */
 const HEAD = {
-  pick: 'Pindai struk',
-  camera: 'Arahkan ke struk',
+  camera: 'Pindai Struk',
   read: 'Sedang membaca…',
   weak: 'Foto kurang tajam',
   done: 'Periksa hasilnya',
 }
 const EYEBROW = 'text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-muted'
 
-function ScanHead({ step = 'pick', onClose }) {
-  return <KelolaTitle title={HEAD[step] ?? HEAD.pick} onClose={onClose} closeIcon={<Icon name="x" size={18} />} />
-}
-
-function Pill({ icon, children }) {
-  return (
-    <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-white px-3.5 text-[13px] font-semibold text-muted">
-      <Icon name={icon} size={13} className="shrink-0" />
-      {children}
-    </span>
-  )
-}
-
-/* Ilustrasi struk + bingkai pindai. Aksen memakai `currentColor` (text-brand-500)
-   dan --a200, jadi ikut warna aksen yang dipilih pengguna. */
-function ScanArt() {
-  return (
-    <svg viewBox="0 0 220 210" role="img" aria-label="Ilustrasi struk yang dipindai"
-         className="h-[180px] w-auto text-brand-500">
-      <path fill="#fff" d="M60 34a8 8 0 0 1 8-8h84a8 8 0 0 1 8 8v140l-12.5-9-12.5 9-12.5-9-12.5 9-12.5-9-12.5 9-12.5-9-12.5 9z" />
-      {/* Kertas x 60–160: isi memakai bantalan 16 di kiri dan kanan (x 76–144),
-          semua baris berakhir tepat di x 144 supaya tidak menempel tepi kertas. */}
-      <rect x="84" y="46" width="52" height="8" rx="4" style={{ fill: 'var(--a200)' }} />
-      <g fill="#E1E7F2">
-        <rect x="76" y="72" width="36" height="6" rx="3" /><rect x="122" y="72" width="22" height="6" rx="3" />
-        <rect x="76" y="90" width="44" height="6" rx="3" /><rect x="128" y="90" width="16" height="6" rx="3" />
-        <rect x="76" y="108" width="32" height="6" rx="3" /><rect x="118" y="108" width="26" height="6" rx="3" />
-      </g>
-      <g fill="currentColor">
-        <rect x="76" y="136" width="28" height="9" rx="4.5" /><rect x="112" y="136" width="32" height="9" rx="4.5" />
-        <rect x="34" y="123" width="152" height="4" rx="2" opacity=".85" />
-      </g>
-      <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
-        <path d="M40 44V28a14 14 0 0 1 14-14h16" /><path d="M180 44V28a14 14 0 0 0-14-14h-16" />
-        <path d="M40 166v16a14 14 0 0 0 14 14h16" /><path d="M180 166v16a14 14 0 0 1-14 14h-16" />
-      </g>
-    </svg>
-  )
-}
-
-/* Layar pilihan: ilustrasi, dua tombol pil besar di dasar halaman (`mt-auto`),
-   info jalur baca sebagai chip: Avara AI menyala = foto dibaca Avara AI (dikirim), mati = dibaca di HP. Tingginya diisi sampai dasar layar supaya
-   tombol utama selalu dekat jempol. */
-function ScanIntro({ error = '', ai = false, tipsOpen = false, onTips, onCamera, onGallery }) {
-  return (
-    <div className="flex min-h-[calc(100dvh-8rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col">
-      <div className="mt-5 grid h-[220px] place-items-center rounded-[32px] bg-brand-100">
-        <ScanArt />
-      </div>
-      <p className="mb-0 mt-5 px-2 text-[15px] leading-6 text-muted">
-        Foto struk belanja, slip gaji, atau bukti transfer.{' '}
-        {ai
-          ? 'Fotonya dibaca Avara AI sepenuhnya, jadi rincian item dan nominalnya lebih akurat.'
-          : 'Fotonya dibaca langsung di HP ini. Nyalakan Avara AI di Profil → Pengaturan untuk hasil yang lebih akurat.'}
-      </p>
-      <div className="mt-4 flex flex-wrap gap-2 px-0.5">
-        {ai ? (
-          <>
-            <Pill icon="ai">Dibaca Avara AI</Pill>
-            <Pill icon="cloud">Foto dikirim ke Avara AI</Pill>
-          </>
-        ) : (
-          <>
-            <Pill icon="lock">Foto tidak diunggah</Pill>
-            <Pill icon="cloud">±4 MB pertama kali</Pill>
-          </>
-        )}
-      </div>
-      {error && (
-        <p role="alert" className="mb-0 mt-4 rounded-2xl bg-[var(--alert-bg)] px-3.5 py-2.5 text-sm text-neg">{error}</p>
-      )}
-      <div className="mt-auto flex flex-col gap-3 pt-8">
-        <button type="button" onClick={onCamera}
-                className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-white/30 bg-brand-500 text-base font-extrabold text-white hover:bg-brand-600">
-          <Icon name="camera" size={18} />
-          Ambil dari kamera
-        </button>
-        <button type="button" onClick={onGallery}
-                className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-brand-100 text-base font-extrabold text-brand-600 hover:brightness-95">
-          <Icon name="image" size={18} />
-          Pilih dari galeri
-        </button>
-        <button type="button" onClick={onTips} aria-expanded={tipsOpen}
-                className="mx-auto flex min-h-11 cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-muted">
-          Tips memotret
-          <Icon name="chevron-down" size={12} className={'transition-transform ' + (tipsOpen ? 'rotate-180' : '')} />
-        </button>
-        <Collapse open={tipsOpen}>
-          <p className="m-0 px-2 text-center text-[12.5px] leading-relaxed text-muted">
-            Letakkan struk di permukaan rata, cahaya cukup, dan penuhi bingkai. Huruf kecil yang buram
-            membuat nominal tidak terbaca.
-          </p>
-        </Collapse>
-      </div>
-    </div>
-  )
+function ScanHead({ step = 'camera', onClose }) {
+  return <KelolaTitle title={HEAD[step] ?? HEAD.camera} onClose={onClose} closeIcon={<Icon name="x" size={18} />} />
 }
 
 const FILL = 'flex min-h-[calc(100dvh-8rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col'
@@ -473,8 +378,8 @@ function ScanResult({
 
 /* `askAi(body)` memanggil Edge Function `baca-struk` (lihat `lib/scan/receiptAi.js`); `categories` dan
    `accounts` dipakai untuk memvalidasi kategori/wallet hasil AI. Tanpa keduanya scan tetap berjalan lokal. */
-export default function ScanReceipt({ onDone, onClose, askAi, categories = [], accounts = [], startCamera = false }) {
-  const [step, setStep] = useState('pick') // pick | camera | read | weak | done
+export default function ScanReceipt({ onDone, onClose, askAi, categories = [], accounts = [] }) {
+  const [step, setStep] = useState('idle') // idle | camera | read | weak | done
   const [preview, setPreview] = useState('')
   const [pct, setPct] = useState(0)
   const [status, setStatus] = useState('')
@@ -482,7 +387,6 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
   const [picked, setPicked] = useState(null)
   const [error, setError] = useState('')
   const [autoCrop, setAutoCrop] = useState(null)
-  const [tips, setTips] = useState(false)
   const [photoOpen, setPhotoOpen] = useState(false)
   const photoRef = useRef(null)
   const camRef = useRef(null)
@@ -491,9 +395,10 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
   const weakShot = useRef(null)
 
   useEffect(() => () => { job.current++; stopOcr() }, [])
-  /* Dibuka dari tombol kamera di kolom cari: langsung ke kamera. Dilakukan di efek (bukan nilai awal
-     state) supaya entri riwayat kamera didorong SESUDAH entri panel milik Dashboard. */
-  useEffect(() => { if (startCamera) setStep('camera') }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  /* Tidak ada layar pilihan kamera/galeri lagi: panel ini langsung membuka kamera (galeri ada di dalam
+     kamera). Dilakukan di efek (bukan nilai awal state) supaya entri riwayat kamera didorong SESUDAH
+     entri panel milik Dashboard. */
+  useEffect(() => { setStep('camera') }, [])
   useEffect(() => {
     if (!preview) return
     return () => URL.revokeObjectURL(preview)
@@ -503,7 +408,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
     job.current++
     stopOcr()
     weakShot.current = null
-    setStep('pick')
+    setStep('camera')
     setResult(null)
     setPicked(null)
     setPct(0)
@@ -515,9 +420,9 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
 
   /* Kamera adalah layar kedua di dalam sheet scan: gestur back menutup kamera
      dulu, bukan seluruh sheet. */
-  /* Masuk/keluar kamera memakai geser horizontal yang sama dengan Kelola dan
-     Profil (`navTransition`). Keluar lewat tombol tutup maupun gestur back. */
-  const leaveCamera = () => { navTransition('back', reset) }
+  /* Kamera adalah layar pertama, jadi menutupnya berarti menutup seluruh panel scan. Memakai geser
+     horizontal yang sama dengan Kelola dan Profil (`navTransition`), lewat tombol tutup maupun gestur back. */
+  const leaveCamera = () => { navTransition('back', onClose) }
   useViewLayer(step === 'camera', leaveCamera)
   /* Foto besar menutup lebih dulu lewat gestur back, bukan seluruh panel scan. */
   useViewLayer(photoOpen, () => setPhotoOpen(false), 'photo')
@@ -556,7 +461,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
     } catch (e) {
       if (!alive()) return
       setError(e?.message || 'Gagal membaca struk')
-      setStep('pick')
+      setStep('camera')
       setPreview('')
     }
   }
@@ -624,7 +529,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
     } catch (e) {
       if (!alive()) return
       setError(e?.message || 'Foto tidak bisa dibaca')
-      setStep('pick')
+      setStep('camera')
       setPreview('')
     }
   }
@@ -643,21 +548,12 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
           Layar kamera tidak memasang header sendiri supaya tidak muncul dua "Tutup". */}
       {step !== 'camera' && <ScanHead step={step} onClose={onClose} />}
 
-      {step === 'pick' && (
-        <ScanIntro
-          error={error}
-          ai={aiOn() && typeof askAi === 'function'}
-          tipsOpen={tips}
-          onTips={() => setTips((v) => !v)}
-          onCamera={() => { setError(''); navTransition('push', () => setStep('camera')) }}
-          onGallery={() => galRef.current?.click()}
-        />
-      )}
-
       {step === 'camera' && (
         <DocCamera
           onCapture={(blob) => run(blob)}
           onClose={leaveCamera}
+          onGallery={() => galRef.current?.click()}
+          notice={error}
           onFallback={() => { reset(); setTimeout(() => camRef.current?.click(), 60) }}
         />
       )}

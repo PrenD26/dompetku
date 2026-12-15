@@ -44,7 +44,7 @@ export default function DashboardPanels({
   focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
   holdings, importFile, insights, invName, investTotal, kelolaTab,
   leaveTransfer, load, menuPage, menuY, name, needOnline, online, openCategories,
-  openFromSearch, scanCamera, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
+  openFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
   profileSummary, remove, rules, runInsight, safe, saldoWallet, saranNarasi, status,
   saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
   setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
@@ -116,7 +116,7 @@ export default function DashboardPanels({
                      onSaved={saved} onClose={close} />
       )}
       {panel === 'scan' && (
-        <ScanReceipt onClose={close} startCamera={scanCamera} categories={base.categories} accounts={accounts}
+        <ScanReceipt onClose={close} categories={base.categories} accounts={accounts}
           askAi={(body) => supabase.functions.invoke('baca-struk', { body }).then(async ({ data, error }) => {
             if (error) {
               /* Galat non-2xx membawa isi JSON dari fungsinya: ambil kode dan alasannya untuk layar hasil scan. */
