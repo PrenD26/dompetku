@@ -22,7 +22,7 @@ export default function CashflowChart({ series = [], negative = false, className
   const id = useId()
   const osReduce = useReducedMotion()
   const level = useGerak()
-  const noDraw = osReduce || level !== 'penuh'
+  const noDraw = osReduce || level === 'mati'
   const values = series.map((s) => s.typical)
   if (values.length < 2) return null
 

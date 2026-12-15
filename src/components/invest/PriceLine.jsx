@@ -56,7 +56,7 @@ export default function PriceLine({
   const dragging = useRef(false)
   const osReduce = useReducedMotion()
   const level = useGerak()
-  const noDraw = osReduce || level !== 'penuh'
+  const noDraw = osReduce || level === 'mati'
   const n = values.length
   if (n < 2) return null
 

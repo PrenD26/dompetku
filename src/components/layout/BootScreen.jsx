@@ -4,7 +4,7 @@ import BootArt from './BootArt'
 import { playSfx } from '../../lib/view/sfx'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { readBootInsight, renderBootInsights } from '../../lib/view/bootInsight'
-import { effectiveGerak } from '../../lib/view/gerak'
+import { effectiveGerak, gerakMs } from '../../lib/view/gerak'
 import { maskedRupiah } from '../../lib/util/format'
 
 /* Layar pembuka. Tugasnya: menutup celah antara mount dan data pertama, supaya angka
@@ -33,9 +33,9 @@ let chimed = false
 
 export default function BootScreen({ ready, userId }) {
   const [t0] = useState(() => performance.now())
-  /* Penutup boot (cincin, pudar) adalah hiasan sekali jalan: ikut dimatikan di
-     Halus dan Sedang lewat CSS, jadi jeda JS-nya juga harus nol. */
-  const [calm] = useState(() => effectiveGerak() !== 'penuh')
+  /* Penutup boot (cincin, pudar) adalah hiasan sekali jalan: dimatikan hanya di Mati
+     (lewat CSS), jadi jeda JS-nya juga nol. Di Halus ia jalan dengan durasi dipangkas. */
+  const [calm] = useState(() => effectiveGerak() === 'mati')
   const [done, setDone] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [gone, setGone] = useState(false)
@@ -55,9 +55,9 @@ export default function BootScreen({ ready, userId }) {
   useEffect(() => {
     if (chimed) return
     chimed = true
-    if (calm) return
+    /* Suara tidak ikut pilihan Animasi: tetap berbunyi di Mati dan Halus. */
     playSfx('boot')
-  }, [calm])
+  }, [])
 
   /* `ready` datang lebih awal dari `min` → tunggu sisanya; tidak pernah datang → MAX_MS. */
   useEffect(() => {
@@ -69,13 +69,13 @@ export default function BootScreen({ ready, userId }) {
 
   useEffect(() => {
     if (!done || leaving) return
-    const id = setTimeout(() => setLeaving(true), calm ? 0 : CLOSE_MS)
+    const id = setTimeout(() => setLeaving(true), calm ? 0 : gerakMs(CLOSE_MS))
     return () => clearTimeout(id)
   }, [done, leaving, calm])
 
   useEffect(() => {
     if (!leaving) return
-    const id = setTimeout(() => setGone(true), calm ? 160 : FADE_MS)
+    const id = setTimeout(() => setGone(true), calm ? 160 : gerakMs(FADE_MS))
     return () => clearTimeout(id)
   }, [leaving, calm])
 

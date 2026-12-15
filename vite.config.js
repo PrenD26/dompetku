@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'node:fs'
 import { parseChangelog } from './src/lib/util/changelog.js'
 import fontScale from './scripts/postcss-font-scale.mjs'
+import gerakScale from './scripts/postcss-gerak-scale.mjs'
 
 /* Versi aplikasi = `version` di package.json (dinaikkan otomatis tiap commit oleh
    scripts/bump-version.mjs). Tampil di Profil sebagai "Build v…". */
@@ -108,8 +109,9 @@ const proxy = { ...goldProxy, ...sahamProxy, ...indeksProxy, ...indodaxProxy, ..
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
-  /* Slider ukuran font (Preferensi → Font): membungkus semua `font-size` dengan `--fs`. */
-  css: { postcss: { plugins: [fontScale()] } },
+  /* Slider ukuran font (Preferensi → Font): membungkus semua `font-size` dengan `--fs`.
+     Pilihan Animasi (Preferensi → Animasi): membungkus durasi/jeda dengan `--gerak-t`. */
+  css: { postcss: { plugins: [fontScale(), gerakScale()] } },
   server: { proxy },
   preview: { proxy },
   plugins: [

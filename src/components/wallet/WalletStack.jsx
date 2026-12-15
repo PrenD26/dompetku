@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { reduced } from '../../lib/view/smooth'
+import { gerakMs } from '../../lib/view/gerak'
 import { putarKe } from '../../lib/finance/walletKartu'
 
 /* Tumpukan kartu wallet di menu Kekayaan (HP), meniru mockup kekayaan_wallet_stack_redesign.html.
@@ -40,10 +41,10 @@ const SWIPE_AT = 56 // px: geseran lebih jauh dari ini = ganti kartu
 const FLICK_V = 0.5 // px/ms: kibasan secepat ini = ganti kartu walau pendek
 const PULL = 150 // px geseran saat kartu belakang sudah penuh maju ke slot depan
 const SIDE = 0.8 // bagian lebar kartu yang bergeser ke samping saat melayang
-const OUT_MS = 250 // kartu depan melayang ke samping
-const TUCK_MS = 520 // lalu menyelip ke belakang
-const PULL_MS = 230 // kartu belakang menyembul ke samping
-const LAND_MS = 540 // lalu mendarat di depan
+const OUT_MS = gerakMs(250) // kartu depan melayang ke samping
+const TUCK_MS = gerakMs(520) // lalu menyelip ke belakang
+const PULL_MS = gerakMs(230) // kartu belakang menyembul ke samping
+const LAND_MS = gerakMs(540) // lalu mendarat di depan
 export const CARD_H = 226 // proporsi kartu debit asli (sekitar 1,59:1) di lebar HP
 
 const EASE_OUT = 'cubic-bezier(.2,.7,.2,1)'
@@ -60,7 +61,7 @@ const SHADOW = '0 -5px 12px -7px rgba(0,0,0,.4), 0 10px 24px -14px rgba(0,0,0,.3
    layar dan hanya setipis garis; karena itu pembungkus kartu dipudarkan sebentar (hanya 12% durasi, kartu sudah
    menyempit) lewat WAAPI. Kartu yang mengintip di belakang TETAP terlihat selama putaran, jadi tumpukan tidak
    terasa kosong. */
-const FLIP_MS = 560
+const FLIP_MS = gerakMs(560)
 const EASE_FLIP = 'cubic-bezier(.45,.05,.55,.95)'
 const PERSPECTIVE = 1100
 const DIP = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.44 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.56 }, { opacity: 1, offset: 1 }]

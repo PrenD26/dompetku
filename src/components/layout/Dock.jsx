@@ -4,6 +4,7 @@ import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { reduced } from '../../lib/view/smooth'
+import { gerakMs } from '../../lib/view/gerak'
 import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
 import { useDockGlass } from '../../lib/view/navStyle'
 import { NAV_ITEMS } from './items'
@@ -221,7 +222,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   }, [voiceOn])
   useEffect(() => {
     if (!returning) return undefined
-    const t = setTimeout(() => setReturning(false), 360)
+    const t = setTimeout(() => setReturning(false), gerakMs(360))
     return () => clearTimeout(t)
   }, [returning])
   useViewLayer(open, () => setOpen(false), 'fab')
@@ -309,7 +310,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
               <button key={key} type="button" role="menuitem" onClick={() => pick(key)} tabIndex={menu.closing ? -1 : undefined}
                       className={'fab-item flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-white py-0 pl-2 pr-4 text-[14px] font-semibold text-ink pop-shadow '
                         + (menu.closing ? 'is-out pointer-events-none' : 'pointer-events-auto')}
-                      style={{ animationDelay: `${menu.closing ? i * 22 : (QUICK.length - 1 - i) * 28}ms` }}>
+                      style={{ animationDelay: `${gerakMs(menu.closing ? i * 22 : (QUICK.length - 1 - i) * 28)}ms` }}>
                 <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-100 text-brand-600"><Icon name={icon} size={16} /></span>
                 {label}
               </button>

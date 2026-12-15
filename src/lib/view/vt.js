@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom'
-import { reduced } from './gerak'
+import { reduced, gerakMs } from './gerak'
 
 /* ===== Peralihan tampilan bersama (ganti tema + navigasi di dalam lapisan) =====
 
@@ -22,7 +22,7 @@ import { reduced } from './gerak'
    bisa tertinggal. Pemanggil yang gagal mengambil kunci tetap menjalankan
    perubahan DOM — transisi hanya lapisan kosmetik, bukan syarat kebenaran. */
 
-export const FADE_MS = 260
+export const FADE_MS = gerakMs(260)
 
 /* Mengikuti pilihan pengguna (Mati/Halus) dan `prefers-reduced-motion`. */
 export const reducedMotion = reduced

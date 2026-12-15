@@ -1,5 +1,9 @@
 import { useId } from 'react'
 import { motion } from 'motion/react'
+import { gerakT } from '../../lib/view/gerak'
+import { scaleTransition } from '../../lib/view/motion'
+
+const TAB_LINE = scaleTransition({ type: 'spring', stiffness: 520, damping: 40, mass: 0.7 }, gerakT())
 
 /* Tab teks dengan garis di bawah tab aktif (gaya tab One UI). Tidak ada pil yang bergeser,
    jadi aman ditempel (`sticky`) lewat `className`.
@@ -24,7 +28,7 @@ export default function UnderlineTabs({ items, value, onChange, label, className
             )}
             {on && (
               <motion.span aria-hidden="true" layoutId={'tab-line-' + line}
-                           transition={{ type: 'spring', stiffness: 520, damping: 40, mass: 0.7 }}
+                           transition={TAB_LINE}
                            className="absolute inset-x-0 -bottom-px h-[3px] rounded-t-full bg-brand-500" />
             )}
           </button>

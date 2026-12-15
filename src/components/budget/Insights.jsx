@@ -6,7 +6,8 @@ import { TONE_CLASS } from '../../lib/view/saranTone'
 import { KCARD, KLABEL } from '../layout/KelolaHead'
 import IconTile from '../ui/IconTile'
 import { ringkasRupiah } from '../../lib/util/ringkas'
-import { SPRING_LIST } from '../../lib/view/motion'
+import { SPRING_LIST, scaleTransition } from '../../lib/view/motion'
+import { gerakT } from '../../lib/view/gerak'
 
 /* Isi modal Saran (sheet dari Dashboard / Rencana). Kepala kecil seperti
    Transaksi berulang — judul + tutup — bukan OneHeader halaman penuh.
@@ -67,7 +68,7 @@ function Group({ label, items, onAction, onDismiss }) {
             const [icon, tint] = LOOK[kindOf(item.id)] ?? ['lightbulb', 'orange']
             return (
               <motion.div key={item.id} layout transition={SPRING_LIST}
-                          exit={{ opacity: 0, transition: { duration: 0.18 } }}
+                          exit={{ opacity: 0, transition: scaleTransition({ duration: 0.18 }, gerakT()) }}
                           className="flex items-center">
                 <button type="button" onClick={() => onAction?.(item)}
                         className="flex min-h-[64px] min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 pl-[18px] text-left">

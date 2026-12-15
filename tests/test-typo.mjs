@@ -95,7 +95,7 @@ check('kode: aplikasi tidak membuat getaran sendiri, dan vite memasang plugin uk
     .filter((f) => /navigator\.vibrate|lib\/view\/haptic/.test(readFileSync(new URL(f, root), 'utf8')))
   assert.deepEqual(offenders, [])
   const vite = read('../vite.config.js')
-  assert.match(vite, /postcss:\s*\{\s*plugins:\s*\[fontScale\(\)\]/)
+  assert.match(vite, /postcss:\s*\{\s*plugins:\s*\[fontScale\(\),\s*gerakScale\(\)\]/)
 })
 
 check('index.css: tiap bobot Tailwind digeser --fw dan dijepit 400–800', () => {

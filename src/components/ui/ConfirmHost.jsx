@@ -4,6 +4,7 @@ import { btn2 } from '../../lib/view/ui'
 import { lockInput } from '../../lib/view/inputlock'
 import { useEscape } from '../../lib/util/escape'
 import { playSfx } from '../../lib/view/sfx'
+import { gerakMs } from '../../lib/view/gerak'
 
 export default function ConfirmHost() {
   const [queue, setQueue] = useState([])
@@ -23,7 +24,7 @@ export default function ConfirmHost() {
     /* Dialog memudar 150 ms; selama itu ketukan tidak boleh menembus ke tombol
        di halaman bawah yang posisinya sama dengan "Batal"/"Ya". */
     lockInput(150 + 80)
-    setTimeout(() => { cur.resolve(ok); setQueue((q) => q.slice(1)); setClosing(false) }, 150)
+    setTimeout(() => { cur.resolve(ok); setQueue((q) => q.slice(1)); setClosing(false) }, gerakMs(150))
   }
 
   useEffect(() => {

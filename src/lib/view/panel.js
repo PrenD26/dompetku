@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { lockInput } from './inputlock'
 import { useGerak } from './smooth'
+import { gerakMs } from './gerak'
 
 /* Menahan panel/sheet tetap ter-mount selama animasi tutupnya (swipe-out 240 ms).
 
@@ -30,7 +31,7 @@ export function useHeldPanel(value, hold = 260, onRelease = null) {
   releaseRef.current = onRelease
   useEffect(() => {
     if (!closing) return
-    const ms = typeof hold === 'function' ? hold(last.current) : hold
+    const ms = gerakMs(typeof hold === 'function' ? hold(last.current) : hold)
     lockInput(ms + 80)
     const t = setTimeout(() => {
       releaseRef.current?.(last.current)
@@ -59,7 +60,7 @@ export function useExitAnim(onClose, ms = 240) {
     closingRef.current = true
     if (settle) { fn(); return }
     setClosing(true)
-    timer.current = setTimeout(fn, ms)
+    timer.current = setTimeout(fn, gerakMs(ms))
   }, [onClose, ms, settle])
   return [closing, run]
 }

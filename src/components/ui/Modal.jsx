@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { SPRING_BACK, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, shouldDismiss, velocityOf } from '../../lib/view/motion'
 import { reduced } from '../../lib/view/smooth'
+import { gerakMs } from '../../lib/view/gerak'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { useFocusTrap } from '../../lib/view/focus'
@@ -106,7 +107,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
   useEffect(() => {
     const el = document.documentElement
     el.classList.add('panel-opening')
-    const t = setTimeout(() => el.classList.remove('panel-opening'), 480)
+    const t = setTimeout(() => el.classList.remove('panel-opening'), gerakMs(480))
     return () => { clearTimeout(t); el.classList.remove('panel-opening') }
   }, [])
 
@@ -171,9 +172,9 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
 
 /* ===== Panel layar penuh dengan animasi "jeli" dari lingkaran avatar ===== */
 
-const DUR_CLIP = 460 // buka: lingkaran menyebar ke seluruh layar
-const DUR_OUT = 440 // tutup: lingkaran menyusut kembali ke avatar
-const DUR_FADE = 340 // isi memudar — hanya saat MENUTUP, hampir selama lingkarannya
+const DUR_CLIP = gerakMs(460) // buka: lingkaran menyebar ke seluruh layar
+const DUR_OUT = gerakMs(440) // tutup: lingkaran menyusut kembali ke avatar
+const DUR_FADE = gerakMs(340) // isi memudar — hanya saat MENUTUP, hampir selama lingkarannya
 /* Landasan lambat, bukan teleport. Kurva lama `(.22,.61,.25,1)` punya kemiringan
    awal 2,77x kecepatan rata-rata: pada 54 ms radius sudah 280 px, jadi tombol
    asalnya hilang sebelum sempat terbaca dan animasinya terasa "pop". Kurva ini
@@ -209,7 +210,7 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
   useEffect(() => {
     const el = document.documentElement
     el.classList.add('panel-opening')
-    const t = setTimeout(() => el.classList.remove('panel-opening'), 520)
+    const t = setTimeout(() => el.classList.remove('panel-opening'), gerakMs(520))
     return () => { clearTimeout(t); el.classList.remove('panel-opening') }
   }, [])
   // Mode animasi diputuskan sekali saat mount:

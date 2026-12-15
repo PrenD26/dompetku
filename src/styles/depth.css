@@ -6,6 +6,9 @@
            contoh panduan (32-40%) karena latar kini juga dikaburkan 7 px. Gelap tetap
            memakai hitam pekat karena `--ink` di mode gelap itu terang, jadi
            `bg-ink/..` memutihkan layar.
+   - BLUR hanya di tingkat animasi Penuh (Preferensi → Animasi). Di Halus dan Mati latar
+           kembali berupa layar semi gelap tanpa blur seperti versi lama, jadi dim-nya lebih
+           tebal (`--dim-*-flat`): tanpa kabur, hanya dim yang memisahkan lapisan dari halaman.
    - Dialog dan lembar yang sudah di bawah dim TIDAK diberi bayangan
      (`.overlay-flat`): dim + bayangan sekaligus melelahkan mata.
    - Elemen melayang tanpa dim (popup, daftar saran, bilah aksi, FAB) hanya
@@ -18,10 +21,17 @@
   --dim-dialog: rgb(0 0 0 / .30);
   --shadow-pop: 0 2px 14px rgb(0 0 0 / .10), 0 0 0 .5px rgb(0 0 0 / .05);
   --scrim-blur: 7px;
+  /* Layar semi gelap tanpa blur (Halus/Mati): angka panduan One UI 32-40%. */
+  --dim-sheet-flat: rgb(0 0 0 / .34);
+  --dim-dialog-flat: rgb(0 0 0 / .42);
+  --dim-menu-flat: rgb(0 0 0 / .40);
 }
 .dark {
   --dim-sheet: rgb(0 0 0 / .38);
   --dim-dialog: rgb(0 0 0 / .48);
+  --dim-sheet-flat: rgb(0 0 0 / .52);
+  --dim-dialog-flat: rgb(0 0 0 / .62);
+  --dim-menu-flat: rgb(0 0 0 / .55);
   --shadow-pop: 0 4px 20px rgb(0 0 0 / .40);
 }
 .scrim-sheet { background-color: var(--dim-sheet); }
@@ -34,6 +44,16 @@
   -webkit-backdrop-filter: blur(var(--scrim-blur));
   backdrop-filter: blur(var(--scrim-blur));
 }
+/* Halus dan Mati: tanpa blur, dim diganti yang lebih tebal. `.ask-scrim` (jawaban asisten) sudah
+   gelap (.55), cukup melepas blurnya. Menu tahan Catat (`button.scrim` di Dock, kelas
+   `bg-black/25`) dan foto (`.scrim` + warna inline) memakai warnanya sendiri. */
+html:not([data-gerak="penuh"]) :is(.scrim, .scrim-sheet, .scrim-dialog, .ask-scrim) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html:not([data-gerak="penuh"]) .scrim-sheet { background-color: var(--dim-sheet-flat); }
+html:not([data-gerak="penuh"]) .scrim-dialog { background-color: var(--dim-dialog-flat); }
+html:not([data-gerak="penuh"]) button.scrim.bg-black\/25 { background-color: var(--dim-menu-flat); }
 @media (prefers-reduced-transparency: reduce) {
   .scrim, .scrim-sheet, .scrim-dialog, .ask-scrim {
     -webkit-backdrop-filter: none;

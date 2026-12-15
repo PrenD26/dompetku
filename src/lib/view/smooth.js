@@ -1,11 +1,11 @@
 import { createContext, useSyncExternalStore } from 'react'
-import { reduced as gerakReduced, subscribeGerak, effectiveGerak } from './gerak'
+import { reduced as gerakReduced, subscribeGerak, effectiveGerak, gerakMs } from './gerak'
 
 /* Animasi tinggi yang dipakai bersama oleh `CardStack` dan `AnimatedHeight`.
    Tujuannya satu: perubahan tinggi apa pun (ganti tab, data masuk, teks
    membungkus) tidak terasa seperti loncatan. */
 
-const SMOOTH_MS = 260
+const SMOOTH_MS = gerakMs(260)
 const SMOOTH_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 /* Satu sumber untuk semua "gerak dikurangi": pilihan pengguna (lib/view/gerak.js)

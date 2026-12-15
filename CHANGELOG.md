@@ -16,6 +16,21 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.7.7] — 2026-12-15
+
+### Baru
+- Animasi kini punya tiga pilihan: Mati, Halus, dan Penuh.
+- Halus mempercepat animasi tanpa menghapus gerak maupun suara.
+- Mati hanya mematikan animasi; suara sistem tetap berbunyi.
+- Blur di belakang lembar dan menu Catat hanya ada di Penuh.
+- Di Halus dan Mati, latar kembali berupa layar semi gelap.
+
+### Diperbaiki
+- Suara pembuka kini tetap berbunyi saat animasi Mati atau Halus.
+
+### Dihapus
+- Pilihan animasi Sedang dihapus; pemakainya dipindah ke Halus.
+
 ## [3.7.6] — 2026-12-15
 
 ### Diperbaiki

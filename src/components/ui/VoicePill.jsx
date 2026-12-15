@@ -26,6 +26,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import Icon from './Icon'
 import VoiceBars from './VoiceBars'
 import { AskRow } from './AskBar'
+import { gerakMs } from '../../lib/view/gerak'
 import { askValue, ASK_EXAMPLES, canSend, pillMorph, pillState, PILL_CLOSE_MS, PILL_OPEN_MS } from '../../lib/view/voicePill'
 import { reduced } from '../../lib/view/smooth'
 
@@ -54,7 +55,7 @@ export default function VoicePill({ voice, origin = null, closing = false, typin
     const anim = el.animate(
       closing ? [{ clipPath: from }, { clipPath: small }] : [{ clipPath: small }, { clipPath: full }],
       {
-        duration: closing ? PILL_CLOSE_MS : PILL_OPEN_MS,
+        duration: gerakMs(closing ? PILL_CLOSE_MS : PILL_OPEN_MS),
         easing: closing ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.2,1)',
         fill: closing ? 'forwards' : 'backwards',
       },

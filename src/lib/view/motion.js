@@ -9,47 +9,73 @@
    jalan di compositor). Motion dipakai untuk yang butuh fisika: sheet yang naik dengan spring dan
    bisa ditarik turun mengikuti jari. */
 
+import { gerakT } from './gerak.js'
+
+/* Skala waktu pilihan Animasi (lib/view/gerak.js): Penuh 1, Halus 0,5, Mati 0. Pilihan baru
+   berlaku setelah aplikasi dimuat ulang (Preferensi → Animasi → Terapkan), jadi preset di
+   bawah cukup dihitung sekali saat modul dimuat. */
+
+/** Percepat satu transisi Motion `t` kali lipat lebih singkat. Murni.
+   Tween: durasi dan jeda dikali `t`. Spring: kekakuan dibagi t², redaman dibagi t, jadi
+   rasio redaman (ada/tidaknya pantulan) tetap sama, hanya lebih cepat. `t <= 0` = seketika. */
+export function scaleTransition(tr, t = 1) {
+  if (!tr || t >= 1) return tr
+  if (!(t > 0)) return { duration: 0 }
+  if (tr.type === 'spring') {
+    const out = { ...tr }
+    if (tr.stiffness != null) out.stiffness = tr.stiffness / (t * t)
+    if (tr.damping != null) out.damping = tr.damping / t
+    return out
+  }
+  const out = { ...tr }
+  if (tr.duration != null) out.duration = tr.duration * t
+  if (tr.delay != null) out.delay = tr.delay * t
+  return out
+}
+const T = gerakT()
+const sc = (tr) => scaleTransition(tr, T)
+
 /* Sheet dan panel naik dari bawah. Hampir kritis (tanpa lonjakan): sheet menempel di dasar layar,
    jadi melonjak melewati tujuan akan memperlihatkan celah di bawahnya. `restDelta`/`restSpeed`
    (px) menghentikan ekor spring yang tak terlihat. */
-export const SPRING_OPEN = { type: 'spring', stiffness: 220, damping: 30, mass: 1, restDelta: 0.5, restSpeed: 5 }
+export const SPRING_OPEN = sc({ type: 'spring', stiffness: 220, damping: 30, mass: 1, restDelta: 0.5, restSpeed: 5 })
 
 /* Sheet yang batal ditutup kembali ke tempatnya setelah ditarik: sedikit lebih tegas dari buka. */
-export const SPRING_BACK = { type: 'spring', stiffness: 420, damping: 34, mass: 1, restDelta: 0.5, restSpeed: 5 }
+export const SPRING_BACK = sc({ type: 'spring', stiffness: 420, damping: 34, mass: 1, restDelta: 0.5, restSpeed: 5 })
 
 /* Daftar pendek yang berubah karena aksi pengguna (tambah/hapus wallet, tujuan, anggota):
    baris lain bergeser ke tempat barunya. Hampir kritis — daftar tidak perlu memantul, dan
    baris yang bergerak menempel di teks lain, jadi lonjakan terbaca sebagai salah posisi. */
-export const SPRING_LIST = { type: 'spring', stiffness: 500, damping: 40, mass: 0.8, restDelta: 0.5, restSpeed: 5 }
+export const SPRING_LIST = sc({ type: 'spring', stiffness: 500, damping: 40, mass: 0.8, restDelta: 0.5, restSpeed: 5 })
 
 /* Angka uang yang berubah sendiri (total saldo/kekayaan) saat data dimuat ulang atau transaksi
    disimpan. Sengaja kritis: angka yang sempat melewati nilai akhir akan terbaca sebagai saldo
    yang salah. `restDelta` 1 rupiah menghentikan ekor yang tak terlihat. */
-export const SPRING_COUNT = { type: 'spring', stiffness: 320, damping: 36, mass: 1, restDelta: 1, restSpeed: 10 }
+export const SPRING_COUNT = sc({ type: 'spring', stiffness: 320, damping: 36, mass: 1, restDelta: 1, restSpeed: 10 })
 
 /* Garis grafik tergambar dari kiri ke kanan saat pertama tampil; area di bawahnya memudar masuk.
    Tween, bukan spring: gerak ini tidak interaktif dan hasil akhirnya harus pasti. */
-export const DRAW = { duration: 0.55, ease: [0.22, 1, 0.36, 1] }
+export const DRAW = sc({ duration: 0.55, ease: [0.22, 1, 0.36, 1] })
 
 /* Tutup: durasi tetap 240 ms, SENGAJA tidak spring. `useHeldPanel` (lib/view/panel.js) menahan modal
    ter-mount 260 ms lalu melepasnya; spring tidak punya durasi pasti, jadi bisa terpotong atau
    menyisakan sheet diam. Kurvanya sama dengan `anim-swipe-out` di index.css. */
-export const TWEEN_CLOSE = { duration: 0.24, ease: [0.4, 0, 0.2, 1] }
+export const TWEEN_CLOSE = sc({ duration: 0.24, ease: [0.4, 0, 0.2, 1] })
 
 /* Buka-tutup isi yang tingginya mengikuti isi (kelompok rincian). Tween, bukan spring: tinggi
    `auto` yang memantul melewati target akan memotong isi di tengah gerak. */
-export const COLLAPSE = { duration: 0.24, ease: [0.4, 0, 0.2, 1] }
+export const COLLAPSE = sc({ duration: 0.24, ease: [0.4, 0, 0.2, 1] })
 
 /* Ganti bulan/tahun di kalender: isi baru masuk dari arah panah. Hanya transform dan opasitas,
    jadi tidak memicu tata letak ulang. */
-export const SLIDE = { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
+export const SLIDE = sc({ duration: 0.22, ease: [0.22, 1, 0.36, 1] })
 
 /* Titik PIN saat terisi: pantulan kecil, bukan lonjakan besar. */
-export const SPRING_POP = { type: 'spring', stiffness: 600, damping: 26, mass: 0.6 }
+export const SPRING_POP = sc({ type: 'spring', stiffness: 600, damping: 26, mass: 0.6 })
 
 /* PIN salah: getaran pendek ke kiri-kanan. Tween, bukan spring, supaya tidak terus bergetar
    setelah pesan galat terbaca. */
-export const SHAKE = { x: [0, -6, 6, -4, 4, 0], transition: { duration: 0.36, ease: 'easeInOut' } }
+export const SHAKE = { x: [0, -6, 6, -4, 4, 0], transition: sc({ duration: 0.36, ease: 'easeInOut' }) }
 
 /* Kapan tarikan sheet dianggap niat menutup: ditarik cukup jauh (`dist` px), atau dilempar ke bawah
    cukup cepat (`speed` px/detik) setelah bergeser sedikit (`min` px) — supaya sentuhan tak sengaja
@@ -91,7 +117,7 @@ export function velocityOf(samples) {
    naik dan muncul begitu masuk layar. Elemen yang sudah terlihat TIDAK disentuh sama sekali, jadi
    layar pertama tidak berkedip. Tween, bukan spring: gerak ini tidak interaktif dan hasil akhirnya
    harus pasti. */
-export const REVEAL = { dy: 18, duration: 0.45, ease: [0.22, 1, 0.36, 1], margin: '0px 0px -6% 0px', stagger: 0.05, maxDelay: 0.2 }
+export const REVEAL = { dy: 18, duration: 0.45 * T, ease: [0.22, 1, 0.36, 1], margin: '0px 0px -6% 0px', stagger: 0.05 * T, maxDelay: 0.2 * T }
 
 /* Perlu disembunyikan? Hanya bila ukurannya nyata (bukan display:none, yang rect-nya 0) dan tepi
    atasnya sudah di bawah tepi bawah layar. */

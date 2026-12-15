@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
+import { gerakMs } from '../../lib/view/gerak'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
 import { toast, friendlyError } from '../../lib/view/toast'
@@ -247,7 +248,7 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
     toast.success(message, { id: 'saved', duration: 2500 })
   }
   /* Tutup jendela dulu, baru pindah ke Kategori (popstate lembar harus tiba lebih dulu). */
-  const toCategories = () => { onClose(); setTimeout(() => onOpenCategories?.(), 320) }
+  const toCategories = () => { onClose(); setTimeout(() => onOpenCategories?.(), gerakMs(320)) }
 
   if (target) {
     return (
@@ -405,7 +406,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
   }
   /* Pindah ke Kategori setelah lembar selesai menutup: popstate dari entri
      `sheet` harus tiba dulu, kalau tidak entri itu tertinggal di riwayat. */
-  const toCategories = () => { closeSheet(); setTimeout(() => onOpenCategories?.(), 320) }
+  const toCategories = () => { closeSheet(); setTimeout(() => onOpenCategories?.(), gerakMs(320)) }
 
   const sheetNode = sheet.mounted && (
     <Modal closing={sheet.closing} label={sheet.data.mode === 'edit' ? 'Ubah batas anggaran' : 'Tambah anggaran'} onClose={closeSheet}>

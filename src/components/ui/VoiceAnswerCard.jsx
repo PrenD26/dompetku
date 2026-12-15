@@ -34,8 +34,9 @@ import { setTts, speak, stopSpeak, ttsOn } from '../../lib/view/speak'
 import { followChips } from '../../lib/chat/voiceAsk'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { reduced } from '../../lib/view/smooth'
+import { gerakMs } from '../../lib/view/gerak'
 
-const LEAVE_MS = 220 // samakan dengan `.ask-out` di index.css
+const LEAVE_MS = gerakMs(220) // samakan dengan `.ask-out` di index.css
 const BTN = 'grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted'
 
 export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, onAsk, onClose, onMic, onStopMic, voice, text = '', onText, dictating = false, hidden = false, canAgain = false, accName = {}, catName = {}, catIcon = {}, invName = {} }) {

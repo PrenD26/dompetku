@@ -556,7 +556,7 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 .bt-twinkle { animation: bt-twinkle 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .bt-dot { display: inline-block; width: 5px; height: 5px; margin-left: 3px; border-radius: 9999px; background: currentColor; animation: bt-dot 1.2s ease-in-out infinite; }
 .bt-tick { animation: bt-tick .5s cubic-bezier(.3, 1.4, .5, 1) .5s both; }
-html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) :is(.bt-c1, .bt-c2, .bt-c3, .bt-sprout, .bt-sway, .bt-bar, .bt-bob, .bt-twinkle, .bt-dot, .bt-tick) { animation: none; }
+html[data-gerak="mati"] :is(.bt-c1, .bt-c2, .bt-c3, .bt-sprout, .bt-sway, .bt-bar, .bt-bob, .bt-twinkle, .bt-dot, .bt-tick) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .bt-c1, .bt-c2, .bt-c3, .bt-sprout, .bt-sway, .bt-bar, .bt-bob, .bt-twinkle, .bt-dot, .bt-tick { animation: none; }
 }
@@ -602,11 +602,14 @@ button.scrim:not(:disabled), button.scrim:not(:disabled):active { transform: non
 /* ===== Tingkat animasi pilihan pengguna (lib/view/gerak.js) =====
    `data-gerak` dipasang di <html>. Aturan `@media (prefers-reduced-motion)` di
    atas tetap berlaku sebagai cadangan sebelum JS jalan; blok ini yang membuat
-   pilihan Mati/Halus/Sedang bekerja walau HP tidak menyalakan setelan OS.
+   pilihan Mati bekerja walau HP tidak menyalakan setelan OS.
 
-   Mati: semua diam. Halus: hanya pudar opacity; geser/spring/zoom diganti pudar.
-   Sedang: gerak interaksi penuh, hiasan sekali jalan (intro boot, spark login,
-   gambar grafik, reveal) dimatikan lewat kelas/CSS dan lib/view/gerak.js. */
+   Mati : semua diam (suara tidak terpengaruh).
+   Halus: animasi SAMA dengan Penuh, durasinya dipangkas lewat `--gerak-t` (0,5) yang
+          dipasang di <html> dan dikalikan ke tiap durasi/jeda saat build
+          (scripts/postcss-gerak-scale.mjs). Tidak ada aturan khusus di sini.
+   Penuh: bawaan, `--gerak-t` = 1.
+   Blur di belakang lembar/dialog hanya di Penuh: lihat depth.css. */
 html[data-gerak="mati"] *,
 html[data-gerak="mati"] *::before,
 html[data-gerak="mati"] *::after {
@@ -621,49 +624,6 @@ html[data-gerak="mati"] :is(
   .anim-swipe-out, .anim-sheet-out, .anim-fade-out, .ask-out, .ask-scrim-out,
   .anim-toast-out, .anim-toast-swipe, .fab-item.is-out
 ) { opacity: 0; }
-
-html[data-gerak="halus"] :is(
-  .anim-sheet, .anim-swipe, .anim-sheet-body, .anim-sheet-body-back,
-  .anim-tab-right, .anim-tab-left, .anim-rise, .anim-sheet-up,
-  .ask-card, .ask-rise-2, .ask-rise-3, .ask-scrim-in
-) { animation: fade-in .12s ease-out; }
-html[data-gerak="halus"] :is(.anim-swipe-out, .anim-sheet-out, .anim-fade-out, .ask-out, .ask-scrim-out) {
-  animation: fade-out .12s ease-in forwards;
-}
-html[data-gerak="halus"] .anim-fade { animation: fade-in .12s ease-out; }
-html[data-gerak="halus"] .anim-toast { animation: fade-in .12s ease-out; }
-html[data-gerak="halus"] :is(.anim-toast-out, .anim-toast-swipe) { animation: fade-out .12s ease-in forwards; }
-html[data-gerak="halus"] :is(.anim-toast > *, .anim-toast-out > *, .anim-toast-swipe > *) { animation: none; }
-html[data-gerak="halus"] .anim-spark { animation: none; stroke-dashoffset: 0; }
-html[data-gerak="halus"] .anim-spark-area { animation: fade-in .12s ease-out; }
-html[data-gerak="halus"] button:not(:disabled):active { transform: none; }
-html[data-gerak="halus"] :is(button.hdr-pop, [data-mini="true"] button.hdr-pop) {
-  transition: opacity .12s linear;
-}
-html[data-gerak="halus"] .pfill::after { animation: none; }
-html[data-gerak="halus"] :is(.nav-pill.is-on > svg, .nav-cap.is-on > svg) { animation: none; }
-html[data-gerak="halus"] .dock-indicator { transition: none; }
-html[data-gerak="halus"] .fab-item { animation: fade-in .12s ease-out; }
-html[data-gerak="halus"] .fab-item.is-out { animation: fade-out .12s ease-in forwards; }
-html[data-gerak="halus"] .dock-fabs { transition: opacity .12s ease; }
-html[data-gerak="halus"] .dock-fabs.is-hidden { transform: none; }
-html[data-gerak="halus"] :is(
-  .voice-pill.is-live .voice-pill-glow, .voice-pill.is-live::before,
-  .voice-pill.is-opening .voice-pill-label, .voice-pill.is-opening .voice-bar,
-  .ai-star, .ai-icon-in, .ai-fab.is-returning
-) { animation: none; }
-
-/* Intro boot adalah hiasan sekali jalan: dimatikan di Halus dan Sedang. */
-html:is([data-gerak="halus"], [data-gerak="sedang"]) :is(
-  .boot-blob, .boot-logo, .boot-star, .boot-sweep, .boot-ring, .boot-ring .pg,
-  .boot-ripple, .boot-word span, .boot-tag, .boot-insight, .boot-leave, .boot-leave .boot-inner
-) { animation: none; }
-html:is([data-gerak="halus"], [data-gerak="sedang"]) .boot-blob { opacity: var(--bo); }
-html:is([data-gerak="halus"], [data-gerak="sedang"]) .boot-ins { transition: none; }
-
-/* Garis spark di halaman login juga hiasan: di Sedang langsung tergambar utuh. */
-html[data-gerak="sedang"] .anim-spark { animation: none; stroke-dashoffset: 0; }
-html[data-gerak="sedang"] .anim-spark-area { animation: none; opacity: 1; }
 
 /* Ikon cari di baris aksi header (Dashboard): muncul tepat saat header jadi kecil (OneHeader memberi akar
    `data-mini="true"`, saat itu kolom Cari ikut terlipat), membesar dari kecil sambil meluncur dari kanan
@@ -690,8 +650,8 @@ button.hdr-pop { visibility: hidden; opacity: 0; transform: translateX(12px) sca
 .anim-spark { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-line 1.05s ease-out .5s forwards; }
 .anim-spark-area { animation: fade-in .8s ease-out .85s both; }
 
-/* Ilustrasi layar masuk (components/auth/LoginArt.jsx). Semua hiasan: hanya jalan di tingkat
-   Penuh; di Mati, Halus, dan Sedang gambar diam dan tampil utuh (aturan di bawah). */
+/* Ilustrasi layar masuk (components/auth/LoginArt.jsx). Semua hiasan: jalan di Halus dan
+   Penuh; di Mati gambar diam dan tampil utuh (aturan di bawah). */
 @keyframes lg-float { 0%, 100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-9px) rotate(1.5deg) } }
 @keyframes lg-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
 @keyframes lg-draw { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
@@ -707,8 +667,8 @@ button.hdr-pop { visibility: hidden; opacity: 0; transform: translateX(12px) sca
 .lg-twinkle { animation: lg-twinkle 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .lg-pop { animation: lg-pop .6s cubic-bezier(.3, 1.4, .5, 1) 1.8s both; transform-box: fill-box; transform-origin: center; }
 .lg-blob { animation: lg-drift 9s ease-in-out infinite; }
-html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) :is(.lg-float, .lg-bob, .lg-draw, .lg-grow, .lg-twinkle, .lg-pop, .lg-blob) { animation: none; }
-html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) .lg-draw { stroke-dashoffset: 0; }
+html[data-gerak="mati"] :is(.lg-float, .lg-bob, .lg-draw, .lg-grow, .lg-twinkle, .lg-pop, .lg-blob) { animation: none; }
+html[data-gerak="mati"] .lg-draw { stroke-dashoffset: 0; }
 @media (prefers-reduced-motion: reduce) {
   .lg-float, .lg-bob, .lg-draw, .lg-grow, .lg-twinkle, .lg-pop, .lg-blob { animation: none; }
   .lg-draw { stroke-dashoffset: 0; }
@@ -958,27 +918,27 @@ img { -webkit-user-drag: none; }
   from { opacity: 0; }
   to { opacity: 1; }
 }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed) {
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed) {
   animation: rise-block .38s cubic-bezier(.22, 1, .36, 1) backwards;
 }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(2) { animation-delay: 45ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(3) { animation-delay: 90ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(4) { animation-delay: 135ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(5) { animation-delay: 180ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(6) { animation-delay: 225ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(7) { animation-delay: 270ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(8) { animation-delay: 315ms; }
-html:is([data-gerak="sedang"], [data-gerak="penuh"]) .rise-stagger > :not(header):not(.fixed):nth-child(n+9) { animation-delay: 360ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(2) { animation-delay: 45ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(3) { animation-delay: 90ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(4) { animation-delay: 135ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(5) { animation-delay: 180ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(6) { animation-delay: 225ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(7) { animation-delay: 270ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(8) { animation-delay: 315ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(n+9) { animation-delay: 360ms; }
 
 /* Kartu dan tombol melayang terangkat 2 px saat ditunjuk tetikus. Memakai
    `translate`, bukan `transform`, supaya tidak bertabrakan dengan animasi
    `transform` lain (mis. `button:active` mengecil, fab-item masuk). Hanya di
    perangkat bertetikus; sentuhan tidak punya hover yang bisa "nyangkut". */
 @media (hover: hover) and (pointer: fine) {
-  html:is([data-gerak="sedang"], [data-gerak="penuh"]) :is(.wgt, .pop-shadow) {
+  html:not([data-gerak="mati"]) :is(.wgt, .pop-shadow) {
     transition: translate .18s ease;
   }
-  html:is([data-gerak="sedang"], [data-gerak="penuh"]) :is(.wgt, .pop-shadow):hover {
+  html:not([data-gerak="mati"]) :is(.wgt, .pop-shadow):hover {
     translate: 0 -2px;
   }
 }
@@ -1601,8 +1561,8 @@ html[data-gerak="mati"] .imp-indet { transform: translateX(80%); }
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
   animation: pbar-sheen 2.4s linear infinite;
 }
-html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) :is(.anim-wgt-bar, .anim-wgt-ring, .anim-wgt-gauge, .anim-wgt-breathe) { animation: none; }
-html:is([data-gerak="mati"], [data-gerak="halus"], [data-gerak="sedang"]) .anim-wgt-flow::after { animation: none; opacity: 0; }
+html[data-gerak="mati"] :is(.anim-wgt-bar, .anim-wgt-ring, .anim-wgt-gauge, .anim-wgt-breathe) { animation: none; }
+html[data-gerak="mati"] .anim-wgt-flow::after { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   :is(.anim-wgt-bar, .anim-wgt-ring, .anim-wgt-gauge, .anim-wgt-breathe) { animation: none; }
   .anim-wgt-flow::after { animation: none; opacity: 0; }

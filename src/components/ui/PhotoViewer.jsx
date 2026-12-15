@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import { lockInput } from '../../lib/view/inputlock'
 import { reduced } from '../../lib/view/smooth'
+import { gerakMs } from '../../lib/view/gerak'
 import { useEscape } from '../../lib/util/escape'
 
 /* Penampil foto profil dengan animasi "menyebar dari foto kecil" ala aplikasi
@@ -15,9 +16,9 @@ import { useEscape } from '../../lib/util/escape'
    Back perangkat ditangani `useViewLayer(photoOpen, …)` di Settings; di sini
    tidak menyentuh history sama sekali. */
 
-const DUR_OPEN = 420
-const DUR_SCRIM = 180
-const DUR_CLOSE = 300
+const DUR_OPEN = gerakMs(420)
+const DUR_SCRIM = gerakMs(180)
+const DUR_CLOSE = gerakMs(300)
 const EASE_OPEN = 'cubic-bezier(.22,.9,.24,1.02)' // sedikit melewati 1 → terasa kenyal
 const EASE_CLOSE = 'cubic-bezier(.4,0,.7,1)' // tanpa overshoot saat menutup
 const SCRIM_MAX = 'rgb(0 0 0 / 0.45)'

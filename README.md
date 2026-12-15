@@ -73,7 +73,7 @@ Mode atur (tahan lama sebuah widget, atau tombol "Atur tampilan" di bawah daftar
 lengkap dengan garis putus-putus, tombol − (sembunyikan), dan pegangan seret di tepi atas. Ketuk widget membuka panel bawah (ukuran, Naik/Turun, Sembunyikan).
 "Tambah widget" membuka lembar berisi widget asli yang belum terpasang. Selama mode atur, bilah bawah diganti tombol **Tambah widget** dan **Selesai**.
 
-Rencana dan keputusan redesign gaya widget ada di `redesign-ringkasan.md`. Gerak masuk widget (batang harian, cincin Anggaran, pengukur Tujuan) memakai kelas `anim-wgt-*` di `index.css` dan mati di level gerak Mati, Halus, dan Sedang serta saat OS meminta gerak dikurangi.
+Rencana dan keputusan redesign gaya widget ada di `redesign-ringkasan.md`. Gerak masuk widget (batang harian, cincin Anggaran, pengukur Tujuan) memakai kelas `anim-wgt-*` di `index.css` dan mati di level gerak Mati serta saat OS meminta gerak dikurangi (di Halus ia tetap jalan, hanya lebih singkat).
 
 ### Yang sudah TIDAK ada (jangan dipakai di mockup)
 

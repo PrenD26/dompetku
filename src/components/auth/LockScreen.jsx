@@ -5,6 +5,7 @@ import { isGuest } from '../../lib/auth/guest'
 import PinPad from './PinPad'
 import Logo from '../ui/Logo'
 import Icon from '../ui/Icon'
+import { gerakMs } from '../../lib/view/gerak'
 
 const MAX_TRIES = 5
 const WAIT_S = 30
@@ -178,7 +179,7 @@ export default function LockScreen({ user, onUnlock }) {
         </div>
 
         <div className="mt-auto pt-6">
-          <div className="anim-rise text-center" style={{ animationDelay: '90ms' }}>
+          <div className="anim-rise text-center" style={{ animationDelay: `${gerakMs(90)}ms` }}>
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-100 text-brand-600 shadow-sm">
               <Icon name={recover === 'sent' ? 'mail' : 'lock'} size={22} />
             </span>
@@ -201,7 +202,7 @@ export default function LockScreen({ user, onUnlock }) {
           </div>
 
           {recover === 'sent' ? (
-            <div className="anim-rise mt-6" style={{ animationDelay: '170ms' }}>
+            <div className="anim-rise mt-6" style={{ animationDelay: `${gerakMs(170)}ms` }}>
               <p className="mb-0 mt-0 text-center text-[12.5px] leading-relaxed text-muted">
                 Buka email dari Supabase di perangkat ini, lalu klik tautan pemulihannya. Setelah tautan
                 dibuka, PIN perangkat ini otomatis terhapus dan kamu bisa membuat PIN baru.
@@ -222,7 +223,7 @@ export default function LockScreen({ user, onUnlock }) {
             </div>
           ) : (
             <>
-              <div className="anim-rise mt-6" style={{ animationDelay: '170ms' }}>
+              <div className="anim-rise mt-6" style={{ animationDelay: `${gerakMs(170)}ms` }}>
                 <PinPad key={reset} length={stage === 'unlock' ? existingLen : PIN_LEN}
                         onComplete={check} disabled={busy || (stage === 'unlock' && wait > 0)}
                         error={error} />
