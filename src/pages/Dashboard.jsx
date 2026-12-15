@@ -33,10 +33,10 @@ import { attachSwipe, neighbor } from '../lib/view/swipe'
 import { useNavStyle } from '../lib/view/navStyle'
 import NavDebug from '../components/layout/NavDebug'
 import { navTransition } from '../lib/view/vt'
-import { AddSheet, EditActions, EditPanel } from '../components/budget/RingkasanEditor'
+import { AddSheet, EditActions, EditPanel, StackPanel, StackSheet } from '../components/budget/RingkasanEditor'
 import {
-  defaultLayout, isDefault, moveTo, moveWidget, plan, readLayout,
-  pairMap, setSize, setStack, setTujuan, sizeOf, stackGroups, toRows, toggleHidden, writeLayout,
+  defaultLayout, isDefault, leaveStack, moveTo, moveWidget, plan, readLayout,
+  pairMap, setSize, setTujuan, sizeOf, stackCandidates, stackOf, stackWith, toRows, toggleHidden, unstack, writeLayout,
 } from '../lib/finance/ringkasan'
 import DashboardPanels from './dashboard/DashboardPanels'
 import { useTxActions } from './dashboard/useTxActions'
@@ -329,7 +329,8 @@ export default function Dashboard({ session, onReady }) {
   /* Mode atur: widget yang sedang dipilih (panel bawah) dan lembar Tambah widget. */
   const [selId, setSelId] = useState(null)
   const [adding, setAdding] = useState(false)
-  useEffect(() => { if (!editing) { setSelId(null); setAdding(false) } }, [editing])
+  const [stackSheet, setStackSheet] = useState(false)
+  useEffect(() => { if (!editing) { setSelId(null); setAdding(false); setStackSheet(false) } }, [editing])
    const [panelNow, setPanel] = useState(null)
   /* true selama sub-halaman dibuka dari menu Kelola: tombol kembali ke menu, bukan menutup modal. */
   const fromMenu = useRef(false)
@@ -801,18 +802,32 @@ export default function Dashboard({ session, onReady }) {
     ...(langganan.count > 0 ? ['langganan'] : []),
     ...(boros ? ['boros'] : []),
   ])
-  const lay = plan(layout, avail, editing)
-  const stackList = stackGroups(layout, avail)
-  const stackReady = stackList.length > 0
+  const lay = plan(layout, avail)
   const rows = editing ? [] : toRows(lay.shown)
-  const movable = new Set(lay.shown.map((it) => it.id))
+  /* Tumpukan tampil sebagai satu kartu (id = anggota pertamanya); `movable` memuat semua anggotanya. */
+  const movable = new Set(lay.shown.flatMap((it) => (it.kind === 'stack' ? it.ids : [it.id])))
   const shownIds = lay.shown.map((it) => it.id)
   const pairs = pairMap(lay.shown)
-  const selected = editing && selId && movable.has(selId) ? selId : null
+  const selected = editing && selId && shownIds.includes(selId) ? selId : null
+  const selectedItem = selected ? lay.shown.find((it) => it.id === selected) : null
   const hideWidget = (id) => {
     changeLayout((l) => toggleHidden(l, id))
     setSelId((cur) => (cur === id ? null : cur))
   }
+  /* Tumpukan: setelah dibuat, panel berpindah ke tumpukannya (kartu pertamanya bisa bukan yang tadi dipilih). */
+  const stackSelected = (others) => {
+    const next = stackWith(layout, selected, others, avail)
+    if (next === layout) return
+    changeLayout(() => next)
+    setSelId(stackOf(next, selected)?.find((x) => avail.has(x) && !next.hidden.includes(x)) ?? selected)
+  }
+  const leaveSelected = (id) => {
+    const rest = selectedItem.ids.filter((x) => x !== id)
+    changeLayout((l) => leaveStack(l, id))
+    setSelId(rest.length >= 2 ? rest[0] : id)
+  }
+  const splitSelected = () => changeLayout((l) => unstack(l, selected))
+  const candidates = selected ? stackCandidates(layout, selected, avail) : []
 
   /* Kartu Ringkasan yang bisa diatur: `createWidgetRenderer` (pages/dashboard/RingkasanWidgets.jsx). */
   const { renderItem } = createWidgetRenderer({
@@ -973,8 +988,8 @@ export default function Dashboard({ session, onReady }) {
         {tab === 'ringkasan' && (
           <div className={(tabAnim ? tabAnim + ' ' : '') + 'rise-stagger'}>
             <HomeTab d={{
-              editing, setEditing, layout, changeLayout, stackReady, stackList, isDefault, defaultLayout,
-              setStack, queue, due, debtDue, urgentInsights, runInsight, accName, catName, invName,
+              editing, setEditing, layout, changeLayout, isDefault, defaultLayout,
+              queue, due, debtDue, urgentInsights, runInsight, accName, catName, invName,
               online, syncQueue, userId, load, retryItem, removeItem, setConfirmItem, setPanel, catIcon,
               needOnline, skipDue, setFocusDebt, lay, renderItem, selected, setSelId, hideWidget,
               moveWidget, moveTo, movable, rows,
@@ -987,16 +1002,28 @@ export default function Dashboard({ session, onReady }) {
       {/* Mode atur: bilah aksi (atau panel widget terpilih) menggantikan dock dan tombol melayang. */}
       {editing && (
         <>
-          {selected ? (
+          {selected && selectedItem?.kind === 'stack' ? (
+            <StackPanel ids={selectedItem.ids}
+                        canUp={shownIds.indexOf(selected) > 0} canDown={shownIds.indexOf(selected) < shownIds.length - 1}
+                        canAdd={candidates.length > 0}
+                        onMove={(id, dir) => changeLayout((l) => moveWidget(l, id, dir, movable))}
+                        onAdd={() => setStackSheet(true)} onLeave={leaveSelected} onSplit={splitSelected}
+                        onClose={() => setSelId(null)} />
+          ) : selected ? (
             <EditPanel id={selected} size={sizeOf(layout, selected)} pair={pairs[selected] ?? null}
                        canUp={shownIds.indexOf(selected) > 0} canDown={shownIds.indexOf(selected) < shownIds.length - 1}
                        onSize={(id, v) => changeLayout((l) => setSize(l, id, v))}
                        onMove={(id, dir) => changeLayout((l) => moveWidget(l, id, dir, movable))}
                        onHide={hideWidget} onClose={() => setSelId(null)}
                        goals={goals} tujuanId={layout.tujuanId}
-                       onTujuan={(id) => changeLayout((l) => setTujuan(l, id))} />
+                       onTujuan={(id) => changeLayout((l) => setTujuan(l, id))}
+                       canStack={candidates.length > 0} onStack={() => setStackSheet(true)} />
           ) : (
             <EditActions hiddenCount={lay.hidden.length} onAdd={() => setAdding(true)} onDone={() => setEditing(false)} />
+          )}
+          {stackSheet && selected && (
+            <StackSheet candidates={candidates} adding={selectedItem?.kind === 'stack'}
+                        onConfirm={stackSelected} onClose={() => setStackSheet(false)} />
           )}
           {adding && (
             <AddSheet ids={lay.hidden} layout={layout} renderItem={renderItem}

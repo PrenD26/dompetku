@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { btn } from '../../lib/view/ui'
 import { WIDGETS, dropSlot, sizeOf, toRows } from '../../lib/finance/ringkasan'
 import { reduced } from '../../lib/view/gerak'
-import { Switch } from '../ui/Controls'
 import { Sheet } from '../ui/PanelParts'
 import Icon from '../ui/Icon'
 import { useGlassUi } from '../../lib/view/navStyle'
@@ -16,6 +15,8 @@ import { useGlassUi } from '../../lib/view/navStyle'
    3) Ketuk widget: panel di bawah (EditPanel) untuk ukuran, Naik/Turun, dan Sembunyikan.
       Widget di atas panel berubah langsung saat ukuran diganti.
    4) "Tambah widget": lembar berisi widget asli yang belum terpasang (AddSheet).
+   5) Tumpukan: dari panel sebuah widget, "Tumpuk dengan…" memilih widget seukuran lain (StackSheet). Tumpukan tampil
+      sebagai SATU kartu di sini; panelnya (StackPanel) untuk menambah, mengeluarkan, memindah, atau memisahkan.
    Bukan kanvas bebas pixel; tetap grid Kecil/Lebar Avara. */
 
 const HOLD_MS = 480
@@ -90,34 +91,22 @@ function sizeLabel(id, size) {
   return size ? String(size) : (meta?.def === 'half' ? 'Kecil' : 'Lebar')
 }
 
-/* Bagian atas mode atur: judul, Selesai, saklar tumpuk, dan atur ulang. */
-export function EditTop({ onDone, canReset, onReset, stack, stackReady, groups = [], onStack }) {
-  const off = !stackReady && !stack
+/* Bagian atas mode atur: judul, Selesai, dan atur ulang. Tumpukan dibuat per widget dari panel bawahnya. */
+export function EditTop({ onDone, canReset, onReset }) {
   return (
     <section aria-label="Atur tampilan" className="mt-4">
       <div className="flex items-start gap-3 px-1">
         <div className="min-w-0 flex-1">
           <h2 className="m-0 text-[22px] font-extrabold leading-tight">Atur Ringkasan</h2>
           <p className="m-0 mt-1 text-[13px] leading-snug text-muted">
-            Ketuk widget untuk mengatur. Seret pegangan di atasnya untuk memindah.
+            Ketuk widget untuk mengatur. Seret pegangan di atasnya untuk memindah. Widget seukuran bisa ditumpuk dari panelnya.
           </p>
         </div>
         <button type="button" className={btn + ' shrink-0 !px-4'} onClick={onDone}>
           <Icon name="check" size={16} />Selesai
         </button>
       </div>
-      <div className="wgt mt-3 flex items-center gap-3 !rounded-[22px] !px-4 !py-3">
-        <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold">Tumpuk kartu seukuran</div>
-          <div className="text-[12px] leading-snug text-muted">
-            {stackReady
-              ? groups.map((g) => `${g.ids.map((id) => WIDGETS[id].label).join(' + ')} (${g.size === 'half' ? 'Kecil' : 'Lebar'})`).join('; ')
-              : 'Butuh minimal dua kartu berukuran sama.'}
-          </div>
-        </div>
-        <Switch checked={stack} onChange={onStack} disabled={off} label="Tumpuk kartu seukuran" />
-      </div>
-      <div className="mt-1 flex justify-center">
+      <div className="mt-2 flex justify-center">
         <button type="button" disabled={!canReset} onClick={onReset}
                 className="inline-flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[12.5px] font-bold text-muted disabled:cursor-default disabled:opacity-40">
           Atur ulang ke bawaan
@@ -128,7 +117,8 @@ export function EditTop({ onDone, canReset, onReset, stack, stackReady, groups =
 }
 
 function Tile({ it, selected, drag, setRef, onSelect, onHide, onGrip, onMove, children }) {
-  const meta = WIDGETS[it.id]
+  const stack = it.kind === 'stack'
+  const label = stack ? it.ids.map((x) => WIDGETS[x].label).join(' + ') : WIDGETS[it.id].label
   const dragging = !!drag
   const outline = dragging || selected
     ? '3px solid var(--wgt-ink)'
@@ -145,7 +135,7 @@ function Tile({ it, selected, drag, setRef, onSelect, onHide, onGrip, onMove, ch
   }
   return (
     <div ref={setRef} role="button" tabIndex={0} aria-pressed={selected}
-         aria-label={`${meta.label}. Ketuk untuk mengatur, panah atas bawah untuk memindah`}
+         aria-label={`${stack ? 'Tumpukan ' : ''}${label}. Ketuk untuk mengatur, panah atas bawah untuk memindah`}
          onClick={() => onSelect(it.id)} onKeyDown={onKey}
          className="relative min-w-0 cursor-pointer rounded-[28px]"
          style={{
@@ -159,12 +149,18 @@ function Tile({ it, selected, drag, setRef, onSelect, onHide, onGrip, onMove, ch
         + (it.id === 'terbaru' ? 'max-h-[300px] overflow-hidden' : '')}>
         {children}
       </div>
-      <button type="button" aria-label={`Sembunyikan ${meta.label}`}
-              onClick={(e) => { e.stopPropagation(); onHide(it.id) }}
-              className="absolute -left-2 -top-2 z-10 grid h-9 w-9 cursor-pointer place-items-center rounded-full border-[3px] border-[var(--base)] bg-ink text-white">
-        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7h9" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
-      </button>
-      <button type="button" aria-label={`Seret ${meta.label} untuk memindah`}
+      {stack ? (
+        <span aria-hidden="true" className="absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-white">
+          <Icon name="copy" size={11} />{it.ids.length}
+        </span>
+      ) : (
+        <button type="button" aria-label={`Sembunyikan ${label}`}
+                onClick={(e) => { e.stopPropagation(); onHide(it.id) }}
+                className="absolute -left-2 -top-2 z-10 grid h-9 w-9 cursor-pointer place-items-center rounded-full border-[3px] border-[var(--base)] bg-ink text-white">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7h9" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+        </button>
+      )}
+      <button type="button" aria-label={`Seret ${label} untuk memindah`}
               onPointerDown={(e) => onGrip(it.id, e)} onClick={(e) => e.stopPropagation()}
               className="absolute left-1/2 top-0 z-10 flex h-7 w-16 -translate-x-1/2 cursor-grab touch-none items-center justify-center active:cursor-grabbing">
         <span aria-hidden="true" className="h-[5px] w-8 rounded-full bg-[rgba(128,128,128,.6)]" />
@@ -288,7 +284,7 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
 }
 
 /* Panel bawah untuk widget yang dipilih. Tidak menggelapkan halaman: widgetnya tetap terlihat di atasnya. */
-export function EditPanel({ id, size, pair, canUp, canDown, onSize, onMove, onHide, onClose, goals = [], tujuanId = null, onTujuan }) {
+export function EditPanel({ id, size, pair, canUp, canDown, onSize, onMove, onHide, onClose, goals = [], tujuanId = null, onTujuan, canStack = false, onStack }) {
   const meta = WIDGETS[id]
   const cur = size ?? meta.def ?? null
   const where = cur === 'half'
@@ -349,11 +345,104 @@ export function EditPanel({ id, size, pair, canUp, canDown, onSize, onMove, onHi
           <Icon name="chevron-down" size={16} />Turun
         </button>
       </div>
+      {canStack && (
+        <button type="button" onClick={onStack} className={act + ' mt-2.5 w-full'}>
+          <Icon name="copy" size={16} />Tumpuk dengan…
+        </button>
+      )}
       <button type="button" onClick={() => onHide(id)}
               className="mt-2.5 inline-flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] bg-[color-mix(in_srgb,var(--neg)_12%,var(--surface))] px-3 text-[14px] font-bold text-[var(--neg)]">
         <Icon name="eye-off" size={16} />Sembunyikan dari Ringkasan
       </button>
     </section>
+  )
+}
+
+/* Panel bawah untuk tumpukan yang dipilih: isinya, posisi, tambah kartu, dan pisahkan. `ids` = anggota yang tampil. */
+export function StackPanel({ ids, canUp, canDown, canAdd, onMove, onAdd, onLeave, onSplit, onClose }) {
+  const act = 'inline-flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-[18px] bg-[var(--chip2)] px-3 text-[14px] font-bold text-ink disabled:cursor-default disabled:opacity-40'
+  return (
+    <section role="dialog" aria-label="Atur tumpukan"
+             className="fixed inset-x-0 bottom-0 z-[42] mx-auto max-h-[78vh] w-full max-w-[1100px] overflow-y-auto rounded-t-[32px] lg:left-[272px] lg:max-w-[720px] lg:rounded-b-[32px] lg:bottom-4 bg-white px-4 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.5rem))] pt-2.5 shadow-[0_-8px_32px_rgba(0,0,0,.18)]">
+      <div aria-hidden="true" className="mx-auto h-1 w-9 rounded-full bg-muted/30" />
+      <div className="mt-3 flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="m-0 truncate text-[20px] font-extrabold leading-tight">Tumpukan</h2>
+          <p className="m-0 mt-0.5 text-[12.5px] leading-snug text-muted">{ids.length} kartu, digeser berganti di satu tempat</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Tutup pengaturan tumpukan"
+                className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--chip2)] text-ink">
+          <Icon name="x" size={16} />
+        </button>
+      </div>
+
+      <div className="mb-2 mt-4 text-[12px] font-bold text-muted">Isi tumpukan</div>
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+        {ids.map((id) => (
+          <li key={id} className="flex min-h-12 items-center gap-2 rounded-[16px] bg-[var(--chip2)] pl-3.5 pr-1.5">
+            <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{WIDGETS[id].label}</span>
+            <button type="button" onClick={() => onLeave(id)} aria-label={`Keluarkan ${WIDGETS[id].label} dari tumpukan`}
+                    className="min-h-11 cursor-pointer rounded-xl px-3 text-[12.5px] font-bold text-muted">
+              Keluarkan
+            </button>
+          </li>
+        ))}
+      </ul>
+      {canAdd && (
+        <button type="button" onClick={onAdd} className={act + ' mt-2 w-full'}>
+          <Icon name="plus" size={16} />Tambah kartu
+        </button>
+      )}
+
+      <div className="mb-2 mt-4 text-[12px] font-bold text-muted">Posisi</div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <button type="button" disabled={!canUp} onClick={() => onMove(ids[0], -1)} className={act}>
+          <Icon name="chevron-up" size={16} />Naik
+        </button>
+        <button type="button" disabled={!canDown} onClick={() => onMove(ids[0], 1)} className={act}>
+          <Icon name="chevron-down" size={16} />Turun
+        </button>
+      </div>
+      <button type="button" onClick={onSplit} className={act + ' mt-2.5 w-full'}>
+        Pisahkan tumpukan
+      </button>
+    </section>
+  )
+}
+
+/* Lembar pilih widget untuk ditumpuk. `candidates` sudah disaring (`stackCandidates`): seukuran dan bebas. */
+export function StackSheet({ candidates, adding = false, onConfirm, onClose }) {
+  const [picked, setPicked] = useState([])
+  const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
+  return (
+    <Sheet title={adding ? 'Tambah ke tumpukan' : 'Tumpuk dengan'} centered onClose={onClose}>
+      <p className="m-0 -mt-1 mb-3 text-center text-[12.5px] leading-snug text-muted">
+        Hanya widget seukuran yang muncul. Pilih satu atau lebih.
+      </p>
+      <div className="flex flex-col gap-2">
+        {candidates.map((id) => {
+          const on = picked.includes(id)
+          return (
+            <button key={id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(id)}
+                    className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[18px] bg-[var(--surface)] px-3.5 text-left">
+              <span aria-hidden="true"
+                    className={'grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 '
+                      + (on ? 'border-transparent bg-[var(--wgt-ink)] text-white' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)]')}>
+                {on && <Icon name="check" size={13} />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-bold">{WIDGETS[id].label}</span>
+                <span className="block truncate text-[11.5px] text-muted">{WIDGETS[id].desc}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <button type="button" disabled={picked.length === 0} onClick={() => { onConfirm(picked); onClose() }}
+              className={btn + ' mt-4 w-full disabled:opacity-50'}>
+        Tumpuk
+      </button>
+    </Sheet>
   )
 }
 

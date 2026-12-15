@@ -3,7 +3,7 @@
    `plan()` di lib/ringkasan.js. Dipindah dari `Dashboard.jsx` tanpa mengubah perilaku. */
 import { dayLabel } from '../../lib/util/dates'
 import { card } from '../../lib/view/ui'
-import { WIDGETS } from '../../lib/finance/ringkasan'
+import { WIDGETS, sizeOf } from '../../lib/finance/ringkasan'
 import CycleCard from '../../components/budget/CycleCard'
 import CashflowCard from '../../components/budget/CashflowCard'
 import SaranCard from '../../components/budget/SaranCard'
@@ -125,8 +125,8 @@ export function createWidgetRenderer({
 
   const renderItem = (it) => it.kind === 'stack'
     ? (
-      <CardStack label="Siklus ini, hutang, dan tujuan"
-                 slides={it.ids.map((id) => ({ id, label: WIDGETS[id].label, node: renderWidget(id, it.size ?? 'full') }))} />
+      <CardStack label={it.ids.map((id) => WIDGETS[id].label).join(', ')}
+                 slides={it.ids.map((id) => ({ id, label: WIDGETS[id].label, node: renderWidget(id, sizeOf(layout, id) ?? 'full') }))} />
     )
     : renderWidget(it.id, it.size)
   return { renderWidget, renderItem }

@@ -8,8 +8,8 @@ import { EditCanvas, EditEntry, EditTop, HoldToEdit } from '../../components/bud
 
 export default function HomeTab({ d }) {
   const {
-    editing, setEditing, layout, changeLayout, stackReady, stackList, isDefault, defaultLayout,
-    setStack, queue, due, debtDue, urgentInsights, runInsight, accName, catName, invName,
+    editing, setEditing, layout, changeLayout, isDefault, defaultLayout,
+    queue, due, debtDue, urgentInsights, runInsight, accName, catName, invName,
     online, syncQueue, userId, load, retryItem, removeItem, setConfirmItem, setPanel, catIcon,
     needOnline, skipDue, setFocusDebt, lay, renderItem, selected, setSelId, hideWidget,
     moveWidget, moveTo, movable, rows,
@@ -23,9 +23,7 @@ export default function HomeTab({ d }) {
           daftar yang sedang diurutkan ke bawah. */}
       {editing && (
         <EditTop onDone={() => setEditing(false)}
-                 canReset={!isDefault(layout)} onReset={() => changeLayout(() => defaultLayout())}
-                 stack={layout.stack} stackReady={stackReady} groups={stackList}
-                 onStack={(on) => changeLayout((l) => setStack(l, on))} />
+                 canReset={!isDefault(layout)} onReset={() => changeLayout(() => defaultLayout())} />
       )}
 
       {!editing && (queue.length > 0 || due.length > 0 || debtDue.length > 0 || urgentInsights.length > 0) && (

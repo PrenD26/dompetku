@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [3.9.2] — 2026-12-15
+
+### Baru
+- Widget seukuran di Ringkasan kini bisa ditumpuk sebanyak yang kamu mau.
+- Tombol Tumpuk dengan ada di panel pengaturan tiap widget.
+- Tumpukan bisa ditambah, dikurangi, atau dipisah kapan saja.
+
+### Dihapus
+- Saklar Tumpuk kartu seukuran.
+
 ## [3.9.1] — 2026-12-15
 
 ### Baru

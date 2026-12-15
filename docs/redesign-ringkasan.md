@@ -230,3 +230,14 @@ Kartu Saran dan halaman Saran memakai tampilan ringkas dari mockup "Avara – Sa
 ## Pertanyaan terbuka
 
 Tidak ada. Semua pertanyaan awal sudah dijawab pemilik (lihat "Keputusan yang sudah diambil").
+
+## Tumpukan buatan pengguna (v3.9.2)
+
+Menggantikan saklar tunggal "Tumpuk kartu seukuran" (Fase 1). Yang berubah:
+- Tata letak menyimpan `stacks: [[id...]...]` (bukan `stack: boolean`). Jumlah tumpukan bebas; satu widget hanya di satu tumpukan.
+- Semua widget boleh ditumpuk dengan widget **selebar sama** (setengah baris, atau selebar baris), kecuali Transaksi terbaru (`solo`).
+- Dibuat dari panel widget (**Tumpuk dengan…**), bukan otomatis. Panel tumpukan: tambah kartu, keluarkan, naik/turun, pisahkan.
+- Anggota tumpukan selalu bersebelahan di `order` (`gather`), jadi satu tumpukan bergerak utuh di `moveWidget`/`moveTo`.
+- Menyembunyikan atau mengganti ukuran sehingga lebarnya beda mengeluarkan widget dari tumpukannya; sisa satu anggota = tumpukan bubar.
+- Tampil sebagai satu kartu juga di mode atur. `plan(layout, avail)` tidak lagi punya argumen `editing`.
+- Migrasi: `stack: true` lama diubah jadi tumpukan Siklus/Hutang/Tujuan yang seukuran, jadi tampilan pengguna lama tidak berubah.

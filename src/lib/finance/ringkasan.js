@@ -4,37 +4,37 @@
    dan memanggil fungsi ubah di bawah ini.
 
    Bentuk tersimpan (per pengguna, di perangkat ini):
-     { order: [id...], hidden: [id...], sizes: { id: nilai }, stack: boolean, tujuanId: string | null }
+     { order: [id...], hidden: [id...], sizes: { id: nilai }, stacks: [[id...]...], tujuanId: string | null }
+   `stacks` = tumpukan buatan pengguna: tiap tumpukan memuat >= 2 widget SEUKURAN (selebar baris atau setengah),
+   berurutan menurut `order`, dan anggotanya selalu bersebelahan di `order` (lihat `gather`).
    `tujuanId` = tujuan tabungan pilihan pengguna untuk widget Tujuan (null = otomatis: yang paling dekat selesai).
 
    Kartu "Hari ini" (tagihan jatuh tempo, antrean offline) SENGAJA tidak ada di
    sini: itu yang perlu ditindak sekarang, jadi tidak boleh bisa disembunyikan. */
 
 /* `sizes`: [nilai, label] — yang pertama bukan otomatis default, lihat `def`.
-   `stackable`: boleh masuk tumpukan geser, bersama kartu stackable lain yang UKURANNYA SAMA
-   (`stackGroups`). Hanya kartu yang tingginya hampir sama (Siklus, Hutang, Tujuan); kartu yang jauh lebih pendek atau lebih tinggi
-   (mis. Total kekayaan) membuat tumpukannya terus berubah tinggi saat digeser. */
+   `solo`: tidak boleh masuk tumpukan (Transaksi terbaru: dua kolom dan sangat tinggi). Widget lain boleh
+   ditumpuk dengan widget lain yang selebar sama (setengah baris, atau selebar baris). */
 const HALF_FULL = [['half', 'Kecil'], ['full', 'Lebar']]
 
 export const WIDGETS = {
-  siklus: { label: 'Siklus ini', desc: 'Sisa siklus dan arus kas', stackable: true },
+  siklus: { label: 'Siklus ini', desc: 'Sisa siklus dan arus kas' },
   /* Jatah harian: sisa anggaran dibagi hari sampai gajian. Selebar baris, tepat di bawah Siklus ini. */
   jatah: { label: 'Jatah harian', desc: 'Batas aman belanja per hari', def: 'full', after: 'siklus' },
-  /* Saran: kartu kuning sendiri (dulu tab di Siklus ini). Tidak ikut tumpukan: tingginya mengikuti isi. */
+  /* Saran: kartu kuning sendiri (dulu tab di Siklus ini). */
   saran: { label: 'Saran', desc: 'Saran keuangan siklus ini', def: 'full', sizes: [['full', 'Lebar'], ['half', 'Kecil']], after: 'jatah' },
   /* Catat cepat: pengeluaran yang sering diulang; ketuk membuka form Catat yang sudah terisi. */
   cepat: { label: 'Catat cepat', desc: 'Pengeluaran yang sering kamu ulang', def: 'full', after: 'saran' },
   /* Kartu chart: isinya hanya cincin anggaran, jadi tingginya pendek dan
-     lebarnya setengah baris (`half`) — cukup satu kotak kecil. Ia tidak ikut
-     tumpukan karena tingginya jauh berbeda dari kartu tumpuk. `after` hanya
+     lebarnya setengah baris (`half`) — cukup satu kotak kecil. `after` hanya
      dipakai saat tata letak lama (tanpa kartu ini) dimigrasi: kartunya muncul
      di bawah Siklus ini, bukan di ujung halaman. */
   anggaran: { label: 'Anggaran', desc: 'Cincin pemakaian anggaran', def: 'half', sizes: HALF_FULL, after: 'cepat' },
   kekayaan: { label: 'Total Kekayaan', desc: 'Saldo, investasi, dan kekayaan bersih', def: 'full', sizes: [['full', 'Grafik'], ['compact', 'Ringkas']] },
-  hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', def: 'half', sizes: HALF_FULL, stackable: true },
-  tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', def: 'half', sizes: HALF_FULL, stackable: true },
+  hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', def: 'half', sizes: HALF_FULL },
+  tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', def: 'half', sizes: HALF_FULL },
   bersama: { label: 'Tabungan bersama', desc: 'Bagianmu di tabungan bersama', def: 'half', sizes: HALF_FULL },
-  /* Enam widget One UI tambahan (data di lib/finance/widgetData.js). Semuanya tidak ikut tumpukan.
+  /* Enam widget One UI tambahan (data di lib/finance/widgetData.js).
      Hanya yang berpasangan di mockup yang punya pilihan ukuran; yang selebar baris (Pengeluaran bulan
      ini, Rajin mencatat) tidak. Tiap `after` menyambung ke yang sebelumnya supaya pengguna lama
      melihatnya berurutan di atas Transaksi terbaru. */
@@ -48,19 +48,84 @@ export const WIDGETS = {
   langganan: { label: 'Langganan bulanan', desc: 'Total jadwal berulang bulanan', def: 'half', sizes: HALF_FULL, after: 'rasio' },
   boros: { label: 'Hari paling boros', desc: 'Hari dengan pengeluaran tertinggi', def: 'full', after: 'langganan' },
   catat: { label: 'Rajin mencatat', desc: 'Hari berturut-turut mencatat', def: 'full', after: 'boros' },
-  terbaru: { label: 'Transaksi terbaru', desc: 'Catatan terakhir', def: '5', sizes: [['3', '3 baris'], ['5', '5 baris'], ['10', '10 baris']] },
+  terbaru: { label: 'Transaksi terbaru', desc: 'Catatan terakhir', def: '5', sizes: [['3', '3 baris'], ['5', '5 baris'], ['10', '10 baris']], solo: true },
 }
 
 /* Urutan bawaan gaya widget One UI: Anggaran + Hutang sebaris, Total Kekayaan di tengah,
    Tujuan + Tabungan bersama sebaris. Tata letak tersimpan tidak berubah: `sanitize` menjaga
    urutan pengguna dan hanya menyisipkan widget baru; id asing dibuang, jadi tidak perlu migrasi. */
 export const DEFAULT_ORDER = ['siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'bersama', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'rasio', 'langganan', 'boros', 'catat', 'terbaru']
-export const STACKABLE = DEFAULT_ORDER.filter((id) => WIDGETS[id].stackable)
 
-export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stack: false, tujuanId: null })
+export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stacks: [], tujuanId: null })
 
 const known = (id) => Object.hasOwn(WIDGETS, id)
 const validSize = (id, v) => !!WIDGETS[id]?.sizes?.some(([val]) => val === v)
+
+/* ---- Tumpukan buatan pengguna ---- */
+
+/* Lebar yang menentukan siapa boleh serumah: setengah baris atau selebar baris (ukuran lain, mis. Ringkas, tetap selebar baris). */
+const widthOf = (layout, id) => (layout.sizes?.[id] ?? WIDGETS[id]?.def ?? null) === 'half' ? 'half' : 'full'
+
+export const stackOf = (layout, id) => layout.stacks.find((g) => g.includes(id)) ?? null
+
+/* Anggota tiap tumpukan dijaga bersebelahan di `order`, di posisi anggota paling awal. Dengan begitu
+   satu tumpukan = satu satuan yang bergerak utuh (`unitsOf`). */
+function gather(order, stacks) {
+  let out = [...order]
+  for (const ids of stacks) {
+    const at = Math.min(...ids.map((id) => out.indexOf(id)))
+    out = [...out.slice(0, at), ...ids, ...out.slice(at).filter((x) => !ids.includes(x))]
+  }
+  return out
+}
+
+/* Data dari penyimpanan tidak dipercaya: id asing, `solo`, duplikat, tersembunyi, dan anggota yang lebarnya
+   beda dari anggota pertama dibuang; tumpukan yang tinggal < 2 anggota dibuang. */
+function cleanStacks(layout, list) {
+  const seen = new Set()
+  const out = []
+  for (const g of Array.isArray(list) ? list : []) {
+    if (!Array.isArray(g)) continue
+    const ids = []
+    for (const id of g) {
+      if (typeof id !== 'string' || !known(id) || WIDGETS[id].solo || seen.has(id) || ids.includes(id) || layout.hidden.includes(id)) continue
+      ids.push(id)
+    }
+    if (ids.length === 0) continue
+    const w = widthOf(layout, ids[0])
+    const same = ids.filter((id) => widthOf(layout, id) === w)
+    if (same.length < 2) continue
+    same.forEach((id) => seen.add(id))
+    out.push(same.sort((a, b) => layout.order.indexOf(a) - layout.order.indexOf(b)))
+  }
+  return out
+}
+
+/* Tata letak lama punya satu saklar `stack: true`: Siklus, Hutang, Tujuan yang seukuran ditumpuk otomatis.
+   Diubah jadi tumpukan sungguhan supaya tampilan pengguna lama tidak berubah. */
+function legacyStacks(layout) {
+  const by = new Map()
+  for (const id of layout.order) {
+    if (!['siklus', 'hutang', 'tujuan'].includes(id) || layout.hidden.includes(id)) continue
+    const w = widthOf(layout, id)
+    by.set(w, [...(by.get(w) ?? []), id])
+  }
+  return [...by.values()].filter((ids) => ids.length >= 2)
+}
+
+/* Satuan di `order`: satu widget, atau satu tumpukan utuh. */
+function unitsOf(layout) {
+  const units = []
+  const done = new Set()
+  for (const id of layout.order) {
+    if (done.has(id)) continue
+    const g = stackOf(layout, id)
+    const ids = g ?? [id]
+    ids.forEach((x) => done.add(x))
+    units.push({ ids })
+  }
+  return units
+}
 
 /* Data dari localStorage tidak dipercaya: id asing dibuang, duplikat dibuang,
    ukuran yang tak dikenal dibuang. Widget baru (ada di DEFAULT_ORDER tapi belum
@@ -85,7 +150,9 @@ export function sanitize(raw) {
   if (raw.sizes && typeof raw.sizes === 'object') {
     for (const id of Object.keys(raw.sizes)) if (known(id) && validSize(id, raw.sizes[id])) out.sizes[id] = raw.sizes[id]
   }
-  out.stack = raw.stack === true
+  const stacks = Array.isArray(raw.stacks) ? raw.stacks : raw.stack === true ? legacyStacks(out) : []
+  out.stacks = cleanStacks(out, stacks)
+  out.order = gather(out.order, out.stacks)
   out.tujuanId = typeof raw.tujuanId === 'string' && raw.tujuanId && raw.tujuanId.length <= 64 ? raw.tujuanId : null
   return out
 }
@@ -94,7 +161,7 @@ export const sizeOf = (layout, id) => layout.sizes?.[id] ?? WIDGETS[id]?.def ?? 
 
 export const isDefault = (layout) => {
   const d = defaultLayout()
-  return layout.stack === d.stack
+  return layout.stacks.length === 0
     && (layout.tujuanId ?? null) === null
     && layout.hidden.length === 0
     && layout.order.every((id, i) => id === d.order[i])
@@ -103,50 +170,86 @@ export const isDefault = (layout) => {
 
 /* ---- Perubahan (selalu mengembalikan objek baru) ---- */
 
-/* Geser satu langkah di antara widget yang SEDANG ADA (`avail`). Widget yang
-   tidak punya data (mis. Hutang saat belum ada hutang) dilewati — kalau tidak,
-   tombol naik/turun terasa mati karena tetangganya tidak kelihatan. Yang
-   ditukar hanya dua posisi; widget lain tidak bergeser. */
+/* Geser satu langkah di antara satuan yang SEDANG ADA (`avail`: widget yang tampil, anggota tumpukan ikut).
+   Satuan tanpa widget yang ada (tidak punya data / disembunyikan) dilewati, kalau tidak tombol naik/turun
+   terasa mati karena tetangganya tidak kelihatan. Tumpukan bergerak utuh; yang ditukar hanya dua posisi. */
 export function moveWidget(layout, id, dir, avail) {
-  const ids = layout.order.filter((x) => avail.has(x))
-  const at = ids.indexOf(id)
+  const units = unitsOf(layout)
+  const shown = units.filter((u) => u.ids.some((x) => avail.has(x)))
+  const at = shown.findIndex((u) => u.ids.includes(id))
   const to = at + (dir < 0 ? -1 : 1)
-  if (at < 0 || to < 0 || to >= ids.length) return layout
-  const order = [...layout.order]
-  const a = order.indexOf(id)
-  const b = order.indexOf(ids[to])
-  ;[order[a], order[b]] = [order[b], order[a]]
-  return { ...layout, order }
+  if (at < 0 || to < 0 || to >= shown.length) return layout
+  const a = units.indexOf(shown[at])
+  const b = units.indexOf(shown[to])
+  ;[units[a], units[b]] = [units[b], units[a]]
+  return { ...layout, order: units.flatMap((u) => u.ids) }
 }
 
-/* Pindah langsung ke indeks `to` (hasil seret) di antara widget yang SEDANG ADA.
-   Widget lain yang ada ikut bergeser satu slot; widget yang tidak ada (tidak
-   punya data / disembunyikan) tetap di posisinya, sama seperti `moveWidget`. */
+/* Pindah langsung ke indeks `to` (hasil seret) di antara satuan yang SEDANG ADA. Satuan lain yang ada
+   ikut bergeser satu slot; yang tidak ada (tidak punya data / disembunyikan) tetap di posisinya. */
 export function moveTo(layout, id, to, avail) {
-  const ids = layout.order.filter((x) => avail.has(x))
-  const from = ids.indexOf(id)
-  if (from < 0 || !Number.isInteger(to) || to < 0 || to >= ids.length || to === from) return layout
-  const next = [...ids]
-  next.splice(from, 1)
-  next.splice(to, 0, id)
-  const order = [...layout.order]
+  const units = unitsOf(layout)
+  const shown = units.filter((u) => u.ids.some((x) => avail.has(x)))
+  const from = shown.findIndex((u) => u.ids.includes(id))
+  if (from < 0 || !Number.isInteger(to) || to < 0 || to >= shown.length || to === from) return layout
+  const next = [...shown]
+  const [unit] = next.splice(from, 1)
+  next.splice(to, 0, unit)
   let k = 0
-  order.forEach((x, i) => { if (avail.has(x)) order[i] = next[k++] })
-  return { ...layout, order }
+  const merged = units.map((u) => (shown.includes(u) ? next[k++] : u))
+  return { ...layout, order: merged.flatMap((u) => u.ids) }
 }
 
+/* Menyembunyikan widget juga mengeluarkannya dari tumpukannya. */
 export function toggleHidden(layout, id) {
   if (!known(id)) return layout
-  const hidden = layout.hidden.includes(id) ? layout.hidden.filter((x) => x !== id) : [...layout.hidden, id]
-  return { ...layout, hidden }
+  if (layout.hidden.includes(id)) return { ...layout, hidden: layout.hidden.filter((x) => x !== id) }
+  return { ...leaveStack(layout, id), hidden: [...layout.hidden, id] }
 }
 
+/* Mengganti ukuran yang membuat lebar widget beda dari anggota tumpukannya mengeluarkannya dari tumpukan. */
 export function setSize(layout, id, value) {
   if (!validSize(id, value)) return layout
-  return { ...layout, sizes: { ...layout.sizes, [id]: value } }
+  const next = { ...layout, sizes: { ...layout.sizes, [id]: value } }
+  const g = stackOf(next, id)
+  return g && g.some((x) => x !== id && widthOf(next, x) !== widthOf(next, id)) ? leaveStack(next, id) : next
 }
 
-export const setStack = (layout, on) => ({ ...layout, stack: !!on })
+/* Keluarkan satu widget dari tumpukannya; tumpukan yang tinggal satu anggota bubar. */
+export function leaveStack(layout, id) {
+  const g = stackOf(layout, id)
+  if (!g) return layout
+  const left = g.filter((x) => x !== id)
+  const stacks = layout.stacks.flatMap((s) => (s !== g ? [s] : left.length >= 2 ? [left] : []))
+  return { ...layout, stacks, order: gather(layout.order, stacks) }
+}
+
+/* Bubarkan seluruh tumpukan yang memuat `id`; anggotanya jadi kartu biasa, tetap bersebelahan. */
+export const unstack = (layout, id) => {
+  const g = stackOf(layout, id)
+  return g ? { ...layout, stacks: layout.stacks.filter((s) => s !== g) } : layout
+}
+
+/* Widget yang boleh ditumpuk bersama `id` (atau ditambahkan ke tumpukan `id`): ada isinya, tidak
+   disembunyikan, belum di tumpukan mana pun, bukan `solo`, dan selebar sama. Urut menurut halaman. */
+export function stackCandidates(layout, id, avail) {
+  if (!known(id) || WIDGETS[id].solo) return []
+  const w = widthOf(layout, id)
+  return layout.order.filter((x) => x !== id && avail.has(x) && !layout.hidden.includes(x)
+    && !WIDGETS[x].solo && !stackOf(layout, x) && widthOf(layout, x) === w)
+}
+
+/* Tumpuk `id` dengan `others` (yang tidak memenuhi syarat diabaikan). Bila `id` sudah di sebuah tumpukan,
+   `others` ditambahkan ke sana. Tumpukan menempati posisi anggotanya yang paling awal. */
+export function stackWith(layout, id, others, avail) {
+  const ok = new Set(stackCandidates(layout, id, avail))
+  const add = others.filter((x) => ok.has(x))
+  if (add.length === 0) return layout
+  const own = stackOf(layout, id)
+  const members = [...(own ?? [id]), ...add].sort((a, b) => layout.order.indexOf(a) - layout.order.indexOf(b))
+  const stacks = own ? layout.stacks.map((s) => (s === own ? members : s)) : [...layout.stacks, members]
+  return { ...layout, stacks, order: gather(layout.order, [members]) }
+}
 
 /* Tujuan yang ditampilkan widget Tujuan. `null`/kosong = otomatis. Id yang sudah tidak ada
    tidak dibersihkan di sini (sanitize tidak tahu daftar tujuan); `featuredGoals` mengabaikannya. */
@@ -154,41 +257,20 @@ export const setTujuan = (layout, id) => ({ ...layout, tujuanId: id ? String(id)
 
 /* ---- Rencana render ---- */
 
-/* Kelompok tumpukan: kartu `stackable` yang terlihat (ada datanya, tidak disembunyikan) dan
-   UKURANNYA SAMA. Tiap ukuran yang punya >= 2 anggota menjadi satu tumpukan; kartu dengan ukuran
-   yang tidak punya pasangan tampil sendiri. Kartu tanpa pilihan ukuran (Siklus ini) dianggap `full`.
-   Hasil: [{ size, ids }], anggotanya berurutan menurut `layout.order`. */
-export function stackGroups(layout, avail) {
-  const bySize = new Map()
-  for (const id of layout.order) {
-    if (!avail.has(id) || layout.hidden.includes(id) || !WIDGETS[id].stackable) continue
-    const size = sizeOf(layout, id) ?? 'full'
-    bySize.set(size, [...(bySize.get(size) ?? []), id])
-  }
-  return [...bySize].filter(([, ids]) => ids.length >= 2).map(([size, ids]) => ({ size, ids }))
-}
-
 /* `avail`: Set id widget yang punya isi sekarang. Hasil:
    - `shown`: item yang digambar berurutan — { kind: 'widget', id, size } atau
-     { kind: 'stack', ids, size }.
+     { kind: 'stack', id, ids, size } (`id` = anggota pertamanya yang terlihat, `size` = 'half' | 'full').
    - `hidden`: id yang disembunyikan pengguna (untuk baki "Disembunyikan").
-   Tumpukan hanya dibentuk di luar mode atur, per kelompok ukuran (`stackGroups`); tiap tumpukan
-   menempati posisi anggota pertamanya. Di mode atur semuanya dipecah lagi supaya tiap kartu bisa
-   diurutkan sendiri. */
-export function plan(layout, avail, editing = false) {
-  const visible = layout.order.filter((id) => avail.has(id) && !layout.hidden.includes(id))
+   Tumpukan tampil juga di mode atur, sebagai satu kartu. Anggota yang tidak punya data tidak ikut tampil;
+   bila yang tersisa satu, ia tampil sebagai kartu biasa. */
+export function plan(layout, avail) {
+  const visible = (id) => avail.has(id) && !layout.hidden.includes(id)
   const hidden = layout.order.filter((id) => avail.has(id) && layout.hidden.includes(id))
-  const item = (id) => ({ kind: 'widget', id, size: sizeOf(layout, id) })
-
-  const groups = layout.stack && !editing ? stackGroups(layout, avail) : []
-  if (groups.length === 0) return { shown: visible.map(item), hidden }
-
   const shown = []
-  const placed = new Set()
-  for (const id of visible) {
-    const group = groups.find((g) => g.ids.includes(id))
-    if (!group) shown.push(item(id))
-    else if (!placed.has(group)) { placed.add(group); shown.push({ kind: 'stack', ids: group.ids, size: group.size }) }
+  for (const unit of unitsOf(layout)) {
+    const ids = unit.ids.filter(visible)
+    if (ids.length >= 2) shown.push({ kind: 'stack', id: ids[0], ids, size: widthOf(layout, ids[0]) })
+    else if (ids.length === 1) shown.push({ kind: 'widget', id: ids[0], size: sizeOf(layout, ids[0]) })
   }
   return { shown, hidden }
 }
