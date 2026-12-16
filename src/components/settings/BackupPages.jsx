@@ -127,6 +127,7 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
         <span className={chip}>{n(Array.isArray(d.investments) ? d.investments.length : 0)} investasi</span>
         <span className={chip}>{n(Array.isArray(d.budgets) ? d.budgets.length : 0)} anggaran</span>
         <span className={chip}>{n(Array.isArray(d.recurring) ? d.recurring.length : 0)} jadwal berulang</span>
+        <span className={chip}>{Array.isArray(d.debts) ? `${n(d.debts.length)} hutang piutang` : 'Hutang piutang tidak diubah'}</span>
       </div>
 
       {(wallets.length > 0 || txs.length > 0 || goals.length > 0) && (

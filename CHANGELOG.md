@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.1.4] — 2026-12-16
+
+### Baru
+- Hutang piutang beserta pembayarannya kini ikut dicadangkan.
+- Warna, desain, limit, dan kantong wallet kini ikut dicadangkan.
+
+### Diperbaiki
+- Jam transaksi dan ikon kategori tidak lagi hilang setelah dipulihkan.
+- Frekuensi jadwal berulang, bunga investasi, dan kurs valas ikut dipulihkan.
+- Pemulihan yang gagal di tengah jalan tidak lagi mengubah data.
+
 ## [4.1.3] — 2026-12-16
 
 ### Baru
