@@ -1,201 +1,171 @@
-import { useLayoutEffect, useRef } from 'react'
-import { InStack, setHeight } from '../../lib/view/smooth'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { InStack, reduced } from '../../lib/view/smooth'
+import { gerakMs } from '../../lib/view/gerak'
 
-/* Tumpukan kartu: beberapa kartu berbagi satu slot dan digeser ke samping,
-   seperti widget bertumpuk di iOS/Samsung. Halaman Ringkasan jadi jauh lebih
-   pendek tanpa ada kartu yang dibuang.
+/* Widget bertumpuk di Ringkasan: semua kartu menempati satu slot, berlapis seperti tumpukan wallet.
+   Tepi atas dua kartu di belakang mengintip di atas kartu depan.
 
-   - Geser memakai scroll-snap bawaan browser (tanpa library, tanpa gestur
-     buatan), jadi momentum dan batas tepi terasa native.
-   - Melingkar: kartu terakhir disalin di depan dan kartu pertama di belakang,
-     jadi geseran yang melewati ujung mendarat di salinan. Setelah gulir
-     berhenti, posisi dilompatkan ke kartu aslinya - isinya identik, jadi
-     lompatan itu tidak terlihat. Tanpa salinan, `scroll-snap` mati di ujung.
-   - `data-no-swipe`: geser kiri/kanan di aplikasi ini juga dipakai untuk pindah
-     menu (lib/swipe.js). Tanpa penanda ini, menggeser tumpukan malah pindah tab.
-   - Tinggi wadah TIDAK mengikuti jari. Menulis `height` per frame membuat
-     seluruh halaman di bawah tumpukan reflow tiap frame, di main thread, sementara
-     scroll-snap berjalan di compositor: keduanya tidak sinkron dan geseran terasa
-     patah-patah. Sekarang: saat digeser, wadah hanya DIPASTIKAN tidak lebih
-     rendah dari dua kartu yang terlihat (`holdHeight`, hanya naik, dianimasikan);
-     setelah snap, satu animasi ke tinggi kartu tujuan (`settleHeight`). Juga
-     tidak membaca `offsetLeft` per event scroll (layout sinkron) dan tidak
-     menulis `transform: scale()` + opacity per frame (raster ulang kartu).
-     Stride/tinggi diukur sekali lewat `ResizeObserver`. Perubahan tinggi karena
-     isi (ganti tab, data masuk) tetap dianimasikan `setHeight` (lib/smooth.js).
-     Anak di dalam slide tidak boleh
-     menganimasikan tingginya sendiri (`InStack`), kalau tidak dua animasi
-     bertumpuk.
-   - Wadah menembus padding halaman sampai tepi layar (`-mx-3 px-3`, dengan jarak
-     antar-slide = padding itu), jadi kartu tetangga masuk dari tepi layar, bukan
-     terpotong lurus di tepi kartu. Syaratnya pembungkus Ringkasan di Dashboard
-     juga menembus padding yang sama (kalau tidak, tetap terpotong di sana).
-   - Slide yang menjauh dari posisi diam memudar (`.stack-fade` di index.css).
-     Itu timeline gulir CSS, bukan tulisan style per frame: opacity dianimasikan
-     compositor, tanpa raster ulang kartu.
-   - Tanpa indikator titik: baris titik menambah tinggi halaman Ringkasan, dan
-     kartu tetangga yang mengintip dari tepi sudah cukup menandakan geser.
-   - `slides`: [{ id, label, node }]; `node` sudah elemen siap-render. */
+   - Geser ke KIRI: kartu depan menyingkir ke samping lalu mundur ke paling belakang; kartu di belakangnya maju.
+   - Geser ke KANAN: kartu paling belakang keluar ke samping lalu maju ke depan.
+   - Arah dikunci di `LOCK_AT`: sentuhan menegak tetap menggulir halaman; ketukan tetap sampai ke widget.
+     `data-no-swipe` mencegah geseran ini ikut memindah menu.
+   - Tinggi wadah mengikuti tinggi asli kartu depan; kartu belakang dipotong setinggi itu.
+   - Gerak dikurangi (`reduced()`): kartu langsung berganti.
+   - `slides`: [{ id, label, node }]. */
 
-/* Cadangan `scrollend` untuk Safari, hanya untuk lompatan salinan ujung. Tinggi
-   tidak menunggu ini. */
-const SETTLE_MS = 160
+const STEP = 9 // px tiap lapis mengintip di atas
+const SHRINK = 0.05 // skala yang hilang per lapis
+const LOCK_AT = 8
+const SWIPE_AT = 48
+const FLICK_V = 0.45 // px/ms
+const PULL = 140 // px geseran sampai kartu belakang penuh maju
+const OUT_MS = gerakMs(220)
+const BACK_MS = gerakMs(440)
+const EASE = 'cubic-bezier(.22,1.12,.36,1)'
+const MOVE = `transform ${BACK_MS}ms ${EASE}, opacity 260ms ease, height 260ms ease`
+const OUT = `transform ${OUT_MS}ms cubic-bezier(.3,.6,.3,1), opacity ${OUT_MS}ms ease`
 
-export default function CardStack({ slides, label = 'Tumpukan kartu', bleed = true }) {
-  const ref = useRef(null)
-  const slideEls = useRef([])
-  const heights = useRef([])
-  const stride = useRef(0)
-  const frame = useRef(0)
-  const settle = useRef(0)
-  const n = slides.length
-  const key = slides.map((s) => s.id).join('|')
+/* Skala berporos di tepi atas, jadi tepi kartu belakang tepat `STEP` px di atas kartu di depannya. */
+const slot = (p) => `translateX(0px) translateY(${-p * STEP}px) rotate(0deg) scale(${1 - p * SHRINK})`
+const aside = (p) => `translateX(-72%) translateY(${-p * STEP}px) rotate(-6deg) scale(${1 - p * SHRINK})`
 
-  const loop = n > 1
-  /* Urutan render: [salinan terakhir, kartu asli..., salinan pertama]. */
-  const order = loop
-    ? [n - 1, ...Array.from({ length: n }, (_, i) => i), 0]
-    : Array.from({ length: n }, (_, i) => i)
+export default function CardStack({ slides, label = 'Tumpukan kartu' }) {
+  const [order, setOrder] = useState([])
+  const [drag, setDrag] = useState(0)
+  const [fly, setFly] = useState(null) // { id, kind: 'out' | 'in', phase: 1 | 2 }
+  const [height, setH] = useState(0)
+  const box = useRef(null)
+  const inner = useRef({})
+  const gesture = useRef(null)
+  const swiped = useRef(false)
+  const timers = useRef([])
+
+  const byId = new Map(slides.map((s) => [s.id, s]))
+  const ids = slides.map((s) => s.id)
+  const live = [...order.filter((id) => byId.has(id)), ...ids.filter((id) => !order.includes(id))]
+  const n = live.length
+  const topId = live[0]
+  const rise = STEP * Math.min(n - 1, 2)
 
   useLayoutEffect(() => {
-    const el = ref.current
+    const el = inner.current[topId]
     if (!el) return undefined
-    const isLoop = n > 1
-    const total = isLoop ? n + 2 : n
-    const els = slideEls.current.slice(0, total)
+    const measure = () => setH(el.offsetHeight)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [topId])
 
-    /* Ukur sekali per perubahan ukuran/isi, bukan per event scroll: `offsetLeft`
-       setelah tulis `height` memaksa layout sinkron. */
-    const record = () => {
-      heights.current = els.map((e) => e?.offsetHeight ?? 0)
-      stride.current = els[1] ? els[1].offsetLeft - els[0].offsetLeft : el.clientWidth || 0
-    }
-    /* Tinggi kartu pada posisi snap terdekat. */
-    const targetAt = () => {
-      const s = stride.current
-      if (!s) return 0
-      const k = Math.min(total - 1, Math.max(0, Math.round(el.scrollLeft / s)))
-      return heights.current[k] || 0
-    }
-    /* Saat digeser: wadah cukup tidak lebih rendah dari dua kartu yang terlihat.
-       Hanya naik, jadi tidak ada reflow per frame selama jari bergerak. */
-    const holdHeight = () => {
-      const s = stride.current
-      const hs = heights.current
-      if (!s || !hs.length) return
-      const i = Math.max(0, Math.min(total - 2, Math.floor(el.scrollLeft / s)))
-      const need = Math.max(hs[i] || 0, hs[i + 1] || 0)
-      if (need > (parseFloat(el.style.height) || 0)) setHeight(el, need, true)
-    }
-    /* Setelah snap: satu animasi ke tinggi kartu tujuan. */
-    const settleHeight = (animate = true) => {
-      const h = targetAt()
-      if (h) setHeight(el, h, animate)
-    }
-    /* Hanya saat benar-benar sudah snap: pertengahan geseran juga boleh berhenti
-       sejenak (timer), dan melompat di tengah dua kartu akan terlihat. */
-    const recenter = () => {
-      settle.current = 0
-      const s = stride.current
-      if (!isLoop || !s) return
-      const p = el.scrollLeft / s
-      const k = Math.round(p)
-      if (Math.abs(p - k) > 0.02) return
-      if (k <= 0) el.scrollLeft = n * s
-      else if (k >= total - 1) el.scrollLeft = s
-    }
-    /* Cadangan `scrollend` (Safari): bila berhenti di posisi snap, rapikan tinggi
-       lalu lompat dari salinan ujung. */
-    const onIdle = () => {
-      const s = stride.current
-      if (s) {
-        const p = el.scrollLeft / s
-        if (Math.abs(p - Math.round(p)) <= 0.02) settleHeight()
-      }
-      recenter()
-    }
-    const onScroll = () => {
-      if (!stride.current) return
-      if (!frame.current) {
-        frame.current = requestAnimationFrame(() => {
-          frame.current = 0
-          holdHeight()
-        })
-      }
-      if (isLoop) {
-        clearTimeout(settle.current)
-        settle.current = setTimeout(onIdle, SETTLE_MS)
-      }
-    }
-    const onEnd = () => {
-      clearTimeout(settle.current)
-      if (frame.current) cancelAnimationFrame(frame.current)
-      frame.current = 0
-      settleHeight()
-      recenter()
-    }
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
-    record()
-    /* Mulai di kartu asli pertama, bukan di salinan depannya. */
-    if (isLoop) el.scrollLeft = stride.current
-    settleHeight(false)
-    el.addEventListener('scroll', onScroll, { passive: true })
-    el.addEventListener('scrollend', onEnd, { passive: true })
+  /* Harus pendengar native non-passive supaya preventDefault berlaku. */
+  useEffect(() => {
+    const el = box.current
+    if (!el) return undefined
+    const hold = (e) => { if (gesture.current?.lock === 1 && e.cancelable) e.preventDefault() }
+    el.addEventListener('touchmove', hold, { passive: false })
+    return () => el.removeEventListener('touchmove', hold)
+  }, [])
 
-    let ro
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => {
-        const prev = stride.current
-        const pos = prev ? el.scrollLeft / prev : 0
-        record()
-        /* Lebar berubah (rotasi): jaga posisi pecahan supaya titik dan tinggi
-           tidak melompat ke kartu lain. */
-        if (prev && stride.current && prev !== stride.current) el.scrollLeft = pos * stride.current
-        settleHeight()
-      })
-      els.forEach((e) => e && ro.observe(e))
+  const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
+  const turn = (dir) => {
+    if (n < 2 || fly) return
+    const next = dir > 0 ? [...live.slice(1), topId] : [live[n - 1], ...live.slice(0, n - 1)]
+    const id = dir > 0 ? topId : live[n - 1]
+    if (reduced()) { setOrder(next); return }
+    const kind = dir > 0 ? 'out' : 'in'
+    /* Fase 1: kartu yang pindah menyingkir ke samping. Fase 2: urutan berganti, ia ke tempat barunya. */
+    setFly({ id, kind, phase: 1 })
+    later(() => { setOrder(next); setFly({ id, kind, phase: 2 }) }, OUT_MS)
+    later(() => setFly(null), OUT_MS + BACK_MS)
+  }
+
+  const onDown = (e) => {
+    swiped.current = false
+    if (n < 2 || fly || (e.button != null && e.button !== 0)) return
+    gesture.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, lock: 0 }
+  }
+  const onMove = (e) => {
+    const g = gesture.current
+    if (!g) return
+    const dx = e.clientX - g.x
+    const dy = e.clientY - g.y
+    if (!g.lock) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < LOCK_AT) return
+      g.lock = Math.abs(dx) > Math.abs(dy) ? 1 : -1
+      if (g.lock === 1) e.currentTarget.setPointerCapture?.(e.pointerId)
     }
-    return () => {
-      clearTimeout(settle.current)
-      if (frame.current) cancelAnimationFrame(frame.current)
-      frame.current = 0
-      el.removeEventListener('scroll', onScroll)
-      el.removeEventListener('scrollend', onEnd)
-      ro?.disconnect()
-    }
-  }, [key, n])
+    if (g.lock === 1) { swiped.current = true; setDrag(dx) }
+  }
+  const onUp = (e) => {
+    const g = gesture.current
+    gesture.current = null
+    setDrag(0)
+    if (!g || g.lock !== 1) return
+    const dx = e.clientX - g.x
+    const v = dx / Math.max(1, e.timeStamp - g.t)
+    if (dx < -SWIPE_AT || v < -FLICK_V) turn(1)
+    else if (dx > SWIPE_AT || v > FLICK_V) turn(-1)
+  }
+  const onKey = (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); turn(1) }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); turn(-1) }
+  }
+
+  const pull = Math.min(1, Math.abs(drag) / PULL)
 
   return (
-    /* `min-w-0 w-full`: tumpukan sering jadi anak flex/grid (baris Kecil). Tanpa ini
-       lebar minimum otomatisnya = jumlah lebar SEMUA slide, wadah melebar melewati
-       kolomnya, dan slide `w-full` ikut melebar lalu menimpa kartu di sebelahnya. */
-    <div role="group" aria-roledescription="carousel" aria-label={label} data-no-swipe
-         className="relative w-full min-w-0 max-w-full">
-      {/* Lapisan di belakang kartu, hanya mengintip di pojok kanan bawah: tanda bahwa widget ini bertumpuk.
-          Posisi dihitung dari tepi kartu (`px-0.5 pb-3` pada slide). Digambar sebelum penggulir yang
-          `relative`, jadi selalu berada di belakang kartu. */}
-      {n > 1 && (
-        <>
-          <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 -right-2 h-1/2 w-2/5 rounded-[var(--radius-card)] bg-[var(--wgt-bar)]" />
-          <span aria-hidden="true" className="pointer-events-none absolute bottom-[7px] -right-[3px] h-1/2 w-2/5 rounded-[var(--radius-card)] bg-[var(--wgt-bar-on)]" />
-        </>
-      )}
-      {/* `items-start`: tiap kartu setinggi isinya; kartu pendek tidak ditarik
-          memanjang. `px-0.5` memberi ruang agar cincin fokus tidak terpotong;
-          `pb-3` memberi ruang bagi bayangan kartu (wadah memotong luapan). */}
-      <div ref={ref}
-           className={'hide-scroll relative flex snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden overscroll-x-contain '
-             + (bleed ? '-mx-3 gap-3 px-3 lg:-mx-8 lg:gap-8 lg:px-8' : 'gap-3 lg:gap-4')}>
-        {order.map((idx, k) => {
-          const s = slides[idx]
-          const ghost = loop && (k === 0 || k === order.length - 1)
+    <div ref={box} role="group" aria-roledescription="carousel" aria-label={label} data-no-swipe=""
+         className="relative isolate w-full min-w-0 max-w-full select-none" style={{ paddingTop: rise, touchAction: 'pan-y' }}
+         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}
+         onPointerCancel={() => { gesture.current = null; setDrag(0) }} onKeyDown={onKey}
+         onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false } }}>
+      <div className="relative" style={{ height: height || undefined, transition: 'height 260ms ease' }}>
+        {/* Urutan DOM tetap (urutan `slides`) supaya transisi tidak putus saat urutan tumpukan berganti. */}
+        {ids.map((id) => {
+          const pos = live.indexOf(id)
+          const top = pos === 0
+          const p = Math.min(pos, 2)
+          const mine = fly?.id === id ? fly : null
+          let transform = slot(p)
+          let opacity = pos > 2 ? 0 : 1
+          let transition = reduced() ? 'none' : MOVE
+          let z = 100 - pos
+          if (drag && top) {
+            transform = `translateX(${drag < 0 ? drag : drag * 0.2}px) translateY(0px) rotate(${drag < 0 ? drag / 40 : 0}deg) scale(1)`
+            transition = 'none'
+          } else if (drag < 0 && pos > 0) {
+            transform = slot(Math.min(2, Math.max(0, pos - pull))) // kartu belakang ikut maju
+            transition = 'none'
+          } else if (drag > 0 && pos === n - 1) {
+            transform = `translateX(${-pull * 26}%) translateY(${-p * STEP}px) rotate(${-pull * 4}deg) scale(${1 - p * SHRINK})`
+            opacity = 1
+            transition = 'none'
+          }
+          if (mine?.phase === 1) {
+            transform = aside(mine.kind === 'out' ? 0 : p)
+            opacity = 1
+            transition = OUT
+            if (mine.kind === 'out') z = 200
+          } else if (mine?.phase === 2) {
+            z = mine.kind === 'out' ? 1 : 200
+          }
           return (
-            <div key={ghost ? `salinan-${s.id}-${k}` : s.id} ref={(e) => { slideEls.current[k] = e }}
-                 role="group" aria-roledescription="slide"
-                 aria-label={`${idx + 1} dari ${n}: ${s.label}`}
-                 aria-hidden={ghost || undefined} inert={ghost || undefined}
-                 className="stack-fade w-full shrink-0 snap-center px-0.5 pb-3 [&>*]:!mt-0">
-              <InStack.Provider value>{s.node}</InStack.Provider>
+            <div key={id} role="group" aria-roledescription="slide" aria-label={`${ids.indexOf(id) + 1} dari ${n}: ${byId.get(id).label}`}
+                 aria-hidden={!top || undefined} inert={!top || undefined}
+                 className="absolute inset-x-0 top-0 overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface)]"
+                 style={{
+                   height: height || undefined, zIndex: z, transform, opacity, transition, transformOrigin: '50% 0',
+                   boxShadow: '0 -3px 10px -6px rgba(0,0,0,.45)', willChange: 'transform',
+                 }}>
+              <div ref={(el) => { inner.current[id] = el }} className="flow-root [&>*]:!mt-0">
+                <InStack.Provider value>{byId.get(id).node}</InStack.Provider>
+              </div>
+              {/* Peredup lapisan belakang supaya tepinya terbaca di latar halaman. */}
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[var(--ink)]"
+                    style={{ opacity: top ? 0 : 0.07 * p, transition: 'opacity 260ms ease' }} />
             </div>
           )
         })}

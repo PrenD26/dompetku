@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.1.6] — 2026-12-16
+
+### Diperbaiki
+- Widget bertumpuk kini berlapis, dengan tepi widget belakang terlihat.
+- Saat digeser, widget depan mundur dan widget belakang maju.
+
 ## [4.1.5] — 2026-12-16
 
 ### Baru
