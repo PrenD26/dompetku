@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import Logo from '../ui/Logo'
-import { NAV_ITEMS } from './items'
+import { NAV_ITEMS_MOBILE } from './items'
 
-/* Rail untuk laptop. Permukaannya memakai kelas/token dock yang sama
-   (--dock-bg / --dock-edge / --dock-pill), jadi rail dan dock selalu tampil
-   seragam tanpa disentuh ulang. Tanpa blur.
+/* Sidebar desktop (lg ke atas): kartu putih membulat yang melayang, logo di atas, lima menu
+   (sama dengan menu HP: Ringkasan, Riwayat, Rencana, Kekayaan, Investasi), profil di dasar.
+   Permukaan dan pil aktifnya memakai kelas `.rail` (index.css). Lebarnya 216 px di lg dan 240 px
+   di xl; margin kiri konten di Dashboard mengikuti (`lg:ml-[248px] xl:ml-[272px]`). Tanpa blur.
    Kontrak prop sengaja sama dengan Sidebar lama: { tab, onTab, name, avatar, onSettings }. */
 export default function Rail({ tab, onTab, name, avatar, onSettings }) {
   const listRef = useRef(null)
@@ -37,21 +38,21 @@ export default function Rail({ tab, onTab, name, avatar, onSettings }) {
 
   return (
     <aside aria-label="Menu utama"
-           className="dock fixed bottom-4 left-4 top-4 z-30 hidden w-[240px] flex-col p-3.5 lg:flex">
-      <div className="flex items-center gap-2.5 px-2 pb-5 pt-1">
+           className="rail fixed bottom-4 left-4 top-4 z-30 hidden w-[216px] flex-col p-3.5 lg:flex xl:w-[240px]">
+      <div className="flex items-center gap-2.5 px-2 pb-5 pt-2">
         <Logo size={40} />
-        <span className="text-xl font-extrabold tracking-tight">Avara</span>
+        <span className="text-[22px] font-extrabold tracking-tight">Avara</span>
       </div>
 
-      <div ref={listRef} className="relative flex flex-col gap-1">
+      <div ref={listRef} className="relative flex min-h-0 flex-col gap-1 overflow-y-auto">
         <span aria-hidden="true" className="dock-indicator dock-indicator-rail left-0 top-0"
               style={pill
                 ? { width: pill.w, height: pill.h, transform: `translate3d(0, ${pill.y}px, 0)`, opacity: 1 }
                 : { width: 0, height: 0, opacity: 0 }} />
-        {NAV_ITEMS.map(([key, label, icon]) => (
+        {NAV_ITEMS_MOBILE.map(([key, label, icon]) => (
           <button key={key} type="button" data-nav-item onClick={() => onTab(key)}
                   aria-current={tab === key ? 'page' : undefined}
-                  className={'dock-row relative z-10 flex h-[46px] cursor-pointer items-center gap-3 rounded-[16px] px-3.5 text-left text-sm font-bold '
+                  className={'dock-row relative z-10 flex h-[46px] cursor-pointer items-center gap-3 rounded-[16px] px-3.5 text-left text-[15px] font-bold '
                     + (tab === key ? 'text-brand-600' : 'text-muted hover:text-ink')}>
             <Icon name={icon} size={20} outline={tab !== key} />
             {label}
@@ -64,7 +65,7 @@ export default function Rail({ tab, onTab, name, avatar, onSettings }) {
           netral — aksen tetap eksklusif milik tab aktif.
           onSettings menerima ELEMEN lingkaran avatar: Dashboard mengukur elemen itu
           sebagai asal animasi panel Pengaturan (profil + Kelola). Jangan diganti jadi tombolnya. */}
-      <div className="mt-auto">
+      <div className="mt-auto shrink-0 pt-3">
         <div aria-hidden="true" className="mb-2 border-t border-line" />
         <button type="button"
                 onClick={(e) => onSettings(e.currentTarget.querySelector('.rounded-full') || e.currentTarget)}

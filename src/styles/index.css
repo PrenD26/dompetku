@@ -1199,6 +1199,24 @@ html.input-locked #root { pointer-events: none; }
 /* Varian rail: pilnya selebar baris menu, sudut mengikuti radius baris */
 .dock-indicator-rail { border-radius: 16px; }
 
+/* ===== Sidebar desktop (Rail.jsx) =====
+   Kartu putih membulat yang melayang di atas kanvas `--base`: tanpa garis tepi, hanya bayangan
+   lembut. Pil menu aktif = aksen 24% di atas putih (terbaca jelas, bukan transparan). Gelap: kartu
+   memakai token dock dan pilnya `--dock-pill`. */
+.rail {
+  --rail-pill: color-mix(in srgb, var(--a500) 24%, #fff);
+  border-radius: 32px;
+  background-color: var(--surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 24px 56px -28px rgba(15, 23, 42, .22);
+}
+.dark .rail {
+  --rail-pill: var(--dock-pill);
+  border: 1px solid var(--dock-edge);
+  background-color: var(--dock-bg);
+  box-shadow: inset 0 1px 0 var(--dock-lit);
+}
+.rail .dock-indicator { background-color: var(--rail-pill); box-shadow: none; }
+
 /* Scrim tipis di atas dock supaya label tetap terbaca di halaman padat
    (gradasi warna dasar, bukan blur). Titik 0% = tepi bawah layar. */
 .dock-scrim {

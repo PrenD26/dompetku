@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.2.3] — 2026-12-16
+
+### Baru
+- Tampilan komputer baru: menu samping berupa kartu melayang.
+- Kolom cari di atas punya saran, filter jenis, dan pencarian terakhir.
+- Tombol Catat dan asisten AI kini melayang di kanan bawah.
+- Rencana dan Kekayaan kini jadi menu di tampilan komputer.
+
 ## [4.2.2] — 2026-12-16
 
 ### Baru

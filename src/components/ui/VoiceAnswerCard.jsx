@@ -215,7 +215,7 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
       {chat ? (
         /* Tumpukan: kartu, saran, kolom tanya. Dasarnya naik di atas keyboard; kartu menggulir bila
            layar pendek. */
-        <div className={'fixed inset-x-3 z-[46] mx-auto flex max-w-md flex-col gap-2.5' + out + (hidden ? ' hidden' : '')}
+        <div className={'fixed inset-x-3 z-[46] mx-auto flex max-w-md flex-col gap-2.5 lg:inset-x-auto lg:right-5 lg:mx-0 lg:w-[480px] lg:max-w-none' + out + (hidden ? ' hidden' : '')}
              style={{
                bottom: 'calc(var(--vv-bottom, 0px) + max(0.75rem, env(safe-area-inset-bottom)))',
                maxHeight: 'calc(100dvh - var(--vv-bottom, 0px) - 1.5rem)',
@@ -237,7 +237,7 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
           </div>
         </div>
       ) : (
-        <div className={'fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[46] mx-auto max-w-md'
+        <div className={'fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[46] mx-auto max-w-md lg:inset-x-auto lg:bottom-28 lg:right-5 lg:mx-0 lg:w-[480px] lg:max-w-none'
                + (cari ? ' max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-3xl' : '')
                + out + (hidden ? ' hidden' : '')}>
           {framed}

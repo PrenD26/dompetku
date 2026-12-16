@@ -69,7 +69,7 @@ export default function VoicePill({ voice, origin = null, closing = false, typin
   const empty = typing && ask && !canSend(askValue({ draft: ask.draft, heard: voice.text, dictating: ask.dictating }))
 
   return (
-    <div className="voice-pill-dock pointer-events-none fixed inset-x-0 z-[48] flex flex-col gap-2.5 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 lg:hidden"
+    <div className="voice-pill-dock pointer-events-none fixed inset-x-0 z-[48] flex flex-col gap-2.5 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 lg:inset-x-auto lg:right-5 lg:w-[480px] lg:px-0 lg:pb-7"
          style={{ bottom: typing ? 'var(--vv-bottom, 0px)' : 0 }}>
       {!typing && holding && !closing && (
         <div className="anim-fade pointer-events-none self-center rounded-full border border-line bg-[var(--field)] px-3.5 py-1.5 text-[12px] font-semibold text-ink">

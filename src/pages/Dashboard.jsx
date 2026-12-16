@@ -3,14 +3,16 @@ import GuideHost from '../components/guide/GuideHost'
 import { useMasked } from '../lib/util/format'
 import { backupNow, autoEnabled, isDue, silentAllowed, markSilentFail, canRemind } from '../lib/data/backup'
 import { syncQueue, retryItem, removeItem, readProfile } from '../lib/data/offline'
-import { btn, btn2, card } from '../lib/view/ui'
+import { card } from '../lib/view/ui'
 import DataStatus from '../components/layout/DataStatus'
 import Icon from '../components/ui/Icon'
 import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
 import { HeaderTitleContext } from '../components/layout/KelolaHead'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
-import { NAV_ITEMS, NAV_ITEMS_MOBILE } from '../components/layout/items'
+import { NAV_ITEMS_MOBILE } from '../components/layout/items'
+import DesktopHeader from '../components/layout/DesktopHeader'
+import DesktopFabs from '../components/layout/DesktopFabs'
 import ProfileButton from '../components/layout/ProfileButton'
 import Investasi from './Investasi'
 import Rencana from './Rencana'
@@ -240,15 +242,15 @@ export default function Dashboard({ session, onReady }) {
      atau ketuk pil = berhenti mendengarkan. Pil dan latar ditahan 240 ms agar animasi susut ke tombol
      AI (220 ms + ekor) selesai sebelum keduanya dilepas. Berlaku untuk mode tahan dan mode ketik;
      dikte ke kolom tanya lanjutan di kartu jawaban tidak memunculkan pil. */
-  const holdUp = voice.on && !dictTo && !isDesktop
-  const pillUp = (holdUp || asking) && !isDesktop
+  const holdUp = voice.on && !dictTo
+  const pillUp = holdUp || asking
   /* Mode pil yang terakhir tampil ditahan selama animasi tutup supaya isinya tidak berganti di tengah susutan. */
   const pillTyping = useRef(false)
   if (pillUp) pillTyping.current = asking
   const pill = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
   const pillScrim = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
   /* Mikrofon hanya berguna bila pengenal suara ada dan pil bisa tampil. */
-  const canVoice = voice.supported && !isDesktop
+  const canVoice = voice.supported
   useViewLayer(pillUp, closeAsk, 'ai')
   useEffect(() => {
     if (!pillScrim.mounted) return undefined
@@ -260,8 +262,8 @@ export default function Dashboard({ session, onReady }) {
      Gaya navigasi (Preferensi → Tampilan → Navigasi) hanya mengganti tampilan bilah: `dock` = kapsul
      melayang One UI, `classic` = bilah penuh Material 3. Laptop selalu memakai Rail. */
   const navStyle = useNavStyle()
-  const hubNav = !isDesktop
-  const navItems = hubNav ? NAV_ITEMS_MOBILE : NAV_ITEMS
+  const hubNav = true
+  const navItems = NAV_ITEMS_MOBILE
   /* Pilihan segmen di menu Rencana dan Kekayaan (HP), diangkat ke sini supaya bertahan saat pindah
      menu. Rencana: `rencSub` anggaran|tabungan (layar kedua seperti tagihan berulang, arus kas, dan saran
      dipegang Rencana sendiri). Kekayaan: `kekSub` wallet|kategori. */
@@ -877,7 +879,7 @@ export default function Dashboard({ session, onReady }) {
     <div>
       <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onSettings={openSettings} />
 
-      <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[272px] lg:px-8 lg:pb-12 lg:pt-6">
+      <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[248px] lg:w-auto lg:max-w-[1360px] lg:px-6 lg:pb-28 lg:pt-5 xl:ml-[272px] xl:px-8">
         {/* HP: header menempel di atas saat gulir (latar --base opak, z-30 di bawah dock z-40 dan
             Modal z-50). Laptop tetap statis. Foto profil: di HP ia di kanan baris aksi (`ProfileButton`, buka
             Pengaturan) untuk kedua gaya bilah; di laptop ia tombol Pengaturan di Rail. Kolom Cari (`fold`) ikut terlipat saat header
@@ -933,31 +935,18 @@ export default function Dashboard({ session, onReady }) {
           />
         </>
         ) : (
-        <header className="sticky top-0 z-30 -mx-3 flex items-center justify-between gap-3 bg-[var(--base)] px-3 pb-2 pt-[max(1.5rem,env(safe-area-inset-top))] lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0">
-          <div>
-            <div className="text-sm text-muted">{greet()},</div>
-            <h1 className="m-0 text-[26px] font-extrabold">{name}</h1>
-          </div>
-          {/* Laptop: Pengaturan (profil + Kelola) dibuka dari baris profil di Rail. */}
-          <div className="flex shrink-0 items-center gap-2.5">
-            <button className={btn2 + ' !px-3'} disabled={!loaded} onClick={() => setPanel('cari')} aria-label="Cari transaksi">
-              <Icon name="search" size={18} />
-            </button>
-            <button className={btn2 + ' !px-4'} disabled={!loaded}
-                    onClick={() => { setScanPrefill(null); setPanel('scan') }} aria-label="Scan struk">
-              <Icon name="camera" size={18} /><span>Scan</span>
-            </button>
-            <button className={btn + ' whitespace-nowrap'} disabled={!loaded} onClick={openAdd}>
-              <Icon name="plus" size={18} />Catatan Transaksi
-            </button>
-          </div>
-        </header>
+        <DesktopHeader title={headerTitle}
+          search={{
+            txs: sortedTxs, catName, accName, investments: view.investments, userId, disabled: !loaded,
+            onCamera: openScanCamera,
+            onSubmit: (q, f) => { if (voice.on) voice.cancel(); setSearchQuery(q); setSearchFilter(f); setPanel('cari') },
+          }} />
         )}
 
         <DataStatus online={online} count={queue.length} cachedAt={cachedAt} syncing={syncing}
                     onSync={syncNow} onReload={load} />
 
-<div ref={swipeRef} className={'-mx-3 overflow-x-clip px-3 lg:-mx-8 lg:px-8' + (panelNow ? '' : ' swipe-area')}>
+<div ref={swipeRef} className={'-mx-3 overflow-x-clip px-3 lg:-mx-6 lg:px-6 xl:-mx-8 xl:px-8' + (panelNow ? '' : ' swipe-area')}>
         {/* `overflow-x: clip` (bukan `hidden`): menggeser konten 16 px tidak
             boleh memunculkan scrollbar horizontal — di desktop scrollbar klasik
             itu memicu reflow. `clip` tidak membuat scroll container, jadi
@@ -1044,6 +1033,9 @@ export default function Dashboard({ session, onReady }) {
           )}
         </>
       )}
+      {!editing && !pilihAktif && !panel && (
+        <DesktopFabs onAdd={openAdd} onAsk={openAsk} disabled={!loaded} aiOn={pillUp || pill.mounted} />
+      )}
       {!editing && !pilihAktif && <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick}
             variant={navStyle === 'dock' ? 'dock' : 'classic'} items={navItems}
             hintReady={loaded && !panel}
@@ -1073,12 +1065,12 @@ export default function Dashboard({ session, onReady }) {
         }} />
       )}
 
-      {pillScrim.mounted && !isDesktop && (
+      {pillScrim.mounted && (
         <button type="button" aria-label="Tutup asisten AI" tabIndex={-1} onClick={() => { if (!canDismiss()) return; if (asking) closeAsk(); else if (voice.on) voice.cancel() }}
                 className={'scrim touch-none fixed inset-0 z-[47] cursor-default bg-black/25 '
                   + (pillScrim.closing ? 'anim-fade-out pointer-events-none' : 'anim-fade pointer-events-auto')} />
       )}
-      {pill.mounted && !isDesktop && (
+      {pill.mounted && (
         <VoicePill voice={voice} closing={pill.closing} origin={pillOrigin.current}
                    typing={pillTyping.current} holding={holding} onFinish={finishVoice}
                    ask={{
