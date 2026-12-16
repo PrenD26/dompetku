@@ -40,10 +40,10 @@ function useRevealFocus(ref) {
    Escape hanya terpasang di lapisan yang benar-benar aktif. `label` dibacakan
    pembaca layar sebagai nama dialog; `onClose` membuat Escape menutup panel
    yang paling atas (lihat lib/escape.js). */
-export default function Modal({ children, closing = false, full = false, origin = null, originEl = null, label = 'Panel', onClose }) {
+export default function Modal({ children, closing = false, full = false, origin = null, originEl = null, label = 'Panel', onClose, wide = false }) {
   return full
     ? <FullModal closing={closing} origin={origin} originEl={originEl} label={label} onClose={onClose}>{children}</FullModal>
-    : <SheetModal closing={closing} label={label} onClose={onClose}>{children}</SheetModal>
+    : <SheetModal closing={closing} label={label} onClose={onClose} wide={wide}>{children}</SheetModal>
 }
 
 /* Pakai `motion.div`, BUKAN `m.div`: `m` tidak membawa renderer sendiri dan baru hidup di dalam
@@ -67,7 +67,7 @@ const farY = () => (typeof window === 'undefined' ? 800 : window.innerHeight)
      membuat lembar kembali sendiri. Pointer events ditulis langsung, bukan `drag` Motion, supaya
      `touch-action` dan seleksi teks di isi lembar tidak ikut berubah.
    - `prefers-reduced-motion`: lembar langsung di tempat, seperti aturan CSS lain. */
-function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
+function SheetModal({ children, closing = false, label = 'Panel', onClose, wide = false }) {
   const box = useRef(null)
   const y = useMotionValue(reduced() ? 0 : farY())
   const dim = useTransform(y, (v) => dimFor(v, farY()))
@@ -154,7 +154,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose }) {
          style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
       <motion.div aria-hidden="true" className="scrim-sheet absolute inset-0" style={{ opacity: dim }} />
       <motion.div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-             className="surface hide-scroll relative w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-white p-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:pb-5 overlay-flat sm:max-w-md sm:rounded-card focus:outline-none"
+             className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-white p-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:pb-5 overlay-flat sm:max-w-md sm:rounded-card focus:outline-none' + (wide ? ' lg:max-w-2xl' : '')}
              style={{ y, maxHeight: '92%' }}>
         {/* Pegangan sheet (iOS/One UI); hanya HP, di desktop sheet jadi kartu tengah. Area sentuhnya
             selebar lembar dan ±38 px tinggi (jauh lebih besar dari batang 6 px); tata letak isi

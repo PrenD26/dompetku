@@ -27,6 +27,7 @@ import { LINE_REST, LINE_STYLES } from '../components/budget/CategoryLines'
 import { useHeldPanel } from '../lib/view/panel'
 import { newestFirst } from '../lib/util/dates'
 import { kelompokMap, walletLabels } from '../lib/finance/walletInduk'
+import { DESK_COL, DESK_SPLIT } from '../components/layout/Desktop'
 const ymd = (d) => d.toLocaleDateString('en-CA')
 const monthOf = (d) => ymd(d).slice(0, 7) + '-01'
 const shift = (m, n) => {
@@ -589,12 +590,14 @@ const [pdfBusy, setPdfBusy] = useState(false)
           karena batang grafik sekarang ikut memindah bulan terpilih (rincian
           muncul di bawah grafik, tanpa pindah tab). Pilihan rentang grafik
           ada di dalam kartu grafik. */}
-      <div className={bulk.selecting ? 'hidden items-center gap-2 lg:flex' : 'flex items-center gap-2'}>
-        {monthBar}
-        <button className={roundBtn} aria-label="Unduh laporan" aria-haspopup="dialog" aria-expanded={pdfOpen}
-                onClick={() => setPdfOpen(true)}>
-          <Icon name="download" size={18} />
-        </button>
+      <div className={(bulk.selecting ? 'hidden lg:flex' : 'flex') + ' items-center gap-2 ' + DESK_SPLIT}>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {monthBar}
+          <button className={roundBtn} aria-label="Unduh laporan" aria-haspopup="dialog" aria-expanded={pdfOpen}
+                  onClick={() => setPdfOpen(true)}>
+            <Icon name="download" size={18} />
+          </button>
+        </div>
       </div>
 
       <SegTabs className={'mt-3 lg:hidden' + (bulk.selecting ? ' hidden' : '')} role="tablist" label="Bagian riwayat"
@@ -605,9 +608,9 @@ const [pdfBusy, setPdfBusy] = useState(false)
           Analisis (masuk-keluar, kategori, kekayaan) di kolom kanan. `grid-cols-1` wajib: tanpa `minmax(0,1fr)` track
           auto melebar mengikuti min-content kartu (grafik & baris chip), jadi
           kartu bisa lebih lebar dari layar 390 px. */}
-      <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
+      <div className={'mt-3 grid grid-cols-1 ' + DESK_SPLIT}>
         {/* ===== Analisis ===== */}
-        <section className={vis('analisis') + ' min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1'}>
+        <section className={vis('analisis') + ' lg:col-start-2 lg:row-span-2 lg:row-start-1 ' + DESK_COL}>
           <div className="flex flex-col gap-4">
             <CategoryCard kind={akind} lines={lines} month={month}
                           total={akind === 'pengeluaran' ? expense : income}
@@ -660,13 +663,13 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </section>
 
         {/* ===== Transaksi ===== */}
-        <section className={vis('transaksi') + ' min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1'}>
+        <section className={vis('transaksi') + ' lg:col-start-1 lg:row-span-2 lg:row-start-1 ' + DESK_COL}>
           <div>
             {/* Satu baris kontrol. Tiap tombol filter membuka lembarnya sendiri; cari teks ada di Cari global
                 (ikon di header), bukan di sini. */}
             <BulkTop bulk={bulk} total={signed(totalsOf(bulk.rows, countInv).net)} totalTone={tone(totalsOf(bulk.rows, countInv).net)} />
-            <div className="flex items-center gap-2">
-              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-filter-chips data-no-swipe="">
+            <div className="flex items-center gap-2 lg:items-start">
+              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-wrap lg:overflow-visible" data-filter-chips data-no-swipe="">
                 {bulk.selecting && (
                   <button type="button" aria-haspopup="dialog" onClick={() => setCalOpen(true)} className={chipTop(false) + ' shrink-0'}>
                     <Icon name="calendar" size={14} />{label(month)}
@@ -881,8 +884,8 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </Modal>
       )}
       {sheet.data?.type === 'cat' && (
-        <Modal closing={sheet.closing} onClose={closeOverlay}>
-          <div className="max-h-[80vh] w-full max-w-md overflow-auto rounded-2xl bg-white">
+        <Modal closing={sheet.closing} wide onClose={closeOverlay}>
+          <div className="max-h-[80vh] w-full max-w-md overflow-auto rounded-2xl bg-white lg:max-w-none">
             <SheetHead title={sheet.data.detail.name} sub={(sheet.data.detail.kind === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran') + ' · ' + label(month)}
                        onClose={() => setCatDetail(null)} />
             <div className="p-4">
@@ -936,8 +939,8 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </Modal>
       )}
       {sheet.data?.type === 'month' && (
-        <Modal closing={sheet.closing} onClose={closeOverlay}>
-          <div className="max-h-[80vh] w-full max-w-md overflow-auto rounded-card bg-white">
+        <Modal closing={sheet.closing} wide onClose={closeOverlay}>
+          <div className="max-h-[80vh] w-full max-w-md overflow-auto rounded-card bg-white lg:max-w-none">
             {(() => {
               const m = sheet.data.month
               const end = shift(m, 1)

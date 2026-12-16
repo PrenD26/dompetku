@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.3.3] — 2026-12-16
+
+### Baru
+- Di komputer, halaman Riwayat kini sejajar dengan halaman lain dan lebih rapi.
+- Di komputer, bilah bulan dan tombol unduh tidak lagi melebar penuh.
+- Di komputer, pilihan filter tersusun beberapa baris tanpa geser ke samping.
+- Di komputer, rincian kategori, rincian bulan, dan pilihan kategori aksi massal lebih lebar.
+
 ## [4.3.2] — 2026-12-16
 
 ### Baru

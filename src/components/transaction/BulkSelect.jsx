@@ -156,8 +156,8 @@ export function BulkBar({ bulk, categories, className }) {
         </div>
       )}
       {sheet.data && (
-        <Modal closing={sheet.closing} onClose={bulk.closeCategory}>
-          <div className="max-h-[80vh] w-full max-w-md overflow-auto rounded-card bg-white">
+        <Modal closing={sheet.closing} wide onClose={bulk.closeCategory}>
+          <div className="max-h-[80vh] w-full max-w-md overflow-auto rounded-card bg-white lg:max-w-none">
             <div className="flex items-start justify-between gap-3 p-4 pb-2">
               <div className="min-w-0">
                 <div className="truncate text-[20px] font-extrabold leading-tight">{'Ubah kategori · ' + sheet.data.n + ' transaksi'}</div>
