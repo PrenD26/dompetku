@@ -241,3 +241,15 @@ Menggantikan saklar tunggal "Tumpuk kartu seukuran" (Fase 1). Yang berubah:
 - Menyembunyikan atau mengganti ukuran sehingga lebarnya beda mengeluarkan widget dari tumpukannya; sisa satu anggota = tumpukan bubar.
 - Tampil sebagai satu kartu juga di mode atur. `plan(layout, avail)` tidak lagi punya argumen `editing`.
 - Migrasi: `stack: true` lama diubah jadi tumpukan Siklus/Hutang/Tujuan yang seukuran, jadi tampilan pengguna lama tidak berubah.
+
+## Tata letak desktop (lg ke atas)
+
+Di desktop widget dipasang ke grid 12 kolom (jarak 16 px) oleh `desktopRows()` di `lib/finance/ringkasan.js`; HP tetap memakai `toRows()`.
+Urutan pengguna tetap jadi acuan, tidak ada urutan desktop terpisah.
+
+- Lebar (`spanOf`): Siklus ini dan Transaksi terbaru 8 kolom, Total Kekayaan 4, kartu Kecil 3 (empat sebaris), kartu lebar bawaan 4,
+  kartu Kecil yang dipilih Lebar 6.
+- Siklus ini selalu disandingkan dengan Total Kekayaan. Tiap baris diisi item berikutnya (jendela 8 item) yang pas menutup 12 kolom.
+- Item 8 kolom yang bersisa 4 kolom mendapat kolom samping berisi sampai dua kartu 4 kolom bertumpuk. Bila sendirian, ia melebar jadi 12.
+- Kartu Kecil yang tersisa di baris terakhir tidak ditarik melebar.
+- Mode atur tidak berubah. Tes: `npm run test:ringkasan-desktop`.

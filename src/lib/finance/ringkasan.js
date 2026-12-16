@@ -288,6 +288,72 @@ export function toRows(items) {
   return rows
 }
 
+/* ---- Tata letak desktop (lg ke atas): grid 12 kolom ---- */
+
+/* Lebar tiap kartu di grid desktop. Kecil = 3 kolom (empat sebaris), Siklus ini dan Transaksi terbaru = 8,
+   Total Kekayaan dan kartu lebar bawaan = 4. Kartu yang bawaannya Kecil tapi dipilih Lebar = 6. */
+export function spanOf(it) {
+  if (it.kind === 'stack') return it.size === 'half' ? 3 : 4
+  if (it.id === 'siklus' || it.id === 'terbaru') return 8
+  if (it.id === 'kekayaan') return 4
+  if (it.size === 'half') return 3
+  if (it.size === 'full' && WIDGETS[it.id]?.def === 'half') return 6
+  return 4
+}
+
+/* Himpunan indeks (urut, paling awal lebih dulu, maksimal 4) dari `spans` yang jumlahnya pas `cap`; null bila tak ada. */
+function exactFill(spans, cap, from = 0, depth = 4) {
+  if (cap === 0) return []
+  if (depth === 0) return null
+  for (let i = from; i < spans.length; i++) {
+    if (spans[i] > cap) continue
+    const rest = exactFill(spans, cap - spans[i], i + 1, depth - 1)
+    if (rest) return [i, ...rest]
+  }
+  return null
+}
+
+/* Susun item (urutan layar) menjadi baris grid 12 kolom untuk desktop. Urutan pengguna tetap jadi acuan:
+   tiap baris dimulai dari item berikutnya, lalu diisi item dalam `look` berikutnya yang pas menutup sisa kolom.
+   - Siklus ini selalu disandingkan dengan Total Kekayaan bila keduanya tampil.
+   - Item 8 kolom yang bersisa 4 kolom: sisanya jadi kolom samping, sampai dua kartu 4 kolom bertumpuk.
+   - Item 8 kolom yang sendirian melebar jadi 12 kolom. Kartu kecil yang tersisa tidak ditarik melebar.
+   Hasil: [{ items: [{ it, span }], side: [it] }] — `side` selalu 4 kolom, di kanan `items`. */
+export function desktopRows(items, cols = 12, look = 8) {
+  const left = items.map((it) => ({ it, span: spanOf(it) }))
+  const rows = []
+  while (left.length) {
+    const first = left.shift()
+    const row = { items: [first], side: [] }
+    let cap = cols - first.span
+    if (first.it.id === 'siklus') {
+      const k = left.findIndex((x) => x.it.id === 'kekayaan')
+      if (k >= 0 && left[k].span <= cap) { row.items.push(left.splice(k, 1)[0]); cap -= row.items[1].span }
+    }
+    if (cap === 4 && first.span === 8) {
+      for (let k = 0; k < Math.min(look, left.length) && row.side.length < 2;) {
+        if (left[k].span === 4 && left[k].it.id !== 'kekayaan') row.side.push(left.splice(k, 1)[0].it)
+        else k += 1
+      }
+      if (row.side.length) cap = 0
+    } else if (cap > 0) {
+      const win = left.slice(0, look)
+      const pick = exactFill(win.map((x) => x.span), cap)
+      if (pick) {
+        for (const i of [...pick].reverse()) row.items.splice(1, 0, left.splice(i, 1)[0])
+        cap = 0
+      } else {
+        for (let k = 0; k < Math.min(look, left.length) && cap > 0;) {
+          if (left[k].span <= cap) { cap -= left[k].span; row.items.push(left.splice(k, 1)[0]) } else k += 1
+        }
+      }
+    }
+    if (row.items.length === 1 && !row.side.length && first.span === 8) first.span = cols
+    rows.push(row)
+  }
+  return rows
+}
+
 /* Titik sisip untuk seret-lepas di mode atur. Dihitung dari POSISI JARI, bukan dari widget yang
    tertimpa, jadi ruang kosong di samping kartu Kecil yang sendirian juga jadi tujuan yang sah.
    - `items`: item yang sedang tampil (urutan layar); `dragId`: yang diseret.

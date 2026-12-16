@@ -65,9 +65,9 @@ export function useLongPress(onLong, { ms = HOLD_MS, move = HOLD_MOVE, enabled =
   }
 }
 
-export function HoldToEdit({ onEdit, children, className = '' }) {
+export function HoldToEdit({ onEdit, children, className = '', style }) {
   const hold = useLongPress(onEdit)
-  return <div className={className} {...hold}>{children}</div>
+  return <div className={className} style={style} {...hold}>{children}</div>
 }
 
 export function EditEntry({ onClick }) {

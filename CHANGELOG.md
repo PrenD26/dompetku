@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.2.4] — 2026-12-16
+
+### Baru
+- Ringkasan di komputer kini tertata rapi dalam kolom.
+- Siklus ini dan Total Kekayaan selalu sebaris di bagian atas.
+- Widget kecil tampil empat sebaris di layar komputer.
+
 ## [4.2.3] — 2026-12-16
 
 ### Baru

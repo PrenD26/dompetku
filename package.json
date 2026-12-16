@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "4.2.3",
+  "version": "4.2.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -65,6 +65,7 @@
     "test:escape": "node tests/test-escape.mjs",
     "test:guest": "node tests/test-guest.mjs",
     "test:ringkasan": "node tests/test-ringkasan.mjs",
+    "test:ringkasan-desktop": "node tests/test-ringkasan-desktop.mjs",
     "test:harian": "node tests/test-harian.mjs",
     "test:widget": "node tests/test-widget-data.mjs",
     "test:fit": "node tests/test-fit.mjs",
