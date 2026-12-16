@@ -142,35 +142,35 @@ export default function App() {
       {conflict && isGuest(session.user) && <GuestConflict user={session.user} onDismiss={() => setConflict(false)} />}
     </>
   ) : (
-    <main className="relative flex min-h-dvh flex-col overflow-hidden" style={LOGIN_BG}>
+    <main className="login-wrap relative flex min-h-dvh flex-col overflow-hidden" style={LOGIN_BG}>
       {BLOBS.map((b, i) => (
-        <span key={i} aria-hidden="true" className="lg-blob pointer-events-none absolute rounded-full"
+        <span key={i} aria-hidden="true" className="lg-blob login-blob pointer-events-none absolute rounded-full"
               style={{ width: b.size, height: b.size, ...b.pos, animationDelay: `${b.delay}s`,
                        background: `color-mix(in srgb, var(--a500) ${b.mix}%, transparent)` }} />
       ))}
-      <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-[max(2rem,env(safe-area-inset-top))]">
-        <div className="anim-rise flex items-center gap-3">
+      <div className="login-grid relative mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-[max(2rem,env(safe-area-inset-top))]">
+        <div className="login-logo anim-rise flex items-center gap-3">
           <Logo size={52} />
           <span className="text-[20px] font-extrabold tracking-tight">Avara</span>
         </div>
 
         {/* Ilustrasi hiasan: angka contoh untuk menggambarkan aplikasi, bukan data pengguna */}
-        <div className="anim-rise mt-4 h-[clamp(170px,27dvh,236px)]" style={{ animationDelay: '70ms' }}>
+        <div className="login-art anim-rise mt-4 h-[clamp(170px,27dvh,236px)]" style={{ animationDelay: '70ms' }}>
           <LoginArt className="mx-auto block h-full w-full max-w-[342px]" />
         </div>
 
-        <h1 className="anim-rise m-0 mt-4 text-[30px] font-extrabold leading-[1.14] tracking-[-0.02em] min-[380px]:text-[34px]" style={{ animationDelay: '140ms' }}>
+        <h1 className="login-title anim-rise m-0 mt-4 text-[30px] font-extrabold leading-[1.14] tracking-[-0.02em] min-[380px]:text-[34px]" style={{ animationDelay: '140ms' }}>
           Keuangan rapi,<br />tabungan jadi<br /><span className="text-brand-600">lebih jelas.</span>
         </h1>
-        <p className="anim-rise mb-0 mt-3 text-[14px] leading-[1.6] text-muted" style={{ animationDelay: '210ms' }}>
+        <p className="login-text anim-rise mb-0 mt-3 text-[14px] leading-[1.6] text-muted" style={{ animationDelay: '210ms' }}>
           Pencatat keuangan pribadi dan tabungan bersama. Rapi, aman, dan tetap jalan tanpa internet.
         </p>
 
         {/* Spacer lentur dengan jarak minimal: di layar pendek kartu dan panel
             tidak pernah bertumpuk; halaman justru bertambah tinggi. */}
-        <div className="min-h-4 flex-1" />
+        <div className="login-spacer min-h-4 flex-1" />
 
-        <section className="anim-sheet-up surface -mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[36px] border border-line px-5 pb-[1.375rem] pt-5 shadow-[var(--shadow)] sm:mb-6"
+        <section className="login-card anim-sheet-up surface -mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[36px] border border-line px-5 pb-[1.375rem] pt-5 shadow-[var(--shadow)] sm:mb-6"
                  style={{ animationDelay: '280ms' }}>
           {guestStep ? <GuestStart onBack={() => setGuestStep(false)} /> : (<>
           <h2 className="m-0 text-[18px] font-extrabold">Masuk untuk mulai</h2>
@@ -183,7 +183,7 @@ export default function App() {
           )}
           <button onClick={login} type="button"
                   style={{ background: '#fff', color: '#1B2A4A' }}
-                  className="mt-3.5 flex h-[58px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-line text-[15px] font-bold shadow-md hover:brightness-95">
+                  className="login-btn mt-3.5 flex h-[58px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-line text-[15px] font-bold shadow-md hover:brightness-95">
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.08-1.92 3.27-4.74 3.27-8.09z" />
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
@@ -193,7 +193,7 @@ export default function App() {
             Lanjutkan dengan Google
           </button>
           <button type="button" onClick={() => setGuestStep(true)}
-                  className={pillBtn2 + ' mt-2.5 !min-h-[58px] w-full !text-[15px]'}>
+                  className={pillBtn2 + ' login-btn mt-2.5 w-full'}>
             Masuk sebagai tamu
           </button>
           <p className="mb-0 mt-3 text-balance text-center text-[11px] leading-relaxed text-muted">

@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.2.2] — 2026-12-16
+
+### Baru
+- Halaman masuk kini memenuhi layar komputer dengan tata letak melebar.
+- Layar pembuka di komputer lebih besar dan menampilkan semua insight.
+
 ## [4.2.1] — 2026-12-16
 
 ### Baru

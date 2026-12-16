@@ -678,6 +678,85 @@ html[data-gerak="mati"] .lg-draw { stroke-dashoffset: 0; }
   .anim-spark { animation: none; stroke-dashoffset: 0; }
 }
 
+/* ===== Layar masuk & layar pembuka di desktop =====
+   Di bawah 1024 px tampilan HP tidak berubah. Di atasnya, `--u` = 1 px pada layar 1440×900 dan ikut
+   membesar bersama lebar DAN tinggi jendela, supaya layar lebar tidak menyisakan ruang kosong dan
+   layar pendek tidak terpotong. Aturan ini sengaja di luar @layer agar menang atas utilitas Tailwind. */
+.login-card .login-btn { height: 58px; min-height: 58px; font-size: 15px; }
+.login-card form .login-btn { height: 56px; min-height: 56px; }
+.boot-col { display: contents; }
+.boot-art { order: 1; }
+.boot-status { order: 2; }
+.boot-insight { order: 3; }
+
+@media (min-width: 1024px) {
+  .login-wrap, .boot-root { --u: clamp(.82px, min(100vw / 1440, 100vh / 900), 2.6px); }
+
+  .login-grid.login-grid {
+    display: grid; max-width: none; flex: 1;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: 1fr repeat(4, auto) 1fr;
+    grid-template-areas: ". card" "logo card" "judul card" "teks card" "gambar card" ". card";
+    align-items: center; column-gap: 4vw; padding: calc(32 * var(--u)) 5vw;
+  }
+  .login-logo { grid-area: logo; gap: calc(14 * var(--u)); }
+  .login-logo svg { width: calc(56 * var(--u)); height: calc(56 * var(--u)); }
+  .login-logo span { font-size: calc(23 * var(--u)); }
+  .login-title.login-title { grid-area: judul; margin-top: calc(24 * var(--u)); font-size: calc(64 * var(--u)); }
+  .login-text.login-text { grid-area: teks; margin-top: calc(18 * var(--u)); max-width: 34em; font-size: calc(19 * var(--u)); }
+  .login-art.login-art { grid-area: gambar; height: auto; margin-top: calc(20 * var(--u)); }
+  .login-art svg { margin: 0; height: auto; width: 100%; max-width: calc(630 * var(--u)); }
+  .login-spacer { display: none; }
+  .login-blob { scale: 1.8; }
+
+  .login-card.login-card {
+    grid-area: card; justify-self: end; width: 100%; max-width: calc(600 * var(--u));
+    margin: 0; padding: calc(48 * var(--u)) calc(44 * var(--u)); border-radius: calc(36 * var(--u));
+  }
+  .login-card h2 { font-size: calc(26 * var(--u)); }
+  .login-card p, .login-card label { font-size: calc(13 * var(--u)); }
+  .login-card input { min-height: calc(50 * var(--u)); font-size: calc(15 * var(--u)); }
+  .login-card.login-card .login-btn { height: calc(60 * var(--u)); min-height: calc(60 * var(--u)); margin-top: calc(14 * var(--u)); font-size: calc(16 * var(--u)); }
+  .login-card .login-btn svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+
+  .boot-inner { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; column-gap: 4vw; padding: 0 6vw; }
+  .boot-col { display: flex; min-width: 0; flex-direction: column; align-items: center; }
+  .boot-mark.boot-mark { width: calc(250 * var(--u)); height: calc(250 * var(--u)); }
+  .boot-mark .boot-logo { width: calc(174 * var(--u)); height: calc(174 * var(--u)); }
+  .boot-mark .boot-ripple { inset: calc(26 * var(--u)); border-radius: calc(56 * var(--u)); }
+  .boot-mark .bt-tick { width: calc(62 * var(--u)); height: calc(62 * var(--u)); }
+  .boot-word.boot-word { margin-top: calc(24 * var(--u)); font-size: calc(64 * var(--u)); }
+  .boot-slogan.boot-slogan { font-size: calc(23 * var(--u)); }
+  .boot-status.boot-status { height: auto; margin-top: calc(32 * var(--u)); font-size: calc(21 * var(--u)); }
+  .boot-art.boot-art { margin-top: 0; width: min(100%, calc(660 * var(--u))); }
+  /* Ruang cukup: semua insight tampil sekaligus dalam satu kartu, tidak bergantian. */
+  .boot-insight.boot-insight {
+    display: flex; flex-direction: column; gap: calc(14 * var(--u));
+    height: auto; width: min(100%, calc(660 * var(--u))); margin-top: calc(32 * var(--u));
+    padding: calc(24 * var(--u)) calc(28 * var(--u)); text-align: left;
+    background: var(--surface); border: 1px solid var(--line); border-radius: calc(28 * var(--u));
+  }
+  .boot-insight > span:first-child { font-size: calc(14 * var(--u)); }
+  .boot-insight .boot-ins { position: static; opacity: 1; transform: none; font-size: calc(20 * var(--u)); }
+  .boot-b1 { width: calc(520 * var(--u)); height: calc(520 * var(--u)); }
+  .boot-b2 { width: calc(560 * var(--u)); height: calc(560 * var(--u)); }
+  .boot-b3 { width: calc(300 * var(--u)); height: calc(300 * var(--u)); }
+}
+
+/* Layar sangat lebar (atau lebar tapi pendek): ilustrasi pindah ke samping teks. */
+@media (min-width: 1024px) and (min-aspect-ratio: 2 / 1) {
+  .login-grid.login-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr repeat(3, auto) 1fr;
+    grid-template-areas: ". gambar card" "logo gambar card" "judul gambar card" "teks gambar card" ". gambar card";
+    column-gap: 3vw; padding-inline: 4vw;
+  }
+  .login-art.login-art { margin-top: 0; }
+  .login-art svg { margin: 0 auto; max-width: calc(760 * var(--u)); }
+  .login-title.login-title { font-size: calc(72 * var(--u)); }
+  .login-text.login-text { font-size: calc(22 * var(--u)); }
+}
+
 /* ===== Tidak ada geseran ke samping ===== */
 html, body { overflow-x: clip; }
 

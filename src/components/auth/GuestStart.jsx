@@ -36,10 +36,10 @@ export default function GuestStart({ onBack }) {
       <input id="guest-name" ref={field} className={input} value={name} maxLength={60} autoComplete="given-name"
              placeholder="misal: Budi" onChange={(e) => { setName(e.target.value); setError('') }} />
       {error && <p role="alert" className="mb-0 mt-3 text-sm text-neg">{error}</p>}
-      <button type="submit" className={pillBtn + ' mt-4 !min-h-14 w-full !text-[15px]'} disabled={busy || !name.trim()}>
+      <button type="submit" className={pillBtn + ' login-btn mt-4 w-full'} disabled={busy || !name.trim()}>
         {busy ? 'Menyiapkan...' : 'Mulai'}
       </button>
-      <button type="button" className={pillBtn2 + ' mt-2.5 !min-h-14 w-full !text-[15px]'} onClick={onBack} disabled={busy}>
+      <button type="button" className={pillBtn2 + ' login-btn mt-2.5 w-full'} onClick={onBack} disabled={busy}>
         Kembali
       </button>
     </form>
