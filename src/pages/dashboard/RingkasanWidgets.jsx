@@ -13,6 +13,7 @@ import DebtTile from '../../components/debt/DebtTile'
 import GoalCard from '../../components/budget/GoalCard'
 import BersamaTile from '../../components/group/BersamaTile'
 import { BorosTile, BulanTile, CatatTile, CepatTile, InvestasiTile, JatahTile, KategoriTile, LanggananTile, MingguTile, RasioTile, TagihanTile } from '../../components/ringkasan/Tiles'
+import SceneTile from '../../components/ringkasan/SceneTile'
 import DashWallets from '../../components/wallet/DashWallets'
 import CardStack from '../../components/wallet/CardStack'
 import TxRow from '../../components/transaction/TxRow'
@@ -26,7 +27,7 @@ export function createWidgetRenderer({
   rasio, langganan, boros, rajin, openAdd, recent, accounts,
   accName, kelompok, catName, catIcon, onEdit,
 }) {
-  const renderWidget = (id, size) => {
+  const draw = (id, size) => {
     switch (id) {
       case 'siklus':
         /* Tanpa judul zona: judulnya membuat kartu ini lebih rendah dari kartu lain
@@ -122,6 +123,21 @@ export function createWidgetRenderer({
         return null
     }
   }
+
+  /* Data dan tujuan ketuk untuk gaya Ilustrasi; widget di luar daftar ini selalu Bersih. */
+  const scenes = {
+    jatah: () => ({ data: { jatah }, onOpen: needOnline(() => setPanel('anggaran')) }),
+    tagihan: () => ({ data: { tagihan }, onOpen: (e) => openFromHub('berulang', e.currentTarget) }),
+    kategori: () => ({ data: { kategori: kategoriTop }, onOpen: () => changeTab('riwayat') }),
+    minggu: () => ({ data: { minggu: mingguIni }, onOpen: () => changeTab('riwayat') }),
+    portofolio: () => ({ data: { total: investTotal, trend: investTren }, onOpen: () => changeTab('investasi') }),
+    bulanan: () => ({ data: { bulan: bulanIni }, onOpen: () => changeTab('riwayat') }),
+    tujuan: () => ({ data: { goals, balances, tujuanId: layout.tujuanId }, onOpen: (e) => openPanelFrom(e.currentTarget, 'tujuan'), onTransfer: openGoalAlloc }),
+    catat: () => ({ data: { rajin }, onOpen: openAdd }),
+  }
+  const renderWidget = (id, size) => scenes[id]
+    ? <SceneTile id={id} size={size} clean={draw(id, size)} {...scenes[id]()} />
+    : draw(id, size)
 
   const renderItem = (it) => it.kind === 'stack'
     ? (

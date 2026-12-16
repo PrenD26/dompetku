@@ -1710,3 +1710,15 @@ html[data-gerak="mati"] :is(.gd-spot, .gd-card) { transition: none; }
   .gd-ping, .gd-bar, .gd-draw { animation: none; }
   .gd-spot, .gd-card { transition: none; }
 }
+
+/* Widget gaya Ilustrasi: pastel di mode terang, tint tipis di atas permukaan saat gelap/AMOLED. */
+.scene { background-color: var(--sc); color: #1B2A4A; }
+.dark .scene { background-color: color-mix(in srgb, var(--sc) 14%, var(--surface)); color: var(--ink); }
+.scene-jatah { --sc: #CFE6FF; }
+.scene-tagihan { --sc: #FFE0D6; }
+.scene-kategori { --sc: #E8DDFF; }
+.scene-minggu, .dark .scene-minggu { background-color: #1F2C55; color: #FFFFFF; }
+.scene-portofolio { --sc: #D5F2E0; }
+.scene-bulanan { --sc: #E6EEFF; }
+.scene-tujuan { --sc: #D7F1F6; }
+.scene-catat { --sc: #FFEBB8; }

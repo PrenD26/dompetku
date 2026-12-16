@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.1.9] — 2026-12-16
+
+### Baru
+- Pilihan Gaya widget di Preferensi: Bersih atau Ilustrasi.
+- Delapan widget Ringkasan kini bisa tampil berwarna dengan gambar.
+
 ## [4.1.8] — 2026-12-16
 
 ### Baru

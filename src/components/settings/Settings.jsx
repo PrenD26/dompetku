@@ -29,6 +29,7 @@ import { fontOf } from '../../lib/view/font'
 import { FS_MIN, FS_MAX, FS_STEP, FS_DEFAULT, FW_MIN, FW_MAX, FW_STEP, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
 import { GERAK, getGerak, setGerak, effectiveGerak, gerakLabel } from '../../lib/view/gerak'
 import { NAV_STYLES, useNavStyle, setNavStyle, useDockGlass, setDockGlass } from '../../lib/view/navStyle'
+import { WIDGET_STYLES, useWidgetStyle, setWidgetStyle } from '../../lib/view/widgetStyle'
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { afterBack, pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
@@ -142,6 +143,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const [fontOpen, setFontOpen] = useState(false)
   /* Lembar pilihan Animasi / Navigasi: 'gerak' | 'nav' | null. */
   const [choice, setChoice] = useState(null)
+  const widgetStyle = useWidgetStyle()
   const heldChoice = useHeldPanel(choice)
   /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
   const heldFont = useHeldPanel(fontOpen || null)
@@ -630,6 +632,8 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                  onClick={() => { setGerakState(gerakAwal); setChoice('gerak') }} />
             <Row icon="home" tint="blue" title="Navigasi" value={navStyle === 'dock' ? 'Dock' : 'Klasik'}
                  onClick={() => setChoice('nav')} />
+            <Row icon="eye" tint="purple" title="Gaya widget" value={WIDGET_STYLES.find((o) => o.key === widgetStyle).label}
+                 onClick={() => setChoice('widget')} />
             {/* Kaca beku hanya ada di kapsul Dock; bilah Klasik tidak punya
                 bentuk yang bisa dibuat transparan. Barisnya tetap tampil agar
                 opsinya bisa ditemukan, tapi redup saat Navigasi = Klasik. */}
@@ -701,6 +705,11 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                      options={[{ key: 'dock', label: 'Dock', desc: 'Bilah melayang gaya One UI.' }, { key: 'classic', label: 'Klasik', desc: 'Bilah penuh gaya Material 3.' }]}
                      onPick={(k) => { setNavStyle(k); setChoice(null) }} onClose={() => setChoice(null)}
                      note="Hanya mengubah bentuk bilah; menunya sama. Berlaku di HP dan langsung dipakai. Laptop selalu memakai menu samping." />
+      )}
+      {heldChoice.mounted && heldChoice.data === 'widget' && (
+        <ChoiceSheet title="Gaya widget" closing={heldChoice.closing} value={widgetStyle} options={WIDGET_STYLES}
+                     onPick={(k) => { setWidgetStyle(k); setChoice(null) }} onClose={() => setChoice(null)}
+                     note="Mengubah tampilan widget di Ringkasan. Langsung dipakai di perangkat ini." />
       )}
       {heldFont.mounted && <FontSheet closing={heldFont.closing} value={font} onPick={pickFont} onClose={() => setFontOpen(false)} />}
 
