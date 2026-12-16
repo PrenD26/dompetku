@@ -16,7 +16,7 @@ import { isGuest, linkGoogle, guestErrorMessage } from '../../lib/auth/guest'
 import PhotoCrop from '../ui/PhotoCrop'
 import PhotoViewer from '../ui/PhotoViewer'
 import { Section, Row, SliderRow, Switch } from '../ui/Controls'
-import { DriveBackup, DriveList, ImportSection, ExportSection } from './BackupPages'
+import { CadanganSection, DriveList, ImportSection } from './BackupPages'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ColorPicker from '../ui/ColorPicker'
@@ -55,7 +55,7 @@ const TITLES = {
   avara: 'Avara AI',
   memori: 'Kebiasaan suara',
   data: 'Data & Cadangan',
-  drive: 'Cadangan di Drive',
+  drive: 'Pulihkan dari Drive',
   wipe: 'Hapus semua data',
   lock: 'Keamanan',
   guide: 'Guide',
@@ -91,7 +91,7 @@ const PAGE_ALIAS = { look: 'prefs', gajian: 'main', font: 'prefs', file: 'data' 
    satu lapisan riwayat berkunci `profil`. Baris Kelola membuka PANEL lain milik Dashboard lewat
    `onOpen`, jadi komponen ini terlepas saat itu dan kembali di halaman utama.
    Lingkaran avatar di kartu akun bertanda `data-profil-avatar`: sasaran animasi foto di Modal. */
-export default function Settings({ user, name, avatar, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, onExport, accounts = [], categories = [], closing, initialScroll = 0, initialPage = 'main' }) {
+export default function Settings({ user, name, avatar, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, accounts = [], categories = [], closing, initialScroll = 0, initialPage = 'main' }) {
   const [page, setPage] = useState(() => (TITLES[initialPage] ? initialPage : 'main'))
   const [newName, setNewName] = useState(name)
   const [busy, setBusy] = useState('')
@@ -120,13 +120,6 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const upReady = upStatus === 'available'
   useToastFrom(error, setError)
   useToastFrom(msg, setMsg, 'success')
-  /* Ekspor dijalankan Dashboard (data transaksinya ada di sana); di sini hanya
-     status sibuk dan penampil galat. */
-  const runExport = async (kind) => {
-    if (busy) return
-    setBusy('ekspor-' + kind)
-    try { await onExport(kind) } catch (e) { setError(e.message || 'Ekspor gagal') } finally { setBusy('') }
-  }
 
   const [accent, setAccentState] = useState(getAccent())
   const [mode, setModeState] = useState(getTheme)
@@ -655,14 +648,13 @@ export default function Settings({ user, name, avatar, online, summary, onChange
 
       {page === 'data' && (
         <>
-          {/* Impor transaksi membuka panel milik Dashboard (kembali ke menu Pengaturan);
-              ekspor CSV mengunduh seluruh transaksi tanpa filter. Daftar cadangan Drive
-              baru dimuat setelah halamannya dibuka. */}
-          <DriveBackup user={user} online={online} onOpenList={() => go('drive')}
-                       auto={auto} onAuto={(v) => { setAutoState(v); saveAuto(user.id, v) }} />
-          <ImportSection online={online} disabled={!!busy} onRestored={onDataChanged}
+          {/* Impor transaksi membuka panel milik Dashboard (kembali ke menu Pengaturan).
+              Cadangan dan pemulihan memilih tujuan/sumbernya lewat lembar; daftar cadangan
+              Drive baru dimuat setelah halamannya dibuka. Ekspor CSV ada di Riwayat. */}
+          <CadanganSection user={user} online={online} onOpenDrive={() => go('drive')} onRestored={onDataChanged}
+                           auto={auto} onAuto={(v) => { setAutoState(v); saveAuto(user.id, v) }} />
+          <ImportSection disabled={!!busy}
                          onImportCsv={() => { if (!closing) onOpen('impor', mainScroll.current, 'data') }} />
-          <ExportSection user={user} online={online} disabled={!!busy} onExportCsv={() => runExport('csv')} />
           <Section>
             <Row danger icon="trash" title="Hapus semua data" onClick={() => go('wipe')} />
           </Section>

@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { when } from '../../lib/data/groups'
 import { toast } from '../../lib/view/toast'
 import { backupNow, lastBackupAt, parseBackup, restoreBackup, saveBackupFile } from '../../lib/data/backup'
+import { isGuest } from '../../lib/auth/guest'
 import { getToken, ensureFolder, listBackups, downloadBackup } from '../../lib/data/drive'
 import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { clock as clockNow, timeLabel } from '../../lib/util/dates'
 import { useHeldPanel } from '../../lib/view/panel'
-import { useViewLayer } from '../../lib/view/history'
+import { afterBack, useViewLayer } from '../../lib/view/history'
 import { BottomSheet } from '../wallet/WalletSheets'
 import { PickerLayer } from '../wallet/WalletPick'
 import WalletMark from '../wallet/WalletMark'
 import { Section, Row, Switch } from '../ui/Controls'
 import Icon from '../ui/Icon'
+import IconTile from '../ui/IconTile'
 import MoneyInput from '../ui/MoneyInput'
 import DateField from '../ui/DateField'
 import TimeWheel from '../ui/TimeWheel'
@@ -363,36 +365,139 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
   )
 }
 
-/* Kartu Google Drive di menu Data. Membuka menu TIDAK memanggil Google; daftar cadangan
-   baru dimuat setelah pengguna membuka halamannya (`DriveList`). */
-export function DriveBackup({ user, online, auto = true, onAuto, onOpenList }) {
+/* Baris pilihan di lembar tujuan/sumber. Pemisah digambar oleh barisnya, pola yang sama dengan
+   ChoiceSheet. Ketukan langsung menjalankan pilihan (tanpa tombol konfirmasi). */
+const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 '
+  + '[&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 '
+  + '[&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
+
+function PilihSheet({ title, options, note, onPick, onClose, closing }) {
+  return (
+    <BottomSheet label={title} onClose={onClose} closing={closing}>
+      <h2 className="m-0 mb-3 text-center text-[18px] font-bold tracking-tight">{title}</h2>
+      <div className="overflow-hidden rounded-card border border-line bg-[var(--inset)]">
+        {options.map((o) => (
+          <button key={o.key} type="button" disabled={o.disabled} onClick={() => onPick(o.key)}
+                  className={'relative flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left ' + SEP + ' '
+                    + (o.disabled ? 'opacity-50' : 'cursor-pointer')}>
+            <IconTile icon={o.icon} tint={o.tint} size={34} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold">{o.label}</span>
+              <span className="mt-px block text-[12px] leading-snug text-muted">{o.desc}</span>
+            </span>
+            <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+          </button>
+        ))}
+      </div>
+      {note && <p className="mx-2 mb-0 mt-3 text-[12px] leading-snug text-muted">{note}</p>}
+    </BottomSheet>
+  )
+}
+
+/* Dua aksi, dua lembar: "Cadangkan data sekarang" dan "Pulihkan data dari cadangan" menanyakan
+   tujuan/sumbernya (Google Drive atau file di perangkat). Isinya selalu SELURUH data; transaksi
+   saja ada di Impor transaksi. Akun tamu tidak punya Google Drive, jadi pilihan Drive mati dan
+   baris status/otomatis disembunyikan; file di perangkat tetap jalan.
+   Membuka menu TIDAK memanggil Google; daftar cadangan Drive baru dimuat setelah halamannya
+   dibuka (`DriveList`). */
+export function CadanganSection({ user, online, auto = true, onAuto, onOpenDrive, onRestored }) {
+  const guest = isGuest(user)
   const [last, setLast] = useState(() => lastBackupAt(user.id))
   const [busy, run] = useRun()
+  const [sheet, setSheet] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const fileRef = useRef(null)
+  /* `|| null`: useHeldPanel menganggap nilai non-null sebagai "ada panel". */
+  const held = useHeldPanel(sheet || null)
+  useViewLayer(!!sheet, () => setSheet(null), 'choice')
 
-  const doBackup = () => run('backup', async () => {
+  const backupDrive = () => run('backup', async () => {
     const r = await backupNow(user, { interactive: true })
     setLast(r.at)
     toast.success(`Cadangan tersimpan di Google Drive (${r.counts.transaksi} transaksi).`)
   })
 
+  const backupFile = () => run('local', async () => {
+    await saveBackupFile(user)
+    toast.success('File cadangan diunduh.')
+  })
+
+  const pickFile = (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    run('import', async () => setPreview(parseBackup(await f.text())))
+  }
+
+  const doRestore = (p) => run('restore', async () => {
+    await restoreBackup(p ?? preview)
+    setPreview(null)
+    toast.success('Data berhasil dipulihkan.')
+    onRestored()
+  })
+
+  /* Lembar ditutup dulu. Halaman Drive baru dibuka setelah back lembar itu selesai (`afterBack`),
+     kalau tidak, back-nya membuang lapisan halaman yang baru didorong. Pemilih berkas dan
+     popup Google harus dipanggil langsung dari ketukan, jadi tidak ditunda. */
+  const pick = (key) => {
+    const kind = sheet
+    setSheet(null)
+    if (kind === 'backup') { if (key === 'drive') backupDrive(); else backupFile() }
+    else if (key === 'drive') afterBack(onOpenDrive)
+    else fileRef.current?.click()
+  }
+
+  const SHEETS = {
+    backup: {
+      title: 'Cadangkan ke mana?',
+      note: 'Yang disimpan seluruh datamu, bukan hanya transaksi.',
+      options: [
+        { key: 'drive', icon: 'cloud', tint: 'blue', label: 'Google Drive', disabled: guest,
+          desc: guest ? 'Tautkan akun Google di Profil dulu.' : 'Disimpan di folder AvaraId, bisa dipulihkan dari perangkat lain.' },
+        { key: 'file', icon: 'mobile-screen', tint: 'teal', label: 'File di perangkat', desc: 'Diunduh sebagai berkas .json ke perangkat ini.' },
+      ],
+    },
+    restore: {
+      title: 'Pulihkan dari mana?',
+      note: 'Pemulihan menimpa seluruh datamu saat ini. Kamu diminta konfirmasi dulu.',
+      options: [
+        { key: 'drive', icon: 'cloud', tint: 'blue', label: 'Google Drive', disabled: guest,
+          desc: guest ? 'Tautkan akun Google di Profil dulu.' : 'Pilih salah satu cadangan di folder AvaraId.' },
+        { key: 'file', icon: 'mobile-screen', tint: 'teal', label: 'File di perangkat', desc: 'Pilih berkas .json hasil cadangan Avara.' },
+      ],
+    },
+  }
+  const cfg = SHEETS[held.data]
+
   const age = last ? Math.floor((Date.now() - new Date(last).getTime()) / 86400000) : null
   const lastTitle = last ? `${age === 0 ? 'Hari ini' : dateLong(last)}, ${clock(last)}` : 'Belum pernah'
+  const off = !online || !!busy
   return (
-    <div>
-      <Section label="Google Drive">
-        <Row icon="cloud" tint="blue" title="Terakhir dicadangkan" value={lastTitle} />
-        <Row icon="rotate" tint="green" title="Cadangkan otomatis"
-             trailing={<Switch checked={auto} label="Cadangkan otomatis" onChange={onAuto} />} />
-        <Row center disabled={!online || !!busy} onClick={doBackup}
-             title={<span className="font-bold text-brand-600">{busy === 'backup' ? 'Mencadangkan...' : 'Cadangkan sekarang'}</span>} />
-        <Row icon="rotate" tint="teal" title="Lihat & pulihkan cadangan" disabled={!online || !!busy} onClick={onOpenList} />
+    <>
+      <Section label="Cadangan seluruh data">
+        {!guest && <Row icon="cloud" tint="blue" title="Terakhir dicadangkan" desc="Ke Google Drive" value={lastTitle} />}
+        {!guest && (
+          <Row icon="rotate" tint="green" title="Cadangkan otomatis" desc="Ke Google Drive"
+               trailing={<Switch checked={auto} label="Cadangkan otomatis ke Google Drive" onChange={onAuto} />} />
+        )}
+        <Row icon="upload" tint="blue" disabled={off} onClick={() => setSheet('backup')}
+             title={busy === 'backup' || busy === 'local' ? 'Mencadangkan...' : 'Cadangkan data sekarang'}
+             desc="Simpan semua datamu ke Google Drive atau file" />
+        <Row icon="download" tint="purple" disabled={off} onClick={() => setSheet('restore')}
+             title="Pulihkan data dari cadangan" desc="Kembalikan semua datamu dari Drive atau file" />
       </Section>
       {!online && <p className={'mb-0 mt-2 ' + note}>Cadangan dan pemulihan butuh internet.</p>}
-    </div>
+      <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={pickFile} />
+      {held.mounted && cfg && (
+        <PilihSheet title={cfg.title} options={cfg.options} note={cfg.note} closing={held.closing}
+                    onPick={pick} onClose={() => setSheet(null)} />
+      )}
+      <RestoreSheet payload={preview} busy={busy} onConfirm={doRestore} onCancel={() => setPreview(null)} />
+    </>
   )
 }
 
-/* Halaman "Cadangan di Drive". Daftar dimuat saat halaman ini dibuka (ketukan
+/* Halaman "Pulihkan dari Drive". Daftar dimuat saat halaman ini dibuka (ketukan
    pengguna), bukan saat menu Data dibuka. */
 export function DriveList({ user, online, onRestored }) {
   const [busy, run] = useRun()
@@ -466,53 +571,14 @@ export function DriveList({ user, online, onRestored }) {
   )
 }
 
-/* Kelompok "Impor": transaksi (panel milik Dashboard) dan pemulihan dari file cadangan. */
-export function ImportSection({ online, disabled, onImportCsv, onRestored }) {
-  const [busy, run] = useRun()
-  const [preview, setPreview] = useState(null)
-  const fileRef = useRef(null)
-
-  const pickFile = (e) => {
-    const f = e.target.files?.[0]
-    e.target.value = ''
-    if (!f) return
-    run('import', async () => setPreview(parseBackup(await f.text())))
-  }
-
-  const doRestore = (p) => run('restore', async () => {
-    await restoreBackup(p ?? preview)
-    setPreview(null)
-    toast.success('Data berhasil dipulihkan.')
-    onRestored()
-  })
-
+/* Kelompok impor: HANYA transaksi dari berkas bank/e-wallet/CSV (panel milik Dashboard).
+   Pemulihan cadangan ada di `CadanganSection`. */
+export function ImportSection({ disabled, onImportCsv }) {
   return (
-    <>
-      <Section label="Impor">
-        <Row icon="download" tint="amber" title="Impor transaksi" disabled={disabled} onClick={onImportCsv} />
-        <Row icon="download" tint="purple" title="Pulihkan dari file cadangan"
-             disabled={!online || !!busy} onClick={() => fileRef.current?.click()} />
-      </Section>
-      <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={pickFile} />
-      <RestoreSheet payload={preview} busy={busy} onConfirm={doRestore} onCancel={() => setPreview(null)} />
-    </>
-  )
-}
-
-/* Kelompok "Ekspor": CSV transaksi (dijalankan Dashboard) dan file cadangan lengkap. */
-export function ExportSection({ user, online, disabled, onExportCsv }) {
-  const [busy, run] = useRun()
-
-  const saveFile = () => run('local', async () => {
-    await saveBackupFile(user)
-    toast.success('File cadangan diunduh.')
-  })
-
-  return (
-    <Section label="Ekspor">
-      <Row icon="upload" tint="blue" title="Ekspor semua transaksi (CSV)" disabled={disabled} onClick={onExportCsv} />
-      <Row icon="upload" tint="blue" title={busy === 'local' ? 'Membuat...' : 'Simpan cadangan ke file'}
-           disabled={!online || !!busy} onClick={saveFile} />
+    <Section label="Transaksi dari bank atau e-wallet">
+      <Row icon="download" tint="amber" title="Impor transaksi" disabled={disabled} onClick={onImportCsv}
+           desc="Dari berkas mutasi bank, e-wallet, atau CSV. Bukan untuk memulihkan cadangan." />
     </Section>
   )
 }
+

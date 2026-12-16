@@ -40,7 +40,7 @@ export default function DashboardPanels({
   OfflineNote, accName, kelompok, accounts, archived, avatar, balances,
   base, batch, bersamaDetail, budgets, budgetMap, budgetPrefill, cashflow,
   catIcon, catName, categoryPrefill, close, closing, confirmItem, confirmTitle,
-  cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
+  cycle, debtVoice, dismissInsight, editTx, everyWallet,
   focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
   holdings, importFile, insights, invName, investTotal, kelolaTab,
   leaveTransfer, load, menuPage, menuY, name, needOnline, online, openCategories,
@@ -96,7 +96,7 @@ export default function DashboardPanels({
                   initialPage={settingsPage || menuPage.current}
                   onChanged={load}
                   onDataChanged={async () => { clearQueue(userId); await load() }}
-                  onSignOut={signOut} onClose={close} onExport={exportAll}
+                  onSignOut={signOut} onClose={close}
                   /* Baris Kelola membuka panel lain; kembali dari sana mendarat di Pengaturan (`fromMenu`). */
                   onOpen={(key, y = 0, from = 'main') => needOnline(() => {
                     fromMenu.current = true

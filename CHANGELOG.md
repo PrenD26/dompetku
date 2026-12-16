@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.1.2] — 2026-12-16
+
+### Baru
+- Menu Data & Cadangan dirapikan: Cadangkan dan Pulihkan kini menanyakan Drive atau file.
+- Penjelasan singkat ditambahkan di tiap pilihan supaya tidak tertukar dengan impor transaksi.
+
+### Dihapus
+- Ekspor CSV di menu Data & Cadangan dihapus; ekspor tetap ada di Riwayat.
+
 ## [4.1.1] — 2026-12-16
 
 ### Baru

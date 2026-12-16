@@ -3,7 +3,6 @@ import GuideHost from '../components/guide/GuideHost'
 import { useMasked } from '../lib/util/format'
 import { backupNow, autoEnabled, isDue, silentAllowed, markSilentFail, canRemind } from '../lib/data/backup'
 import { syncQueue, retryItem, removeItem, readProfile } from '../lib/data/offline'
-import { downloadCsv } from '../lib/impor/csv'
 import { btn, btn2, card } from '../lib/view/ui'
 import DataStatus from '../components/layout/DataStatus'
 import Icon from '../components/ui/Icon'
@@ -19,7 +18,6 @@ import Kekayaan from './Kekayaan'
 import Riwayat from './Riwayat'
 import { toast, useToastFrom } from '../lib/view/toast'
 import { groupByDay } from '../lib/util/dates'
-import { CSV_HEADER, csvRows } from '../lib/finance/riwayat'
 import { cashAccounts } from '../lib/finance/paylater'
 import { afterBack, openLayers, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
@@ -673,19 +671,6 @@ export default function Dashboard({ session, onReady }) {
     setPanel('impor')
   }
 
-  /* Ekspor CSV dari Pengaturan → Data & Cadangan: seluruh transaksi, tanpa
-     filter. Laporan PDF ada di lembar unduh Riwayat. Galat dilempar ke Settings. */
-  const exportAll = async () => {
-    const countInv = localStorage.getItem('avara:inv:count') !== 'off'
-    const items = [
-      ...sortedTxs.map((t) => ({ ...t, type: t.kind })),
-      ...(countInv ? view.trades.map((t) => ({ ...t, type: 'investasi' })) : []),
-    ]
-    if (items.length === 0) throw new Error('Belum ada transaksi untuk diekspor')
-    downloadCsv('riwayat-lintas-bulan.csv', CSV_HEADER, csvRows(items, { cat: catName, wallet: accName, inv: invName }))
-    toast.success(`${items.length} transaksi diekspor`, { id: 'csv', duration: 2500 })
-  }
-
   /* "Sisihkan" membuka panel Tujuan tabungan langsung di form Tambah dana
      (lihat `SavingsGoals`). Alokasi bukan transaksi, jadi tidak lewat form Catat.
      Tujuan lama yang belum diubah ke alokasi hanya membuka daftar, tempat tombol
@@ -1074,7 +1059,7 @@ export default function Dashboard({ session, onReady }) {
           OfflineNote, accName, kelompok, accounts, archived, avatar, balances,
           base, batch, bersamaDetail, budgets, budgetMap, budgetPrefill, cashflow,
           catIcon, catName, categoryPrefill, close, closing, confirmItem, confirmTitle,
-          cycle, debtVoice, dismissInsight, editTx, everyWallet, exportAll,
+          cycle, debtVoice, dismissInsight, editTx, everyWallet,
           focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
           holdings, importFile, insights, invName, investTotal, kelolaTab,
           leaveTransfer, load, menuPage, menuY, name, needOnline, online, openCategories,
