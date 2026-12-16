@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.1.3] — 2026-12-16
+
+### Baru
+- Impor transaksi kini bisa memilih beberapa berkas e-statement sekaligus.
+- Berkas dibaca bergantian, dan tiap berkas diperiksa dan disimpan sendiri.
+- Berkas yang tidak perlu bisa dilewati, dan ringkasan semua berkas tampil di akhir.
+
 ## [4.1.2] — 2026-12-16
 
 ### Baru
