@@ -1,4 +1,5 @@
 import { maskedRupiah, useMasked, maskDigits } from '../../lib/util/format'
+import WidgetBadge from '../ringkasan/WidgetBadge'
 import { ringkas } from '../../lib/util/ringkas'
 import { fitFontSize } from '../../lib/util/fit'
 import { barHeights } from '../../lib/finance/harian'
@@ -101,7 +102,7 @@ function CycleFlow({ onOpen, days = [], flow, next, paydayDay }) {
       <Head {...headProps} className={'block w-full text-left ' + (onOpen ? 'cursor-pointer' : '')}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[13px] font-semibold text-muted">Sisa siklus ini</div>
+            <div className="text-[13px] font-semibold text-muted"><WidgetBadge name="dompet" />Sisa siklus ini</div>
             <div data-cycle-left
                  className={'mt-0.5 flex items-baseline text-[44px] font-extrabold leading-[1.05] tracking-[-0.02em] tabular-nums ' + (flow.sisa < 0 ? 'text-neg' : '')}>
               {!sisa.unit && <span className="mr-1.5 text-[22px]">Rp</span>}

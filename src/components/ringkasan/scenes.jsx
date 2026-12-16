@@ -51,4 +51,58 @@ const catat = () => (
   </svg>
 )
 
-export const SCENES = { jatah, tagihan, kategori, minggu, portofolio, bulanan, tujuan, catat }
+const anggaran = () => (
+  <svg className="pointer-events-none absolute bottom-0 right-0" width="140" height="100" viewBox="0 0 140 100" aria-hidden="true">
+    <circle cx="96" cy="82" r="58" fill="#C9D6F7" />
+    <path d="M58 62c0-18 17-30 38-30s36 13 36 31c0 9-4 16-10 21v12h-13v-7H83v7H70V84c-7-5-12-13-12-22z" fill="#FF9DB0" />
+    <circle cx="112" cy="56" r="4" fill="#1B2A4A" /><ellipse cx="130" cy="68" rx="8" ry="10" fill="#F2708A" /><path d="M82 40h24" stroke="#A8364F" strokeWidth="5" strokeLinecap="round" />
+    <circle cx="94" cy="17" r="13" fill="#FFC94D" stroke="#E69A12" strokeWidth="3" />
+  </svg>
+)
+
+const hutang = () => (
+  <svg className="pointer-events-none absolute bottom-0 right-0" width="150" height="100" viewBox="0 0 150 100" aria-hidden="true">
+    <ellipse cx="90" cy="100" rx="72" ry="22" fill="#F6D7A8" />
+    <circle cx="56" cy="54" r="24" fill="#4FB582" /><circle cx="118" cy="68" r="24" fill="#F0705A" />
+    <path d="M45 54h22m-8-8 8 8-8 8M129 68h-22m8-8-8 8 8 8" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M76 36q22-22 42 6" fill="none" stroke="#8A5A36" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 9" />
+  </svg>
+)
+
+const bersama = () => (
+  <svg className="pointer-events-none absolute bottom-0 right-0" width="150" height="100" viewBox="0 0 150 100" aria-hidden="true">
+    <ellipse cx="88" cy="102" rx="76" ry="24" fill="#BFE8C9" />
+    <path d="M44 100V86a16 16 0 0 1 32 0v14z" fill="var(--wgt-bar-on)" /><circle cx="60" cy="58" r="13" fill="#FFC9A0" />
+    <path d="M108 100V84a17 17 0 0 1 34 0v16z" fill="#F0705A" /><circle cx="125" cy="54" r="14" fill="#E8A87C" />
+    <rect x="80" y="70" width="26" height="30" rx="8" fill="#fff" /><circle cx="93" cy="58" r="9" fill="#FFC94D" stroke="#E69A12" strokeWidth="3" />
+  </svg>
+)
+
+const rasio = () => (
+  <svg className="pointer-events-none absolute bottom-0 right-0" width="140" height="100" viewBox="0 0 140 100" aria-hidden="true">
+    <ellipse cx="92" cy="102" rx="66" ry="20" fill="#C6EBB5" />
+    <path d="M74 66h40l-6 34H80z" fill="#E8805A" /><rect x="70" y="60" width="48" height="12" rx="6" fill="#F0946C" />
+    <path d="M94 60V30" stroke="#2E9466" strokeWidth="5" strokeLinecap="round" />
+    <path d="M94 42q-26 2-28-22 25-1 28 22zM95 34q4-24 28-21-3 24-28 21z" fill="#4FB582" />
+  </svg>
+)
+
+const langganan = () => (
+  <svg className="pointer-events-none absolute bottom-0 right-0" width="140" height="100" viewBox="0 0 140 100" aria-hidden="true">
+    <circle cx="94" cy="80" r="56" fill="#F9CBE4" />
+    <rect x="50" y="34" width="78" height="54" rx="10" fill="#1B2A4A" /><rect x="56" y="40" width="66" height="42" rx="5" fill="#8FA8E8" />
+    <path d="M82 50l20 11-20 11z" fill="#fff" /><path d="M72 96h34" stroke="#1B2A4A" strokeWidth="6" strokeLinecap="round" />
+    <path d="M30 70V42l18-5v27" fill="none" stroke="#C2378A" strokeWidth="4" /><circle cx="25" cy="70" r="7" fill="#C2378A" /><circle cx="43" cy="64" r="7" fill="#C2378A" />
+  </svg>
+)
+
+const boros = () => (
+  <svg className="pointer-events-none absolute bottom-0 right-0" width="150" height="100" viewBox="0 0 150 100" aria-hidden="true">
+    <circle cx="100" cy="86" r="60" fill="#FFD3C2" />
+    <path d="M70 46h60l8 54H62z" fill="#F0705A" /><path d="M84 52V38a16 16 0 0 1 32 0v14" fill="none" stroke="#7A2F22" strokeWidth="6" strokeLinecap="round" />
+    <circle cx="88" cy="70" r="4" fill="#fff" /><circle cx="112" cy="70" r="4" fill="#fff" /><path d="M90 86q10-9 20 0" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+    <circle cx="42" cy="78" r="13" fill="#FFC94D" stroke="#E69A12" strokeWidth="3" /><circle cx="28" cy="50" r="8" fill="#FFC94D" />
+  </svg>
+)
+
+export const SCENES = { anggaran, hutang, bersama, rasio, langganan, boros, jatah, tagihan, kategori, minggu, portofolio, bulanan, tujuan, catat }

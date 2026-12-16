@@ -1,4 +1,5 @@
 import { goalSaved } from '../../lib/finance/goals'
+import WidgetBadge from '../ringkasan/WidgetBadge'
 import { featuredGoals, gaugeDash } from '../../lib/finance/tile'
 import { maskedRingkas, maskedRupiah, useMasked } from '../../lib/util/format'
 import Icon from '../ui/Icon'
@@ -46,7 +47,7 @@ export default function GoalCard({ goals = [], balances = {}, tujuanId = null, s
         {cover('Buka tujuan tabungan')}
         <div className="pointer-events-none relative">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-muted">Tujuan tabungan</span>
+            <span className="text-[13px] font-semibold text-muted"><WidgetBadge name="bersama" />Tujuan tabungan</span>
             {goals.length > rows.length && (
               <span className="text-[12px] font-bold text-muted">{goals.length} tujuan</span>
             )}

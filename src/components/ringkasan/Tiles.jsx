@@ -1,4 +1,5 @@
 import { maskedRingkas, maskedRupiah, useMasked } from '../../lib/util/format'
+import WidgetBadge from './WidgetBadge'
 import { barHeights } from '../../lib/finance/harian'
 import WidgetArt from './WidgetArt'
 
@@ -245,7 +246,7 @@ export function CepatTile({ items, onPick }) {
   return (
     <section className="wgt wgt-wide @container w-full min-w-0">
       <span className="flex items-center justify-between gap-3">
-        <h2 className="m-0 text-[14px] font-semibold text-muted">Catat cepat</h2>
+        <h2 className="m-0 text-[14px] font-semibold text-muted"><WidgetBadge name="struk" />Catat cepat</h2>
         <span className="text-[12.5px] font-medium text-muted">Dari kebiasaanmu</span>
       </span>
       <span className="mt-3 grid grid-cols-2 gap-2.5">

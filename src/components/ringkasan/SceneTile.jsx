@@ -11,6 +11,15 @@ import { SCENES } from './scenes'
 const rb = (n) => maskedRingkas(n).replace(/^Rp\s/, '')
 
 const CARDS = {
+  anggaran: ({ pct, left }) => ({ title: 'Anggaran', value: Math.round(pct) + '%',
+    note: `${left < 0 ? 'Lewat' : 'Sisa'} ${rb(Math.abs(left))}` }),
+  hutang: ({ split: s }) => ({ title: 'Hutang & piutang', value: rb(s.piutang.total - s.hutang.total),
+    note: `Piutang ${rb(s.piutang.total)} · Hutang ${rb(s.hutang.total)}` }),
+  bersama: ({ total, parts }) => ({ title: 'Tabungan bersama', value: rb(total), note: `Bagianmu di ${parts.length} tabungan` }),
+  rasio: ({ rate: r }) => ({ title: 'Rasio menabung', value: r.pct + '%',
+    note: !r.delta ? 'Siklus ini' : `${r.delta > 0 ? 'Naik' : 'Turun'} ${Math.abs(r.delta)} poin` }),
+  langganan: ({ subs: s }) => ({ title: 'Langganan bulanan', value: rb(s.total), note: `${s.count} jadwal berulang` }),
+  boros: ({ boros: b }) => ({ title: 'Hari paling boros', value: b.name, note: `Rata-rata ${rb(Math.round(b.avg))}` }),
   jatah: ({ jatah: j }) => ({ title: 'Jatah harian', value: maskedRingkas(j.perDay), big: true,
     note: `${{ ok: 'Aman', warn: 'Hati-hati', over: 'Lewat batas' }[j.status]} · ${j.days} hari sampai gajian` }),
   tagihan: ({ tagihan: t }) => ({ title: 'Tagihan', value: rb(t.total), day: t.items[0]?.day,

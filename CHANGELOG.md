@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.2.0] — 2026-12-16
+
+### Baru
+- Gaya Ilustrasi kini mencakup widget Ringkasan lainnya.
+
 ## [4.1.9] — 2026-12-16
 
 ### Baru

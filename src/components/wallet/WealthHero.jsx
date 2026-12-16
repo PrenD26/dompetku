@@ -1,4 +1,5 @@
 import Icon from '../ui/Icon'
+import WidgetBadge from '../ringkasan/WidgetBadge'
 import AnimatedRupiah from '../ui/AnimatedRupiah'
 import { maskedRupiah, maskedRingkas, useMasked, setMasked } from '../../lib/util/format'
 import { fitFontSize } from '../../lib/util/fit'
@@ -49,7 +50,7 @@ export default function WealthHero({ series = [], total = 0, saldo = 0, investTo
     <section className={'wgt wgt-solid wgt-wide ' + className}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex shrink-0 items-center">
-          <span className="whitespace-nowrap text-[13px] font-semibold opacity-85">Total kekayaan</span>
+          <span className="whitespace-nowrap text-[13px] font-semibold opacity-85"><WidgetBadge name="investasi" />Total kekayaan</span>
           <button type="button" onClick={() => setMasked(!masked)}
                   aria-pressed={masked}
                   aria-label={masked ? 'Tampilkan angka kartu' : 'Sembunyikan angka kartu'}

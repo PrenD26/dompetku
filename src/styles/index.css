@@ -1722,3 +1722,9 @@ html[data-gerak="mati"] :is(.gd-spot, .gd-card) { transition: none; }
 .scene-bulanan { --sc: #E6EEFF; }
 .scene-tujuan { --sc: #D7F1F6; }
 .scene-catat { --sc: #FFEBB8; }
+.scene-anggaran { --sc: #E3EAFF; }
+.scene-hutang { --sc: #FFF0D9; }
+.scene-bersama { --sc: #DCF4E1; }
+.scene-rasio { --sc: #E6F7D9; }
+.scene-langganan { --sc: #FCE1F0; }
+.scene-boros { --sc: #FFE6DC; }

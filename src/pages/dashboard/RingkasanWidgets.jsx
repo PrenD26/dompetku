@@ -14,6 +14,7 @@ import GoalCard from '../../components/budget/GoalCard'
 import BersamaTile from '../../components/group/BersamaTile'
 import { BorosTile, BulanTile, CatatTile, CepatTile, InvestasiTile, JatahTile, KategoriTile, LanggananTile, MingguTile, RasioTile, TagihanTile } from '../../components/ringkasan/Tiles'
 import SceneTile from '../../components/ringkasan/SceneTile'
+import WidgetBadge from '../../components/ringkasan/WidgetBadge'
 import DashWallets from '../../components/wallet/DashWallets'
 import CardStack from '../../components/wallet/CardStack'
 import TxRow from '../../components/transaction/TxRow'
@@ -100,7 +101,7 @@ export function createWidgetRenderer({
 
             <section className="wgt wgt-wide !pb-2.5">
               <div className="flex items-center justify-between">
-                <h2 className="m-0 text-[16px] font-extrabold">Transaksi terbaru</h2>
+                <h2 className="m-0 text-[16px] font-extrabold"><WidgetBadge name="struk" />Transaksi terbaru</h2>
                 <button className="min-h-11 cursor-pointer px-1 text-[13px] font-bold text-brand-600" onClick={() => changeTab('riwayat')}>
                   Lihat semua
                 </button>
@@ -126,6 +127,12 @@ export function createWidgetRenderer({
 
   /* Data dan tujuan ketuk untuk gaya Ilustrasi; widget di luar daftar ini selalu Bersih. */
   const scenes = {
+    anggaran: () => ({ data: { pct: budgetPct, left: budgetLimit - budgetUsed }, onOpen: needOnline(() => setPanel('anggaran')) }),
+    hutang: () => ({ data: { split: debtTile }, onOpen: () => setPanel('hutang-piutang') }),
+    bersama: () => ({ data: { total: groupNow, parts: groupParts }, onOpen: (e) => openPanelFrom(e.currentTarget, 'bersama') }),
+    rasio: () => ({ data: { rate: rasio }, onOpen: () => setPanel('arus-kas') }),
+    langganan: () => ({ data: { subs: langganan }, onOpen: (e) => openFromHub('berulang', e.currentTarget) }),
+    boros: () => ({ data: { boros }, onOpen: () => changeTab('riwayat') }),
     jatah: () => ({ data: { jatah }, onOpen: needOnline(() => setPanel('anggaran')) }),
     tagihan: () => ({ data: { tagihan }, onOpen: (e) => openFromHub('berulang', e.currentTarget) }),
     kategori: () => ({ data: { kategori: kategoriTop }, onOpen: () => changeTab('riwayat') }),
