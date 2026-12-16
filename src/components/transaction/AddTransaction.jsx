@@ -284,7 +284,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     const shown = picked && !top.includes(picked) ? [picked, ...top.slice(0, 5)] : top
     return (
       <div role="group" aria-label="Kategori cepat"
-           className="hide-scroll -mx-4 mt-3 flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain px-4 py-0.5">
+           className="hide-scroll -mx-4 mt-3 flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain px-4 py-0.5 lg:col-start-1 lg:mx-0 lg:px-0">
         <button type="button" onClick={openAll} aria-label="Lihat semua kategori"
                 className={chipCls + 'bg-[var(--chip)] pl-3.5 pr-4 font-semibold text-brand-600'}>
           <Icon name="grid" size={18} className="shrink-0" />Semua
@@ -316,7 +316,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       on: categoryId === c.id, onClick: () => pick(c.id) })
     return (
       <>
-        <div className="mt-3 flex shrink-0 items-center gap-3 rounded-card bg-white py-3 pl-5 pr-3">
+        <div className="mt-3 flex shrink-0 items-center gap-3 rounded-card bg-white py-3 pl-5 pr-3 lg:col-start-1">
           <div className="min-w-0 flex-1">
             <p className="m-0 truncate text-xs font-medium text-muted">Jumlah · {wallet ? walletLabel(wallet, accounts) : ''} · {dateTimeChip(date, time)}</p>
             <p className="m-0 mt-0.5 truncate text-[26px] font-extrabold tabular-nums tracking-tight">Rp {amountText}</p>
@@ -326,12 +326,12 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             <Icon name="pencil" size={16} />Ubah
           </button>
         </div>
-        <label className="mt-3 flex h-11 shrink-0 items-center gap-2.5 rounded-full bg-white px-4">
+        <label className="mt-3 flex h-11 shrink-0 items-center gap-2.5 rounded-full bg-white px-4 lg:col-start-1">
           <Icon name="search" size={18} className="shrink-0 text-muted" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari kategori" aria-label="Cari kategori"
                  className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted sm:text-sm" />
         </label>
-        <div className="hide-scroll mt-3 min-h-[220px] flex-1 overflow-y-auto rounded-card bg-white px-1.5 pb-2 pt-1">
+        <div className="hide-scroll mt-3 min-h-[220px] flex-1 overflow-y-auto rounded-card bg-white px-1.5 pb-2 pt-1 lg:col-start-1">
           <div className="flex justify-between px-3 pb-1 pt-3 text-[13px] font-medium text-muted">
             <span>{needle ? 'Hasil pencarian' : 'Paling sering dipakai dulu'}</span>
             <span>{shown.length} kategori</span>
@@ -564,12 +564,12 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           kategori kembali ke papan angka. Kartu nominal yang menyerap sisa
           tinggi; di layar sangat pendek seluruh isi boleh digulir, supaya papan
           angka tidak pernah terpotong. */}
-      <div className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:content-start lg:items-start lg:gap-x-6">
         {/* Jenis hanya bisa dipilih saat mencatat BARU. Saat mengubah transaksi,
             jenisnya sudah tetap (pindah jenis = transaksi lain), jadi segmen
             tidak dirender. Memakai SegTabs seperti kontrol segmen lain di app. */}
         {!edit && (
-          <SegTabs className="mt-1 shrink-0" label="Jenis transaksi" items={KINDS} value={kind}
+          <SegTabs className="mt-1 shrink-0 lg:col-start-1" label="Jenis transaksi" items={KINDS} value={kind}
                    onChange={changeKind} itemClass="min-h-10 text-[14px]" />
         )}
 
@@ -578,7 +578,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             = angka pertama yang SUDAH terkunci setelah operator ditekan. */}
         {picking ? categoriesPanel() : (
         <>
-        <div data-guide="nominal" className="mt-3 flex min-h-[150px] flex-1 flex-col justify-between rounded-card bg-white px-5 pb-4 pt-4">
+        <div data-guide="nominal" className="mt-3 flex min-h-[150px] flex-1 flex-col justify-between rounded-card bg-white px-5 pb-4 pt-4 lg:col-start-1">
           {/* Satu baris, tinggi tetap (kartu tidak melompat saat operator ditekan):
               kiri = label "Jumlah", berganti ekspresi berjalan saat ada operasi
               menunggu; kanan = saldo, tidak pernah dipotong. */}
@@ -663,14 +663,14 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
         {/* Transfer: kartu dua wallet menggantikan baris kategori. Lainnya:
             baris kategori cepat. */}
         {kind === 'transfer' ? (
-          <div className="relative mt-3 flex h-36 shrink-0 flex-col overflow-hidden rounded-card bg-white">
+          <div className="relative mt-3 flex h-36 shrink-0 flex-col overflow-hidden rounded-card bg-white lg:col-start-1">
             {transferPage()}
           </div>
         ) : quickRow()}
         </>
         )}
 
-        <div className="mt-3 shrink-0">
+        <div className="mt-3 shrink-0 lg:sticky lg:top-0 lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0">
           {picking ? (
             <SaveBar busy={busy} quickLabel={edit ? 'Hapus Data' : 'Simpan cepat'} quickDanger={edit}
                      onQuick={edit ? onDelete : () => save(true)} onSave={() => save(false)} />

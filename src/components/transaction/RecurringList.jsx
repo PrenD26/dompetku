@@ -99,7 +99,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
 
   if (view)
     return (
-      <div>
+      <div className="mx-auto w-full max-w-md lg:max-w-2xl">
         {modal && <ModalHead title={view.item ? 'Edit jadwal' : 'Tambah jadwal'} onBack={() => swap(null)} onClose={onClose} />}
         <RecurringForm item={view.item} draft={view.draft ?? null} accounts={accounts} categories={categories} bare={modal}
                        onSaved={done} onBack={() => swap(null)} onClose={onClose} />
@@ -188,7 +188,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
   const blk = nextUp ? dueBlock(nextUp.next_due) : null
 
   return (
-    <div className="mx-auto w-full max-w-md">
+    <div className="mx-auto w-full max-w-md lg:max-w-3xl">
       {modal
         ? <ModalHead title="Transaksi berulang" onClose={onClose} />
         : (

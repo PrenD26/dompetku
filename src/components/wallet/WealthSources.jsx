@@ -7,6 +7,7 @@ import { initialsOf, maskedRupiah, useMasked } from '../../lib/util/format'
 import { defaultOpenKey, groupHoldings, groupWallets, isCollapsible } from '../../lib/finance/wealthGroups'
 import { paylaterRows } from '../../lib/finance/paylater'
 import { KelolaTitle } from '../layout/KelolaFrame'
+import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
 import { EmptyNote, GroupCard, ListRow, ShareBar, StatRow, SummaryCard } from '../ui/DetailParts'
 
 /* Rincian "Total Kekayaan" di Ringkasan: dari mana angka besar di hero berasal.
@@ -66,6 +67,8 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
     <div>
       <KelolaTitle title="Total Kekayaan" onClose={onClose} closeIcon={<Icon name="x" size={18} />} />
 
+      <div className={DESK_SPLIT}>
+      <div className={DESK_COL}>
       <SummaryCard eyebrow="Total aset" value={maskedRupiah(total)}
                    note={tagihanTotal > 0 ? 'Saldo wallet + investasi + bagian tabungan bersama, dikurangi tagihan paylater.' : 'Saldo wallet + investasi + bagian tabungan bersama.'}>
         <ShareBar parts={[
@@ -83,7 +86,9 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
           </div>
         )}
       </SummaryCard>
+      </div>
 
+      <div className={DESK_COL}>
       <GroupCard title="Saldo wallet" total={saldo}>
         {wallets.length === 0 && <EmptyNote>Belum ada wallet.</EmptyNote>}
         {wallets.map((g) => (!isCollapsible(g) ? (
@@ -130,6 +135,8 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
                    amount={groupNow} />
         </GroupCard>
       )}
+      </div>
+      </div>
     </div>
   )
 }

@@ -383,7 +383,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
           Simpan ada di alur (sticky), bukan menutupi isi, jadi di bawah isi
           cukup jarak kecil — ruang cadangan besar dulu membuat ujung gulir
           terlalu kosong. */}
-      <div className="mx-auto w-full max-w-md flex-1 px-3 pb-4">
+      <div className="mx-auto w-full max-w-md flex-1 px-3 pb-4 lg:max-w-2xl">
         {/* Jenis terkunci saat mengubah: emas tetap emas. Sama seperti panel
             ubah transaksi di Catat — pemilihnya tidak dirender sama sekali. */}
         {!edit && !preset && !startType && (
@@ -718,7 +718,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
           atas tombolnya. */}
       <div className="sticky bottom-0 z-10 mt-auto px-3 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.25rem))] pt-7"
            style={{ background: 'linear-gradient(to top, var(--base) 64%, transparent)' }}>
-        <div className="mx-auto w-full max-w-md">
+        <div className="mx-auto w-full max-w-md lg:max-w-2xl">
           {error && <p role="alert" className="m-0 mb-2 px-1 text-[13px] font-semibold text-neg">{error}</p>}
           <div className="flex gap-2.5">
             {edit && onDelete && (

@@ -1,5 +1,6 @@
 import SegTabs from '../ui/SegTabs'
 import { navTransition } from '../../lib/view/vt'
+import { DESK_SEG } from '../layout/Desktop'
 
 /* Tab di kepala panel "Tabungan" (Kelola): Tujuan tabungan pribadi dan Tabungan
    bersama. Dulu dua baris menu dan dua panel terpisah; sekarang satu pintu dengan
@@ -18,7 +19,7 @@ export default function TabunganTabs({ value, onChange }) {
     { key: 'bersama', label: 'Bersama' },
   ]
   return (
-    <SegTabs className="mt-4" role="tablist" label="Bagian tabungan" items={items} value={value}
+    <SegTabs className={'mt-4 ' + DESK_SEG} role="tablist" label="Bagian tabungan" items={items} value={value}
              itemClass="text-[12.5px]"
              onChange={(k) => { if (k !== value) navTransition('fade', () => onChange(k)) }} />
   )

@@ -16,6 +16,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.3.2] — 2026-12-16
+
+### Baru
+- Di komputer, panel Kelola dan semua sub-halamannya kini tampil lebih lega.
+- Di komputer, formulir catat transaksi menaruh kategori di kiri dan papan angka di kanan.
+- Di komputer, rincian anggaran, arus kas, dan kekayaan kini tampil dua kolom.
+- Di komputer, halaman tabungan bersama menampilkan ringkasan dan riwayat berdampingan.
+- Di komputer, daftar tujuan tabungan kini tersusun dalam dua kolom yang rapi.
+- Di komputer, pilihan tab di dalam panel kini lebih ringkas dan terpusat.
+- Di komputer, halaman pencarian dan pindai struk kini lebih nyaman dibaca.
+- Di komputer, pengelolaan wallet mandiri kini memakai tampilan kartu wallet.
+- Di komputer, formulir investasi dan transaksi aset kini punya ruang lebih lega.
+
 ## [4.3.1] — 2026-12-16
 
 ### Baru

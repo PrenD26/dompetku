@@ -4,6 +4,7 @@ import { initialsOf, maskedRupiah, useMasked } from '../../lib/util/format'
 import { foldInduk } from '../../lib/finance/wealthGroups'
 import Collapse from '../ui/Collapse'
 import { KelolaTitle } from '../layout/KelolaFrame'
+import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
 import { EmptyNote, GroupCard, ListRow, ShareBar, SummaryCard } from '../ui/DetailParts'
 
 /* Rincian "Total Saldo": semua wallet, dikelompokkan per jenis. Dulu berupa
@@ -62,28 +63,34 @@ export default function WalletDetail({ total, accounts, onClose }) {
     <div>
       <KelolaTitle title="Total Saldo" onClose={onClose} closeIcon={<Icon name="x" size={18} />} />
 
-      <SummaryCard eyebrow="Semua wallet" value={maskedRupiah(total)}
-                   note={accounts.length === 1 ? '1 wallet' : `${accounts.length} wallet`}>
-        <ShareBar parts={groups.map((g) => ({ key: g.key, label: g.label, value: sum(g.list) }))} />
-      </SummaryCard>
+      <div className={DESK_SPLIT}>
+        <div className={DESK_COL}>
+          <SummaryCard eyebrow="Semua wallet" value={maskedRupiah(total)}
+                       note={accounts.length === 1 ? '1 wallet' : `${accounts.length} wallet`}>
+            <ShareBar parts={groups.map((g) => ({ key: g.key, label: g.label, value: sum(g.list) }))} />
+          </SummaryCard>
+        </div>
 
-      {groups.length === 0 && (
-        <GroupCard title="Wallet"><EmptyNote>Belum ada wallet.</EmptyNote></GroupCard>
-      )}
-      {groups.map((g) => (
-        <GroupCard key={g.key} title={g.label} total={sum(g.list)}>
-          {g.list.map((a) => {
-            const share = total > 0 && a.amount > 0 ? Math.round((a.amount / total) * 100) : null
-            const shareText = share != null && !masked ? `${share}% dari total` : null
-            const sub = [a.sub, shareText].filter(Boolean).join(' \u00B7 ') || undefined
-            return a.children ? (
-              <PocketRow key={a.id} item={a} sub={sub} open={open.has(a.id)} onToggle={() => toggle(a.id)} />
-            ) : (
-              <ListRow key={a.id} name={a.name} amount={a.amount} sub={sub} />
-            )
-          })}
-        </GroupCard>
-      ))}
+        <div className={DESK_COL}>
+          {groups.length === 0 && (
+            <GroupCard title="Wallet"><EmptyNote>Belum ada wallet.</EmptyNote></GroupCard>
+          )}
+          {groups.map((g) => (
+            <GroupCard key={g.key} title={g.label} total={sum(g.list)}>
+              {g.list.map((a) => {
+                const share = total > 0 && a.amount > 0 ? Math.round((a.amount / total) * 100) : null
+                const shareText = share != null && !masked ? `${share}% dari total` : null
+                const sub = [a.sub, shareText].filter(Boolean).join(' \u00B7 ') || undefined
+                return a.children ? (
+                  <PocketRow key={a.id} item={a} sub={sub} open={open.has(a.id)} onToggle={() => toggle(a.id)} />
+                ) : (
+                  <ListRow key={a.id} name={a.name} amount={a.amount} sub={sub} />
+                )
+              })}
+            </GroupCard>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

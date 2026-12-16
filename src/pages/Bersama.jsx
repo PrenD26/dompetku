@@ -26,6 +26,7 @@ import Reveal from '../components/ui/Reveal'
 import { motion } from 'motion/react'
 import { SPRING_LIST } from '../lib/view/motion'
 import { ListSkeleton, TxSkeleton } from '../components/group/BersamaSkeleton'
+import { DESK_COL, DESK_SPLIT } from '../components/layout/Desktop'
 const EMPTY = { groups: [], members: [], invites: [], cats: [], profiles: {}, stats: {} }
 
 /* Kerangka muat ditahan sebentar supaya tidak berkedip saat jaringan cepat: tanpa ini
@@ -214,6 +215,8 @@ export default function Bersama({ userId, wallets, onDetail }) {
 
     return (
       <div className="anim-fade">
+        <div className={DESK_SPLIT}>
+        <div className={DESK_COL}>
                           {/* Hero: satu kartu ringkas (saldo, progres, anggota, bagianmu). Blok "Tenggat" dan
                  "Perlu per bulan" dilipat jadi satu baris supaya riwayat langsung terlihat. */}
              <section className="mt-3 rounded-card border border-line bg-white p-5">
@@ -265,8 +268,10 @@ export default function Bersama({ userId, wallets, onDetail }) {
                  </button>
                )}
              </div>
+        </div>
 
-             {/* Mobile: riwayat dulu, lalu anggota. Desktop: dua kolom (riwayat kiri, anggota kanan). */}
+        <div className={DESK_COL}>
+             {/* Mobile: riwayat dulu, lalu anggota. Desktop: ringkasan di kiri, riwayat/anggota di kanan. */}
              <SegTabs label="Bagian tabungan" role="tablist" value={tab} onChange={setTab} className="mb-3"
                         items={[{ key: 'riwayat', label: 'Riwayat' }, { key: 'anggota', label: `Anggota ${active.length}/5` }]} />
              <div className="grid gap-4">
@@ -335,6 +340,8 @@ export default function Bersama({ userId, wallets, onDetail }) {
                  )}
                </section>)}
              </div>
+        </div>
+        </div>
 
         {sheet.data && (
           <Modal closing={sheet.closing} onClose={close}>

@@ -111,7 +111,7 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
   const countText = results ? (results.list.length === 100 ? '100 hasil teratas' : `${results.list.length} hasil`) : ''
 
   return (
-    <div className="pb-6">
+    <div className="pb-6 lg:mx-auto lg:max-w-3xl">
       {/* Kolom cari di atas, seperti mode pencarian One UI: panah kembali di kiri,
           lalu satu pil putih berisi ikon cari, kata kunci, dan mikrofon. Menempel di
           atas saat daftar digulir. Jarak aman atas dipegang di sini karena OneHeader

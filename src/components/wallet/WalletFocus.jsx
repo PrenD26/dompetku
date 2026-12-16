@@ -37,11 +37,15 @@ export default function WalletFocus({ entry, txs, ctx, onOpen, onAdjust }) {
     Sesuaikan: () => onAdjust(main),
     Opsi: () => onOpen(main),
   }
+  /* Panel Kelola mandiri tidak membuka form Catat/Transfer; sembunyikan aksi yang
+     tidak punya tujuan di sana, sementara menu Kekayaan tetap menampilkan semuanya. */
+  const actions = ACTIONS.filter(([, label]) =>
+    (label === 'Catat' || label === 'Transfer' ? typeof ctx.onCatat === 'function' : true))
 
   return (
     <div className="mt-4">
       <div className="flex gap-2">
-        {ACTIONS.map(([icon, label]) => (
+        {actions.map(([icon, label]) => (
           <button key={label} type="button" onClick={run[label]}
                   className="flex min-h-[64px] flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-box bg-[var(--chip)] text-[12px] font-semibold text-ink">
             <Icon name={icon} size={18} />

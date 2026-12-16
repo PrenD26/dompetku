@@ -247,7 +247,7 @@ export default function SavingsGoals({
   const canSave = Boolean(editing?.name.trim()) && Number(editing?.target) > 0 && !busy
 
   return (
-    <div className={'mx-auto w-full max-w-md' + (home ? ' lg:mx-0 lg:max-w-none' : '')}>
+    <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
       {!home && <KelolaHead title={listTitle} onBack={onClose} onAdd={startCreate} addLabel="Buat tujuan" />}
       {tabs}
 
@@ -281,7 +281,7 @@ export default function SavingsGoals({
             </p>
           )}
 
-          <motion.div layout transition={SPRING_LIST} className="mt-4 space-y-3">
+          <motion.div layout transition={SPRING_LIST} className="mt-4 space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
             {goals.map((goal, idx) => {
               const alloc = isAllocGoal(goal)
               const balance = goal.saved ?? 0

@@ -4,6 +4,7 @@ import Icon from '../ui/Icon'
 import Collapse from '../ui/Collapse'
 import { EYEBROW } from '../ui/PanelParts'
 import { KelolaTitle } from '../layout/KelolaFrame'
+import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
 import { StatRow, SummaryCard } from '../ui/DetailParts'
 import CashflowChart from './CashflowChart'
 import { CashflowNotes, CashflowStatus, shortDate } from './CashflowCard'
@@ -50,6 +51,8 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
       <KelolaTitle title="Arus kas" onClose={onClose} closeIcon={closeIcon} />
       {tabs}
 
+      <div className={DESK_SPLIT}>
+      <div className={DESK_COL}>
       <SummaryCard eyebrow="Perkiraan saldo akhir siklus" value={maskedRupiah(endTypical)}
                    note={`sampai ${shortDate(until)}, dengan kebiasaan belanja`}>
         <CashflowStatus forecast={forecast} />
@@ -61,7 +64,9 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
           <StatRow label="Hanya tagihan" sub="tanpa kebiasaan belanja" value={maskedRupiah(endScheduled)} />
         </div>
       </SummaryCard>
+      </div>
 
+      <div className={DESK_COL}>
       <section className="mt-4 overflow-hidden rounded-card border border-line bg-white">
         <header className="px-[18px] pb-1 pt-3.5">
           <h2 className={'m-0 ' + EYEBROW}>Tagihan &amp; pemasukan terjadwal</h2>
@@ -116,6 +121,8 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
             <li>Transfer antar wallet tidak dihitung karena hanya memindahkan uang.</li>
           </ul>
         </Collapse>
+      </div>
+      </div>
       </div>
     </div>
   )

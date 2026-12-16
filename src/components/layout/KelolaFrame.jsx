@@ -4,16 +4,17 @@ import KelolaHead, { useEmbedded } from './KelolaHead'
 /* Bingkai halaman penuh untuk menu Kelola dan semua sub-halamannya, supaya
    tampilannya sama dengan Profil: panel layar penuh berlatar `--base`, kartu
    putih rata (tanpa gradasi, lihat `[data-flat]` di index.css), lebar maksimum
-   md, dan jarak aman di bawah layar (jarak aman atas dipegang bilah `OneHeader`).
+   md di HP dan lebih lega di komputer, serta jarak aman di bawah layar (jarak
+   aman atas dipegang bilah `OneHeader`).
 
    Bingkainya sendiri yang memberi `px-3` (margin samping One UI) dan jarak aman. Isi sub-halaman
    (KelolaHead, kartu, formulir) cukup menaruh kontennya apa adanya. Bila `on`
-   salah, anak dikembalikan tanpa pembungkus sehingga panel lain (Catat, Cari,
+   salah, anak dikembalikan tanpa pembungkus sehingga panel lain (Cari, Catat,
    dst.) tidak terpengaruh. */
 export default function KelolaFrame({ on = true, children }) {
   if (!on) return <>{children}</>
   return (
-    <div data-flat="" className="mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+    <div data-flat="" className="mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] lg:max-w-5xl lg:px-6 xl:max-w-6xl">
       {children}
     </div>
   )

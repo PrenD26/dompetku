@@ -179,7 +179,7 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
                    onBack={() => (view === 'form' ? onClose() : setView('form'))} />
       </div>
 
-      <div className="mx-auto w-full max-w-md flex-1 px-5 pb-6">
+      <div className="mx-auto w-full max-w-md flex-1 px-5 pb-6 lg:max-w-2xl">
         <div className="mt-1 flex items-center gap-3 rounded-2xl bg-brand-100 px-3.5 py-3">
           <AssetLogo kind={h.type} id={h.name} badge={String(h.name).slice(0, 2).toUpperCase()} size={38} />
           <div className="min-w-0 flex-1">
@@ -324,7 +324,7 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
       </div>
 
       <div className="sticky bottom-0 z-10 border-t border-line bg-[var(--base)] px-5 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.25rem))] pt-3">
-        <div className="mx-auto w-full max-w-md">
+        <div className="mx-auto w-full max-w-md lg:max-w-2xl">
           {error && <p role="alert" className="m-0 mb-2 text-[12.5px] font-semibold text-neg">{error}</p>}
           {amount > 0 && walName && (
             <div className="mb-2.5 flex items-baseline justify-between gap-2">

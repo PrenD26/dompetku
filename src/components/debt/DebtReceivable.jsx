@@ -101,7 +101,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
   useEffect(() => { if (!ready) setReady(true) }, [ready])
   const embedded = useEmbedded()
   const isDesktop = useIsDesktop()
-  const desk = embedded && isDesktop
+  const desk = isDesktop
   const [showPaid, setShowPaid] = useState(false)
   const [fetched, setFetched] = useState(null)
   const [loading, setLoading] = useState(!propDebts)
@@ -389,7 +389,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     )
 
     if (desk) {
-      /* Desktop tertanam (menu Kekayaan): ringkasan di kiri, daftar hutang/piutang di kanan. */
+      /* Desktop: ringkasan di kiri, daftar hutang/piutang di kanan. */
       body = (
         <div>
           {head}
@@ -423,7 +423,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
   }
 
   return (
-    <div className={'mx-auto w-full max-w-md' + (embedded ? ' lg:mx-0 lg:max-w-none' : '')}>
+    <div className={'mx-auto w-full max-w-md' + (isDesktop ? ' lg:mx-0 lg:max-w-none' : '')}>
       {body}
 
       {addHeld.mounted && (

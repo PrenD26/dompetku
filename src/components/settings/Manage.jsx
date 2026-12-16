@@ -12,10 +12,12 @@ import CategoryList from '../category/CategoryList'
 import { CategoryOptions, RemoveCategory, countCategoryUse } from '../category/CategorySheets'
 import IconPicker from '../ui/IconPicker'
 import {
-  archiveTargets, bisaArsip, indukCandidates, isTetap, kantongInfo, kantongRenamed, kantongShort, planRenameInduk,
+  archiveTargets, bisaArsip, indukCandidates, isTetap, kantongInfo, kantongRenamed, kantongShort, kelompokMap, planRenameInduk,
 } from '../../lib/finance/walletInduk'
 import SegTabs from '../ui/SegTabs'
 import KelolaHead from '../layout/KelolaHead'
+import { useIsDesktop } from '../layout/OneHeader'
+import { DESK_SEG } from '../layout/Desktop'
 import { toast } from '../../lib/view/toast'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { useViewLayer } from '../../lib/view/history'
@@ -64,6 +66,9 @@ export default function Manage({ accounts, archived, categories, reload, onClose
   const [tabOwn, setTabOwn] = useState(initialTab)
   const tab = tabProp ?? tabOwn
   const setTab = onTab ?? setTabOwn
+  const isDesktop = useIsDesktop()
+  /* Di desktop, panel Kelola mandiri memakai tampilan kartu wallet yang sama dengan menu Kekayaan. */
+  const cardsOn = cards || isDesktop
   const [view, setView] = useState(null)
   const [error, setError] = useState('')
   useToastFrom(error, setError)
@@ -146,6 +151,15 @@ export default function Manage({ accounts, archived, categories, reload, onClose
 
   /* Kantong (docs/kantong.md, fase 4). Hanya wallet aktif yang dihitung sebagai anggota kelompok. */
   const everyWallet = [...accounts, ...archived]
+  /* Bahan rincian kartu wallet (WalletFocus/TxRow). Menu Kekayaan mengirim `cardsCtx` lengkap;
+     panel Kelola mandiri menyusun nama wallet/kategori sendiri. Tanpa tombol Catat/Transfer. */
+  const cardsCtxSafe = cardsCtx ?? {
+    accName: Object.fromEntries(everyWallet.map((a) => [a.id, a.name])),
+    catName: Object.fromEntries(categories.map((c) => [c.id, c.name])),
+    catIcon: Object.fromEntries(categories.map((c) => [c.id, c.icon])),
+    invName: {},
+    kelompok: kelompokMap(everyWallet),
+  }
   const infoOf = (w) => kantongInfo(w, accounts)
   const release = async (w) => {
     const { error } = await supabase.from('accounts').update({ induk_id: null }).eq('id', w.id)
@@ -175,17 +189,18 @@ export default function Manage({ accounts, archived, categories, reload, onClose
     screen = (
       <div>
         <KelolaHead title="Wallet dan kategori" onBack={onClose}
-                    onAdd={tab === 'kategori' || cards ? undefined : () => setSheet({ type: 'add-wallet' })}
+                    onAdd={tab === 'kategori' || cards || (isDesktop && accounts.length > 0)
+                      ? undefined : () => setSheet({ type: 'add-wallet' })}
                     addLabel={tab === 'wallet' ? 'Tambah wallet' : 'Tambah kategori'} />
 
         {!hideTabs && (
-          <SegTabs className="my-4" label="Bagian Kelola"
+          <SegTabs className={'my-4 ' + DESK_SEG} label="Bagian Kelola"
                    items={[{ key: 'wallet', label: 'Wallet' }, { key: 'kategori', label: 'Kategori' }]}
                    value={tab} onChange={(k) => { setTab(k); setError('') }} itemClass="min-h-11 text-[13px]" />
         )}
 
-        {tab === 'wallet' && (cards ? (
-          <WalletCards accounts={accounts} archived={archived} txs={txs} ctx={cardsCtx ?? {}}
+        {tab === 'wallet' && (cardsOn ? (
+          <WalletCards accounts={accounts} archived={archived} txs={txs} ctx={cardsCtxSafe}
                        onOpen={(a) => setSheet({ type: 'options', item: a })}
                        onAdjust={(a) => setSheet({ type: 'adjust', item: a, direct: true })}
                        onOpenArchived={() => swap({ type: 'archived' })}

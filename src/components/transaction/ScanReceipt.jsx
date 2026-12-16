@@ -543,7 +543,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
   const amount = picked ?? result?.amount ?? null
 
   return (
-    <div>
+    <div className="lg:mx-auto lg:max-w-md">
       {/* Satu judul + satu tombol tutup untuk sheet ini, termasuk saat kamera terbuka.
           Layar kamera tidak memasang header sendiri supaya tidak muncul dua "Tutup". */}
       {step !== 'camera' && <ScanHead step={step} onClose={onClose} />}

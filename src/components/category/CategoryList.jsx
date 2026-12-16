@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Collapse from '../ui/Collapse'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
-import { CatTile, KCARD, useEmbedded } from '../layout/KelolaHead'
+import { CatTile, KCARD } from '../layout/KelolaHead'
 import { useIsDesktop } from '../layout/OneHeader'
 
 /* Pemisah baris simetris: 16 px dari tepi kiri dan kanan kartu, sama dengan
@@ -89,11 +89,10 @@ function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
 /* Tab Kategori di Kekayaan: satu halaman berisi bagian Pengeluaran lalu Pemasukan,
    tanpa pemilih jenis. `onAdd(kind)` membuka lembar tambah dengan jenis sudah terkunci. */
 export default function CategoryList({ categories, onOpen, onAdd }) {
-  const embedded = useEmbedded()
   const isDesktop = useIsDesktop()
-  /* Di desktop tertanam (menu Kekayaan): Pengeluaran dan Pemasukan berdampingan dua kolom.
-     Panel Kelola biasa tetap satu kolom sampai tata letak panelnya ikut dirapikan. */
-  if (embedded && isDesktop) {
+  /* Di desktop: Pengeluaran dan Pemasukan berdampingan dua kolom, baik di menu Kekayaan
+     maupun di panel Kelola biasa yang bingkainya sudah lega. */
+  if (isDesktop) {
     return (
       <div className="mt-4 grid grid-cols-2 items-start gap-5">
         {KINDS.map((k) => (

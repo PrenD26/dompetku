@@ -1,5 +1,6 @@
 import SegTabs from '../ui/SegTabs'
 import { navTransition } from '../../lib/view/vt'
+import { DESK_SEG } from '../layout/Desktop'
 
 /* Tab di kepala panel siklus (Kelola): Anggaran, Berulang, Arus kas.
    Saran tidak ikut di sini — ketuk kartu Saran membuka modal isi saran saja,
@@ -19,7 +20,7 @@ export default function SiklusTabs({ value, onChange }) {
     { key: 'arus-kas', label: 'Arus kas' },
   ]
   return (
-    <SegTabs className="mt-4" role="tablist" label="Bagian siklus" items={items} value={value}
+    <SegTabs className={'mt-4 ' + DESK_SEG} role="tablist" label="Bagian siklus" items={items} value={value}
              itemClass="text-[12.5px]"
              onChange={(k) => { if (k !== value) navTransition('fade', () => onChange(k)) }} />
   )
