@@ -13,6 +13,7 @@ import { useHeldPanel } from '../lib/view/panel'
 import { navTransition } from '../lib/view/vt'
 import { cashAccounts } from '../lib/finance/paylater'
 import Bersama from './Bersama'
+import { DESK_SEG } from '../components/layout/Desktop'
 
 const TOP = [
   { key: 'anggaran', label: 'Anggaran' },
@@ -138,7 +139,7 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
   return (
     <EmbedContext.Provider value>
       <div data-flat="" className="rise-stagger">
-        {!view && <SegTabs className="mt-6" items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
+        {!view && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
         {body}
       </div>
       {recur.mounted && (

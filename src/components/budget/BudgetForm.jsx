@@ -475,7 +475,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
 
   if (home) {
     return (
-      <div className="mx-auto w-full max-w-md">
+      <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
         <BudgetHome rows={rows} sisa={sisaSiklus(totalLimit, totalUsed, cycle?.daysLeft)}
                     categoryCount={cats.length} monthly={!payday || payday === 1}
                     onEdit={(id) => setTarget({ mode: 'edit', id })}

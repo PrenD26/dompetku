@@ -247,7 +247,7 @@ export default function SavingsGoals({
   const canSave = Boolean(editing?.name.trim()) && Number(editing?.target) > 0 && !busy
 
   return (
-    <div className="mx-auto w-full max-w-md">
+    <div className={'mx-auto w-full max-w-md' + (home ? ' lg:mx-0 lg:max-w-none' : '')}>
       {!home && <KelolaHead title={listTitle} onBack={onClose} onAdd={startCreate} addLabel="Buat tujuan" />}
       {tabs}
 

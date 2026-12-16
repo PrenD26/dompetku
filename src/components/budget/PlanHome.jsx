@@ -11,6 +11,8 @@ import Ring from './BudgetRing'
 import { shortDate } from './CashflowCard'
 import BudgetRow from './BudgetRow'
 import { KCARD, KLABEL, KROW } from '../layout/KelolaHead'
+import { useIsDesktop } from '../layout/OneHeader'
+import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
 
 /* Halaman utama menu Rencana (HP), berkartu seperti mockup.
    Anggaran: kartu cincin (sisa bulan ini, hari lagi, pil aman per hari), dua kotak (terpakai, batas), kartu
@@ -157,8 +159,8 @@ export function MoreList({ items, grid = false }) {
 }
 
 /* Kartu kosong dengan satu ajakan (belum ada kategori / anggaran / tujuan). */
-function Empty({ art = 'anggaran', title, hint, children }) {
-  return <EmptyState art={art} title={title} hint={hint} className={KCARD + ' mt-4'}>{children}</EmptyState>
+function Empty({ art = 'anggaran', title, hint, className = '', children }) {
+  return <EmptyState art={art} title={title} hint={hint} className={KCARD + ' mt-4 ' + className}>{children}</EmptyState>
 }
 
 /* Halaman utama Anggaran. `plan` = { cash (hasil `forecast` yang cukup datanya, atau null), insight (saran teratas
@@ -166,66 +168,109 @@ function Empty({ art = 'anggaran', title, hint, children }) {
    satu kartu saran di antara dua kotak angka dan daftar kategori. `rows` = kategori berbatas, sudah terurut dari yang terdekat ke batas
    ({ id, name, icon, limit, used, pct }); `sisa` = hasil `sisaSiklus`. */
 export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAll, onAdd, onCategories, more, plan = null }) {
+  const isDesktop = useIsDesktop()
   const { shown, alarming } = topRows(rows)
 
-  let body
-  if (categoryCount === 0) {
-    body = (
-      <Empty title="Belum ada kategori pengeluaran" hint="Anggaran dipasang per kategori. Tambahkan kategorinya dulu.">
+  /* Belum ada kategori atau belum ada anggaran: kartu kosong (dibatasi lebarnya di
+     desktop) di kolom kiri, "Lainnya" tetap di kolom kanan. */
+  if (categoryCount === 0 || rows.length === 0) {
+    const emptyNode = categoryCount === 0 ? (
+      <Empty title="Belum ada kategori pengeluaran" hint="Anggaran dipasang per kategori. Tambahkan kategorinya dulu."
+             className="lg:mt-0 lg:max-w-[560px]">
         <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={onCategories}>Buka kategori</button>
       </Empty>
-    )
-  } else if (rows.length === 0) {
-    body = (
-      <Empty title="Belum ada anggaran" hint="Batasi pengeluaran per kategori supaya terpantau tiap siklus.">
+    ) : (
+      <Empty title="Belum ada anggaran" hint="Batasi pengeluaran per kategori supaya terpantau tiap siklus."
+             className="lg:mt-0 lg:max-w-[560px]">
         <button type="button" data-guide="anggaran-tambah" className={pillBtn + ' mt-4 w-full'} onClick={onAdd}>
           <Icon name="plus" size={13} />Tambah anggaran
         </button>
       </Empty>
     )
-  } else {
-    const amount = rupiah(Math.abs(sisa.left))
-    const pill = sisaPill(sisa, rupiah(sisa.perDay))
-    body = (
-      <>
-        <div className={KCARD + ' mt-4 flex items-center gap-5 p-5'}>
-          <Ring pct={sisa.pct} size={112} caption="terpakai" className="max-[359px]:h-[92px] max-[359px]:w-[92px]" />
-          <div className="min-w-0 flex-1">
-            <p className="m-0 text-[14px] text-muted">{sisa.over ? 'Lewat batas' : monthly ? 'Sisa bulan ini' : 'Sisa siklus ini'}</p>
-            <div className={fitSize(amount, AMOUNT_RING) + ' mt-0.5 font-extrabold leading-tight tracking-tight tabular-nums' + (sisa.over ? ' text-neg' : '')}>{amount}</div>
-            <p className="m-0 mt-1 text-[14px] text-muted">{sisa.days} hari lagi</p>
-            <span className={'plan-pill plan-pill-' + pill.tone + ' mt-2.5'}>{pill.text}</span>
+    if (isDesktop) {
+      return (
+        <div className={DESK_SPLIT + ' mt-4'}>
+          <div className={DESK_COL}>{emptyNode}</div>
+          {more && <div className={DESK_COL}>{more}</div>}
+        </div>
+      )
+    }
+    return (
+      <div>
+        {emptyNode}
+        {more}
+      </div>
+    )
+  }
+
+  const amount = rupiah(Math.abs(sisa.left))
+  const pill = sisaPill(sisa, rupiah(sisa.perDay))
+  const ringCard = (
+    <div className={KCARD + ' flex items-center gap-5 p-5'}>
+      <Ring pct={sisa.pct} size={112} caption="terpakai" className="max-[359px]:h-[92px] max-[359px]:w-[92px]" />
+      <div className="min-w-0 flex-1">
+        <p className="m-0 text-[14px] text-muted">{sisa.over ? 'Lewat batas' : monthly ? 'Sisa bulan ini' : 'Sisa siklus ini'}</p>
+        <div className={fitSize(amount, AMOUNT_RING) + ' mt-0.5 font-extrabold leading-tight tracking-tight tabular-nums' + (sisa.over ? ' text-neg' : '')}>{amount}</div>
+        <p className="m-0 mt-1 text-[14px] text-muted">{sisa.days} hari lagi</p>
+        <span className={'plan-pill plan-pill-' + pill.tone + ' mt-2.5'}>{pill.text}</span>
+      </div>
+    </div>
+  )
+  const stats = (
+    <div className="mt-3 grid grid-cols-2 gap-3">
+      <Stat label="Terpakai" value={sisa.used} />
+      <Stat label="Batas anggaran" value={sisa.limit} />
+    </div>
+  )
+  const cashNode = plan?.cash ? <CashLine forecast={plan.cash} onOpen={plan.onCash} /> : null
+  const insightNode = plan?.insight ? (
+    <>
+      <Label>Saran</Label>
+      <InsightLine item={plan.insight} total={plan.total} onRun={plan.onRun} onDismiss={plan.onDismiss} onSeeAll={plan.onSeeAll} />
+    </>
+  ) : null
+  const categories = (
+    <>
+      <LabelAction actionLabel="Tambah anggaran" onAction={onAdd}>{alarming ? 'Perlu perhatian dulu' : 'Paling banyak terpakai'}</LabelAction>
+      <div className={KCARD}>
+        {shown.map((r) => (
+          <BudgetRow key={r.id} row={r} large onClick={() => onEdit(r.id)} />
+        ))}
+        <SeeAll onClick={onSeeAll}>Lihat semua {categoryCount} kategori</SeeAll>
+      </div>
+    </>
+  )
+
+  /* HP: urutan kartu tetap seperti semula. Desktop (lg): cincin + angka + kategori di
+     kiri, perkiraan arus kas + saran + Lainnya di kanan. */
+  if (isDesktop) {
+    return (
+      <div className={DESK_SPLIT + ' mt-4'}>
+        <div className={DESK_COL}>
+          {ringCard}
+          {stats}
+          {categories}
+        </div>
+        {(cashNode || insightNode || more) && (
+          <div className={DESK_COL}>
+            {cashNode}
+            {insightNode}
+            {more}
           </div>
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <Stat label="Terpakai" value={sisa.used} />
-          <Stat label="Batas anggaran" value={sisa.limit} />
-        </div>
-
-        {plan?.cash && <CashLine forecast={plan.cash} onOpen={plan.onCash} />}
-
-        {plan?.insight && (
-          <>
-            <Label>Saran</Label>
-            <InsightLine item={plan.insight} total={plan.total} onRun={plan.onRun} onDismiss={plan.onDismiss} onSeeAll={plan.onSeeAll} />
-          </>
         )}
-
-        <LabelAction actionLabel="Tambah anggaran" onAction={onAdd}>{alarming ? 'Perlu perhatian dulu' : 'Paling banyak terpakai'}</LabelAction>
-        <div className={KCARD}>
-          {shown.map((r) => (
-            <BudgetRow key={r.id} row={r} large onClick={() => onEdit(r.id)} />
-          ))}
-          <SeeAll onClick={onSeeAll}>Lihat semua {categoryCount} kategori</SeeAll>
-        </div>
-      </>
+      </div>
     )
   }
 
   return (
     <div>
-      {body}
+      <div className="mt-4">
+        {ringCard}
+        {stats}
+        {cashNode}
+        {insightNode}
+        {categories}
+      </div>
       {more}
     </div>
   )
@@ -236,61 +281,102 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
    `warning` = teks peringatan alokasi melebihi saldo (atau ''), `lookOf(goal)` = ikon dan warna tujuan
    (sama dengan daftar lengkap). */
 export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => goalLook(g, 0), onOpenGoal, onSeeAll, onCreate, more }) {
+  const isDesktop = useIsDesktop()
   const shown = goals.slice(0, 3)
   const amount = rupiah(total)
 
+  if (goals.length === 0) {
+    const emptyNode = (
+      <Empty art="tujuan" title="Belum ada tujuan" hint="Sisihkan sebagian saldo wallet untuk tujuanmu. Satu wallet bisa dipakai beberapa tujuan."
+             className="lg:mt-0 lg:max-w-[560px]">
+        <button type="button" data-guide="tujuan-tambah" className={pillBtn + ' mt-4 w-full'} onClick={onCreate}>
+          <Icon name="plus" size={13} />Buat tujuan
+        </button>
+      </Empty>
+    )
+    if (isDesktop) {
+      return (
+        <div className={DESK_SPLIT + ' mt-4'}>
+          <div className={DESK_COL}>{emptyNode}</div>
+          {more && <div className={DESK_COL}>{more}</div>}
+        </div>
+      )
+    }
+    return (
+      <div>
+        {emptyNode}
+        {more}
+      </div>
+    )
+  }
+
+  const totalCard = (
+    <div className={KCARD + ' p-5'}>
+      <p className="m-0 text-[14px] text-muted">Terkumpul</p>
+      <div className={fitSize(amount, AMOUNT_HERO) + ' mt-1 font-extrabold leading-[1.1] tracking-tight tabular-nums'}>{amount}</div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <span className="text-[14px] text-muted">{goals.length} tujuan</span>
+        {perMonth > 0 && (
+          <span className="plan-pill bg-brand-100 text-brand-600">{rupiah(perMonth)} per bulan</span>
+        )}
+      </div>
+    </div>
+  )
+  const warningNode = warning ? <p role="status" className="mb-0 mt-4 px-2 text-[13.5px] font-semibold leading-relaxed text-neg">{warning}</p> : null
+  const goalsBlock = (
+    <>
+      <Label>Tujuan</Label>
+      <div className={KCARD}>
+        {shown.map((g) => {
+          const target = Number(g.target_amount) || 0
+          const saved = g.saved ?? 0
+          const look = lookOf(g)
+          const done = target > 0 && saved >= target
+          const days = targetInfo(g, saved)?.days ?? null
+          return (
+            <button key={g.id} type="button" onClick={() => onOpenGoal(g)} className={KROW + ' cursor-pointer'}
+                    aria-label={`${g.name}, terkumpul ${rupiah(saved)} dari ${rupiah(target)}`}>
+              <IconTile soft icon={look.icon} tint={look.color} size={44} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 flex-1 truncate text-[17px] font-bold">{g.name}</span>
+                  <span className="shrink-0 text-[14px] font-bold tabular-nums text-muted">{goalPct(saved, target)}%</span>
+                </span>
+                <span className="plan-bar mt-1.5 block">
+                  <ProgressBar thin value={target > 0 ? Math.min(100, (saved / target) * 100) : 0} tone={done ? 'pfill-good' : look.tone} />
+                </span>
+                <span className="mt-1.5 block truncate text-[13.5px] tabular-nums text-muted">{goalNote({ saved, target, days })}</span>
+              </span>
+            </button>
+          )
+        })}
+        <SeeAll onClick={onSeeAll}>Lihat semua {goals.length} tujuan</SeeAll>
+      </div>
+    </>
+  )
+
+  /* HP: urutan kartu tetap seperti semula. Desktop (lg): total + peringatan + tujuan di
+     kiri, "Lainnya" di kanan. */
+  if (isDesktop) {
+    return (
+      <div className={DESK_SPLIT + ' mt-4'}>
+        <div className={DESK_COL}>
+          {totalCard}
+          {warningNode}
+          {goalsBlock}
+        </div>
+        {more && <div className={DESK_COL}>{more}</div>}
+      </div>
+    )
+  }
+
   return (
     <div>
-      {goals.length === 0 ? (
-        <Empty art="tujuan" title="Belum ada tujuan" hint="Sisihkan sebagian saldo wallet untuk tujuanmu. Satu wallet bisa dipakai beberapa tujuan.">
-          <button type="button" data-guide="tujuan-tambah" className={pillBtn + ' mt-4 w-full'} onClick={onCreate}>
-            <Icon name="plus" size={13} />Buat tujuan
-          </button>
-        </Empty>
-      ) : (
-        <>
-          <div className={KCARD + ' mt-4 p-5'}>
-            <p className="m-0 text-[14px] text-muted">Terkumpul</p>
-            <div className={fitSize(amount, AMOUNT_HERO) + ' mt-1 font-extrabold leading-[1.1] tracking-tight tabular-nums'}>{amount}</div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              <span className="text-[14px] text-muted">{goals.length} tujuan</span>
-              {perMonth > 0 && (
-                <span className="plan-pill bg-brand-100 text-brand-600">{rupiah(perMonth)} per bulan</span>
-              )}
-            </div>
-          </div>
-
-          {warning && <p role="status" className="mb-0 mt-4 px-2 text-[13.5px] font-semibold leading-relaxed text-neg">{warning}</p>}
-
-          <Label>Tujuan</Label>
-          <div className={KCARD}>
-            {shown.map((g) => {
-              const target = Number(g.target_amount) || 0
-              const saved = g.saved ?? 0
-              const look = lookOf(g)
-              const done = target > 0 && saved >= target
-              const days = targetInfo(g, saved)?.days ?? null
-              return (
-                <button key={g.id} type="button" onClick={() => onOpenGoal(g)} className={KROW + ' cursor-pointer'}
-                        aria-label={`${g.name}, terkumpul ${rupiah(saved)} dari ${rupiah(target)}`}>
-                  <IconTile soft icon={look.icon} tint={look.color} size={44} />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="min-w-0 flex-1 truncate text-[17px] font-bold">{g.name}</span>
-                      <span className="shrink-0 text-[14px] font-bold tabular-nums text-muted">{goalPct(saved, target)}%</span>
-                    </span>
-                    <span className="plan-bar mt-1.5 block">
-                      <ProgressBar thin value={target > 0 ? Math.min(100, (saved / target) * 100) : 0} tone={done ? 'pfill-good' : look.tone} />
-                    </span>
-                    <span className="mt-1.5 block truncate text-[13.5px] tabular-nums text-muted">{goalNote({ saved, target, days })}</span>
-                  </span>
-                </button>
-              )
-            })}
-            <SeeAll onClick={onSeeAll}>Lihat semua {goals.length} tujuan</SeeAll>
-          </div>
-        </>
-      )}
+      <div className="mt-4">
+        {totalCard}
+        {warningNode}
+        {goalsBlock}
+      </div>
       {more}
     </div>
   )

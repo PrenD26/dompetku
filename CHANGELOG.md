@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.2.9] — 2026-12-16
+
+### Baru
+- Di komputer, halaman Anggaran dan Tabungan kini tersusun dua kolom.
+- Di komputer, pilihan Anggaran dan Tabungan kini lebih ringkas.
+
 ## [4.2.8] — 2026-12-16
 
 ### Diperbaiki
