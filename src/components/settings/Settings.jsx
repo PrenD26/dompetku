@@ -33,6 +33,8 @@ import { WIDGET_STYLES, useWidgetStyle, setWidgetStyle } from '../../lib/view/wi
 import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { afterBack, pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
+import { useEscape } from '../../lib/util/escape'
+import DesktopSettings from './DesktopSettings'
 import { useUpdateStatus } from '../../lib/view/pwa'
 import { navTransition } from '../../lib/view/vt'
 import OneHeader, { useIsDesktop } from '../layout/OneHeader'
@@ -48,6 +50,21 @@ const ACCENTS = [['biru', 'Biru'], ['hijau', 'Hijau'], ['kuning', 'Kuning'], ['m
 /* 'oranye' sengaja tidak ada di daftar: 5 preset + roda warna = 6 chip × 36px
    (266px termasuk jarak), muat satu baris di layar ≥338px. */
 const RAINBOW = 'conic-gradient(#FF4D4D, #FFD84D, #5BE07A, #4DD8E6, #4D7BFF, #D45BFF, #FF4D4D)'
+
+/* Pilihan langsung di halaman (laptop), pengganti lembar bawah. */
+function Choices({ label, options, value, onPick }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex gap-1 rounded-full bg-[var(--base)] p-1">
+      {options.map((o) => (
+        <button key={o.key} type="button" role="radio" aria-checked={value === o.key} onClick={() => onPick(o.key)}
+                className={'min-h-9 cursor-pointer rounded-full px-3.5 text-[12.5px] font-bold '
+                  + (value === o.key ? 'bg-white text-brand-600' : 'text-muted')}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 const TITLES = {
   profile: 'Profil',
@@ -78,6 +95,9 @@ const KELOLA = [
     ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & piutang'],
   ],
 ]
+
+/* Laptop: halaman anak → kategori induknya. Halaman selain ini adalah kategori di panel kiri. */
+const PARENT = { edit: 'profile', memori: 'avara', drive: 'data', wipe: 'data' }
 
 /* Nama sub-halaman sebelum digabung → halaman penggantinya. Entri riwayat peramban
    yang dipulihkan setelah pembaruan aplikasi bisa masih membawa nama lama. */
@@ -137,7 +157,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const glass = useDockGlass()
   /* Di HP, untuk kedua gaya bilah: anggaran, tabungan, wallet, dan kategori sudah punya menu sendiri
      (Rencana, Kekayaan; hutang & piutang ada di tab Hutang di Kekayaan), jadi baris Kelola keuangan tidak perlu lagi
-     di sini. Laptop tetap menampilkannya. */
+     di sini. Laptop memakai tata letak dua panel (DesktopSettings), tanpa baris ini. */
   const isDesktop = useIsDesktop()
   const kelolaOut = !isDesktop
   const [fontOpen, setFontOpen] = useState(false)
@@ -239,8 +259,21 @@ export default function Settings({ user, name, avatar, online, summary, onChange
     await preloadFont(k)
     withThemeTransition(() => flushSync(() => { setFontState(k); setFont(k) }))
   }
+  const hasLayer = () => {
+    const st = typeof history.state === 'object' ? history.state : null
+    return !!st?.profil && st.profil !== 'main'
+  }
+  /* Laptop: pindah kategori tidak menambah riwayat (seperti Pengaturan Windows). Entri halaman
+     anak yang masih terbuka dibuang dulu supaya tidak tersisa. */
+  const select = (p) => {
+    if (closing) return
+    const pop = hasLayer()
+    setPage(p)
+    if (pop) history.back()
+  }
   const go = (p) => {
     if (closing) return
+    if (isDesktop && !PARENT[p]) { select(p); return }
     if (page === 'main') saveMainScroll()
     navTransition('push', () => { pushLayer(p, 'profil'); setPage(p) })
   }
@@ -256,12 +289,19 @@ export default function Settings({ user, name, avatar, online, summary, onChange
     if (closing) return
     const st = typeof history.state === 'object' ? history.state : null
     if (st?.profil && st.profil !== 'main') history.back()
-    else if (page !== 'main') navTransition('back', () => setPage('main'))
+    else if (page !== 'main') navTransition('back', () => setPage((isDesktop && PARENT[page]) || 'main'))
+  }
+  /* Menutup seluruh Pengaturan di laptop. Entri halaman anak dilepas dulu; tanpa itu Dashboard
+     hanya mundur satu langkah dan meninggalkan entri panel. */
+  const exit = () => {
+    if (closing) return
+    if (hasLayer()) { afterBack(onClose); history.back() } else onClose()
   }
   useLayerBack((st) => {
     if (closing) return
     const raw = st?.profil && st.profil !== 'main' ? st.profil : 'main'
-    const next = PAGE_ALIAS[raw] ?? raw
+    let next = PAGE_ALIAS[raw] ?? raw
+    if (isDesktop && next === 'main') next = PARENT[page] ?? page
     /* Popstate untuk lapisan lain (mis. penampil foto) tidak mengubah halaman;
        jangan memulai geseran penuh yang tidak ada isinya. */
     if (next === page) return
@@ -280,6 +320,12 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   useLayoutEffect(() => {
     if (page !== 'main') setScrollerY(0)
   }, [page])
+  /* Escape di halaman anak (laptop) menutup Pengaturan dengan riwayat yang bersih. Lembar dan
+     penampil foto yang terbuka tetap ditutup lebih dulu oleh Escape mereka sendiri. */
+  useEscape(exit, {
+    active: isDesktop && !closing && !!PARENT[page] && !logOpen && !fontOpen && !photoOpen && !choice && !cropFile,
+    priority: 1,
+  })
   /* Penampil foto: lapisan riwayatnya sendiri, jadi tombol back perangkat
      menutup foto dulu (bukan panel Profil). Menutup dari tombol kita cukup
      setPhotoOpen(false); entri riwayat dikonsumsi oleh hook. */
@@ -382,35 +428,10 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const clip = (text) => <span className="block max-w-[15rem] truncate">{text}</span>
 
   const nums = (n) => Number(n).toLocaleString('id-ID')
+  /* Laptop tidak punya halaman menu: `main` langsung menampilkan Preferensi di panel kanan. */
+  const view = isDesktop && page === 'main' ? 'prefs' : page
 
-  return (
-    <div ref={rootRef} data-flat="" className="rise-stagger mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
-      {/* Halaman utama: tombol tutup (X) di kiri; sub-halaman: panah kembali. */}
-      <ScrollSeed key={page} y={page === 'main' ? mainScroll.current : 0} />
-      <OneHeader key={page} title={page === 'main' ? 'Pengaturan' : TITLES[page]}
-                 onBack={page === 'main' ? onClose : goBack}
-                 backIcon={page === 'main' ? 'x' : 'chevron-left'}
-                 backLabel={page === 'main' ? 'Tutup' : 'Kembali'} />
-
-      {page === 'main' && (
-        <>
-          {/* Bukan `Section`: kartunya TIDAK boleh `overflow-hidden`. Saat panel membuka, foto bergerak
-              dari Dock (bawah) ke sini dan melintasi kartu-kartu di bawahnya; overflow-hidden akan
-              memotongnya di tepi kartu, tampak seperti lewat di belakang "Kelola keuangan". */}
-          <div className="mt-5 rounded-card border border-line bg-white">
-            {/* Seluruh kartu akun membuka halaman Profil. */}
-            <button type="button" onClick={() => go('profile')} aria-label={`Profil, ${name}`}
-                    className="flex w-full cursor-pointer items-center gap-3.5 rounded-card p-4 text-left">
-              {avatarBox('h-14 w-14 text-[22px]', true)}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[18px] font-extrabold leading-tight tracking-tight">{name}</span>
-                <span className="block truncate text-[13px] text-muted">{user.email ?? 'Akun tamu'}</span>
-              </span>
-              <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
-            </button>
-          </div>
-
-          {isGuest(user) && (
+  const guestCard = isGuest(user) && (
             <section className="mt-4 rounded-card border border-line bg-white p-4">
               <div className="flex items-start gap-3">
                 <IconTile icon="alert" tint="amber" size={42} />
@@ -430,7 +451,30 @@ export default function Settings({ user, name, avatar, online, summary, onChange
               </button>
               {!online && <p className="mb-0 mt-2 text-[12px] text-muted">Menautkan akun butuh internet.</p>}
             </section>
-          )}
+          )
+
+  /* Isi halaman yang sama dipakai HP (satu kolom) dan laptop (panel kanan). */
+  const content = (
+    <>
+      {view === 'main' && (
+        <>
+          {/* Bukan `Section`: kartunya TIDAK boleh `overflow-hidden`. Saat panel membuka, foto bergerak
+              dari Dock (bawah) ke sini dan melintasi kartu-kartu di bawahnya; overflow-hidden akan
+              memotongnya di tepi kartu, tampak seperti lewat di belakang "Kelola keuangan". */}
+          <div className="mt-5 rounded-card border border-line bg-white">
+            {/* Seluruh kartu akun membuka halaman Profil. */}
+            <button type="button" onClick={() => go('profile')} aria-label={`Profil, ${name}`}
+                    className="flex w-full cursor-pointer items-center gap-3.5 rounded-card p-4 text-left">
+              {avatarBox('h-14 w-14 text-[22px]', true)}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[18px] font-extrabold leading-tight tracking-tight">{name}</span>
+                <span className="block truncate text-[13px] text-muted">{user.email ?? 'Akun tamu'}</span>
+              </span>
+              <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+            </button>
+          </div>
+
+          {guestCard}
 
           {/* Di bawah foto profil, di atas Kelola: pintu masuk pengaturan Avara AI
               (sebelumnya tersembunyi di Preferensi). Ikon sama dengan tombol AI di beranda.
@@ -479,7 +523,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         </>
       )}
 
-      {page === 'profile' && (
+      {view === 'profile' && (
         <>
           <div className="mt-2 flex flex-col items-center">
             <div className="relative">
@@ -521,7 +565,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         </>
       )}
 
-      {page === 'edit' && (
+      {view === 'edit' && (
         <>
           <div className="mt-2 flex items-center gap-3 rounded-card border border-line bg-white px-4 focus-within:border-brand-500">
             <label htmlFor="display-name" className="shrink-0 text-[15px] font-semibold">Nama</label>
@@ -535,7 +579,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         </>
       )}
 
-      {page === 'avara' && (
+      {view === 'avara' && (
         <>
           <Section>
             <Row icon="ai" tint="blue" title="Avara AI"
@@ -559,12 +603,12 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         </>
       )}
 
-      {page === 'memori' && (
+      {view === 'memori' && (
         <VoiceMemory user={user} accounts={accounts} categories={categories}
                      onChange={() => setHabits(readHabits())} notify={setMsg} />
       )}
 
-      {page === 'prefs' && (
+      {view === 'prefs' && (
         <>
           <Section>
             <ThemeCards mode={mode}
@@ -628,20 +672,39 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                 Terapkan ditekan, lalu halaman dimuat ulang supaya seluruh animasi
                 (CSS, Motion, grafik) lahir dengan level baru — tidak ada sisa
                 animasi yang sedang berjalan. */}
-            <Row icon="bolt" tint="purple" title="Animasi" value={gerakLabel(gerakAwal)}
-                 onClick={() => { setGerakState(gerakAwal); setChoice('gerak') }} />
-            <Row icon="home" tint="blue" title="Navigasi" value={navStyle === 'dock' ? 'Dock' : 'Klasik'}
-                 onClick={() => setChoice('nav')} />
-            <Row icon="eye" tint="purple" title="Gaya widget" value={WIDGET_STYLES.find((o) => o.key === widgetStyle).label}
-                 onClick={() => setChoice('widget')} />
-            {/* Kaca beku hanya ada di kapsul Dock; bilah Klasik tidak punya
-                bentuk yang bisa dibuat transparan. Barisnya tetap tampil agar
-                opsinya bisa ditemukan, tapi redup saat Navigasi = Klasik. */}
-            <Row icon="eye" tint="blue" title="Dock kaca"
-                 desc={navStyle === 'dock' ? 'Latar bening dengan blur seperti iOS' : 'Aktif setelah memilih Navigasi Dock'}
-                 disabled={navStyle !== 'dock'}
-                 trailing={<Switch checked={glass} label="Dock kaca" disabled={navStyle !== 'dock'}
-                                   onChange={(v) => setDockGlass(v)} />} />
+            {isDesktop ? (
+              <>
+                <Row icon="bolt" tint="purple" title="Animasi" stack
+                     desc={gerak === gerakAwal ? 'Aplikasi dimuat ulang saat diterapkan' : 'Belum diterapkan'}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Choices label="Animasi" options={GERAK} value={gerak} onPick={setGerakState} />
+                    {gerak !== gerakAwal && (
+                      <button type="button" className={pillBtn} onClick={() => { setGerak(gerak); window.location.reload() }}>Terapkan</button>
+                    )}
+                  </div>
+                </Row>
+                <Row icon="eye" tint="purple" title="Gaya widget" stack desc="Tampilan widget di Ringkasan">
+                  <Choices label="Gaya widget" options={WIDGET_STYLES} value={widgetStyle} onPick={setWidgetStyle} />
+                </Row>
+              </>
+            ) : (
+              <>
+                <Row icon="bolt" tint="purple" title="Animasi" value={gerakLabel(gerakAwal)}
+                     onClick={() => { setGerakState(gerakAwal); setChoice('gerak') }} />
+                <Row icon="home" tint="blue" title="Navigasi" value={navStyle === 'dock' ? 'Dock' : 'Klasik'}
+                     onClick={() => setChoice('nav')} />
+                <Row icon="eye" tint="purple" title="Gaya widget" value={WIDGET_STYLES.find((o) => o.key === widgetStyle).label}
+                     onClick={() => setChoice('widget')} />
+                {/* Kaca beku hanya ada di kapsul Dock; bilah Klasik tidak punya
+                    bentuk yang bisa dibuat transparan. Barisnya tetap tampil agar
+                    opsinya bisa ditemukan, tapi redup saat Navigasi = Klasik. */}
+                <Row icon="eye" tint="blue" title="Dock kaca"
+                     desc={navStyle === 'dock' ? 'Latar bening dengan blur seperti iOS' : 'Aktif setelah memilih Navigasi Dock'}
+                     disabled={navStyle !== 'dock'}
+                     trailing={<Switch checked={glass} label="Dock kaca" disabled={navStyle !== 'dock'}
+                                       onChange={(v) => setDockGlass(v)} />} />
+              </>
+            )}
             <Row icon="bell" tint="pink" title="Suara sistem"
                  trailing={<Switch checked={sound} label="Suara sistem"
                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />
@@ -650,7 +713,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         </>
       )}
 
-      {page === 'data' && (
+      {view === 'data' && (
         <>
           {/* Impor transaksi membuka panel milik Dashboard (kembali ke menu Pengaturan).
               Cadangan dan pemulihan memilih tujuan/sumbernya lewat lembar; daftar cadangan
@@ -664,12 +727,12 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           </Section>
         </>
       )}
-      {page === 'drive' && <DriveList user={user} online={online} onRestored={onDataChanged} />}
-      {page === 'lock' && <LockSettings user={user} />}
-      {page === 'guide' && <GuidePage user={user} onStart={startFromGuide} />}
-      {page === 'privasi' && <PrivasiPage />}
+      {view === 'drive' && <DriveList user={user} online={online} onRestored={onDataChanged} />}
+      {view === 'lock' && <LockSettings user={user} />}
+      {view === 'guide' && <GuidePage user={user} onStart={startFromGuide} />}
+      {view === 'privasi' && <PrivasiPage />}
 
-      {page === 'wipe' && (
+      {view === 'wipe' && (
         <div className="mt-2 rounded-card border border-line bg-white p-4">
           <div className="flex items-start gap-3">
             <IconTile icon="alert" tint="red" size={38} />
@@ -716,6 +779,33 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       {avatar && (
         <PhotoViewer open={photoOpen} avatar={avatar} fromRef={photoBtnRef} onClose={() => setPhotoOpen(false)} />
       )}
+    </>
+  )
+
+  if (isDesktop) {
+    const parent = PARENT[view]
+    return (
+      <DesktopSettings rootRef={rootRef} active={parent || view} title={TITLES[view]} onSelect={select}
+                       onExit={exit} onBack={parent ? goBack : null}
+                       name={name} email={user.email ?? 'Akun tamu'} avatar={avatarBox('h-12 w-12 text-[19px]', true)}
+                       updateReady={upReady} onUpdates={() => setLogOpen(true)} wide={view === 'prefs'}>
+        <ScrollSeed key={view} y={0} />
+        {(view === 'prefs' || view === 'profile') && guestCard}
+        {content}
+      </DesktopSettings>
+    )
+  }
+
+  return (
+    <div ref={rootRef} data-flat="" className="rise-stagger mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+      {/* Halaman utama: tombol tutup (X) di kiri; sub-halaman: panah kembali. */}
+      <ScrollSeed key={page} y={page === 'main' ? mainScroll.current : 0} />
+      <OneHeader key={page} title={page === 'main' ? 'Pengaturan' : TITLES[page]}
+                 onBack={page === 'main' ? onClose : goBack}
+                 backIcon={page === 'main' ? 'x' : 'chevron-left'}
+                 backLabel={page === 'main' ? 'Tutup' : 'Kembali'} />
+
+      {content}
     </div>
   )
 }

@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.2.7] — 2026-12-16
+
+### Baru
+- Di komputer, Pengaturan kini dua panel dengan daftar menu di kiri.
+- Di komputer, pengaturan bisa dicari lewat kolom pencarian.
+- Pilihan animasi dan gaya widget kini tampil langsung di komputer.
+
+### Dihapus
+- Di komputer, menu Kelola keuangan di Pengaturan sudah tidak ada.
+
 ## [4.2.6] — 2026-12-16
 
 ### Baru
