@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.3.1] — 2026-12-16
+
+### Baru
+- Di komputer, ringkasan investasi dan daftar jenis aset kini tampil berdampingan.
+- Di komputer, daftar aset dan grafik harga kini tersusun dua kolom.
+- Di komputer, daftar harga pasar kini tampil dalam dua kolom yang rapi.
+- Di komputer, detail pasar menampilkan grafik dan ringkasan berdampingan.
+- Di komputer, riwayat penjualan dan ringkasan hasilnya kini dua kolom.
+
 ## [4.3.0] — 2026-12-16
 
 ### Baru

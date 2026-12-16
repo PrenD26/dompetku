@@ -35,6 +35,7 @@ import { useViewLayer } from '../lib/view/history'
 import { navTransition } from '../lib/view/vt'
 import { useHeldPanel } from '../lib/view/panel'
 import { walletLabels } from '../lib/finance/walletInduk'
+import { DESK_COL, DESK_SEG, DESK_SPLIT } from '../components/layout/Desktop'
 
 /* Jenis aset di ringkasan. */
 const LABEL = TYPE_LABEL
@@ -590,18 +591,22 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     return (
       <div>
         <div className="mt-4"><BackButton onClick={() => navTransition('fade', () => setView('portfolio'))}>{kelas ? LABEL[kelas] : 'Investasi'}</BackButton></div>
-        <section className="mt-3 rounded-card border border-line bg-white p-5">
-          <div className="text-sm text-muted">Hasil penjualan terealisasi</div>
-          <div className={'mt-1 text-3xl font-extrabold ' + tone(gain)}>{signed(Math.round(gain))}</div>
-          <div className="mt-1 text-xs text-muted">{list.length} penjualan{sf !== 'semua' ? ` · ${TYPE_LABEL[sf]}` : ''}</div>
-        </section>
-        <div className="mt-3">
-          {stypes.length > 0 && (
-            <SegTabs label="Jenis" value={sf} onChange={setSalesFilter} className="mb-4"
-                     items={[{ key: 'semua', label: 'Semua' }, ...stypes.map((t) => ({ key: t, label: TYPE_LABEL[t] }))]} />
-          )}
+        <div className={DESK_SPLIT + ' mt-3'}>
+          <div className={DESK_COL}>
+            <section className="rounded-card border border-line bg-white p-5">
+              <div className="text-sm text-muted">Hasil penjualan terealisasi</div>
+              <div className={'mt-1 text-3xl font-extrabold ' + tone(gain)}>{signed(Math.round(gain))}</div>
+              <div className="mt-1 text-xs text-muted">{list.length} penjualan{sf !== 'semua' ? ` · ${TYPE_LABEL[sf]}` : ''}</div>
+            </section>
+            <div className="mt-3">
+              {stypes.length > 0 && (
+                <SegTabs label="Jenis" value={sf} onChange={setSalesFilter} className={'mb-4 ' + DESK_SEG}
+                         items={[{ key: 'semua', label: 'Semua' }, ...stypes.map((t) => ({ key: t, label: TYPE_LABEL[t] }))]} />
+              )}
+            </div>
+          </div>
+          <div className="min-w-0">{salesList(list)}</div>
         </div>
-        {salesList(list)}
         {modals}
       </div>
     )
@@ -652,7 +657,9 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     const toKelas = (k, s) => { remember(); setMarketText(''); navTransition('fade', () => { setKelas(k); setSub(s) }) }
     const toSales = (k) => { setSalesFilter(k); remember(); navTransition('fade', () => setView('sales')) }
     return (
-      <div>
+      <div className="lg:mt-4">
+      <div className={DESK_SPLIT}>
+      <div className={DESK_COL}>
       {/* Kartu atas dipadatkan: nilai + garis mini, bilah komposisi, lalu modal dan terealisasi satu baris. */}
       <section className="relative mt-4 overflow-hidden rounded-card border border-line bg-white px-5 py-4">
         <div className="pointer-events-none absolute inset-0 hero-wash" />
@@ -714,10 +721,12 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
           <span className="ml-auto truncate font-semibold">{attention[0].name}</span>
         </button>
       )}
+      </div>
 
+      <div className={DESK_COL}>
       {/* Halaman ini hanya pintu masuk: satu baris per jenis aset, ketuk langsung masuk ke halamannya
           (Dimiliki, Jelajahi, Riwayat, tambah, dan perbarui harga ada di sana). */}
-      <h2 className="m-0 mb-1.5 mt-5 px-2 text-[12px] font-bold text-muted">Jenis aset</h2>
+      <h2 className="m-0 mb-1.5 mt-5 px-2 text-[12px] font-bold text-muted lg:mt-0">Jenis aset</h2>
       <section className={card + ' !px-4 !py-1'}>
         {cards.map(({ k, rows, value }, n) => {
           const cost = rows.reduce((a, h) => a + h.cost, 0)
@@ -742,6 +751,8 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
           )
         })}
       </section>
+      </div>
+      </div>
       {modals}
       </div>
     )
@@ -799,10 +810,10 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
 
       {/* Tab menempel di bawah bilah atas saat digulir, jadi tiga bagian selalu terjangkau. */}
       <UnderlineTabs label={'Bagian ' + LABEL[kelas]} value={subShown} onChange={pickSub} items={subItems}
-                     className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-10 mt-3" />
+                     className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-10 mt-3 lg:top-0" />
 
       {subShown === 'riwayat' ? (
-        <div className="mt-3">
+        <div className="mt-3 lg:max-w-[860px]">
           <div className="px-2 pb-2 text-[12.5px] text-muted">
             Hasil terealisasi <b className={'tabular-nums ' + tone(gainSales)}>{signed(Math.round(gainSales))}</b> · {salesK.length} penjualan
           </div>
@@ -820,36 +831,53 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
       ) : (
         <div className="mt-3">
           {rowsK.length === 0 && (
-            <EmptyState art="investasi" title={`Belum ada ${LABEL[kelas]}`} className={card}
+            <EmptyState art="investasi" title={`Belum ada ${LABEL[kelas]}`} className={card + ' lg:max-w-[560px]'}
                         hint={`Tambahkan lewat tombol di bawah${canExplore ? ', atau lihat harga di Jelajahi' : ''}.`} />
           )}
-          {goldTab && <GoldChart defaultProvider={goldProviders[0] ?? 'Antam'} held={goldProviders} className="mb-3" />}
-          {sahamTab && sahamCodes.length > 0 && <StockChart codes={sahamCodes} className="mb-3" />}
-      <div className={'grid grid-cols-1 gap-3 ' + ''}>
-        {shownTypes.map((type) => {
-          const rows = active.filter((h) => h.type === type)
-          return (
-          <section key={type} className="min-w-0">
-            <h2 className="m-0 mb-1.5 px-2 text-[12px] font-bold text-muted">{TYPE_LABEL[type]} saya</h2>
-            <div className={card + ' !px-4 !py-1'}>
-              <div className="[&>*:first-child]:border-t-0">{rows.map((h) => renderAsset(h, true))}</div>
-              <button type="button" disabled={!online} onClick={() => setPanel({ type: 'add', startType: kelas })}
-                      className="flex w-full cursor-pointer items-center gap-3 border-t border-line py-3 text-left text-[14px] font-extrabold text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-[var(--chip)]"><Icon name="plus" size={20} /></span>
-                Tambah {LABEL[kelas]}
-              </button>
-            </div>
-          </section>
-          )
-        })}
-      </div>
-
-          {(kelas === 'saham' || kelas === 'emas') && (
-            <p className="mb-0 mt-4 text-[10.5px] leading-4 text-muted">Harga otomatis: GoldPedia, Yahoo Finance (bisa tertunda).</p>
-          )}
-          {kelas === 'crypto' && (
-            <p className="mb-0 mt-4 text-[10.5px] leading-4 text-muted">Harga otomatis: Indodax, dalam rupiah (bisa tertunda).</p>
-          )}
+          {(() => {
+            const adaGrafik = goldTab || (sahamTab && sahamCodes.length > 0)
+            const listNode = (
+              <div className={'min-w-0' + (adaGrafik ? ' lg:col-start-1 lg:row-start-1' : '')}>
+                <div className={'grid grid-cols-1 gap-3 ' + ''}>
+                  {shownTypes.map((type) => {
+                    const rows = active.filter((h) => h.type === type)
+                    return (
+                    <section key={type} className="min-w-0">
+                      <h2 className="m-0 mb-1.5 px-2 text-[12px] font-bold text-muted">{TYPE_LABEL[type]} saya</h2>
+                      <div className={card + ' !px-4 !py-1'}>
+                        <div className="[&>*:first-child]:border-t-0">{rows.map((h) => renderAsset(h, true))}</div>
+                        <button type="button" disabled={!online} onClick={() => setPanel({ type: 'add', startType: kelas })}
+                                className="flex w-full cursor-pointer items-center gap-3 border-t border-line py-3 text-left text-[14px] font-extrabold text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-[var(--chip)]"><Icon name="plus" size={20} /></span>
+                          Tambah {LABEL[kelas]}
+                        </button>
+                      </div>
+                    </section>
+                    )
+                  })}
+                </div>
+                {(kelas === 'saham' || kelas === 'emas') && (
+                  <p className="mb-0 mt-4 text-[10.5px] leading-4 text-muted">Harga otomatis: GoldPedia, Yahoo Finance (bisa tertunda).</p>
+                )}
+                {kelas === 'crypto' && (
+                  <p className="mb-0 mt-4 text-[10.5px] leading-4 text-muted">Harga otomatis: Indodax, dalam rupiah (bisa tertunda).</p>
+                )}
+              </div>
+            )
+            return (
+              <div className={adaGrafik
+                ? 'lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-5'
+                : 'lg:max-w-[860px]'}>
+                {adaGrafik && (
+                  <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+                    {goldTab && <GoldChart defaultProvider={goldProviders[0] ?? 'Antam'} held={goldProviders} className="mb-3 lg:mb-0" />}
+                    {sahamTab && sahamCodes.length > 0 && <StockChart codes={sahamCodes} className="mb-3 lg:mb-0" />}
+                  </div>
+                )}
+                {listNode}
+              </div>
+            )
+          })()}
         </div>
       )}
       {modals}

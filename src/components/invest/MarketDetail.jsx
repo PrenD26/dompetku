@@ -95,9 +95,16 @@ export default function MarketDetail({
   const ext = extent(kind, all)
   const dayLabel = kind === 'emas' ? goldDayLabel : sahamDayLabel
   const showBuy = canBuy(kind)
+  const ringkasan = !isIndeks && now && ext
+  const side = ringkasan || !!position
+  /* Di desktop (lg) halaman detail menjadi dua kolom: kartu harga + grafik di kiri,
+     Ringkasan dan Posisi kamu di kanan. Di kartu indeks (flush) tetap satu kartu. */
+  const split = side && !flush
 
   return (
-    <div className={'space-y-3' + (flush ? '' : ' pt-3')}>
+    <div className={'space-y-3' + (flush ? '' : ' pt-3')
+      + (split ? ' lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0'
+        : side ? '' : ' lg:max-w-[860px]')}>
       <section className={card}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -184,49 +191,53 @@ export default function MarketDetail({
         )}
       </section>
 
-      {!isIndeks && now && ext && (
-        <section className={card + ' !py-4'}>
-          <h2 className={eyebrow}>Ringkasan</h2>
-          <div className="grid grid-cols-2 gap-2.5">
-            <Tile boxed label={`Perubahan ${rangeText}`} value={pct2(rangePct)} cls={tone(range)} />
-            {kind === 'saham' && <Tile boxed label="Harga 1 lot" value={rupiah(Math.round(now.price * LOT))} />}
-            {isEmas && <Tile boxed label="Buyback" value={rupiah(now.sellback)} />}
-            {isEmas && now.price > 0 && (
-              <Tile boxed label="Selisih beli–buyback" value={`${poin(((now.price - now.sellback) / now.price) * 100)}%`} />
-            )}
-            <RangeBar boxed low={ext.low} high={ext.high} value={now.price} money={money} />
-          </div>
-          {isCrypto && (
-            <p className="m-0 mt-3 text-[10.5px] leading-4 text-muted">
-              Harga dari Indodax dalam rupiah. Bisa tertunda beberapa menit.
-            </p>
+      {side && (
+        <div className="min-w-0 space-y-3">
+          {ringkasan && (
+            <section className={card + ' !py-4'}>
+              <h2 className={eyebrow}>Ringkasan</h2>
+              <div className="grid grid-cols-2 gap-2.5">
+                <Tile boxed label={`Perubahan ${rangeText}`} value={pct2(rangePct)} cls={tone(range)} />
+                {kind === 'saham' && <Tile boxed label="Harga 1 lot" value={rupiah(Math.round(now.price * LOT))} />}
+                {isEmas && <Tile boxed label="Buyback" value={rupiah(now.sellback)} />}
+                {isEmas && now.price > 0 && (
+                  <Tile boxed label="Selisih beli–buyback" value={`${poin(((now.price - now.sellback) / now.price) * 100)}%`} />
+                )}
+                <RangeBar boxed low={ext.low} high={ext.high} value={now.price} money={money} />
+              </div>
+              {isCrypto && (
+                <p className="m-0 mt-3 text-[10.5px] leading-4 text-muted">
+                  Harga dari Indodax dalam rupiah. Bisa tertunda beberapa menit.
+                </p>
+              )}
+            </section>
           )}
-        </section>
-      )}
 
-      {position && (
-        <section className={card + ' !py-4'}>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="m-0 text-[15px] font-bold text-ink">Posisi kamu</h2>
-            <button type="button" onClick={onOpenPortfolio}
-                    className="cursor-pointer text-[13px] font-bold text-brand-600">
-              Portofolio ›
-            </button>
-          </div>
-          <div className="text-[12px] text-muted">Untung/rugi</div>
-          <div className={'mb-3.5 mt-0.5 flex flex-wrap items-baseline gap-x-2 tabular-nums ' + tone(position.gain)}>
-            <b className="text-[26px] font-extrabold leading-tight">{signedRp(position.gain)}</b>
-            {position.cost > 0 && <span className="text-[14px] font-bold">({pct2((position.gain / position.cost) * 100)})</span>}
-          </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            <Tile boxed label="Jumlah"
-                  value={kind === 'saham' ? `${fmtNum(position.lots)} lot`
-                    : isCrypto ? `${fmtNum(position.qty, COIN_DECIMALS)} ${id}` : `${fmtNum(position.qty)} gram`}
-                  sub={kind === 'saham' ? `${fmtNum(position.qty)} lembar` : undefined} />
-            <Tile boxed label="Rata-rata" value={isCrypto ? hargaKripto(position.avg) : rupiah(Math.round(position.avg))} />
-            <Tile boxed wide label="Nilai tercatat" value={rupiah(position.value)} />
-          </div>
-        </section>
+          {position && (
+            <section className={card + ' !py-4'}>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="m-0 text-[15px] font-bold text-ink">Posisi kamu</h2>
+                <button type="button" onClick={onOpenPortfolio}
+                        className="cursor-pointer text-[13px] font-bold text-brand-600">
+                  Portofolio ›
+                </button>
+              </div>
+              <div className="text-[12px] text-muted">Untung/rugi</div>
+              <div className={'mb-3.5 mt-0.5 flex flex-wrap items-baseline gap-x-2 tabular-nums ' + tone(position.gain)}>
+                <b className="text-[26px] font-extrabold leading-tight">{signedRp(position.gain)}</b>
+                {position.cost > 0 && <span className="text-[14px] font-bold">({pct2((position.gain / position.cost) * 100)})</span>}
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <Tile boxed label="Jumlah"
+                      value={kind === 'saham' ? `${fmtNum(position.lots)} lot`
+                        : isCrypto ? `${fmtNum(position.qty, COIN_DECIMALS)} ${id}` : `${fmtNum(position.qty)} gram`}
+                      sub={kind === 'saham' ? `${fmtNum(position.qty)} lembar` : undefined} />
+                <Tile boxed label="Rata-rata" value={isCrypto ? hargaKripto(position.avg) : rupiah(Math.round(position.avg))} />
+                <Tile boxed wide label="Nilai tercatat" value={rupiah(position.value)} />
+              </div>
+            </section>
+          )}
+        </div>
       )}
     </div>
   )

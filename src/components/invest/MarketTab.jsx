@@ -109,7 +109,7 @@ const cryptoRow = (id, name = cryptoName(id), onOpen, held) => (
 
 function Section({ title, hint, children }) {
   return (
-    <section className={card + ' !px-5 !py-4'}>
+    <section className={card + ' min-w-0 !px-5 !py-4'}>
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <h2 className={eyebrow}>{title}</h2>
         {hint && <span className="shrink-0 text-[10.5px] text-muted">{hint}</span>}
@@ -158,8 +158,8 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
   const chips = FILTERS.filter(([k]) => k !== 'pantau' || watch.length > 0)
 
   return (
-    <div className="space-y-3">
-      <div className="relative">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
+      <div className="relative lg:col-span-2 lg:max-w-2xl">
         <Icon name="search" size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
         <input className={input + ' !rounded-full !pl-11 !pr-11'} value={text} onChange={(e) => write(e.target.value)}
                placeholder={placeholder}
@@ -196,7 +196,7 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
             </Section>
           )}
           {empty && (
-            <p className="py-8 text-center text-sm text-muted">
+            <p className="py-8 text-center text-sm text-muted lg:col-span-2">
               Tidak ada hasil untuk “{query.trim()}”.
             </p>
           )}
@@ -204,7 +204,7 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
       ) : (
         <>
           {!only && (
-            <div role="group" aria-label="Filter pasar" className="flex gap-1.5">
+            <div role="group" aria-label="Filter pasar" className="flex gap-1.5 lg:col-span-2">
               {chips.map(([k, name]) => (
                 <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k} className={pill(filter === k)}>
                   {name}
@@ -212,7 +212,9 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
               ))}
             </div>
           )}
-          {(filter === 'semua' || filter === 'saham') && <MarketDetail kind="indeks" id="IHSG" flush />}
+          {(filter === 'semua' || filter === 'saham') && (
+            <div className="min-w-0"><MarketDetail kind="indeks" id="IHSG" flush /></div>
+          )}
           {(filter === 'semua' || filter === 'pantau') && watch.length > 0 && (
             <Section title="Pantauan">{watch.map((code) => sahamRow(code, held, watch, onOpen))}</Section>
           )}
