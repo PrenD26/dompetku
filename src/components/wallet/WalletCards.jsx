@@ -17,6 +17,8 @@ import { BottomSheet } from './WalletSheets'
 import WalletTrend from './WalletTrend'
 import WalletFocus from './WalletFocus'
 import { KCARD, KLABEL } from '../layout/KelolaHead'
+import { useIsDesktop } from '../layout/OneHeader'
+import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
 
 /* Tab Wallet di menu Kekayaan (HP): wallet tampil sebagai tumpukan kartu berwarna (WalletStack). Geser kartu
    depan ke kiri/kanan untuk ganti wallet, ketuk untuk membaliknya dan melihat grafik saldo 30 hari. Wallet
@@ -37,9 +39,11 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
   const [topId, setTopId] = useState(null)
   const [openAll, setOpenAll] = useState(false)
   const [jump, setJump] = useState(null) // { id }: kartu pilihan dari grid, diterapkan WalletStack lalu dikosongkan
+  const [flipped, setFlipped] = useState(null) // desktop: kartu terpilih yang sedang menampilkan grafik
   const pending = useRef(null)
   const trigger = useRef(null)
   const masked = useMasked()
+  const isDesktop = useIsDesktop()
   const entries = useMemo(() => groupByInduk(accounts), [accounts])
 
   const cards = useMemo(() => entries.map((e) => {
@@ -62,7 +66,8 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
   // `masked` ikut deps: label aksesibel memuat saldo, jadi harus ikut tersamar.
   }), [entries, txs, masked])
 
-  const top = cards.find((c) => c.id === topId)?.entry
+  const activeId = cards.some((c) => c.id === topId) ? topId : cards[0]?.id ?? null
+  const top = cards.find((c) => c.id === (isDesktop ? activeId : topId))?.entry
 
   /* `|| null`: useHeldPanel menganggap `false` sebagai nilai. Lembar ditahan selama animasi tutupnya; kartu
      pilihan baru diputar ke depan SETELAH lembar hilang, supaya geraknya terlihat. */
@@ -73,6 +78,78 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
   })
   useViewLayer(openAll && semua, () => setOpenAll(false), 'sheet')
   const pick = (id) => { pending.current = id === topId ? null : id; setOpenAll(false) }
+
+  const archivedButton = archived.length > 0 && (
+    <button type="button" onClick={onOpenArchived}
+            className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
+      <IconTile icon="archive" tint="slate" size={44} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-bold leading-tight">Diarsipkan</span>
+        <span className="block text-[13.5px] text-muted">{archived.length} wallet {'\u00B7'} bisa dipulihkan</span>
+      </span>
+      <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+    </button>
+  )
+
+  /* Desktop (lg): kartu wallet tampil sebagai grid 2–3 kolom (semua terlihat), kartu terpilih
+     menampilkan grafik saat diketuk, dan rinciannya ada di bawah grid bersama komposisi kekayaan.
+     HP tetap memakai tumpukan kartu (`WalletStack`) dan lembar "Tampilkan semua". */
+  if (isDesktop) {
+    return (
+      <div>
+        {entries.length > 0 && (
+          <>
+            <div className="mb-3 mt-4 flex items-center">
+              <h2 className="m-0 text-[13px] font-semibold">Wallet saya</h2>
+              <span className="ml-2 text-[13px] font-normal">{entries.length} wallet</span>
+              {onAdd && (
+                <button type="button" onClick={onAdd} aria-label="Tambah wallet"
+                        className="-my-3 -mr-2 ml-auto min-h-11 cursor-pointer px-2 text-[13px] font-semibold text-brand-600">
+                  + Tambah
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
+              {cards.map((c) => {
+                const picked = c.id === activeId
+                const turned = picked && flipped === c.id
+                return (
+                  <button key={c.id} type="button" aria-pressed={picked}
+                          aria-label={`${c.label}. ${picked
+                            ? (turned ? 'Sisi grafik. Ketuk untuk kembali ke saldo' : 'Ketuk untuk melihat grafik')
+                            : 'Ketuk untuk memilih wallet'}`}
+                          onClick={() => {
+                            if (picked) setFlipped((f) => (f === c.id ? null : c.id))
+                            else { setTopId(c.id); setFlipped(null) }
+                          }}
+                          className={'relative flex aspect-[1.59/1] w-full min-w-0 cursor-pointer select-none flex-col overflow-hidden rounded-card p-5 text-left text-white outline-none ring-offset-2 transition-transform active:scale-[.99] focus-visible:ring-2 focus-visible:ring-brand-500 '
+                            + (picked ? 'ring-2 ring-brand-500' : '')}
+                          style={{ background: c.tone }}>
+                    {turned ? c.back : c.front}
+                  </button>
+                )
+              })}
+            </div>
+            <div className={DESK_SPLIT + ' mt-5'}>
+              <div className={DESK_COL}>
+                {top && <WalletFocus entry={top} txs={txs} ctx={ctx} onOpen={onOpen} onAdjust={onAdjust} />}
+              </div>
+              <div className={DESK_COL}>
+                {children}
+                {archivedButton}
+              </div>
+            </div>
+          </>
+        )}
+        {entries.length === 0 && (
+          <div className="lg:max-w-[560px]">
+            {children}
+            {archivedButton}
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -111,17 +188,7 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
 
       {children}
 
-      {archived.length > 0 && (
-        <button type="button" onClick={onOpenArchived}
-                className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
-          <IconTile icon="archive" tint="slate" size={44} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[17px] font-bold leading-tight">Diarsipkan</span>
-            <span className="block text-[13.5px] text-muted">{archived.length} wallet {'\u00B7'} bisa dipulihkan</span>
-          </span>
-          <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
-        </button>
-      )}
+      {archivedButton}
     </div>
   )
 }

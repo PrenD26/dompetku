@@ -2,7 +2,8 @@ import { useState } from 'react'
 import Collapse from '../ui/Collapse'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
-import { CatTile, KCARD } from '../layout/KelolaHead'
+import { CatTile, KCARD, useEmbedded } from '../layout/KelolaHead'
+import { useIsDesktop } from '../layout/OneHeader'
 
 /* Pemisah baris simetris: 16 px dari tepi kiri dan kanan kartu, sama dengan
    `Row` di Controls.jsx (menu Kelola dan Profil). `SEP_ALL` dipasang di baris yang
@@ -23,7 +24,7 @@ export function CatMark({ name, icon, size = 40 }) {
 /* Satu bagian per jenis: kategori buatan pengguna (ketuk baris = lembar opsi),
    baris "Tambah kategori", lalu "Kategori bawaan" yang membuka daftar baca-saja
    ke bawah di tempat (tanpa pindah layar). */
-function Section({ kind, label, categories, onOpen, onAdd }) {
+function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
   const [open, setOpen] = useState(false)
   const ofKind = categories.filter((c) => c.kind === kind)
   const mine = ofKind.filter((c) => c.user_id)
@@ -32,7 +33,7 @@ function Section({ kind, label, categories, onOpen, onAdd }) {
 
   return (
     <section>
-      <div className="mb-2 mt-6 flex items-baseline justify-between gap-3 px-2">
+      <div className={'mb-2 flex items-baseline justify-between gap-3 px-2' + (flush ? ' lg:mt-0' : ' mt-6')}>
         <h4 className="m-0 text-[15px] font-semibold text-muted">{label}</h4>
         <span className="text-[14px] text-muted">{mine.length} buatan · {builtin.length} bawaan</span>
       </div>
@@ -88,6 +89,19 @@ function Section({ kind, label, categories, onOpen, onAdd }) {
 /* Tab Kategori di Kekayaan: satu halaman berisi bagian Pengeluaran lalu Pemasukan,
    tanpa pemilih jenis. `onAdd(kind)` membuka lembar tambah dengan jenis sudah terkunci. */
 export default function CategoryList({ categories, onOpen, onAdd }) {
+  const embedded = useEmbedded()
+  const isDesktop = useIsDesktop()
+  /* Di desktop tertanam (menu Kekayaan): Pengeluaran dan Pemasukan berdampingan dua kolom.
+     Panel Kelola biasa tetap satu kolom sampai tata letak panelnya ikut dirapikan. */
+  if (embedded && isDesktop) {
+    return (
+      <div className="mt-4 grid grid-cols-2 items-start gap-5">
+        {KINDS.map((k) => (
+          <Section key={k.key} kind={k.key} label={k.label} categories={categories} onOpen={onOpen} onAdd={onAdd} flush />
+        ))}
+      </div>
+    )
+  }
   return (
     <div className="-mt-2">
       {KINDS.map((k) => (

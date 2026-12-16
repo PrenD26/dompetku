@@ -10,6 +10,8 @@ import { isNetworkError, saveOp } from '../../lib/data/offline'
 import { cashflowTx, cashWalletIds, dueOf, dueShort, isOverdue, isUncollectible, owed, subLine } from '../../lib/finance/debts'
 import Collapse from '../ui/Collapse'
 import KelolaHead, { KCARD, KLABEL, useEmbedded } from '../layout/KelolaHead'
+import { useIsDesktop } from '../layout/OneHeader'
+import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
 import Modal from '../ui/Modal'
 import { DebtForm, DebtEdit } from './DebtForm'
 import DebtDetail from './DebtDetail'
@@ -98,6 +100,8 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
   const [ready, setReady] = useState(!focusDebt)
   useEffect(() => { if (!ready) setReady(true) }, [ready])
   const embedded = useEmbedded()
+  const isDesktop = useIsDesktop()
+  const desk = embedded && isDesktop
   const [showPaid, setShowPaid] = useState(false)
   const [fetched, setFetched] = useState(null)
   const [loading, setLoading] = useState(!propDebts)
@@ -276,9 +280,11 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
   let body
   if (screen?.type === 'detail' && current) {
     body = (
-      <DebtDetail debt={current} accounts={accounts} payments={pays} onBack={leave}
-                  onPay={() => openSub({ type: 'pay' })} onEdit={() => openSub({ type: 'edit' })}
-                  onDelete={() => openSub({ type: 'delete' })} onToggleUncollectible={() => toggleUncollectible(current)} />
+      <div className="lg:max-w-[720px]">
+        <DebtDetail debt={current} accounts={accounts} payments={pays} onBack={leave}
+                    onPay={() => openSub({ type: 'pay' })} onEdit={() => openSub({ type: 'edit' })}
+                    onDelete={() => openSub({ type: 'delete' })} onToggleUncollectible={() => toggleUncollectible(current)} />
+      </div>
     )
   } else {
     const active = items.filter((i) => i.status !== 'paid')
@@ -288,101 +294,136 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     const selisih = totalPiutang - totalHutang
     const openAdd = () => { setError(''); setScreen({ type: 'add' }) }
 
-    body = (
-      <div>
+    const summary = (
+      <section className={KCARD + ' p-5'}>
+        <div className="text-[12px] font-bold text-muted">Selisih bersih</div>
+        <div className={'mt-1 break-words text-[30px] font-extrabold leading-tight tabular-nums ' + (selisih < 0 ? 'text-neg' : '')}>
+          {selisih < 0 ? '\u2212' : ''}{rupiah(Math.abs(selisih))}
+        </div>
+        {(totalPiutang > 0 || totalHutang > 0) && (
+          <div aria-hidden="true" className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full">
+            {totalPiutang > 0 && <span className="bg-[var(--pos)]" style={{ flex: totalPiutang }} />}
+            {totalHutang > 0 && <span className="bg-[var(--neg)]" style={{ flex: totalHutang }} />}
+          </div>
+        )}
+        <div className="mt-4 grid grid-cols-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--pos)]" />Piutang
+            </div>
+            <div className="mt-0.5 break-words text-[16px] font-extrabold tabular-nums text-pos">{rupiah(totalPiutang)}</div>
+          </div>
+          <div className="min-w-0 border-l border-line pl-4">
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--neg)]" />Hutang saya
+            </div>
+            <div className="mt-0.5 break-words text-[16px] font-extrabold tabular-nums text-neg">{rupiah(totalHutang)}</div>
+          </div>
+        </div>
+      </section>
+    )
+
+    const addButton = embedded && (
+      <button type="button" data-guide="hutang-tambah" onClick={openAdd}
+              style={{ borderColor: 'color-mix(in srgb, var(--a600) 35%, transparent)' }}
+              className="mt-3.5 flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-card border border-dashed bg-[var(--chip2)] px-4 text-left text-[14px] font-bold text-brand-600">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+        Catat hutang atau piutang
+      </button>
+    )
+
+    const loadingNode = loading && <p className="mt-4 text-center text-[14px] text-muted">Memuat…</p>
+
+    const lists = [['hutang', 'Hutang saya', 'var(--neg)'], ['piutang', 'Piutang', 'var(--pos)']].map(([t, text, dot]) => {
+      const list = urgentFirst(active.filter((it) => it.type === t))
+      if (list.length === 0) return null
+      return (
+        <section key={t}>
+          <div className={KLABEL + ' flex items-center gap-2'}>
+            <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: dot }} />
+            <h2 className="m-0 text-[13px] font-semibold">{text}</h2>
+            <span className="ml-auto">{list.length}</span>
+          </div>
+          <div className={KCARD}>
+            {list.map((item) => (
+              <DebtRow key={item.id} item={item}
+                       onOpen={() => { setError(''); swap({ type: 'detail', id: item.id, item }) }} />
+            ))}
+          </div>
+        </section>
+      )
+    })
+
+    const emptyNode = !loading && active.length === 0 && (
+      <EmptyState art="hutang" title="Tidak ada hutang piutang" hint="Catat pinjaman supaya tidak ada yang terlupa."
+                  className="mt-5 rounded-card border border-line bg-white" />
+    )
+
+    const paidNode = paidList.length > 0 && (
+      <section className="mt-5">
+        <button type="button" aria-expanded={showPaid} onClick={() => setShowPaid((v) => !v)}
+                className={KCARD + ' flex min-h-[52px] w-full cursor-pointer items-center gap-2 px-4 text-left text-[14px] font-bold text-muted'}>
+          Sudah lunas<span className="font-semibold">· {paidList.length}</span>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
+               className={'ml-auto transition-transform ' + (showPaid ? 'rotate-180' : '')}><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <Collapse open={showPaid}>
+          <div className={KCARD + ' mt-2'}>
+            {paidList.map((item) => (
+              <DebtRow key={item.id} item={item}
+                       onOpen={() => { setError(''); swap({ type: 'detail', id: item.id, item }) }} />
+            ))}
+          </div>
+        </Collapse>
+      </section>
+    )
+
+    const head = (
+      <>
         <KelolaHead title="Hutang & piutang" onBack={onClose}
                     onAdd={embedded ? undefined : openAdd} addLabel="Tambah hutang/piutang" />
         {tabs}
-
-        <section className={KCARD + ' mt-4 p-5'}>
-          <div className="text-[12px] font-bold text-muted">Selisih bersih</div>
-          <div className={'mt-1 break-words text-[30px] font-extrabold leading-tight tabular-nums ' + (selisih < 0 ? 'text-neg' : '')}>
-            {selisih < 0 ? '\u2212' : ''}{rupiah(Math.abs(selisih))}
-          </div>
-          {(totalPiutang > 0 || totalHutang > 0) && (
-            <div aria-hidden="true" className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full">
-              {totalPiutang > 0 && <span className="bg-[var(--pos)]" style={{ flex: totalPiutang }} />}
-              {totalHutang > 0 && <span className="bg-[var(--neg)]" style={{ flex: totalHutang }} />}
-            </div>
-          )}
-          <div className="mt-4 grid grid-cols-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--pos)]" />Piutang
-              </div>
-              <div className="mt-0.5 break-words text-[16px] font-extrabold tabular-nums text-pos">{rupiah(totalPiutang)}</div>
-            </div>
-            <div className="min-w-0 border-l border-line pl-4">
-              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--neg)]" />Hutang saya
-              </div>
-              <div className="mt-0.5 break-words text-[16px] font-extrabold tabular-nums text-neg">{rupiah(totalHutang)}</div>
-            </div>
-          </div>
-        </section>
-
-        {embedded && (
-          <button type="button" data-guide="hutang-tambah" onClick={openAdd}
-                  style={{ borderColor: 'color-mix(in srgb, var(--a600) 35%, transparent)' }}
-                  className="mt-3.5 flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-card border border-dashed bg-[var(--chip2)] px-4 text-left text-[14px] font-bold text-brand-600">
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-            Catat hutang atau piutang
-          </button>
-        )}
-
-        {loading && <p className="mt-4 text-center text-[14px] text-muted">Memuat…</p>}
-
-        {[['hutang', 'Hutang saya', 'var(--neg)'], ['piutang', 'Piutang', 'var(--pos)']].map(([t, text, dot]) => {
-          const list = urgentFirst(active.filter((it) => it.type === t))
-          if (list.length === 0) return null
-          return (
-            <section key={t}>
-              <div className={KLABEL + ' flex items-center gap-2'}>
-                <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: dot }} />
-                <h2 className="m-0 text-[13px] font-semibold">{text}</h2>
-                <span className="ml-auto">{list.length}</span>
-              </div>
-              <div className={KCARD}>
-                {list.map((item) => (
-                  <DebtRow key={item.id} item={item}
-                           onOpen={() => { setError(''); swap({ type: 'detail', id: item.id, item }) }} />
-                ))}
-              </div>
-            </section>
-          )
-        })}
-
-        {!loading && active.length === 0 && (
-          <EmptyState art="hutang" title="Tidak ada hutang piutang" hint="Catat pinjaman supaya tidak ada yang terlupa."
-                      className="mt-5 rounded-card border border-line bg-white" />
-        )}
-
-        {paidList.length > 0 && (
-          <section className="mt-5">
-            <button type="button" aria-expanded={showPaid} onClick={() => setShowPaid((v) => !v)}
-                    className={KCARD + ' flex min-h-[52px] w-full cursor-pointer items-center gap-2 px-4 text-left text-[14px] font-bold text-muted'}>
-              Sudah lunas<span className="font-semibold">· {paidList.length}</span>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                   strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
-                   className={'ml-auto transition-transform ' + (showPaid ? 'rotate-180' : '')}><path d="M6 9l6 6 6-6" /></svg>
-            </button>
-            <Collapse open={showPaid}>
-              <div className={KCARD + ' mt-2'}>
-                {paidList.map((item) => (
-                  <DebtRow key={item.id} item={item}
-                           onOpen={() => { setError(''); swap({ type: 'detail', id: item.id, item }) }} />
-                ))}
-              </div>
-            </Collapse>
-          </section>
-        )}
-      </div>
+      </>
     )
+
+    if (desk) {
+      /* Desktop tertanam (menu Kekayaan): ringkasan di kiri, daftar hutang/piutang di kanan. */
+      body = (
+        <div>
+          {head}
+          <div className={DESK_SPLIT + ' mt-4'}>
+            <div className={DESK_COL}>
+              {summary}
+              {addButton}
+              {paidNode}
+            </div>
+            <div className="min-w-0 lg:[&>*:first-child]:mt-0 lg:[&>section:first-child>*:first-child]:mt-0">
+              {loadingNode}
+              {emptyNode}
+              {lists}
+            </div>
+          </div>
+        </div>
+      )
+    } else {
+      body = (
+        <div>
+          {head}
+          <div className="mt-4">{summary}</div>
+          {addButton}
+          {loadingNode}
+          {lists}
+          {emptyNode}
+          {paidNode}
+        </div>
+      )
+    }
   }
 
   return (
-    <div className="mx-auto w-full max-w-md">
+    <div className={'mx-auto w-full max-w-md' + (embedded ? ' lg:mx-0 lg:max-w-none' : '')}>
       {body}
 
       {addHeld.mounted && (

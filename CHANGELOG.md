@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.3.0] — 2026-12-16
+
+### Baru
+- Di komputer, halaman Wallet menampilkan kartu wallet dalam grid yang rapi.
+- Di komputer, rincian wallet dan komposisi kekayaan kini tampil berdampingan.
+- Di komputer, ringkasan hutang dan daftar hutang piutang kini dua kolom.
+- Di komputer, kategori pengeluaran dan pemasukan kini tampil berdampingan.
+- Di komputer, pilihan Wallet, Hutang, dan Kategori kini lebih ringkas.
+
 ## [4.2.9] — 2026-12-16
 
 ### Baru

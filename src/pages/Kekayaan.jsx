@@ -3,6 +3,7 @@ import { EmbedContext } from '../components/layout/KelolaHead'
 import Manage from '../components/settings/Manage'
 import DebtReceivable from '../components/debt/DebtReceivable'
 import { WealthMix } from '../components/wallet/WalletCards'
+import { DESK_SEG } from '../components/layout/Desktop'
 
 const SUBS = [
   { key: 'wallet', label: 'Wallet' },
@@ -22,7 +23,7 @@ export default function Kekayaan({ sub, onSub, active, onOpen, d }) {
   const openDetail = (e) => onOpen('kekayaan', e.currentTarget)
   return (
     <div data-flat="" className="rise-stagger">
-      <SegTabs className="mt-6" items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Kekayaan" />
+      <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Kekayaan" />
 
       {active && sub === 'hutang' && (
         <EmbedContext.Provider value>
