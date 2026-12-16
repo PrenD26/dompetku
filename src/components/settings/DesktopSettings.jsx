@@ -21,7 +21,7 @@ const GROUPS = [
 
 const card = 'rounded-card border border-line bg-white'
 
-export default function DesktopSettings({ rootRef, active, title, onSelect, onExit, onBack, name, email, avatar, updateReady, onUpdates, wide, children }) {
+export default function DesktopSettings({ rootRef, active, title, onSelect, onExit, onBack, name, email, avatar, updateReady, onUpdates, columns, children }) {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
   const groups = GROUPS
@@ -71,7 +71,8 @@ export default function DesktopSettings({ rootRef, active, title, onSelect, onEx
         {!groups.length && <p className="m-0 px-2 text-[13px] text-muted">Tidak ada yang cocok.</p>}
       </nav>
 
-      <main className={'mx-auto min-w-0 flex-1 pb-8 pt-4 ' + (wide ? 'max-w-4xl' : 'max-w-2xl')}>
+      {/* Lebar dan posisi kolom isi sama di semua halaman, supaya judul dan tepi kartu tidak bergeser. */}
+      <main className="mx-auto min-w-0 max-w-4xl flex-1 pb-8 pt-4">
         <div className="flex min-h-11 items-center gap-2.5">
           {onBack && (
             <button type="button" onClick={onBack} aria-label="Kembali"
@@ -81,7 +82,7 @@ export default function DesktopSettings({ rootRef, active, title, onSelect, onEx
           )}
           <h1 className="m-0 text-[26px] font-extrabold tracking-tight">{title}</h1>
         </div>
-        <div className={wide ? 'xl:columns-2 xl:gap-4 xl:pt-5 [&>section]:break-inside-avoid xl:[&>section]:mt-0 xl:[&>section]:mb-5' : ''}>{children}</div>
+        <div className={columns ? 'xl:columns-2 xl:gap-4 xl:pt-5 [&>section]:break-inside-avoid xl:[&>section]:mt-0 xl:[&>section]:mb-5' : ''}>{children}</div>
       </main>
     </div>
   )

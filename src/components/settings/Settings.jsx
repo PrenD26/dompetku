@@ -432,7 +432,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const view = isDesktop && page === 'main' ? 'prefs' : page
 
   const guestCard = isGuest(user) && (
-            <section className="mt-4 rounded-card border border-line bg-white p-4">
+            <section className="mt-4 rounded-card border border-line bg-white p-4 xl:[column-span:all]">
               <div className="flex items-start gap-3">
                 <IconTile icon="alert" tint="amber" size={42} />
                 <div className="min-w-0 flex-1">
@@ -468,7 +468,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
               {avatarBox('h-14 w-14 text-[22px]', true)}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[18px] font-extrabold leading-tight tracking-tight">{name}</span>
-                <span className="block truncate text-[13px] text-muted">{user.email ?? 'Akun tamu'}</span>
+                <span className="block truncate text-[13px] text-muted">{user.email || 'Akun tamu'}</span>
               </span>
               <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
             </button>
@@ -548,7 +548,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
 
           <Section>
             <Row title="Nama" value={clip(name)} onClick={() => go('edit')} />
-            <Row title="Email" value={clip(user.email ?? 'Akun tamu')} />
+            <Row title="Email" value={clip(user.email || 'Akun tamu')} />
           </Section>
 
           {summary && (
@@ -787,8 +787,8 @@ export default function Settings({ user, name, avatar, online, summary, onChange
     return (
       <DesktopSettings rootRef={rootRef} active={parent || view} title={TITLES[view]} onSelect={select}
                        onExit={exit} onBack={parent ? goBack : null}
-                       name={name} email={user.email ?? 'Akun tamu'} avatar={avatarBox('h-12 w-12 text-[19px]', true)}
-                       updateReady={upReady} onUpdates={() => setLogOpen(true)} wide={view === 'prefs'}>
+                       name={name} email={user.email || 'Akun tamu'} avatar={avatarBox('h-12 w-12 text-[19px]', true)}
+                       updateReady={upReady} onUpdates={() => setLogOpen(true)} columns={view === 'prefs'}>
         <ScrollSeed key={view} y={0} />
         {(view === 'prefs' || view === 'profile') && guestCard}
         {content}

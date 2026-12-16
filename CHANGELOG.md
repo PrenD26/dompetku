@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.2.8] — 2026-12-16
+
+### Diperbaiki
+- Di komputer, posisi isi Pengaturan kini sama di semua halaman.
+- Akun tamu kini diberi keterangan di baris email.
+
 ## [4.2.7] — 2026-12-16
 
 ### Baru
