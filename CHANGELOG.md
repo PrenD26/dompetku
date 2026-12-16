@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.1.8] — 2026-12-16
+
+### Baru
+- Muncul pemberitahuan saat laporan PDF selesai diunduh.
+- Tombol Pilih di hasil pencarian kini langsung terlihat.
+
+### Dihapus
+- Ekspor CSV dihapus dari menu unduh di Riwayat.
+- Ekspor CSV dihapus dari hasil pencarian.
+
 ## [4.1.7] — 2026-12-16
 
 ### Baru

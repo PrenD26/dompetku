@@ -650,7 +650,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         <>
           {/* Impor transaksi membuka panel milik Dashboard (kembali ke menu Pengaturan).
               Cadangan dan pemulihan memilih tujuan/sumbernya lewat lembar; daftar cadangan
-              Drive baru dimuat setelah halamannya dibuka. Ekspor CSV ada di Riwayat. */}
+              Drive baru dimuat setelah halamannya dibuka. */}
           <CadanganSection user={user} online={online} onOpenDrive={() => go('drive')} onRestored={onDataChanged}
                            auto={auto} onAuto={(v) => { setAutoState(v); saveAuto(user.id, v) }} />
           <ImportSection disabled={!!busy}

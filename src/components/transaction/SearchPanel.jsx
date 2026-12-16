@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import TxRow from './TxRow'
 import { BulkBar, BulkInfo, useBulkSelect } from './BulkSelect'
-import { downloadCsv } from '../../lib/impor/csv'
-import { CSV_HEADER, csvRows } from '../../lib/finance/riwayat'
-import { toast } from '../../lib/view/toast'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { dayLabel, groupByDay } from '../../lib/util/dates'
@@ -47,8 +44,6 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
   const [f, setF] = useState(initialFilter)
   const [recent, setRecent] = useState(() => loadRecent(userId))
   const [allRecent, setAllRecent] = useState(false)
-  /* Menu titik tiga di atas hasil (Ekspor CSV, Pilih). */
-  const [menu, setMenu] = useState(false)
   /* Kata kunci dan filter dilaporkan ke induk supaya bisa dipulihkan saat
      pengguna kembali dari layar ubah transaksi (panel ini di-mount ulang). */
   useEffect(() => { onQueryChange?.(q) }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -80,12 +75,6 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
   )
 
   const bulk = useBulkSelect(results?.list ?? [], { onBulkDelete, onBulkCategory, onDuplicate })
-  /* CSV memuat SEMUA hasil, bukan hanya 100 baris yang ditampilkan. */
-  const exportCsv = () => {
-    downloadCsv('hasil-pencarian.csv', CSV_HEADER, csvRows(results.all, { cat: catName, wallet: accName, inv: invName }))
-    toast.success(`${results.all.length} transaksi diekspor`, { id: 'csv', duration: 2500 })
-  }
-
   /* Kata kunci disimpan ke "pencarian terakhir" hanya bila sudah berarti:
      ditekan Enter dan ada hasil, atau sebuah hasil dibuka, atau sebuah saran
      diketuk. Bukan di setiap ketukan huruf. */
@@ -120,13 +109,6 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
     ? [results.keluar > 0 && ['Keluar', results.keluar], results.masuk > 0 && ['Masuk', results.masuk]].filter(Boolean)
     : []
   const countText = results ? (results.list.length === 100 ? '100 hasil teratas' : `${results.list.length} hasil`) : ''
-
-  useEffect(() => {
-    if (!menu) return undefined
-    const onKey = (e) => { if (e.key === 'Escape') setMenu(false) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [menu])
 
   return (
     <div className="pb-6">
@@ -194,8 +176,8 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
         </div>
       )}
 
-      {/* Ringkasan hasil: total besar di kiri, menu titik tiga (Ekspor CSV, Pilih) di kanan.
-          Saat mode pilih menyala, titik tiga diganti tombol Selesai yang selalu terlihat. */}
+      {/* Ringkasan hasil: total besar di kiri, tombol Pilih di kanan.
+          Saat mode pilih menyala, tombolnya berganti jadi Selesai. */}
       {results && results.list.length > 0 && (
         <div className="mt-4 flex items-start justify-between gap-2 pl-3">
           <div role="status" className="min-w-0">
@@ -215,35 +197,10 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
               </div>
             )}
           </div>
-          {bulk.selecting ? (
-            <button type="button" onClick={bulk.toggleMode}
-                    className="min-h-11 shrink-0 cursor-pointer rounded-full bg-[var(--surface)] px-5 text-sm font-bold text-brand-600">
-              Selesai
-            </button>
-          ) : (
-            <div className="relative shrink-0">
-              <button type="button" aria-label="Opsi hasil" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}
-                      className="grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-[var(--surface)] text-ink">
-                <Icon name="more" size={20} />
-              </button>
-              {menu && (
-                <>
-                  <button type="button" aria-label="Tutup menu" tabIndex={-1} onClick={() => setMenu(false)}
-                          className="fixed inset-0 z-30 cursor-default" />
-                  <div role="menu" className="absolute right-0 top-12 z-40 w-44 overflow-hidden rounded-box bg-[var(--surface)] py-1 shadow-[var(--shadow)] ring-1 ring-line">
-                    <button type="button" role="menuitem" onClick={() => { setMenu(false); exportCsv() }}
-                            className="flex min-h-11 w-full cursor-pointer items-center px-4 text-left text-sm font-semibold text-ink">
-                      Ekspor CSV
-                    </button>
-                    <button type="button" role="menuitem" onClick={() => { setMenu(false); bulk.toggleMode() }}
-                            className="flex min-h-11 w-full cursor-pointer items-center px-4 text-left text-sm font-semibold text-ink">
-                      Pilih
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+          <button type="button" onClick={bulk.toggleMode}
+                  className={'min-h-11 shrink-0 cursor-pointer rounded-full bg-[var(--surface)] px-5 text-sm font-bold ' + (bulk.selecting ? 'text-brand-600' : 'text-ink')}>
+            {bulk.selecting ? 'Selesai' : 'Pilih'}
+          </button>
         </div>
       )}
       {results && results.list.length > 0 && bulk.selecting && <div className="mt-3"><BulkInfo bulk={bulk} /></div>}

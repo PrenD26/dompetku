@@ -2,9 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { rupiah } from '../lib/util/format'
 import { btn, card } from '../lib/view/ui'
 import { toast } from '../lib/view/toast'
-import { downloadCsv } from '../lib/impor/csv'
 import {
-  CSV_HEADER, activeFilterCount, applyFilters, categoryLines, categoryTrend, csvRows, detailItems,
+  activeFilterCount, applyFilters, categoryLines, categoryTrend, detailItems,
   groupWithTotals, totalsOf,
 } from '../lib/finance/riwayat'
 import MoneyInput from '../components/ui/MoneyInput'
@@ -456,10 +455,9 @@ const [pdfBusy, setPdfBusy] = useState(false)
   )
   /* Daftar memakai bulan terpilih, kecuali rentang tanggal kustom sedang aktif
      (melintasi bulan). Filter, total,
-     CSV, dan aksi massal semuanya bekerja pada `visible` yang sama. */
+     dan aksi massal semuanya bekerja pada `visible` yang sama. */
   const wide = Boolean(dateFrom || dateTo)
   const pool = wide ? allItems : items
-  const names = { cat: catName, wallet: walletName, inv: invName }
   const filters = { kind, catFilter, walletFilter, dayFilter, minAmt, maxAmt, dateFrom, dateTo, countInv }
   const visible = applyFilters(pool, filters)
   const shown = totalsOf(visible, countInv)
@@ -501,12 +499,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
     } : null)
   }, [bulk.selecting, selCount, selSelectable, selNet, onSelecting])
   useEffect(() => () => onSelecting?.(null), [onSelecting])
-  const exportCsv = () => {
-    setPdfOpen(false)
-    if (visible.length === 0) return toast.error('Tidak ada transaksi di daftar untuk diekspor')
-    downloadCsv(wide ? 'riwayat-lintas-bulan.csv' : `riwayat-${month.slice(0, 7)}.csv`, CSV_HEADER, csvRows(visible, names))
-    toast.success(`${visible.length} transaksi diekspor`, { id: 'csv', duration: 2500 })
-  }
   const catOptions = categories.filter((c) => kind === 'semua' || c.kind === kind)
   const catEnabled = kind === 'semua' || kind === 'pemasukan' || kind === 'pengeluaran'
 
@@ -552,6 +544,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
        await buildStatement({
          includeInvest: countInv, liveGroup, all, month, userName, userEmail, txs, trades, investments, wallets, openings, categories, liveSaldo, liveInvest,
        })
+       toast.success('Laporan PDF diunduh', { id: 'pdf', duration: 2500 })
      } catch (e) {
        toast.error(e.message || 'Gagal membuat PDF')
      }
@@ -596,7 +589,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
           ada di dalam kartu grafik. */}
       <div className={bulk.selecting ? 'hidden items-center gap-2 lg:flex' : 'flex items-center gap-2'}>
         {monthBar}
-        <button className={roundBtn} aria-label="Unduh atau ekspor" aria-haspopup="dialog" aria-expanded={pdfOpen}
+        <button className={roundBtn} aria-label="Unduh laporan" aria-haspopup="dialog" aria-expanded={pdfOpen}
                 onClick={() => setPdfOpen(true)}>
           <Icon name="download" size={18} />
         </button>
@@ -879,15 +872,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
 
                 </span>
               </button>
-              {/* CSV mengikuti daftar yang sedang tampil (bulan + semua filter), jadi hasil "Makan, Oktober" bisa langsung dibuka di Excel. */}
-              <button className={sheetRow} disabled={visible.length === 0} onClick={exportCsv} data-export-csv>
-                <span className={sheetIcon}><Icon name="file" size={18} /></span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-bold">Ekspor CSV</span>
-                 
-                </span>
-              </button>
-             
             </div>
           </div>
         </Modal>
