@@ -6,23 +6,24 @@ const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
 const rowsOf = (layout, avail) => desktopRows(plan(layout, new Set(avail)).shown)
 const sig = (rows) => rows.map((r) => r.items.map((x) => `${x.it.id}:${x.span}`).join(' ') + (r.side.length ? ' | ' + r.side.map((s) => s.id).join('+') : ''))
 
-check('lebar kartu: Siklus dan Transaksi terbaru 8, Kekayaan 4, Kecil 3, Lebar bawaan 4', () => {
+check('lebar kartu: Siklus 8, Transaksi terbaru 12, Kekayaan 4, Kecil 3, Lebar bawaan 4', () => {
   const p = plan(defaultLayout(), new Set(DEFAULT_ORDER)).shown
   const by = Object.fromEntries(p.map((it) => [it.id, spanOf(it)]))
   assert.equal(by.siklus, 8)
-  assert.equal(by.terbaru, 8)
+  assert.equal(by.terbaru, 12)
   assert.equal(by.kekayaan, 4)
   assert.equal(by.anggaran, 3)
   assert.equal(by.saran, 4)
 })
 
-check('kartu Kecil yang dipilih Lebar jadi 6 kolom', () => {
+check('ukuran pilihan pengguna tidak mengubah lebar di desktop', () => {
   const l = setSize(defaultLayout(), 'anggaran', 'full')
-  assert.equal(plan(l, new Set(DEFAULT_ORDER)).shown.find((it) => it.id === 'anggaran').size, 'full')
-  assert.equal(spanOf(plan(l, new Set(DEFAULT_ORDER)).shown.find((it) => it.id === 'anggaran')), 6)
+  const it = plan(l, new Set(DEFAULT_ORDER)).shown.find((x) => x.id === 'anggaran')
+  assert.equal(it.size, 'full')
+  assert.equal(spanOf(it), 3)
 })
 
-check('urutan bawaan: Siklus + Kekayaan, kartu Kecil empat sebaris, Transaksi terbaru melebar bila sendirian', () => {
+check('urutan bawaan: Siklus + Kekayaan, kartu Kecil empat sebaris, Transaksi terbaru satu baris penuh', () => {
   assert.deepEqual(sig(rowsOf(defaultLayout(), DEFAULT_ORDER)), [
     'siklus:8 kekayaan:4',
     'jatah:4 saran:4 cepat:4',
@@ -47,9 +48,11 @@ check('Kekayaan disembunyikan: Siklus mendapat kolom samping dua kartu bertumpuk
   assert.equal(sig(rowsOf(defaultLayout(), avail))[0], 'siklus:8 | jatah+saran')
 })
 
-check('Transaksi terbaru di depan kartu lebar: kolom samping di kanannya', () => {
+check('Transaksi terbaru selalu satu baris penuh, kartu lain tidak ikut', () => {
   const l = { ...defaultLayout(), order: ['terbaru', ...DEFAULT_ORDER.filter((id) => id !== 'terbaru')] }
-  assert.equal(sig(rowsOf(l, DEFAULT_ORDER))[0], 'terbaru:8 | jatah+saran')
+  const rows = sig(rowsOf(l, DEFAULT_ORDER))
+  assert.equal(rows[0], 'terbaru:12')
+  assert.equal(rows[1], 'siklus:8 kekayaan:4')
 })
 
 check('kartu Kecil yang tersisa tidak ditarik melebar', () => {

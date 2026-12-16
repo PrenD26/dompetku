@@ -290,15 +290,15 @@ export function toRows(items) {
 
 /* ---- Tata letak desktop (lg ke atas): grid 12 kolom ---- */
 
-/* Lebar tiap kartu di grid desktop. Kecil = 3 kolom (empat sebaris), Siklus ini dan Transaksi terbaru = 8,
-   Total Kekayaan dan kartu lebar bawaan = 4. Kartu yang bawaannya Kecil tapi dipilih Lebar = 6. */
+/* Lebar tiap kartu di grid desktop. Ukuran di desktop tetap (pilihan ukuran pengguna di HP diabaikan) dan
+   mengikuti ukuran bawaan widget: Kecil = 3 kolom (empat sebaris), Siklus ini = 8, Transaksi terbaru = 12
+   (memuat daftar Wallet dan transaksi berdampingan), Total Kekayaan dan kartu lebar bawaan = 4. */
 export function spanOf(it) {
-  if (it.kind === 'stack') return it.size === 'half' ? 3 : 4
-  if (it.id === 'siklus' || it.id === 'terbaru') return 8
-  if (it.id === 'kekayaan') return 4
-  if (it.size === 'half') return 3
-  if (it.size === 'full' && WIDGETS[it.id]?.def === 'half') return 6
-  return 4
+  const ids = it.kind === 'stack' ? it.ids : [it.id]
+  if (ids.includes('siklus')) return 8
+  if (ids.includes('terbaru')) return 12
+  if (ids.includes('kekayaan')) return 4
+  return WIDGETS[ids[0]]?.def === 'half' ? 3 : 4
 }
 
 /* Himpunan indeks (urut, paling awal lebih dulu, maksimal 4) dari `spans` yang jumlahnya pas `cap`; null bila tak ada. */

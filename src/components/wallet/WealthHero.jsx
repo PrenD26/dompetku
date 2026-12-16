@@ -37,7 +37,10 @@ const signedPct = (pct) => {
 export default function WealthHero({ series = [], total = 0, saldo = 0, investTotal = 0, groupNow = 0, change = null, onDetail, compact = false, className = '' }) {
   const masked = useMasked()
 
-  const path = compact ? null : areaPath(series.map((s) => s.val), { w: 320, h: 70, top: 10, bottom: 4, left: 0, right: 0 })
+  /* Belum ada riwayat (kurang dari dua titik, mis. snapshot harian belum terbentuk): garis datar di angka hari ini,
+     supaya grafiknya tetap tampil. */
+  const noHistory = series.length < 2
+  const path = compact ? null : areaPath(noHistory ? [total, total] : series.map((s) => s.val), { w: 320, h: 70, top: 10, bottom: 4, left: 0, right: 0 })
   const rising = series.length >= 2 && series[series.length - 1].val >= series[0].val
 
   const parts = [
@@ -82,7 +85,7 @@ export default function WealthHero({ series = [], total = 0, saldo = 0, investTo
       {path && (
         <div className="relative mt-2 h-[70px]" data-wealth-chart>
           <svg viewBox={`0 0 ${path.w} ${path.h}`} preserveAspectRatio="none" role="img"
-               aria-label={`Grafik total kekayaan ${series.length} hari terakhir, ${rising ? 'naik' : 'turun'}`}
+               aria-label={noHistory ? 'Grafik total kekayaan, belum ada riwayat' : `Grafik total kekayaan ${series.length} hari terakhir, ${rising ? 'naik' : 'turun'}`}
                className="absolute inset-0 h-full w-full overflow-visible">
             <path d={path.area} fill="currentColor" fillOpacity=".16" />
             <path d={path.line} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />

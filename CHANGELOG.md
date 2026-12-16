@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.2.6] — 2026-12-16
+
+### Baru
+- Di komputer, ukuran widget kini tetap; widget tetap bisa dipindah dan digabung.
+
+### Diperbaiki
+- Grafik Total Kekayaan kini tampil walau riwayatnya belum ada.
+- Transaksi terbaru kini satu baris penuh di tampilan komputer.
+
 ## [4.2.5] — 2026-12-16
 
 ### Diperbaiki

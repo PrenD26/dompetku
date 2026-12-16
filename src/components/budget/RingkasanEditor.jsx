@@ -259,10 +259,10 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
 }
 
 /* Panel bawah untuk widget yang dipilih. Tidak menggelapkan halaman: widgetnya tetap terlihat di atasnya. */
-export function EditPanel({ id, size, pair, canUp, canDown, onSize, onMove, onHide, onClose, goals = [], tujuanId = null, onTujuan, canStack = false, onStack }) {
+export function EditPanel({ id, size, pair, canUp, canDown, onSize, onMove, onHide, onClose, goals = [], tujuanId = null, onTujuan, canStack = false, onStack, fixedSize = false }) {
   const meta = WIDGETS[id]
   const cur = size ?? meta.def ?? null
-  const where = cur === 'half'
+  const where = fixedSize ? meta.desc : cur === 'half'
     ? (pair ? `Setengah baris, sebaris ${WIDGETS[pair].label}` : 'Setengah baris, sendirian di barisnya')
     : (cur == null || cur === 'full' ? 'Selebar baris' : sizeLabel(id, cur))
   const act = 'inline-flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-[18px] bg-[var(--chip2)] px-3 text-[14px] font-bold text-ink disabled:cursor-default disabled:opacity-40'
@@ -281,7 +281,7 @@ export function EditPanel({ id, size, pair, canUp, canDown, onSize, onMove, onHi
         </button>
       </div>
 
-      {meta.sizes && (
+      {meta.sizes && !fixedSize && (
         <>
           <div className="mb-2 mt-4 text-[12px] font-bold text-muted">Ukuran</div>
           <div role="radiogroup" aria-label={`Ukuran ${meta.label}`} className="flex gap-0.5 rounded-2xl bg-[var(--chip2)] p-[3px]">
@@ -452,12 +452,12 @@ export function EditActions({ hiddenCount, canReset, onCancel, onReset, onAdd, o
 }
 
 /* Lembar "Tambah widget": widget asli (data sungguhan) yang belum terpasang. Ukuran dipilih dulu di kartunya. */
-export function AddSheet({ ids, layout, renderItem, onAdd, onSize, onClose }) {
+export function AddSheet({ ids, layout, renderItem, onAdd, onSize, onClose, fixedSize = false }) {
   useEffect(() => { if (ids.length === 0) onClose() }, [ids.length, onClose])
   return (
     <Sheet title="Tambah widget" centered onClose={onClose}>
       <p className="m-0 -mt-1 mb-3 text-center text-[12.5px] leading-snug text-muted">
-        Tampilan asli dengan datamu. Pilih ukuran, lalu tambahkan.
+        {fixedSize ? 'Tampilan asli dengan datamu. Pilih widget, lalu tambahkan.' : 'Tampilan asli dengan datamu. Pilih ukuran, lalu tambahkan.'}
       </p>
       <div className="grid grid-cols-2 gap-x-3 gap-y-5">
         {ids.map((id) => {
@@ -470,7 +470,7 @@ export function AddSheet({ ids, layout, renderItem, onAdd, onSize, onClose }) {
               <div inert className={'select-none [&>*]:!mt-0 ' + (half ? 'flex ' : '') + (id === 'terbaru' ? 'max-h-[260px] overflow-hidden' : '')}>
                 {renderItem({ kind: 'widget', id, size })}
               </div>
-              {meta.sizes && (
+              {meta.sizes && !fixedSize && (
                 <div role="radiogroup" aria-label={`Ukuran ${meta.label}`} className="mt-2 flex gap-0.5 rounded-2xl bg-[var(--chip2)] p-[3px]">
                   {meta.sizes.map(([v, text]) => {
                     const on = size === v

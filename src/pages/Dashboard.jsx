@@ -1014,7 +1014,8 @@ export default function Dashboard({ session, onReady }) {
                        onHide={hideWidget} onClose={() => setSelId(null)}
                        goals={goals} tujuanId={layout.tujuanId}
                        onTujuan={(id) => changeLayout((l) => setTujuan(l, id))}
-                       canStack={candidates.length > 0} onStack={() => setStackSheet(true)} />
+                       canStack={candidates.length > 0} onStack={() => setStackSheet(true)}
+                       fixedSize={isDesktop} />
           ) : (
             <EditActions hiddenCount={lay.hidden.length} canReset={!isDefault(layout)}
                          onCancel={() => { changeLayout(() => layoutAwal.current); setEditing(false) }}
@@ -1029,7 +1030,7 @@ export default function Dashboard({ session, onReady }) {
             <AddSheet ids={lay.hidden} layout={layout} renderItem={renderItem}
                       onAdd={(id) => changeLayout((l) => toggleHidden(l, id))}
                       onSize={(id, v) => changeLayout((l) => setSize(l, id, v))}
-                      onClose={() => setAdding(false)} />
+                      fixedSize={isDesktop} onClose={() => setAdding(false)} />
           )}
         </>
       )}
