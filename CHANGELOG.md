@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.1.7] — 2026-12-16
+
+### Baru
+- Laporan PDF kini lebih rapi dengan pita judul dan tabel berwarna.
+- Angka masuk berwarna hijau dan angka keluar merah di laporan PDF.
+- Halaman lanjutan laporan PDF punya kop sendiri.
+
+### Diperbaiki
+- Baris investasi lewat wallet kini tampil benar di ringkasan laporan PDF.
+
 ## [4.1.6] — 2026-12-16
 
 ### Diperbaiki
