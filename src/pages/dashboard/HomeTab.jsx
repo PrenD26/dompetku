@@ -69,14 +69,14 @@ export default function HomeTab({ d }) {
         <div key={row.items.map((x) => keyOf(x.it)).join('+')} className="mt-4 grid grid-cols-12 gap-4">
           {row.items.map(({ it, span }) => (
             <HoldToEdit key={keyOf(it)} onEdit={() => setEditing(true)}
-                        className="flex min-w-0 [&>*]:!mt-0" style={{ gridColumn: `span ${span}` }}>
+                        className="flex min-w-0 [&>*]:!mt-0 [&>*]:w-full [&>*]:min-w-0" style={{ gridColumn: `span ${span}` }}>
               {renderItem(it)}
             </HoldToEdit>
           ))}
           {row.side.length > 0 && (
             <div className="flex min-w-0 flex-col gap-4" style={{ gridColumn: 'span 4' }}>
               {row.side.map((it) => (
-                <HoldToEdit key={keyOf(it)} onEdit={() => setEditing(true)} className="flex min-w-0 flex-1 [&>*]:!mt-0">
+                <HoldToEdit key={keyOf(it)} onEdit={() => setEditing(true)} className="flex min-w-0 flex-1 [&>*]:!mt-0 [&>*]:w-full [&>*]:min-w-0">
                   {renderItem(it)}
                 </HoldToEdit>
               ))}

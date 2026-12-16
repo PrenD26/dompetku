@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.2.5] — 2026-12-16
+
+### Diperbaiki
+- Kartu Ringkasan di komputer kini mengisi lebar kolomnya, tanpa ruang kosong.
+
 ## [4.2.4] — 2026-12-16
 
 ### Baru
