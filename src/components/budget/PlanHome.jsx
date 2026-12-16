@@ -1,3 +1,4 @@
+import EmptyState from '../ui/EmptyState'
 import { maskedRupiah, rupiah, useMasked } from '../../lib/util/format'
 import { fitSize, goalNote, goalPct, ringkas, sisaPill, topRows } from '../../lib/finance/rencana'
 import { goalLook } from '../../lib/finance/goalLook'
@@ -156,14 +157,8 @@ export function MoreList({ items, grid = false }) {
 }
 
 /* Kartu kosong dengan satu ajakan (belum ada kategori / anggaran / tujuan). */
-function Empty({ title, hint, children }) {
-  return (
-    <div className={KCARD + ' mt-4 p-5'}>
-      <p className="m-0 text-[17px] font-semibold">{title}</p>
-      <p className="mb-0 mt-1 text-[14px] text-muted">{hint}</p>
-      {children}
-    </div>
-  )
+function Empty({ art = 'anggaran', title, hint, children }) {
+  return <EmptyState art={art} title={title} hint={hint} className={KCARD + ' mt-4'}>{children}</EmptyState>
 }
 
 /* Halaman utama Anggaran. `plan` = { cash (hasil `forecast` yang cukup datanya, atau null), insight (saran teratas
@@ -247,7 +242,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
   return (
     <div>
       {goals.length === 0 ? (
-        <Empty title="Belum ada tujuan" hint="Sisihkan sebagian saldo wallet untuk tujuanmu. Satu wallet bisa dipakai beberapa tujuan.">
+        <Empty art="tujuan" title="Belum ada tujuan" hint="Sisihkan sebagian saldo wallet untuk tujuanmu. Satu wallet bisa dipakai beberapa tujuan.">
           <button type="button" data-guide="tujuan-tambah" className={pillBtn + ' mt-4 w-full'} onClick={onCreate}>
             <Icon name="plus" size={13} />Buat tujuan
           </button>

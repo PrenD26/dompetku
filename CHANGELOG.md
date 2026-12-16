@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.2.1] — 2026-12-16
+
+### Baru
+- Layar kosong kini punya ilustrasi dan ajakan yang jelas.
+
 ## [4.2.0] — 2026-12-16
 
 ### Baru

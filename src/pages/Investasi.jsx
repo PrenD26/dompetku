@@ -1,3 +1,4 @@
+import EmptyState from '../components/ui/EmptyState'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/data/supabase'
 import { rupiah, useMasked } from '../lib/util/format'
@@ -819,11 +820,8 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
       ) : (
         <div className="mt-3">
           {rowsK.length === 0 && (
-            <div className={card}>
-              <p className="text-sm text-muted">
-                Belum ada {LABEL[kelas]}. Tambahkan lewat tombol di bawah{canExplore ? ', atau lihat harga di Jelajahi' : ''}.
-              </p>
-            </div>
+            <EmptyState art="investasi" title={`Belum ada ${LABEL[kelas]}`} className={card}
+                        hint={`Tambahkan lewat tombol di bawah${canExplore ? ', atau lihat harga di Jelajahi' : ''}.`} />
           )}
           {goldTab && <GoldChart defaultProvider={goldProviders[0] ?? 'Antam'} held={goldProviders} className="mb-3" />}
           {sahamTab && sahamCodes.length > 0 && <StockChart codes={sahamCodes} className="mb-3" />}

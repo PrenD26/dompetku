@@ -1,8 +1,8 @@
+import EmptyState from '../ui/EmptyState'
 import { useEffect, useMemo, useState } from 'react'
 import TxRow from './TxRow'
 import { BulkBar, BulkInfo, useBulkSelect } from './BulkSelect'
 import Icon from '../ui/Icon'
-import IconTile from '../ui/IconTile'
 import { dayLabel, groupByDay } from '../../lib/util/dates'
 import { useVoice } from '../../lib/view/voice'
 import { searchTxs } from '../../lib/finance/cariHasil'
@@ -249,11 +249,8 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
       )}
 
       {results && results.list.length === 0 && (
-        <div className={SURF + ' mt-5 px-4 py-8 text-center'}>
-          <IconTile icon="search" tint="accent" size={52} className="mx-auto" />
-          <p className="mb-0 mt-3 text-[15px] font-bold">Tidak ada hasil untuk “{q}”</p>
-          <p className="mb-0 mt-1 text-xs text-muted">Coba kata lain, atau cari nominal seperti 50000.</p>
-        </div>
+        <EmptyState art="cari" title={`Tidak ada hasil untuk “${q}”`} hint="Coba kata lain, atau cari nominal seperti 50000."
+                    className={SURF + ' mt-5'} />
       )}
 
       {results && groupByDay(results.list).map((g) => (

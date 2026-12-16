@@ -1,3 +1,5 @@
+import { pillBtn } from '../lib/view/ui'
+import EmptyState from '../components/ui/EmptyState'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { rupiah } from '../lib/util/format'
 import { btn, card } from '../lib/view/ui'
@@ -699,9 +701,11 @@ const [pdfBusy, setPdfBusy] = useState(false)
             </div>
             )}
             {groups.length === 0 && (
-              <div className="py-8 text-center text-sm text-muted">
-                <p className="m-0">{hasFilter ? 'Tidak ada transaksi untuk filter ini.' : 'Tidak ada transaksi.'}</p>
-              </div>
+              <EmptyState art={hasFilter ? 'cari' : 'transaksi'}
+                          title={hasFilter ? 'Tidak ditemukan' : 'Belum ada transaksi'}
+                          hint={hasFilter ? 'Tidak ada transaksi untuk filter ini.' : 'Catatan di bulan ini akan muncul di sini.'}>
+                {hasFilter && <button type="button" onClick={resetFilters} className={pillBtn + ' mt-4'}>Hapus filter</button>}
+              </EmptyState>
             )}
             {groups.map((g) => (
               <Reveal key={g.date} className="mt-4">

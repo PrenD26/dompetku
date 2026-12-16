@@ -1,3 +1,4 @@
+import EmptyState from '../ui/EmptyState'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah, walletMono } from '../../lib/util/format'
@@ -7,7 +8,6 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { navTransition } from '../../lib/view/vt'
 import { isNetworkError, saveOp } from '../../lib/data/offline'
 import { cashflowTx, cashWalletIds, dueOf, dueShort, isOverdue, isUncollectible, owed, subLine } from '../../lib/finance/debts'
-import IconTile from '../ui/IconTile'
 import Collapse from '../ui/Collapse'
 import KelolaHead, { KCARD, KLABEL, useEmbedded } from '../layout/KelolaHead'
 import Modal from '../ui/Modal'
@@ -30,8 +30,6 @@ import { DeleteDebt, PaymentSheet } from './DebtSheets'
    langsung melompat ke daftar. Kunci harus berbeda antar lapisan bersarang
    (lihat catatan `LAYER_KEYS` di lib/history.js). Pemilih wallet di form Tambah
    dan kalender jatuh tempo memakai kunci `sheet` dan `cal` mereka sendiri. */
-
-const EMPTY = 'Belum ada hutang atau piutang aktif.'
 
 const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 '
   + '[&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 '
@@ -356,10 +354,8 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
         })}
 
         {!loading && active.length === 0 && (
-          <div className="mt-5 rounded-card border border-dashed border-line bg-white px-4 py-8 text-center">
-            <IconTile icon="file" tint="accent" size={52} className="mx-auto" />
-            <p className="mb-0 mt-3 text-[14px] text-muted">{EMPTY}</p>
-          </div>
+          <EmptyState art="hutang" title="Tidak ada hutang piutang" hint="Catat pinjaman supaya tidak ada yang terlupa."
+                      className="mt-5 rounded-card border border-line bg-white" />
         )}
 
         {paidList.length > 0 && (
