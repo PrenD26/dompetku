@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.1.5] — 2026-12-16
+
+### Baru
+- Widget Ringkasan kini punya ilustrasi kecil sesuai isinya.
+- Widget bertumpuk menampilkan lapisan di pojok belakang kartu.
+
 ## [4.1.4] — 2026-12-16
 
 ### Baru

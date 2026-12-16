@@ -1,5 +1,6 @@
 import { maskedRingkas, maskedRupiah, useMasked } from '../../lib/util/format'
 import { barHeights } from '../../lib/finance/harian'
+import WidgetArt from './WidgetArt'
 
 /* Enam widget Ringkasan gaya One UI (mockup "Widget tambahan"): Tagihan mendatang, Kategori
    teratas, Pengeluaran bulan ini, Minggu ini, Investasi, Rajin mencatat. Hanya menggambar:
@@ -20,9 +21,10 @@ export function TagihanTile({ bills, onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Tagihan mendatang: ${items.length} terdekat, total ${maskedRupiah(total)} dalam ${days} hari. Buka transaksi berulang`}
-            className={TILE + ' h-[184px]'}>
+            className={TILE + ' relative h-[184px]'}>
+      {items.length < 3 && <WidgetArt name="tagihan" className="absolute bottom-8 right-3" />}
       <span className="text-[13px] font-semibold leading-[18px] text-muted">Tagihan mendatang</span>
-      <span className="mt-2 flex flex-1 flex-col justify-between">
+      <span className={'mt-2 flex flex-1 flex-col ' + (items.length < 3 ? 'gap-2' : 'justify-between')}>
         {items.map((b) => (
           <span key={b.key} className="flex items-center gap-2.5">
             <span aria-hidden="true"
@@ -94,7 +96,8 @@ export function BulanTile({ month, onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Pengeluaran bulan ini ${maskedRupiah(now)}${pct == null ? '' : `, ${up ? 'naik' : 'turun'} ${Math.abs(pct)} persen dibanding periode yang sama bulan lalu`}. Buka riwayat`}
-            className={TILE + ' wgt-wide'}>
+            className={TILE + ' wgt-wide relative'}>
+      <WidgetArt name="struk" size={54} className="absolute right-4 top-12" />
       <span className="flex items-center justify-between gap-3">
         <span className="text-[14px] font-semibold text-muted">Pengeluaran bulan ini</span>
         {pct != null && (
@@ -103,7 +106,7 @@ export function BulanTile({ month, onOpen }) {
           </span>
         )}
       </span>
-      <span className="mt-1 block truncate text-[34px] font-extrabold leading-[42px] tabular-nums">{maskedRingkas(now)}</span>
+      <span className="mt-1 block truncate pr-16 text-[34px] font-extrabold leading-[42px] tabular-nums">{maskedRingkas(now)}</span>
       {before > 0 ? (
         <span className="mt-3 grid gap-2">
           <span className={ROW}>
@@ -163,7 +166,8 @@ export function InvestasiTile({ total, trend, onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Investasi ${maskedRupiah(total)}. ${note}. Buka investasi`}
-            className={TILE + ' wgt-pos h-[184px]'}>
+            className={TILE + ' wgt-pos relative h-[184px]'}>
+      <WidgetArt name="investasi" size={46} className="absolute right-2.5 top-2.5" />
       <span className={'text-[13px] font-semibold leading-[18px] ' + GOOD}>Investasi</span>
       <span className="mt-1.5 block truncate text-[24px] font-extrabold leading-8 tabular-nums">{maskedRingkas(total)}</span>
       <span className={'block truncate text-[13px] font-semibold ' + (pct != null && pct < 0 ? 'text-neg' : GOOD)}>{note}</span>
@@ -195,6 +199,7 @@ export function CatatTile({ streak, onOpen }) {
         </span>
         <span className="mt-2 block truncate text-[13px] font-medium text-muted">{hint}</span>
       </span>
+      <WidgetArt name="api" size={60} className="-mr-1" />
     </button>
   )
 }
@@ -213,12 +218,13 @@ export function JatahTile({ allowance, onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Jatah harian ${maskedRupiah(perDay)} per hari, ${st.text}. Sisa anggaran ${maskedRupiah(Math.max(0, left))}, ${days} hari sampai gajian. Buka anggaran`}
-            className={TILE + ' wgt-wide'}>
+            className={TILE + ' wgt-wide relative'}>
+      <WidgetArt name="dompet" size={56} className="absolute right-4 top-12" />
       <span className="flex items-center justify-between gap-3">
         <span className="text-[14px] font-semibold text-muted">Jatah harian</span>
         <span className={'shrink-0 rounded-full px-3.5 py-1 text-[13px] font-bold ' + st.cls}>{st.text}</span>
       </span>
-      <span className="mt-1 flex items-baseline gap-2">
+      <span className="mt-1 flex items-baseline gap-2 pr-16">
         <span className="min-w-0 truncate text-[40px] font-extrabold leading-[48px] tabular-nums">{maskedRingkas(perDay)}</span>
         <span className="shrink-0 text-[15px] font-semibold text-muted">/hari</span>
       </span>
@@ -292,7 +298,8 @@ export function LanggananTile({ subs, onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Langganan bulanan ${maskedRupiah(total)} dari ${count} jadwal berulang. Buka transaksi berulang`}
-            className={TILE + ' h-[184px]'}>
+            className={TILE + ' relative h-[184px]'}>
+      <WidgetArt name="langganan" size={46} className="absolute right-2.5 top-8" />
       <span className="text-[13px] font-semibold leading-[18px] text-muted">Langganan bulanan</span>
       <span className="mt-1.5 block truncate text-[24px] font-extrabold leading-8 tabular-nums">{maskedRingkas(total)}</span>
       <span className="mt-auto grid gap-1">

@@ -1,4 +1,5 @@
 import { maskedRingkas, maskedRupiah, useMasked } from '../../lib/util/format'
+import WidgetArt from '../ringkasan/WidgetArt'
 
 /* Widget Hutang & piutang di Ringkasan (gaya One UI, docs/redesign-ringkasan.md): dua angka
    (piutang hijau, hutang merah) dan bilah pembagi sebanding nilainya. `split` dari `debtSplit`
@@ -28,7 +29,8 @@ export default function DebtTile({ split, onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Hutang dan piutang: piutang ${maskedRupiah(piutang.total)}, hutang ${maskedRupiah(hutang.total)}, ${count} catatan berjalan${overdue > 0 ? `, ${overdue} jatuh tempo` : ''}. Buka hutang dan piutang`}
-            className="wgt @container flex h-[184px] w-full min-w-0 cursor-pointer flex-col overflow-hidden text-left">
+            className="wgt @container relative flex h-[184px] w-full min-w-0 cursor-pointer flex-col overflow-hidden text-left">
+      <WidgetArt name="hutang" size={48} className="absolute right-2.5 top-10 @min-[17rem]:hidden" />
       <span className="text-[13px] font-semibold leading-[18px] text-muted">Hutang &amp; piutang</span>
       <span className="mt-2.5 grid grid-cols-1 gap-1.5 @min-[17rem]:grid-cols-2 @min-[17rem]:gap-4">
         <Amount label="Piutang" value={piutang.total} tone="text-pos" />

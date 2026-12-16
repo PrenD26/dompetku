@@ -170,12 +170,21 @@ export default function CardStack({ slides, label = 'Tumpukan kartu', bleed = tr
        lebar minimum otomatisnya = jumlah lebar SEMUA slide, wadah melebar melewati
        kolomnya, dan slide `w-full` ikut melebar lalu menimpa kartu di sebelahnya. */
     <div role="group" aria-roledescription="carousel" aria-label={label} data-no-swipe
-         className="w-full min-w-0 max-w-full">
+         className="relative w-full min-w-0 max-w-full">
+      {/* Lapisan di belakang kartu, hanya mengintip di pojok kanan bawah: tanda bahwa widget ini bertumpuk.
+          Posisi dihitung dari tepi kartu (`px-0.5 pb-3` pada slide). Digambar sebelum penggulir yang
+          `relative`, jadi selalu berada di belakang kartu. */}
+      {n > 1 && (
+        <>
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-0.5 -right-2 h-1/2 w-2/5 rounded-[var(--radius-card)] bg-[var(--wgt-bar)]" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-[7px] -right-[3px] h-1/2 w-2/5 rounded-[var(--radius-card)] bg-[var(--wgt-bar-on)]" />
+        </>
+      )}
       {/* `items-start`: tiap kartu setinggi isinya; kartu pendek tidak ditarik
           memanjang. `px-0.5` memberi ruang agar cincin fokus tidak terpotong;
           `pb-3` memberi ruang bagi bayangan kartu (wadah memotong luapan). */}
       <div ref={ref}
-           className={'hide-scroll flex snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden overscroll-x-contain '
+           className={'hide-scroll relative flex snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden overscroll-x-contain '
              + (bleed ? '-mx-3 gap-3 px-3 lg:-mx-8 lg:gap-8 lg:px-8' : 'gap-3 lg:gap-4')}>
         {order.map((idx, k) => {
           const s = slides[idx]

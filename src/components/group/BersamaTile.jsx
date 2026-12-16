@@ -1,5 +1,6 @@
 import { initialsOf, maskedRingkas, maskedRupiah, useMasked } from '../../lib/util/format'
 import { shareSplit } from '../../lib/finance/tile'
+import WidgetArt from '../ringkasan/WidgetArt'
 
 /* Widget Tabungan bersama di Ringkasan (gaya One UI, docs/redesign-ringkasan.md).
 
@@ -24,7 +25,8 @@ export default function BersamaTile({ total, parts = [], name = '', onOpen }) {
   return (
     <button type="button" onClick={onOpen}
             aria-label={`Tabungan bersama: bagianmu ${maskedRupiah(total)} di ${n} tabungan. Buka tabungan bersama`}
-            className="wgt @container flex h-[184px] w-full min-w-0 cursor-pointer flex-col text-left">
+            className="wgt @container relative flex h-[184px] w-full min-w-0 cursor-pointer flex-col text-left">
+      <WidgetArt name="bersama" size={50} className="absolute right-3 top-9 @min-[17rem]:hidden" />
       <span className="text-[13px] font-semibold text-muted">Tabungan bersama</span>
       <span className="mt-3.5 flex flex-1 flex-col @min-[17rem]:flex-row @min-[17rem]:items-center @min-[17rem]:justify-between @min-[17rem]:gap-4">
         <span aria-hidden="true" className="flex">
