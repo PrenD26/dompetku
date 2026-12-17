@@ -19,12 +19,19 @@ Cara kerjanya:
 ## [4.4.6] — 2026-12-17
 
 ### Baru
-- Penyempurnaan dan perbaikan kecil.
+- Lembar pilihan kini menutup dengan geseran halus sebelum kembali.
+- Panel kategori di Catat transaksi bergeser halus saat dibuka dan ditutup.
+- Ubin kategori berdenyut singkat saat dipilih.
+- Isi kartu Catat transaksi bergeser halus saat jenis transaksi berganti.
+- Menu titik tiga kini muncul dan hilang dengan halus.
+- Tombol simpan menampilkan tanda centang singkat sebelum selesai.
 
 ## [4.4.5] — 2026-12-17
 
-### Baru
-- Penyempurnaan dan perbaikan kecil.
+### Diperbaiki
+- Garis tab aktif tidak lagi melompat dari atas saat kembali ke halaman.
+- Tombol Perbarui di Catatan perubahan tidak lagi membuka jendela bertumpuk.
+- Tombol kembali kini menutup lapisan yang sedang terbuka dengan benar.
 
 ## [4.4.4] — 2026-12-17
 
