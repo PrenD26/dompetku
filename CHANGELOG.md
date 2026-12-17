@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.6.5] — 2026-12-17
+
+### Diperbaiki
+- Aplikasi Android: ilustrasi Guide bergerak lagi saat memakai animasi Penuh.
+
 ## [4.6.4] — 2026-12-17
 
 ### Diperbaiki

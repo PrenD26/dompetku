@@ -27,7 +27,7 @@ export default function GuidePage({ user, onStart }) {
             {tourDone ? 'Ulangi tur' : 'Mulai tur'}
           </button>
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 -right-3 w-[48%]"><GuideArt name="hero" /></div>
+        <div aria-hidden="true" className="gd-hero pointer-events-none absolute inset-y-0 -right-3 w-[48%]"><GuideArt name="hero" /></div>
       </section>
 
       <div className="mb-2 mt-6 flex items-baseline justify-between px-2">

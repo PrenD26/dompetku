@@ -1824,9 +1824,9 @@ html[data-gerak="mati"] .anim-wgt-flow::after { animation: none; opacity: 0; }
 /* Selagi targetnya bergerak beruntun (lembar naik, halaman bergeser) sorotan mengikuti per bacaan (±80 ms) lewat
    transform linier di compositor; ukuran langsung berubah tanpa transisi. */
 .gd-spot[data-follow] { transition: transform .1s linear; }
-/* APK: sorotan pindah langsung, dan ilustrasi di kartu diam (gerak SVG dilukis ulang tiap frame). */
+/* APK: sorotan pindah langsung. Ilustrasi di kartu diam (gerak SVG dilukis ulang tiap frame), kecuali animasi "penuh". */
 html.native .gd-spot { transition: none; }
-html.native .gd-card :is(.gd-ping, .gd-bar, .gd-draw) { animation: none; }
+html.native:not([data-gerak="penuh"]) .gd-card :is(.gd-ping, .gd-bar, .gd-draw) { animation: none; }
 html[data-gerak="mati"] :is(.gd-ping, .gd-bar, .gd-draw) { animation: none; }
 html[data-gerak="mati"] :is(.gd-spot, .gd-card) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -1956,6 +1956,8 @@ html.native.panel-opening .pfill::after { animation-play-state: paused; }
    tetap bergerak. */
 html.native:is(.scroll-locked, .guide-on) :is(.anim-wgt-float, .anim-wgt-sway, .anim-wgt-twinkle, .anim-wgt-flicker, .anim-wgt-breathe, .art-apung, .art-mata, .art-putar, .gd-ping, .gd-bar):not([role="dialog"] *),
 html.native:is(.scroll-locked, .guide-on) .pfill:not([role="dialog"] *)::after { animation-play-state: paused; }
+/* Animasi "penuh": ilustrasi utama di menu Guide tetap bergerak walau panel Pengaturan sedang terbuka. */
+html.native[data-gerak="penuh"]:not(.panel-opening, .guide-on) .gd-hero :is(.gd-ping, .gd-bar) { animation-play-state: running; }
 
 /* APK: layar kamera mulai di bawah status bar, supaya tombol atas tidak tertutup penutupnya. */
 html.native .doc-camera { top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); }
