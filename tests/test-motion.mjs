@@ -65,6 +65,12 @@ check('Modal memakai preset bersama, bukan angka sendiri', () => {
   assert.ok(!/stiffness|damping/.test(src), 'angka spring harus di lib/view/motion.js')
 })
 
+check('Garis tab aktif tidak memakai layoutId yang ikut menganimasikan sumbu Y', () => {
+  const src = readFileSync(new URL('../src/components/ui/UnderlineTabs.jsx', import.meta.url), 'utf8')
+  assert.ok(!/layoutId\s*=/.test(src), 'layoutId menganimasikan pergeseran vertikal saat tata letak berubah')
+  assert.ok(src.includes('tab-indicator') && src.includes('translate3d'), 'indikator tunggal digeser horizontal')
+})
+
 check('Daftar pendek memakai SPRING_LIST dan layout; angkanya tidak dipantulkan', () => {
   const zeta = SPRING_LIST.damping / (2 * Math.sqrt(SPRING_LIST.stiffness * SPRING_LIST.mass))
   assert.ok(zeta >= 0.95, 'SPRING_LIST terlalu memantul untuk baris daftar')

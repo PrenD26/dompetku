@@ -1,9 +1,9 @@
 /* Gaya navigasi tanpa browser: `node tests/test-nav-style.mjs` */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { NAV_STYLES, DEFAULT_NAV_STYLE, normalizeNavStyle, getNavStyle, setNavStyle, subscribeNavStyle, NAV_STYLE_KEY, DOCK_GLASS_KEY, DEFAULT_DOCK_GLASS, getDockGlass, setDockGlass } from '../src/lib/view/navStyle.js'
 import { NAV_ITEMS, NAV_ITEMS_MOBILE } from '../src/components/layout/items.js'
-import { openLayers } from '../src/lib/view/history.js'
+import { LAYER_KEYS, openLayers } from '../src/lib/view/history.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -117,6 +117,39 @@ check('lapisan riwayat di dalam halaman dihitung per kunci', () => {
   assert.equal(openLayers(), 3)
   globalThis.history = { state: { panel: 'menu', view: true } } // panel terbuka: bukan urusan pindah menu
   assert.equal(openLayers(), 0)
+})
+
+check('semua kunci eksplisit useViewLayer tercakup di LAYER_KEYS', () => {
+  const files = readdirSync(new URL('../src/', import.meta.url), { recursive: true })
+    .filter((f) => /\.(js|jsx)$/.test(f))
+  const keys = new Set()
+  const marker = 'useViewLayer('
+  for (const f of files) {
+    const src = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+    let i = 0
+    while ((i = src.indexOf(marker, i)) !== -1) {
+      let j = i + marker.length
+      let depth = 1
+      let quote = null
+      let argStart = j
+      const args = []
+      for (; j < src.length && depth > 0; j++) {
+        const c = src[j]
+        if (quote) { if (c === '\\') j += 1; else if (c === quote) quote = null; continue }
+        if (c === "'" || c === '"' || c === '`') { quote = c; continue }
+        if (c === '(' || c === '[' || c === '{') depth += 1
+        else if (c === ')' || c === ']' || c === '}') {
+          depth -= 1
+          if (depth === 0) { args.push(src.slice(argStart, j)); break }
+        } else if (c === ',' && depth === 1) { args.push(src.slice(argStart, j)); argStart = j + 1 }
+      }
+      const key = args.length >= 3 ? args[2].trim().match(/^['"]([a-z]+)['"]$/)?.[1] : null
+      if (key) keys.add(key)
+      i = j + 1
+    }
+  }
+  assert.ok(keys.size >= 15, 'pemindaian kunci tidak menemukan panggilan useViewLayer')
+  assert.deepEqual([...keys].filter((k) => !LAYER_KEYS.includes(k)), [], 'kunci lapisan belum dibersihkan clearLayers')
 })
 
 console.log(`\n${n} pemeriksaan lulus`)

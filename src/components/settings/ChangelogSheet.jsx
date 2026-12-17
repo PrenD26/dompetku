@@ -5,6 +5,7 @@ import Collapse from '../ui/Collapse'
 import { Roket } from './Ilustrasi'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { checkForUpdate, requestUpdateModal, useUpdateStatus } from '../../lib/view/pwa'
+import { afterBack } from '../../lib/view/history'
 import { parseChangelog, formatDate, inlineParts, mergeGroups } from '../../lib/util/changelog'
 import changelogRaw from '../../../CHANGELOG.md?raw'
 
@@ -42,8 +43,9 @@ function UpdateCard({ onClose }) {
         </div>
         <button type="button" disabled={busy} className={(ready ? pillBtn : pillBtn2) + ' shrink-0'}
                 onClick={() => {
-                  /* Modal pembaruan ada di atas panel; tutup lembar ini dulu supaya tidak bertumpuk. */
-                  if (ready) { onClose(); requestUpdateModal() } else checkForUpdate()
+                  /* Modal pembaruan ada di atas panel; tutup lembar ini dulu dan tunggu back-nya
+                     selesai sebelum mendorong lapisan modal supaya tidak bertumpuk. */
+                  if (ready) { afterBack(requestUpdateModal); onClose() } else checkForUpdate()
                 }}>
           {ready ? 'Perbarui' : status === 'latest' ? 'Periksa lagi' : 'Periksa'}
         </button>

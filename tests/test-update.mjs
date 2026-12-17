@@ -79,5 +79,7 @@ const hist = read('src/lib/view/history.js')
 ok(updatePrompt.includes('useViewLayer(want'), 'modal pembaruan punya lapisan riwayat')
 ok(updatePrompt.includes('useViewLayer(all'), 'catatan perubahan punya lapisan riwayat')
 ok(hist.includes("'upd', 'updcl'"), 'kunci lapisan baru dibersihkan saat aplikasi mulai')
+const changelog = read('src/components/settings/ChangelogSheet.jsx')
+ok(changelog.includes('afterBack(requestUpdateModal)'), 'modal pembaruan menunggu back lembar selesai')
 
 console.log(`OK — ${n} pemeriksaan`)

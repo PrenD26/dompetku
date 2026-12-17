@@ -84,7 +84,10 @@ export function openLayers() {
    popstate selama state baru masih membawa kuncinya, jadi dua lapisan
    berkunci sama tidak akan pernah bisa ditutup (dulu: panel Investasi `view`
    + lembar wallet/kalender di dalamnya `view`). */
-const LAYER_KEYS = ['panel', 'profil', 'photo', 'sub', 'view', 'sheet', 'grup', 'inv', 'cal', 'fab', 'pilih', 'ai', 'upd', 'updcl', 'guide', 'welcome']
+export const LAYER_KEYS = [
+  'panel', 'profil', 'photo', 'sub', 'view', 'sheet', 'grup', 'inv', 'kelas', 'cal', 'fab', 'pilih',
+  'ai', 'upd', 'updcl', 'guide', 'welcome', 'changelog', 'font', 'choice', 'payday', 'baris', 'wal', 'restore',
+]
 
 /* Dipanggil sekali saat aplikasi mulai (main.jsx).
 
@@ -131,27 +134,34 @@ export function useLayerBack(onBack) {
    (sub-halaman Profil). Handler popstate mengabaikan peristiwa yang masih
    menyisakan `view` lain, dan tidak melakukan apa pun kalau entri sudah
    ditutup lewat tombol. */
+/* Token unik per pembukaan lapisan. Nilai `true` lama di entri riwayat bawah (sisa reload atau
+   push sebelum popstate selesai) tidak boleh dianggap lapisan ini masih terbuka; hanya token
+   milik pembukaan ini yang menahan popstate. */
+let layerSeq = 0
+const nextLayerToken = () => `${Date.now().toString(36)}-${++layerSeq}`
+
 export function useViewLayer(active, onBack, key = 'view') {
   const backRef = useRef(onBack)
   useEffect(() => { backRef.current = onBack })
-  const pushed = useRef(false)
+  const token = useRef(null)
 
   useEffect(() => {
-    if (active && !pushed.current) {
-      pushLayer(true, key)
-      pushed.current = true
-    } else if (!active && pushed.current) {
-      pushed.current = false
+    if (active && token.current == null) {
+      token.current = nextLayerToken()
+      pushLayer(token.current, key)
+    } else if (!active && token.current != null) {
+      token.current = null
       popLayer()
     }
   }, [active, key])
 
   useEffect(() => {
     const onPop = (e) => {
+      const cur = token.current
+      if (cur == null) return
       const st = e.state
-      if (st && st[key]) return
-      if (!pushed.current) return
-      pushed.current = false
+      if (st && st[key] === cur) return
+      token.current = null
       backRef.current?.()
     }
     window.addEventListener('popstate', onPop)

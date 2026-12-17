@@ -1440,8 +1440,17 @@ html.input-locked #root { pointer-events: none; }
   outline-color: var(--atd);
 }
 
+/* Garis bawah UnderlineTabs: hanya sumbu X (transform/width) yang bergerak, tidak pernah Y. */
+.tab-indicator {
+  will-change: transform;
+  transition:
+    transform .32s cubic-bezier(.22, .9, .24, 1.02),
+    width .32s cubic-bezier(.22, .9, .24, 1.02),
+    opacity .18s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .dock-indicator { transition: none; }
+  .dock-indicator, .tab-indicator { transition: none; }
 }
 
 /* Pil terpilih di kartu harga (rentang 1B/3B/6B/1T dan chip kode saham).
