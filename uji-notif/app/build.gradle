@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'id.avara.uji'
+    compileSdk 35
+    defaultConfig {
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1'
+    }
+    // Dua APK identik; bedanya hanya izin baca notifikasi.
+    flavorDimensions 'jenis'
+    productFlavors {
+        kontrol { dimension 'jenis'; applicationId 'id.avara.uji.kontrol'; resValue 'string', 'app_name', 'Uji Kontrol' }
+        notif { dimension 'jenis'; applicationId 'id.avara.uji.notif'; resValue 'string', 'app_name', 'Uji Notif' }
+    }
+}
