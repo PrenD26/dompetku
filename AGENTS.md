@@ -15,7 +15,8 @@ Baca ini sebelum mengubah apa pun. Perbarui bagian **Status** setiap selesai sat
 - Berkas memakai akhiran baris CRLF (kecuali `.githooks/`).
 
 ## Build APK
-- Workflow `.github/workflows/apk.yml`, hasilnya artifact `Avara-apk` (debug).
+- Workflow `.github/workflows/apk.yml`, hasilnya artifact `Avara-apk` (release, bertanda tangan).
+- Secrets keystore: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` (alias `avara`). Keystore tidak boleh diganti atau di-commit.
 - Secrets: `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY`, `VITE_GOOGLE_CLIENT_ID`.
 - Folder `android/` **tidak di-commit**, dibuat ulang tiap build (`npx cap add android`). Izin atau pengaturan Android harus ditambahkan lewat langkah di workflow atau skrip, bukan diedit manual.
 

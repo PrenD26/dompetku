@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.5.2] — 2026-12-17
+
+### Baru
+- Aplikasi Android: pembaruan berikutnya bisa dipasang tanpa hapus aplikasi.
+
 ## [4.5.1] — 2026-12-17
 
 ### Diperbaiki

@@ -43,3 +43,7 @@ mockups/shots/
 
 # Proyek Android dibuat ulang saat build APK
 android/
+
+# Kunci tanda tangan APK: jangan pernah di-commit
+*.jks
+*.keystore

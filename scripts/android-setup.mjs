@@ -13,3 +13,15 @@ for (const line of add) {
 }
 writeFileSync(file, xml)
 console.log('Izin Android ditambahkan.')
+
+/* Nomor versi APK mengikuti package.json: 4.5.2 → versionCode 452. */
+const gradle = 'android/app/build.gradle'
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+const code = Number(version.split('.').join(''))
+const before = readFileSync(gradle, 'utf8')
+const after = before
+  .replace(/versionCode \d+/, `versionCode ${code}`)
+  .replace(/versionName "[^"]*"/, `versionName "${version}"`)
+if (after === before) throw new Error('build.gradle tidak dikenali')
+writeFileSync(gradle, after)
+console.log(`Versi APK ${version} (${code}).`)
