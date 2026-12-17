@@ -231,10 +231,10 @@ export function useTxActions({
     }
     const ok = await ask(
       guest
-        ? 'Kamu masuk sebagai tamu. Keluar akan menghapus semua datamu secara permanen dan tidak bisa dikembalikan. Kalau datamu penting, tautkan akun Google atau simpan cadangan dulu.'
+        ? 'Kamu masuk sebagai tamu. Keluar akan menghapus semua datamu permanen dan tidak bisa dikembalikan. Tautkan akun Google atau simpan cadangan dulu kalau datamu penting.'
         : left > 0
-          ? `Masih ada ${left} catatan yang belum terkirim${navigator.onLine ? '' : ' (HP sedang offline)'}. Keluar akan menghapusnya dari HP ini.`
-          : 'Kamu akan keluar dari akun di perangkat ini. Datamu tetap tersimpan di akunmu.',
+          ? `Masih ada ${left} catatan yang belum terkirim${navigator.onLine ? '' : ' (HP sedang offline)'}. Kalau keluar, catatan itu terhapus dari HP ini.`
+          : 'Kamu akan keluar dari akun di HP ini. Datamu tetap aman di akunmu.',
       guest
         ? { title: 'Hapus data tamu?', confirm: 'Hapus & keluar', danger: true }
         : { title: 'Keluar?', confirm: 'Keluar', danger: true }

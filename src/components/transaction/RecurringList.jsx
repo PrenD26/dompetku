@@ -90,7 +90,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
   }
 
   const remove = async (r) => {
-    if (!await ask('Hapus jadwal ini? Transaksi yang sudah tercatat tidak ikut terhapus.')) return false
+    if (!await ask('Hapus jadwal ini? Transaksi yang sudah tercatat tetap aman.')) return false
     const { error } = await supabase.from('recurring').delete().eq('id', r.id)
     if (error) { setError(error.message); return false }
     setError(''); reload()

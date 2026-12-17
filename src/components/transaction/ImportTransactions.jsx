@@ -52,9 +52,9 @@ const pickCls = (on) => 'min-h-10 cursor-pointer rounded-full px-3.5 text-[14px]
 const segCls = (on) => 'min-h-12 flex-1 cursor-pointer rounded-xl text-[15px] font-extrabold ' + (on ? 'bg-brand-500 text-white' : 'text-ink')
 const PAGE = 60
 const MODES = [
-  ['samakan', 'Samakan ke saldo akhir', 'Saldo awal wallet digeser supaya cocok dengan akhir statement.', 'sliders'],
-  ['awal', 'Isi saldo awal dari berkas', 'Pakai saldo awal yang tertulis di statement, tanpa menggeser ke akhir.', 'play'],
-  ['tetap', 'Jangan ubah saldo', 'Hanya transaksi yang ditambahkan; saldo awal wallet dibiarkan.', 'lock'],
+  ['samakan', 'Samakan ke saldo akhir', 'Saldo awal wallet digeser agar cocok dengan saldo akhir.', 'sliders'],
+  ['awal', 'Isi saldo awal dari berkas', 'Pakai saldo awal dari berkas, tanpa geser ke akhir.', 'play'],
+  ['tetap', 'Jangan ubah saldo', 'Hanya transaksi ditambahkan; saldo awal wallet tetap.', 'lock'],
 ]
 
 const isPicked = (r) =>
@@ -1171,7 +1171,7 @@ export default function ImportTransactions({
           <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
           <span>
             {aiNote
-              ? 'Berkas dibaca di perangkatmu. Hanya kepala dokumen dan teks keterangan yang dikirim ke Avara AI.'
+              ? 'Berkas dibaca di perangkatmu. Hanya bagian atas dokumen dan keterangan yang dikirim ke Avara AI.'
               : 'Berkas dibaca di perangkatmu dan tidak diunggah.'}
           </span>
         </p>
@@ -1198,7 +1198,7 @@ export default function ImportTransactions({
             Pilih berkas
           </button>
           <p className="mb-0 mt-3 text-[12.5px] leading-snug text-muted">
-            Beberapa berkas dibaca bergantian: tiap berkas diperiksa dan disimpan sendiri.
+            Tiap berkas dibaca, diperiksa, dan disimpan sendiri.
           </p>
           <input ref={fileRef} type="file" multiple
                  accept=".csv,.pdf,.xlsx,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -1239,7 +1239,7 @@ export default function ImportTransactions({
           ))}
         </div>
         <p className="mb-0 mt-3 text-[12.5px] leading-snug text-muted">
-          Wallet baru dibuat saat kamu menyimpan impor. Saldo 0 tidak masalah; saldo awalnya dihitung dari cara mencocokkan saldo.
+          Wallet baru dibuat saat impor disimpan. Saldo 0 tidak masalah; saldo awalnya ikut cara mencocokkan saldo.
         </p>
         <div className="mt-5 flex flex-col gap-1">
           <button type="button" className={pillBtn + ' w-full !min-h-14 !text-[17px]'} onClick={addNew} disabled={!newName.trim()}>
@@ -1412,8 +1412,7 @@ export default function ImportTransactions({
         </div>
         {r.pair ? (
           <p className="mb-0 text-xs text-muted">
-            Baris ini menjadi satu transaksi transfer ke {otherName}. Lepas chip transfer kalau
-            maksudnya transaksi biasa.
+            Baris ini digabung jadi transfer ke {otherName}. Lepas chip transfer kalau ini transaksi biasa.
           </p>
         ) : cats.length === 0 ? (
           <p className="mb-0 text-xs text-muted">Belum ada kategori {r.kind}.</p>
@@ -1597,8 +1596,8 @@ export default function ImportTransactions({
       {saldoMeta?.valid === false && (
         <p className="mb-0 mt-3 rounded-2xl bg-[var(--warn-bg)] px-3 py-2.5 text-[12px] text-[var(--amber)]" data-saldo-warning>
           {saldoMeta.sumber === 'ringkasan'
-            ? 'Total di ringkasan bank tidak cocok dengan jumlah baris yang terbaca — periksa apakah semua transaksi ikut terbaca.'
-            : `Saldo di berkas tidak nyambung di ${saldoMeta.tidakCocok ?? 0} baris — periksa kolom/urutan tanggal sebelum menyimpan.`}
+            ? 'Total di ringkasan bank tidak cocok dengan jumlah baris terbaca — cek apakah ada transaksi terlewat.'
+            : `Saldo di berkas tidak nyambung di ${saldoMeta.tidakCocok ?? 0} baris — cek kolom dan urutan tanggal dulu.`}
         </p>
       )}
 
@@ -1695,7 +1694,7 @@ export default function ImportTransactions({
                 <div className="flex items-start justify-between gap-3">
                   <span className="min-w-0 leading-[18px]">
                     <b>Avara AI</b> merapikan {aiCount.noted} keterangan
-                    {aiCount.categorized > 0 ? ` dan mengisi ${aiCount.categorized} kategori` : ''}. Periksa sebelum menyimpan.
+                    {aiCount.categorized > 0 ? ` dan mengisi ${aiCount.categorized} kategori` : ''}. Cek sebelum menyimpan.
                   </span>
                   <button className="shrink-0 cursor-pointer font-bold text-brand-600 underline"
                           onClick={() => { setRows((rs) => revertAi(rs)); setAiInfo(null) }}>
@@ -1705,12 +1704,12 @@ export default function ImportTransactions({
               )}
               {aiInfo?.failed && (
                 <p className={'mb-0 text-[11.5px] text-[var(--amber)] ' + (aiCount.noted > 0 || aiCount.categorized > 0 ? 'mt-1.5' : '')}>
-                  Sebagian baris tidak sempat dirapikan Avara AI dan dipakai apa adanya.
+                  Sebagian baris gagal dirapikan Avara AI; dipakai apa adanya.
                 </p>
               )}
               {aiInfo?.skipped > 0 && (
                 <p className="mb-0 mt-1.5 text-[11.5px] text-muted">
-                  {aiInfo.skipped} baris melewati batas rapikan otomatis dan dipakai apa adanya.
+                  {aiInfo.skipped} baris lewat batas rapikan otomatis; dipakai apa adanya.
                 </p>
               )}
             </div>

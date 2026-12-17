@@ -356,7 +356,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     })
 
     const emptyNode = !loading && active.length === 0 && (
-      <EmptyState art="hutang" title="Tidak ada hutang piutang" hint="Catat pinjaman supaya tidak ada yang terlupa."
+      <EmptyState art="hutang" title="Tidak ada hutang piutang" hint="Catat pinjaman supaya tidak terlupa."
                   className="mt-5 rounded-card border border-line bg-white" />
     )
 

@@ -71,7 +71,7 @@ export default function ThemeCards({ mode, onChange }) {
           )
         })}
       </div>
-      <Row title="Ikuti pengaturan sistem" desc="Terang atau gelap otomatis mengikuti perangkat"
+      <Row title="Ikuti pengaturan sistem" desc="Terang atau gelap otomatis ikut perangkat"
            trailing={<Switch checked={auto} label="Ikuti pengaturan sistem" onChange={(v) => onChange(v ? 'auto' : active)} />} />
     </>
   )

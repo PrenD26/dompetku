@@ -31,7 +31,7 @@ const innerOpen = () => {
 const POINTS = [
   ['pencil', 'Catat pemasukan dan pengeluaran'],
   ['home', 'Lihat sisa uang bulan ini'],
-  ['chart', 'Atur anggaran supaya tidak boros'],
+  ['chart', 'Atur anggaran supaya hemat'],
 ]
 
 export default function GuideHost({ userId, loaded, fresh, blocked, tab, onTab, panelKey, actions }) {

@@ -45,8 +45,8 @@ export function CashflowStatus({ forecast }) {
 /* Catatan data di bawah status: apa yang belum diketahui prakiraan, supaya angkanya tidak dikira lengkap.
    Pemasukan hanya datang dari jadwal berulang; kebiasaan belanja butuh dua siklus berisi belanja. */
 const NOTE_TEXT = {
-  'tanpa-pemasukan': 'Belum ada jadwal pemasukan, jadi gaji tidak ikut diperkirakan. Buat jadwal gaji di Berulang.',
-  'tanpa-kebiasaan': 'Kebiasaan belanja belum terbaca (butuh dua siklus berisi belanja), jadi angka hanya memakai tagihan dan anggaran.',
+  'tanpa-pemasukan': 'Belum ada jadwal pemasukan, jadi gaji belum ikut diperkirakan. Buat jadwal gaji di Berulang.',
+  'tanpa-kebiasaan': 'Kebiasaan belanja belum terbaca (butuh 2 siklus berisi belanja), jadi angka hanya dari tagihan dan anggaran.',
 }
 export function CashflowNotes({ notes = [] }) {
   const lines = notes.map((k) => NOTE_TEXT[k]).filter(Boolean)
@@ -194,7 +194,7 @@ export default function CashflowCard({ forecast, onOpen, embedded = false, days,
       </div>
 
       <p className="mb-0 mt-2 text-[11px] leading-snug text-muted">
-        Perkiraan dari tagihan berulang + kebiasaan belanja. Bukan jaminan.
+        Perkiraan dari tagihan berulang dan kebiasaan belanja. Bukan jaminan.
       </p>
     </section>
   )

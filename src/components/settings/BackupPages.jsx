@@ -216,8 +216,8 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
         </div>
       )}
       <p className="mb-0 mt-3.5 rounded-box border border-[#E0A526] bg-[#FFFBEF] px-3.5 py-3 text-[13px] leading-relaxed text-neg">
-        Semua data keuanganmu saat ini akan <b>diganti</b>. Tabungan bersama tidak ikut berubah, dan catatan offline yang
-        belum terkirim dibuang.
+        Semua data keuanganmu saat ini akan <b>diganti</b>. Tabungan bersama tidak berubah, dan catatan offline yang
+        belum terkirim akan dibuang.
       </p>
       <label className="mt-3.5 block text-[12px] text-muted">Ketik PULIHKAN untuk melanjutkan</label>
       <input className={input + ' mt-1.5'} value={text} placeholder="PULIHKAN" onChange={(e) => setText(e.target.value)} />
@@ -451,20 +451,20 @@ export function CadanganSection({ user, online, auto = true, onAuto, onOpenDrive
   const SHEETS = {
     backup: {
       title: 'Cadangkan ke mana?',
-      note: 'Yang disimpan seluruh datamu, bukan hanya transaksi.',
+      note: 'Semua datamu ikut disimpan, bukan cuma transaksi.',
       options: [
         { key: 'drive', icon: 'cloud', tint: 'blue', label: 'Google Drive', disabled: guest,
-          desc: guest ? 'Tautkan akun Google di Profil dulu.' : 'Disimpan di folder AvaraId, bisa dipulihkan dari perangkat lain.' },
-        { key: 'file', icon: 'mobile-screen', tint: 'teal', label: 'File di perangkat', desc: 'Diunduh sebagai berkas .json ke perangkat ini.' },
+          desc: guest ? 'Tautkan akun Google di Profil dulu.' : 'Tersimpan di folder AvaraId dan bisa dipulihkan dari perangkat lain.' },
+        { key: 'file', icon: 'mobile-screen', tint: 'teal', label: 'File di perangkat', desc: 'Diunduh sebagai file .json ke perangkat ini.' },
       ],
     },
     restore: {
       title: 'Pulihkan dari mana?',
-      note: 'Pemulihan menimpa seluruh datamu saat ini. Kamu diminta konfirmasi dulu.',
+      note: 'Pemulihan menimpa semua datamu saat ini. Kamu diminta konfirmasi dulu.',
       options: [
         { key: 'drive', icon: 'cloud', tint: 'blue', label: 'Google Drive', disabled: guest,
-          desc: guest ? 'Tautkan akun Google di Profil dulu.' : 'Pilih salah satu cadangan di folder AvaraId.' },
-        { key: 'file', icon: 'mobile-screen', tint: 'teal', label: 'File di perangkat', desc: 'Pilih berkas .json hasil cadangan Avara.' },
+          desc: guest ? 'Tautkan akun Google di Profil dulu.' : 'Pilih cadangan dari folder AvaraId.' },
+        { key: 'file', icon: 'mobile-screen', tint: 'teal', label: 'File di perangkat', desc: 'Pilih file .json hasil cadangan Avara.' },
       ],
     },
   }
@@ -578,7 +578,7 @@ export function ImportSection({ disabled, onImportCsv }) {
   return (
     <Section label="Transaksi dari bank atau e-wallet">
       <Row icon="download" tint="amber" title="Impor transaksi" disabled={disabled} onClick={onImportCsv}
-           desc="Dari berkas mutasi bank, e-wallet, atau CSV. Bukan untuk memulihkan cadangan." />
+           desc="Untuk transaksi dari file mutasi bank, e-wallet, atau CSV. Bukan untuk memulihkan cadangan." />
     </Section>
   )
 }

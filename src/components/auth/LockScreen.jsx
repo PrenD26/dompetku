@@ -122,7 +122,7 @@ export default function LockScreen({ user, onUnlock }) {
     const email = user.email
     if (!email) {
       setRecoverMsg(isGuest(user)
-        ? 'Akun tamu tidak punya email untuk pemulihan PIN. Keluar membuat data tamu tidak bisa dibuka lagi.'
+        ? 'Akun tamu tidak punya email untuk pemulihan PIN. Kalau keluar, data tamu tidak bisa dibuka lagi.'
         : 'Akun ini tidak punya email untuk menerima tautan. Coba keluar lalu masuk lagi.')
       return
     }
@@ -212,8 +212,8 @@ export default function LockScreen({ user, onUnlock }) {
           {recover === 'sent' ? (
             <div className="anim-rise mt-6" style={{ animationDelay: `${gerakMs(170)}ms` }}>
               <p className="mb-0 mt-0 text-center text-[12.5px] leading-relaxed text-muted">
-                Buka email dari Supabase di perangkat ini, lalu klik tautan pemulihannya. Setelah tautan
-                dibuka, PIN perangkat ini otomatis terhapus dan kamu bisa membuat PIN baru.
+                Buka email dari Supabase di HP ini, lalu ketuk tautan pemulihannya. Setelah dibuka,
+                PIN di HP ini terhapus dan kamu bisa membuat PIN baru.
               </p>
               {recoverMsg && (
                 <p className="mb-0 mt-2 text-center text-[12px] font-semibold text-muted" aria-live="polite">
@@ -257,8 +257,8 @@ export default function LockScreen({ user, onUnlock }) {
           ) : askOut ? (
             <div className="anim-fade rounded-2xl border border-line bg-white p-3 text-left">
               <p className="mb-0 mt-0 text-[12px] leading-relaxed text-muted">
-                Kirim tautan pemulihan ke email untuk menghapus PIN perangkat ini, atau keluar akun dan
-                masuk lagi. Datamu tetap aman di akunmu.
+                Kirim tautan pemulihan ke email untuk menghapus PIN di HP ini, atau keluar lalu masuk
+                lagi. Datamu tetap aman di akunmu.
               </p>
               {recoverMsg && (
                 <p className="mb-0 mt-2 text-[12px] font-semibold text-muted" aria-live="polite">{recoverMsg}</p>

@@ -27,9 +27,8 @@ export default function GroupLeave({ group, wallets, estimate, onDone, onClose }
       </span>
       <h3 className="mt-3 text-center text-lg font-extrabold">Keluar dari {group.name}?</h3>
       <p className="mx-auto mt-2 max-w-[28rem] text-center text-[13px] leading-relaxed text-muted">
-        Setelah 24 jam, setoran bersihmu (setoran dikurangi pengeluaran yang kamu catat) ditarik dari
-        tabungan dan masuk ke wallet pilihanmu sebagai pemasukan. Anggota lain diberi tahu supaya
-        memperbarui data tabungan.
+        Setelah 24 jam, setoran bersihmu (setoran dikurangi pengeluaran yang kamu catat) masuk ke
+        wallet pilihanmu sebagai pemasukan. Anggota lain akan diberi tahu.
       </p>
       <div className="mt-5 rounded-box bg-brand-100 px-4 py-4 text-center">
         <div className="text-xs text-muted">Perkiraan penarikan</div>

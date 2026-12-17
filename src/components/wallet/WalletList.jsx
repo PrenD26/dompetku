@@ -102,7 +102,7 @@ export function ArchivedWallets({ archived, onBack, onRename, onRestore }) {
     <div>
       <KelolaHead title="Diarsipkan" onBack={onBack} />
       <p className="mb-0 mt-2 px-2 text-[14px] leading-snug text-muted">
-        Disembunyikan dari daftar dan pilihan. Riwayat transaksinya tetap tersimpan.
+        Disembunyikan dari daftar dan pilihan; riwayat transaksinya tetap tersimpan.
       </p>
       {archived.length === 0 ? (
         <p className="mt-6 px-2 text-center text-[14px] text-muted">Tidak ada wallet yang diarsipkan.</p>

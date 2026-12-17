@@ -30,11 +30,11 @@ export default function GuestConflict({ user, onDismiss }) {
     <Modal label="Akun Google sudah punya data" onClose={busy ? undefined : onDismiss}>
       <h2 className="m-0 text-[22px] font-extrabold leading-tight tracking-tight">Akun Google ini sudah punya data</h2>
       <p className="mb-0 mt-3 text-[14px] leading-relaxed text-muted">
-        Akun yang kamu pilih sudah dipakai di Avara dan punya datanya sendiri. Dua akun tidak digabung supaya saldo dan wallet tidak ganda.
+        Akun Google yang kamu pilih sudah punya data sendiri. Dua akun tidak digabung supaya saldo dan wallet tidak dobel.
       </p>
       <p className="mb-0 mt-3 text-[14px] leading-relaxed text-muted">
-        Kalau kamu masuk ke akun itu, data tamu di perangkat ini tidak ikut. Kami unduh dulu cadangannya sebagai berkas, jadi tidak hilang diam-diam.
-        Memulihkan berkas itu ke akun yang sudah ada akan menimpa isinya.
+        Kalau kamu masuk ke akun itu, data tamu di HP ini tidak ikut. Cadangannya diunduh dulu sebagai file, jadi tidak hilang diam-diam.
+        Memulihkan file itu ke akun tersebut akan menimpa isinya.
       </p>
       {error && <p role="alert" className="mb-0 mt-3 text-sm text-neg">{error}</p>}
       <button type="button" className={pillBtn + ' mt-5 !min-h-14 w-full !text-[15px]'} onClick={go} disabled={busy}>

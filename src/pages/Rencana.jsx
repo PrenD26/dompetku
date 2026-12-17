@@ -138,7 +138,7 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
 
   return (
     <EmbedContext.Provider value>
-      <div data-flat="" className="rise-stagger">
+      <div data-flat="">
         {!view && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
         {body}
       </div>

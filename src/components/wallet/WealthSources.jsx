@@ -70,7 +70,7 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
       <div className={DESK_SPLIT}>
       <div className={DESK_COL}>
       <SummaryCard eyebrow="Total aset" value={maskedRupiah(total)}
-                   note={tagihanTotal > 0 ? 'Saldo wallet + investasi + bagian tabungan bersama, dikurangi tagihan paylater.' : 'Saldo wallet + investasi + bagian tabungan bersama.'}>
+                   note={tagihanTotal > 0 ? 'Saldo wallet, investasi, dan bagian tabungan bersama, dikurangi tagihan paylater.' : 'Saldo wallet, investasi, dan bagian tabungan bersama.'}>
         <ShareBar parts={[
           { key: 'saldo', label: 'Saldo', value: saldo },
           { key: 'investasi', label: 'Investasi', value: investTotal },

@@ -160,7 +160,7 @@ export default function App() {
           Keuangan rapi,<br />tabungan jadi<br /><span className="text-brand-600">lebih jelas.</span>
         </h1>
         <p className="login-text anim-rise mb-0 mt-3 text-[14px] leading-[1.6] text-muted" style={{ animationDelay: '210ms' }}>
-          Pencatat keuangan pribadi dan tabungan bersama. Rapi, aman, dan tetap jalan tanpa internet.
+          Catat keuangan pribadimu dan tabungan bersama. Rapi, aman, dan tetap jalan tanpa internet.
         </p>
 
         {/* Spacer lentur dengan jarak minimal: di layar pendek kartu dan panel

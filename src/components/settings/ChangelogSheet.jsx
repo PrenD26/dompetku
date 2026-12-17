@@ -21,12 +21,12 @@ const OPEN_COUNT = 3
 
 /* Teks status di kartu pembaruan; kuncinya status dari lib/view/pwa.js. */
 const UPDATE_TEXT = {
-  idle: 'Periksa apakah ada versi baru.',
+  idle: 'Cek apakah ada versi baru.',
   checking: 'Memeriksa…',
   available: 'Versi baru siap dipasang.',
   installing: 'Memasang…',
   latest: 'Kamu sudah memakai versi terbaru.',
-  offline: 'Butuh internet untuk memeriksa.',
+  offline: 'Perlu internet untuk memeriksa.',
   unsupported: 'Pembaruan tidak tersedia di sini.',
 }
 

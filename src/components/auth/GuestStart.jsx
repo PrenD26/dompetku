@@ -30,7 +30,7 @@ export default function GuestStart({ onBack }) {
     <form onSubmit={submit}>
       <h2 className="m-0 text-[18px] font-extrabold">Siapa namamu?</h2>
       <p className="mb-0 mt-2 text-[13px] leading-relaxed text-muted">
-        Datamu terikat ke sesi tamu di perangkat ini, tanpa email. Tautkan akun Google kapan saja dari Profil supaya datamu aman dan tidak hilang.
+        Data tamu tersimpan di HP ini saja, tanpa email. Tautkan akun Google kapan saja di Profil supaya aman dan tidak hilang.
       </p>
       <label htmlFor="guest-name" className="mb-1.5 mt-4 block text-[13px] font-semibold text-muted">Nama</label>
       <input id="guest-name" ref={field} className={input} value={name} maxLength={60} autoComplete="given-name"

@@ -248,7 +248,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
         <p className="m-0 mt-3 px-1 text-[13px] text-muted">Kantong baru mulai dari Rp 0. Pindahkan saldo lewat transfer dari {group}.</p>
       )}
       {entries.length > 1 && !induk && (
-        <p className="m-0 mt-3 px-1 text-[13px] text-muted">Saldo awal: tulis di belakang nama, contoh “OVO 150rb” atau “Jago 2jt”. Untuk paylater, itu tagihan saat ini.</p>
+        <p className="m-0 mt-3 px-1 text-[13px] text-muted">Saldo awal: tulis di belakang nama, misalnya “OVO 150rb” atau “Jago 2jt”. Untuk paylater, itu tagihan saat ini.</p>
       )}
 
       {error && <p role="alert" className="mb-0 mt-3 text-[13px] font-semibold text-neg">{error}</p>}

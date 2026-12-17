@@ -122,7 +122,7 @@ export default function GroupSettings({ group, members, profiles, invite, custom
                     run(() => supabase.rpc('transfer_leader', { p_gid: group.id, p_uid: m.user_id }), 'Leader dialihkan')
                 }}>Leader</button>
                 <button className={pill + ' !text-neg'} onClick={async () => {
-                  if (await ask(`Keluarkan ${pname(m.user_id)}? Setoran bersihnya ditarik setelah 24 jam.`))
+                  if (await ask(`Keluarkan ${pname(m.user_id)}? Setoran bersihnya akan ditarik setelah 24 jam.`))
                     run(() => supabase.rpc('kick_member', { p_gid: group.id, p_uid: m.user_id }), 'Anggota dikeluarkan')
                 }}>Keluarkan</button>
               </div>

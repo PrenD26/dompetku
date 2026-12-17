@@ -163,8 +163,8 @@ export default function Bersama({ userId, wallets, onDetail }) {
   const Pending = ({ gid }) =>
     pendingOf(gid).map((m) => (
       <p key={m.user_id} className="mt-3 rounded-xl bg-[#FFF4D6] px-3 py-2 text-xs text-[#6B4A00]">
-        {nameOf(m.user_id)} keluar. Setoran bersihnya {rupiah(Math.max(0, share(data.stats[gid]?.[m.user_id])))} akan
-        ditarik dari tabungan pada {when(m.payout_due_at)}. Segera perbarui data tabungan.
+        {nameOf(m.user_id)} keluar. Setoran bersih {rupiah(Math.max(0, share(data.stats[gid]?.[m.user_id])))} ditarik
+        dari tabungan pada {when(m.payout_due_at)}. Perbarui data tabungan segera.
       </p>
     ))
 
@@ -403,7 +403,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
           </span>
           <h2 className="mt-3 text-[15px] font-bold">Belum ada tabungan bersama</h2>
           <p className="mx-auto mt-1 max-w-[30rem] text-sm text-muted">
-            Buat satu untuk menabung bareng pasangan atau teman, atau gabung lewat kode undangan.
+            Buat untuk menabung bareng pasangan atau teman, atau gabung lewat kode undangan.
             Maksimal 5 anggota.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">{actions()}</div>

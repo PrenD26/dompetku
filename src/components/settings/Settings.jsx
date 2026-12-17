@@ -438,7 +438,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                 <div className="min-w-0 flex-1">
                   <h2 className="m-0 text-[15px] font-extrabold">Kamu masuk sebagai tamu</h2>
                   <p className="mb-0 mt-1 text-[12.5px] leading-relaxed text-muted">
-                    Datamu terikat ke sesi tamu di perangkat ini dan tidak bisa dipulihkan kalau kamu keluar. Tautkan akun Google supaya aman dan bisa dibuka dari perangkat lain.
+                    Data tamu hanya tersimpan di HP ini dan hilang kalau kamu keluar. Tautkan akun Google supaya aman dan bisa dibuka di perangkat lain.
                   </p>
                 </div>
               </div>
@@ -579,7 +579,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         <>
           <Section>
             <Row icon="ai" tint="blue" title="Avara AI"
-                 desc="Merapikan ucapan atau ketikan dan membaca struk lebih akurat; fotonya dikirim saat scan. Bila mati, struk dibaca di HP."
+                 desc="Merapikan ucapan/ketikan dan membaca struk lebih akurat. Foto dikirim saat scan; kalau mati, struk dibaca di HP."
                  trailing={<Switch checked={ai} label="Avara AI"
                                    onChange={(v) => { setAiState(v); setAi(v) }} />} />
             <Row icon="headphones" tint="blue" title="Suara AI"
@@ -740,11 +740,10 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           <div className="flex items-start gap-3">
             <IconTile icon="alert" tint="red" size={38} />
             <p className="m-0 text-[12px] leading-relaxed text-muted">
-              Menghapus semua data keuanganmu: transaksi, wallet buatanmu, investasi, anggaran, jadwal
-              berulang, tujuan tabungan, hutang/piutang, tabungan bersama yang kamu buat, kategori
-              buatanmu, riwayat kekayaan, dan catatan suara. Pengaturan aplikasi di perangkat ini juga
-              kembali ke bawaan. Akun Google-mu tidak terhapus, dan cadangan di Drive tetap ada —
-              sebaiknya cadangkan dulu.
+              Ini menghapus semua data keuanganmu: transaksi, wallet buatanmu, investasi, anggaran,
+              jadwal berulang, tujuan tabungan, hutang/piutang, tabungan bersama yang kamu buat,
+              kategori buatanmu, riwayat kekayaan, dan catatan suara. Pengaturan di HP ini juga
+              kembali ke bawaan. Akun Google dan cadangan di Drive tetap aman. Sebaiknya cadangkan dulu.
             </p>
           </div>
           <label className={label}>Ketik HAPUS untuk melanjutkan</label>
@@ -763,19 +762,19 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                      onPick={setGerakState} onClose={() => setChoice(null)}
                      note={effectiveGerak(gerak) !== gerak
                        ? 'Perangkat meminta gerak dikurangi, jadi animasi dibatasi ke Halus.'
-                       : 'Aplikasi dimuat ulang setelah diterapkan.'}
+                       : 'Aplikasi akan dimuat ulang setelah diterapkan.'}
                      action={{ label: 'Terapkan', disabled: gerak === gerakAwal, onClick: () => { setGerak(gerak); window.location.reload() } }} />
       )}
       {heldChoice.mounted && heldChoice.data === 'nav' && (
         <ChoiceSheet title="Navigasi" closing={heldChoice.closing} value={navStyle}
                      options={[{ key: 'dock', label: 'Dock', desc: 'Bilah melayang gaya One UI.' }, { key: 'classic', label: 'Klasik', desc: 'Bilah penuh gaya Material 3.' }]}
                      onPick={(k) => { setNavStyle(k); setChoice(null) }} onClose={() => setChoice(null)}
-                     note="Hanya mengubah bentuk bilah; menunya sama. Berlaku di HP dan langsung dipakai. Laptop selalu memakai menu samping." />
+                     note="Hanya mengubah bentuk bilah, menunya tetap sama. Langsung berlaku di HP; laptop memakai menu samping." />
       )}
       {heldChoice.mounted && heldChoice.data === 'widget' && (
         <ChoiceSheet title="Gaya widget" closing={heldChoice.closing} value={widgetStyle} options={WIDGET_STYLES}
                      onPick={(k) => { setWidgetStyle(k); setChoice(null) }} onClose={() => setChoice(null)}
-                     note="Mengubah tampilan widget di Ringkasan. Langsung dipakai di perangkat ini." />
+                     note="Mengubah tampilan widget di Ringkasan. Langsung berlaku." />
       )}
       {heldFont.mounted && <FontSheet closing={heldFont.closing} value={font} onPick={pickFont} onClose={() => setFontOpen(false)} />}
 
@@ -800,7 +799,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   }
 
   return (
-    <div ref={rootRef} data-flat="" className="rise-stagger mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+    <div ref={rootRef} data-flat="" className="mx-auto w-full max-w-md px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
       {/* Halaman utama: tombol tutup (X) di kiri; sub-halaman: panah kembali. */}
       <ScrollSeed key={page} y={page === 'main' ? mainScroll.current : 0} />
       <OneHeader key={page} title={page === 'main' ? 'Pengaturan' : TITLES[page]}

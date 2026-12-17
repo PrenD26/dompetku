@@ -183,8 +183,8 @@ const DUR_FADE = gerakMs(340) // isi memudar — hanya saat MENUTUP, hampir sela
    asalnya hilang sebelum sempat terbaca dan animasinya terasa "pop". Kurva ini
    mulai pelan (kemiringan 0,34x) lalu mengejar, jadi asal tombol tetap terlihat
    di frame-frame pertama. */
-const DUR_LITE_IN = gerakMs(380) // APK: cakram membesar
-const DUR_LITE_OUT = gerakMs(320)
+const DUR_LITE_IN = gerakMs(360) // APK: cakram membesar
+const DUR_LITE_OUT = gerakMs(300)
 const EASE_OPEN = 'cubic-bezier(.35,.12,.2,1)'
 const EASE_CLOSE = 'cubic-bezier(.4,0,.2,1)' // melambat halus, tanpa overshoot
 
@@ -487,8 +487,8 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
     )
     const fade = inner.animate(
       out
-        ? [{ opacity: 1, offset: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 0, offset: 1 }]
-        : [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1, offset: 0.9 }, { opacity: 1, offset: 1 }],
+        ? [{ opacity: 1, offset: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 0, offset: 1 }]
+        : [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.15 }, { opacity: 1, offset: 0.6 }, { opacity: 1, offset: 1 }],
       { duration: dur, easing: 'linear', fill: out ? 'forwards' : 'backwards' },
     )
     const dim = out

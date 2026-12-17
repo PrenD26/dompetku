@@ -232,8 +232,8 @@ export function ArchiveWallet({ wallet, others, count, onDone, onClose, closing 
         </h3>
         <p id="aw-m" className="mb-0 mt-2 text-center text-[15px] leading-snug text-muted">
           {archive
-            ? 'Wallet disembunyikan dari daftar dan pilihan. Riwayat transaksi tetap tersimpan dan bisa dipulihkan kapan saja.'
-            : 'Wallet ini belum punya transaksi dan saldonya Rp 0. Wallet akan dihapus permanen dan tidak bisa dipulihkan.'}
+            ? 'Wallet disembunyikan dari daftar. Riwayat transaksi tetap aman dan bisa dipulihkan kapan saja.'
+            : 'Wallet ini masih kosong dan bersaldo Rp 0. Kalau dihapus permanen, tidak bisa dikembalikan.'}
         </p>
 
         {mustMove && (
@@ -288,7 +288,7 @@ export function WarnaSheet({ wallet, onDone }) {
   return (
     <div>
       <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Warna kartu</h3>
-      <p className="m-0 mt-1 text-[14px] text-muted">Warna kartu {wallet.name}. Otomatis mengikuti merek wallet.</p>
+      <p className="m-0 mt-1 text-[14px] text-muted">Warna kartu {wallet.name}. Otomatis mengikuti mereknya.</p>
       <button type="button" onClick={() => pick(null)} aria-pressed={current === null} disabled={busy}
               className="mt-4 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card bg-[var(--inset)] px-4 text-left">
         <span aria-hidden="true" className="h-6 w-6 shrink-0 rounded-full" style={{ background: auto.hex }} />
@@ -436,7 +436,7 @@ export function KartuSheet({ wallet, onDone }) {
     <form onSubmit={submit}>
       <h3 className="m-0 text-[22px] font-extrabold tracking-tight">4 digit terakhir</h3>
       <p className="m-0 mt-1 text-[14px] text-muted">
-        Tampil di kartu {wallet.name}. Boleh angka rekening, angka kartu, atau 4 digit nomor HP. Hanya 4 digit yang disimpan.
+        Tampil di kartu {wallet.name}. Boleh 4 digit terakhir rekening, kartu, atau nomor HP. Hanya 4 digit yang disimpan.
       </p>
       <label htmlFor="kt-akhir" className="mb-2 mt-5 block text-[14px] font-bold text-muted">4 digit terakhir</label>
       <div className="soft-form">
@@ -483,7 +483,7 @@ export function TagihanSheet({ wallet, onDone }) {
     <form onSubmit={submit}>
       <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Tagihan & limit</h3>
       <p className="m-0 mt-1 text-[14px] text-muted">
-        Isi tanggal jatuh tempo {wallet.name} supaya tagihannya masuk prakiraan arus kas dan pengingat. Semua isian boleh dikosongkan.
+        Isi jatuh tempo {wallet.name} supaya tagihan masuk prakiraan dan pengingat. Semua boleh dikosongkan.
       </p>
       <label htmlFor="tg-tempo" className="mb-2 mt-5 block text-[14px] font-bold text-muted">Tanggal jatuh tempo</label>
       <div className="soft-form">

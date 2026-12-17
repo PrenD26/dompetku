@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.6.8] — 2026-12-17
+
+### Diperbaiki
+- Tampilan submenu kini langsung muncul saat dibuka dan kembali.
+- Aplikasi Android: animasi buka profil lebih lancar.
+- Banyak teks penjelasan dibuat lebih singkat dan mudah dipahami.
+
 ## [4.6.7] — 2026-12-17
 
 ### Diperbaiki

@@ -287,7 +287,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
 
   if (goals.length === 0) {
     const emptyNode = (
-      <Empty art="tujuan" title="Belum ada tujuan" hint="Sisihkan sebagian saldo wallet untuk tujuanmu. Satu wallet bisa dipakai beberapa tujuan."
+      <Empty art="tujuan" title="Belum ada tujuan" hint="Sisihkan saldo wallet untuk tujuanmu. Satu wallet bisa dipakai untuk beberapa tujuan."
              className="lg:mt-0 lg:max-w-[560px]">
         <button type="button" data-guide="tujuan-tambah" className={pillBtn + ' mt-4 w-full'} onClick={onCreate}>
           <Icon name="plus" size={13} />Buat tujuan

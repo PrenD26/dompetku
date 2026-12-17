@@ -127,7 +127,7 @@ function ScanReading({ status = '', pct = 0, ai = false, onCancel }) {
       </div>
       <p className="mb-0 mt-4 px-1.5 text-[12.5px] leading-normal text-muted">
         Jangan tutup layar ini sampai selesai.
-        {ai ? ' Foto hanya dikirim untuk satu permintaan ini dan tidak disimpan.' : ''}
+        {ai ? ' Foto hanya dikirim sekali dan tidak disimpan.' : ''}
       </p>
       <div className="mt-auto pt-6">
         <button type="button" className={BTN_SOFT} onClick={onCancel}>Batal</button>
@@ -146,11 +146,11 @@ function ScanWeak({ preview = '', onRetry, onContinue }) {
       <div className="mt-3 rounded-2xl bg-[var(--warn-bg)] p-3">
         <p className="m-0 flex items-start gap-2 text-[13px] font-bold text-[var(--amber)]">
           <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
-          <span>Huruf kecil kemungkinan besar tidak terbaca</span>
+          <span>Huruf kecil mungkin tidak terbaca</span>
         </p>
         <p className="mb-0 mt-1.5 text-[11.5px] leading-relaxed text-muted">
-          Angka yang salah lebih berbahaya daripada tidak terbaca. Foto ulang dengan cahaya cukup dan
-          struk memenuhi bingkai.
+          Angka salah lebih berbahaya daripada tidak terbaca. Foto ulang dengan cahaya cukup dan
+          struk pas di bingkai.
         </p>
       </div>
       <div className="mt-4 flex gap-2">
@@ -177,13 +177,13 @@ const EXTRA_ROWS = [['subtotal', 'Subtotal'], ['service', 'Layanan'], ['tax', 'P
 function AiNote({ status, mode, detail = '' }) {
   const text = {
     ok: mode === 'vision'
-      ? 'Struk dibaca Avara AI langsung dari foto. Periksa nominalnya sebelum menyimpan.'
-      : 'Rincian disusun Avara AI dari teks struk. Angkanya dicocokkan dengan teks yang terbaca.',
-    failed: 'Avara AI belum bisa membaca struk ini, jadi dipakai hasil baca di HP.',
-    rejected: 'Avara AI belum bisa membaca struk ini, jadi dipakai hasil baca di HP.',
-    skip: 'Avara AI belum bisa membaca struk ini, jadi dipakai hasil baca di HP.',
-    offline: 'Tidak ada internet, jadi struk dibaca di HP tanpa Avara AI.',
-    off: 'Struk dibaca di HP. Nyalakan Avara AI di Profil → Pengaturan untuk hasil yang lebih akurat.',
+      ? 'Struk dibaca Avara AI dari foto. Cek nominal sebelum menyimpan.'
+      : 'Rincian disusun Avara AI dari teks struk dan dicocokkan dengan teksnya.',
+    failed: 'Avara AI gagal membaca struk ini, jadi dipakai hasil baca di HP.',
+    rejected: 'Avara AI gagal membaca struk ini, jadi dipakai hasil baca di HP.',
+    skip: 'Avara AI gagal membaca struk ini, jadi dipakai hasil baca di HP.',
+    offline: 'Tanpa internet, struk dibaca di HP.',
+    off: 'Struk dibaca di HP. Nyalakan Avara AI di Profil → Pengaturan supaya lebih akurat.',
   }[status]
   if (!text) return null
   return (
@@ -249,12 +249,12 @@ function ScanResult({
             <img src={preview} alt="" draggable={false} className="h-full w-full object-cover" />
           </button>
           <span className="min-w-0 text-[12px] leading-snug text-muted">
-            Ketuk foto untuk memperbesar dan cocokkan dengan struk aslinya.
+            Ketuk foto untuk memperbesar dan mencocokkan dengan struk.
             {autoCrop != null && (
               <span className="mt-0.5 block text-[11px]">
                 {autoCrop
                   ? 'Kertas terdeteksi — foto dipotong otomatis.'
-                  : 'Kertas tidak terdeteksi — seluruh foto dibaca.'}
+                  : 'Kertas tidak terdeteksi — seluruh foto dipakai.'}
               </span>
             )}
           </span>
@@ -312,7 +312,7 @@ function ScanResult({
           {result.check?.status === 'diff' && (
             <p className="mb-0 mt-3 flex min-h-10 items-center gap-2 rounded-[14px] bg-[var(--warn-bg)] px-3.5 py-2 text-[12.5px] font-bold text-[var(--amber)]">
               <Icon name="alert" size={13} className="shrink-0" />
-              Rincian berselisih {rupiah(result.check.diff)} dengan total. Cek lagi sebelum menyimpan.
+              Rincian selisih {rupiah(result.check.diff)} dari total. Cek lagi sebelum menyimpan.
             </p>
           )}
         </div>

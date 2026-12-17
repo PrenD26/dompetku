@@ -47,7 +47,7 @@ export default function VoiceMemory({ user, accounts, categories, onChange, noti
 
   const done = (msg) => { setTick((n) => n + 1); onChange?.(); if (msg) notify?.(msg) }
   const forgetAll = async () => {
-    const ok = await ask('Hapus semua kebiasaan suara dari perangkat ini? Avara akan mulai belajar lagi dari awal.',
+    const ok = await ask('Hapus semua kebiasaan suara di HP ini? Avara akan mulai belajar lagi dari awal.',
       { title: 'Lupakan semua?', confirm: 'Lupakan', danger: true })
     if (!ok) return
     forgetLessons(uid); forgetWords(uid); forgetAliases(uid); forgetAllRapi(uid)
@@ -62,8 +62,8 @@ export default function VoiceMemory({ user, accounts, categories, onChange, noti
         <div className="flex items-start gap-3">
           <IconTile icon="mic" tint="teal" size={38} />
           <p className="m-0 text-[12.5px] leading-relaxed text-muted">
-            Avara belajar dari transaksi yang kamu simpan lewat ucapan. Yang dipelajari tersimpan di perangkat ini
-            dan dipakai supaya ucapan serupa langsung dipahami tanpa AI. Hapus yang keliru kapan saja.
+            Avara belajar dari transaksi yang kamu simpan lewat suara. Hasilnya disimpan di HP ini, jadi
+            ucapan serupa langsung dipahami tanpa AI. Hapus yang keliru kapan saja.
           </p>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -78,7 +78,7 @@ export default function VoiceMemory({ user, accounts, categories, onChange, noti
 
       {empty && (
         <p className="mb-0 mt-5 px-2 text-center text-[13px] leading-relaxed text-muted">
-          Belum ada yang diingat. Setelah Avara memahami ucapanmu dan kamu menyimpan transaksinya, hasilnya muncul di sini.
+          Belum ada yang diingat. Simpan transaksi lewat suara, nanti hasilnya muncul di sini.
         </p>
       )}
 

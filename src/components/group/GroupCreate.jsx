@@ -54,7 +54,7 @@ export default function GroupCreate({ onSaved }) {
 
       <p className="mb-0 mt-3.5 flex items-start gap-2.5 px-1 text-xs leading-relaxed text-muted">
         <Icon name="users" size={16} className="mt-0.5 shrink-0" />
-        Maksimal 5 anggota. Kode undangan dibuat otomatis setelah tabungan jadi.
+        Maksimal 5 anggota. Kode undangan otomatis dibuat setelah tabungan jadi.
       </p>
 
       <button className={pillBtn + ' mt-6 w-full'} disabled={busy}>{busy ? 'Membuat...' : 'Buat tabungan'}</button>

@@ -29,8 +29,8 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
         <KelolaTitle title="Arus kas" onClose={onClose} closeIcon={closeIcon} />
         {tabs}
         <p className="mt-3 rounded-card border border-dashed border-line bg-white p-5 text-[13px] text-muted">
-          Belum cukup data untuk memperkirakan arus kas. Perkiraan muncul setelah ada jadwal berulang
-          (gaji atau tagihan), anggaran kategori, atau belanja dari dua siklus.
+          Belum cukup data. Perkiraan muncul setelah ada jadwal berulang (gaji/tagihan),
+          anggaran kategori, atau belanja dari dua siklus.
         </p>
       </div>
     )
@@ -118,7 +118,7 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
           <ul className="m-0 list-disc px-[18px] pb-4 pl-8 text-[12px] leading-relaxed text-muted">
             <li>Belanja harian {maskedRupiah(variablePerDay)}/hari dari median tiga siklus.</li>
             <li>Sisa anggaran {maskedRupiah(budgetPerDay)}/hari untuk kategori tanpa tagihan berulang.</li>
-            <li>Transfer antar wallet tidak dihitung karena hanya memindahkan uang.</li>
+            <li>Transfer antar wallet tidak dihitung (hanya pindah uang).</li>
           </ul>
         </Collapse>
       </div>

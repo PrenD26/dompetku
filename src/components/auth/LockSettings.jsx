@@ -8,7 +8,7 @@ import PinPad from './PinPad'
 
 const STEP = {
   verify: { title: 'Masukkan PIN sekarang', hint: 'Untuk memastikan yang mengganti PIN memang kamu.' },
-  create: { title: `Buat PIN ${PIN_LEN} angka`, hint: 'Angka ini diminta setiap aplikasi dibuka.' },
+  create: { title: `Buat PIN ${PIN_LEN} angka`, hint: 'Angka ini diminta tiap kali aplikasi dibuka.' },
   confirm: { title: 'Ulangi PIN baru', hint: 'Ketik sekali lagi angka yang sama.' },
 }
 
@@ -66,7 +66,7 @@ export default function LockSettings({ user }) {
       setInfo(lockInfo(uid))
       /* Sesi ini baru saja membuat PIN — jangan langsung dikunci sendiri. */
       window.dispatchEvent(new Event('avara:unlocked'))
-      toast.success('PIN tersimpan. Aplikasi akan memintanya saat dibuka.', { duration: 4000 })
+      toast.success('PIN tersimpan dan akan diminta saat aplikasi dibuka.', { duration: 4000 })
       back()
     } catch (e) {
       setError(e.message || 'PIN gagal disimpan.')
@@ -76,7 +76,7 @@ export default function LockSettings({ user }) {
   }
 
   const turnOff = async () => {
-    const ok = await ask('PIN akan dihapus dari perangkat ini.',
+    const ok = await ask('PIN akan dihapus dari HP ini.',
       { title: 'Matikan kunci?', confirm: 'Matikan', danger: true })
     if (!ok) return
     removeLock(uid)

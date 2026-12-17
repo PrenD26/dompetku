@@ -266,7 +266,7 @@ export default function SavingsGoals({
             <Icon name="piggy-bank" size={20} />
           </span>
           <p className="mb-0 mt-3 text-[13px] leading-relaxed text-muted">
-            Sisihkan sebagian saldo wallet untuk tujuanmu. Satu wallet bisa dipakai beberapa tujuan.
+            Sisihkan saldo wallet untuk tujuanmu. Satu wallet bisa dipakai untuk beberapa tujuan.
           </p>
           <button type="button" className={btn + ' mt-4 w-full'} onClick={startCreate}>
             <Icon name="plus" size={16} />Buat tujuan

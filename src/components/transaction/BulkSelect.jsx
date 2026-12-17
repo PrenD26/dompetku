@@ -57,7 +57,7 @@ export function useBulkSelect(visible, { onBulkDelete, onBulkCategory, onDuplica
     closeCategory: () => setCatPick(null),
     setCategory: (id) => { setCatPick(null); return run(() => onBulkCategory(rows, id)) },
     remove: () => run(async () => {
-      if (!await ask(`Hapus ${rows.length} transaksi? Kamu masih bisa mengurungkannya sebentar setelah ini.`)) return false
+      if (!await ask(`Hapus ${rows.length} transaksi? Kamu masih bisa mengurungkannya sebentar lagi.`)) return false
       return onBulkDelete(rows)
     }),
   }

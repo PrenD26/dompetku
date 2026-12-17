@@ -70,7 +70,7 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
         <h3 className="m-0 text-[18px] font-extrabold">Tambah anggaran</h3>
         <p className="mb-0 mt-2 text-sm text-muted">
           {none
-            ? 'Belum ada kategori pengeluaran. Tambahkan dulu di Kelola → Wallet dan kategori.'
+            ? 'Belum ada kategori pengeluaran. Tambahkan dulu di Wallet dan kategori.'
             : 'Semua kategori pengeluaran sudah punya batas. Ketuk salah satu di daftar untuk mengubahnya.'}
         </p>
         <button type="button" className={pillBtn + ' mt-5 w-full'} onClick={none ? onOpenCategories : onClose}>
@@ -245,7 +245,7 @@ function AlertCard() {
     <>
       <h2 className={KLABEL}>Peringatan anggaran</h2>
       <div className={KCARD + ' p-4'}>
-        <p className="m-0 text-[14px] text-muted">Dapat pemberitahuan saat anggaran sebuah kategori mencapai 80% dan 100%.</p>
+        <p className="m-0 text-[14px] text-muted">Dapat notifikasi saat anggaran kategori mencapai 80% dan 100%.</p>
         <button type="button" className={pillBtn2 + ' mt-3 w-full'} onClick={async () => setState(await askNotifPermission())}>
           Nyalakan notifikasi
         </button>
