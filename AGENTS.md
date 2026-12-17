@@ -1,0 +1,39 @@
+# Avara — panduan untuk agen AI
+
+Baca ini sebelum mengubah apa pun. Perbarui bagian **Status** setiap selesai satu pekerjaan.
+
+## Arah
+- Avara = React + Vite + Tailwind + Supabase. **Tidak ditulis ulang** (versi Flutter dihentikan karena terlalu lama).
+- APK dibuat dengan **Capacitor 8** (`id.avara.app`) dari kode web yang sama.
+- **Web/PWA di Vercel harus tetap berjalan** selama migrasi. Kode khusus Android dibungkus `Capacitor.isNativePlatform()`, perilaku web tidak berubah.
+- Fitur native ditambahkan satu per satu, mulai dari yang tidak jalan di APK atau tidak bisa di PWA.
+
+## Cara kerja
+- Perubahan diserahkan sebagai **satu file patch** untuk `git apply`, tanpa zip atau berkas tambahan.
+- Patch sudah menaikkan versi (`npm run versi`) dan berisi entri `CHANGELOG.md` berbahasa awam.
+- Commit dan push lewat `commit.bat`.
+- Berkas memakai akhiran baris CRLF (kecuali `.githooks/`).
+
+## Build APK
+- Workflow `.github/workflows/apk.yml`, hasilnya artifact `Avara-apk` (debug).
+- Secrets: `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY`, `VITE_GOOGLE_CLIENT_ID`.
+- Folder `android/` **tidak di-commit**, dibuat ulang tiap build (`npx cap add android`). Izin atau pengaturan Android harus ditambahkan lewat langkah di workflow atau skrip, bukan diedit manual.
+
+## Status (diuji di HP, 17 Des 2026, v4.4.9)
+| Hal | Kondisi |
+|---|---|
+| Buka aplikasi | Normal |
+| Galeri | Jalan |
+| Tampilan atas/bawah | Aman, tetapi teks saat digulir tembus ke status bar |
+| Login Google | Gagal: setelah login masuk ke PWA, tidak kembali ke APK |
+| Mic / suara | Belum jalan |
+| Pindai Struk (kamera) | Belum jalan |
+| Gestur back | Langsung keluar aplikasi |
+
+## Urutan pengerjaan
+1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
+2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.
+3. **Keystore tetap** (disimpan di GitHub Secrets) supaya APK baru menimpa yang lama.
+4. **Login Google.** Buka di browser sistem, kembali lewat deep link; daftarkan URL itu di Supabase. Kode: `src/App.jsx`, `src/lib/auth/guest.js`. Cek juga Google Drive (`src/lib/data/drive.js`, memakai skrip web GSI).
+5. **Suara.** Pengenal suara native menggantikan Web Speech API, izin `RECORD_AUDIO`. Kode: `src/lib/view/voice.js`.
+6. **Fitur yang tidak bisa di PWA.** Daftarnya belum ditentukan pemilik proyek.
