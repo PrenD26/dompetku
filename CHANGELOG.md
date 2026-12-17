@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.6.7] — 2026-12-17
+
+### Diperbaiki
+- Aplikasi Android: sorotan Guide meluncur lagi saat memakai animasi Penuh.
+
 ## [4.6.6] — 2026-12-17
 
 ### Diperbaiki

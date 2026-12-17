@@ -77,10 +77,13 @@ function paintSpot(node, b) {
   node.style.borderRadius = `${b.radius}px`
 }
 
-/* APK: sorotan TIDAK diluncurkan. Lubangnya berupa bayangan seukuran layar; tiap kali ukurannya berubah,
+/* APK, selain animasi "penuh": sorotan TIDAK diluncurkan. Lubangnya berupa bayangan seukuran layar; tiap kali ukurannya berubah,
    WebView melukis ulang seluruh layar. Jadi selama target berpindah layar cukup digelapkan rata, dan lubang
    digambar sekali setelah target diam. */
-const isNative = () => document.documentElement.classList.contains('native')
+const isLite = () => {
+  const el = document.documentElement
+  return el.classList.contains('native') && el.dataset.gerak !== 'penuh'
+}
 
 function useTarget(selector, stepKey) {
   const [box, setBox] = useState(null)
@@ -100,7 +103,7 @@ function useTarget(selector, stepKey) {
     let scrolled = false
     let wasMoving = false
     let el = null
-    const calm = isNative()
+    const calm = isLite()
     let waited = 0
     let settled = false
     setHidden(calm)
