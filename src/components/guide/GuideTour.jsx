@@ -77,13 +77,19 @@ function paintSpot(node, b) {
   node.style.borderRadius = `${b.radius}px`
 }
 
+/* APK: sorotan TIDAK diluncurkan. Lubangnya berupa bayangan seukuran layar; tiap kali ukurannya berubah,
+   WebView melukis ulang seluruh layar. Jadi selama target berpindah layar cukup digelapkan rata, dan lubang
+   digambar sekali setelah target diam. */
+const isNative = () => document.documentElement.classList.contains('native')
+
 function useTarget(selector, stepKey) {
   const [box, setBox] = useState(null)
+  const [hidden, setHidden] = useState(false)
   const spotRef = useRef(null)
   const latest = useRef(null)
   const shown = useRef(false)
   /* Elemen sorotan baru terpasang setelah `box` pertama: gambar posisi terakhir sebelum dilukis. */
-  useLayoutEffect(() => { if (box) paintSpot(spotRef.current, latest.current) }, [box])
+  useLayoutEffect(() => { if (box && !hidden) paintSpot(spotRef.current, latest.current) }, [box, hidden])
   useEffect(() => {
     if (!selector) { shown.current = false; setBox(null); return undefined }
     window.scrollTo(0, 0)
@@ -94,7 +100,12 @@ function useTarget(selector, stepKey) {
     let scrolled = false
     let wasMoving = false
     let el = null
+    const calm = isNative()
+    let waited = 0
+    let settled = false
+    setHidden(calm)
     const commit = (next) => { shown.current = true; setBox(next) }
+    const reveal = (next) => { settled = true; setHidden(false); commit(next) }
     const tick = () => {
       /* Elemen yang sudah ketemu dipakai terus selama masih ada di halaman dan berukuran; dicari ulang hanya bila hilang. */
       let next = el && el.isConnected ? spotOf(el) : null
@@ -102,21 +113,27 @@ function useTarget(selector, stepKey) {
       if (next) {
         miss = 0
         const sig = [next.top, next.left, next.width, next.height, next.radius].map(Math.round).join()
+        /* Target yang tidak pernah diam tetap disorot setelah ±1 detik. */
+        if (calm && !settled && (waited += 1) >= 12) { latest.current = next; reveal(next) }
         if (sig !== last) {
           last = sig
           still = 0
           latest.current = next
-          const node = spotRef.current
+          if (calm) { settled = false; waited = 0; setHidden(true) }
+          const node = calm ? null : spotRef.current
           /* Bergerak beruntun = ikuti langsung tanpa transisi; lompatan pertama (ganti langkah) tetap meluncur. */
           if (node) { node.toggleAttribute('data-follow', wasMoving); paintSpot(node, next) }
           wasMoving = true
-          if (!shown.current) commit(next)
+          if (!calm && !shown.current) commit(next)
         } else {
           still += 1
           wasMoving = false
           if (still === 1) spotRef.current?.removeAttribute('data-follow')
           /* Diam: kartu baru dipindah sekarang (meluncur sekali), bukan mengikuti tiap frame. */
-          if (still === 2) commit(next)
+          if (still === 2) {
+            if (calm) reveal(next)
+            else commit(next)
+          }
         }
         /* Sudah diam tetapi di luar layar (di bagian bawah lembar yang bisa digulir): bawa ke tengah. */
         if (still === 8 && !scrolled && (next.top < 0 || next.top + next.height > window.innerHeight)) {
@@ -134,7 +151,7 @@ function useTarget(selector, stepKey) {
     tick()
     return () => { window.clearTimeout(slow) }
   }, [selector, stepKey])
-  return { box, spotRef }
+  return { box, hidden, spotRef }
 }
 
 /* Jarak aman poni dan bilah gestur, dibaca sekali saat tur dibuka. */
@@ -152,7 +169,7 @@ export default function GuideTour({ steps, tab, onTab, panelKey, actions, onDone
   const [i, setI] = useState(0)
   const step = steps[i]
   const last = i === steps.length - 1
-  const { box, spotRef } = useTarget(step.target, i)
+  const { box, hidden, spotRef } = useTarget(step.target, i)
   const nextRef = useRef(null)
   const rootRef = useRef(null)
   const panelRef = useRef(panelKey)
@@ -221,7 +238,7 @@ export default function GuideTour({ steps, tab, onTab, panelKey, actions, onDone
   return (
     <div ref={rootRef} role="dialog" aria-modal="true" aria-label="Tur panduan Avara" data-no-swipe=""
          className="fixed inset-0 z-[70] touch-none" onClick={(e) => e.stopPropagation()}>
-      {box ? (
+      {box && !hidden ? (
         <div ref={spotRef} aria-hidden="true" className="gd-spot pointer-events-none fixed left-0 top-0"
              style={{ boxShadow: `0 0 0 3px rgba(255,255,255,.55), 0 0 0 100vmax ${DIM}` }} />
       ) : <div aria-hidden="true" className="fixed inset-0" style={{ background: DIM }} />}

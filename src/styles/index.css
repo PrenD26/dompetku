@@ -1824,6 +1824,9 @@ html[data-gerak="mati"] .anim-wgt-flow::after { animation: none; opacity: 0; }
 /* Selagi targetnya bergerak beruntun (lembar naik, halaman bergeser) sorotan mengikuti per bacaan (±80 ms) lewat
    transform linier di compositor; ukuran langsung berubah tanpa transisi. */
 .gd-spot[data-follow] { transition: transform .1s linear; }
+/* APK: sorotan pindah langsung, dan ilustrasi di kartu diam (gerak SVG dilukis ulang tiap frame). */
+html.native .gd-spot { transition: none; }
+html.native .gd-card :is(.gd-ping, .gd-bar, .gd-draw) { animation: none; }
 html[data-gerak="mati"] :is(.gd-ping, .gd-bar, .gd-draw) { animation: none; }
 html[data-gerak="mati"] :is(.gd-spot, .gd-card) { transition: none; }
 @media (prefers-reduced-motion: reduce) {

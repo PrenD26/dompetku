@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.6.4] — 2026-12-17
+
+### Diperbaiki
+- Aplikasi Android: sorotan Guide kini pindah langsung agar tidak tersendat.
+- Aplikasi Android: gambar di kartu Guide kini diam.
+
 ## [4.6.3] — 2026-12-17
 
 ### Baru
