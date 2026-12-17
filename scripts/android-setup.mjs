@@ -9,6 +9,8 @@ const add = [
   '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
   /* Menu Catat dari notifikasi: minta pengecualian hemat baterai supaya pendengar tidak dimatikan sistem. */
   '<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />',
+  /* Sidik jari di layar kunci (BiometricPrompt). */
+  '<uses-permission android:name="android.permission.USE_BIOMETRIC" />',
 ]
 let xml = readFileSync(file, 'utf8')
 if (!xml.includes('</manifest>')) throw new Error('AndroidManifest.xml tidak dikenali')
@@ -51,6 +53,16 @@ if (!existsSync(`${javaDir}/MainActivity.java`)) throw new Error('MainActivity.j
 if (!existsSync('scripts/android-native')) throw new Error('Folder scripts/android-native tidak ditemukan')
 cpSync('scripts/android-native', javaDir, { recursive: true })
 console.log('Kode native Avara dipasang.')
+
+/* Sidik jari di layar kunci memakai androidx.biometric (dipakai AvaraBioPlugin.java). */
+const app = 'android/app/build.gradle'
+let appGradle = readFileSync(app, 'utf8')
+if (!appGradle.includes('androidx.biometric')) {
+  if (!/dependencies\s*\{/.test(appGradle)) throw new Error('Blok dependencies di app/build.gradle tidak ditemukan')
+  appGradle = appGradle.replace(/dependencies\s*\{/, (m) => `${m}\n    implementation "androidx.biometric:biometric:1.1.0"`)
+  writeFileSync(app, appGradle)
+  console.log('Dependensi biometrik ditambahkan.')
+}
 
 /* Nomor versi APK mengikuti package.json: 4.5.2 → versionCode 452. */
 const gradle = 'android/app/build.gradle'

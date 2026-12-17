@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react'
-import { tryPin, lockWait, waitText, pinLength, setPin, removeLock, setRecoveryIntent, clearRecoveryIntent, PIN_LEN } from '../../lib/auth/lock'
+import { useEffect, useRef, useState } from 'react'
+import {
+  tryPin, lockWait, waitText, pinLength, setPin, removeLock, setRecoveryIntent, clearRecoveryIntent, PIN_LEN,
+  bioOn, bioBlocked, bioNeedPin, BIO_MAX_GAGAL,
+} from '../../lib/auth/lock'
+import { bioStatus, bioTanya, bioTersedia } from '../../lib/view/bioNative'
 import { supabase } from '../../lib/data/supabase'
 import { isGuest } from '../../lib/auth/guest'
 import PinPad from './PinPad'
@@ -36,6 +40,10 @@ export default function LockScreen({ user, onUnlock }) {
   const [stage, setStage] = useState('unlock') // unlock | create | confirm
   const [draft, setDraft] = useState('')
   const [terbuka, setTerbuka] = useState(false)
+  /* Sidik jari (APK): tersedia bila menyala, tidak diblokir, dan PIN sudah 4 angka. Dialog muncul otomatis sekali
+     saat layar kunci tampil; tombol di bawah papan PIN mengulanginya. */
+  const [bioAda, setBioAda] = useState(false)
+  const bioJalan = useRef(false)
 
   // Hitung mundur setelah terlalu banyak PIN salah
   useEffect(() => {
@@ -55,6 +63,36 @@ export default function LockScreen({ user, onUnlock }) {
     setBusy(true)
     setTimeout(onUnlock, gerakMs(550))
   }
+
+  const sidikJari = async () => {
+    if (bioJalan.current || busy || terbuka) return
+    bioJalan.current = true
+    const hasil = await bioTanya({ judul: 'Buka Avara', sub: name, batal: 'Pakai PIN', maks: BIO_MAX_GAGAL })
+    bioJalan.current = false
+    if (hasil === 'ok') return unlock()
+    if (hasil === 'terlalu_banyak' || hasil === 'terkunci') {
+      bioNeedPin(uid)
+      setBioAda(false)
+      setError('Sidik jari tidak dikenali. Masukkan PIN.')
+      setReset((r) => r + 1)
+    }
+  }
+
+  useEffect(() => {
+    let batal = false
+    ;(async () => {
+      if (!bioTersedia() || !bioOn(uid) || bioBlocked(uid) || existingLen !== PIN_LEN) return
+      const st = await bioStatus()
+      if (batal || !st?.ada) return
+      setBioAda(true)
+      if (lockWait(uid) > 0) return
+      /* Beri WebView waktu mengambil fokus lagi; dialog yang muncul terlalu cepat setelah aplikasi dibuka sering dibatalkan sistem. */
+      await new Promise((r) => setTimeout(r, 400))
+      if (!batal) sidikJari()
+    })()
+    return () => { batal = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const check = async (pin) => {
     if (busy || wait > 0) return
@@ -235,6 +273,13 @@ export default function LockScreen({ user, onUnlock }) {
                 <PinPad key={reset} length={stage === 'unlock' ? existingLen : PIN_LEN}
                         onComplete={check} disabled={busy || (stage === 'unlock' && wait > 0)}
                         error={error} nada={suasana} />
+                {stage === 'unlock' && bioAda && wait <= 0 && !terbuka && (
+                  <button type="button" onClick={sidikJari} disabled={busy}
+                          className="mx-auto mt-4 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-[13px] font-bold text-brand-600 disabled:opacity-40">
+                    <Icon name="fingerprint" size={18} />
+                    Pakai sidik jari
+                  </button>
+                )}
                 {stage !== 'unlock' && (
                   <div role="img" aria-label={`Langkah ${stage === 'create' ? 1 : 2} dari 2`} className="mt-5 flex justify-center gap-1.5">
                     {['create', 'confirm'].map((l) => (

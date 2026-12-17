@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { lockInfo, setPin, tryPin, waitText, removeLock, pinLength, PIN_LEN } from '../../lib/auth/lock'
+import { useEffect, useState } from 'react'
+import { lockInfo, setPin, tryPin, waitText, removeLock, pinLength, PIN_LEN, bioOn, setBio, BIO_MAX_GAGAL } from '../../lib/auth/lock'
+import { bioStatus, bioTanya, bioTersedia } from '../../lib/view/bioNative'
 import { Section, Row, Switch } from '../ui/Controls'
 import { btn2 } from '../../lib/view/ui'
 import { ask } from '../../lib/view/confirm'
@@ -22,6 +23,14 @@ export default function LockSettings({ user }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [reset, setReset] = useState(0)
+  /* Sidik jari (hanya APK): null = tidak ditampilkan (web atau APK lama). */
+  const [bio, setBioState] = useState(() => ({ status: null, on: bioOn(uid) }))
+  useEffect(() => {
+    if (!bioTersedia()) return
+    let batal = false
+    bioStatus().then((st) => { if (!batal && st) setBioState((b) => ({ ...b, status: st.status })) })
+    return () => { batal = true }
+  }, [])
   /* Konfigurasi lama masih 6 angka; papan verifikasi harus mengikuti panjang
      yang tersimpan, sedangkan PIN baru selalu PIN_LEN. */
   const existingLen = pinLength(uid)
@@ -75,12 +84,26 @@ export default function LockSettings({ user }) {
     setBusy(false)
   }
 
+  /* Menyalakan sidik jari meminta sidik jari sekali dulu, supaya terbukti jalan di HP ini sebelum dipercaya. */
+  const toggleBio = async (v) => {
+    if (!v) { setBio(uid, false); setBioState((b) => ({ ...b, on: false })); return }
+    const hasil = await bioTanya({ judul: 'Aktifkan sidik jari', sub: 'Tempelkan jari untuk mencoba', batal: 'Batal', maks: BIO_MAX_GAGAL })
+    if (hasil === 'ok') {
+      setBio(uid, true)
+      setBioState((b) => ({ ...b, on: true }))
+      toast.success('Sidik jari aktif. PIN tetap jadi cadangan.', { duration: 3000 })
+    } else if (hasil && hasil !== 'batal') {
+      toast.error('Sidik jari belum berhasil dibaca. Coba lagi.', { duration: 3500 })
+    }
+  }
+
   const turnOff = async () => {
     const ok = await ask('PIN akan dihapus dari HP ini.',
       { title: 'Matikan kunci?', confirm: 'Matikan', danger: true })
     if (!ok) return
     removeLock(uid)
     setInfo(lockInfo(uid))
+    setBioState((b) => ({ ...b, on: false }))
     toast.success('Kunci dimatikan.', { duration: 2500 })
   }
 
@@ -107,6 +130,14 @@ export default function LockSettings({ user }) {
 
       {info.enabled && (
         <Section>
+          {bio.status && (
+            <Row icon="fingerprint" tint="purple" title="Buka dengan sidik jari"
+                 desc={bio.status === 'ok' ? 'PIN tetap diminta lagi setelah sidik jari gagal 3 kali.'
+                   : bio.status === 'belum_daftar' ? 'Belum ada sidik jari terdaftar. Daftarkan dulu di pengaturan HP.'
+                   : 'HP ini tidak punya sidik jari yang bisa dipakai.'}
+                 trailing={<Switch checked={bio.on && bio.status === 'ok'} label="Buka dengan sidik jari"
+                                   disabled={bio.status !== 'ok'} onChange={toggleBio} />} />
+          )}
           <Row icon="pencil" tint="blue" title="Ubah PIN" onClick={() => open('verify')} />
           <Row icon="lock" tint="slate" title="Kunci sekarang"
                onClick={() => window.dispatchEvent(new Event('avara:lock'))} />

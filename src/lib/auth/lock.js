@@ -84,6 +84,32 @@ export function recordFail(uid, now = Date.now()) {
   return out
 }
 
+/* ---- Sidik jari (hanya APK; lihat lib/view/bioNative.js) ----
+   Sidik jari hanya jalan pintas pengganti mengetik PIN, jadi tingkat keamanannya sama dengan PIN (kunci tampilan).
+   Disimpan terpisah dari konfigurasi PIN supaya ganti PIN tidak mematikannya. `pin: true` = PIN wajib dulu
+   (sidik jari gagal berulang kali); dibersihkan begitu PIN yang benar dimasukkan. */
+export const BIO_MAX_GAGAL = 3
+const bioKey = (uid) => `avara:lock-bio:${uid}`
+const readBio = (uid) => {
+  try { const v = JSON.parse(localStorage.getItem(bioKey(uid))); return { on: !!v?.on, pin: !!v?.pin } } catch { return { on: false, pin: false } }
+}
+const writeBio = (uid, v) => {
+  try { localStorage.setItem(bioKey(uid), JSON.stringify(v)) } catch { /* penyimpanan penuh */ }
+}
+export const bioOn = (uid) => readBio(uid).on
+/** Sidik jari menyala tetapi sedang diblokir sampai PIN benar dimasukkan. */
+export const bioBlocked = (uid) => readBio(uid).on && readBio(uid).pin
+export const setBio = (uid, on) => writeBio(uid, { on: !!on, pin: false })
+/** Wajibkan PIN dulu (sidik jari terkunci atau gagal berulang). Tidak berpengaruh bila sidik jari mati. */
+export function bioNeedPin(uid) {
+  const b = readBio(uid)
+  if (b.on) writeBio(uid, { on: true, pin: true })
+}
+export function bioClearNeedPin(uid) {
+  const b = readBio(uid)
+  if (b.pin) writeBio(uid, { on: b.on, pin: false })
+}
+
 export function clearFails(uid) {
   try { localStorage.removeItem(failKey(uid)) } catch { /* abaikan */ }
 }
@@ -149,6 +175,7 @@ export async function tryPin(uid, pin, now = Date.now()) {
   if (waiting > 0) return { ok: false, waitS: waiting, left: 0 }
   if (await verifyPin(uid, pin)) {
     clearFails(uid)
+    bioClearNeedPin(uid)
     return { ok: true, waitS: 0, left: TRIES_PER_ROUND }
   }
   const out = recordFail(uid, now)
@@ -158,6 +185,7 @@ export async function tryPin(uid, pin, now = Date.now()) {
 /** Matikan kunci sekaligus buang seluruh konfigurasinya. */
 export function removeLock(uid) {
   try { localStorage.removeItem(key(uid)) } catch { /* abaikan */ }
+  try { localStorage.removeItem(bioKey(uid)) } catch { /* abaikan */ }
   clearFails(uid)
 }
 

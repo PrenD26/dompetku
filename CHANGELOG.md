@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.7.6] — 2026-12-18
+
+### Baru
+- Kunci aplikasi di APK kini bisa dibuka dengan sidik jari.
+- Setelah sidik jari gagal tiga kali, Avara meminta PIN lagi.
+
 ## [4.7.5] — 2026-12-18
 
 ### Baru
