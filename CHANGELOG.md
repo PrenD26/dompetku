@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.5.3] — 2026-12-17
+
+### Diperbaiki
+- Aplikasi Android: masuk dengan Google kini kembali ke aplikasi.
+
 ## [4.5.2] — 2026-12-17
 
 ### Baru

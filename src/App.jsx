@@ -1,3 +1,4 @@
+import { googleSignIn } from './lib/auth/oauth'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/data/supabase'
 import { rememberUser, readLastUser, forgetUser } from './lib/data/offline'
@@ -126,11 +127,7 @@ export default function App() {
     }
   }, [])
 
-  const login = () =>
-    supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
-    })
+  const login = () => googleSignIn()
 
   let body = null
   if (!loading) body = session ? (

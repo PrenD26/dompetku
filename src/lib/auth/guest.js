@@ -1,5 +1,6 @@
 import { supabase } from '../data/supabase'
 import { parseAuthError } from './guestUrl'
+import { googleLink, googleSignIn } from './oauth'
 
 /* Mode tamu = login anonim Supabase. Tamu punya `auth.uid()` asli, jadi semua
    RLS dan tabel berjalan seperti akun biasa. "Tautkan akun" memasang identitas
@@ -42,15 +43,11 @@ export async function signInGuest(name) {
 
 export async function linkGoogle() {
   setLinking()
-  const { error } = await supabase.auth.linkIdentity({
-    provider: 'google',
-    options: { redirectTo: window.location.origin },
-  })
+  const { error } = await googleLink()
   if (error) { takeLinking(); throw error }
 }
 
-export const signInExisting = () =>
-  supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })
+export const signInExisting = () => googleSignIn()
 
 export function guestErrorMessage(e) {
   const m = e?.message ?? ''
