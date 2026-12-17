@@ -171,8 +171,8 @@ export default defineConfig({
         /* Suara sistem (public/sounds/*.mp3) ikut disimpan untuk offline, termasuk bunyi pembuka. */
         globPatterns: ['**/*.{js,css,html,mp3}'],
         navigateFallback: '/index.html',
-        /* Halaman privasi publik berdiri sendiri, bukan bagian SPA. */
-        navigateFallbackDenylist: [/^\/privasi\.html$/],
+        /* Halaman privasi publik dan perantara izin Drive (APK) berdiri sendiri, bukan bagian SPA. */
+        navigateFallbackDenylist: [/^\/privasi\.html$/, /^\/drive-callback\.html$/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

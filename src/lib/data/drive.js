@@ -1,5 +1,12 @@
 // Google Drive: login izin (Google Identity Services) dan operasi berkas.
 // Izin yang diminta hanya "drive.file": aplikasi hanya melihat berkas yang dibuatnya sendiri.
+// Di APK jendela izin GIS tidak bisa dibuka dari WebView, jadi izin diminta lewat browser HP
+// (lihat `nativeToken` dan driveReturn.js).
+import { Capacitor } from '@capacitor/core'
+import { App } from '@capacitor/app'
+import { Browser } from '@capacitor/browser'
+import { driveAuthUrl, parseDriveReturn, NATIVE_RETURN } from './driveReturn'
+
 const SCOPE = 'https://www.googleapis.com/auth/drive.file'
 const FOLDER = 'AvaraId'
 const KEEP = 14
@@ -34,6 +41,14 @@ const dropToken = () => {
   try { localStorage.removeItem(TOKEN_KEY) } catch { /* abaikan */ }
 }
 
+const saveToken = (t, hint) => {
+  token = t
+  try {
+    localStorage.setItem(TOKEN_KEY, JSON.stringify(t))
+    localStorage.setItem(GRANT_KEY, hint || '1')
+  } catch { /* abaikan */ }
+}
+
 // Token yang masih berlaku, tanpa menyentuh Google sama sekali.
 export const peekToken = () => {
   const t = readToken()
@@ -43,12 +58,93 @@ export const hasGrant = (hint) => {
   try { return localStorage.getItem(GRANT_KEY) === (hint || '1') } catch { return false }
 }
 
+/* Di APK tidak ada jalur diam-diam (butuh browser), jadi cadangan otomatis hanya jalan selama token
+   masih berlaku; selebihnya cukup pengingat. Di web selalu boleh dicoba. */
+export const canGoSilent = () => !Capacitor.isNativePlatform() || !!peekToken()
+
+/* ---- APK: izin lewat browser HP ---------------------------------------------------------- */
+const PENDING_KEY = 'avara:drive:pending'
+const HANDLED_KEY = 'avara:drive:handled'
+const PENDING_MS = 10 * 60 * 1000
+const CANCELLED = 'Izin Google dibatalkan.'
+
+/* Penunggu hasil izin yang sedang berjalan (satu saja). Bila aplikasi sempat dimatikan Android selama
+   di browser, penunggunya hilang; tokennya tetap disimpan dan dipakai ketukan berikutnya. */
+let waiter = null
+
+const readPending = () => {
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null')
+    return p && Date.now() - p.at < PENDING_MS ? p : null
+  } catch { return null }
+}
+const clearPending = () => { try { localStorage.removeItem(PENDING_KEY) } catch { /* abaikan */ } }
+
+const returnMessage = (error) =>
+  error === 'access_denied' ? CANCELLED : 'Izin Google gagal diterima. Coba lagi.'
+
+/** Tautan id.avara.app://drive masuk (dipanggil native.js saat aplikasi dibuka atau kembali dari browser). */
+export function handleDriveReturn(url) {
+  if (!String(url ?? '').startsWith(NATIVE_RETURN)) return
+  /* Tautan pembuka bisa terbaca lagi setelah halaman dimuat ulang. */
+  if (sessionStorage.getItem(HANDLED_KEY) === url) return
+  sessionStorage.setItem(HANDLED_KEY, url)
+  Browser.close().catch(() => {})
+  const pending = readPending()
+  const r = parseDriveReturn(url, pending?.state)
+  clearPending()
+  if (!r?.token) { waiter?.reject(new Error(returnMessage(r?.error))); return }
+  saveToken(r.token, pending.hint)
+  waiter?.resolve(r.token.value)
+}
+
+export function initDriveReturn() {
+  App.addListener('appUrlOpen', ({ url }) => handleDriveReturn(url))
+  App.getLaunchUrl().then((r) => handleDriveReturn(r?.url))
+}
+
+async function nativeToken({ clientId, hint }) {
+  const appUrl = import.meta.env.VITE_APP_URL
+  if (!appUrl) throw new Error('VITE_APP_URL belum diisi.')
+  const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+  localStorage.setItem(PENDING_KEY, JSON.stringify({ state, hint, at: Date.now() }))
+  waiter?.reject(new Error(CANCELLED))
+  return new Promise((resolve, reject) => {
+    let closed = 0
+    let sub = null
+    const me = {
+      resolve: (v) => { end(); resolve(v) },
+      reject: (e) => { end(); reject(e) },
+    }
+    function end() {
+      clearTimeout(closed); clearTimeout(limit)
+      if (waiter === me) waiter = null
+      Promise.resolve(sub).then((h) => h?.remove()).catch(() => {})
+    }
+    /* Jaga-jaga bila pengguna meninggalkan halaman izin tanpa menutupnya. */
+    const limit = setTimeout(() => me.reject(new Error(CANCELLED)), PENDING_MS)
+    waiter = me
+    /* Browser ditutup pengguna sebelum tautan kembali datang: beri jeda, karena saat izin berhasil
+       peristiwa ini bisa tiba lebih dulu daripada tautannya. */
+    sub = Browser.addListener('browserFinished', () => {
+      clearTimeout(closed)
+      closed = setTimeout(() => me.reject(new Error(CANCELLED)), 1500)
+    })
+    Browser.open({ url: driveAuthUrl({ clientId, appUrl, scope: SCOPE, state, hint }) })
+      .catch(() => me.reject(new Error('Browser tidak bisa dibuka.')))
+  })
+}
+
 // interactive=false: coba diam-diam (gagal kalau perlu persetujuan atau popup diblokir)
 export async function getToken({ interactive, hint }) {
   const cached = peekToken()
   if (cached) return cached
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
   if (!clientId) throw new Error('VITE_GOOGLE_CLIENT_ID belum diisi.')
+  if (Capacitor.isNativePlatform()) {
+    if (!interactive) throw new Error('Perlu izin Google.')
+    return nativeToken({ clientId, hint })
+  }
   await loadGis()
   return new Promise((resolve, reject) => {
     const client = window.google.accounts.oauth2.initTokenClient({
@@ -57,11 +153,7 @@ export async function getToken({ interactive, hint }) {
       hint,
       callback: (r) => {
         if (r.error) return reject(new Error(r.error_description || r.error))
-        token = { value: r.access_token, exp: Date.now() + Number(r.expires_in) * 1000 }
-        try {
-          localStorage.setItem(TOKEN_KEY, JSON.stringify(token))
-          localStorage.setItem(GRANT_KEY, hint || '1')
-        } catch { /* abaikan */ }
+        saveToken({ value: r.access_token, exp: Date.now() + Number(r.expires_in) * 1000 }, hint)
         resolve(r.access_token)
       },
       error_callback: (e) => reject(new Error(e?.type === 'popup_closed' ? 'Izin Google dibatalkan.' : e?.type || 'popup')),

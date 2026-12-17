@@ -1,7 +1,7 @@
 import { mergeDuplicates } from '../finance/kategoriMirip.js'
 import { supabase } from './supabase'
 import { fetchAllTransactions } from '../impor/csv'
-import { getToken, hasGrant, ensureFolder, uploadBackup, pruneBackups } from './drive'
+import { getToken, hasGrant, canGoSilent, ensureFolder, uploadBackup, pruneBackups } from './drive'
 
 const lastKey = (uid) => `avara:backup:last:${uid}`
 const autoKey = (uid) => `avara:backup:auto:${uid}`
@@ -23,7 +23,7 @@ const failKey = (uid) => `avara:backup:silentfail:${uid}`
 // Pengguna lama (sudah pernah mencadangkan) dianggap sudah memberi izin.
 const granted = (uid, email) => hasGrant(email) || !!lastBackupAt(uid)
 export const silentAllowed = (uid, email) =>
-  granted(uid, email) && localStorage.getItem(failKey(uid)) !== today()
+  granted(uid, email) && canGoSilent() && localStorage.getItem(failKey(uid)) !== today()
 export const markSilentFail = (uid) => localStorage.setItem(failKey(uid), today())
 export const canRemind = (uid, email) => granted(uid, email)
 

@@ -13,14 +13,15 @@ if (!xml.includes('</manifest>')) throw new Error('AndroidManifest.xml tidak dik
 for (const line of add) {
   if (!xml.includes(line)) xml = xml.replace('</manifest>', `    ${line}\n</manifest>`)
 }
-/* Tautan id.avara.app://login untuk kembali dari login Google. */
-if (!xml.includes('android:scheme="id.avara.app"')) {
+/* Tautan id.avara.app://login (login Google) dan id.avara.app://drive (izin Google Drive) untuk kembali ke aplikasi. */
+if (!xml.includes('android:host="drive"')) {
   if (!xml.includes('</activity>')) throw new Error('MainActivity tidak ditemukan')
   xml = xml.replace('</activity>', `    <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="id.avara.app" android:host="login" />
+                <data android:scheme="id.avara.app" android:host="drive" />
             </intent-filter>
         </activity>`)
 }

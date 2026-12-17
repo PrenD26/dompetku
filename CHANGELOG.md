@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.5.7] — 2026-12-17
+
+### Baru
+- Aplikasi Android: cadangan dan pemulihan lewat Google Drive kini bisa dipakai.
+
 ## [4.5.6] — 2026-12-17
 
 ### Diperbaiki

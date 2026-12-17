@@ -35,7 +35,7 @@ Di v4.5.1 sudah dikerjakan back, status bar, dan izin kamera (`src/lib/view/nati
 
 v4.5.3: login Google di APK lewat browser HP + tautan `id.avara.app://login` (`src/lib/auth/oauth.js`); URL itu harus ada di Supabase → Redirect URLs. Login sudah lolos uji di HP.
 
-v4.5.4: pembaruan dari dalam APK lewat GitHub Releases (`src/lib/view/apkUpdate.js`), service worker dimatikan di APK. **Menunggu uji di HP.** Google Drive (`drive.js`) masih memakai skrip web dan belum ditangani.
+v4.5.4: pembaruan dari dalam APK lewat GitHub Releases (`src/lib/view/apkUpdate.js`), service worker dimatikan di APK. **Menunggu uji di HP.** Google Drive (`drive.js`) masih memakai skrip web; ditangani di v4.5.7.
 
 v4.5.5: suara di APK memakai pengenal suara bawaan HP (`@capacitor-community/speech-recognition`, izin `RECORD_AUDIO`, kode di `src/lib/view/voice.js`; Web Speech API tidak ada di WebView). Ikon APK diganti logo Avara: `npx cap add android` selalu membuat ikon bawaan Capacitor, jadi PNG ikon disimpan di `scripts/android-icons/` dan ditimpakan oleh `scripts/android-setup.mjs` (render ulang dari `public/pwa-512.png` dan `public/pwa-maskable-512.png` bila logo berubah). **Menunggu uji di HP.** Suara jawaban asisten (`speak.js`, `speechSynthesis`) belum diperiksa di APK.
 
@@ -48,3 +48,5 @@ v4.5.6: build Vercel gagal karena bundel utama > 2 MiB (batas workbox), diperbai
 4. **Login Google.** Buka di browser sistem, kembali lewat deep link; daftarkan URL itu di Supabase. Kode: `src/App.jsx`, `src/lib/auth/guest.js`. Cek juga Google Drive (`src/lib/data/drive.js`, memakai skrip web GSI).
 5. **Suara.** Pengenal suara native menggantikan Web Speech API, izin `RECORD_AUDIO`. Kode: `src/lib/view/voice.js`.
 6. **Fitur yang tidak bisa di PWA.** Daftarnya belum ditentukan pemilik proyek.
+
+v4.5.7: izin Google Drive di APK lewat browser HP, karena jendela izin GIS tidak jalan di WebView: `drive.js` (`nativeToken`) membuka Google di browser, Google kembali ke `{VITE_APP_URL}/drive-callback.html` (`public/drive-callback.html`), halaman itu meneruskan ke `id.avara.app://drive#access_token=…`, dibaca `handleDriveReturn` (didaftarkan `native.js`). Token berlaku ±1 jam tanpa refresh, jadi cadangan otomatis di APK hanya jalan selama token masih ada; selebihnya pengingat. **Butuh pengaturan sekali:** secret GitHub `VITE_APP_URL` (alamat situs Vercel tanpa garis miring akhir) dan, di Google Cloud → Credentials → klien web → Authorized redirect URIs, tambahkan `{VITE_APP_URL}/drive-callback.html`. **Menunggu uji di HP.** "Simpan ke file" (`saveBackupFile`, unduhan `<a download>`) belum diperiksa di APK.

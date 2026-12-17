@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kembali ke Avara</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F7F8FA;color:#1B2A4A;font-family:system-ui,sans-serif}
+  main{max-width:320px;padding:24px;text-align:center}
+  h1{font-size:18px;margin:0 0 8px}
+  p{font-size:14px;line-height:1.5;margin:0 0 20px;color:#52607A}
+  a{display:inline-block;padding:12px 24px;border-radius:14px;background:#1F6BF2;color:#fff;font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Izin Google Drive</h1>
+  <p id="msg">Membuka Avara…</p>
+  <a id="go" href="#">Buka Avara</a>
+</main>
+<script>
+/* Halaman ini hanya meneruskan hasil izin Google ke aplikasi lewat tautan id.avara.app://drive.
+   Tidak ada data yang dikirim ke server; isi # dihapus dari riwayat browser setelah dibaca. */
+(function () {
+  var hash = location.hash || '';
+  var go = document.getElementById('go');
+  var msg = document.getElementById('msg');
+  if (hash.length < 2) {
+    msg.textContent = 'Halaman ini dipakai saat memberi izin Google Drive dari aplikasi Avara.';
+    go.style.display = 'none';
+    return;
+  }
+  var url = 'id.avara.app://drive' + hash;
+  go.href = url;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  msg.textContent = 'Izin diterima. Ketuk tombol bila Avara tidak terbuka sendiri.';
+  setTimeout(function () { location.href = url; }, 50);
+})();
+</script>
+</body>
+</html>
