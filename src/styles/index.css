@@ -1923,3 +1923,7 @@ html.native .scrim-lazy:not([data-blur]) { -webkit-backdrop-filter: none; backdr
 /* APK: animasi hias yang terus berulang dijeda sebentar selagi panel atau lembar dibuka. */
 html.native.panel-opening :is(.anim-wgt-float, .anim-wgt-sway, .anim-wgt-twinkle, .anim-wgt-flicker, .anim-wgt-breathe, .art-apung, .art-mata, .art-putar, .gd-ping, .gd-bar),
 html.native.panel-opening .pfill::after { animation-play-state: paused; }
+
+/* APK: layar kamera mulai di bawah status bar, supaya tombol atas tidak tertutup penutupnya. */
+html.native .doc-camera { top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); }
+html.native .doc-camera-body { padding-top: 12px; }

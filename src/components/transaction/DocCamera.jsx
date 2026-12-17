@@ -76,11 +76,12 @@ export default function DocCamera({ onCapture, onClose, onFallback, onGallery, n
   const alert = error || notice
 
   return (
-    <div data-no-swipe="" className="fixed inset-0 z-10 overflow-hidden bg-black text-white">
+    <div data-no-swipe="" className="doc-camera fixed inset-0 z-10 overflow-hidden bg-black text-white">
       <div ref={stage} className="absolute inset-0" onClick={live ? tap : undefined}>
         <div ref={view} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
              style={size ? { width: size.w, height: size.h } : { width: '100%', height: '100%' }}>
           <video ref={video} playsInline muted autoPlay className="h-full w-full object-fill"
+                 style={zoom.digital && zoom.value > 1 ? { transform: `scale(${zoom.value})` } : undefined}
                  onLoadedMetadata={(e) => {
                    const v = e.currentTarget
                    if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight)
@@ -103,7 +104,7 @@ export default function DocCamera({ onCapture, onClose, onFallback, onGallery, n
       <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/65 to-transparent" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-black/85 to-transparent" />
 
-      <div className="mx-auto flex h-full w-full max-w-md flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
+      <div className="doc-camera-body relative mx-auto flex h-full w-full max-w-md flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="pointer-events-none relative grid grid-cols-[48px_1fr_48px] items-center">
           <button type="button" onClick={onClose} aria-label="Tutup kamera"
                   className={GLASS + ' pointer-events-auto h-12 w-12'}>

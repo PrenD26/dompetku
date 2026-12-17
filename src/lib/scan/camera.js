@@ -19,12 +19,27 @@ const MESSAGES = {
   error: 'Kamera gagal dinyalakan.',
 }
 
+/* Potong bagian tengah foto sesuai pembesaran digital, supaya hasilnya sama dengan yang terlihat. */
+async function cropCenter(blob, z) {
+  if (z <= 1) return blob
+  const img = await createImageBitmap(blob)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(img.width / z)
+  canvas.height = Math.round(img.height / z)
+  canvas.getContext('2d').drawImage(img, (img.width - canvas.width) / 2, (img.height - canvas.height) / 2,
+    canvas.width, canvas.height, 0, 0, canvas.width, canvas.height)
+  img.close()
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b || blob), 'image/jpeg', 0.95))
+}
+
 export function useDocCamera() {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const timerRef = useRef(0)
   const canvasRef = useRef(null)
   const runRef = useRef(0)
+  /* Pembesaran digital (bila kamera tidak menyediakan zoom sendiri, mis. di WebView APK). 1 = tidak dipakai. */
+  const cropRef = useRef(1)
 
   const [status, setStatus] = useState('starting')
   const [message, setMessage] = useState('')
@@ -116,7 +131,9 @@ export function useDocCamera() {
     const torchOk = !!caps.torch
     const maxZoom = Math.min(Number(caps.zoom?.max) || 1, 5)
     setTorch({ supported: torchOk, on: false })
-    setZoom({ supported: maxZoom > 1, value: 1, max: maxZoom })
+    cropRef.current = 1
+    const digital = !(maxZoom > 1)
+    setZoom({ supported: true, digital, value: 1, max: digital ? 2 : maxZoom })
     const capsText = `${'ImageCapture' in window ? 'foto penuh' : 'canvas'}${maxZoom > 1 ? ' · zoom' : ''}${torchOk ? ' · senter' : ''}`
     let labelled = false
     setStatus('live')
@@ -143,7 +160,9 @@ export function useDocCamera() {
         canvas.width = w
         canvas.height = h
       }
-      ctx.drawImage(v, 0, 0, w, h)
+      const z = cropRef.current
+      ctx.drawImage(v, (v.videoWidth - v.videoWidth / z) / 2, (v.videoHeight - v.videoHeight / z) / 2,
+        v.videoWidth / z, v.videoHeight / z, 0, 0, w, h)
       const frame = ctx.getImageData(0, 0, w, h)
       const found = detectDocument(frame)
       setQuad(found ? found.quad : null)
@@ -184,6 +203,11 @@ export function useDocCamera() {
     const track = streamRef.current?.getVideoTracks()[0]
     if (!track) return
     const value = Math.max(1, Math.min(Number(v) || 1, zoom.max))
+    if (zoom.digital) {
+      cropRef.current = value
+      setZoom((z) => ({ ...z, value }))
+      return
+    }
     try {
       track.applyConstraints({ advanced: [{ zoom: value }] })
         .then(() => setZoom((z) => ({ ...z, value })))
@@ -191,16 +215,17 @@ export function useDocCamera() {
     } catch {
       setZoom((z) => ({ ...z, supported: false }))
     }
-  }, [zoom.max])
+  }, [zoom.max, zoom.digital])
 
   /* Ketuk layar untuk fokus di titik itu (Chrome Android). */
   const focusAt = useCallback(async (nx, ny) => {
     const track = streamRef.current?.getVideoTracks()[0]
     const caps = track?.getCapabilities?.() || {}
     if (!Array.isArray(caps.focusMode) || !caps.focusMode.includes('single-shot')) return false
+    const z = cropRef.current
     try {
       await track.applyConstraints({
-        advanced: [{ focusMode: 'single-shot', points: [{ x: nx, y: ny }] }],
+        advanced: [{ focusMode: 'single-shot', points: [{ x: 0.5 + (nx - 0.5) / z, y: 0.5 + (ny - 0.5) / z }] }],
       })
       return true
     } catch {
@@ -217,7 +242,7 @@ export function useDocCamera() {
     if ('ImageCapture' in window) {
       try {
         const shot = await new window.ImageCapture(track).takePhoto()
-        if (shot?.size) return shot
+        if (shot?.size) return await cropCenter(shot, cropRef.current)
       } catch { /* lanjut ke canvas */ }
     }
 
@@ -227,7 +252,7 @@ export function useDocCamera() {
     canvas.getContext('2d').drawImage(video, 0, 0)
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95))
     if (!blob) throw new Error('Foto gagal disimpan. Coba lagi.')
-    return blob
+    return cropCenter(blob, cropRef.current)
   }, [])
 
   const ready = !!quad && sharp >= LIVE_SHARP

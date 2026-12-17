@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.5.9] — 2026-12-17
+
+### Diperbaiki
+- Pindai Struk: tombol jepret muncul lagi.
+- Pindai Struk: pilihan 1× dan 2× tersedia lagi.
+- Aplikasi Android: layar Pindai Struk tidak lagi terpotong status bar.
+
 ## [4.5.8] — 2026-12-17
 
 ### Diperbaiki
