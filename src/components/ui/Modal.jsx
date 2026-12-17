@@ -72,7 +72,6 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
   const y = useMotionValue(reduced() ? 0 : farY())
   const dim = useTransform(y, (v) => dimFor(v, farY()))
   const grab = useRef(null)
-  const [settled, setSettled] = useState(false)
   const closingRef = useRef(closing)
   closingRef.current = closing
   const backTimer = useRef(0)
@@ -99,12 +98,6 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
   }, [closing, y])
 
   useEffect(() => () => clearTimeout(backTimer.current), [])
-
-  /* APK: blur latar baru dipasang setelah lembar tiba (lihat `.scrim-lazy`). */
-  useEffect(() => {
-    const t = setTimeout(() => setSettled(true), gerakMs(340))
-    return () => clearTimeout(t)
-  }, [])
 
   /* Penanda global selama animasi BUKA sheet. Navigasi di dalam lapisan
      (`navTransition`) melewati View Transition bila penanda ini masih ada:
@@ -159,7 +152,10 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
     <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain sm:items-center '
       + (closing ? 'pointer-events-none' : '')}
          style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
-      <motion.div aria-hidden="true" data-blur={settled && !closing ? '' : undefined} className="scrim-sheet scrim-lazy absolute inset-0" style={{ opacity: dim }} />
+      {/* APK: blur ada di lapisan sendiri yang diam (`.sheet-blur`), jadi langsung tampil tanpa dihitung ulang
+          tiap frame; lapisan gelap di atasnya yang mengikuti gerak lembar. Di web lapisan ini tersembunyi. */}
+      <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />
+      <motion.div aria-hidden="true" className="scrim-sheet scrim-split absolute inset-0" style={{ opacity: dim }} />
       <motion.div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
              className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-white p-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:pb-5 overlay-flat sm:max-w-md sm:rounded-card focus:outline-none' + (wide ? ' lg:max-w-2xl' : '')}
              style={{ y, maxHeight: '92%' }}>

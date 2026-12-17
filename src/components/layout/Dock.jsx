@@ -10,7 +10,7 @@ import { useDockGlass } from '../../lib/view/navStyle'
 import { NAV_ITEMS } from './items'
 
 /* Bilah navigasi HP bergaya Material 3, versi ringkas: bilah penuh di dasar layar
-   (±64 px), lima menu dari `items` (Ringkasan, Riwayat, Rencana, Kekayaan, Investasi), ikon saja
+   (±72 px, ikon dinaikkan 8 px dari dasar), lima menu dari `items` (Ringkasan, Riwayat, Rencana, Kekayaan, Investasi), ikon saja
    tanpa label, penanda aktif berupa pil 64 x 32 di belakang ikon. Penanda itu SATU elemen untuk
    seluruh bilah, diukur dari item aktif lalu digeser dengan transform — jadi pindah menu terlihat
    sebagai pil yang meluncur, bukan dua pil yang berkedip. Ikon yang baru aktif memantul kecil
@@ -356,7 +356,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
         </nav>
       ) : (
         <nav ref={navRef} aria-label="Menu utama"
-             className="nav-bar pointer-events-auto relative z-30 flex w-full px-2 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+             className="nav-bar pointer-events-auto relative z-30 flex w-full px-2 pb-[calc(max(1rem,env(safe-area-inset-bottom))+0.5rem)] pt-4">
           <span aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-pill" style={pillStyle} />
           {items.map(([key, label, icon]) => (
             <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />

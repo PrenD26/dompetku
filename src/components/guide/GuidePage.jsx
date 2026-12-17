@@ -48,7 +48,7 @@ export default function GuidePage({ user, onStart }) {
               return (
                 <button key={t.id} type="button" onClick={() => onStart(t.id)}
                         className={'relative flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left ' + SEP}>
-                  <span aria-hidden="true" className="h-12 w-[68px] shrink-0 overflow-hidden rounded-2xl bg-brand-100"><GuideArt name={t.art} /></span>
+                  <span aria-hidden="true" className="art-diam h-12 w-[68px] shrink-0 overflow-hidden rounded-2xl bg-brand-100"><GuideArt name={t.art} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-semibold">{t.title}</span>
                     <span className="mt-px block text-[12px] leading-snug text-muted">{t.desc}</span>

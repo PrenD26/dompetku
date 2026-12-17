@@ -1,4 +1,3 @@
-import { gerakMs } from '../../lib/view/gerak'
 import { findSimilar } from '../../lib/finance/kategoriMirip'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
@@ -37,13 +36,6 @@ export function BottomSheet({ label, onClose, children, closing = false, content
     return unlockScroll
   }, [])
   useEscape(onClose, { active: !!onClose && !closing, priority: 10 })
-  /* APK: blur latar baru dipasang setelah lembar tiba (lihat `.scrim-lazy`). */
-  const [settled, setSettled] = useState(false)
-  useEffect(() => {
-    const t = setTimeout(() => setSettled(true), gerakMs(340))
-    return () => clearTimeout(t)
-  }, [])
-
   const prev = useRef({ key: contentKey, depth })
   const anim = useRef('')
   if (prev.current.key !== contentKey) {
@@ -52,8 +44,11 @@ export function BottomSheet({ label, onClose, children, closing = false, content
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={label} data-no-swipe="" data-blur={settled && !closing ? '' : undefined}
-         className={'fixed inset-0 ' + layer + ' flex items-end justify-center scrim-sheet scrim-lazy sm:items-center ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
+    <div role="dialog" aria-modal="true" aria-label={label} data-no-swipe=""
+         className={'fixed inset-0 ' + layer + ' flex items-end justify-center scrim-sheet scrim-split sheet-root sm:items-center ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
+      {/* APK: blur dan gelap di lapisan terpisah (lihat `.sheet-blur` / `.sheet-dim`); di web keduanya tersembunyi. */}
+      <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />
+      <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-dim" />
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : onClose}
               className="absolute inset-0 touch-none cursor-default" />
       <div className={'surface relative max-h-[92%] w-full touch-auto overflow-y-auto overscroll-contain rounded-t-[32px] border border-line bg-white px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] pt-3 overlay-flat sm:max-w-md sm:rounded-[32px] '

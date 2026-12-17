@@ -64,6 +64,7 @@ function useTarget(selector, stepKey) {
     if (!selector) { setBox(null); return undefined }
     window.scrollTo(0, 0)
     let frame = 0
+    let slow = 0
     let last = ''
     let still = 0
     let miss = 0
@@ -86,10 +87,13 @@ function useTarget(selector, stepKey) {
         miss += 1
         if (miss === 30) { last = ''; setBox(null) }
       }
-      frame = window.requestAnimationFrame(tick)
+      /* Sudah diam ≥ 12 frame: cukup cek tiap ±120 ms. Membaca ukuran elemen tiap frame memaksa tata letak
+         berulang-ulang selama kartu hanya diam menunggu dibaca. Begitu bergeser lagi, kembali tiap frame. */
+      if (still >= 12) slow = window.setTimeout(() => { frame = window.requestAnimationFrame(tick) }, 120)
+      else frame = window.requestAnimationFrame(tick)
     }
     tick()
-    return () => window.cancelAnimationFrame(frame)
+    return () => { window.cancelAnimationFrame(frame); window.clearTimeout(slow) }
   }, [selector, stepKey])
   return box
 }
@@ -115,6 +119,12 @@ export default function GuideTour({ steps, tab, onTab, panelKey, actions, onDone
   const panelRef = useRef(panelKey)
   useEffect(() => { panelRef.current = panelKey })
   useEscape(onExit, { active: true, priority: 20 })
+  /* Penanda untuk CSS APK: selama tur, animasi hias di halaman belakang dijeda (lihat `guide-on` di index.css). */
+  useEffect(() => {
+    const el = document.documentElement
+    el.classList.add('guide-on')
+    return () => el.classList.remove('guide-on')
+  }, [])
 
   /* Kembali hanya bila tidak perlu menutup sesuatu: tidak setelah ada langkah yang mengetuk tombol
      (form atau lembar sudah terbuka). */

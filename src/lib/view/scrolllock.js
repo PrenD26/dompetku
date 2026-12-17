@@ -45,6 +45,8 @@ export const lockScroll = () => {
   }
   prevOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'
+  /* Penanda untuk CSS APK: animasi hias di belakang panel/lembar dijeda (lihat `scroll-locked` di index.css). */
+  document.documentElement.classList.add('scroll-locked')
   b.style.position = 'fixed'
   b.style.top = `-${saved.y}px`
   b.style.left = '0'
@@ -65,6 +67,7 @@ export const unlockScroll = () => {
   const s = saved
   saved = null
   document.documentElement.style.overflow = prevOverflow
+  document.documentElement.classList.remove('scroll-locked')
   if (!s) return
   b.style.position = s.position
   b.style.top = s.top

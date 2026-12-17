@@ -1916,13 +1916,40 @@ html.native {
   --snack-cam: calc(var(--snack-inset) / 2);
 }
 
-/* APK: blur latar lembar dihitung ulang tiap frame selagi lembar bergerak. Dipasang setelah lembar diam. */
-html.native .scrim-lazy { transition: -webkit-backdrop-filter .18s ease, backdrop-filter .18s ease; }
-html.native .scrim-lazy:not([data-blur]) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* APK: blur latar lembar. Dulu blur dipasang pada lapisan gelap yang opasitasnya berubah tiap frame, jadi
+   dihitung ulang terus selagi lembar naik, lalu ditunda 340 ms agar tidak patah-patah. Kini blur ada di
+   lapisan sendiri yang diam (`.sheet-blur`): dihitung sekali dan langsung tampil. Lapisan gelap
+   (`.scrim-split` di Modal, `.sheet-dim` di BottomSheet) tidak punya blur. Di web semuanya tidak berubah. */
+.sheet-blur, .sheet-dim { display: none; }
+html.native .scrim-split { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.native[data-gerak="penuh"] .sheet-blur {
+  display: block; position: absolute; inset: 0; pointer-events: none;
+  -webkit-backdrop-filter: blur(var(--scrim-blur)); backdrop-filter: blur(var(--scrim-blur));
+  animation: fade-in .12s ease-out;
+}
+html.native[data-gerak="penuh"] .sheet-blur[data-out] { opacity: 0; transition: opacity .16s ease-in; }
+@media (prefers-reduced-transparency: reduce) { html.native .sheet-blur { display: none !important; } }
+/* BottomSheet: pembungkusnya tidak boleh memudar (akan jadi akar latar dan mematikan blur anaknya),
+   jadi pudar dan gelapnya dipindah ke `.sheet-dim`. */
+html.native .sheet-root { background-color: transparent !important; animation: none !important; }
+html.native .sheet-dim {
+  display: block; position: absolute; inset: 0; pointer-events: none;
+  background-color: var(--dim-sheet); animation: fade-in .14s ease-out;
+}
+html.native:not([data-gerak="penuh"]) .sheet-dim { background-color: var(--dim-sheet-flat); }
+html.native .sheet-dim[data-out] { animation: fade-out .16s ease-in forwards; }
+@media (prefers-reduced-motion: reduce) { html.native .sheet-blur, html.native .sheet-dim { animation: none !important; transition: none !important; } }
 
 /* APK: animasi hias yang terus berulang dijeda sebentar selagi panel atau lembar dibuka. */
 html.native.panel-opening :is(.anim-wgt-float, .anim-wgt-sway, .anim-wgt-twinkle, .anim-wgt-flicker, .anim-wgt-breathe, .art-apung, .art-mata, .art-putar, .gd-ping, .gd-bar),
 html.native.panel-opening .pfill::after { animation-play-state: paused; }
+
+/* APK: selama panel/lembar terbuka (`scroll-locked`) atau tur Guide berjalan (`guide-on`), animasi hias
+   di halaman BELAKANGNYA tidak ikut berjalan: ia tak terlihat, tapi tetap memaksa gambar ulang tiap frame
+   dan membuat gulir Pengaturan dan Guide tersendat. Yang berada di dalam dialog (panel itu sendiri, kartu tur)
+   tetap bergerak. */
+html.native:is(.scroll-locked, .guide-on) :is(.anim-wgt-float, .anim-wgt-sway, .anim-wgt-twinkle, .anim-wgt-flicker, .anim-wgt-breathe, .art-apung, .art-mata, .art-putar, .gd-ping, .gd-bar):not([role="dialog"] *),
+html.native:is(.scroll-locked, .guide-on) .pfill:not([role="dialog"] *)::after { animation-play-state: paused; }
 
 /* APK: layar kamera mulai di bawah status bar, supaya tombol atas tidak tertutup penutupnya. */
 html.native .doc-camera { top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); }

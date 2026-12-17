@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.6.0] — 2026-12-17
+
+### Baru
+- Bilah navigasi Klasik kini sedikit lebih tinggi dari dasar layar.
+
+### Diperbaiki
+- Aplikasi Android: latar buram saat membuka lembar muncul seketika.
+- Aplikasi Android: menggulir Pengaturan kini lebih mulus.
+- Aplikasi Android: halaman Guide dan tur tidak lagi tersendat.
+
 ## [4.5.9] — 2026-12-17
 
 ### Diperbaiki
