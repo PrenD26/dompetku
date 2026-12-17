@@ -276,11 +276,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      dipilih tonal beraksen (latar aksen tipis + simbol aksen), hanya yang
      terpilih jadi ubin aksen solid dengan simbol putih dan nama tebal beraksen.
      `.oui-slot` tinggal pembungkus ukuran. Kategori tanpa ikon jatuh ke inisial. */
-  const catTile = ({ key, label, icon, name, on = false, onClick, dashed = false, big = false, strip = false }) => {
+  const catTile = ({ key, label, icon, name, on = false, onClick, dashed = false, big = false }) => {
     const s = big ? 52 : 44
     return (
       <button key={key} type="button" onClick={onClick} aria-pressed={dashed ? undefined : on} aria-label={label}
-              className={'flex min-w-0 cursor-pointer flex-col items-center gap-[7px] px-0.5 ' + (strip ? 'flex-1 py-1' : big ? 'py-2' : 'py-1.5')}>
+              className={'flex min-w-0 cursor-pointer flex-col items-center gap-[7px] px-0.5 ' + (big ? 'py-2' : 'py-1.5')}>
         <span className="oui-slot -m-[5px]" style={{ width: s + 10, height: s + 10 }}>
           {dashed ? (
             <span aria-hidden="true" className="oui-dashed relative grid place-items-center text-brand-600"
@@ -294,7 +294,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             </IconTile>
           )}
         </span>
-        <span className={(strip ? 'line-clamp-1 ' : 'line-clamp-2 min-h-[30px] ') + 'w-full text-balance break-words text-center text-xs leading-[15px] '
+        <span className={'line-clamp-2 min-h-[30px] w-full text-balance break-words text-center text-xs leading-[15px] '
           + (on ? 'font-bold text-brand-600' : 'font-medium text-ink')}>
           {label}
         </span>
@@ -302,22 +302,25 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     )
   }
 
-  /* Kategori cepat di dalam kartu pilihan: 4 kategori terpopuler + "Semua" (membuka
-     panel grid), sebagai ubin ikon berlabel. Kategori terpilih yang tidak masuk 4
-     besar disisipkan paling depan supaya tetap terlihat. Mengetuk ubin yang sedang
-     terpilih mengosongkannya (sama dengan "Tanpa"). Fungsi biasa (bukan komponen)
-     supaya React tidak me-remount barisnya tiap render. */
-  const quickRow = () => {
-    const list = byFreq(categories.filter((c) => c.kind === kind))
-    const top = list.slice(0, 4)
-    const picked = list.find((c) => c.id === categoryId)
-    const shown = picked && !top.includes(picked) ? [picked, ...top.slice(0, 3)] : top
+  /* Baris Kategori di kartu pilihan (sama bentuknya dengan baris Tanggal dan Catatan):
+     ubin ikon kategori terpilih + namanya. Mengetuknya membuka panel "Semua kategori"
+     (urut paling sering dipakai), yang menggantikan papan angka di tempat yang sama;
+     memilih satu kategori kembali ke papan angka. Fungsi biasa (bukan komponen) supaya
+     React tidak me-remount barisnya tiap render. */
+  const catRow = () => {
+    const c = categories.find((x) => x.id === categoryId && x.kind === kind)
+    const hasGlyph = c && c.icon && hasIcon(c.icon)
     return (
-      <div role="group" aria-label="Kategori cepat" className="flex px-3 pb-3 pt-3.5">
-        {shown.map((c) => catTile({ key: c.id, label: c.name, icon: c.icon, name: c.name, strip: true,
-          on: categoryId === c.id, onClick: () => setCategoryId(categoryId === c.id ? '' : c.id) }))}
-        {catTile({ key: 'all', label: 'Semua', icon: 'grid', strip: true, onClick: openAll })}
-      </div>
+      <button type="button" onClick={openAll} aria-label={`Kategori: ${c ? c.name : 'belum dipilih'}`}
+              className="flex min-h-[56px] w-full cursor-pointer items-center gap-3.5 px-5 text-left text-[15px]">
+        <IconTile tint="accent" soft={!c} size={34} className="-mx-1"
+                  style={c && !hasGlyph ? { fontSize: 12, fontWeight: 800 } : undefined}>
+          {hasGlyph ? <Icon name={c.icon} size={glyphSize(34)} /> : c ? initialsOf(c.name) : <Icon name="grid" size={glyphSize(34)} />}
+        </IconTile>
+        <span className="flex-1">Kategori</span>
+        <span className={'min-w-0 truncate ' + (c ? 'font-semibold' : 'text-muted')}>{c ? c.name : 'Pilih'}</span>
+        <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
+      </button>
     )
   }
 
@@ -369,7 +372,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      atas-bawah) di UJUNG KANAN garis itu, sejajar dengan panah ›: di tengah ia
      menutupi angka saldo. Tidak ada chip wallet di kartu
      nominal untuk jenis ini. Tukar tidak melakukan apa-apa selagi tujuan belum
-     dipilih (tombolnya redup). Baris saldo disembunyikan di layar pendek. */
+     dipilih (tombolnya redup). Saldo ikut di baris label supaya kartu pendek (113 px) dan halaman Transfer tidak lebih tinggi dari Keluar/Masuk. */
   const swapWallets = () => {
     if (!toId) return
     setAccountId(toId)
@@ -382,15 +385,14 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
         <button type="button" onClick={() => { setTarget(targetKey); setView('wallet') }}
                 aria-label={`${label}: ${a ? walletLabel(a, accounts) : 'belum dipilih'}`}
                 className="flex min-h-0 w-full flex-1 cursor-pointer items-center gap-3.5 px-5 text-left">
-          {a ? <WalletMark name={a.name} kind={a.kind} size={48} /> : mono('?', false, 'h-12 w-12')}
+          {a ? <WalletMark name={a.name} kind={a.kind} size={40} /> : mono('?', false, 'h-10 w-10')}
           <span className="min-w-0 flex-1">
-            <span className={'block ' + LABEL}>{label}</span>
-            <span className={'block truncate text-[17px] font-bold ' + (a ? 'text-ink' : 'text-muted')}>
+            <span className={'block truncate ' + LABEL}>
+              {label}{a && <span className="font-normal tabular-nums"> · {amountLabel(a)} {rupiah(shownAmount(a))}</span>}
+            </span>
+            <span className={'block truncate text-[16px] font-bold ' + (a ? 'text-ink' : 'text-muted')}>
               {a ? walletLabel(a, accounts) : 'Pilih wallet'}
             </span>
-            {a && (
-              <span className="block text-xs text-muted [@media(max-height:640px)]:hidden">{amountLabel(a)} {rupiah(shownAmount(a))}</span>
-            )}
           </span>
           <Icon name="chevron-right" size={18} className="shrink-0 text-muted" />
         </button>
@@ -587,7 +589,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
            className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 touch-pan-y flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:content-start lg:items-start lg:gap-x-6">
         {picking ? categoriesPanel() : (
         <>
-        <div data-guide="nominal" className="flex min-h-[150px] flex-1 flex-col items-center justify-center gap-3 lg:col-start-1">
+        <div data-guide="nominal" className="flex min-h-[128px] flex-1 flex-col items-center justify-center gap-3 lg:col-start-1">
           {/* Ekspresi berjalan: tinggi tetap, jadi nominal tidak melompat saat operator ditekan. */}
           <p aria-hidden={pad.pending ? undefined : 'true'} className="m-0 h-[18px] truncate text-[13px] font-semibold leading-[18px] tabular-nums text-muted">
             {pad.pending && <>{rupiah(pad.pending.value)} <span className="text-brand-600">{pad.pending.op}</span></>}
@@ -680,8 +682,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
         {/* Kartu pilihan: kategori cepat (Transfer: dua wallet), lalu Tanggal dan Catatan. */}
         <div className="mt-1 shrink-0 overflow-hidden rounded-card bg-white lg:col-start-1">
           {kind === 'transfer' ? (
-            <div className="relative flex h-36 flex-col">{transferPage()}</div>
-          ) : quickRow()}
+            <div className="relative flex h-[113px] flex-col">{transferPage()}</div>
+          ) : catRow()}
           <div aria-hidden="true" className="mx-5 h-px bg-line" />
           <button type="button" onClick={() => setView('date')} aria-label={`Tanggal dan waktu: ${dateTimeChip(date, time)}`}
                   className="flex min-h-[54px] w-full cursor-pointer items-center gap-3.5 px-5 text-left text-[15px]">

@@ -59,7 +59,7 @@ const S = {
   /* Praktik di dalam form. Hanya disorot, tidak ada yang disimpan. */
   tJenis: { via: PLUS, open: 'transaksi', target: '[aria-label="Jenis transaksi"]', art: 'jenis', title: 'Pilih jenisnya dulu', text: 'Keluar untuk uang keluar, Masuk untuk uang masuk, Transfer untuk memindahkan uang antar wallet. Bisa juga geser layar ke kiri atau kanan.' },
   tNominal: { target: '[data-guide="nominal"]', art: 'nominal', title: 'Isi jumlahnya', text: 'Ketuk angka di papan angka. Tombol 000 mempercepat, dan tombol +− di kanan wallet dipakai untuk menghitung dulu.' },
-  tKategori: { target: '[aria-label="Kategori cepat"]', art: 'kategori', title: 'Pilih kategori', text: 'Ketuk satu kategori, atau Semua untuk daftar lengkap. Kategori dipakai untuk anggaran dan laporan.' },
+  tKategori: { target: 'button[aria-label^="Kategori:"]', art: 'kategori', title: 'Pilih kategori', text: 'Ketuk baris Kategori untuk membuka daftar. Kategori dipakai untuk anggaran dan laporan.' },
   tWallet: { target: 'button[aria-label^="Wallet:"]', art: 'kekayaan', title: 'Dari wallet mana?', text: 'Ketuk untuk memilih wallet yang dipakai. Belum ada? Tambahkan langsung dari daftar pilihan itu.' },
   tTanggal: { target: 'button[aria-label^="Tanggal dan waktu"]', art: 'tanggal', title: 'Tanggal dan catatan', text: 'Lupa mencatat kemarin? Ubah tanggalnya. Catatan membantumu mengingat transaksi itu nanti.' },
   tSimpan: { target: '[data-guide="simpan"]', art: 'simpan', title: 'Simpan', text: 'Simpan menutup form. Simpan cepat menyimpan lalu membiarkan form terbuka untuk catatan berikutnya.' },

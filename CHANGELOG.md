@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.3.9] — 2026-12-17
+
+### Baru
+- Kategori di Catat transaksi kini satu baris, ketuk untuk membuka daftar lengkap.
+
+### Diperbaiki
+- Halaman Transfer lebih pendek, jadi tombol Simpan tidak lagi terpotong.
+
 ## [4.3.8] — 2026-12-17
 
 ### Baru
