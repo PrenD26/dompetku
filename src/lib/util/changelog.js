@@ -97,3 +97,14 @@ export function releasesAfter(releases, current, limit = 3) {
   const newer = list.filter((r) => compareVersions(r.version, current) > 0)
   return (newer.length ? newer : list.slice(0, 1)).slice(0, limit)
 }
+
+/* Isi rilis GitHub: teks untuk dibaca orang + komentar HTML berisi version.json untuk aplikasi
+   (dibuat scripts/release-notes.mjs). */
+export const RELEASE_MARK = 'avara-version'
+
+/** Isi rilis → { version, releases } atau null. Mengerti isi lama (JSON polos) dan isi baru (komentar). */
+export function readReleaseBody(body) {
+  const text = String(body ?? '')
+  const tag = new RegExp(`<!--\\s*${RELEASE_MARK}\\s+([\\s\\S]*?)\\s*-->`).exec(text)
+  try { return JSON.parse(tag ? tag[1] : text) } catch { return null }
+}

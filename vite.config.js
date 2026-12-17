@@ -165,6 +165,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        /* Bundel utama sudah lewat 2 MiB (batas bawaan); tanpa ini build PWA gagal di Vercel.
+           Berkas besar tetap ikut disimpan supaya aplikasi jalan offline. */
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         /* Suara sistem (public/sounds/*.mp3) ikut disimpan untuk offline, termasuk bunyi pembuka. */
         globPatterns: ['**/*.{js,css,html,mp3}'],
         navigateFallback: '/index.html',

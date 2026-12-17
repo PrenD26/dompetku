@@ -39,6 +39,8 @@ v4.5.4: pembaruan dari dalam APK lewat GitHub Releases (`src/lib/view/apkUpdate.
 
 v4.5.5: suara di APK memakai pengenal suara bawaan HP (`@capacitor-community/speech-recognition`, izin `RECORD_AUDIO`, kode di `src/lib/view/voice.js`; Web Speech API tidak ada di WebView). Ikon APK diganti logo Avara: `npx cap add android` selalu membuat ikon bawaan Capacitor, jadi PNG ikon disimpan di `scripts/android-icons/` dan ditimpakan oleh `scripts/android-setup.mjs` (render ulang dari `public/pwa-512.png` dan `public/pwa-maskable-512.png` bila logo berubah). **Menunggu uji di HP.** Suara jawaban asisten (`speak.js`, `speechSynthesis`) belum diperiksa di APK.
 
+v4.5.6: build Vercel gagal karena bundel utama > 2 MiB (batas workbox), diperbaiki dengan `maximumFileSizeToCacheInBytes` di `vite.config.js` (build APK tidak kena karena service worker dimatikan). Halaman rilis GitHub kini berisi catatan versi terbaru (`scripts/release-notes.mjs`, dipanggil `apk.yml`); data untuk pembaruan APK disimpan di komentar HTML di akhir isi rilis, dibaca `readReleaseBody` (`src/lib/util/changelog.js`).
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

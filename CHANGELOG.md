@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.5.6] — 2026-12-17
+
+### Diperbaiki
+- Aplikasi Android: catatan pembaruan kini tampil di halaman unduhan.
+
 ## [4.5.5] — 2026-12-17
 
 ### Baru

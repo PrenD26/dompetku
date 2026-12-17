@@ -54,8 +54,10 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           cp android/app/build/outputs/apk/release/app-release.apk Avara.apk
+          node scripts/release-notes.mjs > release-notes.md
           if gh release view "v$V" >/dev/null 2>&1; then
             gh release upload "v$V" Avara.apk --clobber
+            gh release edit "v$V" --notes-file release-notes.md
           else
-            gh release create "v$V" Avara.apk --title "Avara v$V" --notes-file dist/version.json
+            gh release create "v$V" Avara.apk --title "Avara v$V" --notes-file release-notes.md
           fi
