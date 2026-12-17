@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.3.6] — 2026-12-17
+
+### Baru
+- Jawaban Avara AI kini punya ukuran dan posisi yang sama.
+- Avara AI punya wajah dan ilustrasi sesuai jenis jawaban.
+
 ## [4.3.5] — 2026-12-17
 
 ### Baru

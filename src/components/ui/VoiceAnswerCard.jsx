@@ -29,6 +29,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import Logo from './Logo'
 import AskBar from './AskBar'
+import { AvaraAdegan } from '../settings/Ilustrasi'
 import TxRow from '../transaction/TxRow'
 import { setTts, speak, stopSpeak, ttsOn } from '../../lib/view/speak'
 import { followChips } from '../../lib/chat/voiceAsk'
@@ -97,14 +98,20 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
     setTimeout(() => setCopied(false), 1400)
   }
 
+  /* Adegan dipilih dari bentuk jawaban. "pikir" = sedang memahami atau masih mendengarkan. */
+  const pikir = !!answer.loading || (!cari && !answer.speak && !answer.options?.length)
+  const jenis = pikir ? 'pikir' : answer.options?.length ? 'tanya' : answer.bars?.length ? 'banding'
+    : cari || answer.rows?.length ? 'daftar' : 'total'
+
   const card = (
     <div role={cari ? 'dialog' : 'status'} aria-label={cari ? 'Hasil pencarian suara' : undefined}
          aria-live={cari ? undefined : 'polite'}
-         className={'ask-card rounded-3xl p-4' + (chat ? ' min-h-0 overflow-y-auto overscroll-contain' : '')}>
+         /* Satu ukuran untuk semua jawaban; isi yang panjang digulir di dalam kartu. */
+         className="ask-card h-[460px] max-h-[calc(100dvh-12rem)] min-h-0 overflow-y-auto overscroll-contain rounded-3xl p-4">
       <div className="flex items-center gap-0.5">
         {chat && <Logo size={24} className="mr-1.5 shrink-0" />}
-        <span className="min-w-0 flex-1 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">
-          {answer.title}
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-muted">
+          {answer.heard ? `“${answer.heard}”` : answer.title}
         </span>
         {chat && (
           <button type="button" onClick={copy} aria-label={copied ? 'Jawaban tersalin' : 'Salin jawaban'} className={BTN}>
@@ -120,11 +127,6 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
           <Icon name="x" size={14} />
         </button>
       </div>
-      {(cari || chat) && answer.heard && (
-        <p className="m-0 mt-1 text-[13px] text-muted">
-          Kamu bilang <span className="font-semibold text-ink">“{answer.heard}”</span>
-        </p>
-      )}
       {chat && answer.understood && (
         <p className="m-0 mt-0.5 text-[13px] text-muted">
           Dipahami sebagai <span className="font-semibold text-ink">“{answer.understood}”</span>
@@ -137,9 +139,12 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
           ))}
         </div>
       )}
-      {answer.caption && <div className="mt-3 text-[12px] text-muted">{answer.caption}</div>}
-      {answer.value && <div className="mt-0.5 text-[26px] font-extrabold leading-tight">{answer.value}</div>}
-      {answer.detail && <p className="m-0 mt-1 text-[13px] leading-snug text-muted">{answer.detail}</p>}
+      <div className="mt-2.5"><AvaraAdegan jenis={jenis} /></div>
+      {(answer.caption || (answer.heard && answer.title)) && (
+        <div className={'mt-3 text-[13px] text-muted' + (pikir ? ' text-center' : '')}>{answer.caption || answer.title}</div>
+      )}
+      {answer.value && <div className={'mt-0.5 text-[28px] font-extrabold leading-tight' + (pikir ? ' mt-3 text-center !text-[20px]' : '')}>{answer.value}</div>}
+      {answer.detail && <p className={'m-0 mt-1 text-[13px] leading-snug text-muted' + (pikir ? ' text-center' : '')}>{answer.detail}</p>}
       {answer.bars?.length > 0 && (
         <div className="mt-3 flex flex-col gap-2" aria-hidden="true">
           {answer.bars.map((b) => {
@@ -237,8 +242,8 @@ export default function VoiceAnswerCard({ answer, onPick, onAction, onOpenTx, on
           </div>
         </div>
       ) : (
-        <div className={'fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[46] mx-auto max-w-md lg:inset-x-auto lg:bottom-28 lg:right-5 lg:mx-0 lg:w-[480px] lg:max-w-none'
-               + (cari ? ' max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-3xl' : '')
+        /* Dasarnya sejajar dengan kartu percakapan (di atas tempat saran + kolom tanya). */
+        <div className={'fixed inset-x-3 bottom-[calc(7.25rem+max(0.75rem,env(safe-area-inset-bottom)))] z-[46] mx-auto flex max-w-md flex-col lg:inset-x-auto lg:right-5 lg:mx-0 lg:w-[480px] lg:max-w-none'
                + out + (hidden ? ' hidden' : '')}>
           {framed}
         </div>

@@ -80,7 +80,7 @@ export function useVoiceFlow({
         said = known
         noteHit(userId)
       } else if (aiReady) {
-        setVoiceAnswer({ title: 'Memahami ucapan', value: 'Sebentar…', detail: 'Avara AI memahami kalimatmu.', loading: true })
+        setVoiceAnswer({ title: 'Memahami ucapan', value: 'Sebentar…', detail: 'Avara AI memahami kalimatmu.', loading: true, heard: heardText })
         const invoke = (body) =>
           supabase.functions.invoke('paham', { body }).then(({ data, error }) => {
             if (error) throw error

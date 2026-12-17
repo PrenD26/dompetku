@@ -98,3 +98,71 @@ export function Gembok({ suasana = 'biasa' }) {
     </Kanvas>
   )
 }
+
+const LATAR = { pikir: 'var(--a600)', total: '#C4453C', banding: '#168A57', daftar: '#D99A00', tanya: '#6B4FD0' }
+const Koin = ({ x, y, c }) => (
+  <g className={c}>
+    <circle cx={x} cy={y} r="14" fill="#FFC857" />
+    <text x={x} y={y + 4} textAnchor="middle" fontSize="11" fontWeight="800" fill="#1B2A4A">Rp</text>
+  </g>
+)
+
+/* Wajah Avara AI beserta adegan sesuai jenis jawaban: pikir | total | banding | daftar | tanya.
+   Digambar di perangkat, tidak memakai AI. */
+export function AvaraAdegan({ jenis = 'total' }) {
+  const pikir = jenis === 'pikir'
+  const x = pikir ? 160 : 74
+  return (
+    <div className="rounded-[22px]" style={{ background: `color-mix(in srgb, ${LATAR[jenis]} 13%, transparent)` }}>
+      <Kanvas w={320} h={128} className="mx-auto block h-[clamp(88px,15vh,128px)] w-full">
+        <g className="art-apung">
+          <circle cx={x} cy="66" r="34" fill="var(--a600)" />
+          <ellipse className="art-mata" cx={x - 11} cy="61" rx="5" ry="7" fill="#fff" />
+          <ellipse className="art-mata" cx={x + 11} cy="61" rx="5" ry="7" fill="#fff" />
+          <path d={`M${x - 11} 76${pikir ? 'q11 6 22 0' : 'q11 11 22 0'}`} fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+        </g>
+        {jenis === 'total' && (
+          <>
+            <g className="art-apung art-lambat">
+              <rect x="190" y="48" width="86" height="58" rx="14" fill="#C4453C" />
+              <rect x="236" y="66" width="46" height="24" rx="10" fill="#8F2F28" />
+              <circle cx="250" cy="78" r="4" fill="#fff" />
+            </g>
+            <Koin x={152} y={40} c="art-apung art-lambat" /><Koin x={164} y={94} c="art-apung" />
+          </>
+        )}
+        {jenis === 'banding' && (
+          <g className="art-apung art-lambat">
+            <path d="M210 40v66M180 106h60M170 52l80-14" fill="none" stroke="#8A9AC0" strokeWidth="6" strokeLinecap="round" />
+            <path d="M152 54h38a19 14 0 01-38 0z" fill="#FFC857" /><path d="M230 40h38a19 14 0 01-38 0z" fill="#168A57" />
+          </g>
+        )}
+        {jenis === 'daftar' && (
+          <>
+            <g className="art-apung art-lambat">
+              <path d="M196 20h70v90l-9-7-9 7-9-7-9 7-9-7-9 7-9-7-7 7z" fill="#fff" />
+              <path d="M208 40h46M208 54h34M208 68h46" stroke="#8A9AC0" strokeWidth="5" strokeLinecap="round" />
+            </g>
+            <g className="art-apung" fill="none" stroke="#8A9AC0" strokeLinecap="round">
+              <circle cx="160" cy="64" r="20" strokeWidth="7" /><path d="M146 79l-14 16" strokeWidth="9" />
+            </g>
+          </>
+        )}
+        {jenis === 'tanya' && (
+          <g className="art-apung art-lambat">
+            <path d="M186 28h84a16 16 0 0116 16v32a16 16 0 01-16 16h-52l-22 18 4-18h-14a16 16 0 01-16-16V44a16 16 0 0116-16z" fill="#6B4FD0" />
+            <text x="228" y="74" textAnchor="middle" fontSize="38" fontWeight="800" fill="#fff">?</text>
+          </g>
+        )}
+        <Kilau x={296} y={28} fill="var(--a500)" /><Kilau x={pikir ? 70 : 28} y={28} fill="#FFC857" />
+      </Kanvas>
+      {pikir && (
+        <div aria-hidden="true" className="flex h-10 items-center justify-center gap-1.5">
+          {[14, 24, 36, 22, 32, 16, 26].map((h, i) => (
+            <span key={i} className="art-gelombang w-1.5 rounded-full bg-brand-500" style={{ height: h, animationDelay: `${i * 0.1}s` }} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

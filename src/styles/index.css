@@ -1845,3 +1845,7 @@ html[data-gerak="mati"] :is(.gd-spot, .gd-card) { transition: none; }
 .art-kait { transition: transform .4s cubic-bezier(.3,1.6,.6,1); }
 .art-diam .art-kait { transition: none; }
 @media (prefers-reduced-motion: reduce) { .art-geleng, .art-mata, .art-putar { animation: none; } .art-kait { transition: none; } }
+@keyframes art-gelombang { 50% { transform: scaleY(.35) } }
+.art-gelombang { animation: art-gelombang .8s ease-in-out infinite; }
+html[data-gerak="mati"] .art-gelombang { animation: none; }
+@media (prefers-reduced-motion: reduce) { .art-gelombang { animation: none; } }
