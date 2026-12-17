@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.4.3] — 2026-12-17
+
+### Diperbaiki
+- Angka total di Tambah investasi kini besar dan sejajar.
+- Daftar saham, koin, dan reksa dana tidak lagi tertutup keyboard.
+
 ## [4.4.2] — 2026-12-17
 
 ### Baru

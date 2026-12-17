@@ -1,3 +1,4 @@
+import AssetSearch from './AssetSearch'
 import Collapse from '../ui/Collapse'
 import { SaveBar } from '../ui/AmountPad'
 import { useEffect, useRef, useState } from 'react'
@@ -12,9 +13,6 @@ import { input, pillBtn } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
 import { Switch } from '../ui/Controls'
 import Icon from '../ui/Icon'
-import TickerPicker from './TickerPicker'
-import CoinPicker from './CoinPicker'
-import FundPicker from './FundPicker'
 import { DateSheet, Sheet, TimeSheet, WalletSheet, dateLabel } from '../ui/PanelParts'
 import { clock } from '../../lib/util/dates'
 import { walletLabel } from '../../lib/finance/walletInduk'
@@ -106,7 +104,6 @@ const storedName = (h) => {
 /* Caption di atas kelompok kartu, kelompok kartu, dan baris di dalamnya. */
 const CAP = 'mx-4 mb-1.5 mt-3.5 block text-[13px] text-muted'
 const GROUP = 'overflow-hidden rounded-card bg-white'
-const TICKER_INPUT = 'min-h-12 w-full rounded-2xl border border-transparent bg-[var(--base)] px-3.5 text-[17px] font-semibold tracking-wide text-ink placeholder:font-medium placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-400'
 
 /* Potongan tampilan murni (tanpa state) — fungsi di tingkat modul supaya React
    tidak me-remount-nya setiap render. */
@@ -375,6 +372,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
     : preset ? `Catat pembelian ${preset.label ?? ''}`.trim()
       : 'Tambah investasi'
 
+  const amountText = amount ? amount.toLocaleString('id-ID') : ''
   const venues = isSaham ? VENUES : isCrypto ? CRYPTO_VENUES : null
   const assetLabel = isSaham ? 'Saham' : isCrypto ? 'Koin' : 'Reksa dana'
   const card = 'mt-3 divide-y divide-line overflow-hidden rounded-card bg-white'
@@ -387,6 +385,13 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       {unit && <span className="shrink-0 text-[15px] text-muted">{unit}</span>}
     </label>
   )
+
+  if (view === 'aset') {
+    return (
+      <AssetSearch type={type} value={name} onBack={() => setView('form')}
+                   onPick={(v) => { if (isReksadana) setName(v); else changeName(v); setError(''); setView('form') }} />
+    )
+  }
 
   return (
     <div className="relative flex min-h-full flex-col">
@@ -411,11 +416,13 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
             <label htmlFor="inv-total" className="text-[15px] text-muted">{isDeposito ? 'Nominal deposito' : 'Total beli'}</label>
             <div className="flex items-baseline justify-center gap-1.5 tabular-nums">
               <span className="text-[22px] text-muted">Rp</span>
-              <input id="inv-total" inputMode="numeric" autoComplete="off" placeholder="0"
-                     value={amount ? amount.toLocaleString('id-ID') : ''}
-                     style={{ width: `${Math.max(1, amount ? amount.toLocaleString('id-ID').length : 1)}ch` }}
-                     onChange={(e) => { setAmountStr(e.target.value.replace(/\D/g, '').slice(0, 13)); setAmountTouched(true); setError('') }}
-                     className="min-w-[1ch] max-w-[16rem] bg-transparent p-0 text-center text-[44px] font-bold tracking-tight text-ink outline-none placeholder:text-muted" />
+              <span className="inline-grid font-bold tracking-tight" style={{ fontSize: amountText.length > 11 ? 36 : 46, lineHeight: 1.1 }}>
+                <span aria-hidden="true" className="invisible whitespace-pre [grid-area:1/1]">{amountText || '0'}</span>
+                <input id="inv-total" inputMode="numeric" autoComplete="off" placeholder="0" size={1} value={amountText}
+                       style={{ fontSize: 'inherit' }}
+                       onChange={(e) => { setAmountStr(e.target.value.replace(/\D/g, '').slice(0, 13)); setAmountTouched(true); setError('') }}
+                       className="w-full min-w-0 bg-transparent p-0 text-center text-ink outline-none [grid-area:1/1] placeholder:text-muted" />
+              </span>
             </div>
             {derived && <p className="m-0 text-[13px] text-muted">{derived}</p>}
             {buyPrice && (
@@ -526,14 +533,6 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
           <div className="flex flex-wrap gap-2 pb-2">
             {TYPES.map((t) => <Chip key={t.key} label={t.label} on={type === t.key} onClick={() => { if (t.key !== type) changeType(t.key); setView('form') }} />)}
           </div>
-        </Sheet>
-      )}
-      {view === 'aset' && (
-        <Sheet centered title={assetLabel} onClose={() => setView('form')}>
-          {isSaham && <TickerPicker id="inv-kode" value={name} inputClass={TICKER_INPUT} onChange={(v) => { changeName(v); setError('') }} />}
-          {isCrypto && <CoinPicker id="inv-koin" value={name} inputClass={TICKER_INPUT} onChange={(v) => { changeName(v); setError('') }} />}
-          {isReksadana && <FundPicker id="inv-reksadana" value={name} inputClass={TICKER_INPUT} onChange={(v) => { setName(v); setError('') }} />}
-          <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={() => setView('form')}>Selesai</button>
         </Sheet>
       )}
       {view === 'venue' && (
