@@ -167,7 +167,6 @@ check('Buka-tutup daftar memakai Collapse yang sama, dialog menahan animasi tutu
     'src/components/transaction/ImportTransactions.jsx',
     'src/components/transaction/ScanReceipt.jsx',
     'src/components/invest/InvestmentForm.jsx',
-    'src/components/invest/TradePanel.jsx',
     'src/components/budget/SavingsGoals.jsx',
     'src/components/budget/GoalSheet.jsx',
     'src/components/budget/CashflowPanel.jsx',

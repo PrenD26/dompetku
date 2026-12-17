@@ -6,8 +6,9 @@ import { input } from '../../lib/view/ui'
    `hero` (hanya dengan `bare`): angka 44 px extrabold, sama dengan angka di lembar pelunasan.
    `xl` (hanya dengan `bare`): angka 38 px (berat 600) untuk kolom Total beli di form investasi.
    `tone` (hanya dengan `bare`): kelas warna angka, bawaannya `text-ink` (mis. merah/hijau di form jadwal).
-   `center` (hanya dengan `bare`): angka di tengah, lebar kolom mengikuti panjang angkanya. */
-export default function MoneyInput({ value, onChange, placeholder = '0', id, bare = false, large = false, xl = false, hero = false, tone = 'text-ink', center = false }) {
+   `center` (hanya dengan `bare`): angka di tengah, lebar kolom mengikuti panjang angkanya.
+   `autoFocus` (hanya dengan `bare`): kolom langsung aktif, untuk lembar kecil yang isinya cuma satu angka. */
+export default function MoneyInput({ value, onChange, placeholder = '0', id, bare = false, large = false, xl = false, hero = false, tone = 'text-ink', center = false, autoFocus = false }) {
   const shown = value ? new Intl.NumberFormat('id-ID').format(Number(value)) : ''
   const change = (e) => onChange(e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 13))
   if (bare) {
@@ -18,7 +19,7 @@ export default function MoneyInput({ value, onChange, placeholder = '0', id, bar
           : (xl ? 'text-[20px] font-medium' : large ? 'text-[22px] font-bold' : 'text-[17px] font-semibold') + ' text-muted'}>Rp</span>
         {/* `hero`: ukuran lewat style karena aturan global `input { font-size: max(16px, 1em) }`
             (tanpa layer) mengalahkan kelas Tailwind `text-[44px]` sehingga angka tetap 16 px. */}
-        <input id={id} inputMode="numeric" value={shown} placeholder={placeholder} onChange={change}
+        <input id={id} inputMode="numeric" value={shown} placeholder={placeholder} onChange={change} autoFocus={autoFocus}
                style={{
                  ...(center ? { width: `${Math.max(shown.length, placeholder.length)}ch`, maxWidth: '100%' } : null),
                  ...(hero ? { fontSize: 'calc(44px * var(--fs, 1))' } : null),
@@ -41,4 +42,4 @@ export default function MoneyInput({ value, onChange, placeholder = '0', id, bar
       />
     </div>
   )
-}
+}

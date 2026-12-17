@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.4.4] — 2026-12-17
+
+### Baru
+- Beli dan Jual kini satu layar, pilih di bagian atas.
+- Tampilan Beli, Jual, dan Ubah pembelian lebih bersih dan lega.
+- Jumlah, harga, biaya, dan tanggal diisi dengan mengetuk barisnya.
+- Tombol 25%, 50%, dan Semua mempercepat pengisian jumlah jual.
+- Rata-rata baru dan perkiraan untung tampil di bawah angka besar.
+
 ## [4.4.3] — 2026-12-17
 
 ### Diperbaiki
