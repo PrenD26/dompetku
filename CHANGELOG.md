@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.4.0] — 2026-12-17
+
+### Diperbaiki
+- Jumlah uang di Catat transaksi kini di tengah ruang yang lega.
+- Tombol titik tiga, wallet, dan kalkulator lebih dekat ke kartu pilihan.
+- Nama wallet tidak lagi terpotong saat saldonya panjang.
+
 ## [4.3.9] — 2026-12-17
 
 ### Baru

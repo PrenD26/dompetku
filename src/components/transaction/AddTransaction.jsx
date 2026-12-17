@@ -589,23 +589,55 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
            className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 touch-pan-y flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:content-start lg:items-start lg:gap-x-6">
         {picking ? categoriesPanel() : (
         <>
-        <div data-guide="nominal" className="flex min-h-[128px] flex-1 flex-col items-center justify-center gap-3 lg:col-start-1">
-          {/* Ekspresi berjalan: tinggi tetap, jadi nominal tidak melompat saat operator ditekan. */}
-          <p aria-hidden={pad.pending ? undefined : 'true'} className="m-0 h-[18px] truncate text-[13px] font-semibold leading-[18px] tabular-nums text-muted">
-            {pad.pending && <>{rupiah(pad.pending.value)} <span className="text-brand-600">{pad.pending.op}</span></>}
-          </p>
-          <div ref={amountBox} aria-live="polite"
-               className={'flex w-full min-w-0 items-baseline justify-center gap-1.5 overflow-hidden whitespace-nowrap px-12 tabular-nums '
-                 + (pad.pending && !pad.entry ? 'text-muted/70' : '')}>
-            <span className="text-[22px] font-medium text-muted">Rp</span>
-            <span ref={amountEl} style={{ fontSize: amountSize }}
-                  className="font-bold leading-[1.1] tracking-tight">
-              {amountText}
-            </span>
+        <div data-guide="nominal" className="flex min-h-[128px] flex-1 flex-col lg:col-start-1">
+          {/* Zona nominal: mengisi sisa tinggi dan memusatkan angka di antara header dan baris kontrol,
+              jadi jarak atas dan bawahnya seimbang. Ekspresi berjalan melayang di atas angka (tidak
+              memakan tinggi), jadi angka tetap persis di tengah dan tidak melompat saat operator ditekan. */}
+          <div className="flex flex-1 flex-col items-center justify-center gap-3">
+            <div className="relative w-full">
+              <p aria-hidden={pad.pending ? undefined : 'true'} className="absolute inset-x-0 bottom-full m-0 mb-1 h-[18px] truncate text-center text-[13px] font-semibold leading-[18px] tabular-nums text-muted">
+                {pad.pending && <>{rupiah(pad.pending.value)} <span className="text-brand-600">{pad.pending.op}</span></>}
+              </p>
+              <div ref={amountBox} aria-live="polite"
+                   className={'flex w-full min-w-0 items-baseline justify-center gap-1.5 overflow-hidden whitespace-nowrap px-12 tabular-nums '
+                     + (pad.pending && !pad.entry ? 'text-muted/70' : '')}>
+                <span className="text-[22px] font-medium text-muted">Rp</span>
+                <span ref={amountEl} style={{ fontSize: amountSize }}
+                      className="font-bold leading-[1.1] tracking-tight">
+                  {amountText}
+                </span>
+              </div>
+            </div>
+              {/* Chip hanya muncul bila opsi dari menu ⋯ sedang aktif (atau nominal dari suara). */}
+              {(fxOn || feeAmt > 0 || voiceAmt) && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {fxOn && (
+                    <button type="button" onClick={() => setView('fx')} aria-label={`Kurs asing: ${fx.cur} ${fx.amt}`}
+                            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--chip)] px-3 text-[13px] font-semibold text-brand-600">
+                      <Icon name="wallet" size={14} className="shrink-0" />{fx.cur.trim().toUpperCase()} {fx.amt}
+                    </button>
+                  )}
+                  {feeAmt > 0 && (
+                    <button type="button" onClick={() => setView('fee')} aria-label={`Biaya admin: ${rupiah(feeAmt)}`}
+                            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--chip)] px-3 text-[13px] font-semibold text-brand-600">
+                      <Icon name="wallet" size={14} className="shrink-0" />Biaya {rupiah(feeAmt)}
+                    </button>
+                  )}
+                  {voiceAmt && (
+                    <span className="flex h-8 items-center rounded-full bg-brand-100 px-3 text-[12px] font-bold text-brand-600">dari suara</span>
+                  )}
+                </div>
+              )}
+              {fromVoice && (
+                <div className="flex items-start gap-2 rounded-2xl bg-white px-3 py-2.5">
+                  <Icon name="mic" size={16} className="mt-px shrink-0 text-muted" />
+                  <p className="m-0 text-[12px] leading-snug text-muted">Kamu bilang: “{prefill.heard}”</p>
+                </div>
+              )}
           </div>
           {/* Satu baris: ⋯ di kiri, pil wallet di tengah, kalkulator +− di kanan. Transfer
               tidak punya pil wallet (dua wallet ada di kartu bawah), jadi tengahnya kosong. */}
-          <div className="relative flex w-full items-center gap-2">
+          <div className="relative flex w-full items-center gap-2 pb-2">
             {menuItems.length > 0 ? (
               <button type="button" onClick={() => setMenu((m) => !m)} aria-label="Opsi lain" aria-expanded={menu} aria-haspopup="menu"
                       className="relative grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-ink">
@@ -620,8 +652,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                         className={'flex h-10 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-full bg-white pl-2 pr-3 text-[14px] font-medium'
                           + (fromVoice && !walletSeen ? ' ring-2 ring-[var(--amber)]' : '')}>
                   {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={24} /> : <Icon name="wallet" size={16} className="shrink-0" />}
-                  <span className="truncate">{wallet ? walletLabel(wallet, accounts) : 'Pilih wallet'}</span>
-                  <span className={'shrink-0 tabular-nums ' + (short ? 'font-semibold text-neg' : 'text-muted')}>
+                  <span className="max-w-[8rem] shrink-0 truncate">{wallet ? walletLabel(wallet, accounts) : 'Pilih wallet'}</span>
+                  <span className={'min-w-0 truncate text-[13px] tabular-nums ' + (short ? 'font-semibold text-neg' : 'text-muted')}>
                     · {rupiah(wallet ? shownAmount(wallet) : balanceOf(accountId))}
                   </span>
                   <Icon name="chevron-down" size={14} className="shrink-0 text-muted" />
@@ -651,32 +683,6 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
               </>
             )}
           </div>
-          {/* Chip hanya muncul bila opsi dari menu ⋯ sedang aktif (atau nominal dari suara). */}
-          {(fxOn || feeAmt > 0 || voiceAmt) && (
-            <div className="flex flex-wrap justify-center gap-2">
-              {fxOn && (
-                <button type="button" onClick={() => setView('fx')} aria-label={`Kurs asing: ${fx.cur} ${fx.amt}`}
-                        className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--chip)] px-3 text-[13px] font-semibold text-brand-600">
-                  <Icon name="wallet" size={14} className="shrink-0" />{fx.cur.trim().toUpperCase()} {fx.amt}
-                </button>
-              )}
-              {feeAmt > 0 && (
-                <button type="button" onClick={() => setView('fee')} aria-label={`Biaya admin: ${rupiah(feeAmt)}`}
-                        className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--chip)] px-3 text-[13px] font-semibold text-brand-600">
-                  <Icon name="wallet" size={14} className="shrink-0" />Biaya {rupiah(feeAmt)}
-                </button>
-              )}
-              {voiceAmt && (
-                <span className="flex h-8 items-center rounded-full bg-brand-100 px-3 text-[12px] font-bold text-brand-600">dari suara</span>
-              )}
-            </div>
-          )}
-          {fromVoice && (
-            <div className="flex items-start gap-2 rounded-2xl bg-white px-3 py-2.5">
-              <Icon name="mic" size={16} className="mt-px shrink-0 text-muted" />
-              <p className="m-0 text-[12px] leading-snug text-muted">Kamu bilang: “{prefill.heard}”</p>
-            </div>
-          )}
         </div>
 
         {/* Kartu pilihan: kategori cepat (Transfer: dua wallet), lalu Tanggal dan Catatan. */}
