@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.3.8] — 2026-12-17
+
+### Baru
+- Layar Catat transaksi bisa digeser kiri atau kanan untuk ganti jenis.
+- Pilihan jenis kini bernama Keluar, Masuk, dan Transfer, dengan ruang lebih lega.
+- Tombol titik tiga ada di kiri wallet, dan kalkulator di kanannya.
+
 ## [4.3.7] — 2026-12-17
 
 ### Baru

@@ -31,8 +31,8 @@ const dateTimeChip = (d, t) => dateChip(d) + (t ? ` · ${t}` : '')
 /* Sub-judul kecil di dalam kartu (Jumlah, Kategori, Dari, Ke). */
 const LABEL = 'text-[13px] font-medium text-muted'
 const KINDS = [
-  { key: 'pengeluaran', label: 'Pengeluaran' },
-  { key: 'pemasukan', label: 'Pemasukan' },
+  { key: 'pengeluaran', label: 'Keluar' },
+  { key: 'pemasukan', label: 'Masuk' },
   { key: 'transfer', label: 'Transfer' },
 ]
 
@@ -149,6 +149,24 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     if (view === 'categories') setView('form')
   }
 
+  /* Geser kiri/kanan di area form untuk berpindah jenis (Keluar ↔ Masuk ↔ Transfer),
+     karena segmen jenis ada di paling atas dan sulit dijangkau satu tangan. Hanya
+     gerak yang jelas mendatar (≥ 60 px dan lebih lebar dari gerak tegaknya) yang dihitung,
+     supaya menggulir layar pendek tidak ikut berpindah jenis. */
+  const swipeFrom = useRef(null)
+  const swipeStart = (e) => { const t = e.touches[0]; swipeFrom.current = { x: t.clientX, y: t.clientY } }
+  const swipeEnd = (e) => {
+    const from = swipeFrom.current
+    swipeFrom.current = null
+    if (!from || edit) return
+    const t = e.changedTouches[0]
+    const dx = t.clientX - from.x
+    const dy = t.clientY - from.y
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    const next = KINDS[KINDS.findIndex((k) => k.key === kind) + (dx < 0 ? 1 : -1)]
+    if (next) changeKind(next.key)
+  }
+
   const save = async (stay) => {
     if (busy) return
     if (!nominal) return setError('Nominal harus lebih dari 0')
@@ -224,51 +242,29 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     return undefined
   }, [amountText, view, kind, picking])
 
-  /* Header satu baris: tutup, jenis transaksi (segmen), menu ⋯. Saat mengubah
-     transaksi jenisnya tetap, jadi segmen diganti judul. Menu hanya berisi hal
-     yang jarang dipakai; yang sedang aktif ditandai titik dan tampil sebagai chip
-     di bawah nominal. */
+  /* Menu ⋯ (di kiri pil wallet): pilihan jarang pakai — kurs asing, biaya admin transfer.
+     Yang sedang aktif ditandai titik dan tampil sebagai chip di bawah nominal. */
   const menuItems = [
     kind !== 'transfer' && { key: 'fx', label: 'Kurs asing', note: fxOn ? `${fx.cur.trim().toUpperCase()} ${fx.amt}` : '', go: () => setView('fx') },
     kind === 'transfer' && !edit && { key: 'fee', label: 'Biaya admin', note: feeAmt > 0 ? rupiah(feeAmt) : '', go: () => setView('fee') },
   ].filter(Boolean)
+  /* Header satu baris: tutup + segmen jenis selebar sisa baris. Saat mengubah transaksi
+     jenisnya tetap, jadi segmen diganti judul. */
   const head = (
-    <header className="relative z-10 flex items-center gap-1 bg-[var(--base)] px-3 pb-1 pt-[max(0.6rem,env(safe-area-inset-top))]">
+    <header className="flex items-center gap-1 bg-[var(--base)] px-3 pb-1 pt-[max(0.6rem,env(safe-area-inset-top))]">
       <button type="button" onClick={() => (view === 'form' ? onClose() : setView('form'))}
               aria-label={view === 'form' ? 'Tutup' : 'Kembali'}
               className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink">
         <Icon name={view === 'form' ? 'x' : 'chevron-left'} size={20} />
       </button>
-      <div className="flex min-w-0 flex-1 justify-center">
-        {edit ? (
-          <h1 className="m-0 truncate text-[18px] font-semibold">Edit Transaksi</h1>
-        ) : (
-          <SegTabs className="w-full max-w-[320px]" label="Jenis transaksi" items={KINDS} value={kind}
-                   onChange={changeKind} itemClass="min-h-10 text-[13px]" />
-        )}
-      </div>
-      {menuItems.length > 0 && !picking ? (
-        <button type="button" onClick={() => setMenu((m) => !m)} aria-label="Opsi lain" aria-expanded={menu} aria-haspopup="menu"
-                className="relative grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink">
-          <Icon name="more" size={22} />
-          {menuItems.some((m) => m.note) && <span aria-hidden="true" className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-brand-500" />}
-        </button>
-      ) : <span aria-hidden="true" className="h-11 w-11 shrink-0" />}
-      {menu && menuItems.length > 0 && (
+      {edit ? (
         <>
-          <button type="button" aria-label="Tutup menu" tabIndex={-1} onClick={() => setMenu(false)}
-                  className="fixed inset-0 z-20 cursor-default" />
-          <div role="menu" className="absolute right-3 top-full z-30 mt-1 min-w-[210px] overflow-hidden rounded-card border border-line bg-white py-1.5 shadow-[var(--shadow)]">
-            {menuItems.map((m) => (
-              <button key={m.key} type="button" role="menuitem" onClick={() => { setMenu(false); m.go() }}
-                      className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 text-left text-[15px] font-medium text-ink">
-                <Icon name="wallet" size={18} className="shrink-0 text-muted" />
-                <span className="flex-1">{m.label}</span>
-                {m.note && <span className="text-[13px] font-semibold tabular-nums text-brand-600">{m.note}</span>}
-              </button>
-            ))}
-          </div>
+          <h1 className="m-0 min-w-0 flex-1 truncate text-center text-[18px] font-semibold">Edit Transaksi</h1>
+          <span aria-hidden="true" className="h-11 w-11 shrink-0" />
         </>
+      ) : (
+        <SegTabs className="min-w-0 flex-1 lg:mx-auto lg:max-w-[420px]" label="Jenis transaksi" items={KINDS} value={kind}
+                 onChange={changeKind} itemClass="min-h-10 text-[14px]" />
       )}
     </header>
   )
@@ -587,10 +583,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           kategori kembali ke papan angka. Area nominal menyerap sisa tinggi; di
           layar sangat pendek seluruh isi boleh digulir, supaya papan angka tidak
           pernah terpotong. Jenis transaksi ada di header. */}
-      <div className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:content-start lg:items-start lg:gap-x-6">
+      <div onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => { swipeFrom.current = null }}
+           className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 touch-pan-y flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:content-start lg:items-start lg:gap-x-6">
         {picking ? categoriesPanel() : (
         <>
-        <div data-guide="nominal" className="relative flex min-h-[150px] flex-1 flex-col items-center justify-center gap-3 lg:col-start-1">
+        <div data-guide="nominal" className="flex min-h-[150px] flex-1 flex-col items-center justify-center gap-3 lg:col-start-1">
           {/* Ekspresi berjalan: tinggi tetap, jadi nominal tidak melompat saat operator ditekan. */}
           <p aria-hidden={pad.pending ? undefined : 'true'} className="m-0 h-[18px] truncate text-[13px] font-semibold leading-[18px] tabular-nums text-muted">
             {pad.pending && <>{rupiah(pad.pending.value)} <span className="text-brand-600">{pad.pending.op}</span></>}
@@ -604,25 +601,54 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
               {amountText}
             </span>
           </div>
-          <button type="button" onClick={() => setOps((o) => !o)} aria-pressed={showOps} disabled={Boolean(pad.pending)}
-                  aria-label="Kalkulator" title="Kalkulator"
-                  className={'absolute right-0 top-2 grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-[13px] font-semibold tracking-tighter transition-colors '
-                    + (showOps ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}>
-            +−
-          </button>
-          {kind !== 'transfer' && (
-            <button type="button" onClick={() => { setWalletSeen(true); setTarget('from'); setView('wallet') }}
-                    aria-label={`Wallet: ${wallet ? walletLabel(wallet, accounts) : 'pilih'}${fromVoice && !walletSeen ? ' (dari suara, cek dulu)' : ''}`} title={wallet ? walletLabel(wallet, accounts) : undefined}
-                    className={'flex h-9 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-full bg-white pl-1.5 pr-3 text-[14px] font-medium'
-                      + (fromVoice && !walletSeen ? ' ring-2 ring-[var(--amber)]' : '')}>
-              {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={24} /> : <Icon name="wallet" size={16} className="shrink-0" />}
-              <span className="truncate">{wallet ? walletLabel(wallet, accounts) : 'Pilih wallet'}</span>
-              <span className={'shrink-0 tabular-nums ' + (short ? 'font-semibold text-neg' : 'text-muted')}>
-                · {rupiah(wallet ? shownAmount(wallet) : balanceOf(accountId))}
-              </span>
-              <Icon name="chevron-down" size={14} className="shrink-0 text-muted" />
+          {/* Satu baris: ⋯ di kiri, pil wallet di tengah, kalkulator +− di kanan. Transfer
+              tidak punya pil wallet (dua wallet ada di kartu bawah), jadi tengahnya kosong. */}
+          <div className="relative flex w-full items-center gap-2">
+            {menuItems.length > 0 ? (
+              <button type="button" onClick={() => setMenu((m) => !m)} aria-label="Opsi lain" aria-expanded={menu} aria-haspopup="menu"
+                      className="relative grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-ink">
+                <Icon name="more" size={20} />
+                {menuItems.some((m) => m.note) && <span aria-hidden="true" className="absolute right-2 top-2 h-2 w-2 rounded-full bg-brand-500" />}
+              </button>
+            ) : <span aria-hidden="true" className="h-10 w-10 shrink-0" />}
+            <div className="flex min-w-0 flex-1 justify-center">
+              {kind !== 'transfer' && (
+                <button type="button" onClick={() => { setWalletSeen(true); setTarget('from'); setView('wallet') }}
+                        aria-label={`Wallet: ${wallet ? walletLabel(wallet, accounts) : 'pilih'}${fromVoice && !walletSeen ? ' (dari suara, cek dulu)' : ''}`} title={wallet ? walletLabel(wallet, accounts) : undefined}
+                        className={'flex h-10 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-full bg-white pl-2 pr-3 text-[14px] font-medium'
+                          + (fromVoice && !walletSeen ? ' ring-2 ring-[var(--amber)]' : '')}>
+                  {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={24} /> : <Icon name="wallet" size={16} className="shrink-0" />}
+                  <span className="truncate">{wallet ? walletLabel(wallet, accounts) : 'Pilih wallet'}</span>
+                  <span className={'shrink-0 tabular-nums ' + (short ? 'font-semibold text-neg' : 'text-muted')}>
+                    · {rupiah(wallet ? shownAmount(wallet) : balanceOf(accountId))}
+                  </span>
+                  <Icon name="chevron-down" size={14} className="shrink-0 text-muted" />
+                </button>
+              )}
+            </div>
+            <button type="button" onClick={() => setOps((o) => !o)} aria-pressed={showOps} disabled={Boolean(pad.pending)}
+                    aria-label="Kalkulator" title="Kalkulator"
+                    className={'grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-[13px] font-semibold tracking-tighter transition-colors '
+                      + (showOps ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}>
+              +−
             </button>
-          )}
+            {menu && menuItems.length > 0 && (
+              <>
+                <button type="button" aria-label="Tutup menu" tabIndex={-1} onClick={() => setMenu(false)}
+                        className="fixed inset-0 z-20 cursor-default" />
+                <div role="menu" className="absolute left-0 top-full z-30 mt-1 min-w-[210px] overflow-hidden rounded-card border border-line bg-white py-1.5 shadow-[var(--shadow)]">
+                  {menuItems.map((m) => (
+                    <button key={m.key} type="button" role="menuitem" onClick={() => { setMenu(false); m.go() }}
+                            className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 text-left text-[15px] font-medium text-ink">
+                      <Icon name="wallet" size={18} className="shrink-0 text-muted" />
+                      <span className="flex-1">{m.label}</span>
+                      {m.note && <span className="text-[13px] font-semibold tabular-nums text-brand-600">{m.note}</span>}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
           {/* Chip hanya muncul bila opsi dari menu ⋯ sedang aktif (atau nominal dari suara). */}
           {(fxOn || feeAmt > 0 || voiceAmt) && (
             <div className="flex flex-wrap justify-center gap-2">

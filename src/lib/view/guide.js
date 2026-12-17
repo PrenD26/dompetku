@@ -57,8 +57,8 @@ const S = {
   aiPil: { tab: 'ringkasan', target: AI, art: 'suara', title: 'Avara AI di tombol bintang', text: 'Ketuk untuk mengetik, tahan untuk bicara. Cocok untuk mencatat cepat.' },
   tanya: { tab: 'ringkasan', target: AI, art: 'tanya', title: 'Bisa juga bertanya', text: 'Tanyakan sisa uang atau pengeluaran bulan ini, Avara menjawab dari catatanmu.' },
   /* Praktik di dalam form. Hanya disorot, tidak ada yang disimpan. */
-  tJenis: { via: PLUS, open: 'transaksi', target: '[aria-label="Jenis transaksi"]', art: 'jenis', title: 'Pilih jenisnya dulu', text: 'Pengeluaran untuk uang keluar, Pemasukan untuk uang masuk, Transfer untuk memindahkan uang antar wallet.' },
-  tNominal: { target: '[data-guide="nominal"]', art: 'nominal', title: 'Isi jumlahnya', text: 'Ketuk angka di papan angka. Tombol 000 mempercepat, dan tombol +− di sudut kanan atas angka dipakai untuk menghitung dulu.' },
+  tJenis: { via: PLUS, open: 'transaksi', target: '[aria-label="Jenis transaksi"]', art: 'jenis', title: 'Pilih jenisnya dulu', text: 'Keluar untuk uang keluar, Masuk untuk uang masuk, Transfer untuk memindahkan uang antar wallet. Bisa juga geser layar ke kiri atau kanan.' },
+  tNominal: { target: '[data-guide="nominal"]', art: 'nominal', title: 'Isi jumlahnya', text: 'Ketuk angka di papan angka. Tombol 000 mempercepat, dan tombol +− di kanan wallet dipakai untuk menghitung dulu.' },
   tKategori: { target: '[aria-label="Kategori cepat"]', art: 'kategori', title: 'Pilih kategori', text: 'Ketuk satu kategori, atau Semua untuk daftar lengkap. Kategori dipakai untuk anggaran dan laporan.' },
   tWallet: { target: 'button[aria-label^="Wallet:"]', art: 'kekayaan', title: 'Dari wallet mana?', text: 'Ketuk untuk memilih wallet yang dipakai. Belum ada? Tambahkan langsung dari daftar pilihan itu.' },
   tTanggal: { target: 'button[aria-label^="Tanggal dan waktu"]', art: 'tanggal', title: 'Tanggal dan catatan', text: 'Lupa mencatat kemarin? Ubah tanggalnya. Catatan membantumu mengingat transaksi itu nanti.' },
