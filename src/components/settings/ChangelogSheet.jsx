@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BottomSheet } from '../wallet/WalletSheets'
 import Icon from '../ui/Icon'
 import Collapse from '../ui/Collapse'
+import { Roket } from './Ilustrasi'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { checkForUpdate, requestUpdateModal, useUpdateStatus } from '../../lib/view/pwa'
 import { parseChangelog, formatDate, inlineParts, mergeGroups } from '../../lib/util/changelog'
@@ -62,9 +63,11 @@ function Inline({ text }) {
 }
 
 /** `head={false}` menyembunyikan baris versi + tanggal (modal pembaruan yang hanya satu versi). */
-export function Release({ release, current, compact = false, head = true }) {
+export function Release({ release, current, compact = false, head = true, delay = 0 }) {
   return (
-    <section className={compact ? 'border-t border-line py-3 first:border-t-0' : 'border-b border-line py-4 last:border-b-0'}>
+    <section className={compact ? 'border-t border-line py-3 first:border-t-0' : 'art-naik relative mb-3 ml-6 rounded-card border border-line bg-white p-4'}
+             style={compact ? undefined : { animationDelay: `${delay}ms` }}>
+      {!compact && <span aria-hidden="true" className="absolute -left-[22px] top-[22px] h-3 w-3 rounded-full bg-brand-600" />}
       {head && (
         <header className="flex items-baseline justify-between gap-2">
           <h3 className="m-0 flex flex-wrap items-center gap-2 text-[15px] font-bold tracking-tight">
@@ -108,17 +111,21 @@ export default function ChangelogSheet({ onClose, closing, layer, withUpdate = f
   const hidden = rest.length
   return (
     <BottomSheet label={withUpdate ? 'Pembaruan dan catatan perubahan' : 'Catatan perubahan'} onClose={onClose} closing={closing} layer={layer}>
-      <div className="mb-1 text-center">
-        <h2 className="m-0 text-[18px] font-bold tracking-tight">{withUpdate ? 'Pembaruan & catatan' : 'Catatan perubahan'}</h2>
-        {!withUpdate && <p className="m-0 mt-1 text-[12.5px] text-muted">Versi terpasang: v{__APP_VERSION__}</p>}
+      <div className="flex items-center justify-between gap-3 rounded-[28px] bg-brand-600 px-5 py-4 text-white">
+        <div className="min-w-0">
+          <h2 className="m-0 text-[22px] font-extrabold leading-tight tracking-tight">Yang baru<br />di Avara</h2>
+          <p className="m-0 mt-2 text-[12.5px]">Terpasang: v{__APP_VERSION__}</p>
+        </div>
+        <Roket />
       </div>
       {withUpdate && <UpdateCard onClose={onClose} />}
       {RELEASES.length === 0
         ? <p className="mt-8 text-center text-[13px] text-muted">Belum ada catatan.</p>
         : (
-          <div className="mt-2">
-            {shown.map((r) => (
-              <Release key={r.version} release={r} current={r.version === __APP_VERSION__} />
+          <div className="relative mt-3">
+            <span aria-hidden="true" className="absolute bottom-3 left-[7px] top-6 w-0.5 bg-brand-100" />
+            {shown.map((r, i) => (
+              <Release key={r.version} release={r} current={r.version === __APP_VERSION__} delay={100 + i * 120} />
             ))}
             <Collapse open={all}>
               {rest.map((r) => (

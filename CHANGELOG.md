@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.3.4] — 2026-12-17
+
+### Baru
+- Catatan perubahan tampil sebagai linimasa dengan ilustrasi bergerak.
+- Layar pembaruan punya ilustrasi baru yang bergerak.
+- Kebijakan privasi lebih ringkas dibaca, dengan ringkasan dan bagian buka-tutup.
+
 ## [4.3.3] — 2026-12-16
 
 ### Baru

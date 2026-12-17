@@ -11,6 +11,7 @@ import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { BottomSheet } from '../wallet/WalletSheets'
 import ChangelogSheet, { Release } from '../settings/ChangelogSheet'
 import Icon from '../ui/Icon'
+import { Paket } from '../settings/Ilustrasi'
 
 /* Dua tugas:
    1. MENDAFTARKAN service worker (offline butuh) lalu menyerahkan registration +
@@ -111,10 +112,8 @@ export default function PwaUpdate() {
     <>
       <BottomSheet label="Pembaruan tersedia" layer="z-[65]" closing={held.closing} onClose={busy ? undefined : later}>
         <div className="text-center">
-          <span className="mx-auto grid h-[52px] w-[52px] place-items-center rounded-full bg-brand-100 text-brand-600">
-            <Icon name="download" size={26} />
-          </span>
-          <h2 className="m-0 mt-3.5 text-[20px] font-extrabold tracking-tight">Pembaruan tersedia</h2>
+          <div className="rounded-3xl bg-[var(--chip2)] py-2"><Paket /></div>
+          <h2 className="m-0 mt-3.5 text-[21px] font-extrabold tracking-tight">Avara punya yang baru</h2>
           <p className="m-0 mt-2.5 flex items-center justify-center gap-2 text-[13px] text-muted">
             {newer
               ? (

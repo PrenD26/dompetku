@@ -1825,3 +1825,14 @@ html[data-gerak="mati"] :is(.gd-spot, .gd-card) { transition: none; }
 .scene-rasio { --sc: #E6F7D9; }
 .scene-langganan { --sc: #FCE1F0; }
 .scene-boros { --sc: #FFE6DC; }
+
+/* Gerak ilustrasi catatan perubahan, modal pembaruan, dan kebijakan privasi. */
+@keyframes art-apung { 50% { transform: translateY(-7px) } }
+@keyframes art-kedip { 50% { opacity: .25 } }
+@keyframes art-naik { from { transform: translateY(14px); opacity: 0 } }
+.art-apung { animation: art-apung 3.2s ease-in-out infinite; }
+.art-lambat { animation-duration: 4s; animation-delay: .6s; }
+.art-kedip { animation: art-kedip 2s infinite; }
+.art-naik { animation: art-naik .45s ease-out both; }
+.art-diam * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .art-apung, .art-kedip, .art-naik { animation: none; } }
