@@ -231,60 +231,70 @@ export default function RecurringForm({ item, draft = null, accounts, categories
 
       {sheet === 'freq' && (
         <Sheet title="Frekuensi" above={bare} onClose={() => setSheet(null)}>
-          <div className={'rounded-card bg-[var(--inset)] ' + SCROLL}>
-            {FREQ_KEYS.map((k) => (
-              <button key={k} type="button" className={KROW + ' cursor-pointer'} aria-pressed={freq === k}
-                      onClick={() => { setFreq(k); setSheet(null); setError('') }}>
-                <span className="min-w-0 flex-1 text-[16px] font-semibold">{FREQS[k].label}</span>
-                {freq === k && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
-              </button>
-            ))}
-          </div>
+          {(close) => (
+            <div className={'rounded-card bg-[var(--inset)] ' + SCROLL}>
+              {FREQ_KEYS.map((k) => (
+                <button key={k} type="button" className={KROW + ' cursor-pointer'} aria-pressed={freq === k}
+                        onClick={() => { setFreq(k); setError(''); close() }}>
+                  <span className="min-w-0 flex-1 text-[16px] font-semibold">{FREQS[k].label}</span>
+                  {freq === k && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                </button>
+              ))}
+            </div>
+          )}
         </Sheet>
       )}
 
       {sheet === 'wallet' && (
         <Sheet title="Wallet" above={bare} onClose={() => setSheet(null)}>
-          {accounts.length > 6 && <Search value={q} onChange={setQ} />}
-          <div className={'rounded-card bg-[var(--inset)] ' + SCROLL}>
-            {orderByInduk(accounts).filter((a) => has(walletLabel(a, accounts), q)).map((a) => (
-              <button key={a.id} type="button" className={KROW + ' cursor-pointer'}
-                      onClick={() => { setAccountId(a.id); setSheet(null); setError('') }}>
-                <WalletMark name={a.name} kind={a.kind} size={36} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-semibold">{walletLabel(a, accounts)}</span>
-                  {a.balance != null && <span className="block text-[13px] text-muted">{rupiah(a.balance)}</span>}
-                </span>
-                {accountId === a.id && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
-              </button>
-            ))}
-            {!accounts.some((a) => has(walletLabel(a, accounts), q)) && <Empty />}
-          </div>
+          {(close) => (
+            <>
+              {accounts.length > 6 && <Search value={q} onChange={setQ} />}
+              <div className={'rounded-card bg-[var(--inset)] ' + SCROLL}>
+                {orderByInduk(accounts).filter((a) => has(walletLabel(a, accounts), q)).map((a) => (
+                  <button key={a.id} type="button" className={KROW + ' cursor-pointer'}
+                          onClick={() => { setAccountId(a.id); setError(''); close() }}>
+                    <WalletMark name={a.name} kind={a.kind} size={36} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[16px] font-semibold">{walletLabel(a, accounts)}</span>
+                      {a.balance != null && <span className="block text-[13px] text-muted">{rupiah(a.balance)}</span>}
+                    </span>
+                    {accountId === a.id && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                  </button>
+                ))}
+                {!accounts.some((a) => has(walletLabel(a, accounts), q)) && <Empty />}
+              </div>
+            </>
+          )}
         </Sheet>
       )}
 
       {sheet === 'category' && (
         <Sheet title={`Kategori ${kind}`} above={bare} onClose={() => setSheet(null)}>
-          {cats.length > 8 && <Search value={q} onChange={setQ} />}
-          <div className={'grid grid-cols-3 gap-2 rounded-card bg-[var(--inset)] p-2 ' + SCROLL}>
-            {[{ id: '', name: 'Tanpa kategori', icon: 'ban' }, ...cats.filter((c) => has(c.name, q))]
-              .filter((c) => c.id || !q.trim())
-              .map((c) => {
-                const on = categoryId === c.id
-                return (
-                  <button key={c.id || 'none'} type="button" aria-pressed={on}
-                          className={'flex min-h-[88px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl px-1.5 py-2.5 '
-                            + (on ? 'bg-[var(--chip)] ring-2 ring-brand-500' : '')}
-                          onClick={() => { setCategoryId(c.id); setSheet(null); setError('') }}>
-                    {c.id
-                      ? <CatTile name={c.name} icon={c.icon} size={44} />
-                      : <IconTile icon="ban" tint="slate" size={44} />}
-                    <span className={'w-full truncate text-center text-[12.5px] font-semibold ' + (c.id ? '' : 'text-muted')}>{c.name}</span>
-                  </button>
-                )
-              })}
-            {q.trim() && !cats.some((c) => has(c.name, q)) && <div className="col-span-3"><Empty /></div>}
-          </div>
+          {(close) => (
+            <>
+              {cats.length > 8 && <Search value={q} onChange={setQ} />}
+              <div className={'grid grid-cols-3 gap-2 rounded-card bg-[var(--inset)] p-2 ' + SCROLL}>
+                {[{ id: '', name: 'Tanpa kategori', icon: 'ban' }, ...cats.filter((c) => has(c.name, q))]
+                  .filter((c) => c.id || !q.trim())
+                  .map((c) => {
+                    const on = categoryId === c.id
+                    return (
+                      <button key={c.id || 'none'} type="button" aria-pressed={on}
+                              className={'flex min-h-[88px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl px-1.5 py-2.5 '
+                                + (on ? 'bg-[var(--chip)] ring-2 ring-brand-500' : '')}
+                              onClick={() => { setCategoryId(c.id); setError(''); close() }}>
+                        {c.id
+                          ? <CatTile name={c.name} icon={c.icon} size={44} />
+                          : <IconTile icon="ban" tint="slate" size={44} />}
+                        <span className={'w-full truncate text-center text-[12.5px] font-semibold ' + (c.id ? '' : 'text-muted')}>{c.name}</span>
+                      </button>
+                    )
+                  })}
+                {q.trim() && !cats.some((c) => has(c.name, q)) && <div className="col-span-3"><Empty /></div>}
+              </div>
+            </>
+          )}
         </Sheet>
       )}
     </>

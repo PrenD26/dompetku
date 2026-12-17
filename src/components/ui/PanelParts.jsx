@@ -88,7 +88,11 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
    `dialog` = kartu kecil di TENGAH layar, seperti dialog konfirmasi.
    `above` = di atas `Modal` (z 50), untuk pemilih yang dibuka dari dalam modal.
    `fill` = tinggi 94% layar (maks 680 px) + isi flex tanpa gulir. Dipakai lembar
-   Tanggal & waktu supaya kalender dan tombol Selesai muat satu layar. */
+   Tanggal & waktu supaya kalender dan tombol Selesai muat satu layar.
+
+   `children` boleh berupa fungsi `(close) => ...`: tombol di dalam lembar memanggil
+   `close()` (atau `close(fn)` untuk menjalankan `fn` SETELAH lembar selesai turun)
+   supaya pilihan tidak melepas lembar seketika dan animasi tutupnya terpotong. */
   useEscape(exit, { active: !!onClose && !closing, priority: 10 })
   /* `dialog`: kartu di TENGAH layar seperti dialog konfirmasi (bukan lembar
      yang naik dari bawah). `--vv-top`/`--vv-bottom` menjaga kartu tetap di atas
@@ -99,7 +103,7 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
            + (dialog ? 'items-center scrim-dialog p-5' : 'inset-0 items-end scrim-sheet sm:items-center')
            + (closing ? ' anim-fade-out pointer-events-none' : ' anim-fade')}
          style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : undefined}>
-      <button type="button" aria-label="Tutup" onClick={closing ? undefined : exit}
+      <button type="button" aria-label="Tutup" onClick={closing ? undefined : () => exit()}
               className="absolute inset-0 touch-none cursor-default" />
       <div className={'relative w-full touch-auto overscroll-contain overlay-flat '
         + (fill ? 'flex h-[94%] max-h-[680px] min-h-0 flex-col overflow-hidden ' : 'overflow-y-auto ')
@@ -123,13 +127,13 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
         {!dialog && !centered && title && (
           <div className="mb-2 flex items-center justify-between">
             <span className={EYEBROW}>{title}</span>
-            <button type="button" onClick={closing ? undefined : exit} aria-label="Tutup"
+            <button type="button" onClick={closing ? undefined : () => exit()} aria-label="Tutup"
                     className="grid h-8 w-8 cursor-pointer place-items-center rounded-xl text-muted">
               <Icon name="x" size={14} />
             </button>
           </div>
         )}
-        {children}
+        {typeof children === 'function' ? children(exit) : children}
       </div>
     </div>
   )
@@ -167,32 +171,34 @@ export function RowField({ label, value, icon, lead = null, onClick }) {
 export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onClose }) {
   return (
     <Sheet title={title} onClose={onClose}>
-      <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
-        {orderByInduk(wallets).map((w) => {
-          const on = value === w.id
-          return (
-            <button type="button" key={w.id} aria-pressed={on}
-                    onClick={() => onPick(w.id)}
-                    className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left">
-              <WalletMark name={w.name} kind={w.kind} size={30} />
-              <span className="min-w-0 flex-1">
-                <span className={'block truncate text-[13px] font-bold ' + (on ? 'text-brand-600' : 'text-ink')}>{walletLabel(w, wallets)}</span>
-                <span className="block text-[10.5px] text-muted">{rupiah(w.balance)}</span>
-              </span>
-              {on && <Icon name="check" size={14} className="shrink-0 text-brand-600" />}
-            </button>
-          )
-        })}
-        <button type="button" aria-pressed={value === 'none'}
-                onClick={() => onPick('none')}
-                className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left">
-          <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-brand-100 text-brand-600">
-            <Icon name="question" size={13} />
-          </span>
-          <span className="min-w-0 flex-1 text-[13px] font-bold text-ink">Tanpa wallet</span>
-          {value === 'none' && <Icon name="check" size={14} className="shrink-0 text-brand-600" />}
-        </button>
-      </div>
+      {(close) => (
+        <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+          {orderByInduk(wallets).map((w) => {
+            const on = value === w.id
+            return (
+              <button type="button" key={w.id} aria-pressed={on}
+                      onClick={() => { onPick(w.id); close() }}
+                      className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left">
+                <WalletMark name={w.name} kind={w.kind} size={30} />
+                <span className="min-w-0 flex-1">
+                  <span className={'block truncate text-[13px] font-bold ' + (on ? 'text-brand-600' : 'text-ink')}>{walletLabel(w, wallets)}</span>
+                  <span className="block text-[10.5px] text-muted">{rupiah(w.balance)}</span>
+                </span>
+                {on && <Icon name="check" size={14} className="shrink-0 text-brand-600" />}
+              </button>
+            )
+          })}
+          <button type="button" aria-pressed={value === 'none'}
+                  onClick={() => { onPick('none'); close() }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left">
+            <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-brand-100 text-brand-600">
+              <Icon name="question" size={13} />
+            </span>
+            <span className="min-w-0 flex-1 text-[13px] font-bold text-ink">Tanpa wallet</span>
+            {value === 'none' && <Icon name="check" size={14} className="shrink-0 text-brand-600" />}
+          </button>
+        </div>
+      )}
     </Sheet>
   )
 }
@@ -204,17 +210,21 @@ export function DateSheet({ title = 'Tanggal', value, onPick, onClose }) {
   const [cur, setCur] = useState((value || today()).slice(0, 7) + '-01')
   return (
     <Sheet title={title} onClose={onClose}>
-      <CalendarView cur={cur} setCur={setCur} selected={value} onPick={onPick} />
-      <div className="mt-2 flex gap-2">
-        <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
-                onClick={() => onPick(today())}>
-          Hari ini
-        </button>
-        <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
-                onClick={() => onPick(new Date(Date.now() - 86400000).toLocaleDateString('en-CA'))}>
-          Kemarin
-        </button>
-      </div>
+      {(close) => (
+        <>
+          <CalendarView cur={cur} setCur={setCur} selected={value} onPick={(d) => { onPick(d); close() }} />
+          <div className="mt-2 flex gap-2">
+            <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
+                    onClick={() => { onPick(today()); close() }}>
+              Hari ini
+            </button>
+            <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
+                    onClick={() => { onPick(new Date(Date.now() - 86400000).toLocaleDateString('en-CA')); close() }}>
+              Kemarin
+            </button>
+          </div>
+        </>
+      )}
     </Sheet>
   )
 }
@@ -227,17 +237,21 @@ export function TimeSheet({ title = 'Jam', value, onPick, onClose }) {
   const [v, setV] = useState(value || clock())
   return (
     <Sheet title={title} onClose={onClose}>
-      <TimeWheel compact value={v} onChange={setV} />
-      <div className="mt-2 flex gap-2">
-        <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
-                onClick={() => onPick('')}>
-          Kosongkan
-        </button>
-        <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
-                onClick={() => onPick(v)}>
-          Selesai
-        </button>
-      </div>
+      {(close) => (
+        <>
+          <TimeWheel compact value={v} onChange={setV} />
+          <div className="mt-2 flex gap-2">
+            <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
+                    onClick={() => { onPick(''); close() }}>
+              Kosongkan
+            </button>
+            <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}
+                    onClick={() => { onPick(v); close() }}>
+              Selesai
+            </button>
+          </div>
+        </>
+      )}
     </Sheet>
   )
 }

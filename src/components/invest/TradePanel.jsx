@@ -44,49 +44,51 @@ const Sep = () => <div aria-hidden="true" className="mx-5 h-px bg-line" />
 
 /* Lembar ketik jumlah (lot / gram / unit / koin). Isian ditahan di sini dan baru
    dikirim saat Selesai, jadi Batal tidak mengubah apa pun. */
-function QtySheet({ title, unit, value, hint, numeric, clean, onDone, onCancel, onClose }) {
+function QtySheet({ title, unit, value, hint, numeric, clean, onDone, onClose }) {
   const [v, setV] = useState(value)
-  const submit = (e) => { e.preventDefault(); onDone(v) }
   return (
     <Sheet dialog title={title} onClose={onClose}>
-      <form onSubmit={submit}>
-        {hint && <p className="mb-0 mt-1 text-[13px] text-muted">{hint}</p>}
-        <div className={FIELD + ' flex items-baseline gap-2'}>
-          <input autoFocus aria-label={title} autoComplete="off" value={v} placeholder="0"
-                 inputMode={numeric ? 'numeric' : 'decimal'}
-                 onChange={(e) => setV(clean(e.target.value))}
-                 style={{ fontSize: 26 }}
-                 className="min-w-0 flex-1 bg-transparent p-0 font-semibold tabular-nums text-ink outline-none placeholder:text-muted" />
-          <span className="shrink-0 text-[15px] text-muted">{unit}</span>
-        </div>
-        <div className="mt-4 flex gap-3">
-          <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={onCancel}>Batal</button>
-          <button type="submit" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'}>Selesai</button>
-        </div>
-      </form>
+      {(close) => (
+        <form onSubmit={(e) => { e.preventDefault(); onDone(v); close() }}>
+          {hint && <p className="mb-0 mt-1 text-[13px] text-muted">{hint}</p>}
+          <div className={FIELD + ' flex items-baseline gap-2'}>
+            <input autoFocus aria-label={title} autoComplete="off" value={v} placeholder="0"
+                   inputMode={numeric ? 'numeric' : 'decimal'}
+                   onChange={(e) => setV(clean(e.target.value))}
+                   style={{ fontSize: 26 }}
+                   className="min-w-0 flex-1 bg-transparent p-0 font-semibold tabular-nums text-ink outline-none placeholder:text-muted" />
+            <span className="shrink-0 text-[15px] text-muted">{unit}</span>
+          </div>
+          <div className="mt-4 flex gap-3">
+            <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => close()}>Batal</button>
+            <button type="submit" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'}>Selesai</button>
+          </div>
+        </form>
+      )}
     </Sheet>
   )
 }
 
 /* Lembar ketik nominal rupiah (harga per lembar, biaya). `alt` = jalan pintas di
    kiri yang langsung menyimpan nilai lain (harga pasar, tanpa biaya). */
-function MoneySheet({ title, hint, value, alt, onDone, onCancel, onClose }) {
+function MoneySheet({ title, hint, value, alt, onDone, onClose }) {
   const [v, setV] = useState(value)
-  const submit = (e) => { e.preventDefault(); onDone(v) }
   return (
     <Sheet dialog title={title} onClose={onClose}>
-      <form onSubmit={submit}>
-        {hint && <p className="mb-0 mt-1 text-[13px] text-muted">{hint}</p>}
-        <div className={FIELD}>
-          <MoneyInput bare xl autoFocus value={v} onChange={setV} />
-        </div>
-        <div className="mt-4 flex gap-3">
-          {alt
-            ? <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => onDone(alt.value)}>{alt.label}</button>
-            : <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={onCancel}>Batal</button>}
-          <button type="submit" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'}>Selesai</button>
-        </div>
-      </form>
+      {(close) => (
+        <form onSubmit={(e) => { e.preventDefault(); onDone(v); close() }}>
+          {hint && <p className="mb-0 mt-1 text-[13px] text-muted">{hint}</p>}
+          <div className={FIELD}>
+            <MoneyInput bare xl autoFocus value={v} onChange={setV} />
+          </div>
+          <div className="mt-4 flex gap-3">
+            {alt
+              ? <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => { onDone(alt.value); close() }}>{alt.label}</button>
+              : <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => close()}>Batal</button>}
+            <button type="submit" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'}>Selesai</button>
+          </div>
+        </form>
+      )}
     </Sheet>
   )
 }
@@ -94,30 +96,32 @@ function MoneySheet({ title, hint, value, alt, onDone, onCancel, onClose }) {
 /* Lembar Tanggal & waktu: kalender di atas, roda jam di bawah, Selesai menempel.
    Bulan yang tampil disimpan di sini. Jam kosong (catatan lama tanpa jam) tetap
    boleh: "Hapus jam" mengosongkan, "Sekarang" mengisi dari jam perangkat. */
-function WhenSheet({ date, time, onDate, onTime, onDone, onClose }) {
+function WhenSheet({ date, time, onDate, onTime, onClose }) {
   const [cur, setCur] = useState((date || today()).slice(0, 7) + '-01')
   return (
     <Sheet centered fill title="Tanggal & waktu" onClose={onClose}>
-      <div className="flex min-h-0 flex-1 flex-col gap-2">
-        <div className="min-h-0 flex-1 rounded-card bg-white p-2">
-          <CalendarView fill cur={cur} setCur={setCur} selected={date} onPick={onDate} />
-        </div>
-        <div className="shrink-0 rounded-card bg-white px-2 pb-1.5 pt-2">
-          <div className="flex items-center justify-between px-3">
-            <span className="text-[13px] font-medium text-muted">
-              Waktu{!time && <span className="ml-1.5 text-[12px]">belum diisi</span>}
-            </span>
-            <button type="button" onClick={() => onTime(time ? '' : clock())}
-                    className="cursor-pointer text-[13px] font-semibold text-brand-600">
-              {time ? 'Hapus jam' : 'Sekarang'}
-            </button>
+      {(close) => (
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="min-h-0 flex-1 rounded-card bg-white p-2">
+            <CalendarView fill cur={cur} setCur={setCur} selected={date} onPick={onDate} />
           </div>
-          <TimeWheel compact value={time || clock()} onChange={onTime} />
+          <div className="shrink-0 rounded-card bg-white px-2 pb-1.5 pt-2">
+            <div className="flex items-center justify-between px-3">
+              <span className="text-[13px] font-medium text-muted">
+                Waktu{!time && <span className="ml-1.5 text-[12px]">belum diisi</span>}
+              </span>
+              <button type="button" onClick={() => onTime(time ? '' : clock())}
+                      className="cursor-pointer text-[13px] font-semibold text-brand-600">
+                {time ? 'Hapus jam' : 'Sekarang'}
+              </button>
+            </div>
+            <TimeWheel compact value={time || clock()} onChange={onTime} />
+          </div>
+          <button type="button" className={sheetBtn + 'w-full shrink-0 bg-brand-500 font-semibold text-white'} onClick={() => close()}>
+            Selesai
+          </button>
         </div>
-        <button type="button" className={sheetBtn + 'w-full shrink-0 bg-brand-500 font-semibold text-white'} onClick={onDone}>
-          Selesai
-        </button>
-      </div>
+      )}
     </Sheet>
   )
 }
@@ -446,7 +450,7 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
       {view === 'qty' && (
         <QtySheet title={isSaham ? 'Jumlah lot' : `Jumlah ${qtyUnit}`} unit={qtyUnit} value={qty} hint={qtyHint}
                   numeric={isSaham} clean={cleanQty}
-                  onDone={(v) => { setQty(v); setError(''); back() }} onCancel={back} onClose={back} />
+                  onDone={(v) => { setQty(v); setError('') }} onClose={back} />
       )}
       {view === 'price' && (
         <MoneySheet title="Harga per lembar" value={price}
@@ -455,22 +459,22 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
                     onDone={(v) => {
                       setPrice(v)
                       setPriceTouched(!sahamPrice || Number(v) !== Math.round(sahamPrice))
-                      setError(''); back()
-                    }} onCancel={back} onClose={back} />
+                      setError('')
+                    }} onClose={back} />
       )}
       {view === 'fee' && (
         <MoneySheet title="Biaya transaksi" value={fee}
                     hint={sell ? 'Dipotong dari uang yang diterima.' : 'Ditambahkan ke yang dibayar.'}
                     alt={{ label: 'Tanpa biaya', value: '' }}
-                    onDone={(v) => { setFee(v); setError(''); back() }} onCancel={back} onClose={back} />
+                    onDone={(v) => { setFee(v); setError('') }} onClose={back} />
       )}
       {view === 'wallet' && (
         <WalletSheet title={sell ? 'Uang masuk ke wallet' : 'Dibayar dari wallet'} wallets={adj} value={walletId}
-                     onPick={(id) => { setWalletId(id); setError(''); back() }}
+                     onPick={(id) => { setWalletId(id); setError('') }}
                      onClose={back} />
       )}
       {view === 'when' && (
-        <WhenSheet date={date} time={time} onDate={setDate} onTime={setTime} onDone={back} onClose={back} />
+        <WhenSheet date={date} time={time} onDate={setDate} onTime={setTime} onClose={back} />
       )}
     </div>
   )

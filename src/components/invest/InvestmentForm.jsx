@@ -11,6 +11,7 @@ import { hargaKripto, loadCoins } from '../../lib/pasar/crypto'
 import { quoteOf, useQuote } from '../../lib/pasar/pasar'
 import { input, pillBtn } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
+import { gerakMs } from '../../lib/view/gerak'
 import { Switch } from '../ui/Controls'
 import Icon from '../ui/Icon'
 import { DateSheet, Sheet, TimeSheet, WalletSheet, dateLabel } from '../ui/PanelParts'
@@ -361,12 +362,14 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
   const emasKind = !emasTile ? ''
     : emasTile.subtype === 'perhiasan' ? 'Perhiasan emas'
       : `Emas ${SUBTYPE_LABEL[emasTile.subtype].toLowerCase()}`
-  const pickEmas = (t) => {
+  const pickEmas = (t, close) => {
     setSubtype(t.subtype); setProvider(t.provider)
     setVenue(''); setName(''); setSeparate(false); setError('')
     setAmountTouched(false)
     clearTimeout(closeTimer.current)
-    closeTimer.current = setTimeout(() => setView('form'), 180)
+    const wait = gerakMs(180)
+    if (!wait) return close?.()
+    closeTimer.current = setTimeout(() => close?.(), wait)
   }
   const title = edit ? `Ubah ${TYPE_LABEL[type]}`
     : preset ? `Catat pembelian ${preset.label ?? ''}`.trim()
@@ -530,47 +533,55 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
 
       {view === 'jenis' && (
         <Sheet centered title="Jenis investasi" onClose={() => setView('form')}>
-          <div className="flex flex-wrap gap-2 pb-2">
-            {TYPES.map((t) => <Chip key={t.key} label={t.label} on={type === t.key} onClick={() => { if (t.key !== type) changeType(t.key); setView('form') }} />)}
-          </div>
+          {(close) => (
+            <div className="flex flex-wrap gap-2 pb-2">
+              {TYPES.map((t) => <Chip key={t.key} label={t.label} on={type === t.key} onClick={() => { if (t.key !== type) changeType(t.key); close() }} />)}
+            </div>
+          )}
         </Sheet>
       )}
       {view === 'venue' && (
         <Sheet centered title={isSaham ? 'Sekuritas' : 'Tempat'} onClose={() => setView('form')}>
-          {venues ? (
-            <div className="flex flex-wrap gap-2 pb-2">
-              {['', ...venues].map((v) => <Chip key={v} label={v || 'Tanpa'} on={venue === v} onClick={() => { setVenue(v); setError(''); setView('form') }} />)}
-            </div>
-          ) : (
-            <>
-              <input aria-label="Tempat" className={input} value={venue} placeholder="misal: Bibit, Pegadaian" autoComplete="off"
-                     onChange={(e) => setVenue(e.target.value)} />
-              <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={() => setView('form')}>Selesai</button>
-            </>
+          {(close) => (
+            venues ? (
+              <div className="flex flex-wrap gap-2 pb-2">
+                {['', ...venues].map((v) => <Chip key={v} label={v || 'Tanpa'} on={venue === v} onClick={() => { setVenue(v); setError(''); close() }} />)}
+              </div>
+            ) : (
+              <>
+                <input aria-label="Tempat" className={input} value={venue} placeholder="misal: Bibit, Pegadaian" autoComplete="off"
+                       onChange={(e) => setVenue(e.target.value)} />
+                <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={() => close()}>Selesai</button>
+              </>
+            )
           )}
         </Sheet>
       )}
       {view === 'bunga' && (
         <Sheet centered title="Bunga deposito" onClose={() => setView('form')}>
-          <div className="flex min-h-14 items-center justify-between gap-3">
-            <span>Hitung bunga berjalan</span>
-            <Switch checked={accrue} onChange={setAccrue} label="Hitung bunga berjalan" />
-          </div>
-          {typed('inv-pajak', 'Pajak bunga', tax, setTax, { inputMode: 'decimal', placeholder: '0', unit: '%' })}
-          <p className="mt-2 text-[12px] text-muted">Bawaan: bunga masuk saat jatuh tempo, tanpa pajak.</p>
-          <button type="button" className={pillBtn + ' mt-2 w-full'} onClick={() => setView('form')}>Selesai</button>
+          {(close) => (
+            <>
+              <div className="flex min-h-14 items-center justify-between gap-3">
+                <span>Hitung bunga berjalan</span>
+                <Switch checked={accrue} onChange={setAccrue} label="Hitung bunga berjalan" />
+              </div>
+              {typed('inv-pajak', 'Pajak bunga', tax, setTax, { inputMode: 'decimal', placeholder: '0', unit: '%' })}
+              <p className="mt-2 text-[12px] text-muted">Bawaan: bunga masuk saat jatuh tempo, tanpa pajak.</p>
+              <button type="button" className={pillBtn + ' mt-2 w-full'} onClick={() => close()}>Selesai</button>
+            </>
+          )}
         </Sheet>
       )}
       {view === 'produk' && (
         <Sheet centered title="Produk emas" onClose={() => setView('form')}>
-          {['batangan', 'digital', 'perhiasan'].map((sub) => (
+          {(close) => ['batangan', 'digital', 'perhiasan'].map((sub) => (
             <div key={sub}>
               <span className={CAP + ' !mt-0'}>{SUBTYPE_LABEL[sub]}</span>
               <div className={GROUP + ' mb-4'}>
                 {EMAS_TILES.filter((t) => t.subtype === sub).map((t, i) => {
                   const on = subtype === t.subtype && provider === t.provider
                   return (
-                    <button type="button" key={t.label} aria-pressed={on} onClick={() => pickEmas(t)}
+                    <button type="button" key={t.label} aria-pressed={on} onClick={() => pickEmas(t, close)}
                             className={'flex h-14 w-full cursor-pointer items-center gap-3.5 px-5 text-left '
                               + (on ? 'bg-brand-100 ' : '') + (i > 0 ? 'border-t border-line' : '')}>
                       <Mono size="h-9 w-9" on={on} text={t.label === 'Lainnya' ? '•••' : walletMono(t.label)} />
@@ -586,16 +597,16 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       )}
       {view === 'wallet' && (
         <WalletSheet wallets={wallets} value={walletId}
-                     onPick={(id) => { setWalletId(id); setView('form') }}
+                     onPick={(id) => setWalletId(id)}
                      onClose={() => setView('form')} />
       )}
       {view === 'date' && (
         <DateSheet title={isDeposito ? 'Tanggal mulai' : 'Tanggal beli'} value={date}
-                   onPick={(d) => { setDate(d); setView('form') }}
+                   onPick={(d) => setDate(d)}
                    onClose={() => setView('form')} />
       )}
       {view === 'time' && (
-        <TimeSheet value={time} onPick={(v) => { setTime(v); setView('form') }}
+        <TimeSheet value={time} onPick={(v) => setTime(v)}
                    onClose={() => setView('form')} />
       )}
     </div>

@@ -391,32 +391,36 @@ export function StackSheet({ candidates, adding = false, onConfirm, onClose }) {
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   return (
     <Sheet title={adding ? 'Tambah ke tumpukan' : 'Tumpuk dengan'} centered onClose={onClose}>
-      <p className="m-0 -mt-1 mb-3 text-center text-[12.5px] leading-snug text-muted">
-        Hanya widget seukuran yang muncul. Pilih satu atau lebih.
-      </p>
-      <div className="flex flex-col gap-2">
-        {candidates.map((id) => {
-          const on = picked.includes(id)
-          return (
-            <button key={id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(id)}
-                    className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[18px] bg-[var(--surface)] px-3.5 text-left">
-              <span aria-hidden="true"
-                    className={'grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 '
-                      + (on ? 'border-transparent bg-[var(--wgt-ink)] text-white' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)]')}>
-                {on && <Icon name="check" size={13} />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-bold">{WIDGETS[id].label}</span>
-                <span className="block truncate text-[11.5px] text-muted">{WIDGETS[id].desc}</span>
-              </span>
-            </button>
-          )
-        })}
-      </div>
-      <button type="button" disabled={picked.length === 0} onClick={() => { onConfirm(picked); onClose() }}
-              className={btn + ' mt-4 w-full disabled:opacity-50'}>
-        Tumpuk
-      </button>
+      {(close) => (
+        <>
+          <p className="m-0 -mt-1 mb-3 text-center text-[12.5px] leading-snug text-muted">
+            Hanya widget seukuran yang muncul. Pilih satu atau lebih.
+          </p>
+          <div className="flex flex-col gap-2">
+            {candidates.map((id) => {
+              const on = picked.includes(id)
+              return (
+                <button key={id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(id)}
+                        className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[18px] bg-[var(--surface)] px-3.5 text-left">
+                  <span aria-hidden="true"
+                        className={'grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 '
+                          + (on ? 'border-transparent bg-[var(--wgt-ink)] text-white' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)]')}>
+                    {on && <Icon name="check" size={13} />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-bold">{WIDGETS[id].label}</span>
+                    <span className="block truncate text-[11.5px] text-muted">{WIDGETS[id].desc}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <button type="button" disabled={picked.length === 0} onClick={() => { onConfirm(picked); close() }}
+                  className={btn + ' mt-4 w-full disabled:opacity-50'}>
+            Tumpuk
+          </button>
+        </>
+      )}
     </Sheet>
   )
 }
@@ -453,51 +457,63 @@ export function EditActions({ hiddenCount, canReset, onCancel, onReset, onAdd, o
 
 /* Lembar "Tambah widget": widget asli (data sungguhan) yang belum terpasang. Ukuran dipilih dulu di kartunya. */
 export function AddSheet({ ids, layout, renderItem, onAdd, onSize, onClose, fixedSize = false }) {
-  useEffect(() => { if (ids.length === 0) onClose() }, [ids.length, onClose])
+  const closeRef = useRef(null)
+  useEffect(() => {
+    if (ids.length !== 0) return
+    if (closeRef.current) closeRef.current()
+    else onClose()
+  }, [ids.length, onClose])
   return (
     <Sheet title="Tambah widget" centered onClose={onClose}>
-      <p className="m-0 -mt-1 mb-3 text-center text-[12.5px] leading-snug text-muted">
-        {fixedSize ? 'Tampilan asli dengan datamu. Pilih widget, lalu tambahkan.' : 'Tampilan asli dengan datamu. Pilih ukuran, lalu tambahkan.'}
-      </p>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-5">
-        {ids.map((id) => {
-          const meta = WIDGETS[id]
-          if (!meta) return null
-          const size = sizeOf(layout, id) ?? meta.def ?? 'full'
-          const half = size === 'half'
-          return (
-            <div key={id} className={'min-w-0 ' + (half ? '' : 'col-span-2')}>
-              <div inert className={'select-none [&>*]:!mt-0 ' + (half ? 'flex ' : '') + (id === 'terbaru' ? 'max-h-[260px] overflow-hidden' : '')}>
-                {renderItem({ kind: 'widget', id, size })}
-              </div>
-              {meta.sizes && !fixedSize && (
-                <div role="radiogroup" aria-label={`Ukuran ${meta.label}`} className="mt-2 flex gap-0.5 rounded-2xl bg-[var(--chip2)] p-[3px]">
-                  {meta.sizes.map(([v, text]) => {
-                    const on = size === v
-                    return (
-                      <button key={v} type="button" role="radio" aria-checked={on} onClick={() => onSize(id, v)}
-                              className={'min-h-9 flex-1 cursor-pointer rounded-[13px] px-2 text-[12px] font-bold '
-                                + (on ? 'bg-[var(--surface)] text-brand-600 shadow-sm' : 'text-muted')}>
-                        {text}
+      {(close) => {
+        closeRef.current = close
+        return (
+          <>
+            <p className="m-0 -mt-1 mb-3 text-center text-[12.5px] leading-snug text-muted">
+              {fixedSize ? 'Tampilan asli dengan datamu. Pilih widget, lalu tambahkan.' : 'Tampilan asli dengan datamu. Pilih ukuran, lalu tambahkan.'}
+            </p>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5">
+              {ids.map((id) => {
+                const meta = WIDGETS[id]
+                if (!meta) return null
+                const size = sizeOf(layout, id) ?? meta.def ?? 'full'
+                const half = size === 'half'
+                return (
+                  <div key={id} className={'min-w-0 ' + (half ? '' : 'col-span-2')}>
+                    <div inert className={'select-none [&>*]:!mt-0 ' + (half ? 'flex ' : '') + (id === 'terbaru' ? 'max-h-[260px] overflow-hidden' : '')}>
+                      {renderItem({ kind: 'widget', id, size })}
+                    </div>
+                    {meta.sizes && !fixedSize && (
+                      <div role="radiogroup" aria-label={`Ukuran ${meta.label}`} className="mt-2 flex gap-0.5 rounded-2xl bg-[var(--chip2)] p-[3px]">
+                        {meta.sizes.map(([v, text]) => {
+                          const on = size === v
+                          return (
+                            <button key={v} type="button" role="radio" aria-checked={on} onClick={() => onSize(id, v)}
+                                    className={'min-h-9 flex-1 cursor-pointer rounded-[13px] px-2 text-[12px] font-bold '
+                                      + (on ? 'bg-[var(--surface)] text-brand-600 shadow-sm' : 'text-muted')}>
+                              {text}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                    <div className="mt-2 flex items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[14px] font-bold">{meta.label}</div>
+                        <div className="truncate text-[11.5px] text-muted">{meta.desc}</div>
+                      </div>
+                      <button type="button" onClick={() => onAdd(id)} aria-label={`Tambahkan ${meta.label}`}
+                              className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--wgt-tint)] px-3.5 text-[13px] font-bold text-[var(--wgt-ink)]">
+                        <Icon name="plus" size={13} />Tambah
                       </button>
-                    )
-                  })}
-                </div>
-              )}
-              <div className="mt-2 flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[14px] font-bold">{meta.label}</div>
-                  <div className="truncate text-[11.5px] text-muted">{meta.desc}</div>
-                </div>
-                <button type="button" onClick={() => onAdd(id)} aria-label={`Tambahkan ${meta.label}`}
-                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--wgt-tint)] px-3.5 text-[13px] font-bold text-[var(--wgt-ink)]">
-                  <Icon name="plus" size={13} />Tambah
-                </button>
-              </div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
-          )
-        })}
-      </div>
+          </>
+        )
+      }}
     </Sheet>
   )
 }

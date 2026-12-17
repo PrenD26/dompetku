@@ -42,6 +42,7 @@ export default function AmountPad({
   onBackspace, onHoldStart, onHoldEnd,
   /* Panel ubah memakai tombol kiri untuk Hapus Data, bukan Simpan cepat. */
   quickLabel = 'Simpan cepat', quickDanger = false,
+  active = null, done = false,
 }) {
   const keyCls = keyBase + (showOps ? keyCompact : keyFull)
   const digitCls = keyCls + 'bg-transparent text-ink active:bg-[var(--chip2)]'
@@ -78,25 +79,34 @@ export default function AmountPad({
       </div>
 
       <div className="mt-3">
-        <SaveBar busy={busy} quickLabel={quickLabel} quickDanger={quickDanger} onQuick={onQuick} onSave={onSave} />
+        <SaveBar busy={busy} active={active} done={done} quickLabel={quickLabel} quickDanger={quickDanger} onQuick={onQuick} onSave={onSave} />
       </div>
     </div>
   )
 }
 
 /* Baris tombol simpan (Simpan cepat / Hapus Data + Simpan). Dipakai papan angka
-   dan panel kategori. Jarak atas dipegang pemanggil. */
-export function SaveBar({ busy, quickLabel = 'Simpan cepat', quickDanger = false, onQuick, onSave }) {
+   dan panel kategori. Jarak atas dipegang pemanggil. `active` = tombol yang
+   sedang menyimpan ('quick' | 'save'), `done` = berhasil (centang singkat).
+   Penanda hanya muncul di tombol yang ditekan; tombol lain cukup redup. */
+export function SaveBar({ busy, active = null, done = false, quickLabel = 'Simpan cepat', quickDanger = false, onQuick, onSave }) {
+  const mark = (k) => (active !== k
+    ? null
+    : done
+      ? <Icon name="check" size={18} className="shrink-0" />
+      : <span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />)
   return (
     <div data-guide="simpan" className="flex gap-3">
       <button type="button" onClick={(e) => { onQuick?.(e) }} disabled={busy}
-              className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
+              aria-busy={active === 'quick' ? 'true' : undefined}
+              className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
                 + (quickDanger ? 'text-neg' : 'text-brand-600')}>
-        {quickLabel}
+        {mark('quick')}{quickLabel}
       </button>
       <button type="button" onClick={(e) => { onSave?.(e) }} disabled={busy}
-              className="inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-[1.4] cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-brand-500 px-4 text-[16px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
-        Simpan
+              aria-busy={active === 'save' ? 'true' : undefined}
+              className="inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-[1.4] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand-500 px-4 text-[16px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+        {mark('save')}Simpan
       </button>
     </div>
   )

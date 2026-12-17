@@ -224,4 +224,63 @@ check('Cincin dan batang progres widget Ringkasan bergerak pelan, bukan diam', (
   assert.ok(read('src/components/ringkasan/Tiles.jsx').includes('anim-wgt-flow'), 'batang progres belum berkilau')
 })
 
+check('Sheet: pilihan menutup lewat close bersama, bukan melepas diri seketika', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const sheet = read('src/components/ui/PanelParts.jsx')
+  assert.ok(sheet.includes("typeof children === 'function' ? children(exit) : children"), 'Sheet harus memberi close ke isinya')
+  const wallet = sheet.slice(sheet.indexOf('export function WalletSheet'), sheet.indexOf('export function DateSheet'))
+  assert.ok(wallet.includes('onPick(w.id); close()') && wallet.includes("onPick('none'); close()"), 'WalletSheet belum menutup lewat animasi')
+  const date = sheet.slice(sheet.indexOf('export function DateSheet'), sheet.indexOf('export function TimeSheet'))
+  assert.ok(date.includes('onPick(d); close()') && date.includes('onPick(today()); close()'), 'DateSheet belum menutup lewat animasi')
+  const time = sheet.slice(sheet.indexOf('export function TimeSheet'))
+  assert.ok(time.includes("onPick(''); close()") && time.includes('onPick(v); close()'), 'TimeSheet belum menutup lewat animasi')
+  for (const [p, min] of [
+    ['src/components/transaction/AddTransaction.jsx', 7],
+    ['src/components/invest/InvestmentForm.jsx', 4],
+    ['src/components/invest/TradePanel.jsx', 3],
+    ['src/components/transaction/RecurringForm.jsx', 3],
+    ['src/components/budget/RingkasanEditor.jsx', 2],
+    ['src/components/invest/GoldChart.jsx', 1],
+  ]) {
+    const src = read(p)
+    const got = (src.match(/\{\(close\)/g) ?? []).length
+    assert.ok(got >= min, `${p}: hanya ${got} Sheet yang memakai close, harusnya ${min}`)
+  }
+  const inv = read('src/components/invest/InvestmentForm.jsx')
+  const tail = inv.slice(inv.indexOf('<WalletSheet'))
+  assert.ok(!/onPick=\{[^\n]*setView\('form'\)/.test(tail), 'onPick tidak boleh langsung menutup lembar')
+})
+
+check('Panel kategori Catat: geser arah, umpan balik ubin, dan baris kategori', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const add = read('src/components/transaction/AddTransaction.jsx')
+  assert.ok(add.includes('panelDir') && add.includes('anim-tab-right') && add.includes('anim-tab-left'))
+  assert.ok(add.includes('anim-cat-pick') && add.includes('gerakMs(150)'), 'ubin terpilih belum punya umpan balik')
+  assert.ok(add.includes("key={c ? c.id : 'none'}") && add.includes('anim-fade min-w-0 truncate'), 'nilai baris kategori belum memudar masuk')
+  assert.ok(add.includes("close(() => setView('walletNew'))"), 'wallet → tambah wallet harus menunggu lembar turun')
+  assert.ok(!/layoutId\s*=/.test(add), 'panel Catat tidak boleh memakai layoutId')
+})
+
+check('Simpan Catat: tombol aktif punya spinner/centang singkat sebelum selesai', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const pad = read('src/components/ui/AmountPad.jsx')
+  const add = read('src/components/transaction/AddTransaction.jsx')
+  assert.ok(pad.includes('animate-spin') && pad.includes('motion-reduce:animate-none'), 'spinner harus hormati gerak dikurangi')
+  assert.ok(pad.includes('Icon name="check" size={18}') && pad.includes('aria-busy'), 'centang/aria-busy belum ada')
+  assert.ok(add.includes('setBusyKind(which)') && add.includes('setOk(true)') && add.includes('gerakMs(180)'))
+  assert.ok(add.includes('active={busyKind} done={ok}'), 'SaveBar/AmountPad belum menerima status tombol')
+  assert.ok(add.includes('pendingFinish'), 'efek simpan harus diselesaikan saat panel ditutup')
+})
+
+check('Menu ⋯ dan pergantian jenis Catat memakai gerak yang sama', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const add = read('src/components/transaction/AddTransaction.jsx')
+  assert.ok(add.includes("import { AnimatePresence, motion } from 'motion/react'"))
+  assert.ok(add.includes('transition={SLIDE}') && add.includes('<AnimatePresence>'), 'menu ⋯ belum beranimasi masuk/keluar')
+  assert.ok(add.includes('key={kind}') && add.includes('kindAnim') && add.includes('setKindDir('), 'isi kartu belum bergeser saat jenis berganti')
+  const css = read('src/styles/index.css')
+  assert.ok(css.includes('@keyframes cat-pick') && css.includes('.anim-cat-pick {'))
+  assert.ok(/\.anim-cat-pick\s*\{\s*animation:\s*none/.test(css), 'anim-cat-pick harus mati saat gerak dikurangi')
+})
+
 console.log(`OK — ${n} pemeriksaan`)

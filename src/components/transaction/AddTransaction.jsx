@@ -1,4 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { SLIDE } from '../../lib/view/motion'
+import { gerakMs } from '../../lib/view/gerak'
 import { initialsOf, rupiah } from '../../lib/util/format'
 import { toast, useToastFrom } from '../../lib/view/toast'
 import AddWallet from '../wallet/AddWallet'
@@ -39,6 +42,12 @@ const KINDS = [
 export default function AddTransaction({ userId, accounts, categories, txs = [], prefill = null, tx = null, reload, onSaved, onClose, onDelete, onLearn }) {
   const edit = Boolean(tx)
   const [view, setView] = useState('form')
+  /* Arah masuk panel yang baru dipasang: 1 = dari kanan (buka kategori / jenis
+     berikutnya), -1 = dari kiri (kembali ke form). 0 = paint pertama, tanpa animasi. */
+  const [panelDir, setPanelDir] = useState(0)
+  const [kindDir, setKindDir] = useState(0)
+  /* Ubin kategori yang baru diketuk (umpan balik singkat sebelum kembali ke form). */
+  const [picked, setPicked] = useState(null)
   const [q, setQ] = useState('')
   const [target, setTarget] = useState('from')
   const [kind, setKind] = useState(tx?.kind ?? prefill?.kind ?? 'pengeluaran')
@@ -69,6 +78,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   const [error, setError] = useState('')
   useToastFrom(error, setError)
   const [busy, setBusy] = useState(false)
+  /* Tombol simpan yang sedang bekerja + centang singkat setelah sukses. */
+  const [busyKind, setBusyKind] = useState(null)
+  const [ok, setOk] = useState(false)
+  const okTimer = useRef(0)
+  const pendingFinish = useRef(null)
   /* Isian dari ucapan: pesan singkat lewat toast (satu baris); kutipan ucapan dan penandanya ada di
      kartu nominal, supaya form tidak bergeser dan teks panjang tidak perlu dipaksa masuk toast. */
   const fromVoice = !edit && Boolean(prefill?.heard)
@@ -102,7 +116,26 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
 
   /* Sub-layar punya entri riwayat sendiri: back kembali ke form, bukan menutup
      panel transaksi. Nilai `view` sekaligus menjadi kunci lapisan. */
-  useViewLayer(view !== 'form', () => setView('form'))
+  const backToForm = () => {
+    if (view === 'categories' || view === 'category') setPanelDir(-1)
+    setView('form')
+  }
+  useViewLayer(view !== 'form', backToForm)
+
+  useEffect(() => () => {
+    clearTimeout(okTimer.current)
+    /* Panel ditutup (mis. back) tepat saat centang masih tampil: selesaikan
+       efek simpan supaya data & toast tidak hilang. */
+    pendingFinish.current?.()
+  }, [])
+
+  /* Kategori menyala dulu, lalu kembali ke form setelah animasi pilihan singkat.
+     Cleanup efek membatalkan timer saat unmount atau pilihan berubah. */
+  useEffect(() => {
+    if (picked === null) return undefined
+    const t = setTimeout(() => { setPicked(null); setPanelDir(-1); setView('form') }, gerakMs(150))
+    return () => clearTimeout(t)
+  }, [picked])
 
   const nominal = valueOf(pad)
   const showOps = ops || Boolean(pad.pending)
@@ -133,20 +166,35 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   }
   const byFreq = (list) => [...list].sort((a, b) =>
     (counts[b.id] ?? 0) - (counts[a.id] ?? 0) || a.name.localeCompare(b.name, 'id'))
-  const openAll = () => { setQ(''); setView('categories') }
+  const openAll = () => { setQ(''); setPicked(null); setPanelDir(1); setView('categories') }
+
+  /* Ketukan beruntun diabaikan selama umpan balik pilihan masih berjalan. */
+  const pickCat = (id) => {
+    if (picked !== null) return
+    setCategoryId(id)
+    setError('')
+    const wait = gerakMs(150)
+    if (!wait) { setPanelDir(-1); setView('form'); return }
+    setPicked(id ?? '')
+  }
 
   /* Panel kategori ada di dalam form (bukan lembar): selama `view` 'categories'
      (atau 'category' = lembar Tambah kategori di atasnya) numpad diganti grid
      kategori. Memilih kategori mengembalikan ke numpad. */
   const picking = view === 'categories' || view === 'category'
+  const panelAnim = panelDir === 0 ? '' : panelDir > 0 ? 'anim-tab-right' : 'anim-tab-left'
+  const kindAnim = kindDir === 0 ? '' : kindDir > 0 ? 'anim-tab-right' : 'anim-tab-left'
 
   const changeKind = (k) => {
     if (edit || k === kind) return
+    const next = KINDS.findIndex((x) => x.key === k)
+    const cur = KINDS.findIndex((x) => x.key === kind)
+    setKindDir(next > cur ? 1 : -1)
     setKind(k)
     setCategoryId('')
     setError('')
     if (k === 'transfer' && toId === accountId) setToId('')
-    if (view === 'categories') setView('form')
+    if (view === 'categories') { setPanelDir(-1); setView('form') }
   }
 
   /* Geser kiri/kanan di area form untuk berpindah jenis (Keluar ↔ Masuk ↔ Transfer),
@@ -173,7 +221,9 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     if (short) return setError('Saldo tidak mencukupi')
     if (kind === 'transfer' && (!toId || toId === accountId))
       return setError('Pilih wallet tujuan yang berbeda')
+    const which = stay && !edit ? 'quick' : 'save'
     setBusy(true)
+    setBusyKind(which)
     const payload = {
       kind,
       account_id: accountId,
@@ -194,27 +244,39 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       : feeAmt > 0
         ? await saveTransfer(userId, payload, feeAmt)
         : await saveTransaction(userId, payload)
-    setBusy(false)
-    if (res.error) return setError(/fx_(currency|amount|rate)/.test(res.error.message) ? 'Jalankan migrasi terbaru dulu' : res.error.message)
+    if (res.error) {
+      setBusy(false); setBusyKind(null)
+      return setError(/fx_(currency|amount|rate)/.test(res.error.message) ? 'Jalankan migrasi terbaru dulu' : res.error.message)
+    }
     if (res.feeError) toast.warn(`Transfer tersimpan, tapi biaya admin belum tercatat. ${res.feeError}.`, { id: 'fee-error', duration: 6000 })
     /* Ucapan yang membawa pola (Avara AI / kebiasaan suara) mengingat nilai AKHIR yang disimpan,
        termasuk koreksi pengguna di form ini. */
     if (!edit && prefill?.learn?.key) onLearn?.(prefill.learn, payload)
-    /* Mengubah transaksi selalu menutup panel — tidak ada "simpan cepat" di
-       sana (tombolnya dipakai untuk Hapus Data). */
-    if (edit || !stay) return onSaved(res.queued ? 'queued' : undefined)
-    /* Simpan cepat: jenis, wallet, dan tanggal dipertahankan supaya mencatat
-       beberapa transaksi berturut-turut tidak perlu mengatur ulang. Jam
-       dikembalikan ke otomatis: tiap transaksi baru memakai jam saat disimpan,
-       bukan jam transaksi sebelumnya. */
-    setPad(EMPTY)
-    setNote('')
-    setFee('')
-    setTime('')
-    setCategoryId('')
-    setError('')
-    toast.success(res.queued ? 'Disimpan di HP, dikirim saat internet kembali.' : 'Tersimpan', { id: 'saved', duration: 2000 })
-    await reload()
+    /* Selesai setelah centang singkat di tombol: di mode tanpa animasi langsung. */
+    const finish = async () => {
+      pendingFinish.current = null
+      setOk(false); setBusy(false); setBusyKind(null)
+      /* Mengubah transaksi selalu menutup panel — tidak ada "simpan cepat" di
+         sana (tombolnya dipakai untuk Hapus Data). */
+      if (edit || !stay) return onSaved(res.queued ? 'queued' : undefined)
+      /* Simpan cepat: jenis, wallet, dan tanggal dipertahankan supaya mencatat
+         beberapa transaksi berturut-turut tidak perlu mengatur ulang. Jam
+         dikembalikan ke otomatis: tiap transaksi baru memakai jam saat disimpan,
+         bukan jam transaksi sebelumnya. */
+      setPad(EMPTY)
+      setNote('')
+      setFee('')
+      setTime('')
+      setCategoryId('')
+      setError('')
+      toast.success(res.queued ? 'Disimpan di HP, dikirim saat internet kembali.' : 'Tersimpan', { id: 'saved', duration: 2000 })
+      await reload()
+    }
+    const wait = gerakMs(180)
+    if (!wait) return finish()
+    pendingFinish.current = finish
+    setOk(true)
+    okTimer.current = setTimeout(finish, wait)
   }
 
   /* Angka nominal selalu utuh (tanpa "…"): ukuran font diturunkan 2 px demi 2 px
@@ -252,7 +314,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      jenisnya tetap, jadi segmen diganti judul. */
   const head = (
     <header className="flex items-center gap-1 bg-[var(--base)] px-3 pb-1 pt-[max(0.6rem,env(safe-area-inset-top))]">
-      <button type="button" onClick={() => (view === 'form' ? onClose() : setView('form'))}
+      <button type="button" onClick={() => (view === 'form' ? onClose() : backToForm())}
               aria-label={view === 'form' ? 'Tutup' : 'Kembali'}
               className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink">
         <Icon name={view === 'form' ? 'x' : 'chevron-left'} size={20} />
@@ -276,10 +338,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      dipilih tonal beraksen (latar aksen tipis + simbol aksen), hanya yang
      terpilih jadi ubin aksen solid dengan simbol putih dan nama tebal beraksen.
      `.oui-slot` tinggal pembungkus ukuran. Kategori tanpa ikon jatuh ke inisial. */
-  const catTile = ({ key, label, icon, on = false, onClick, dashed = false }) => (
+  const catTile = ({ key, label, icon, on = false, picked = false, onClick, dashed = false }) => (
     <button key={key} type="button" onClick={onClick} aria-pressed={dashed ? undefined : on} aria-label={label}
             className="flex min-w-0 cursor-pointer flex-col items-center gap-2 px-0.5 py-2.5">
       <span aria-hidden="true" className={'grid h-[54px] w-[54px] place-items-center rounded-2xl text-[13px] font-extrabold '
+        + (picked ? 'anim-cat-pick ' : '')
         + (dashed ? 'border-2 border-dashed border-muted/40 text-brand-600'
           : on ? 'bg-brand-500 text-white ring-2 ring-brand-500 ring-offset-2 ring-offset-white' : 'bg-[var(--chip)] text-brand-600')}>
         {icon && hasIcon(icon) ? <Icon name={icon} size={24} /> : initialsOf(label)}
@@ -305,7 +368,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           {hasGlyph ? <Icon name={c.icon} size={glyphSize(34)} /> : c ? initialsOf(c.name) : <Icon name="grid" size={glyphSize(34)} />}
         </IconTile>
         <span className="flex-1">Kategori</span>
-        <span className={'min-w-0 truncate ' + (c ? 'font-semibold' : 'text-muted')}>{c ? c.name : 'Pilih'}</span>
+        <span key={c ? c.id : 'none'} className={'anim-fade min-w-0 truncate ' + (c ? 'font-semibold' : 'text-muted')}>{c ? c.name : 'Pilih'}</span>
         <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
       </button>
     )
@@ -320,8 +383,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     const rest = needle
       ? list.filter((c) => c.name.toLowerCase().includes(needle))
       : top.length ? list.slice(8).sort((a, b) => a.name.localeCompare(b.name, 'id')) : list
-    const pick = (id) => { setCategoryId(id); setView('form') }
-    const tile = (c) => catTile({ key: c.id, label: c.name, icon: c.icon, on: categoryId === c.id, onClick: () => pick(c.id) })
+    const tile = (c) => catTile({ key: c.id, label: c.name, icon: c.icon, on: categoryId === c.id, picked: picked === c.id, onClick: () => pickCat(c.id) })
     const head2 = (title, note) => (
       <div className="flex justify-between px-3 pb-1 pt-3 text-[13px] text-muted">
         <span className="font-semibold">{title}</span><span>{note}</span>
@@ -341,8 +403,9 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari kategori" aria-label="Cari kategori"
                    className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted sm:text-sm" />
           </label>
-          <button type="button" onClick={() => pick('')} aria-pressed={!categoryId} aria-label="Tanpa kategori"
+          <button type="button" onClick={() => pickCat('')} aria-pressed={!categoryId} aria-label="Tanpa kategori"
                   className={'h-12 shrink-0 cursor-pointer rounded-full px-5 text-[15px] font-semibold '
+                    + (picked === '' ? 'anim-cat-pick ' : '')
                     + (categoryId ? 'bg-[var(--chip)] text-brand-600' : 'bg-brand-500 text-white')}>
             Tanpa
           </button>
@@ -415,51 +478,63 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      perangkat cukup menutup lembar (useViewLayer), bukan panel. */
   const sheetBtn = 'inline-flex h-12 min-w-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-[15px] disabled:opacity-60 '
   const noteSheet = (
-    <Sheet dialog title="Catatan" onClose={() => setView('form')}>
-      <textarea autoFocus value={note} aria-label="Catatan" maxLength={120} rows={4}
-                onChange={(e) => setNote(e.target.value)} placeholder="misal: makan mie ayam 2 porsi"
-                className="mt-3 min-h-[112px] w-full resize-none rounded-2xl bg-[var(--inset)] px-4 py-3 text-[16px] leading-relaxed text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-brand-400" />
-      <div className="mt-4 flex gap-3">
-        <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => setNote('')}>Kosongkan</button>
-        <button type="button" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'} onClick={() => setView('form')}>Selesai</button>
-      </div>
+    <Sheet dialog title="Catatan" onClose={backToForm}>
+      {(close) => (
+        <>
+          <textarea autoFocus value={note} aria-label="Catatan" maxLength={120} rows={4}
+                    onChange={(e) => setNote(e.target.value)} placeholder="misal: makan mie ayam 2 porsi"
+                    className="mt-3 min-h-[112px] w-full resize-none rounded-2xl bg-[var(--inset)] px-4 py-3 text-[16px] leading-relaxed text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-brand-400" />
+          <div className="mt-4 flex gap-3">
+            <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => setNote('')}>Kosongkan</button>
+            <button type="button" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'} onClick={() => close()}>Selesai</button>
+          </div>
+        </>
+      )}
     </Sheet>
   )
 
   const fxSheet = (
-    <Sheet dialog title="Mata uang asing" onClose={() => setView('form')}>
-      <p className="mb-0 mt-1 text-[13px] text-muted">Isi jumlah asing dan kurs; nominal rupiah dihitung otomatis. Kurs dicatat bersama transaksi ini saja.</p>
-      <div className="mt-3 grid grid-cols-[5rem_1fr] gap-2">
-        <input aria-label="Kode mata uang" placeholder="USD" maxLength={5} value={fx.cur}
-               onChange={(e) => setFx({ ...fx, cur: e.target.value.toUpperCase() })}
-               className="min-w-0 rounded-[18px] border border-line bg-transparent px-3 py-3 text-[16px] font-semibold uppercase focus:outline-none" />
-        <input aria-label="Jumlah asing" placeholder="Jumlah, contoh 12,5" inputMode="decimal" value={fx.amt}
-               onChange={(e) => setFx({ ...fx, amt: e.target.value })}
-               className="min-w-0 rounded-[18px] border border-line bg-transparent px-3 py-3 text-[16px] font-semibold tabular-nums focus:outline-none" />
-      </div>
-      <input aria-label="Kurs ke rupiah" placeholder="Kurs ke rupiah, contoh 16.250" inputMode="decimal" value={fx.rate}
-             onChange={(e) => setFx({ ...fx, rate: e.target.value.replace(/\./g, '') })}
-             className="mt-2 w-full rounded-[18px] border border-line bg-transparent px-3 py-3 text-[16px] font-semibold tabular-nums focus:outline-none" />
-      <p className="mb-0 mt-2 text-[13px] text-muted">{fxOn ? `= ${rupiah(Math.round(fxNum(fx.amt) * fxNum(fx.rate)))}` : 'Nominal rupiah belum terhitung'}</p>
-      <div className="mt-4 flex gap-3">
-        <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => { setFx({ cur: '', amt: '', rate: '' }); setView('form') }}>Hapus</button>
-        <button type="button" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'}
-                onClick={() => { if (fxOn) setPad({ entry: String(Math.round(fxNum(fx.amt) * fxNum(fx.rate))), pending: null, fresh: true }); setView('form') }}>Selesai</button>
-      </div>
+    <Sheet dialog title="Mata uang asing" onClose={backToForm}>
+      {(close) => (
+        <>
+          <p className="mb-0 mt-1 text-[13px] text-muted">Isi jumlah asing dan kurs; nominal rupiah dihitung otomatis. Kurs dicatat bersama transaksi ini saja.</p>
+          <div className="mt-3 grid grid-cols-[5rem_1fr] gap-2">
+            <input aria-label="Kode mata uang" placeholder="USD" maxLength={5} value={fx.cur}
+                   onChange={(e) => setFx({ ...fx, cur: e.target.value.toUpperCase() })}
+                   className="min-w-0 rounded-[18px] border border-line bg-transparent px-3 py-3 text-[16px] font-semibold uppercase focus:outline-none" />
+            <input aria-label="Jumlah asing" placeholder="Jumlah, contoh 12,5" inputMode="decimal" value={fx.amt}
+                   onChange={(e) => setFx({ ...fx, amt: e.target.value })}
+                   className="min-w-0 rounded-[18px] border border-line bg-transparent px-3 py-3 text-[16px] font-semibold tabular-nums focus:outline-none" />
+          </div>
+          <input aria-label="Kurs ke rupiah" placeholder="Kurs ke rupiah, contoh 16.250" inputMode="decimal" value={fx.rate}
+                 onChange={(e) => setFx({ ...fx, rate: e.target.value.replace(/\./g, '') })}
+                 className="mt-2 w-full rounded-[18px] border border-line bg-transparent px-3 py-3 text-[16px] font-semibold tabular-nums focus:outline-none" />
+          <p className="mb-0 mt-2 text-[13px] text-muted">{fxOn ? `= ${rupiah(Math.round(fxNum(fx.amt) * fxNum(fx.rate)))}` : 'Nominal rupiah belum terhitung'}</p>
+          <div className="mt-4 flex gap-3">
+            <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => { setFx({ cur: '', amt: '', rate: '' }); close() }}>Hapus</button>
+            <button type="button" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'}
+                    onClick={() => { if (fxOn) setPad({ entry: String(Math.round(fxNum(fx.amt) * fxNum(fx.rate))), pending: null, fresh: true }); close() }}>Selesai</button>
+          </div>
+        </>
+      )}
     </Sheet>
   )
 
   const feeSheet = (
-    <Sheet dialog title="Biaya admin" onClose={() => setView('form')}>
-      <p className="mb-0 mt-1 text-[13px] text-muted">Dicatat sebagai pengeluaran “Biaya admin” dari wallet asal, di luar nominal transfer.</p>
-      <div className="mt-3 rounded-[26px] border border-line px-[18px] py-3.5">
-        <label htmlFor="transfer-fee" className="text-[13px] font-semibold text-muted">Biaya</label>
-        <MoneyInput id="transfer-fee" bare xl value={fee} onChange={setFee} />
-      </div>
-      <div className="mt-4 flex gap-3">
-        <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => setFee('')}>Tanpa biaya</button>
-        <button type="button" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'} onClick={() => setView('form')}>Selesai</button>
-      </div>
+    <Sheet dialog title="Biaya admin" onClose={backToForm}>
+      {(close) => (
+        <>
+          <p className="mb-0 mt-1 text-[13px] text-muted">Dicatat sebagai pengeluaran “Biaya admin” dari wallet asal, di luar nominal transfer.</p>
+          <div className="mt-3 rounded-[26px] border border-line px-[18px] py-3.5">
+            <label htmlFor="transfer-fee" className="text-[13px] font-semibold text-muted">Biaya</label>
+            <MoneyInput id="transfer-fee" bare xl value={fee} onChange={setFee} />
+          </div>
+          <div className="mt-4 flex gap-3">
+            <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => setFee('')}>Tanpa biaya</button>
+            <button type="button" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'} onClick={() => close()}>Selesai</button>
+          </div>
+        </>
+      )}
     </Sheet>
   )
 
@@ -467,35 +542,37 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      ini selama masih otomatis. Mengetuk "Sekarang" membuatnya eksplisit. */
   const shownTime = time || clock()
   const dateSheet = (
-    <Sheet centered fill title="Tanggal & waktu" onClose={() => setView('form')}>
-      {/* Kalender mengisi sisa tinggi; kartu waktu dan Selesai tetap di bawah
-          tanpa ikut mengecil, jadi tidak ada gulir dan Selesai selalu terlihat. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2">
-        <div className="min-h-0 flex-1 rounded-card bg-white p-2">
-          <CalendarView fill cur={cur} setCur={setCur} selected={date} onPick={setDate} />
-        </div>
-        <div className="shrink-0 rounded-card bg-white px-2 pb-1.5 pt-2">
-          <div className="flex items-center justify-between px-3">
-            <span className={LABEL}>
-              Waktu
-              {!time && (
-                <span className="ml-1.5 text-[12px] font-medium text-muted">
-                  {edit ? 'belum diisi' : 'otomatis'}
-                </span>
-              )}
-            </span>
-            <button type="button" onClick={() => setTime(time ? '' : clock())}
-                    className="cursor-pointer text-[13px] font-semibold text-brand-600">
-              {time ? (edit ? 'Hapus jam' : 'Pakai otomatis') : 'Sekarang'}
-            </button>
+    <Sheet centered fill title="Tanggal & waktu" onClose={backToForm}>
+      {(close) => (
+        /* Kalender mengisi sisa tinggi; kartu waktu dan Selesai tetap di bawah
+           tanpa ikut mengecil, jadi tidak ada gulir dan Selesai selalu terlihat. */
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="min-h-0 flex-1 rounded-card bg-white p-2">
+            <CalendarView fill cur={cur} setCur={setCur} selected={date} onPick={setDate} />
           </div>
-          <TimeWheel compact value={shownTime} onChange={setTime} />
+          <div className="shrink-0 rounded-card bg-white px-2 pb-1.5 pt-2">
+            <div className="flex items-center justify-between px-3">
+              <span className={LABEL}>
+                Waktu
+                {!time && (
+                  <span className="ml-1.5 text-[12px] font-medium text-muted">
+                    {edit ? 'belum diisi' : 'otomatis'}
+                  </span>
+                )}
+              </span>
+              <button type="button" onClick={() => setTime(time ? '' : clock())}
+                      className="cursor-pointer text-[13px] font-semibold text-brand-600">
+                {time ? (edit ? 'Hapus jam' : 'Pakai otomatis') : 'Sekarang'}
+              </button>
+            </div>
+            <TimeWheel compact value={shownTime} onChange={setTime} />
+          </div>
+          <button type="button" className={sheetBtn + 'w-full shrink-0 bg-brand-500 font-semibold text-white'}
+                  onClick={() => close()}>
+            Selesai
+          </button>
         </div>
-        <button type="button" className={sheetBtn + 'w-full shrink-0 bg-brand-500 font-semibold text-white'}
-                onClick={() => setView('form')}>
-          Selesai
-        </button>
-      </div>
+      )}
     </Sheet>
   )
 
@@ -503,40 +580,42 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      logo wallet, baris terpilih bertanda centang beraksen. */
   const walletRow = 'relative flex min-h-16 w-full cursor-pointer items-center gap-3.5 px-4 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-[70px] [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line '
   const walletSheet = (
-    <Sheet centered title="Pilih wallet" onClose={() => setView('form')}>
-      <div className="overflow-hidden rounded-card bg-white">
-        {/* Wallet sumber tidak ditawarkan sebagai tujuan — dulu muncul lalu
-            ditolak validasi "Pilih wallet tujuan yang berbeda". */}
-        {/* Kelompok kantong: induk sebagai baris Utama, kantongnya menjorok di bawahnya dengan nama pendek.
-            Memilih baris Utama = memilih wallet induk. */}
-        {pickerRows(accounts).filter((r) => target === 'from' || r.wallet.id !== accountId).map((r) => {
-          const a = r.wallet
-          const kid = r.role === 'kantong'
-          const on = target === 'from' ? accountId === a.id : toId === a.id
-          return (
-            <button type="button" key={a.id} aria-pressed={on}
-                    onClick={() => {
-                      if (target === 'from') { setAccountId(a.id); if (a.id === toId) setToId('') }
-                      else setToId(a.id)
-                      setView('form')
-                    }}
-                    className={walletRow + (kid ? 'pl-9 ' : '')}>
-              <WalletMark name={a.name} kind={a.kind} size={kid ? 34 : 40} />
-              <span className="min-w-0 flex-1">
-                <span className={'block truncate text-[16px] ' + (on ? 'font-semibold text-brand-600' : 'font-medium text-ink')}>{r.name}</span>
-                <span className="block text-[13px] tabular-nums text-muted">{r.sub ? r.sub + ' · ' : ''}{isPaylater(a) ? 'Tagihan ' : ''}{rupiah(shownAmount(a))}</span>
-              </span>
-              {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
-            </button>
-          )
-        })}
-        <button type="button" onClick={() => setView('walletNew')} className={walletRow + 'text-brand-600'}>
-          <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--chip)]">
-            <Icon name="plus" size={16} />
-          </span>
-          <span className="text-[16px] font-medium">Tambah wallet</span>
-        </button>
-      </div>
+    <Sheet centered title="Pilih wallet" onClose={backToForm}>
+      {(close) => (
+        <div className="overflow-hidden rounded-card bg-white">
+          {/* Wallet sumber tidak ditawarkan sebagai tujuan — dulu muncul lalu
+              ditolak validasi "Pilih wallet tujuan yang berbeda". */}
+          {/* Kelompok kantong: induk sebagai baris Utama, kantongnya menjorok di bawahnya dengan nama pendek.
+              Memilih baris Utama = memilih wallet induk. */}
+          {pickerRows(accounts).filter((r) => target === 'from' || r.wallet.id !== accountId).map((r) => {
+            const a = r.wallet
+            const kid = r.role === 'kantong'
+            const on = target === 'from' ? accountId === a.id : toId === a.id
+            return (
+              <button type="button" key={a.id} aria-pressed={on}
+                      onClick={() => {
+                        if (target === 'from') { setAccountId(a.id); if (a.id === toId) setToId('') }
+                        else setToId(a.id)
+                        close()
+                      }}
+                      className={walletRow + (kid ? 'pl-9 ' : '')}>
+                <WalletMark name={a.name} kind={a.kind} size={kid ? 34 : 40} />
+                <span className="min-w-0 flex-1">
+                  <span className={'block truncate text-[16px] ' + (on ? 'font-semibold text-brand-600' : 'font-medium text-ink')}>{r.name}</span>
+                  <span className="block text-[13px] tabular-nums text-muted">{r.sub ? r.sub + ' · ' : ''}{isPaylater(a) ? 'Tagihan ' : ''}{rupiah(shownAmount(a))}</span>
+                </span>
+                {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+              </button>
+            )
+          })}
+          <button type="button" onClick={() => close(() => setView('walletNew'))} className={walletRow + 'text-brand-600'}>
+            <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--chip)]">
+              <Icon name="plus" size={16} />
+            </span>
+            <span className="text-[16px] font-medium">Tambah wallet</span>
+          </button>
+        </div>
+      )}
     </Sheet>
   )
 
@@ -544,29 +623,37 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      judul ganda. */
   const walletNewSheet = (
     <Sheet onClose={() => setView('wallet')}>
-      <AddWallet
-        accounts={accounts}
-        onSaved={async (id) => {
-          await reload()
-          if (target === 'from') setAccountId(id)
-          else setToId(id)
-          setView('form')
-        }}
-        onClose={() => setView('wallet')}
-      />
+      {(close) => (
+        <AddWallet
+          accounts={accounts}
+          onSaved={async (id) => {
+            await reload()
+            if (target === 'from') setAccountId(id)
+            else setToId(id)
+            close(() => setView('form'))
+          }}
+          onClose={() => close()}
+        />
+      )}
     </Sheet>
   )
 
   const categorySheet = (
     <Sheet onClose={() => setView('categories')}>
-      <AddCategory
-        categories={categories}
-        defaultKind={kind === 'transfer' ? 'pengeluaran' : kind}
-        lockKind
-        onSaved={async (id) => { await reload(); setCategoryId(id); setView('form') }}
-        onUse={(id) => { setCategoryId(id); setView('form') }}
-        onClose={() => setView('categories')}
-      />
+      {(close) => (
+        <AddCategory
+          categories={categories}
+          defaultKind={kind === 'transfer' ? 'pengeluaran' : kind}
+          lockKind
+          onSaved={async (id) => {
+            await reload()
+            setCategoryId(id)
+            close(() => { setPicked(null); setPanelDir(-1); setView('form') })
+          }}
+          onUse={(id) => { setCategoryId(id); close(() => { setPicked(null); setPanelDir(-1); setView('form') }) }}
+          onClose={() => close()}
+        />
+      )}
     </Sheet>
   )
 
@@ -586,9 +673,13 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           pernah terpotong. Jenis transaksi ada di header. */}
       <div onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => { swipeFrom.current = null }}
            className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 touch-pan-y flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:content-start lg:items-start lg:gap-x-6">
-        {picking ? categoriesPanel() : (
-        <>
-        <div data-guide="nominal" className="flex min-h-[128px] flex-1 flex-col lg:col-start-1">
+        {picking ? (
+        <div className={'flex min-h-0 w-full flex-1 flex-col lg:col-start-1 lg:flex-none ' + panelAnim}>
+        {categoriesPanel()}
+        </div>
+        ) : (
+        <div className={'flex min-h-0 w-full flex-1 flex-col lg:col-start-1 lg:flex-none ' + panelAnim}>
+        <div data-guide="nominal" className="flex min-h-[128px] flex-1 flex-col">
           {/* Zona nominal: mengisi sisa tinggi dan memusatkan angka di antara header dan baris kontrol,
               jadi jarak atas dan bawahnya seimbang. Ekspresi berjalan melayang di atas angka (tidak
               memakan tinggi), jadi angka tetap persis di tengah dan tidak melompat saat operator ditekan. */}
@@ -665,11 +756,18 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                       + (showOps ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}>
               +−
             </button>
-            {menu && menuItems.length > 0 && (
-              <>
-                <button type="button" aria-label="Tutup menu" tabIndex={-1} onClick={() => setMenu(false)}
-                        className="fixed inset-0 z-20 cursor-default" />
-                <div role="menu" className="absolute left-0 top-full z-30 mt-1 min-w-[210px] overflow-hidden rounded-card border border-line bg-white py-1.5 shadow-[var(--shadow)]">
+            <AnimatePresence>
+              {menu && menuItems.length > 0 && (
+                <motion.button key="scrim" type="button" aria-label="Tutup menu" tabIndex={-1} onClick={() => setMenu(false)}
+                               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={SLIDE}
+                               className="fixed inset-0 z-20 cursor-default" />
+              )}
+            </AnimatePresence>
+            <AnimatePresence>
+              {menu && menuItems.length > 0 && (
+                <motion.div key="menu" role="menu"
+                            initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={SLIDE}
+                            className="absolute left-0 top-full z-30 mt-1 min-w-[210px] overflow-hidden rounded-card border border-line bg-white py-1.5 shadow-[var(--shadow)]">
                   {menuItems.map((m) => (
                     <button key={m.key} type="button" role="menuitem" onClick={() => { setMenu(false); m.go() }}
                             className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 text-left text-[15px] font-medium text-ink">
@@ -678,14 +776,14 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                       {m.note && <span className="text-[13px] font-semibold tabular-nums text-brand-600">{m.note}</span>}
                     </button>
                   ))}
-                </div>
-              </>
-            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
 
         {/* Kartu pilihan: kategori cepat (Transfer: dua wallet), lalu Tanggal dan Catatan. */}
-        <div className="mt-1 shrink-0 overflow-hidden rounded-card bg-white lg:col-start-1">
+        <div key={kind} className={'mt-1 shrink-0 overflow-hidden rounded-card bg-white ' + kindAnim}>
           {kind === 'transfer' ? (
             <div className="relative flex h-[113px] flex-col">{transferPage()}</div>
           ) : catRow()}
@@ -704,15 +802,15 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             <span className={'min-w-0 flex-1 truncate ' + (note.trim() ? 'font-semibold' : 'text-muted')}>{note.trim() || 'Tambah catatan'}</span>
           </button>
         </div>
-        </>
+        </div>
         )}
 
         <div className="mt-3 shrink-0 lg:sticky lg:top-0 lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0">
           {picking ? (
-            <SaveBar busy={busy} quickLabel={edit ? 'Hapus Data' : 'Simpan cepat'} quickDanger={edit}
+            <SaveBar busy={busy} active={busyKind} done={ok} quickLabel={edit ? 'Hapus Data' : 'Simpan cepat'} quickDanger={edit}
                      onQuick={edit ? onDelete : () => save(true)} onSave={() => save(false)} />
           ) : (
-            <AmountPad canEqual={Boolean(pad.pending)} busy={busy} showOps={showOps}
+            <AmountPad canEqual={Boolean(pad.pending)} busy={busy} active={busyKind} done={ok} showOps={showOps}
                        onBackspace={backspace} onHoldStart={startHold} onHoldEnd={endHold}
                        quickLabel={edit ? 'Hapus Data' : 'Simpan cepat'} quickDanger={edit}
                        onQuick={edit ? onDelete : () => save(true)} onSave={() => save(false)}

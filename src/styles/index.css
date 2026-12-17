@@ -591,7 +591,7 @@ html.dark .ask-card { box-shadow: 0 28px 64px -14px rgba(0, 0, 0, .9), inset 0 1
 button.scrim:not(:disabled), button.scrim:not(:disabled):active { transform: none; transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .anim-fade, .anim-sheet, .anim-toast, .anim-fade-out, .anim-sheet-out,
-  .anim-swipe, .anim-swipe-out, .anim-sheet-body, .anim-sheet-body-back,
+  .anim-swipe, .anim-swipe-out, .anim-sheet-body, .anim-sheet-body-back, .anim-cat-pick,
   .boot-blob, .boot-logo, .boot-star, .boot-sweep, .boot-ring, .boot-ring .pg, .boot-ripple, .boot-word span,
   .boot-tag, .boot-insight, .boot-leave, .boot-leave .boot-inner { animation: none; }
   .boot-blob { opacity: var(--bo); }
@@ -1016,7 +1016,11 @@ img { -webkit-user-drag: none; }
 @keyframes tab-in-left { from { opacity: .55; transform: translateX(-16px) } to { opacity: 1; transform: none } }
 .anim-tab-right { animation: tab-in-right .22s cubic-bezier(.22, .61, .25, 1); }
 .anim-tab-left { animation: tab-in-left .22s cubic-bezier(.22, .61, .25, 1); }
-@media (prefers-reduced-motion: reduce) { .anim-tab-right, .anim-tab-left { animation: none; } }
+/* Umpan balik singkat saat ubin kategori diketuk: membesar lalu kembali.
+   Tanpa `fill-mode` supaya transform tidak tertinggal setelah selesai. */
+@keyframes cat-pick { 0% { transform: scale(1) } 45% { transform: scale(1.12) } 100% { transform: scale(1) } }
+.anim-cat-pick { animation: cat-pick .22s cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: reduce) { .anim-tab-right, .anim-tab-left, .anim-cat-pick { animation: none; } }
 
 /* ===== Gerak isi: blok masuk berurutan =====
    `.rise-stagger` dipasang di wadah; anak langsungnya muncul berurutan 45 ms
