@@ -499,8 +499,8 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
   }
 
   /* Satu pintu: saklar Avara AI menentukan jalur baca. */
-  const useAi = () => aiOn() && typeof askAi === 'function'
-  const read = (shot, id) => (useAi() ? aiRead(shot, id) : ocr(shot.canvas, id))
+  const aiActive = () => aiOn() && typeof askAi === 'function'
+  const read = (shot, id) => (aiActive() ? aiRead(shot, id) : ocr(shot.canvas, id))
 
   const run = async (file) => {
     if (!file) return
@@ -517,10 +517,10 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
       const shot = await prepare(file)
       if (!alive()) return
       /* Avara AI membaca foto utuh, jadi keterangan potong otomatis hanya untuk jalur lokal. */
-      setAutoCrop(useAi() ? null : shot.cropped)
+      setAutoCrop(aiActive() ? null : shot.cropped)
       /* Foto yang terlalu blur tidak akan jadi lebih baik setelah OCR —
          lebih jujur ditolak di sini daripada menghasilkan angka salah. */
-      if (!useAi() && shot.sharp < SHARP_WARN) {
+      if (!aiActive() && shot.sharp < SHARP_WARN) {
         weakShot.current = shot
         setStep('weak')
         return
@@ -559,7 +559,7 @@ export default function ScanReceipt({ onDone, onClose, askAi, categories = [], a
       )}
 
       {step === 'read' && (
-        <ScanReading status={status} pct={pct} ai={useAi()}
+        <ScanReading status={status} pct={pct} ai={aiActive()}
                      onCancel={() => { stopOcr(); reset() }} />
       )}
 

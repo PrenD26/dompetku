@@ -36,7 +36,7 @@ const KINDS = new Set(['bank', 'ewallet'])
 /* Deretan 8+ angka (nomor rekening, kartu, telepon) disamarkan: ••••1234. Titik/spasi/strip di dalam deretan
    ikut diperhitungkan supaya "1234-5678-9012" juga tertangkap, tetapi nominal berformat (1.234.567) tidak. */
 export function maskDigits(text) {
-  return String(text ?? '').replace(/\d[\d \-]{6,}\d/g, (m) => {
+  return String(text ?? '').replace(/\d[\d -]{6,}\d/g, (m) => {
     const digits = m.replace(/\D/g, '')
     return digits.length >= 8 ? `••••${digits.slice(-4)}` : m
   })

@@ -1,9 +1,9 @@
 /* Uji impor susunan bebas: Avara AI menunjuk sel, kode lokal membaca & memeriksa, susunan dipelajari.
    Jalankan: node tests/test-baca-tabel.mjs */
 import {
-  docLines, rowsFromRefs, verifyRows, deriveLayout, cleanLayout, candidatePrints, smartParse, readWithAi, chunks,
+  docLines, rowsFromRefs, cleanLayout, smartParse, readWithAi, chunks,
 } from '../src/lib/impor/bacaTabel.js'
-import { parseDoc, findSummary, linesFromItems } from '../src/lib/impor/impor.js'
+import { parseDoc } from '../src/lib/impor/impor.js'
 
 let fails = 0
 const eq = (got, want, msg) => {

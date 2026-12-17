@@ -144,7 +144,7 @@ console.log('--- enrichRows ---')
   // pecah per paket
   const many = Array.from({ length: 5 }, (_, i) => mk(i + 1, 'TRSF TOKOPEDIA ' + (i + 1)))
   let n = 0
-  await enrichRows(many, { categories: cats, invoke: async (b) => { n++; return { items: [] } }, chunk: 2 })
+  await enrichRows(many, { categories: cats, invoke: async () => { n++; return { items: [] } }, chunk: 2 })
   eq(n, 3, '5 baris, paket 2 → 3 panggilan')
   check(CHUNK >= 20, 'paket bawaan cukup besar')
 

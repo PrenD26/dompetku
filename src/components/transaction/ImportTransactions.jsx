@@ -905,7 +905,6 @@ export default function ImportTransactions({
   /* Layar sesudah memilih berkas: membaca, menyimpan, selesai. Ketiganya berbagi kepala halaman dan
      bilah tiga langkah dengan layar periksa, jadi pindah antar layar terasa satu alur. */
   const stepCard = 'rounded-card border border-line bg-white'
-  const barCls = 'sticky bottom-0 z-10 -mx-3 -mb-[max(1.75rem,env(safe-area-inset-bottom))] mt-5 flex items-center gap-3 border-t border-line bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3'
 
   if (stage === 'done') {
     const r = result || {}

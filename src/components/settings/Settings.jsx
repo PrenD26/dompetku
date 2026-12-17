@@ -28,9 +28,8 @@ import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, pr
 import { fontOf } from '../../lib/view/font'
 import { FS_MIN, FS_MAX, FS_STEP, FS_DEFAULT, FW_MIN, FW_MAX, FW_STEP, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
 import { GERAK, getGerak, setGerak, effectiveGerak, gerakLabel } from '../../lib/view/gerak'
-import { NAV_STYLES, useNavStyle, setNavStyle, useDockGlass, setDockGlass } from '../../lib/view/navStyle'
+import { useNavStyle, setNavStyle, useDockGlass, setDockGlass } from '../../lib/view/navStyle'
 import { WIDGET_STYLES, useWidgetStyle, setWidgetStyle } from '../../lib/view/widgetStyle'
-import { lockInfo } from '../../lib/auth/lock'
 import LockSettings from '../auth/LockSettings'
 import { afterBack, pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
 import { useEscape } from '../../lib/util/escape'
@@ -178,9 +177,6 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const shown = pickerOpen ? draft : accentHex(accent)
 
   const accentName = custom ? 'Kustom' : (ACCENTS.find(([k]) => k === accent)?.[1] ?? 'Biru')
-  /* Status kunci dibaca langsung dari localStorage tiap render supaya segar
-     setelah kembali dari sub-halaman Keamanan. */
-  const lock = lockInfo(user.id)
 
   /* Sub-halaman didorong ke riwayat, jadi gestur/tombol back sistem menutupnya
      (bukan keluar aplikasi). `go` dipakai saat membuka, `goBack` saat menutup.

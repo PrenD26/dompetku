@@ -17,11 +17,6 @@ import { useSyncExternalStore } from 'react'
 export const NAV_STYLE_KEY = 'avara:nav'
 export const DOCK_GLASS_KEY = 'avara:dock-glass'
 
-export const NAV_STYLES = [
-  { key: 'dock', label: 'Dock' },
-  { key: 'classic', label: 'Klasik (Material 3)' },
-]
-
 export const DEFAULT_NAV_STYLE = 'dock'
 /* Kaca beku bawaannya mati: pada HP kelas bawah blur memakan tenaga grafis,
    jadi pengguna yang memilihnya sendiri. */

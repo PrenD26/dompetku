@@ -209,7 +209,7 @@ const ART = {
       <text x="35" y="29" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#fff">Keluar</text>
       <text x="80" y="29" textAnchor="middle" fontSize="8.5" fontWeight="700" fill={INK}>Masuk</text>
       <text x="124" y="29" textAnchor="middle" fontSize="8.5" fontWeight="700" fill={INK}>Transfer</text>
-      {[[35, NEG], [80, POS], [125, A5]].map(([x, c]) => <circle key={x} cx={x} cy="68" r="19" fill={SURF} />)}
+      {[35, 80, 125].map((x) => <circle key={x} cx={x} cy="68" r="19" fill={SURF} />)}
       <path d="M35 77V59m-7 7l7-7 7 7" stroke={NEG} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M80 59v18m-7-7l7 7 7-7" stroke={POS} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M115 63h20m-5-5l5 5-5 5M135 73h-20m5-5l-5 5 5 5" stroke={A5} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />

@@ -230,8 +230,8 @@ eq(v('cari transaksi tanggal 12').query, 'tanggal 12', 'tanggal polos tidak diki
     'transfer dari bri ke bca 5 juta', 'Tolong pindahkan saldo dari BRI ke BCA 5 juta.', 'catat transfer saldo bri ke bca 5 juta']) {
     const r = t(q)
     check(r.kind === 'catat' && r.prefill.kind === 'transfer' && r.prefill.accountId === 'a-bri' && r.prefill.toId === 'a-bca' && r.prefill.amount === 5000000,
-      `pindah tanpa \"catat\": ${q}`, r)
-    check(r.kind !== 'catat' || r.prefill.note === '', `kata \"saldo\" tidak jadi catatan: ${q}`, r.prefill?.note)
+      `pindah tanpa "catat": ${q}`, r)
+    check(r.kind !== 'catat' || r.prefill.note === '', `kata "saldo" tidak jadi catatan: ${q}`, r.prefill?.note)
   }
   const s1 = t('transfer ke dana'); check(s1.kind === 'search' && s1.query === 'transfer ke dana', 'tanpa nominal: tetap pencarian', s1)
   const s2 = t('transfer bulan lalu'); check(s2.kind === 'search', 'tanpa "ke": tetap pencarian', s2)
@@ -240,10 +240,10 @@ eq(v('cari transaksi tanggal 12').query, 'tanggal 12', 'tanggal polos tidak diki
 }
 
 // ---- asisten suara: batas nominal dan pertanyaan total ----
-eq(v('di atas 1 juta').query, 'di atas 1000000', '\"di atas\" di awal tidak dibuang')
+eq(v('di atas 1 juta').query, 'di atas 1000000', '"di atas" di awal tidak dibuang')
 eq(v('cari transaksi kurang dari 50 ribu').query, 'kurang dari 50000', 'kurang dari 50 ribu')
-eq(v('berapa pengeluaran bulan ini').query, 'pengeluaran bulan ini', '\"berapa\" dibuang, maksud tetap')
-eq(v('total pemasukan bulan lalu').query, 'pemasukan bulan lalu', '\"total\" dibuang')
+eq(v('berapa pengeluaran bulan ini').query, 'pengeluaran bulan ini', '"berapa" dibuang, maksud tetap')
+eq(v('total pemasukan bulan lalu').query, 'pemasukan bulan lalu', '"total" dibuang')
 
 // ---- kategori dari nama yang diucapkan ----
 {

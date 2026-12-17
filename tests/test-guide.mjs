@@ -51,7 +51,7 @@ for (const t of TOPICS) {
     if (s.click) { assert.ok(s.target, `${t.id}: langkah berklik punya target`); n += 1 }
     if (s.via) { assert.ok(s.target, `${t.id}: langkah via punya target`); n += 1 }
     /* `open` hanya cadangan bila tombol asli tidak ada: tanpa `via`, form akan dibuka langsung dan pengguna tidak melihat menunya. */
-    if (s.open) { assert.ok(s.via, `${t.id}: \"${s.title}\" membuka panel tanpa lewat tombol asli`); n += 1 }
+    if (s.open) { assert.ok(s.via, `${t.id}: "${s.title}" membuka panel tanpa lewat tombol asli`); n += 1 }
   }
 }
 

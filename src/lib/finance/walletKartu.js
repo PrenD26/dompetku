@@ -129,7 +129,7 @@ export function maskNomor(account) {
    memuat dua angka berbeda hasilnya kosong (lebih baik tidak mengisi daripada salah). */
 const LABEL_BANK = /(no\.?\s*rek(?:ening)?|no\.?\s*kartu|no\.?\s*akun|nomor\s+(?:rekening|kartu|akun)|rekening|account\s*(?:no\.?|number)|card\s*(?:no\.?|number))/i
 const LABEL_HP = /(no\.?\s*(?:hp|handphone|ponsel|telepon|telp)|nomor\s+(?:hp|handphone|ponsel|telepon)|phone|mobile)/i
-const RUN = /^[^\d\u2022*]{0,24}(\d[\d .\-]{6,}\d)/
+const RUN = /^[^\d\u2022*]{0,24}(\d[\d .-]{6,}\d)/
 const MASKED = /^[^\d\u2022*]{0,24}[\u2022*xX\s-]{3,}(\d{4})(?!\d)/
 
 /** 4 digit terakhir dari baris kepala dokumen mentah, atau ''. `kind` = jenis wallet yang dikenali (bank/ewallet). */

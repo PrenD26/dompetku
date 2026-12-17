@@ -436,11 +436,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
   const prevMap = (k) =>
     Object.fromEntries(prevCats.filter((c) => c.kind === k).map((c) => [String(c.category_id ?? ''), Number(c.total)]))
 
-  const breakdown = (k) =>
-    cats.filter((c) => c.kind === k)
-      .map((c) => ({ category_id: c.category_id, name: catName[c.category_id] ?? 'Tanpa kategori', total: Number(c.total) }))
-      .sort((a, b) => b.total - a.total)
-
   // Grafik pemasukan/pengeluaran
   const colFmt = range === '6' ? { month: 'short' } : { month: 'short', year: '2-digit' }
 

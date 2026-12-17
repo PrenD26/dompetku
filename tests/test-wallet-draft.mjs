@@ -63,7 +63,7 @@ for (const [raw, want] of [['150rb', 150000], ['2jt', 2000000], ['1,5jt', 150000
 {
   const names = (text, taken) => suggestWallets(text, { taken }).map((s) => s.name)
   check(activePart('BCA, se') === 'se' && activePart('BCA, ') === '' && activePart('') === '' && activePart('a;b\nc') === 'c', 'potongan aktif = setelah pemisah terakhir')
-  check(names('sea').join() === 'SeaBank', '\"sea\" → SeaBank', names('sea'))
+  check(names('sea').join() === 'SeaBank', '"sea" → SeaBank', names('sea'))
   check(names('BCA, sea').join() === 'SeaBank', 'hanya potongan terakhir yang dicari', names('BCA, sea'))
   check(names('s').length === 0 && names('').length === 0 && names('BCA, ').length === 0, 'kurang dari 2 huruf atau habis koma: tanpa saran')
   check(names('bank').length === 0, 'kata umum tidak diberi saran')

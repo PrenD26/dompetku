@@ -1,7 +1,7 @@
 /* Gaya navigasi tanpa browser: `node tests/test-nav-style.mjs` */
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { NAV_STYLES, DEFAULT_NAV_STYLE, normalizeNavStyle, getNavStyle, setNavStyle, subscribeNavStyle, NAV_STYLE_KEY, DOCK_GLASS_KEY, DEFAULT_DOCK_GLASS, getDockGlass, setDockGlass } from '../src/lib/view/navStyle.js'
+import { DEFAULT_NAV_STYLE, normalizeNavStyle, getNavStyle, setNavStyle, subscribeNavStyle, NAV_STYLE_KEY, DOCK_GLASS_KEY, DEFAULT_DOCK_GLASS, getDockGlass, setDockGlass } from '../src/lib/view/navStyle.js'
 import { NAV_ITEMS, NAV_ITEMS_MOBILE } from '../src/components/layout/items.js'
 import { LAYER_KEYS, openLayers } from '../src/lib/view/history.js'
 
@@ -81,10 +81,6 @@ check('gaya navigasi dan dock kaca tidak saling mengubah', () => {
   setNavStyle('dock')
   setDockGlass(false)
   assert.equal(getNavStyle(), 'dock')
-})
-
-check('daftar pilihan', () => {
-  assert.deepEqual(NAV_STYLES.map((s) => s.key), ['dock', 'classic'])
 })
 
 check('menu HP: lima tujuan, Investasi punya tombol sendiri, tanpa Pengaturan', () => {

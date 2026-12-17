@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
-import { pillBtn, input } from '../../lib/view/ui'
+import { pillBtn } from '../../lib/view/ui'
 import { toast, useToastFrom } from '../../lib/view/toast'
 import MoneyInput from '../ui/MoneyInput'
 import DateField from '../ui/DateField'

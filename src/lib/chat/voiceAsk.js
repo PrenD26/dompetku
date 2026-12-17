@@ -63,7 +63,6 @@ const FOLLOW_ABORT = new Set([
 /* "transaksi" hanya mengingatkan topik yang sedang dibahas. `followText` sudah
    menambahkannya sendiri untuk jawaban transaksi, jadi kata ini bukan kata kunci
    dan bukan tanda pertanyaan baru. */
-const FOLLOW_FILLER = new Set(['transaksi', 'transaksinya'])
 const METRIC_WORD = { largest: 'terbesar', smallest: 'terkecil', latest: 'terakhir', total: 'total', count: 'berapa' }
 
 function followSpec(text, today) {

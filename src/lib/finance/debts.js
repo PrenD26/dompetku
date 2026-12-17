@@ -117,7 +117,6 @@ export const cashflowTx = ({ userId, walletId, kind, amount, note }) => ({
    - `uncollectible`: piutang yang dianggap tak tertagih. Catatannya tetap ada, tetapi tidak dihitung di kekayaan bersih. */
 
 const num = (v) => Number(v) || 0
-const toDate = (iso) => { const p = parts(iso); return p ? new Date(p.y, p.m - 1, p.d) : null }
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const lastDay = (y, m0) => new Date(y, m0 + 1, 0).getDate()
 
