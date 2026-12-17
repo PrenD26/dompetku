@@ -4,6 +4,7 @@ import {
   setRegistration, setUpdateApplier, markAvailable, useUpdateStatus, installUpdate,
   fetchUpdateInfo, isSnoozed, snoozeUpdate, onUpdateModalRequest,
 } from '../../lib/view/pwa'
+import { findApkUpdate, isApk } from '../../lib/view/apkUpdate'
 import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { compareVersions, releasesAfter } from '../../lib/util/changelog'
@@ -31,13 +32,22 @@ import { Paket } from '../settings/Ilustrasi'
 
    Lapisan modal z-[65]: di atas panel penuh (z-50, mis. Profil) dan toast (z-60),
    di bawah dialog konfirmasi (z-70). */
-export default function PwaUpdate() {
+const checkOnOpen = () => findApkUpdate().then((r) => { if (r === 'available') markAvailable() })
+
+function SwRegister() {
   const { needRefresh, updateServiceWorker } = useRegisterSW({
     onRegisteredSW(_url, reg) { setRegistration(reg) },
   })
   const ready = needRefresh[0]
   useEffect(() => { setUpdateApplier(updateServiceWorker) }, [updateServiceWorker])
   useEffect(() => { if (ready) markAvailable() }, [ready])
+  return null
+}
+
+export default function PwaUpdate() {
+  const sw = isApk() ? null : <SwRegister />
+  /* APK tidak memakai service worker; versinya dicek ke GitHub saat aplikasi dibuka. */
+  useEffect(() => { if (isApk()) checkOnOpen() }, [])
 
   const status = useUpdateStatus()
   const [info, setInfo] = useState(null)
@@ -101,7 +111,7 @@ export default function PwaUpdate() {
   useViewLayer(want, busy ? undefined : later, 'upd')
   useViewLayer(all, () => setAll(false), 'updcl')
 
-  if (!held.mounted) return null
+  if (!held.mounted) return sw
 
   const notes = releasesAfter(info?.releases, __APP_VERSION__)
   const next = info?.version
@@ -110,6 +120,7 @@ export default function PwaUpdate() {
 
   return (
     <>
+      {sw}
       <BottomSheet label="Pembaruan tersedia" layer="z-[65]" closing={held.closing} onClose={busy ? undefined : later}>
         <div className="text-center">
           <div className="rounded-3xl bg-[var(--chip2)] py-2"><Paket /></div>

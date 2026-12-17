@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { apkInfo, findApkUpdate, installApk, isApk } from './apkUpdate'
 
 /* Status pembaruan aplikasi.
    Service worker TETAP didaftarkan (offline butuh), tetapi aplikasi tidak
@@ -50,8 +51,9 @@ export async function checkForUpdate() {
   clearSnooze()
   if (typeof navigator === 'undefined' || !navigator.onLine) return set('offline')
   /* Tidak ada registration = mode pengembangan atau peramban tanpa SW. */
-  if (!reg) return set('unsupported')
+  if (!reg && !isApk()) return set('unsupported')
   set('checking')
+  if (isApk()) return set(await findApkUpdate())
   try {
     await reg.update()
   } catch {
@@ -62,7 +64,13 @@ export async function checkForUpdate() {
 }
 
 export function installUpdate() {
-  if (status !== 'available' || !applier) return
+  if (status !== 'available') return
+  if (isApk()) {
+    set('installing')
+    installApk().finally(() => set('available'))
+    return
+  }
+  if (!applier) return
   set('installing')
   /* Memicu SKIP_WAITING; listener `controlling` workbox yang memuat ulang
      halaman. Pengaman di bawah menutup kasus pesan datang sebelum SW sempat
@@ -109,6 +117,7 @@ export function requestUpdateModal() {
    Diambil langsung dari jaringan tanpa cache. Gagal/kosong/berkas lama → null, dan modal tetap
    tampil dengan teks umum. */
 export async function fetchUpdateInfo(timeoutMs = 3000) {
+  if (isApk()) return apkInfo()
   const ctl = new AbortController()
   const t = setTimeout(() => ctl.abort(), timeoutMs)
   try {

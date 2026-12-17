@@ -5,6 +5,7 @@ const file = 'android/app/src/main/AndroidManifest.xml'
 const add = [
   '<uses-permission android:name="android.permission.CAMERA" />',
   '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+  '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
 ]
 let xml = readFileSync(file, 'utf8')
 if (!xml.includes('</manifest>')) throw new Error('AndroidManifest.xml tidak dikenali')

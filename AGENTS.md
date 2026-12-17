@@ -33,7 +33,9 @@ Baca ini sebelum mengubah apa pun. Perbarui bagian **Status** setiap selesai sat
 
 Di v4.5.1 sudah dikerjakan back, status bar, dan izin kamera (`src/lib/view/native.js`, `scripts/android-setup.mjs`); sudah lolos uji di HP (17 Des 2026), begitu juga keystore.
 
-v4.5.3: login Google di APK lewat browser HP + tautan `id.avara.app://login` (`src/lib/auth/oauth.js`); URL itu harus ada di Supabase → Redirect URLs. **Menunggu uji di HP.** Google Drive (`drive.js`) masih memakai skrip web dan belum ditangani.
+v4.5.3: login Google di APK lewat browser HP + tautan `id.avara.app://login` (`src/lib/auth/oauth.js`); URL itu harus ada di Supabase → Redirect URLs. Login sudah lolos uji di HP.
+
+v4.5.4: pembaruan dari dalam APK lewat GitHub Releases (`src/lib/view/apkUpdate.js`), service worker dimatikan di APK. **Menunggu uji di HP.** Google Drive (`drive.js`) masih memakai skrip web dan belum ditangani.
 
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.

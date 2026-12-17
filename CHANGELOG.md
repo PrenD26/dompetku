@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.5.4] — 2026-12-17
+
+### Baru
+- Aplikasi Android bisa diperbarui langsung dari dalam aplikasi.
+
 ## [4.5.3] — 2026-12-17
 
 ### Diperbaiki

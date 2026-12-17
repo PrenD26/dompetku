@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -19,6 +21,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
         env:
+          APK: 1
+          VITE_GITHUB_REPO: ${{ github.repository }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_KEY: ${{ secrets.VITE_SUPABASE_KEY }}
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
@@ -44,3 +48,14 @@ jobs:
         with:
           name: Avara-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+      - name: Terbitkan ke GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          cp android/app/build/outputs/apk/release/app-release.apk Avara.apk
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" Avara.apk --clobber
+          else
+            gh release create "v$V" Avara.apk --title "Avara v$V" --notes-file dist/version.json
+          fi

@@ -135,6 +135,8 @@ export default defineConfig({
     privasiPage,
     VitePWA({
       registerType: 'prompt',
+      /* Build APK: hapus service worker lama supaya isi APK baru yang dipakai. */
+      selfDestroying: Boolean(process.env.APK),
       /* Pendaftaran SW hanya lewat modul virtual (useRegisterSW di UpdatePrompt),
          supaya tidak terdaftar dua kali */
       injectRegister: null,
