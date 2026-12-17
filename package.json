@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "4.4.8",
+  "version": "4.4.9",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,7 @@
     "test:changelog": "node tests/test-changelog.mjs",
     "test:update": "node tests/test-update.mjs",
     "test:impor": "node tests/test-impor.mjs",
-    "test:antrean": "node tests/test-impor-antrean.mjs",
+    "test:antrean": "node tests/test-offline-antrean.mjs",
     "test:kantong": "node tests/test-impor-kantong.mjs",
     "test:induk": "node tests/test-wallet-induk.mjs",
     "test:kartu": "node tests/test-wallet-kartu.mjs",
@@ -90,12 +90,13 @@
     "test:navigasi": "node tests/test-nav-style.mjs",
     "test:rencana": "node tests/test-rencana.mjs",
     "test:kunci": "node tests/test-lock-throttle.mjs",
-    "test:antrean": "node tests/test-offline-antrean.mjs",
     "test:dividen": "node tests/test-investasi-dividen.mjs",
     "test:guide": "node tests/test-guide.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
     "@material-symbols/svg-500": "^0.49.0",
     "@supabase/supabase-js": "^2.117.3",
     "@tailwindcss/vite": "^4.3.3",
@@ -110,6 +111,7 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@vitejs/plugin-react": "^6.1.1",
     "oxlint": "^1.81.0",
     "vite": "^8.3.0",

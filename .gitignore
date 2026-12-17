@@ -40,3 +40,6 @@ mockups/shots/
 # Berkas patch/zip kiriman — jangan ikut ter-commit
 *.patch
 *.zip
+
+# Proyek Android dibuat ulang saat build APK
+android/

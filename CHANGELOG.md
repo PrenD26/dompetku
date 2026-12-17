@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.4.9] — 2026-12-17
+
+### Baru
+- Aplikasi Android percobaan mulai disiapkan.
+
 ## [4.4.8] — 2026-12-17
 
 ### Baru
