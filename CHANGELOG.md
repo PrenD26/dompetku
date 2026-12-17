@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.4.7] — 2026-12-17
+
+### Baru
+- Ubin ikon, tombol, dan kotak kecil kini bersudut lebih bulat.
+
 ## [4.4.6] — 2026-12-17
 
 ### Baru

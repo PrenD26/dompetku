@@ -2,15 +2,15 @@
 
    Latar ikon One UI bukan persegi `border-radius` biasa: sisinya hampir lurus
    lalu melengkung makin rapat ke sudut (kurva kontinu). Kita hampiri dengan
-   superelips |x|^n + |y|^n = 1. n = 5 paling dekat dengan contoh di panduan
-   Iconography > Background (n = 2 lingkaran, n -> tak hingga persegi).
+   superelips |x|^n + |y|^n = 1. n = 2.5 dipilih supaya sudut ikon lebih bulat
+   (n = 2 lingkaran, n -> tak hingga persegi).
 
    Jalurnya dibuat sebagai Bezier kubik (Catmull-Rom tertutup) supaya mulus di
    semua ukuran dengan titik yang sedikit. Dipakai di dua tempat yang HARUS
    sama persis: `clip-path` (IconTile.jsx) dan garis tepi di index.css
    (`.oui-tile::after`); tests/test-oneui.mjs memeriksa keduanya. */
 
-export const SQUIRCLE_N = 3.5
+export const SQUIRCLE_N = 2.5
 
 const fmt = (v, digits) => String(Number(v.toFixed(digits)))
 
