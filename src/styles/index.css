@@ -1896,3 +1896,14 @@ html[data-gerak="mati"] :is(button.wgt:hover, button.wgt:focus-visible, button.w
 .art-gelombang { animation: art-gelombang .8s ease-in-out infinite; }
 html[data-gerak="mati"] .art-gelombang { animation: none; }
 @media (prefers-reduced-motion: reduce) { .art-gelombang { animation: none; } }
+
+/* APK: isi yang digulir tidak boleh terlihat di belakang status bar. */
+html.native body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  background: var(--base);
+  pointer-events: none;
+  z-index: 90;
+}

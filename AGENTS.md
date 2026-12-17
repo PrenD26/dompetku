@@ -30,6 +30,8 @@ Baca ini sebelum mengubah apa pun. Perbarui bagian **Status** setiap selesai sat
 | Pindai Struk (kamera) | Belum jalan |
 | Gestur back | Langsung keluar aplikasi |
 
+Di v4.5.1 sudah dikerjakan back, status bar, dan izin kamera (`src/lib/view/native.js`, `scripts/android-setup.mjs`); **menunggu uji di HP**.
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

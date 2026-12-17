@@ -12,8 +12,10 @@ import { initTheme } from './lib/view/theme'
 import { initGerak } from './lib/view/gerak'
 import { initViewport } from './lib/view/viewport'
 import { clearLayers } from './lib/view/history'
+import { initNative } from './lib/view/native'
 
 initTheme()
+initNative()
 /* Tingkat animasi pilihan pengguna + `prefers-reduced-motion` (lib/view/gerak.js). */
 initGerak()
 /* Variabel --vv-top/--vv-bottom untuk panel dan lembar saat keyboard naik. */

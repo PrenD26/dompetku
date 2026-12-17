@@ -23,6 +23,7 @@ jobs:
           VITE_SUPABASE_KEY: ${{ secrets.VITE_SUPABASE_KEY }}
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
       - run: npx cap add android
+      - run: node scripts/android-setup.mjs
       - run: ./gradlew assembleDebug
         working-directory: android
       - uses: actions/upload-artifact@v4

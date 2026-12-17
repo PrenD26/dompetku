@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.5.1] — 2026-12-17
+
+### Diperbaiki
+- Aplikasi Android: tombol kembali kini mundur satu langkah.
+- Aplikasi Android: kamera Pindai Struk bisa dipakai.
+- Aplikasi Android: isi layar tidak lagi tembus ke status bar.
+
 ## [4.5.0] — 2026-12-17
 
 ### Baru
