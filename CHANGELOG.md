@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.4.2] — 2026-12-17
+
+### Baru
+- Tampilan Tambah investasi lebih bersih, jenisnya dipilih dari pojok atas.
+
 ## [4.4.1] — 2026-12-17
 
 ### Baru
