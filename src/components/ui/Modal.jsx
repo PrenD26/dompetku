@@ -72,6 +72,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
   const y = useMotionValue(reduced() ? 0 : farY())
   const dim = useTransform(y, (v) => dimFor(v, farY()))
   const grab = useRef(null)
+  const [settled, setSettled] = useState(false)
   const closingRef = useRef(closing)
   closingRef.current = closing
   const backTimer = useRef(0)
@@ -98,6 +99,12 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
   }, [closing, y])
 
   useEffect(() => () => clearTimeout(backTimer.current), [])
+
+  /* APK: blur latar baru dipasang setelah lembar tiba (lihat `.scrim-lazy`). */
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(true), gerakMs(340))
+    return () => clearTimeout(t)
+  }, [])
 
   /* Penanda global selama animasi BUKA sheet. Navigasi di dalam lapisan
      (`navTransition`) melewati View Transition bila penanda ini masih ada:
@@ -152,7 +159,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
     <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain sm:items-center '
       + (closing ? 'pointer-events-none' : '')}
          style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
-      <motion.div aria-hidden="true" className="scrim-sheet absolute inset-0" style={{ opacity: dim }} />
+      <motion.div aria-hidden="true" data-blur={settled && !closing ? '' : undefined} className="scrim-sheet scrim-lazy absolute inset-0" style={{ opacity: dim }} />
       <motion.div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
              className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-white p-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:pb-5 overlay-flat sm:max-w-md sm:rounded-card focus:outline-none' + (wide ? ' lg:max-w-2xl' : '')}
              style={{ y, maxHeight: '92%' }}>
@@ -180,6 +187,8 @@ const DUR_FADE = gerakMs(340) // isi memudar — hanya saat MENUTUP, hampir sela
    asalnya hilang sebelum sempat terbaca dan animasinya terasa "pop". Kurva ini
    mulai pelan (kemiringan 0,34x) lalu mengejar, jadi asal tombol tetap terlihat
    di frame-frame pertama. */
+const DUR_LITE_IN = gerakMs(380) // APK: cakram membesar
+const DUR_LITE_OUT = gerakMs(320)
 const EASE_OPEN = 'cubic-bezier(.35,.12,.2,1)'
 const EASE_CLOSE = 'cubic-bezier(.4,0,.2,1)' // melambat halus, tanpa overshoot
 
@@ -234,6 +243,10 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
   const oRef = useRef(origin)
   const elRef = useRef(originEl)
   const [willing, setWilling] = useState(false)
+  /* APK: `clip-path` seluas layar diraster ulang tiap frame di WebView dan patah-patah. Gantinya
+     cakram warna latar yang diperbesar dengan `transform` (dikerjakan GPU), isinya memudar masuk. */
+  const [lite] = useState(() => mode === 'circle' && document.documentElement.classList.contains('native'))
+  const diskRef = useRef(null)
   /* Klon foto untuk animasi TUTUP (lihat makeGhost). */
   const [ghost, setGhost] = useState(null)
   const ghostRef = useRef(null)
@@ -370,10 +383,10 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
   useLayoutEffect(() => {
     const el = ghostRef.current
     if (!ghost || !el) return
-    const a = el.animate(
-      [{ transform: 'none' }, { transform: `translate(${ghost.dx}px, ${ghost.dy}px) scale(${ghost.scale})` }],
-      { duration: DUR_OUT, easing: EASE_CLOSE, fill: 'forwards' },
-    )
+    const frames = [{ transform: 'none' }, { transform: `translate(${ghost.dx}px, ${ghost.dy}px) scale(${ghost.scale})` }]
+    if (ghost.open) frames.reverse()
+    const a = el.animate(frames,
+      { duration: ghost.dur ?? DUR_OUT, easing: ghost.easing ?? EASE_CLOSE, fill: ghost.open ? 'both' : 'forwards' })
     animsRef.current.push(a)
     return () => { try { a.cancel() } catch { /* sudah selesai */ } }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -458,6 +471,49 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
       .catch(() => { /* dibatalkan */ })
   }
 
+  /* Versi APK dari `startOpen`/`closeAnim`: bentuk geraknya sama, hanya `transform` dan `opacity`. */
+  const liteAnim = (panel, inner, out) => {
+    const disk = diskRef.current
+    if (!disk) return
+    const o = oRef.current
+    const r = radiusFull(panel)
+    const dur = out ? DUR_LITE_OUT : DUR_LITE_IN
+    const easing = out ? EASE_CLOSE : EASE_OPEN
+    Object.assign(disk.style, {
+      display: 'block', left: `${o.x - r}px`, top: `${o.y - r}px`, width: `${r * 2}px`, height: `${r * 2}px`,
+    })
+    panel.style.backgroundColor = 'transparent'
+    setWilling(true)
+    const small = `scale(${o.r / r})`
+    const grow = disk.animate(
+      out ? [{ transform: 'none' }, { transform: small }] : [{ transform: small }, { transform: 'none' }],
+      { duration: dur, easing, fill: out ? 'forwards' : 'backwards' },
+    )
+    const fade = inner.animate(
+      out
+        ? [{ opacity: 1, offset: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 0, offset: 1 }]
+        : [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1, offset: 0.9 }, { opacity: 1, offset: 1 }],
+      { duration: dur, easing: 'linear', fill: out ? 'forwards' : 'backwards' },
+    )
+    const dim = out
+      ? panel.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.8 }, { opacity: 0, offset: 1 }],
+        { duration: dur, easing: 'ease-in', fill: 'forwards' })
+      : null
+    const g = makeGhost(panel, inner)
+    if (g) setGhost({ ...g, open: !out, dur, easing })
+    animsRef.current = [grow, fade, dim].filter(Boolean)
+    grow.finished
+      .then(() => {
+        setWilling(false)
+        setGhost(null)
+        if (out) return
+        disk.style.display = 'none'
+        panel.style.backgroundColor = ''
+        unhidePhoto(inner)
+      })
+      .catch(() => { /* dibatalkan */ })
+  }
+
   /* Buka saat mount, tutup saat `closing` jadi true. Mount ganda di dev
      (StrictMode) aman: cleanup membatalkan animasi, run berikutnya
      menjalankan ulang dari awal sebelum ada frame tergambar. */
@@ -473,9 +529,10 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
        adalah layout lama. */
     lockScroll()
     measureOrigin(panel)
-    if (closing) closeAnim(panel, inner)
+    if (lite) liteAnim(panel, inner, closing)
+    else if (closing) closeAnim(panel, inner)
     else startOpen(panel, inner)
-    return () => { cancelAnims(); unhidePhoto(inner); unlockScroll() }
+    return () => { cancelAnims(); setGhost(null); unhidePhoto(inner); unlockScroll() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [closing])
 
@@ -516,9 +573,10 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
             menutup), dan BUKAN `transform` (itu akan menjadikan panel
             containing block dan merusak `position: fixed` di dalamnya). */}
         <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-             data-panel-full="" data-no-swipe="" className="fixed inset-x-0 z-50 bg-[var(--base)] outline-none"
-             style={{ willChange: 'clip-path', top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
-          <div ref={innerRef} className="hide-scroll h-full overflow-y-auto overscroll-contain">
+             data-panel-full="" data-no-swipe="" className={'fixed inset-x-0 z-50 bg-[var(--base)] outline-none' + (lite ? ' overflow-hidden' : '')}
+             style={{ willChange: lite ? undefined : 'clip-path', top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
+          {lite && <div ref={diskRef} aria-hidden="true" className="pointer-events-none absolute hidden rounded-full bg-[var(--base)] will-change-transform" />}
+          <div ref={innerRef} className="hide-scroll relative h-full overflow-y-auto overscroll-contain">
             {children}
           </div>
         </div>

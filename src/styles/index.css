@@ -880,7 +880,8 @@ input, select, textarea { font-size: max(16px, 1em); }
   top: var(--snack-top);
   left: 16px;
   right: 16px;
-  z-index: 60;
+  /* Lapisan paling depan: di atas sheet, dialog, sheet pembaruan, dan penutup status bar APK. */
+  z-index: 200;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1907,3 +1908,18 @@ html.native body::before {
   pointer-events: none;
   z-index: 90;
 }
+
+/* APK: toast menetes dari lubang kamera di dalam status bar, lalu berhenti tepat di bawahnya. */
+html.native {
+  --snack-inset: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --snack-top: calc(var(--snack-inset) + 8px);
+  --snack-cam: calc(var(--snack-inset) / 2);
+}
+
+/* APK: blur latar lembar dihitung ulang tiap frame selagi lembar bergerak. Dipasang setelah lembar diam. */
+html.native .scrim-lazy { transition: -webkit-backdrop-filter .18s ease, backdrop-filter .18s ease; }
+html.native .scrim-lazy:not([data-blur]) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* APK: animasi hias yang terus berulang dijeda sebentar selagi panel atau lembar dibuka. */
+html.native.panel-opening :is(.anim-wgt-float, .anim-wgt-sway, .anim-wgt-twinkle, .anim-wgt-flicker, .anim-wgt-breathe, .art-apung, .art-mata, .art-putar, .gd-ping, .gd-bar),
+html.native.panel-opening .pfill::after { animation-play-state: paused; }

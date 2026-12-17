@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.5.8] — 2026-12-17
+
+### Diperbaiki
+- Aplikasi Android: buka Profil dan Pengaturan kini lebih mulus.
+- Aplikasi Android: lembar pilihan naik lebih lancar.
+- Notifikasi selalu tampil paling depan, termasuk saat ada pembaruan.
+- Aplikasi Android: notifikasi kini menetes dari arah kamera depan.
+
 ## [4.5.7] — 2026-12-17
 
 ### Baru
