@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.3.5] — 2026-12-17
+
+### Baru
+- Layar PIN punya maskot gembok yang bereaksi saat kamu mengetik PIN.
+- Tombol angka lebih besar dan titik PIN lebih jelas.
+
 ## [4.3.4] — 2026-12-17
 
 ### Baru

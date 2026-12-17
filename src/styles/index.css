@@ -1836,3 +1836,12 @@ html[data-gerak="mati"] :is(.gd-spot, .gd-card) { transition: none; }
 .art-naik { animation: art-naik .45s ease-out both; }
 .art-diam * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .art-apung, .art-kedip, .art-naik { animation: none; } }
+@keyframes art-geleng { 20%, 60% { transform: translateX(-10px) } 40%, 80% { transform: translateX(10px) } }
+@keyframes art-mata { 92%, 100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
+@keyframes art-putar { 50% { transform: rotate(18deg) } }
+.art-geleng { animation: art-geleng .6s 2; }
+.art-mata { transform-box: fill-box; transform-origin: center; animation: art-mata 4s infinite; }
+.art-putar { transform-box: fill-box; transform-origin: center; animation: art-putar 3s ease-in-out infinite; }
+.art-kait { transition: transform .4s cubic-bezier(.3,1.6,.6,1); }
+.art-diam .art-kait { transition: none; }
+@media (prefers-reduced-motion: reduce) { .art-geleng, .art-mata, .art-putar { animation: none; } .art-kait { transition: none; } }

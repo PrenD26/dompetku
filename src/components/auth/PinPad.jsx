@@ -4,15 +4,15 @@ import Icon from '../ui/Icon'
 import { SHAKE, SPRING_POP } from '../../lib/view/motion'
 
 const TOMBOL =
-  'h-14 w-full cursor-pointer select-none rounded-2xl border border-line bg-white '
-  + 'text-[20px] font-extrabold text-ink transition-transform active:scale-95 '
+  'h-[clamp(3.25rem,8vh,4rem)] w-full cursor-pointer select-none rounded-3xl border border-line bg-white '
+  + 'text-[22px] font-bold text-ink transition-transform active:scale-95 '
   + 'disabled:cursor-not-allowed disabled:opacity-40'
 
 /* Papan angka bersama untuk membuat dan membuka PIN.
    Tombolnya sengaja besar dan berjarak cukup supaya tidak salah tekan.
    Induk mengosongkan angka lewat prop `key` (remount), jadi tidak ada efek
    yang menyetel state saat render. */
-export default function PinPad({ length = 4, onComplete, disabled = false, error = '' }) {
+export default function PinPad({ length = 4, onComplete, disabled = false, error = '', nada = 'biasa' }) {
   const [value, setValue] = useState('')
 
   const press = (d) => {
@@ -21,6 +21,8 @@ export default function PinPad({ length = 4, onComplete, disabled = false, error
     setValue(next)
     if (next.length === length) onComplete?.(next)
   }
+
+  const isi = error && !value.length ? 'bg-[#C4453C]' : nada === 'buka' ? 'bg-[#168A57]' : nada === 'buat' ? 'bg-[#6B4FD0]' : 'bg-brand-500'
 
   const del = () => {
     if (disabled || !value) return
@@ -41,12 +43,13 @@ export default function PinPad({ length = 4, onComplete, disabled = false, error
   return (
     <div>
       <motion.div role="status" aria-live="polite" animate={error ? SHAKE : { x: 0 }}
-                  className="flex min-h-3 items-center justify-center gap-3">
+                  className="flex min-h-5 items-center justify-center gap-[18px]">
         {Array.from({ length }).map((_, i) => (
-          <motion.span key={i} aria-hidden="true" animate={{ scale: i < value.length ? 1.25 : 1 }}
+          <motion.span key={i} aria-hidden="true" animate={{ scale: i < value.length ? 1.3 : 1 }}
                        transition={SPRING_POP}
-                       className={'h-2.5 w-2.5 rounded-full '
-                         + (i < value.length ? 'bg-brand-500 shadow-sm' : 'bg-brand-100')} />
+                       className={'h-3.5 w-3.5 rounded-full '
+                         /* Setelah salah, papan dipasang ulang: titik kosong ikut merah sampai angka diketik. */
+                         + (i < value.length ? isi : error && !value.length ? isi : 'bg-brand-100')} />
         ))}
         <span className="sr-only">{value.length} dari {length} angka terisi</span>
       </motion.div>

@@ -63,3 +63,38 @@ export function Perisai() {
     </Kanvas>
   )
 }
+
+const WARNA = { biasa: 'var(--a600)', salah: '#C4453C', buat: '#6B4FD0', buka: '#168A57' }
+
+/* Maskot layar kunci. suasana: biasa | salah | buat | buka. */
+export function Gembok({ suasana = 'biasa' }) {
+  const buka = suasana === 'buka' || suasana === 'buat'
+  return (
+    <Kanvas w={300} h={190} className="mx-auto block h-[clamp(96px,21vh,170px)] w-full">
+      <ellipse cx="150" cy="176" rx="62" ry="8" fill="var(--a200)" />
+      <g className={suasana === 'salah' ? 'art-geleng' : 'art-apung'}>
+        <path d="M118 82V60a32 32 0 0164 0v22" fill="none" stroke="#8A9AC0" strokeWidth="13" strokeLinecap="round"
+              className="art-kait" style={{ transform: buka ? 'translateY(-16px)' : 'none' }} />
+        <rect x="92" y="76" width="116" height="92" rx="30" fill={WARNA[suasana]} />
+        <ellipse className="art-mata" cx="128" cy="112" rx="7" ry="9" fill="#fff" />
+        <ellipse className="art-mata" cx="172" cy="112" rx="7" ry="9" fill="#fff" />
+        <path d={suasana === 'salah' ? 'M134 143q16-13 32 0' : 'M134 136q16 14 32 0'} fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+      </g>
+      {suasana === 'buat' ? (
+        <g className="art-apung art-lambat">
+          <g className="art-putar" fill="none" stroke="#FFC857" strokeWidth="9" strokeLinecap="round">
+            <circle cx="246" cy="88" r="17" /><path d="M246 106v40m0-6h14m-14-16h10" />
+          </g>
+        </g>
+      ) : (
+        [[52, 70, 'art-apung art-lambat'], [250, 108, 'art-apung']].map(([x, y, c]) => (
+          <g key={x} className={c}>
+            <circle cx={x} cy={y} r="17" fill="#FFC857" />
+            <text x={x} y={y + 5} textAnchor="middle" fontSize="13" fontWeight="800" fill="#1B2A4A">Rp</text>
+          </g>
+        ))
+      )}
+      <Kilau x={238} y={38} fill={WARNA[suasana]} /><Kilau x={70} y={138} fill="#FFC857" />
+    </Kanvas>
+  )
+}

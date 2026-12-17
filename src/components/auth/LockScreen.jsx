@@ -3,6 +3,7 @@ import { tryPin, lockWait, waitText, pinLength, setPin, removeLock, setRecoveryI
 import { supabase } from '../../lib/data/supabase'
 import { isGuest } from '../../lib/auth/guest'
 import PinPad from './PinPad'
+import { Gembok } from '../settings/Ilustrasi'
 import Logo from '../ui/Logo'
 import Icon from '../ui/Icon'
 import { gerakMs } from '../../lib/view/gerak'
@@ -34,6 +35,7 @@ export default function LockScreen({ user, onUnlock }) {
   const [existingLen] = useState(() => pinLength(uid))
   const [stage, setStage] = useState('unlock') // unlock | create | confirm
   const [draft, setDraft] = useState('')
+  const [terbuka, setTerbuka] = useState(false)
 
   // Hitung mundur setelah terlalu banyak PIN salah
   useEffect(() => {
@@ -48,7 +50,10 @@ export default function LockScreen({ user, onUnlock }) {
   const unlock = () => {
     clearRecoveryIntent()
     setError('')
-    onUnlock()
+    /* Beri sekejap supaya gembok sempat terlihat terbuka (0 bila animasi dimatikan). */
+    setTerbuka(true)
+    setBusy(true)
+    setTimeout(onUnlock, gerakMs(550))
   }
 
   const check = async (pin) => {
@@ -164,6 +169,14 @@ export default function LockScreen({ user, onUnlock }) {
     }
   }
 
+  const suasana = terbuka ? 'buka' : error ? 'salah' : stage !== 'unlock' ? 'buat' : 'biasa'
+  const judul = stage === 'create' ? 'Buat PIN baru'
+    : stage === 'confirm' ? 'Ulangi PIN baru'
+    : terbuka ? 'Terbuka!'
+    : wait > 0 ? 'Tunggu sebentar'
+    : error ? 'Ups, bukan itu'
+    : 'Masukkan PIN'
+
   return (
     <div role="dialog" aria-modal="true" aria-label="Kunci aplikasi"
          className="anim-fade fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-[var(--base)] px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))]">
@@ -176,14 +189,13 @@ export default function LockScreen({ user, onUnlock }) {
 
         <div className="mt-auto pt-6">
           <div className="anim-rise text-center" style={{ animationDelay: `${gerakMs(90)}ms` }}>
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-100 text-brand-600 shadow-sm">
-              <Icon name={recover === 'sent' ? 'mail' : 'lock'} size={22} />
-            </span>
-            <h1 className="mb-0 mt-3 text-[19px] font-extrabold tracking-tight">
-              {recover === 'sent' ? 'Cek emailmu'
-                : stage === 'create' ? 'Buat PIN baru'
-                : stage === 'confirm' ? 'Ulangi PIN baru'
-                : 'Masukkan PIN'}
+            {recover === 'sent' ? (
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-100 text-brand-600 shadow-sm">
+                <Icon name="mail" size={22} />
+              </span>
+            ) : <Gembok key={reset} suasana={suasana} />}
+            <h1 className="mb-0 mt-3 text-[22px] font-extrabold tracking-tight">
+              {recover === 'sent' ? 'Cek emailmu' : judul}
             </h1>
             <p className={'mb-0 mt-1 text-[12.5px] text-muted '
               + (stage === 'unlock' ? 'truncate' : 'leading-snug')}>
@@ -222,7 +234,14 @@ export default function LockScreen({ user, onUnlock }) {
               <div className="anim-rise mt-6" style={{ animationDelay: `${gerakMs(170)}ms` }}>
                 <PinPad key={reset} length={stage === 'unlock' ? existingLen : PIN_LEN}
                         onComplete={check} disabled={busy || (stage === 'unlock' && wait > 0)}
-                        error={error} />
+                        error={error} nada={suasana} />
+                {stage !== 'unlock' && (
+                  <div role="img" aria-label={`Langkah ${stage === 'create' ? 1 : 2} dari 2`} className="mt-5 flex justify-center gap-1.5">
+                    {['create', 'confirm'].map((l) => (
+                      <span key={l} className={'h-2 rounded-full transition-all ' + (stage === l ? 'w-7 bg-[#6B4FD0]' : 'w-2 bg-brand-100')} />
+                    ))}
+                  </div>
+                )}
               </div>
             </>
           )}
