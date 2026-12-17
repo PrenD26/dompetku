@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.6.6] — 2026-12-17
+
+### Diperbaiki
+- Aplikasi Android: layar pembuka kini penuh sampai ke status bar.
+
 ## [4.6.5] — 2026-12-17
 
 ### Diperbaiki

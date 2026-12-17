@@ -1914,6 +1914,8 @@ html.native body::before {
   pointer-events: none;
   z-index: 90;
 }
+/* Layar pembuka memenuhi layar sampai ke belakang status bar: pita di atas dilepas selama ia tampil. */
+html.native:has([data-boot]) body::before { display: none; }
 
 /* APK: toast menetes dari lubang kamera di dalam status bar, lalu berhenti tepat di bawahnya. */
 html.native {
