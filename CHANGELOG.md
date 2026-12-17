@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.4.8] — 2026-12-17
+
+### Baru
+- Ucapan suara kini tampil ringkas; ketuk untuk melihat hasil bacaannya.
+
+### Diperbaiki
+- Jam yang diucapkan sekarang masuk ke waktu, bukan ke catatan.
+- Tampilan Catat tidak lagi bertumpuk saat diisi lewat suara.
+
 ## [4.4.7] — 2026-12-17
 
 ### Baru

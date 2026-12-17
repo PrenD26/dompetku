@@ -1,5 +1,6 @@
 /* Ilustrasi kecil widget Ringkasan. Semua warna dari token tema, jadi ikut warna aksen, mode gelap, dan AMOLED.
-   Hanya hiasan (aria-hidden) dan tidak menangkap ketukan; posisi diatur pemanggil lewat `className`. */
+   Hanya hiasan (aria-hidden) dan tidak menangkap ketukan; posisi diatur pemanggil lewat `className`.
+   Gerak pelan dan reaksi saat kartu disentuh diatur kelas .wgt-art / .anim-wgt-* di index.css. */
 const A = 'var(--wgt-bar-on)'
 const B = 'var(--wgt-bar)'
 const S = 'var(--surface)'
@@ -58,7 +59,7 @@ const ART = {
 export default function WidgetArt({ name, size = 52, className = '' }) {
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false"
-         className={'pointer-events-none shrink-0 ' + className}>
+         className={`wgt-art ${name === 'api' ? 'anim-wgt-flicker' : 'anim-wgt-float'} pointer-events-none shrink-0 ${className}`}>
       {ART[name]}
     </svg>
   )

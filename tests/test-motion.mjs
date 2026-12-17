@@ -224,6 +224,22 @@ check('Cincin dan batang progres widget Ringkasan bergerak pelan, bukan diam', (
   assert.ok(read('src/components/ringkasan/Tiles.jsx').includes('anim-wgt-flow'), 'batang progres belum berkilau')
 })
 
+check('Ilustrasi widget bergerak pelan dan bereaksi saat kartunya disentuh', () => {
+  const css = readFileSync(new URL('../src/styles/index.css', import.meta.url), 'utf8')
+  for (const k of ['anim-wgt-float', 'anim-wgt-sway', 'anim-wgt-twinkle', 'anim-wgt-flicker']) {
+    assert.ok(css.includes(k), `CSS ${k} belum ada`)
+  }
+  assert.ok(/\[data-gerak="mati"\][^{]*\.anim-wgt-float/.test(css), 'gerak ilustrasi harus mati saat gerak dimatikan')
+  assert.ok(/prefers-reduced-motion: reduce\)[\s\S]*\.anim-wgt-float/.test(css), 'gerak ilustrasi harus mati saat OS minta gerak dikurangi')
+  assert.ok(/button\.wgt:hover \.wgt-art/.test(css) && /button\.wgt:active[^{]*\.wgt-art/.test(css), 'ilustrasi harus bereaksi saat kartu disentuh')
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  assert.ok(read('src/components/ringkasan/WidgetArt.jsx').includes('wgt-art'), 'WidgetArt belum memakai kelas gerak')
+  assert.ok(read('src/components/budget/SaranArt.jsx').includes('wgt-art'), 'SaranArt belum memakai kelas gerak')
+  const scenes = read('src/components/ringkasan/scenes.jsx')
+  assert.equal((scenes.match(/className="wgt-scene /g) ?? []).length, 14, 'semua adegan harus bereaksi saat kartu disentuh')
+  assert.ok((scenes.match(/anim-wgt-(float|sway|twinkle|flicker)/g) ?? []).length >= 20, 'adegan belum cukup punya bagian bergerak')
+})
+
 check('Sheet: pilihan menutup lewat close bersama, bukan melepas diri seketika', () => {
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
   const sheet = read('src/components/ui/PanelParts.jsx')

@@ -87,7 +87,6 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      kartu nominal, supaya form tidak bergeser dan teks panjang tidak perlu dipaksa masuk toast. */
   const fromVoice = !edit && Boolean(prefill?.heard)
   const [walletSeen, setWalletSeen] = useState(false)
-  const voiceAmt = fromVoice && Number(prefill.amount) > 0 && Number(valueOf(pad)) === Number(prefill.amount)
   useEffect(() => {
     if (edit || !prefill || prefill.quiet) return
     toast.info(prefill.toast || 'Diisi otomatis. Cek dulu sebelum simpan.', { id: 'prefill-note', duration: 4000 })
@@ -493,6 +492,30 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     </Sheet>
   )
 
+  const heardSheet = (
+    <Sheet dialog title="Kamu bilang" onClose={backToForm}>
+      {(close) => (
+        <>
+          <p className="m-0 mt-3 rounded-2xl bg-[var(--inset)] px-4 py-3 text-[15px] leading-relaxed text-ink">“{prefill?.heardFull || prefill?.heard}”</p>
+          <p className="m-0 mt-4 text-[13px] text-muted">Yang akan disimpan</p>
+          <dl className="m-0 mt-1 text-[14px]">
+            {[['Nominal', rupiah(Number(valueOf(pad)) || 0)],
+              ...(kind !== 'transfer' && wallet ? [['Wallet', walletLabel(wallet, accounts)]] : []),
+              ['Tanggal & waktu', dateTimeChip(date, time)],
+              ['Catatan', note || '-']].map(([k, val]) => (
+              <div key={k} className="flex justify-between gap-4 border-b border-line py-2.5">
+                <dt className="text-muted">{k}</dt>
+                <dd className="m-0 min-w-0 text-right font-semibold text-ink">{val}</dd>
+              </div>
+            ))}
+          </dl>
+          <button type="button" className={sheetBtn + 'mt-4 w-full bg-brand-500 font-semibold text-white'}
+                  onClick={() => { setWalletSeen(true); close() }}>Sudah benar</button>
+        </>
+      )}
+    </Sheet>
+  )
+
   const fxSheet = (
     <Sheet dialog title="Mata uang asing" onClose={backToForm}>
       {(close) => (
@@ -698,8 +721,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                 </span>
               </div>
             </div>
-              {/* Chip hanya muncul bila opsi dari menu ⋯ sedang aktif (atau nominal dari suara). */}
-              {(fxOn || feeAmt > 0 || voiceAmt) && (
+              {/* Chip hanya muncul bila opsi dari menu ⋯ sedang aktif. */}
+              {(fxOn || feeAmt > 0) && (
                 <div className="flex flex-wrap justify-center gap-2">
                   {fxOn && (
                     <button type="button" onClick={() => setView('fx')} aria-label={`Kurs asing: ${fx.cur} ${fx.amt}`}
@@ -713,16 +736,15 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                       <Icon name="wallet" size={14} className="shrink-0" />Biaya {rupiah(feeAmt)}
                     </button>
                   )}
-                  {voiceAmt && (
-                    <span className="flex h-8 items-center rounded-full bg-brand-100 px-3 text-[12px] font-bold text-brand-600">dari suara</span>
-                  )}
                 </div>
               )}
               {fromVoice && (
-                <div className="flex items-start gap-2 rounded-2xl bg-white px-3 py-2.5">
-                  <Icon name="mic" size={16} className="mt-px shrink-0 text-muted" />
-                  <p className="m-0 text-[12px] leading-snug text-muted">Kamu bilang: “{prefill.heard}”</p>
-                </div>
+                <button type="button" onClick={() => setView('heard')} aria-label="Lihat ucapan lengkap"
+                        className="flex h-10 max-w-full cursor-pointer items-center gap-2 self-center rounded-full bg-brand-100 px-4 text-[13px] font-semibold text-brand-600">
+                  <Icon name="mic" size={16} className="shrink-0" />
+                  <span className="min-w-0 truncate">“{prefill.heard}”</span>
+                  <Icon name="chevron-down" size={14} className="shrink-0" />
+                </button>
               )}
           </div>
           {/* Satu baris: ⋯ di kiri, pil wallet di tengah, kalkulator +− di kanan. Transfer
@@ -823,6 +845,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       {view === 'note' && noteSheet}
       {view === 'fee' && feeSheet}
       {view === 'fx' && fxSheet}
+      {view === 'heard' && heardSheet}
       {view === 'date' && dateSheet}
       {view === 'wallet' && walletSheet}
       {view === 'walletNew' && walletNewSheet}

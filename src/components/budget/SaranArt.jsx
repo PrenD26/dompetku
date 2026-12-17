@@ -30,7 +30,7 @@ const ART = {
 
 export default function SaranArt({ tone = 'sehat', size = 64 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={`Ilustrasi status ${LABEL[tone] ?? 'Sehat'}`} className="shrink-0">
+    <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={`Ilustrasi status ${LABEL[tone] ?? 'Sehat'}`} className="wgt-art anim-wgt-float shrink-0">
       <circle cx="32" cy="32" r="32" fill="var(--surface)" />
       {ART[tone] ?? ART.sehat}
     </svg>

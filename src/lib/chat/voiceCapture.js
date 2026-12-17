@@ -252,6 +252,57 @@ export function dayFromSpec(spec, today) {
   return fits(y, spec.m) ? `${y}-${pad2(spec.m)}-${pad2(spec.d)}` : null
 }
 
+/* ---------- jam ---------- */
+const ANGKA = 'dua belas|sebelas|sepuluh|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan'
+const NILAI = Object.fromEntries('satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas'.split(' ').map((w, i) => [w, i + 1]))
+NILAI['dua belas'] = 12
+const MENIT = `\\d{1,2}|seperempat|(?:dua|tiga|empat|lima) (?:puluh|belas)(?: lima)?|${ANGKA}`
+const WAKTU = 'pagi|siang|sore|malam'
+const BUKAN_UANG = '(?!\\s*(?:rb|ribu|jt|juta|k)\\b)(?![\\d])'
+const JAM = new RegExp(
+  `(?:\\b(${WAKTU}) )?\\b(?:jam|pukul) ?(setengah )?(\\d{1,2}(?:[.:]\\d{2})?|${ANGKA})${BUKAN_UANG}(?: ?(${WAKTU}))?`
+  + `(?: (lebih|lewat|kurang) (${MENIT})${BUKAN_UANG}(?: menit)?)?(?: ?(${WAKTU}))?(?![a-z])`,
+)
+
+function menitDari(s) {
+  if (s === 'seperempat') return 15
+  if (/^\d/.test(s)) return Number(s)
+  if (s in NILAI) return NILAI[s]
+  const [a, unit, b] = s.split(' ')
+  return (unit === 'puluh' ? NILAI[a] * 10 : NILAI[a] + 10) + (b ? NILAI[b] : 0)
+}
+
+/** Ambil jam dari kata-kata ucapan. `past`: transaksinya bukan hari ini. */
+export function takeTime(words, { past = false, now = new Date() } = {}) {
+  const text = words.join(' ')
+  const m = JAM.exec(text)
+  if (!m) return { words, time: '' }
+  const [all, before, half, num, p1, op, off, p2] = m
+  const [hs, ms] = num.split(/[.:]/)
+  let h = NILAI[hs] ?? Number(hs)
+  let min = Number(ms ?? 0)
+  if (h > 23 || min > 59) return { words, time: '' }
+  const part = p1 || p2 || before
+  if (part === 'pagi' && h === 12) h = 0
+  else if (part === 'siang' && h <= 5) h += 12
+  else if (part === 'sore' && h < 12) h += 12
+  else if (part === 'malam') h = h === 12 ? 0 : h >= 5 && h < 12 ? h + 12 : h
+  let total = h * 60 + min
+  if (half) total -= 30
+  if (op) total += (op === 'kurang' ? -1 : 1) * menitDari(off)
+  /* Tanpa pagi/malam: pilih yang paling dekat sudah lewat. */
+  if (!part && h >= 1 && h <= 12) {
+    const am = ((total % 720) + 720) % 720
+    const nowMin = now.getHours() * 60 + now.getMinutes()
+    if (past) total = am < 7 * 60 ? am + 720 : am
+    else total = am + 720 <= nowMin ? am + 720 : am <= nowMin ? am : am + 720
+  }
+  total = ((total % 1440) + 1440) % 1440
+  const time = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+  const rest = (text.slice(0, m.index) + ' ' + text.slice(m.index + all.length)).split(' ').filter(Boolean)
+  return { words: rest, time }
+}
+
 function tidyNote(note) {
   const w = String(note ?? '').split(' ').filter(Boolean)
   while (w.length && EDGE_GLUE.has(w[0].toLowerCase())) w.shift()
@@ -309,7 +360,8 @@ export function parseVoice(text, ctx = {}, today = '') {
     rest.splice(hit.i, hit.len)
     if (day !== today) date = day
   }
-  rest = rest.filter((w) => !GLUE.has(w))
+  const jam = takeTime(rest, { past: Boolean(date) })
+  rest = jam.words.filter((w) => !GLUE.has(w))
 
   const amount = findAmount(rest)
   if (!amount) {
@@ -352,6 +404,8 @@ export function parseVoice(text, ctx = {}, today = '') {
     amount: parsed.amount,
     note,
     ...(date ? { date } : {}),
+    ...(jam.time ? { time: jam.time } : {}),
+    heardFull: heard,
     hint: `Dari ucapan: "${short(heard)}". Periksa nominal dan wallet sebelum menyimpan.`,
     /* Form Catat menampilkan `toast` (satu baris) dan `heard` (kutipan di kartu nominal). */
     heard: short(heard),

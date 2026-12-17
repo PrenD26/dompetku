@@ -1845,6 +1845,34 @@ html[data-gerak="mati"] :is(.gd-spot, .gd-card) { transition: none; }
 .scene-langganan { --sc: #FCE1F0; }
 .scene-boros { --sc: #FFE6DC; }
 
+/* Gerak ilustrasi widget (adegan gaya Ilustrasi, ikon WidgetArt, ilustrasi Saran): hiasan pelan
+   yang berulang, lalu bereaksi singkat saat kartunya ditunjuk atau ditekan. Memakai properti
+   translate/rotate/scale terpisah supaya tidak bertabrakan dengan transform lain. Mati di level
+   gerak Mati dan saat OS meminta gerak dikurangi. */
+@keyframes wgt-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@keyframes wgt-sway { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+@keyframes wgt-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+@keyframes wgt-flicker { 0%, 100% { scale: 1 1; } 50% { scale: 1.04 .96; } }
+.anim-wgt-float { animation: wgt-float 3.6s ease-in-out infinite; }
+.anim-wgt-sway { transform-box: fill-box; transform-origin: center bottom; animation: wgt-sway 4.2s ease-in-out infinite; }
+.anim-wgt-twinkle { animation: wgt-twinkle 2.6s ease-in-out infinite; }
+.anim-wgt-flicker { transform-origin: center bottom; animation: wgt-flicker 1.5s ease-in-out infinite; }
+.wgt-art, .wgt-scene { transform-origin: center; transition: transform .35s cubic-bezier(.3, 1.4, .6, 1); }
+@media (hover: hover) and (pointer: fine) {
+  button.wgt:hover .wgt-art { transform: translateY(-2px) scale(1.06) rotate(-3deg); }
+  button.wgt:hover .wgt-scene { transform: translateY(-3px) scale(1.03); }
+}
+button.wgt:focus-visible :is(.wgt-art, .wgt-scene) { transform: translateY(-2px) scale(1.05) rotate(-2deg); }
+button.wgt:active :is(.wgt-art, .wgt-scene) { transform: scale(.94); transition-duration: .12s; }
+html[data-gerak="mati"] :is(.anim-wgt-float, .anim-wgt-sway, .anim-wgt-twinkle, .anim-wgt-flicker) { animation: none; }
+html[data-gerak="mati"] :is(.wgt-art, .wgt-scene) { transition: none; }
+html[data-gerak="mati"] :is(button.wgt:hover, button.wgt:focus-visible, button.wgt:active) :is(.wgt-art, .wgt-scene) { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.anim-wgt-float, .anim-wgt-sway, .anim-wgt-twinkle, .anim-wgt-flicker) { animation: none; }
+  :is(.wgt-art, .wgt-scene) { transition: none; }
+  :is(button.wgt:hover, button.wgt:focus-visible, button.wgt:active) :is(.wgt-art, .wgt-scene) { transform: none; }
+}
+
 /* Gerak ilustrasi catatan perubahan, modal pembaruan, dan kebijakan privasi. */
 @keyframes art-apung { 50% { transform: translateY(-7px) } }
 @keyframes art-kedip { 50% { opacity: .25 } }
