@@ -1,7 +1,8 @@
 /* Pencarian suara, dipakai kolom cari di Dashboard dan panel Cari.
 
-   Memakai Web Speech API (Chrome Android). Tombol mikrofon hanya
-   dipasang bila `supported` benar. Hasil ucapan diteruskan ke `onText`; angka
+   Memakai Web Speech API (browser). Di APK (Capacitor) WebView tidak punya Web Speech API, jadi
+   dipakai pengenal suara bawaan HP lewat plugin `@capacitor-community/speech-recognition`
+   (`beginNative` di bawah). Tombol mikrofon hanya dipasang bila `supported` benar. Hasil ucapan diteruskan ke `onText`; angka
    yang diucapkan ("lima puluh ribu") belum diubah ke 50000. Perekaman dihentikan
    otomatis saat komponen pemakainya dilepas.
 
@@ -22,12 +23,24 @@
    dan saat mikrofon siap (`audiostart`) gelombang berkedip sekali sebagai isyarat "silakan bicara".
    Tombol mikrofon bereaksi seketika: menekan saat aktif langsung mematikan (tanpa menunggu pengenal
    suara selesai, hasil yang belum jadi dibuang), menekan saat mati langsung menyalakan.
-   `phase`: 'idle' | 'wait' (menunggu mikrofon siap) | 'listen'. */
+   `phase`: 'idle' | 'wait' (menunggu mikrofon siap) | 'listen'.
+
+   Mesin bawaan HP berbeda dari Web Speech API: hasil akhir datang lewat peristiwa yang sama dengan
+   hasil sementara, dan saat diam atau gagal mengenali tidak ada peristiwa error ke JavaScript. Maka
+   sesi dianggap selesai bila ada peristiwa "selesai bicara" (ditunggu sebentar untuk hasil akhir),
+   atau tidak ada kabar apa pun selama NATIVE_QUIET_MS. Setelah itu alurnya sama dengan Web Speech. */
 import { useEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { SpeechRecognition } from '@capacitor-community/speech-recognition'
 import { fixHear } from './voiceHear'
 import { VOICE_FLUSH_MS, VOICE_SILENCE_MS } from './voicePill'
 
 const getSpeech = () => (typeof window === 'undefined' ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null)
+const isNative = () => Capacitor.isNativePlatform()
+/* Mesin bawaan HP: batas tanpa kabar sebelum sesi dianggap berakhir, dan jeda menunggu hasil akhir
+   setelah "selesai bicara". */
+const NATIVE_QUIET_MS = 6000
+const NATIVE_TAIL_MS = 600
 /* Error yang tidak ada gunanya diulang: izin ditolak, mikrofon tak ada, bahasa tak didukung. */
 const FATAL = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'])
 /* Semua jalur mikrofon lewat sini, jadi salah dengar umum ("copy" → "kopi")
@@ -140,8 +153,56 @@ export function useVoice(onText) {
     return submit && t ? t : null
   }
 
-  /* Satu sesi pengenal suara. Dipanggil ulang oleh `done` selama sesi masih hidup. */
+  /* Ada suara terdengar: tandai sesi berbicara dan tahan gelombang naik sebentar. */
+  const heard = () => { spoke.current = true; const f = fx.current; if (f) f.hold = performance.now() + 700 }
+
+  /* Teks baru dari pengenal: `fin` bagian yang sudah final, `itm` yang masih sementara. */
+  const gotText = (fin, itm) => {
+    heard()
+    finalText.current = fin
+    interimText.current = itm
+    const all = join(base.current, fin, itm)
+    latest.current = all
+    setText(all)
+    /* Mode ketuk: hitung mundur diam dimulai ulang tiap ada teks baru. */
+    armSilence()
+  }
+
+  /* Sesi pengenal `r` berakhir (selesai, diam, atau error). Dipakai kedua mesin (web dan bawaan HP). */
+  const endSession = (r, e) => {
+    if (rec.current !== r) return
+    rec.current = null
+    stopFx()
+    if (!active.current) { setOn(false); setPhase('idle'); setText(''); return }
+    /* Tombol dilepas dan kita menunggu hasil terakhir: pengenal sudah menutup sesinya, kirim sekarang. */
+    if (pending.current) {
+      base.current = join(base.current, finalText.current, interimText.current)
+      finalText.current = ''; interimText.current = ''
+      latest.current = base.current
+      flushPending()
+      return
+    }
+    /* Diam / sesi habis: jangan tutup pil. Simpan teks yang sudah jadi lalu mulai lagi. */
+    if (keep.current && !FATAL.has(e?.error)) {
+      base.current = join(base.current, finalText.current, interimText.current)
+      finalText.current = ''
+      interimText.current = ''
+      latest.current = base.current
+      setText(base.current)
+      setPhase('wait')
+      clearRestart()
+      restart.current = window.setTimeout(() => {
+        restart.current = 0
+        if (active.current && !rec.current) begin()
+      }, 80)
+      return
+    }
+    stop(false)
+  }
+
+  /* Satu sesi pengenal suara. Dipanggil ulang oleh `endSession` selama sesi masih hidup. */
   const begin = () => {
+    if (isNative()) { beginNative(); return }
     const R = getSpeech()
     if (!R) { stop(false); return }
     const r = new R()
@@ -149,47 +210,15 @@ export function useVoice(onText) {
     /* Hasil sementara hanya untuk menggerakkan gelombang lebih awal; yang diteruskan tetap hasil akhir. */
     r.interimResults = true
     r.maxAlternatives = 1
-    /* Petunjuk untuk browser yang mendukung mode terus-menerus; bila tidak, `done` mengulang sesi. */
+    /* Petunjuk untuk browser yang mendukung mode terus-menerus; bila tidak, `endSession` mengulang sesi. */
     r.continuous = true
     finalText.current = ''
     interimText.current = ''
     /* Peristiwa pengenal yang sudah tidak berlaku (sesi lama) diabaikan. */
     const live = (fn) => (e) => { if (rec.current === r) fn(e) }
-    const heard = () => { spoke.current = true; const f = fx.current; if (f) f.hold = performance.now() + 700 }
-
-    const done = (e) => {
-      if (rec.current !== r) return
-      rec.current = null
-      stopFx()
-      if (!active.current) { setOn(false); setPhase('idle'); setText(''); return }
-      /* Tombol dilepas dan kita menunggu hasil terakhir: pengenal sudah menutup sesinya, kirim sekarang. */
-      if (pending.current) {
-        base.current = join(base.current, finalText.current, interimText.current)
-        finalText.current = ''; interimText.current = ''
-        latest.current = base.current
-        flushPending()
-        return
-      }
-      /* Diam / sesi habis: jangan tutup pil. Simpan teks yang sudah jadi lalu mulai lagi. */
-      if (keep.current && !FATAL.has(e?.error)) {
-        base.current = join(base.current, finalText.current, interimText.current)
-        finalText.current = ''
-        interimText.current = ''
-        latest.current = base.current
-        setText(base.current)
-        setPhase('wait')
-        clearRestart()
-        restart.current = window.setTimeout(() => {
-          restart.current = 0
-          if (active.current && !rec.current) begin()
-        }, 80)
-        return
-      }
-      stop(false)
-    }
+    const done = (e) => endSession(r, e)
 
     r.onresult = live((e) => {
-      heard()
       let fin = ''
       let itm = ''
       for (let i = 0; i < (e.results?.length ?? 0); i++) {
@@ -198,13 +227,7 @@ export function useVoice(onText) {
         if (res?.isFinal) fin += part
         else itm += part
       }
-      finalText.current = fin
-      interimText.current = itm
-      const all = join(base.current, fin, itm)
-      latest.current = all
-      setText(all)
-      /* Mode ketuk: hitung mundur diam dimulai ulang tiap ada teks baru. */
-      armSilence()
+      gotText(fin, itm)
     })
     r.onend = live(() => done())
     r.onerror = live((e) => done(e))
@@ -218,6 +241,82 @@ export function useVoice(onText) {
     startFx()
     setPhase('wait')
     try { r.start() } catch { done() }
+  }
+
+  /* Versi APK: pengenal suara bawaan HP (plugin Capacitor). `r` hanya pembungkus supaya sisa kode
+     (`rec.current.stop()` / `.abort()`) tidak perlu tahu mesin mana yang dipakai. */
+  const beginNative = () => {
+    finalText.current = ''
+    interimText.current = ''
+    const handles = []
+    let dead = false
+    let ended = false
+    let quietT = 0
+    let tailT = 0
+    const cleanup = () => {
+      dead = true
+      clearTimeout(quietT); clearTimeout(tailT)
+      quietT = 0; tailT = 0
+      handles.splice(0).forEach((h) => { Promise.resolve(h).then((x) => x.remove()).catch(() => {}) })
+    }
+    /* `stop` pada plugin tidak pernah selesai (tanpa balasan), jadi tidak ditunggu. */
+    const halt = () => { try { SpeechRecognition.stop().catch(() => {}) } catch { /* sudah berhenti */ } }
+    const r = {
+      stop: halt,
+      abort: () => { cleanup(); halt() },
+    }
+    const end = (error) => {
+      if (dead) return
+      cleanup()
+      endSession(r, error ? { error } : undefined)
+    }
+    const live = (fn) => (e) => { if (!dead && rec.current === r) fn(e) }
+    const quiet = () => { clearTimeout(quietT); quietT = window.setTimeout(() => end(), NATIVE_QUIET_MS) }
+    const tail = () => { clearTimeout(tailT); tailT = window.setTimeout(() => end(), NATIVE_TAIL_MS) }
+
+    handles.push(SpeechRecognition.addListener('partialResults', live((e) => {
+      const seg = e?.matches?.[0] ?? ''
+      /* Hasil dari mesin ini selalu utuh per sesi, jadi dianggap sementara; `endSession` menyimpannya. */
+      if (seg) gotText('', seg)
+      if (ended) tail(); else quiet()
+    })))
+    handles.push(SpeechRecognition.addListener('listeningState', live((e) => {
+      const f = fx.current
+      if (e?.status === 'started') {
+        /* Mulai ada ucapan. */
+        ended = false
+        if (f) f.talk = true
+        heard()
+        setPhase('listen')
+        quiet()
+      } else {
+        /* Selesai bicara: hasil akhir menyusul sebentar lagi. */
+        ended = true
+        if (f) f.talk = false
+        tail()
+      }
+    })))
+
+    rec.current = r
+    startFx()
+    setPhase('wait')
+    ;(async () => {
+      try {
+        let perm = await SpeechRecognition.checkPermissions()
+        if (perm.speechRecognition !== 'granted') perm = await SpeechRecognition.requestPermissions()
+        if (dead || rec.current !== r) return
+        if (perm.speechRecognition !== 'granted') { end('not-allowed'); return }
+        await SpeechRecognition.start({ language: 'id-ID', maxResults: 1, partialResults: true, popup: false })
+        if (dead || rec.current !== r) return
+        setPhase('listen')
+        const f = fx.current
+        if (f) f.ping = performance.now() + 450
+        quiet()
+      } catch {
+        /* Layanan suara tidak ada di HP ini atau ditolak: tidak ada gunanya diulang. */
+        end('service-not-allowed')
+      }
+    })()
   }
 
   /* Mulai sesi baru. `auto:false` + `keepAlive:true` = mode tahan-bicara pil AI. */
@@ -283,5 +382,5 @@ export function useVoice(onText) {
     else start({ auto: true, keepAlive: false })
   }
 
-  return { supported: !!getSpeech(), on, phase, text, level, toggle, start, finish, release, cancel, setAuto }
+  return { supported: isNative() || !!getSpeech(), on, phase, text, level, toggle, start, finish, release, cancel, setAuto }
 }

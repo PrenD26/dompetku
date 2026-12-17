@@ -27,7 +27,7 @@ Baca ini sebelum mengubah apa pun. Perbarui bagian **Status** setiap selesai sat
 | Galeri | Jalan |
 | Tampilan atas/bawah | Aman, tetapi teks saat digulir tembus ke status bar |
 | Login Google | Gagal: setelah login masuk ke PWA, tidak kembali ke APK |
-| Mic / suara | Belum jalan |
+| Mic / suara | Dikerjakan di v4.5.5, menunggu uji |
 | Pindai Struk (kamera) | Belum jalan |
 | Gestur back | Langsung keluar aplikasi |
 
@@ -36,6 +36,8 @@ Di v4.5.1 sudah dikerjakan back, status bar, dan izin kamera (`src/lib/view/nati
 v4.5.3: login Google di APK lewat browser HP + tautan `id.avara.app://login` (`src/lib/auth/oauth.js`); URL itu harus ada di Supabase → Redirect URLs. Login sudah lolos uji di HP.
 
 v4.5.4: pembaruan dari dalam APK lewat GitHub Releases (`src/lib/view/apkUpdate.js`), service worker dimatikan di APK. **Menunggu uji di HP.** Google Drive (`drive.js`) masih memakai skrip web dan belum ditangani.
+
+v4.5.5: suara di APK memakai pengenal suara bawaan HP (`@capacitor-community/speech-recognition`, izin `RECORD_AUDIO`, kode di `src/lib/view/voice.js`; Web Speech API tidak ada di WebView). Ikon APK diganti logo Avara: `npx cap add android` selalu membuat ikon bawaan Capacitor, jadi PNG ikon disimpan di `scripts/android-icons/` dan ditimpakan oleh `scripts/android-setup.mjs` (render ulang dari `public/pwa-512.png` dan `public/pwa-maskable-512.png` bila logo berubah). **Menunggu uji di HP.** Suara jawaban asisten (`speak.js`, `speechSynthesis`) belum diperiksa di APK.
 
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.

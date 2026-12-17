@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.5.5] — 2026-12-17
+
+### Baru
+- Aplikasi Android: mikrofon dan perintah suara kini bisa dipakai.
+
+### Diperbaiki
+- Aplikasi Android: ikon kini memakai logo Avara.
+
 ## [4.5.4] — 2026-12-17
 
 ### Baru

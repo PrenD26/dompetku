@@ -1,9 +1,10 @@
 /* Dijalankan di CI setelah `npx cap add android` (folder android/ tidak di-commit). */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 const file = 'android/app/src/main/AndroidManifest.xml'
 const add = [
   '<uses-permission android:name="android.permission.CAMERA" />',
+  '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
   '<uses-feature android:name="android.hardware.camera" android:required="false" />',
   '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
 ]
@@ -37,3 +38,10 @@ const after = before
 if (after === before) throw new Error('build.gradle tidak dikenali')
 writeFileSync(gradle, after)
 console.log(`Versi APK ${version} (${code}).`)
+
+/* Ikon aplikasi: timpa ikon bawaan Capacitor dengan logo Avara. Berkas PNG-nya dirender dari
+   public/pwa-512.png dan public/pwa-maskable-512.png (ikon biasa, bulat, dan lapisan depan ikon adaptif). */
+const icons = 'scripts/android-icons'
+if (!existsSync(icons)) throw new Error('Folder scripts/android-icons tidak ditemukan')
+cpSync(icons, 'android/app/src/main/res', { recursive: true })
+console.log('Ikon Avara dipasang.')
