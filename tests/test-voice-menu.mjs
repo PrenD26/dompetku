@@ -19,10 +19,10 @@ ok('buka beranda', { kind: 'menu', tab: 'ringkasan', label: 'Ringkasan' }, 'alia
 /* Pengaturan */
 ok('buka menu preferensi', panel('menu', { page: 'prefs', label: 'Preferensi' }), 'preferensi')
 ok('tolong buka preferensi dong', panel('menu', { page: 'prefs', label: 'Preferensi' }), 'sapaan + partikel')
-ok('buka halaman keamanan', panel('menu', { page: 'lock', label: 'Keamanan' }), 'keamanan')
+ok('buka halaman keamanan', panel('menu', { page: 'lock', label: 'Keamanan & Privasi' }), 'keamanan')
 ok('menu cadangan data', panel('menu', { page: 'data', label: 'Data & Cadangan' }), 'cadangan tanpa "buka"')
 ok('buka ekspor', panel('menu', { page: 'data', label: 'Data & Cadangan' }), 'ekspor membuka halaman data')
-ok('buka menu kunci aplikasi', panel('menu', { page: 'lock', label: 'Keamanan' }), 'alias kunci aplikasi')
+ok('buka menu kunci aplikasi', panel('menu', { page: 'lock', label: 'Keamanan & Privasi' }), 'alias kunci aplikasi')
 ok('buka menu ai', panel('menu', { page: 'avara', label: 'Avara AI' }), 'alias ai')
 
 /* Panel Kelola */

@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.6.3] — 2026-12-17
+
+### Baru
+- Keamanan dan Kebijakan privasi kini satu menu: Keamanan & Privasi.
+- Menu Pengaturan lebih ringkas dan dikelompokkan lebih rapi.
+
 ## [4.6.2] — 2026-12-17
 
 ### Diperbaiki

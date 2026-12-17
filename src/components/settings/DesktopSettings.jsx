@@ -9,12 +9,11 @@ const GROUPS = [
   [
     ['prefs', 'sliders', 'pink', 'Preferensi', 'tema gelap terang amoled warna aksen font huruf ukuran animasi widget suara'],
     ['avara', 'ai', 'blue', 'Avara AI', 'suara asisten kebiasaan kosakata memori'],
-    ['lock', 'lock', 'green', 'Keamanan', 'kunci pin sandi sidik jari'],
+    ['lock', 'lock', 'green', 'Keamanan & Privasi', 'kunci pin sandi sidik jari kebijakan privasi privacy'],
     ['data', 'cloud', 'blue', 'Data & Cadangan', 'backup drive impor ekspor pulihkan hapus'],
   ],
   [
     ['guide', 'book', 'amber', 'Guide', 'panduan bantuan tutorial'],
-    ['privasi', 'file', 'slate', 'Kebijakan privasi', 'privacy'],
     ['updates', 'rotate', 'slate', 'Pembaruan & catatan', 'versi build changelog update'],
   ],
 ]

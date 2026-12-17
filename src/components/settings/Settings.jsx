@@ -75,7 +75,7 @@ const TITLES = {
   data: 'Data & Cadangan',
   drive: 'Pulihkan dari Drive',
   wipe: 'Hapus semua data',
-  lock: 'Keamanan',
+  lock: 'Keamanan & Privasi',
   guide: 'Guide',
   privasi: 'Kebijakan privasi',
 }
@@ -97,7 +97,7 @@ const KELOLA = [
 ]
 
 /* Laptop: halaman anak → kategori induknya. Halaman selain ini adalah kategori di panel kiri. */
-const PARENT = { edit: 'profile', memori: 'avara', drive: 'data', wipe: 'data' }
+const PARENT = { edit: 'profile', memori: 'avara', drive: 'data', wipe: 'data', privasi: 'lock' }
 
 /* Nama sub-halaman sebelum digabung → halaman penggantinya. Entri riwayat peramban
    yang dipulihkan setelah pembaruan aplikasi bisa masih membawa nama lama. */
@@ -498,20 +498,16 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             </>
           )}
 
-          <Section label="Aplikasi">
+          <Section>
+            <Row icon="sliders" tint="pink" title="Preferensi" onClick={() => go('prefs')} />
+            <Row icon="cloud" tint="blue" title="Data & Cadangan" onClick={() => go('data')} />
+            <Row icon="lock" tint="green" title="Keamanan & Privasi" onClick={() => go('lock')} />
+          </Section>
+
+          <Section>
             <Row icon="book" tint="amber" title="Guide" desc="Panduan pemakaian Avara"
                  badge={readGuide(user.id).opened ? null : <span className="shrink-0 rounded-full bg-brand-100 px-2 py-[3px] text-[10px] font-bold text-brand-600">Baru</span>}
                  onClick={() => go('guide')} />
-            <Row icon="cloud" tint="blue" title="Data & Cadangan" onClick={() => go('data')} />
-          </Section>
-
-          <Section>
-            <Row icon="sliders" tint="pink" title="Preferensi" onClick={() => go('prefs')} />
-            <Row icon="lock" tint="green" title="Keamanan" onClick={() => go('lock')} />
-            <Row icon="file" tint="slate" title="Kebijakan privasi" onClick={() => go('privasi')} />
-          </Section>
-
-          <Section>
             {/* Pembaruan dan catatan perubahan satu pintu: lembarnya memuat status pembaruan di atas catatan. */}
             <Row icon="rotate" tint="slate" title={upReady ? 'Pembaruan tersedia' : 'Pembaruan & catatan'}
                  value={`Build v${__APP_VERSION__}`}
@@ -728,7 +724,14 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         </>
       )}
       {view === 'drive' && <DriveList user={user} online={online} onRestored={onDataChanged} />}
-      {view === 'lock' && <LockSettings user={user} />}
+      {view === 'lock' && (
+        <>
+          <LockSettings user={user} />
+          <Section>
+            <Row icon="file" tint="slate" title="Kebijakan privasi" onClick={() => go('privasi')} />
+          </Section>
+        </>
+      )}
       {view === 'guide' && <GuidePage user={user} onStart={startFromGuide} />}
       {view === 'privasi' && <PrivasiPage />}
 
