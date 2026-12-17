@@ -33,7 +33,7 @@ const ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
    36 px + 6 px jarak dan tombol 38 px (152 + 42 ≈ 192). Tinggi dianimasikan
    searah dengan baris operator (200 ms) supaya tidak ada lompatan. */
 const keyBase = 'grid cursor-pointer place-items-center rounded-[20px] font-medium tabular-nums transition-[height,transform] duration-200 active:scale-[0.96] disabled:cursor-not-allowed '
-const keyFull = 'h-14 text-[24px] [@media(max-height:700px)]:h-12 [@media(min-height:780px)]:h-[60px] '
+const keyFull = 'h-14 text-[26px] [@media(max-height:700px)]:h-12 [@media(min-height:780px)]:h-[60px] '
 const keyCompact = 'h-11 text-[22px] [@media(max-height:700px)]:h-[38px] [@media(min-height:780px)]:h-12 '
 const opCls = 'grid h-10 cursor-pointer place-items-center rounded-full bg-brand-100 text-[22px] font-medium text-brand-600 transition-transform duration-100 active:scale-[0.96] [@media(max-height:700px)]:h-9 '
 
@@ -44,7 +44,7 @@ export default function AmountPad({
   quickLabel = 'Simpan cepat', quickDanger = false,
 }) {
   const keyCls = keyBase + (showOps ? keyCompact : keyFull)
-  const digitCls = keyCls + 'bg-white'
+  const digitCls = keyCls + 'bg-transparent text-ink active:bg-[var(--chip2)]'
   return (
     <div>
       {/* Baris operator: tinggi 0 → auto lewat `Collapse`, sama dengan daftar lipat lain. */}
@@ -72,7 +72,7 @@ export default function AmountPad({
                 onPointerDown={onHoldStart} onPointerUp={onHoldEnd} onPointerLeave={onHoldEnd} onPointerCancel={onHoldEnd}
                 onContextMenu={(e) => e.preventDefault()}
                 aria-label="Hapus satu angka (tahan untuk hapus semua)" title="Tahan untuk hapus semua"
-                className={keyCls + 'bg-brand-100 text-brand-600'}>
+                className={keyCls + 'bg-transparent text-brand-600 active:bg-[var(--chip2)]'}>
           <Icon name="backspace" size={22} />
         </button>
       </div>

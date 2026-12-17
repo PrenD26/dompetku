@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.3.7] — 2026-12-17
+
+### Baru
+- Layar Catat transaksi lebih lega, dengan jenis transaksi di bagian atas.
+- Wallet dan saldo kini satu tombol di bawah jumlah uang.
+- Kategori, tanggal, dan catatan dikumpulkan dalam satu kartu.
+- Papan angka tampil polos tanpa kotak putih.
+- Kurs asing dan biaya admin pindah ke menu titik tiga.
+
 ## [4.3.6] — 2026-12-17
 
 ### Baru
