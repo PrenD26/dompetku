@@ -276,31 +276,18 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      dipilih tonal beraksen (latar aksen tipis + simbol aksen), hanya yang
      terpilih jadi ubin aksen solid dengan simbol putih dan nama tebal beraksen.
      `.oui-slot` tinggal pembungkus ukuran. Kategori tanpa ikon jatuh ke inisial. */
-  const catTile = ({ key, label, icon, name, on = false, onClick, dashed = false, big = false }) => {
-    const s = big ? 52 : 44
-    return (
-      <button key={key} type="button" onClick={onClick} aria-pressed={dashed ? undefined : on} aria-label={label}
-              className={'flex min-w-0 cursor-pointer flex-col items-center gap-[7px] px-0.5 ' + (big ? 'py-2' : 'py-1.5')}>
-        <span className="oui-slot -m-[5px]" style={{ width: s + 10, height: s + 10 }}>
-          {dashed ? (
-            <span aria-hidden="true" className="oui-dashed relative grid place-items-center text-brand-600"
-                  style={{ width: s, height: s, fontSize: 12, fontWeight: 800 }}>
-              {icon && hasIcon(icon) ? <Icon name={icon} size={glyphSize(s)} /> : initialsOf(name)}
-            </span>
-          ) : (
-            <IconTile tint="accent" soft={!on} size={s}
-                      style={icon && hasIcon(icon) ? undefined : { fontSize: 12, fontWeight: 800 }}>
-              {icon && hasIcon(icon) ? <Icon name={icon} size={glyphSize(s)} /> : initialsOf(name)}
-            </IconTile>
-          )}
-        </span>
-        <span className={'line-clamp-2 min-h-[30px] w-full text-balance break-words text-center text-xs leading-[15px] '
-          + (on ? 'font-bold text-brand-600' : 'font-medium text-ink')}>
-          {label}
-        </span>
-      </button>
-    )
-  }
+  const catTile = ({ key, label, icon, on = false, onClick, dashed = false }) => (
+    <button key={key} type="button" onClick={onClick} aria-pressed={dashed ? undefined : on} aria-label={label}
+            className="flex min-w-0 cursor-pointer flex-col items-center gap-2 px-0.5 py-2.5">
+      <span aria-hidden="true" className={'grid h-[54px] w-[54px] place-items-center rounded-2xl text-[13px] font-extrabold '
+        + (dashed ? 'border-2 border-dashed border-muted/40 text-brand-600'
+          : on ? 'bg-brand-500 text-white ring-2 ring-brand-500 ring-offset-2 ring-offset-white' : 'bg-[var(--chip)] text-brand-600')}>
+        {icon && hasIcon(icon) ? <Icon name={icon} size={24} /> : initialsOf(label)}
+      </span>
+      <span className={'line-clamp-2 w-full text-balance break-words text-center text-xs leading-[15px] '
+        + (on ? 'font-bold text-brand-600' : 'font-medium text-ink')}>{label}</span>
+    </button>
+  )
 
   /* Baris Kategori di kartu pilihan (sama bentuknya dengan baris Tanggal dan Catatan):
      ubin ikon kategori terpilih + namanya. Mengetuknya membuka panel "Semua kategori"
@@ -324,43 +311,54 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     )
   }
 
-  /* Panel "Semua kategori": menggantikan numpad di tempat yang sama. Bar kecil
-     di atas mempertahankan nominal (tombol Ubah kembali ke numpad), lalu
-     pencarian dan grid 4 kolom urut paling sering dipakai ("Tanpa" di depan,
-     "Baru" di akhir). Memilih satu kategori langsung kembali ke numpad. */
+  /* Panel kategori: menggantikan numpad. Ringkasan nominal satu baris, pencarian + "Tanpa",
+     lalu satu kartu berisi 8 yang paling sering dipakai dan sisanya urut abjad. */
   const categoriesPanel = () => {
     const list = byFreq(categories.filter((c) => c.kind === kind))
     const needle = q.trim().toLowerCase()
-    const shown = list.filter((c) => !needle || c.name.toLowerCase().includes(needle))
+    const top = !needle && list.length > 8 ? list.slice(0, 8) : []
+    const rest = needle
+      ? list.filter((c) => c.name.toLowerCase().includes(needle))
+      : top.length ? list.slice(8).sort((a, b) => a.name.localeCompare(b.name, 'id')) : list
     const pick = (id) => { setCategoryId(id); setView('form') }
-    const tile = (c) => catTile({ key: c.id, label: c.name, icon: c.icon, name: c.name, big: true,
-      on: categoryId === c.id, onClick: () => pick(c.id) })
+    const tile = (c) => catTile({ key: c.id, label: c.name, icon: c.icon, on: categoryId === c.id, onClick: () => pick(c.id) })
+    const head2 = (title, note) => (
+      <div className="flex justify-between px-3 pb-1 pt-3 text-[13px] text-muted">
+        <span className="font-semibold">{title}</span><span>{note}</span>
+      </div>
+    )
     return (
       <>
-        <div className="mt-3 flex shrink-0 items-center gap-3 rounded-card bg-white py-3 pl-5 pr-3 lg:col-start-1">
-          <div className="min-w-0 flex-1">
-            <p className="m-0 truncate text-xs font-medium text-muted">Jumlah · {wallet ? walletLabel(wallet, accounts) : ''} · {dateTimeChip(date, time)}</p>
-            <p className="m-0 mt-0.5 truncate text-[26px] font-extrabold tabular-nums tracking-tight">Rp {amountText}</p>
-          </div>
-          <button type="button" onClick={() => setView('form')} aria-label="Ubah nominal"
-                  className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-[var(--chip)] px-4 text-[14px] font-semibold text-brand-600">
-            <Icon name="pencil" size={16} />Ubah
+        <button type="button" onClick={() => setView('form')} aria-label="Ubah nominal"
+                className="mt-3 flex h-14 shrink-0 cursor-pointer items-center gap-2.5 rounded-full bg-white px-5 text-left lg:col-start-1">
+          <span className="shrink-0 text-[20px] font-extrabold tabular-nums tracking-tight">Rp {amountText}</span>
+          <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{wallet ? walletLabel(wallet, accounts) : ''} · {dateTimeChip(date, time)}</span>
+          <Icon name="pencil" size={18} className="shrink-0 text-muted" />
+        </button>
+        <div className="mt-2 flex shrink-0 gap-2 lg:col-start-1">
+          <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white px-4">
+            <Icon name="search" size={18} className="shrink-0 text-muted" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari kategori" aria-label="Cari kategori"
+                   className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted sm:text-sm" />
+          </label>
+          <button type="button" onClick={() => pick('')} aria-pressed={!categoryId} aria-label="Tanpa kategori"
+                  className={'h-12 shrink-0 cursor-pointer rounded-full px-5 text-[15px] font-semibold '
+                    + (categoryId ? 'bg-[var(--chip)] text-brand-600' : 'bg-brand-500 text-white')}>
+            Tanpa
           </button>
         </div>
-        <label className="mt-3 flex h-11 shrink-0 items-center gap-2.5 rounded-full bg-white px-4 lg:col-start-1">
-          <Icon name="search" size={18} className="shrink-0 text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari kategori" aria-label="Cari kategori"
-                 className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted sm:text-sm" />
-        </label>
-        <div className="hide-scroll mt-3 min-h-[220px] flex-1 overflow-y-auto rounded-card bg-white px-1.5 pb-2 pt-1 lg:col-start-1">
-          <div className="flex justify-between px-3 pb-1 pt-3 text-[13px] font-medium text-muted">
-            <span>{needle ? 'Hasil pencarian' : 'Paling sering dipakai dulu'}</span>
-            <span>{shown.length} kategori</span>
-          </div>
+        <div className="hide-scroll mt-2 min-h-[220px] flex-1 overflow-y-auto rounded-card bg-white px-1.5 pb-2 pt-1 lg:col-start-1">
+          {top.length > 0 && (
+            <>
+              {head2('Sering dipakai', `${top.length} teratas`)}
+              <div className="grid grid-cols-4 gap-x-0.5">{top.map(tile)}</div>
+              <div aria-hidden="true" className="mx-3 mt-2 h-px bg-line" />
+            </>
+          )}
+          {head2(needle ? 'Hasil pencarian' : 'Semua kategori', `${rest.length} kategori`)}
           <div className="grid grid-cols-4 gap-x-0.5">
-            {!needle && catTile({ key: 'none', label: 'Tanpa', icon: 'question', big: true, on: !categoryId, onClick: () => pick('') })}
-            {shown.map(tile)}
-            {catTile({ key: 'new', label: 'Baru', icon: 'plus', dashed: true, big: true, onClick: () => setView('category') })}
+            {rest.map(tile)}
+            {catTile({ key: 'new', label: 'Baru', icon: 'plus', dashed: true, onClick: () => setView('category') })}
           </div>
         </div>
       </>
@@ -566,6 +564,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
         defaultKind={kind === 'transfer' ? 'pengeluaran' : kind}
         lockKind
         onSaved={async (id) => { await reload(); setCategoryId(id); setView('form') }}
+        onUse={(id) => { setCategoryId(id); setView('form') }}
         onClose={() => setView('categories')}
       />
     </Sheet>

@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.4.1] — 2026-12-17
+
+### Baru
+- Pemilih kategori menampilkan 8 yang sering dipakai, lalu semua kategori.
+- Nama kategori yang kembar ditolak, yang mirip diberi peringatan.
+- Pulihkan cadangan menggabungkan kategori yang namanya sama.
+
 ## [4.4.0] — 2026-12-17
 
 ### Diperbaiki

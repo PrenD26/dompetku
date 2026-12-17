@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { initialsOf } from '../../lib/util/format'
 import { pillBtn } from '../../lib/view/ui'
+import { findSimilar } from '../../lib/finance/kategoriMirip'
 import { suggestIcons } from '../../lib/finance/kategoriIkon'
 import Icon, { CATEGORY_ICONS } from '../ui/Icon'
 import IconPicker from '../ui/IconPicker'
@@ -29,7 +30,7 @@ const KINDS = [
 const SHOWN = 5
 const LABEL = Object.fromEntries(CATEGORY_ICONS.map((it) => [it.key, it.label]))
 
-export default function AddCategory({ categories, defaultKind = 'pengeluaran', lockKind = false, defaultName = '', onSaved }) {
+export default function AddCategory({ categories, defaultKind = 'pengeluaran', lockKind = false, defaultName = '', onSaved, onUse }) {
   const [kind, setKind] = useState(defaultKind)
   const [name, setName] = useState(defaultName)
   const [picked, setPicked] = useState(null)
@@ -44,13 +45,14 @@ export default function AddCategory({ categories, defaultKind = 'pengeluaran', l
      dari luar saran (lewat "Lainnya") dipasang di depan menggantikan yang terakhir. */
   const tiles = !icon || suggested.includes(icon) ? suggested : [icon, ...suggested.slice(0, SHOWN - 1)]
 
+  const hit = findSimilar(categories, kind, n)
+
   const hint = n === '' ? 'Populer' : matched ? `Disarankan untuk “${n}”` : `Pilih ikon untuk “${n}”`
 
   const submit = async (e) => {
     e?.preventDefault?.()
     if (!n) return setError('Nama kategori wajib diisi')
-    if (categories.some((c) => c.kind === kind && c.name.toLowerCase() === n.toLowerCase()))
-      return setError('Kategori itu sudah ada')
+    if (hit?.level === 'sama') return setError(`Sudah ada kategori “${hit.category.name}”`)
     setBusy(true)
     const { data, error } = await supabase
       .from('categories')
@@ -119,9 +121,23 @@ export default function AddCategory({ categories, defaultKind = 'pengeluaran', l
         </button>
       </div>
 
+      {hit && (
+        <div role="status" className="mt-3 flex items-center gap-3 rounded-2xl bg-[var(--inset)] px-4 py-2.5">
+          <p className="m-0 min-w-0 flex-1 text-[13px] font-semibold text-ink">
+            {hit.level === 'sama' ? 'Sudah ada' : 'Mirip dengan'} “{hit.category.name}”
+          </p>
+          {onUse && (
+            <button type="button" onClick={() => onUse(hit.category.id)}
+                    className="min-h-10 shrink-0 cursor-pointer rounded-full bg-[var(--chip)] px-4 text-[13px] font-bold text-brand-600">
+              Pakai itu
+            </button>
+          )}
+        </div>
+      )}
+
       {error && <p role="alert" className="mb-0 mt-3 text-[13px] font-semibold text-neg">{error}</p>}
-      <button data-guide="kategori-simpan" className={pillBtn + ' mt-5 w-full !min-h-[52px] !text-[17px]'} disabled={busy || n === ''}>
-        {busy ? 'Menyimpan…' : 'Simpan kategori'}
+      <button data-guide="kategori-simpan" className={pillBtn + ' mt-5 w-full !min-h-[52px] !text-[17px]'} disabled={busy || n === '' || hit?.level === 'sama'}>
+        {busy ? 'Menyimpan…' : hit?.level === 'mirip' ? 'Tetap buat baru' : 'Simpan kategori'}
       </button>
     </form>
   )

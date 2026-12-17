@@ -1,3 +1,4 @@
+import { findSimilar } from '../../lib/finance/kategoriMirip'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
@@ -512,6 +513,7 @@ export function RenameSheet({ title = 'Ganti nama', current, taken, table, id, o
   const [error, setError] = useState('')
   useToastFrom(error, setError)
   const [busy, setBusy] = useState(false)
+  const [confirmed, setConfirmed] = useState('')
 
   const submit = async (e) => {
     e.preventDefault()
@@ -522,6 +524,15 @@ export function RenameSheet({ title = 'Ganti nama', current, taken, table, id, o
     if (!stored) return setError('Nama wajib diisi')
     if (stored.toLowerCase() !== currentStored.toLowerCase() && taken.some((x) => x.toLowerCase() === stored.toLowerCase()))
       return setError('Nama itu sudah dipakai')
+    if (table === 'categories') {
+      const others = taken.filter((x) => x !== current).map((x) => ({ id: x, kind: '', name: x }))
+      const hit = findSimilar(others, '', stored)
+      if (hit?.level === 'sama') return setError(`Sudah ada kategori “${hit.category.name}”`)
+      if (hit && confirmed !== stored) {
+        setConfirmed(stored)
+        return setError(`Mirip dengan “${hit.category.name}”. Simpan sekali lagi bila memang beda.`)
+      }
+    }
     setBusy(true)
     const { error } = await supabase.from(table).update({ name: stored }).eq('id', id)
     if (error) { setBusy(false); return setError(error.message) }

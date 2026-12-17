@@ -1,3 +1,4 @@
+import { mergeDuplicates } from '../finance/kategoriMirip.js'
 import { supabase } from './supabase'
 import { fetchAllTransactions } from '../impor/csv'
 import { getToken, hasGrant, ensureFolder, uploadBackup, pruneBackups } from './drive'
@@ -124,7 +125,10 @@ export function parseBackup(text) {
 /* Seluruh pemulihan berjalan di satu RPC (satu transaksi database): gagal di tengah berarti tidak ada
    data yang berubah. */
 export async function restoreBackup(payload) {
-  const { error } = await supabase.rpc('restore_backup_v2', { p: payload })
+  const builtin = await supabase.from('categories').select('id,kind,name').is('user_id', null)
+  if (builtin.error) throw builtin.error
+  const p = { ...payload, data: mergeDuplicates(payload.data, builtin.data) }
+  const { error } = await supabase.rpc('restore_backup_v2', { p })
   if (!error) return
   if (error.code === 'PGRST202') throw new Error('Database belum diperbarui, jadi pemulihan dibatalkan. Data tidak berubah.')
   throw error
