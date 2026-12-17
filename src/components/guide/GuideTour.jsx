@@ -39,12 +39,19 @@ function whenReady(selector, fn, tries = 25, onMiss = null) {
 
 /* Kotak sorotan mengikuti bentuk elemennya: tombol bulat disorot bulat, kartu mengikuti sudutnya.
    Menu bilah bawah diukur dari pil ikonnya, bukan seluruh petak. */
+const radiusCache = new WeakMap()
 function spotOf(target) {
   const el = target.querySelector(':scope > .nav-pill') ?? target
   const r = el.getBoundingClientRect()
+  if (!(r.width > 0 && r.height > 0)) return null
   const pad = Math.min(r.width, r.height) < 72 ? 5 : 6
-  const radiusOf = (n) => (n ? parseFloat(getComputedStyle(n).borderTopLeftRadius) || 0 : 0)
-  let radius = radiusOf(el) || radiusOf(el.firstElementChild)
+  /* Sudut elemen tidak berubah selama tur: dibaca sekali, bukan tiap frame (getComputedStyle memaksa gaya dihitung ulang). */
+  let radius = radiusCache.get(el)
+  if (radius === undefined) {
+    const radiusOf = (n) => (n ? parseFloat(getComputedStyle(n).borderTopLeftRadius) || 0 : 0)
+    radius = radiusOf(el) || radiusOf(el.firstElementChild)
+    radiusCache.set(el, radius)
+  }
   if (el.matches('.nav-pill, [data-nav-item]')) radius = r.height / 2
   /* Baris yang bisa digeser selebar layar: cincinnya jangan terpotong di tepi. */
   const left = Math.max(4, r.left - pad)
@@ -57,11 +64,27 @@ function spotOf(target) {
 }
 
 /* Posisi target dibaca ulang tiap frame: lembar form masih meluncur, keyboard menutup, halaman
-   bergeser. Sekali ukur membuat sorotan tertinggal di posisi lama. */
+   bergeser. Sekali ukur membuat sorotan tertinggal di posisi lama.
+   Yang digambar tiap frame hanya sorotan, langsung lewat DOM (`paintSpot`, transform + ukuran): tanpa render
+   ulang React dan tanpa transisi selagi target bergerak (transisi yang dimulai ulang tiap frame tak pernah
+   selesai dan membuat tur patah-patah). Kartu dan state `box` baru diperbarui setelah target diam 3 frame. */
+function paintSpot(node, b) {
+  if (!node || !b) return
+  node.style.transform = `translate3d(${b.left}px, ${b.top}px, 0)`
+  node.style.width = `${b.width}px`
+  node.style.height = `${b.height}px`
+  node.style.borderRadius = `${b.radius}px`
+}
+
 function useTarget(selector, stepKey) {
   const [box, setBox] = useState(null)
+  const spotRef = useRef(null)
+  const latest = useRef(null)
+  const shown = useRef(false)
+  /* Elemen sorotan baru terpasang setelah `box` pertama: gambar posisi terakhir sebelum dilukis. */
+  useLayoutEffect(() => { if (box) paintSpot(spotRef.current, latest.current) }, [box])
   useEffect(() => {
-    if (!selector) { setBox(null); return undefined }
+    if (!selector) { shown.current = false; setBox(null); return undefined }
     window.scrollTo(0, 0)
     let frame = 0
     let slow = 0
@@ -69,14 +92,32 @@ function useTarget(selector, stepKey) {
     let still = 0
     let miss = 0
     let scrolled = false
+    let wasMoving = false
+    let el = null
+    const commit = (next) => { shown.current = true; setBox(next) }
     const tick = () => {
-      const el = findTarget(selector)
-      if (el) {
+      /* Elemen yang sudah ketemu dipakai terus selama masih ada di halaman dan berukuran; dicari ulang hanya bila hilang. */
+      let next = el && el.isConnected ? spotOf(el) : null
+      if (!next) { el = findTarget(selector); next = el ? spotOf(el) : null }
+      if (next) {
         miss = 0
-        const next = spotOf(el)
         const sig = [next.top, next.left, next.width, next.height, next.radius].map(Math.round).join()
-        if (sig !== last) { last = sig; still = 0; setBox(next) }
-        else still += 1
+        if (sig !== last) {
+          last = sig
+          still = 0
+          latest.current = next
+          const node = spotRef.current
+          /* Bergerak beruntun = ikuti langsung tanpa transisi; lompatan pertama (ganti langkah) tetap meluncur. */
+          if (node) { node.toggleAttribute('data-follow', wasMoving); paintSpot(node, next) }
+          wasMoving = true
+          if (!shown.current) commit(next)
+        } else {
+          still += 1
+          wasMoving = false
+          if (still === 1) spotRef.current?.removeAttribute('data-follow')
+          /* Diam: kartu baru dipindah sekarang (meluncur sekali), bukan mengikuti tiap frame. */
+          if (still === 3) commit(next)
+        }
         /* Sudah diam tetapi di luar layar (di bagian bawah lembar yang bisa digulir): bawa ke tengah. */
         if (still === 12 && !scrolled && (next.top < 0 || next.top + next.height > window.innerHeight)) {
           scrolled = true
@@ -85,7 +126,7 @@ function useTarget(selector, stepKey) {
       } else {
         /* Beri waktu ±0,5 detik sebelum sorotan lama dilepas, supaya tidak berkedip antar langkah. */
         miss += 1
-        if (miss === 30) { last = ''; setBox(null) }
+        if (miss === 30) { last = ''; shown.current = false; setBox(null) }
       }
       /* Sudah diam ≥ 12 frame: cukup cek tiap ±120 ms. Membaca ukuran elemen tiap frame memaksa tata letak
          berulang-ulang selama kartu hanya diam menunggu dibaca. Begitu bergeser lagi, kembali tiap frame. */
@@ -95,7 +136,7 @@ function useTarget(selector, stepKey) {
     tick()
     return () => { window.cancelAnimationFrame(frame); window.clearTimeout(slow) }
   }, [selector, stepKey])
-  return box
+  return { box, spotRef }
 }
 
 /* Jarak aman poni dan bilah gestur, dibaca sekali saat tur dibuka. */
@@ -113,7 +154,7 @@ export default function GuideTour({ steps, tab, onTab, panelKey, actions, onDone
   const [i, setI] = useState(0)
   const step = steps[i]
   const last = i === steps.length - 1
-  const box = useTarget(step.target, i)
+  const { box, spotRef } = useTarget(step.target, i)
   const nextRef = useRef(null)
   const rootRef = useRef(null)
   const panelRef = useRef(panelKey)
@@ -183,11 +224,8 @@ export default function GuideTour({ steps, tab, onTab, panelKey, actions, onDone
     <div ref={rootRef} role="dialog" aria-modal="true" aria-label="Tur panduan Avara" data-no-swipe=""
          className="fixed inset-0 z-[70] touch-none" onClick={(e) => e.stopPropagation()}>
       {box ? (
-        <div aria-hidden="true" className="gd-spot pointer-events-none fixed"
-             style={{
-               top: box.top, left: box.left, width: box.width, height: box.height, borderRadius: box.radius,
-               boxShadow: `0 0 0 3px rgba(255,255,255,.55), 0 0 0 9999px ${DIM}`,
-             }} />
+        <div ref={spotRef} aria-hidden="true" className="gd-spot pointer-events-none fixed left-0 top-0"
+             style={{ boxShadow: `0 0 0 3px rgba(255,255,255,.55), 0 0 0 9999px ${DIM}` }} />
       ) : <div aria-hidden="true" className="fixed inset-0" style={{ background: DIM }} />}
 
       {/* Kartu luar tidak menggulir: wadah bersudut bulat yang bisa digulir meninggalkan lapisan

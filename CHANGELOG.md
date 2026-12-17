@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.6.1] — 2026-12-17
+
+### Diperbaiki
+- Menjalankan Guide kini lebih lancar, sorotan tidak lagi tersendat.
+
 ## [4.6.0] — 2026-12-17
 
 ### Baru
