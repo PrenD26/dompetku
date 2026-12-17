@@ -16,7 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
-## [4.7.0] — 2026-12-17
+## [4.7.1] — 2026-12-17
+
+### Baru
+- Laporan mutasi bank kini dicocokkan dengan catatan yang sudah ada sebelum disimpan.
+- Baris mutasi yang sudah cocok atau diabaikan tidak ditanyakan lagi saat diimpor ulang.
+- Pembelian investasi dan transfer antar wallet dikenali agar tidak tercatat dua kali.
+- Keterangan transaksi lama hanya berubah ke keterangan bank bila kamu setujui.
+
+## [4.7.0] – 2026-12-17
 
 ### Baru
 - Penyempurnaan dan perbaikan kecil.

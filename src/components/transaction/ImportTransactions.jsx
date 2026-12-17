@@ -17,6 +17,12 @@ import {
 } from '../../lib/impor/statementAi'
 import { smartParse } from '../../lib/impor/bacaTabel'
 import {
+  prepareReconciliation, decideReconciliation, withReconInclude, pendingCandidates,
+  highConfidencePending, confirmHighConfidence, setReconUseBankNote, rowStatementStatus,
+  summaryReconciliation, findMissingFromStatement, statementBalanceCheck,
+  remapFingerprint, remapReconRow,
+} from '../../lib/impor/rekonsiliasi'
+import {
   emptyBatch, startBatch, isMulti, remaining, upcoming, record, advance as advanceBatch, lastOk, summary as batchSummary,
 } from '../../lib/impor/antrean'
 import { walletKind } from '../../lib/util/walletLogo'
@@ -115,13 +121,9 @@ const releasePair = (rs, i) => {
   })
 }
 
-/* Setelah wallet baru benar-benar dibuat, id sementaranya diganti id asli di semua baris (termasuk pasangan transfer). */
-const remapRow = (r, map) => {
-  const m = (id) => map.get(id) || id
-  const next = { ...r, account_id: m(r.account_id) }
-  if (r.pair) next.pair = { ...r.pair, fromAccountId: m(r.pair.fromAccountId), toAccountId: m(r.pair.toAccountId) }
-  return next
-}
+/* Setelah wallet baru benar-benar dibuat, id sementaranya diganti id asli di semua baris
+   (termasuk pasangan transfer dan sidik rekonsiliasi). */
+const remapRow = (r, map) => remapReconRow(r, map)
 
 const fileSize = (n) => {
   const b = Number(n) || 0
@@ -182,13 +184,15 @@ function SaldoAfter({ before, after }) {
   return <AnimatedRupiah value={v} data-saldo-after />
 }
 
-/* `impor_transaksi` belum ada di database (migrasi belum dijalankan). */
+/* Fungsi RPC belum ada di database (migrasi belum dijalankan). */
 const rpcMissing = (err) =>
   err?.code === 'PGRST202' || err?.code === '42883' || /impor_transaksi/.test(err?.message || '') && /could not find|does not exist/i.test(err?.message || '')
+const reconRpcMissing = (err) =>
+  err?.code === 'PGRST202' || err?.code === '42883' || /simpan_rekonsiliasi/.test(err?.message || '') && /could not find|does not exist/i.test(err?.message || '')
 
 export default function ImportTransactions({
-  accounts = [], categories = [], txs = [], trades = [], openings = [], takenNames = [],
-  online = true, initialFile = null, askAi, onDone, onClose,
+  accounts = [], categories = [], txs = [], trades = [], investments = [], openings = [], takenNames = [],
+  userId = null, online = true, initialFile = null, askAi, onDone, onClose,
 }) {
   const [stage, setStage] = useState(initialFile ? 'busy' : 'pick')
   const [rows, setRows] = useState([])
@@ -231,6 +235,11 @@ export default function ImportTransactions({
   const [aiRun, setAiRun] = useState(null)
   const aiId = useRef(0)
   const parseId = useRef(0)
+  const prevLinesRef = useRef([])
+  const [history, setHistory] = useState([])
+  const [showMatched, setShowMatched] = useState(false)
+  const [showMissing, setShowMissing] = useState(false)
+  const [noteConfirm, setNoteConfirm] = useState(-1)
   /* Panel ditutup: hentikan Avara AI. parseId sengaja tidak dinaikkan di sini (StrictMode menjalankan
      cleanup sekali saat mount, padahal berkas awal sudah mulai dibaca). */
   useEffect(() => () => { aiId.current++ }, [])
@@ -269,7 +278,17 @@ export default function ImportTransactions({
       if (hit.p.note && !r.noteAi && r.note === hit.orig.note) o = { ...o, rawNote: r.note, note: hit.p.note, noteAi: true }
       if (hit.p.category_id && !o.category_id) o = { ...o, category_id: hit.p.category_id, categoryGuessed: true, categoryAi: true }
       /* Impor lama dengan AI menyimpan keterangan yang sudah rapi: cek duplikat lagi dengan keterangan baru. */
-      if (o !== r && o.noteAi && o.include && !o.duplicate && seenKeys.has(dedupeKey(o))) o = { ...o, duplicate: true, include: false }
+      if (o !== r && o.noteAi && o.include && !o.duplicate && seenKeys.has(dedupeKey(o))) {
+        const key = dedupeKey(o)
+        const found = (txs || []).find((t) => t && t.id && !t.pending && dedupeKey(t) === key)
+        o = { ...o, duplicate: true, include: false }
+        if (o.recon) {
+          o.recon = {
+            ...o.recon, status: 'matched', decision: 'match', auto: true, confidence: 'tinggi',
+            txId: found?.id || null, aiDuplicate: true,
+          }
+        }
+      }
       return o
     }))
   }
@@ -290,6 +309,54 @@ export default function ImportTransactions({
     if (!live()) return
     setAiRun(null)
     setAiInfo(res.failed || res.skipped ? { failed: res.failed, skipped: res.skipped } : null)
+  }
+
+  /* Ulangi pencocokan setelah wallet baris berubah. Keputusan pengguna pada baris yang
+     wallet-nya tetap dipertahankan; baris yang pindah wallet dicocokkan ulang dari awal.
+     Baris yang tadinya dipasangkan ke catatan lama dilepas karena arah wallet-nya berubah. */
+  const reconcileNow = (list, wallets = walletList, prev = list) => {
+    const keyOf = (r, i) => r?._k ?? `i${i}`
+    const prevByKey = new Map()
+    prev.forEach((r, i) => { if (r) prevByKey.set(keyOf(r, i), r) })
+    const cleaned = list.map((r, i) => {
+      const old = prevByKey.get(keyOf(r, i))
+      if (!old) return r
+      if (old.account_id === r.account_id) {
+        /* Baris yang sudah diputuskan dicocokkan ulang sebagai baris belum diputuskan
+           (include dikembalikan) lalu keputusan lamanya dipasang lagi di bawah. */
+        if (old.recon?.status === 'candidate' && old.recon.decision) {
+          let next = r
+          if (next.pair?.source === 'existing') next = { ...next, pair: null, pairedWith: undefined }
+          if (next.include === false) next = { ...next, include: true }
+          return next
+        }
+        return r
+      }
+      if (r.pairedInto != null) return r
+      let next = { ...r, include: true }
+      if (next.pair?.source === 'existing') next = { ...next, pair: null, pairedWith: undefined }
+      if (next.pair?.source === 'file') return next
+      const dup = seenKeys.has(dedupeKey(next))
+      return { ...next, duplicate: dup, include: !dup }
+    })
+    const next = prepareReconciliation({
+      rows: cleaned, txs, trades, accounts: wallets, previousLines: prevLinesRef.current, investments, meta,
+    }).rows
+    const targetOf = (rec) => (rec?.kind === 'trade' ? rec.tradeId : (rec?.transfer?.txId ?? rec?.txId ?? null))
+    return next.map((r, i) => {
+      const old = prevByKey.get(keyOf(r, i))
+      if (!old || old.account_id !== r.account_id) return r
+      const prevRec = old.recon
+      if (!prevRec?.decision || r.recon?.status !== 'candidate') return r
+      if (prevRec.decision === 'match') {
+        if (prevRec.kind !== r.recon.kind || targetOf(prevRec) !== targetOf(r.recon)) return r
+        return decideReconciliation([r], 0, 'match', { useBankNote: prevRec.useBankNote })[0]
+      }
+      if (prevRec.decision === 'new' || prevRec.decision === 'ignore') {
+        return decideReconciliation([r], 0, prevRec.decision)[0]
+      }
+      return r
+    })
   }
 
   const parse = async (file) => {
@@ -410,12 +477,38 @@ export default function ImportTransactions({
 
       ready = ready.map((r, i) => ({ ...r, _k: i }))
       setReading((r) => ({ ...r, step: 3, dup: ready.filter((x) => x.duplicate).length, pair: ready.filter((x) => x.pair).length }))
+
+      /* Riwayat mutasi yang pernah disimpan: baris yang sudah dicocokkan/diabaikan tidak
+         ditanyakan lagi saat statement yang sama diimpor ulang. Bila migrasi belum jalan,
+         pembacaan gagal dan dianggap belum ada riwayat. */
+      let previousLines = []
+      const realPool = pool.filter((a) => a?.id && !String(a.id).startsWith('baru:'))
+      const dates = ready.map((r) => r.date).filter(Boolean).sort()
+      if (realPool.length && dates.length) {
+        try {
+          let q = supabase.from('statement_lines')
+            .select('fingerprint,status,tx_id,trade_id')
+            .in('account_id', realPool.map((a) => a.id))
+            .gte('occurred_on', dates[0]).lte('occurred_on', dates[dates.length - 1])
+          if (userId) q = q.eq('user_id', userId)
+          const { data, error } = await q
+          if (!error && Array.isArray(data)) previousLines = data
+        } catch { previousLines = [] }
+      }
+      if (stale()) return
+      prevLinesRef.current = previousLines
+
+      const metaNow = res.meta ?? null
+      const recon = prepareReconciliation({
+        rows: ready, txs, trades, accounts: pool, previousLines,
+        investments, meta: metaNow,
+      })
       setAiInfo(null)
-      setRows(ready)
-      setMeta(res.meta ?? null)
+      setRows(recon.rows)
+      setMeta(metaNow)
       setWarnings(res.warnings || [])
       setFileName(file.name || 'berkas')
-      setShowAll(ready.length <= 200)
+      setShowAll(recon.rows.length <= 200)
       setSaldoMode('samakan')
       setResult(null)
       setEdit(-1)
@@ -423,9 +516,9 @@ export default function ImportTransactions({
       setPickFor(null)
       setProgress('')
       setStage('review')
-      /* Avara AI terakhir, SETELAH duplikat dan pasangan transfer dicari (keduanya bergantung pada keterangan asli
-         bank), dan di latar: layar periksa sudah terbuka, barisnya berganti sedikit demi sedikit. */
-      if (ai && ready.length) startAi(ready)
+      /* Avara AI terakhir, SETELAH duplikat, pasangan transfer, dan kandidat rekonsiliasi dicari
+         (semuanya bergantung pada keterangan asli bank), dan di latar: layar periksa sudah terbuka. */
+      if (ai && recon.rows.length) startAi(recon.rows)
     } catch (e) {
       if (stale()) return
       setProgress('')
@@ -446,6 +539,20 @@ export default function ImportTransactions({
     begin([initialFile])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFile])
+
+  /* Riwayat statement terakhir di layar pilih berkas (hanya bila tabelnya sudah ada). */
+  useEffect(() => {
+    if (stage !== 'pick' || !online) return
+    let alive = true
+    let q = supabase.from('statement_imports')
+      .select('id,file_name,period_from,period_to,line_count,matched_count,imported_count,ignored_count,created_at')
+      .order('created_at', { ascending: false }).limit(5)
+    if (userId) q = q.eq('user_id', userId)
+    Promise.resolve(q).then(({ data, error }) => {
+      if (alive && !error && Array.isArray(data)) setHistory(data)
+    }).catch(() => {})
+    return () => { alive = false }
+  }, [stage, online, userId])
 
   const pickFile = (e) => {
     const files = Array.from(e.target.files || [])
@@ -481,17 +588,21 @@ export default function ImportTransactions({
 
   const patch = (i, p) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)))
 
-  const changeDefaultAccount = (id) => {
+  const changeDefaultAccount = (id, wallets = walletList) => {
     if (id === NEW) return openNew('default')
     setAccount(id)
-    setRows((rs) => rs.map((r) => (r.accountMatched ? r : { ...r, account_id: id })))
+    setRows((rs) => reconcileNow(rs.map((r) => (r.accountMatched ? r : { ...r, account_id: id })), wallets, rs))
   }
 
   const openNew = (target) => { setNewFor(target); setNewName(''); setNewKind(null) }
   const closeNew = () => { setNewFor(null); setNewName(''); setNewKind(null) }
-  const assignWallet = (target, id) => {
-    if (target === 'default') changeDefaultAccount(id)
-    else patch(target, { account_id: id, accountMatched: true })
+  const assignWallet = (target, id, wallets = walletList) => {
+    if (target === 'default') changeDefaultAccount(id, wallets)
+    else setRows((rs) => reconcileNow(rs.map((r, j) => (j === target ? { ...r, account_id: id, accountMatched: true } : r)), wallets, rs))
+  }
+  const setDecision = (idx, decision, opts) => {
+    setNoteConfirm(-1)
+    setRows((rs) => decideReconciliation(rs, idx, decision, opts))
   }
   /* Wallet dipilih (atau dibuat): daftar wallet menutup. Dari kartu wallet seluruh lembar ikut menutup;
      dari lembar ubah baris, isinya kembali ke formulir baris. */
@@ -503,7 +614,7 @@ export default function ImportTransactions({
     if (isTaken(name)) return setError('Nama itu dipakai wallet yang diarsipkan. Pulihkan wallet itu atau pakai nama lain.')
     const w = makePending(name, newKind || walletKind(name))
     setExtra((e) => [...e, w])
-    assignWallet(newFor, w.id)
+    assignWallet(newFor, w.id, [...walletList, w])
     closeNew()
     setPickFor(null)
   }
@@ -632,17 +743,81 @@ export default function ImportTransactions({
     return { masuk, keluar }
   }, [balanceRows, destId, pockets])
 
-  const allSelected = rows.length > 0 && rows.every(
-    (r) => r.include || r.pairedInto != null || r.pair?.source === 'existing'
+  const fullWallets = useMemo(
+    () => walletList.map((a) => (a.opening_balance != null
+      ? a
+      : { ...a, opening_balance: openings.find((o) => o.id === a.id)?.opening_balance ?? 0 })),
+    [walletList, openings]
   )
-  const toggleAll = () => setRows((rs) => rs.map((r) => (
-    r.pairedInto != null || r.pair?.source === 'existing' ? r : { ...r, include: !allSelected }
-  )))
+  const reconSummary = useMemo(() => summaryReconciliation(rows), [rows])
+  const pendingRecon = useMemo(() => pendingCandidates(rows), [rows])
+  const highPending = useMemo(() => highConfidencePending(rows), [rows])
+  const candidateItems = useMemo(
+    () => rows.map((r, idx) => ({ r, idx })).filter((x) => x.r.recon?.status === 'candidate'),
+    [rows]
+  )
+  const autoMatchedItems = useMemo(
+    () => rows.map((r, idx) => ({ r, idx })).filter((x) => x.r.recon
+      && ['matched', 'trade', 'transfer'].includes(x.r.recon.status)
+      && x.r.recon.status !== 'previous'),
+    [rows]
+  )
+  const missingItems = useMemo(
+    () => findMissingFromStatement({ txs, rows, accounts: fullWallets, meta }),
+    [txs, rows, fullWallets, meta]
+  )
+  const balanceChecks = useMemo(() => {
+    if (!meta) return []
+    if (pockets?.length) {
+      const out = []
+      for (const p of pockets) {
+        const acc = fullWallets.find((a) => a.id === p.accountId)
+        const tanggal = p.tanggal ?? saldoMeta?.tanggal ?? null
+        if (p.akhir == null || !tanggal) continue
+        const chk = statementBalanceCheck({
+          accountId: p.accountId, account: acc, txs, trades, rows,
+          meta: { saldo: { akhir: p.akhir, tanggal } }, cutoff: tanggal,
+        })
+        if (chk) out.push({ ...chk, name: p.name })
+      }
+      return out
+    }
+    const chk = statementBalanceCheck({ accountId: destId, account: wallet, txs, trades, rows, meta })
+    return chk ? [{ ...chk, name: wallet?.name || 'wallet' }] : []
+  }, [meta, pockets, fullWallets, destId, wallet, txs, trades, rows, saldoMeta])
+
+  /* Pilihan massal hanya menyentuh baris baru yang memang akan diimpor; kandidat harus diputuskan
+     satu per satu (kecuali sudah dipilih "catat baru"). */
+  const selectableIdx = useMemo(() => {
+    const set = new Set()
+    rows.forEach((r, i) => {
+      if (r.pairedInto != null || r.pair?.source === 'existing') return
+      const rec = r.recon
+      if (!rec || rec.status === 'new') { set.add(i); return }
+      if (rec.status === 'candidate' && rec.decision === 'new') set.add(i)
+    })
+    return set
+  }, [rows])
+  const allSelected = selectableIdx.size > 0 && [...selectableIdx].every((i) => rows[i].include)
+  const toggleAll = () => {
+    const next = !allSelected
+    setRows((rs) => {
+      let out = rs
+      for (let i = 0; i < out.length; i++) {
+        if (!selectableIdx.has(i)) continue
+        out = withReconInclude(out, i, next)
+      }
+      return out
+    })
+  }
 
   /* Langkah saldo kini satu layar dengan daftar transaksi, jadi tombol utama langsung menyimpan. */
   const save = () => {
     if (aiRun) return setError('Tunggu Avara AI selesai merapikan, atau ketuk Lewati.')
-    if (!picked.length) return setError('Belum ada baris yang dipilih.')
+    if (!rows.length) return setError('Belum ada baris yang bisa disimpan.')
+    if (pendingRecon.length) {
+      return setError(`Masih ada ${pendingRecon.length} baris yang perlu diputuskan: "Ini sama", "Bukan, catat baru", atau "Abaikan".`)
+    }
     if (!online) return setError('Impor butuh internet.')
     setEdit(-1)
     doImport()
@@ -650,8 +825,10 @@ export default function ImportTransactions({
 
   const doImport = async () => {
     if (!online) return setError('Impor butuh internet.')
+    const pendingNow = pendingCandidates(rows)
+    if (pendingNow.length) return setError(`Masih ada ${pendingNow.length} baris yang perlu diputuskan.`)
     const chosen = rows.filter(isPicked)
-    if (!chosen.length) return setError('Belum ada baris yang dipilih.')
+    if (!chosen.length && !rows.length) return setError('Belum ada baris yang bisa disimpan.')
     const planNow = plan
     setStage('saving')
     setProgress('Menyiapkan…')
@@ -701,12 +878,24 @@ export default function ImportTransactions({
       setRows((rs) => rs.map((r) => remapRow(r, idMap)))
       setAccount((a) => idMap.get(a) || a)
     }
-    const real = (id) => idMap.get(id) || id
+    const real = (id) => (id && idMap.get(id)) || id
+    const realOrNull = (id) => {
+      if (!id) return null
+      const mapped = real(id)
+      return String(mapped).startsWith('baru:') ? null : mapped
+    }
     const destReal = real(destId)
-    const payload = chosen.map((r) => {
+
+    /* Setiap baris baru dapat id tetap supaya riwayat statement bisa langsung menautkannya. */
+    const newTxIds = new Map()
+    const payload = []
+    rows.forEach((r, idx) => {
+      if (!isPicked(r)) return
       const transfer = r.pair
-      return {
-        id: crypto.randomUUID(),
+      const id = crypto.randomUUID()
+      newTxIds.set(idx, id)
+      payload.push({
+        id,
         kind: transfer ? 'transfer' : (r.kind === 'pemasukan' ? 'pemasukan' : 'pengeluaran'),
         account_id: real(transfer ? transfer.fromAccountId : r.account_id),
         to_account_id: transfer ? real(transfer.toAccountId) : null,
@@ -715,7 +904,7 @@ export default function ImportTransactions({
         note: (r.note || '').trim() || null,
         occurred_on: r.date,
         occurred_time: r.time || null,
-      }
+      })
     })
     /* Transaksi lama yang jadi pasangan diubah MENJADI transfer. Baris pasangan
        berstatus `include:false` (tidak ikut disimpan), jadi yang dipindai adalah
@@ -725,6 +914,61 @@ export default function ImportTransactions({
       .map((r) => ({ id: r.pair.txId, account_id: real(r.pair.fromAccountId), to_account_id: real(r.pair.toAccountId) }))
     const setOpening = saldoMode !== 'tetap' && !planNow?.failed && Number.isFinite(planNow?.opening)
     const opening = setOpening ? Math.round(Number(planNow.opening)) : null
+
+    /* Tautan transaksi untuk tiap baris statement: baris baru memakai id yang baru dibuat,
+       baris cocok memakai transaksi/trade lama, baris pasangan ikut transaksi pasangannya. */
+    const rowTxId = new Map()
+    rows.forEach((r, idx) => {
+      if (newTxIds.has(idx)) { rowTxId.set(idx, newTxIds.get(idx)); return }
+      const rec = r.recon || {}
+      const id = rec.txId || (r.pair?.source === 'existing' ? r.pair.txId : null)
+      if (id) rowTxId.set(idx, id)
+    })
+    rows.forEach((r, idx) => {
+      if (r.pairedInto != null && rowTxId.has(r.pairedInto)) rowTxId.set(idx, rowTxId.get(r.pairedInto))
+    })
+    const knownTx = new Set((txs || []).filter((t) => t && t.id && !t.pending).map((t) => t.id))
+    for (const id of newTxIds.values()) knownTx.add(id)
+    const knownTrade = new Set((trades || []).filter((t) => t && t.id).map((t) => t.id))
+    const statementLines = rows.map((r, idx) => {
+      const rec = r.recon || {}
+      const parentPicked = r.pairedInto == null || isPicked(rows[r.pairedInto] || {})
+      const status = parentPicked ? rowStatementStatus(r) : 'ignored'
+      const ignored = status === 'ignored'
+      const linkedTx = ignored ? null : (rowTxId.get(idx) || null)
+      const txId = linkedTx && knownTx.has(linkedTx) ? linkedTx : null
+      const tradeId = status === 'trade' && rec.tradeId && knownTrade.has(rec.tradeId) ? rec.tradeId : null
+      const bankNote = String(r.rawNote ?? r.note ?? '').trim() || null
+      const useNote = !!rec.useBankNote && status !== 'trade' && status !== 'transfer'
+        && rec.kind !== 'trade' && rec.kind !== 'transfer' && !!txId && !!bankNote
+      return {
+        fingerprint: remapFingerprint(rec.fingerprint || '', idMap),
+        occurred_on: r.date || null,
+        amount: r.amount != null && Number.isFinite(Number(r.amount)) ? Math.round(Number(r.amount)) : null,
+        kind: r.kind || null,
+        account_id: realOrNull(r.account_id),
+        note: bankNote,
+        balance: r.saldo != null && Number.isFinite(Number(r.saldo)) ? Math.round(Number(r.saldo)) : null,
+        status: status === 'trade' && !tradeId ? 'ignored' : status,
+        tx_id: txId,
+        trade_id: tradeId,
+        update_note: useNote,
+      }
+    })
+    const dates = rows.map((r) => r.date).filter(Boolean).sort()
+    const importPayload = {
+      id: crypto.randomUUID(),
+      wallet_id: pockets ? null : (realOrNull(destId) || null),
+      file_name: fileName || null,
+      period_from: dates[0] || null,
+      period_to: dates[dates.length - 1] || null,
+      closing_balance: saldoMeta?.akhir != null && Number.isFinite(Number(saldoMeta.akhir))
+        ? Math.round(Number(saldoMeta.akhir)) : null,
+      line_count: rows.length,
+      matched_count: statementLines.filter((l) => ['matched', 'transfer', 'trade'].includes(l.status)).length,
+      imported_count: statementLines.filter((l) => l.status === 'imported').length,
+      ignored_count: statementLines.filter((l) => l.status === 'ignored').length,
+    }
 
     /* Wallet kantong yang sudah ada: saldo awalnya disesuaikan setelah transaksi masuk. */
     const newIds = new Set(toMake.map((w) => w.id))
@@ -759,6 +1003,45 @@ export default function ImportTransactions({
       return ''
     }
 
+    /* Cadangan bila migrasi rekonsiliasi belum jalan: simpan riwayat statement dan tautan
+       sebisanya setelah transaksi utama berhasil. Kegagalannya tidak membatalkan impor. */
+    const persistLegacyRecon = async () => {
+      try {
+        const { error: impErr } = await supabase.from('statement_imports').insert(importPayload)
+        if (impErr) return
+        const lineRows = statementLines.map((l) => ({
+          import_id: importPayload.id,
+          fingerprint: l.fingerprint,
+          occurred_on: l.occurred_on,
+          amount: l.amount,
+          kind: l.kind,
+          account_id: l.account_id,
+          note: l.note,
+          balance: l.balance,
+          status: l.status,
+          tx_id: l.tx_id,
+          trade_id: l.trade_id,
+        }))
+        for (let i = 0; i < lineRows.length; i += 200) {
+          const { error } = await supabase.from('statement_lines').insert(lineRows.slice(i, i + 200))
+          if (error) break
+        }
+        const nowIso = new Date().toISOString()
+        for (const l of statementLines) {
+          if (!l.tx_id) continue
+          const patch = {}
+          if (['matched', 'transfer', 'imported'].includes(l.status)) {
+            patch.reconciled_at = nowIso
+            patch.reconciled_ref = l.fingerprint
+          }
+          if (l.update_note && l.note) patch.note = l.note
+          if (!Object.keys(patch).length) continue
+          const { error } = await supabase.from('transactions').update(patch).eq('id', l.tx_id)
+          if (error && /reconciled_/.test(error.message || '')) break
+        }
+      } catch { /* diamkan: jalur lama tetap menyimpan transaksi */ }
+    }
+
     const finish = (count, updated) => {
       /* Rincian untuk layar selesai: pemasukan, pengeluaran, dan transfer dihitung terpisah. */
       const sums = { inc: { n: 0, sum: 0 }, out: { n: 0, sum: 0 }, tr: { n: 0, sum: 0 } }
@@ -769,8 +1052,10 @@ export default function ImportTransactions({
         g.sum += a
       }
       const days = chosen.map((r) => r.date).filter(Boolean).sort()
+      const reconNow = summaryReconciliation(rows)
       const res = {
         count, updated, total, before, after, ...sums,
+        matched: reconNow.matched, trades: reconNow.trades, ignored: reconNow.ignored,
         from: days[0] || '', to: days[days.length - 1] || '',
         wallet: kantongPlans ? bankLabel : (wallet?.name || 'wallet'),
         kind: kantongPlans ? 'bank' : wallet?.kind, mode: saldoMode,
@@ -779,7 +1064,7 @@ export default function ImportTransactions({
       setResult(res)
       setBatch(record(batchRef.current, { name: fileName, status: 'ok', count, wallet: res.wallet, result: res }))
       setStage('done')
-      toast.success(`${count} transaksi berhasil diimpor`)
+      toast.success(count > 0 ? `${count} transaksi berhasil diimpor` : 'Rekonsiliasi berhasil disimpan')
       /* Berkas berikutnya menunggu data dimuat ulang selesai (tombol Lanjut nonaktif selama itu). */
       setSyncing(true)
       Promise.resolve(onDone?.()).catch(() => {}).finally(() => setSyncing(false))
@@ -797,10 +1082,39 @@ export default function ImportTransactions({
     }
 
     /* Jalur utama: satu panggilan, satu transaksi database. Baris baru, transfer
-       lama, dan saldo awal masuk bersamaan atau tidak sama sekali, dan pemeriksa
-       "saldo tidak boleh minus" tidak berlaku untuk impor (riwayat bank memang
-       bisa dimulai dari wallet bersaldo 0). */
+       lama, saldo awal, riwayat statement, tautan, dan pembaruan keterangan
+       opsional masuk bersamaan atau tidak sama sekali. Pemeriksa "saldo tidak
+       boleh minus" tidak berlaku untuk impor (riwayat bank memang bisa dimulai
+       dari wallet bersaldo 0). */
     setProgress(`Menyimpan ${payload.length} transaksi…`)
+    const { error: reconErr } = await supabase.rpc('simpan_rekonsiliasi', {
+      p_rows: payload,
+      p_pairs: pairs,
+      p_account: setOpening ? destReal : null,
+      p_opening: opening,
+      p_import: importPayload,
+      p_lines: statementLines,
+    })
+    if (!reconErr) {
+      const msg = await applyReopen()
+      if (msg) {
+        markDone(payload.length)
+        setStage('review')
+        setError(msg)
+        onDone?.()
+        return
+      }
+      return finish(payload.length, pairs.length)
+    }
+    if (!reconRpcMissing(reconErr)) {
+      setStage('review')
+      setError(`Gagal menyimpan, belum ada transaksi yang masuk: ${reconErr.message}`)
+      if (idMap.size) onDone?.()
+      return
+    }
+
+    /* Database belum menjalankan migrasi rekonsiliasi: simpan transaksi lewat
+       `impor_transaksi` bila ada, lalu simpan riwayat/tautan sebisanya. */
     const { error: rpcErr } = await supabase.rpc('impor_transaksi', {
       p_rows: payload,
       p_pairs: pairs,
@@ -808,6 +1122,7 @@ export default function ImportTransactions({
       p_opening: opening,
     })
     if (!rpcErr) {
+      await persistLegacyRecon()
       const msg = await applyReopen()
       if (msg) {
         markDone(payload.length)
@@ -873,6 +1188,8 @@ export default function ImportTransactions({
       }
     }
 
+    await persistLegacyRecon()
+
     const reMsg = await applyReopen()
     if (reMsg) {
       markDone(done)
@@ -896,8 +1213,10 @@ export default function ImportTransactions({
 
   const reset = () => {
     stopAi()
+    prevLinesRef.current = []
     setRows([]); setMeta(null); setWarnings([]); setFileName(''); setDetected(null); setPockets(null); setAiInfo(null); setNewFor(null); setPickFor(null)
     setSaldoMode('samakan'); setEdit(-1); setResult(null); setShowAll(false); setShowWarn(false)
+    setShowMatched(false); setShowMissing(false); setNoteConfirm(-1)
     setBatch(emptyBatch())
     setStage('pick')
   }
@@ -938,7 +1257,9 @@ export default function ImportTransactions({
                   stroke="var(--pos)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
           </svg>
           <h2 className="m-0 mt-4 text-[26px] font-extrabold leading-tight tracking-tight tabular-nums">
-            {totalMode ? sum.transaksi : (r.count ?? 0)} transaksi diimpor
+            {totalMode
+              ? `${sum.transaksi} transaksi diimpor`
+              : r.count > 0 ? `${r.count} transaksi diimpor` : 'Rekonsiliasi tersimpan'}
           </h2>
           {totalMode ? (
             <p className="mb-0 mt-1.5 text-[14px] text-muted">
@@ -994,6 +1315,25 @@ export default function ImportTransactions({
                     <div className="text-[12.5px] text-muted">{v.n} transaksi</div>
                   </div>
                   <div className={'shrink-0 text-[15px] font-extrabold tabular-nums ' + tone}>{sign}{rupiah(v.sum)}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!totalMode && ((r.matched ?? 0) > 0 || (r.ignored ?? 0) > 0) && (
+          <div className="imp-rise" style={{ animationDelay: '.5s' }} data-import-recon-result>
+            <div className={KLABEL}>Rekonsiliasi</div>
+            <div className={KCARD}>
+              {[
+                ['Sudah cocok dengan catatan', Math.max(0, (r.matched ?? 0) - (r.trades ?? 0)), 'check', 'green'],
+                ['Sudah tercatat sebagai investasi', r.trades ?? 0, 'invest', 'blue'],
+                ['Diabaikan', r.ignored ?? 0, 'x', 'slate'],
+              ].filter(([, n]) => n > 0).map(([name, n, icon, tint]) => (
+                <div key={name} className={KROW}>
+                  <IconTile soft icon={icon} tint={tint} size={40} />
+                  <div className="min-w-0 flex-1 text-[15px] font-bold">{name}</div>
+                  <div className="shrink-0 text-[15px] font-extrabold tabular-nums">{n} baris</div>
                 </div>
               ))}
             </div>
@@ -1205,6 +1545,30 @@ export default function ImportTransactions({
           {!online && <p className="mb-0 mt-2 text-xs text-neg">Impor butuh internet.</p>}
         </div>
 
+        {history.length > 0 && (
+          <section className="mt-5" aria-label="Riwayat impor terakhir" data-import-history>
+            <div className={KLABEL + ' !mt-0'}>Statement terakhir</div>
+            <div className={KCARD}>
+              {history.map((h) => {
+                const span = h.period_from && h.period_to
+                  ? (h.period_from === h.period_to ? shortDate(h.period_from) : `${shortDate(h.period_from)} – ${shortDate(h.period_to)}`)
+                  : ''
+                return (
+                  <div key={h.id} className={KROW}>
+                    <IconTile soft icon="file" tint="accent" size={40} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[15px] font-bold">{h.file_name || 'Statement'}</div>
+                      <div className="truncate text-[12.5px] text-muted">
+                        {span ? `${span} · ` : ''}{(h.matched_count || 0) + (h.imported_count || 0)} baris · {h.matched_count || 0} cocok
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
         <button className="mx-auto mt-5 block min-h-11 cursor-pointer text-[15px] font-bold text-brand-600 underline" onClick={template}>
           Unduh contoh CSV
         </button>
@@ -1257,6 +1621,30 @@ export default function ImportTransactions({
   const tag = 'inline-flex h-[22px] items-center rounded-full px-2 text-[11px] font-bold'
   const tagSoft = tag + ' bg-brand-100 text-brand-600'
   const tagWarn = tag + ' bg-[var(--warn-bg)] text-[var(--amber)]'
+  const tagLong = tag + ' !h-auto min-h-[22px] whitespace-normal py-0.5 text-left'
+  const actPri = 'inline-flex min-h-10 cursor-pointer items-center justify-center rounded-full bg-brand-500 px-3.5 text-[13px] font-extrabold text-white hover:bg-brand-600'
+  const actSec = 'inline-flex min-h-10 cursor-pointer items-center justify-center rounded-full bg-[var(--chip)] px-3.5 text-[13px] font-extrabold text-brand-600 hover:brightness-95'
+  const actGhost = 'inline-flex min-h-10 cursor-pointer items-center justify-center rounded-full px-2.5 text-[13px] font-extrabold text-muted'
+  const confText = (c) => (c === 'tinggi' ? 'yakin' : c === 'rendah' ? 'ragu' : 'perlu dicek')
+  const reconTag = (r) => {
+    const rec = r.recon
+    if (!rec) return null
+    if (rec.status === 'previous') return <span className={tagSoft}>pernah diproses</span>
+    if (rec.status === 'candidate') {
+      if (!rec.decision) return <span className={tagWarn}>perlu dicek</span>
+      if (rec.decision === 'match') {
+        if (rec.kind === 'trade') return <span className={tagLong + ' bg-brand-100 text-brand-600'}>sudah tercatat sebagai investasi</span>
+        if (rec.kind === 'transfer' || rec.transfer) return <span className={tagSoft}>jadi transfer</span>
+        return <span className={tagSoft}>cocok</span>
+      }
+      if (rec.decision === 'new') return <span className={tagSoft}>dicatat baru</span>
+      if (rec.decision === 'ignore') return <span className={tagWarn}>diabaikan</span>
+    }
+    if (rec.status === 'trade') return <span className={tagLong + ' bg-brand-100 text-brand-600'}>sudah tercatat sebagai investasi</span>
+    if (rec.status === 'matched') return <span className={tagWarn}>sudah ada</span>
+    if (rec.status === 'ignored') return <span className={tagWarn}>diabaikan</span>
+    return null
+  }
   const deltaSign = delta > 0 ? '+' : delta < 0 ? '−' : ''
   const walletName = wallet?.name || 'Wallet tidak dikenal'
   const openingText = kantongPlans
@@ -1435,7 +1823,7 @@ export default function ImportTransactions({
           <button className={pillBtn + ' w-full !min-h-14 !text-[17px]'} onClick={() => setEdit(-1)}>Selesai</button>
           {r.include && (
             <button className="min-h-11 cursor-pointer text-[15px] font-extrabold text-neg"
-                    onClick={() => { patch(idx, { include: false }); setEdit(-1) }}>
+                    onClick={() => { setRows((rs) => withReconInclude(rs, idx, false)); setEdit(-1) }}>
               Jangan sertakan baris ini
             </button>
           )}
@@ -1600,6 +1988,265 @@ export default function ImportTransactions({
         </p>
       )}
 
+      {/* REKONSILIASI DENGAN CATATAN AVARA */}
+      <section aria-label="Cocokkan dengan catatan Avara" className="mt-6" data-recon>
+        <h2 className="m-0 text-xl font-extrabold tracking-tight">Cocokkan dengan catatan Avara</h2>
+        <p className="mb-0 -mt-1 text-[13px] text-muted">
+          Pencocokan memakai nominal, wallet, tanggal, dan keterangan. AI tidak menentukan cocok atau tidak.
+        </p>
+        <div className="mt-3 grid grid-cols-3 gap-2" data-recon-summary>
+          {[
+            ['Sudah cocok', reconSummary.matched, 'text-pos'],
+            ['Perlu dicek', pendingRecon.length, pendingRecon.length ? 'text-[var(--amber)]' : 'text-ink'],
+            ['Baris baru', picked.length, 'text-brand-600'],
+          ].map(([text, count, tone]) => (
+            <div key={text} className="rounded-box border border-line bg-white px-3 py-2.5">
+              <div className="text-[12px] text-muted">{text}</div>
+              <div className={'mt-0.5 text-[22px] font-extrabold leading-none tabular-nums ' + tone}>{count}</div>
+            </div>
+          ))}
+        </div>
+        {highPending.length > 0 && (
+          <button type="button" data-recon-bulk
+                  onClick={() => { setNoteConfirm(-1); setRows((rs) => confirmHighConfidence(rs)) }}
+                  className={pillBtn2 + ' mt-3 w-full !min-h-11 !text-[14px]'}>
+            <Icon name="check" size={16} /> Cocokkan {highPending.length} kandidat yang yakin
+          </button>
+        )}
+        {pendingRecon.length > 0 && (
+          <p className="mb-0 mt-2 text-[12.5px] text-[var(--amber)]" data-recon-pending>
+            {pendingRecon.length} baris perlu keputusanmu
+            {highPending.length > 0 ? ` (${highPending.length} bisa dicocokkan sekaligus)` : ''}.
+            Kandidat lain diputuskan satu per satu sebelum menyimpan.
+          </p>
+        )}
+        {reconSummary.previous > 0 && (
+          <p className="mb-0 mt-2 text-[12.5px] text-muted" data-recon-previous>
+            {reconSummary.previous} baris pernah diproses dan tidak ditanyakan lagi.
+          </p>
+        )}
+
+        {candidateItems.map(({ r, idx }) => {
+          const rec = r.recon
+          const cand = rec.candidate || {}
+          const w = walletList.find((a) => a.id === r.account_id)
+          const dec = rec.decision
+          const isTrade = rec.kind === 'trade'
+          const isTransfer = rec.kind === 'transfer' || !!rec.transfer
+          const bankNote = String(r.rawNote ?? r.note ?? '').trim()
+          const targetNote = String(cand.note || '').trim()
+          const candTitle = isTrade
+            ? (cand.kind === 'jual' ? 'Penjualan investasi' : 'Pembelian investasi')
+            : isTransfer ? 'Catatan transfer di wallet lain' : 'Catatan Avara yang mirip'
+          const candLine = isTrade
+            ? `${cand.note || 'Investasi'}${cand.date ? ` · ${shortDate(cand.date)}` : ''}`
+            : isTransfer
+              ? `${cand.from_account || 'wallet'} → ${cand.to_account || 'wallet'}${cand.date ? ` · ${shortDate(cand.date)}` : ''}`
+              : `${cand.note || '(tanpa keterangan)'}${cand.date ? ` · ${shortDate(cand.date)}` : ''}${cand.from_account ? ` · ${cand.from_account}` : ''}`
+          const decLabel = dec === 'match'
+            ? (isTrade ? 'Ditandai sudah tercatat sebagai investasi.'
+              : isTransfer ? 'Dipasangkan sebagai transfer dengan catatan lama.' : 'Dicocokkan dengan catatan Avara.')
+            : dec === 'new' ? 'Akan dicatat sebagai transaksi baru.'
+              : dec === 'ignore' ? 'Baris ini diabaikan.' : ''
+          const plus = r.kind === 'pemasukan'
+          return (
+            <article key={idx} data-recon-candidate={idx} className="mt-3 rounded-card border border-line bg-white p-4">
+              <div className="flex items-start gap-3">
+                <IconTile soft icon={isTrade ? 'invest' : isTransfer ? 'swap' : 'search'}
+                          tint={isTrade ? 'blue' : isTransfer ? 'blue' : 'accent'} size={36} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[15px] font-bold">{r.note || '(tanpa keterangan)'}</span>
+                    <b className={'shrink-0 text-[15px] tabular-nums ' + (plus ? 'text-pos' : 'text-ink')}>
+                      {plus ? '+' : '−'}{rupiah(r.amount)}
+                    </b>
+                  </div>
+                  <div className="truncate text-[12.5px] text-muted">
+                    {shortDate(r.date)} · {w?.name || 'wallet'}{r.time ? ` · ${timeLabel(r.time)}` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 rounded-2xl bg-[var(--inset)] px-3 py-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[12px] font-extrabold uppercase tracking-[0.04em] text-muted">{candTitle}</div>
+                    <div className="mt-0.5 break-words text-[13.5px] font-bold text-ink">{candLine}</div>
+                  </div>
+                  <span className={rec.confidence === 'tinggi' ? tagSoft : tagWarn}>
+                    {confText(rec.confidence)}{rec.ambiguous ? ' · ambigu' : ''}
+                  </span>
+                </div>
+                {!isTrade && !isTransfer && cand.from_account && (
+                  <div className="mt-0.5 text-[12.5px] text-muted">{cand.from_account}</div>
+                )}
+              </div>
+
+              {dec === 'match' && !isTrade && !isTransfer && bankNote && bankNote !== targetNote && (
+                <div className="mt-3 rounded-2xl bg-[var(--chip2)] px-3 py-2.5 text-[12.5px]" data-bank-note-optin>
+                  {rec.useBankNote ? (
+                    <>
+                      <div className="font-bold text-ink">Keterangan memakai keterangan bank</div>
+                      <div className="mt-0.5 break-words text-muted">"{bankNote}"</div>
+                      <button type="button" className="mt-1 min-h-9 cursor-pointer text-[12.5px] font-extrabold text-brand-600 underline"
+                              onClick={() => setRows((rs) => setReconUseBankNote(rs, idx, false))}>
+                        Pakai keterangan Avara
+                      </button>
+                    </>
+                  ) : noteConfirm === idx ? (
+                    <>
+                      <div className="font-bold text-ink">Ganti keterangan transaksi Avara?</div>
+                      <div className="mt-1 break-words text-muted">Avara: "{targetNote || '(tanpa keterangan)'}"</div>
+                      <div className="break-words text-muted">Bank: "{bankNote}"</div>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button type="button" className={actPri}
+                                onClick={() => { setRows((rs) => setReconUseBankNote(rs, idx, true)); setNoteConfirm(-1) }}>
+                          Ya, ganti
+                        </button>
+                        <button type="button" className={actSec} onClick={() => setNoteConfirm(-1)}>Batal</button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="break-words text-muted">Keterangan Avara: "{targetNote || '(tanpa keterangan)'}"</div>
+                      <button type="button" className="mt-1 min-h-9 cursor-pointer text-[12.5px] font-extrabold text-brand-600 underline"
+                              onClick={() => setNoteConfirm(idx)}>
+                        Pakai keterangan bank
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {!dec ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" className={actPri} data-recon-match={idx} onClick={() => setDecision(idx, 'match')}>
+                    {isTrade ? 'Sudah tercatat' : isTransfer ? 'Ini transfer yang sama' : 'Ini sama'}
+                  </button>
+                  <button type="button" className={actSec} data-recon-new={idx} onClick={() => setDecision(idx, 'new')}>
+                    Bukan, catat baru
+                  </button>
+                  <button type="button" className={actGhost} data-recon-ignore={idx} onClick={() => setDecision(idx, 'ignore')}>
+                    Abaikan
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[12.5px] font-bold text-ink">{decLabel}</span>
+                  <button type="button" className={actSec} data-recon-reset={idx} onClick={() => setDecision(idx, 'reset')}>
+                    Ubah
+                  </button>
+                </div>
+              )}
+              {dec === 'match' && !isTrade && !isTransfer && (
+                <p className="mb-0 mt-2 text-[11.5px] text-muted">
+                  Keterangan transaksi Avara tidak diubah otomatis.
+                </p>
+              )}
+            </article>
+          )
+        })}
+
+        {autoMatchedItems.length > 0 && (
+          <div className="mt-3 overflow-hidden rounded-card border border-line bg-white" data-recon-matched>
+            <button type="button"
+                    className="flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-2 px-4 text-left"
+                    onClick={() => setShowMatched((v) => !v)} aria-expanded={showMatched}>
+              <span className="text-[14px] font-extrabold">Sudah cocok otomatis ({autoMatchedItems.length})</span>
+              <Icon name="chevron-down" size={18}
+                    className={'shrink-0 text-muted transition-transform ' + (showMatched ? 'rotate-180' : '')} />
+            </button>
+            <Collapse open={showMatched}>
+              <ul className="m-0 list-none border-t border-line p-0">
+                {autoMatchedItems.map(({ r, idx }) => {
+                  const st = rowStatementStatus(r)
+                  const label = st === 'trade' ? 'sudah tercatat sebagai investasi' : st === 'transfer' ? 'transfer' : 'sudah ada'
+                  const plus = r.kind === 'pemasukan'
+                  return (
+                    <li key={idx} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-b-0">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13.5px] font-bold">{r.note || '(tanpa keterangan)'}</div>
+                        <div className="truncate text-[12px] text-muted">
+                          {shortDate(r.date)}{r.rawNote && r.rawNote !== r.note ? ` · ${r.rawNote}` : ''}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className={'text-[13.5px] font-extrabold tabular-nums ' + (plus ? 'text-pos' : 'text-ink')}>
+                          {plus ? '+' : '−'}{rupiah(r.amount)}
+                        </div>
+                        <div className="text-[11px] font-bold text-brand-600">{label}</div>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            </Collapse>
+          </div>
+        )}
+
+        {missingItems.length > 0 && (
+          <div className="mt-3 overflow-hidden rounded-card border border-line bg-white" data-recon-missing>
+            <button type="button"
+                    className="flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-2 px-4 text-left"
+                    onClick={() => setShowMissing((v) => !v)} aria-expanded={showMissing}>
+              <span className="text-[14px] font-extrabold">Ada di Avara, tidak ada di mutasi ({missingItems.length})</span>
+              <Icon name="chevron-down" size={18}
+                    className={'shrink-0 text-muted transition-transform ' + (showMissing ? 'rotate-180' : '')} />
+            </button>
+            <Collapse open={showMissing}>
+              <div className="border-t border-line px-4 pb-3 pt-2">
+                <p className="mb-2 text-[11.5px] text-muted">
+                  Hanya informasi. Bisa karena tunai, wallet lain, atau di luar periode; tidak ada yang diubah.
+                </p>
+                <ul className="m-0 max-h-56 list-none overflow-y-auto p-0">
+                  {missingItems.map((t) => (
+                    <li key={t.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13px] font-bold">{t.note || '(tanpa keterangan)'}</div>
+                        <div className="text-[11.5px] text-muted">{shortDate(t.occurred_on)}</div>
+                      </div>
+                      <div className="shrink-0 text-[13px] font-extrabold tabular-nums">
+                        {t.kind === 'pemasukan' ? '+' : '−'}{rupiah(t.amount)}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Collapse>
+          </div>
+        )}
+
+        {balanceChecks.length > 0 && (
+          <div className="mt-3" data-recon-balance>
+            <div className={KLABEL + ' !mt-3'}>Cek saldo akhir periode</div>
+            {balanceChecks.map((b, i) => (
+              <div key={i} className={KCARD + ' px-4 py-3'}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-[15px] font-bold">{b.name}</div>
+                    <div className="text-[12.5px] text-muted">Per {shortDate(b.cutoff)}</div>
+                  </div>
+                  {b.diff === 0
+                    ? <span className={tagSoft}>cocok</span>
+                    : <span className={tagWarn}>selisih {b.diff > 0 ? '+' : '−'}{rupiah(Math.abs(b.diff))}</span>}
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2 text-[13px] tabular-nums">
+                  <span className="text-muted">Saldo akhir mutasi</span>
+                  <b>{rupiah(b.statementClosing)}</b>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[13px] tabular-nums">
+                  <span className="text-muted">Saldo Avara per tanggal itu</span>
+                  <b>{rupiah(b.avaraAtCutoff)}</b>
+                </div>
+              </div>
+            ))}
+            <p className="mb-0 mt-2 px-1 text-[11.5px] text-muted">
+              Memakai saldo awal wallet yang sekarang, sebelum penyesuaian saldo di bawah.
+            </p>
+          </div>
+        )}
+      </section>
+
       {/* TIGA CARA MENCOCOKKAN SALDO */}
       <section aria-label="Cara mencocokkan saldo">
         <h2 className={KLABEL}>Cara mencocokkan saldo</h2>
@@ -1738,9 +2385,14 @@ export default function ImportTransactions({
                       <span aria-hidden="true" className="-my-1 -ml-3 -mr-1.5 grid h-11 w-11 shrink-0 place-items-center text-brand-600">
                         <Icon name="swap" size={14} />
                       </span>
+                    ) : r.recon?.status === 'previous' ? (
+                      <span aria-hidden="true" className="-my-1 -ml-3 -mr-1.5 grid h-11 w-11 shrink-0 place-items-center text-muted">
+                        <Icon name="lock" size={14} />
+                      </span>
                     ) : (
                       <label className="-my-1 -ml-3 -mr-1.5 grid h-11 w-11 shrink-0 cursor-pointer place-items-center">
-                        <input type="checkbox" checked={r.include} onChange={(e) => patch(idx, { include: e.target.checked })}
+                        <input type="checkbox" checked={r.include}
+                               onChange={(e) => setRows((rs) => withReconInclude(rs, idx, e.target.checked))}
                                className="peer sr-only" aria-label={`Sertakan ${r.note || 'baris ini'}`} />
                         <span aria-hidden="true"
                               className="grid h-[22px] w-[22px] place-items-center rounded-md border-2 border-muted/50 text-white peer-checked:border-brand-500 peer-checked:bg-brand-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400 [&_svg]:opacity-0 peer-checked:[&_svg]:opacity-100">
@@ -1749,8 +2401,9 @@ export default function ImportTransactions({
                       </label>
                     )}
                     {tileFor(r)}
-                    <button className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => !merged && setEdit(idx)}
-                            aria-haspopup="dialog" disabled={merged}>
+                    <button className="min-w-0 flex-1 cursor-pointer text-left"
+                            onClick={() => !merged && r.recon?.status !== 'previous' && setEdit(idx)}
+                            aria-haspopup="dialog" disabled={merged || r.recon?.status === 'previous'}>
                       <div className="flex items-baseline justify-between gap-2">
                         <span className={'truncate text-[15px] font-bold ' + (off ? 'text-muted' : '')}>{r.note || '(tanpa keterangan)'}</span>
                         <b className={'shrink-0 text-[15px] tabular-nums ' + (off ? 'text-muted' : plus ? 'text-pos' : 'text-ink')}>
@@ -1775,7 +2428,8 @@ export default function ImportTransactions({
                         )}
                         {merged && <span className={tagSoft}>digabung ke baris #{r.pairedInto + 1}</span>}
                         {r.pair?.source === 'existing' && <span className={tagWarn}>digabung ke catatan lama</span>}
-                        {r.duplicate && <span className={tagWarn}>sudah ada</span>}
+                        {reconTag(r)}
+                        {r.duplicate && !(r.recon && r.recon.status === 'matched') && <span className={tagWarn}>sudah ada</span>}
                         {r.wasTransfer && <span className={tagSoft}>transfer? periksa</span>}
                         {r.kindGuessed && <span className={tagWarn}>jenis ditebak</span>}
                         {r.noteAi && <span className={tagSoft}>dirapikan AI</span>}
@@ -1801,11 +2455,15 @@ export default function ImportTransactions({
       <div className="sticky bottom-0 z-10 -mx-3 -mb-[max(1.75rem,env(safe-area-inset-bottom))] mt-5 flex items-center gap-3 border-t border-line bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"
            data-import-bar>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[17px] font-extrabold tabular-nums">{picked.length} transaksi baru</div>
+          <div className="truncate text-[17px] font-extrabold tabular-nums">
+            {picked.length} transaksi baru{pendingRecon.length > 0 ? ` · ${pendingRecon.length} perlu dicek` : ''}
+          </div>
           <div className="truncate text-[13.5px] tabular-nums text-muted">Saldo jadi {rupiah(after)}</div>
         </div>
-        <button className={pillBtn + ' !min-h-[52px] shrink-0 !px-6 !text-[16px]'} disabled={!picked.length || !online || !!aiRun} onClick={save}>
-          <Icon name="check" size={18} />{aiRun ? 'Menunggu AI…' : 'Simpan impor'}
+        <button className={pillBtn + ' !min-h-[52px] shrink-0 !px-6 !text-[16px]'}
+                disabled={!rows.length || pendingRecon.length > 0 || !online || !!aiRun} onClick={save}>
+          <Icon name="check" size={18} />
+          {aiRun ? 'Menunggu AI…' : pendingRecon.length > 0 ? `Putuskan ${pendingRecon.length} baris` : 'Simpan impor'}
         </button>
       </div>
 

@@ -173,7 +173,8 @@ export default function DashboardPanels({
       )}
       {panel === 'impor' && (
         <ImportTransactions accounts={accounts} categories={base.categories} txs={sortedTxs}
-                            trades={base.trades} openings={base.openings} online={online}
+                            trades={base.trades} investments={base.investments} openings={base.openings}
+                            userId={userId} online={online}
                             takenNames={everyWallet.map((w) => w.name)}
                             askAi={(body) => supabase.functions.invoke('baca-statement', { body }).then(({ data, error }) => {
                               if (error) throw error

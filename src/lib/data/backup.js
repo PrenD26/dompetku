@@ -44,10 +44,27 @@ async function fetchAll(table, key = 'id', filter = (q) => q) {
   }
 }
 
+/* Tabel riwayat statement baru ada setelah migrasi rekonsiliasi. Berkas cadangan
+   dari database yang belum diperbarui tetap dibuat tanpa tabel itu. */
+const missingTable = (e) =>
+  e?.code === 'PGRST205' || e?.code === '42P01' || /does not exist|schema cache|relationship/i.test(e?.message || '')
+
+async function fetchAllOptional(table, key = 'id', filter = (q) => q) {
+  try {
+    return await fetchAll(table, key, filter)
+  } catch (e) {
+    if (missingTable(e)) return []
+    throw e
+  }
+}
+
 async function buildBackup(user) {
   const transactions = await fetchAllTransactions()
   const own = (q) => q.eq('user_id', user.id)
-  const [accounts, categories, investments, trades, budgets, recurring, goals, goalEntries, debts, debtPayments, profile] = await Promise.all([
+  const [
+    accounts, categories, investments, trades, budgets, recurring, goals, goalEntries, debts, debtPayments,
+    statementImports, statementLines, profile,
+  ] = await Promise.all([
     fetchAll('accounts'),
     fetchAll('categories', 'id', (q) => q.not('user_id', 'is', null)),
     fetchAll('investments'),
@@ -58,6 +75,8 @@ async function buildBackup(user) {
     fetchAll('savings_goal_entries', 'id', own),
     fetchAll('debts', 'id', own),
     fetchAll('debt_payments', 'id', own),
+    fetchAllOptional('statement_imports', 'id', own),
+    fetchAllOptional('statement_lines', 'id', own),
     supabase.from('profiles').select('payday_day').eq('id', user.id).maybeSingle(),
   ])
   if (profile.error) throw profile.error
@@ -78,6 +97,8 @@ async function buildBackup(user) {
       savings_goal_entries: goalEntries,
       debts,
       debt_payments: debtPayments,
+      statement_imports: statementImports,
+      statement_lines: statementLines,
       profile: { payday_day: profile.data?.payday_day ?? null },
     },
   }
@@ -128,8 +149,15 @@ export async function restoreBackup(payload) {
   const builtin = await supabase.from('categories').select('id,kind,name').is('user_id', null)
   if (builtin.error) throw builtin.error
   const p = { ...payload, data: mergeDuplicates(payload.data, builtin.data) }
-  const { error } = await supabase.rpc('restore_backup_v2', { p })
-  if (!error) return
-  if (error.code === 'PGRST202') throw new Error('Database belum diperbarui, jadi pemulihan dibatalkan. Data tidak berubah.')
-  throw error
+  const missing = (e) => e?.code === 'PGRST202' || e?.code === '42883'
+  const v3 = await supabase.rpc('restore_backup_v3', { p })
+  if (!v3.error) return
+  /* Database belum menjalankan migrasi rekonsiliasi: pulihkan data lama dengan v2. */
+  if (missing(v3.error)) {
+    const v2 = await supabase.rpc('restore_backup_v2', { p })
+    if (!v2.error) return
+    if (missing(v2.error)) throw new Error('Database belum diperbarui, jadi pemulihan dibatalkan. Data tidak berubah.')
+    throw v2.error
+  }
+  throw v3.error
 }
