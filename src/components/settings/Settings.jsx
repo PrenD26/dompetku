@@ -679,7 +679,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                     )}
                   </div>
                 </Row>
-                <Row icon="eye" tint="purple" title="Gaya widget" stack desc="Tampilan widget di Ringkasan">
+                <Row icon="eye" tint="purple" title="Gaya widget" stack>
                   <Choices label="Gaya widget" options={WIDGET_STYLES} value={widgetStyle} onPick={setWidgetStyle} />
                 </Row>
               </>
@@ -768,13 +768,11 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       {heldChoice.mounted && heldChoice.data === 'nav' && (
         <ChoiceSheet title="Navigasi" closing={heldChoice.closing} value={navStyle}
                      options={[{ key: 'dock', label: 'Dock', desc: 'Bilah melayang gaya One UI.' }, { key: 'classic', label: 'Klasik', desc: 'Bilah penuh gaya Material 3.' }]}
-                     onPick={(k) => { setNavStyle(k); setChoice(null) }} onClose={() => setChoice(null)}
-                     note="Hanya mengubah bentuk bilah, menunya tetap sama. Langsung berlaku di HP; laptop memakai menu samping." />
+                     onPick={(k) => { setNavStyle(k); setChoice(null) }} onClose={() => setChoice(null)} />
       )}
       {heldChoice.mounted && heldChoice.data === 'widget' && (
         <ChoiceSheet title="Gaya widget" closing={heldChoice.closing} value={widgetStyle} options={WIDGET_STYLES}
-                     onPick={(k) => { setWidgetStyle(k); setChoice(null) }} onClose={() => setChoice(null)}
-                     note="Mengubah tampilan widget di Ringkasan. Langsung berlaku." />
+                     onPick={(k) => { setWidgetStyle(k); setChoice(null) }} onClose={() => setChoice(null)} />
       )}
       {heldFont.mounted && <FontSheet closing={heldFont.closing} value={font} onPick={pickFont} onClose={() => setFontOpen(false)} />}
 

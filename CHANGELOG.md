@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.6.9] — 2026-12-17
+
+### Diperbaiki
+- Beberapa keterangan di Pengaturan dihapus agar tampilannya lebih ringkas.
+
 ## [4.6.8] — 2026-12-17
 
 ### Diperbaiki
