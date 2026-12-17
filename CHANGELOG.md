@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.6.2] — 2026-12-17
+
+### Diperbaiki
+- Aplikasi Android: tur Guide kini berjalan lebih ringan dan mulus.
+
 ## [4.6.1] — 2026-12-17
 
 ### Diperbaiki

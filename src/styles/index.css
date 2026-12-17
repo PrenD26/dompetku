@@ -1818,11 +1818,12 @@ html[data-gerak="mati"] .anim-wgt-flow::after { animation: none; opacity: 0; }
 .gd-ping { transform-box: fill-box; transform-origin: center; animation: gd-ping 1.9s ease-out infinite; }
 .gd-bar { transform-box: fill-box; transform-origin: center bottom; animation: gd-bar 1.2s ease-in-out infinite; }
 .gd-wave { transform-origin: center; }
-.gd-card { transition: top .22s ease, left .22s ease; }
+.gd-card { transition: transform .22s ease; will-change: transform; }
 .gd-draw { stroke-dasharray: 100; animation: gd-draw 1.3s ease-out both; }
-.gd-spot { transition: transform .22s ease, width .22s ease, height .22s ease, border-radius .22s ease; }
-/* Selagi targetnya bergerak beruntun (lembar naik, halaman bergeser) sorotan mengikuti langsung, tanpa transisi. */
-.gd-spot[data-follow] { transition: none; }
+.gd-spot { transition: transform .22s ease, width .22s ease, height .22s ease, border-radius .22s ease; will-change: transform; }
+/* Selagi targetnya bergerak beruntun (lembar naik, halaman bergeser) sorotan mengikuti per bacaan (±80 ms) lewat
+   transform linier di compositor; ukuran langsung berubah tanpa transisi. */
+.gd-spot[data-follow] { transition: transform .1s linear; }
 html[data-gerak="mati"] :is(.gd-ping, .gd-bar, .gd-draw) { animation: none; }
 html[data-gerak="mati"] :is(.gd-spot, .gd-card) { transition: none; }
 @media (prefers-reduced-motion: reduce) {

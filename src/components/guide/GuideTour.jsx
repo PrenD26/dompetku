@@ -63,11 +63,12 @@ function spotOf(target) {
   }
 }
 
-/* Posisi target dibaca ulang tiap frame: lembar form masih meluncur, keyboard menutup, halaman
-   bergeser. Sekali ukur membuat sorotan tertinggal di posisi lama.
-   Yang digambar tiap frame hanya sorotan, langsung lewat DOM (`paintSpot`, transform + ukuran): tanpa render
-   ulang React dan tanpa transisi selagi target bergerak (transisi yang dimulai ulang tiap frame tak pernah
-   selesai dan membuat tur patah-patah). Kartu dan state `box` baru diperbarui setelah target diam 3 frame. */
+/* Posisi target dibaca ulang berkala: lembar form masih meluncur, keyboard menutup, halaman bergeser.
+   Dibaca tiap ±80 ms (bukan tiap frame): membaca ukuran elemen memaksa tata letak dihitung, dan itu yang
+   membuat tur tersendat saat halaman di belakangnya juga sedang bergerak. Gerak di antara dua bacaan
+   dikerjakan transisi `transform` di compositor (lihat `.gd-spot` / `.gd-card`), jadi tetap mulus walau
+   thread utama sibuk. Sorotan digerakkan langsung lewat DOM (`paintSpot`), tanpa render ulang React; kartu
+   dan state `box` baru diperbarui setelah target diam 2 bacaan. */
 function paintSpot(node, b) {
   if (!node || !b) return
   node.style.transform = `translate3d(${b.left}px, ${b.top}px, 0)`
@@ -86,7 +87,6 @@ function useTarget(selector, stepKey) {
   useEffect(() => {
     if (!selector) { shown.current = false; setBox(null); return undefined }
     window.scrollTo(0, 0)
-    let frame = 0
     let slow = 0
     let last = ''
     let still = 0
@@ -116,10 +116,10 @@ function useTarget(selector, stepKey) {
           wasMoving = false
           if (still === 1) spotRef.current?.removeAttribute('data-follow')
           /* Diam: kartu baru dipindah sekarang (meluncur sekali), bukan mengikuti tiap frame. */
-          if (still === 3) commit(next)
+          if (still === 2) commit(next)
         }
         /* Sudah diam tetapi di luar layar (di bagian bawah lembar yang bisa digulir): bawa ke tengah. */
-        if (still === 12 && !scrolled && (next.top < 0 || next.top + next.height > window.innerHeight)) {
+        if (still === 8 && !scrolled && (next.top < 0 || next.top + next.height > window.innerHeight)) {
           scrolled = true
           el.scrollIntoView({ block: 'center' })
         }
@@ -128,13 +128,11 @@ function useTarget(selector, stepKey) {
         miss += 1
         if (miss === 30) { last = ''; shown.current = false; setBox(null) }
       }
-      /* Sudah diam ≥ 12 frame: cukup cek tiap ±120 ms. Membaca ukuran elemen tiap frame memaksa tata letak
-         berulang-ulang selama kartu hanya diam menunggu dibaca. Begitu bergeser lagi, kembali tiap frame. */
-      if (still >= 12) slow = window.setTimeout(() => { frame = window.requestAnimationFrame(tick) }, 120)
-      else frame = window.requestAnimationFrame(tick)
+      /* Bergerak: baca tiap ±80 ms. Sudah diam ≥ 8 bacaan: cukup tiap ±200 ms. */
+      slow = window.setTimeout(tick, still >= 8 ? 200 : 80)
     }
     tick()
-    return () => { window.cancelAnimationFrame(frame); window.clearTimeout(slow) }
+    return () => { window.clearTimeout(slow) }
   }, [selector, stepKey])
   return { box, spotRef }
 }
@@ -225,13 +223,13 @@ export default function GuideTour({ steps, tab, onTab, panelKey, actions, onDone
          className="fixed inset-0 z-[70] touch-none" onClick={(e) => e.stopPropagation()}>
       {box ? (
         <div ref={spotRef} aria-hidden="true" className="gd-spot pointer-events-none fixed left-0 top-0"
-             style={{ boxShadow: `0 0 0 3px rgba(255,255,255,.55), 0 0 0 9999px ${DIM}` }} />
+             style={{ boxShadow: `0 0 0 3px rgba(255,255,255,.55), 0 0 0 100vmax ${DIM}` }} />
       ) : <div aria-hidden="true" className="fixed inset-0" style={{ background: DIM }} />}
 
       {/* Kartu luar tidak menggulir: wadah bersudut bulat yang bisa digulir meninggalkan lapisan
           kotak di sudutnya pada sebagian HP. Yang digulir hanya isi, bila layarnya sempit. */}
-      <div ref={cardRef} className="gd-card fixed flex flex-col rounded-[26px] bg-white p-4"
-           style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.height, boxShadow: 'var(--shadow-pop)' }}>
+      <div ref={cardRef} className="gd-card fixed left-0 top-0 flex flex-col rounded-[26px] bg-white p-4"
+           style={{ transform: `translate3d(${pos.left}px, ${pos.top}px, 0)`, width: pos.width, maxHeight: pos.height, boxShadow: 'var(--shadow-pop)' }}>
         {pos.side && (
           <span aria-hidden="true" className="absolute h-4 w-4 rotate-45 rounded-[3px] bg-white"
                 style={{ left: pos.caret - 8, ...(pos.side === 'below' ? { top: -6 } : { bottom: -6 }) }} />
