@@ -7,6 +7,8 @@ const add = [
   '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
   '<uses-feature android:name="android.hardware.camera" android:required="false" />',
   '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
+  /* Menu Catat dari notifikasi: minta pengecualian hemat baterai supaya pendengar tidak dimatikan sistem. */
+  '<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />',
 ]
 let xml = readFileSync(file, 'utf8')
 if (!xml.includes('</manifest>')) throw new Error('AndroidManifest.xml tidak dikenali')
@@ -25,8 +27,30 @@ if (!xml.includes('android:host="drive"')) {
             </intent-filter>
         </activity>`)
 }
+/* Pendengar notifikasi (Catat dari notifikasi di Pengaturan). Kode Java-nya ada di scripts/android-native/. */
+if (!xml.includes('AvaraNotifPendengar')) {
+  if (!xml.includes('</application>')) throw new Error('Tag application tidak ditemukan')
+  xml = xml.replace('</application>', `    <service
+            android:name=".AvaraNotifPendengar"
+            android:exported="true"
+            android:label="Avara"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>`)
+}
 writeFileSync(file, xml)
 console.log('Izin Android ditambahkan.')
+
+/* Kode native: plugin Capacitor lokal + pendengar notifikasi. MainActivity bawaan Capacitor kosong, jadi ditimpa
+   dengan yang mendaftarkan plugin; kalau berkasnya tidak ada, build dihentikan agar tidak diam-diam tanpa plugin. */
+const javaDir = 'android/app/src/main/java/id/avara/app'
+if (!existsSync(`${javaDir}/MainActivity.java`)) throw new Error('MainActivity.java bawaan Capacitor tidak ditemukan')
+if (!existsSync('scripts/android-native')) throw new Error('Folder scripts/android-native tidak ditemukan')
+cpSync('scripts/android-native', javaDir, { recursive: true })
+console.log('Kode native Avara dipasang.')
 
 /* Nomor versi APK mengikuti package.json: 4.5.2 → versionCode 452. */
 const gradle = 'android/app/build.gradle'

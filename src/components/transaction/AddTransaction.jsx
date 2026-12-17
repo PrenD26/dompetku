@@ -251,6 +251,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     /* Ucapan yang membawa pola (Avara AI / kebiasaan suara) mengingat nilai AKHIR yang disimpan,
        termasuk koreksi pengguna di form ini. */
     if (!edit && prefill?.learn?.key) onLearn?.(prefill.learn, payload)
+    /* Usulan dari notifikasi: tandai selesai hanya setelah transaksinya tersimpan. */
+    if (!edit) prefill?.afterSave?.()
     /* Selesai setelah centang singkat di tombol: di mode tanpa animasi langsung. */
     const finish = async () => {
       pendingFinish.current = null

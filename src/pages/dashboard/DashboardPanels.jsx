@@ -98,12 +98,18 @@ export default function DashboardPanels({
                   onDataChanged={async () => { clearQueue(userId); await load() }}
                   onSignOut={signOut} onClose={close}
                   /* Baris Kelola membuka panel lain; kembali dari sana mendarat di Pengaturan (`fromMenu`). */
-                  onOpen={(key, y = 0, from = 'main') => needOnline(() => {
-                    fromMenu.current = true
-                    menuPage.current = from
-                    menuY.current = y
-                    navTransition('push', () => (key === 'impor' ? openImport() : setPanel(key)))
-                  })()} />
+                  onOpen={(key, y = 0, from = 'main', extra = null) => {
+                    const buka = () => {
+                      fromMenu.current = true
+                      menuPage.current = from
+                      menuY.current = y
+                      /* Catat dari notifikasi: form Catat terisi usulan; boleh offline karena simpan masuk antrean. */
+                      if (key === 'catat-notif') { navTransition('push', () => { setScanPrefill(extra); setPanel('transaksi') }); return }
+                      navTransition('push', () => (key === 'impor' ? openImport() : setPanel(key)))
+                    }
+                    if (key === 'catat-notif') buka()
+                    else needOnline(buka)()
+                  }} />
       )}
       {panel === 'wallet' && (
         <AddWallet accounts={everyWallet} defaultName={walletPrefill?.name || ''} defaultKind={walletPrefill?.kind || 'bank'}

@@ -1,0 +1,117 @@
+package id.avara.app;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.service.notification.NotificationListenerService;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import org.json.JSONArray;
+
+/* Jembatan antara layar Pengaturan (JS) dan pendengar notifikasi. Dipasang oleh scripts/android-setup.mjs. */
+@CapacitorPlugin(name = "AvaraNotif")
+public class AvaraNotifPlugin extends Plugin {
+
+    private boolean mulai(Intent i) {
+        try {
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean infoAplikasi() {
+        return mulai(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getContext().getPackageName())));
+    }
+
+    private JSObject hasil(String cara) {
+        JSObject o = new JSObject();
+        o.put("cara", cara);
+        return o;
+    }
+
+    @PluginMethod
+    public void status(PluginCall call) {
+        Context c = getContext();
+        String aktif = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
+        PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        JSObject o = new JSObject();
+        o.put("akses", aktif != null && aktif.contains(c.getPackageName()));
+        o.put("terhubung", AvaraNotifPendengar.aktif != null);
+        o.put("baterai", pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName()));
+        o.put("xiaomi", "xiaomi".equalsIgnoreCase(Build.MANUFACTURER) || "redmi".equalsIgnoreCase(Build.MANUFACTURER)
+                || "poco".equalsIgnoreCase(Build.MANUFACTURER));
+        call.resolve(o);
+    }
+
+    @PluginMethod
+    public void bukaAkses(PluginCall call) {
+        call.resolve(hasil(mulai(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) ? "khusus" : "gagal"));
+    }
+
+    /* Mulai otomatis: layar khusus Xiaomi/HyperOS bila ada, selain itu info aplikasi. */
+    @PluginMethod
+    public void bukaMulaiOtomatis(PluginCall call) {
+        Intent i = new Intent();
+        i.setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"));
+        if (mulai(i)) { call.resolve(hasil("khusus")); return; }
+        call.resolve(hasil(infoAplikasi() ? "umum" : "gagal"));
+    }
+
+    /* Tanpa pembatasan baterai: dialog izin sistem; bila ditolak perangkat, daftar pengecualian baterai, lalu info aplikasi. */
+    @PluginMethod
+    public void bukaBaterai(PluginCall call) {
+        String paket = getContext().getPackageName();
+        if (mulai(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + paket)))) {
+            call.resolve(hasil("khusus"));
+            return;
+        }
+        if (mulai(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) { call.resolve(hasil("daftar")); return; }
+        call.resolve(hasil(infoAplikasi() ? "umum" : "gagal"));
+    }
+
+    /* Minta sistem menyambungkan pendengar (bila terputus) dan membaca notifikasi yang sudah ada di bilah. */
+    @PluginMethod
+    public void segarkan(PluginCall call) {
+        AvaraNotifPendengar p = AvaraNotifPendengar.aktif;
+        if (p != null) p.ambilYangAda();
+        else if (Build.VERSION.SDK_INT >= 24) {
+            try { NotificationListenerService.requestRebind(new ComponentName(getContext(), AvaraNotifPendengar.class)); }
+            catch (Exception ignore) { }
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void ambil(PluginCall call) {
+        try {
+            JSObject o = new JSObject();
+            o.put("items", new JSArray(AvaraNotifPendengar.ambil(getContext())));
+            call.resolve(o);
+        } catch (Exception e) {
+            call.reject("Gagal membaca antrean");
+        }
+    }
+
+    @PluginMethod
+    public void selesai(PluginCall call) {
+        try {
+            JSONArray ids = call.getArray("ids");
+            if (ids != null) AvaraNotifPendengar.selesai(getContext(), ids);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Gagal menandai selesai");
+        }
+    }
+}

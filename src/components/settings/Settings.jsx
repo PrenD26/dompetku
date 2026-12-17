@@ -17,6 +17,8 @@ import PhotoCrop from '../ui/PhotoCrop'
 import PhotoViewer from '../ui/PhotoViewer'
 import { Section, Row, SliderRow, Switch } from '../ui/Controls'
 import { CadanganSection, DriveList, ImportSection } from './BackupPages'
+import NotifPage from './NotifPage'
+import { notifTersedia } from '../../lib/view/notifNative'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ColorPicker from '../ui/ColorPicker'
@@ -72,6 +74,7 @@ const TITLES = {
   avara: 'Avara AI',
   memori: 'Kebiasaan suara',
   data: 'Data & Cadangan',
+  notif: 'Catat dari notifikasi',
   drive: 'Pulihkan dari Drive',
   wipe: 'Hapus semua data',
   lock: 'Keamanan & Privasi',
@@ -497,6 +500,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           <Section>
             <Row icon="sliders" tint="pink" title="Preferensi" onClick={() => go('prefs')} />
             <Row icon="cloud" tint="blue" title="Data & Cadangan" onClick={() => go('data')} />
+            {notifTersedia() && <Row icon="bell" tint="amber" title="Catat dari notifikasi" desc="Usulan transaksi dari ShopeePay" onClick={() => go('notif')} />}
             <Row icon="lock" tint="green" title="Keamanan & Privasi" onClick={() => go('lock')} />
           </Section>
 
@@ -720,6 +724,10 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         </>
       )}
       {view === 'drive' && <DriveList user={user} online={online} onRestored={onDataChanged} />}
+      {view === 'notif' && (
+        <NotifPage accounts={accounts} closing={closing}
+                   onCatat={(prefill) => onOpen('catat-notif', mainScroll.current, 'notif', prefill)} />
+      )}
       {view === 'lock' && (
         <>
           <LockSettings user={user} />

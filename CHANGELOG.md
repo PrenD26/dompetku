@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.7.5] — 2026-12-18
+
+### Baru
+- Menu Catat dari notifikasi mengusulkan transaksi dari pembayaran ShopeePay di APK.
+- Di menu itu ada pintasan Mulai otomatis dan Tanpa pembatasan baterai.
+
 ## [4.7.4] — 2026-12-18
 
 ### Baru
