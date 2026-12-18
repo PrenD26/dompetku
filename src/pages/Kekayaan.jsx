@@ -36,6 +36,7 @@ export default function Kekayaan({ sub, onSub, active, onOpen, d }) {
           <Manage accounts={d.accounts} archived={d.archived} categories={d.base.categories} reload={d.load}
                   txs={d.sortedTxs} trades={d.base.trades} online={d.online}
                   tab={sub} onTab={onSub} hideTabs cards cardsCtx={d.cardsCtx}
+                  onOpenTransactions={d.onOpenTransactions}
                   cardsExtra={<WealthMix saldo={d.saldo} investTotal={d.investTotal} groupNow={d.groupNow} onDetail={openDetail} />} />
         </EmbedContext.Provider>
       )}

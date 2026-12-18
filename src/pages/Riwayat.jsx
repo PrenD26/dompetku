@@ -338,7 +338,7 @@ function CategoryCard({ kind, lines, month, total, prev, prevMap = {}, catName =
 }
 
 export default function Riwayat({
- onEdit, onBulkDelete, onBulkCategory, onDuplicate, onSelecting, liveGroup = 0,categories, wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail,
+ onEdit, onBulkDelete, onBulkCategory, onDuplicate, onSelecting, liveGroup = 0,categories, wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail, focusTxs = null,
 }) {
   const current = monthOf(new Date())
   const [range, setRange] = useState('6')
@@ -498,8 +498,23 @@ const [pdfBusy, setPdfBusy] = useState(false)
     } : null)
   }, [bulk.selecting, selCount, selSelectable, selNet, onSelecting])
   useEffect(() => () => onSelecting?.(null), [onSelecting])
-  const catOptions = categories.filter((c) => kind === 'semua' || c.kind === kind)
+  const catOptions = categories.filter((c) => (kind === 'semua' || c.kind === kind) && !c.archived_at)
   const catEnabled = kind === 'semua' || kind === 'pemasukan' || kind === 'pengeluaran'
+
+  /* Fokus dari luar (mis. "Lihat transaksi" di lembar opsi kategori): pindahkan
+     ke kategori itu, lebar daftar ke seluruh riwayat yang ada, dan bersihkan
+     filter lain yang menyertai. `focusTxs` berganti tiap permintaan baru. */
+  useEffect(() => {
+    if (!focusTxs) return
+    const cat = categories.find((c) => c.id === focusTxs.categoryId)
+    if (!cat) return
+    setSec('transaksi')
+    setKind(cat.kind)
+    setCatFilter(cat.id)
+    setDayFilter(null); setWalletFilter(''); setMinAmt(''); setMaxAmt('')
+    setDateFrom(earliest ?? '1970-01-01'); setDateTo(new Date().toLocaleDateString('en-CA'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps — hanya reaksi pada permintaan baru
+  }, [focusTxs])
 
   /* Tiap filter punya tombol sendiri di atas daftar dan membuka lembarnya sendiri.
      Tombol yang aktif menampilkan nilainya, jadi tidak perlu baris chip terpisah. */

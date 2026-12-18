@@ -69,7 +69,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const cats = categories.filter((c) => c.kind === kind)
+  const cats = categories.filter((c) => c.kind === kind && !c.archived_at)
   const account = accounts.find((a) => a.id === accountId)
   const category = categories.find((c) => c.id === categoryId)
   const edit = !!item

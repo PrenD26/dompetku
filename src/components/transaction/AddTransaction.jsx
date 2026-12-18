@@ -380,7 +380,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   /* Panel kategori: menggantikan numpad. Ringkasan nominal satu baris, pencarian + "Tanpa",
      lalu satu kartu berisi 8 yang paling sering dipakai dan sisanya urut abjad. */
   const categoriesPanel = () => {
-    const list = byFreq(categories.filter((c) => c.kind === kind))
+    const list = byFreq(categories.filter((c) => c.kind === kind && !c.archived_at))
     const needle = q.trim().toLowerCase()
     const top = !needle && list.length > 8 ? list.slice(0, 8) : []
     const rest = needle

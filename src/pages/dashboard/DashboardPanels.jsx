@@ -44,7 +44,7 @@ export default function DashboardPanels({
   focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
   holdings, importFile, insights, invName, investTotal, kelolaTab,
   leaveTransfer, load, menuPage, menuY, name, needOnline, online, openCategories,
-  openFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
+  openFromSearch, goals, goalFocus, setGoalFocus, openImport, onOpenTransactions, panel, panelOrigin, panelOriginEl,
   profileSummary, remove, rules, runInsight, safe, saldoWallet, saranNarasi, status,
   saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
   setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
@@ -141,7 +141,7 @@ export default function DashboardPanels({
             /* Hasil Avara AI (jenis, kategori, catatan rincian, wallet tunai) dipakai bila ada dan lolos
                validasi; selain itu tebakan lokal seperti sebelumnya. */
             const kind = r.kind || (income ? 'pemasukan' : 'pengeluaran')
-            const guess = base.categories.find((c) => c.kind === kind && c.name
+            const guess = base.categories.find((c) => !c.archived_at && c.kind === kind && c.name
               && text.toLowerCase().includes(c.name.toLowerCase()))
             setScanPrefill({
               kind,
@@ -196,7 +196,8 @@ export default function DashboardPanels({
       {panel === 'kelola' && (
         <Manage accounts={accounts} archived={archived} categories={base.categories}
                 initialTab={kelolaTab.current} reload={load} onClose={goBack}
-                txs={sortedTxs} trades={base.trades} online={online} />
+                txs={sortedTxs} trades={base.trades} online={online}
+                onOpenTransactions={onOpenTransactions} />
       )}
       {panel === 'hutang-piutang' && (
         <DebtReceivable accounts={everyWallet} debts={view.debts || []} userId={userId} focusDebt={focusDebt}

@@ -116,7 +116,7 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
   const t = editing >= 0 ? txs[editing] : null
   const kind = t ? (t.kind === 'pemasukan' ? 'pemasukan' : t.kind === 'transfer' ? 'transfer' : 'pengeluaran') : ''
   const kinds = [['pengeluaran', 'Pengeluaran'], ['pemasukan', 'Pemasukan'], ['transfer', 'Transfer']]
-  const cats = t ? categories.filter((c) => c.kind === kind) : []
+  const cats = t ? categories.filter((c) => c.kind === kind && !c.archived_at) : []
 
   return (
     <BottomSheet label="Pulihkan cadangan" onClose={onCancel} closing={held.closing}>

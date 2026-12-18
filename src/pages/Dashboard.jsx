@@ -272,6 +272,15 @@ export default function Dashboard({ session, onReady }) {
      Null = halaman utama, jadi header memakai `TITLES`. */
   const [rencTitle, setRencTitle] = useState(null)
   const [kekSub, setKekSub] = useState('wallet')
+  /* Permintaan Riwayat dari luar ("Lihat transaksi" di lembar opsi kategori):
+     { token, categoryId, kind }. Token membuat setiap ketukan baru memicu
+     ulang meski kategori yang sama ditekan dua kali. */
+  const [riwayatFocus, setRiwayatFocus] = useState(null)
+  const openCatTxs = (cat) => {
+    setRiwayatFocus({ token: Date.now(), categoryId: cat.id, kind: cat.kind })
+    close()
+    changeTab('riwayat')
+  }
   const changeTab = useCallback((want) => {
     const k = want
     if (k === tab) return
@@ -610,7 +619,7 @@ export default function Dashboard({ session, onReady }) {
       kind: 'pengeluaran',
       amount: q.amount,
       note: q.note,
-      ...(base.categories.some((c) => c.id === q.categoryId) ? { categoryId: q.categoryId } : {}),
+      ...(base.categories.some((c) => !c.archived_at && c.id === q.categoryId) ? { categoryId: q.categoryId } : {}),
       ...(accounts.some((a) => a.id === q.accountId) ? { accountId: q.accountId } : {}),
       quiet: true,
     })
@@ -955,6 +964,7 @@ export default function Dashboard({ session, onReady }) {
           <div hidden={tab !== 'riwayat'} className={tab === 'riwayat' ? (tabAnim ? tabAnim + ' ' : '') + 'rise-stagger' : undefined}>
             <Riwayat liveGroup={groupNow} onSelecting={setRiwayatPilih} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
                      trades={view.trades} txs={sortedTxs} openings={base.openings}
+                     focusTxs={riwayatFocus}
                      liveSaldo={total} liveInvest={investTotal} />
           </div>
         )}
@@ -978,7 +988,8 @@ export default function Dashboard({ session, onReady }) {
           <div hidden={tab !== 'kekayaan'} className={tab === 'kekayaan' ? (tabAnim ? tabAnim + ' ' : '') + 'rise-stagger' : undefined}>
             <Kekayaan sub={kekSub} onSub={setKekSub} active={tab === 'kekayaan'} onOpen={openFromHub}
                       d={{ userId, base, accounts, archived, everyWallet, view, sortedTxs, online, load, wealthTotal, net: wealthNet.net, saldo: total, investTotal, groupNow, wealthSeries,
-                           cardsCtx: { accName, kelompok, catName, catIcon, invName, onEditTx: onEdit, onCatat: openCatat } }} />
+                           cardsCtx: { accName, kelompok, catName, catIcon, invName, onEditTx: onEdit, onCatat: openCatat },
+                           onOpenTransactions: openCatTxs }} />
           </div>
         )}
 
@@ -1057,6 +1068,7 @@ export default function Dashboard({ session, onReady }) {
           holdings, importFile, insights, invName, investTotal, kelolaTab,
           leaveTransfer, load, menuPage, menuY, name, needOnline, online, openCategories,
           openFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
+          onOpenTransactions: openCatTxs,
           profileSummary, remove, rules, runInsight, safe, saldoWallet, saranNarasi, status,
           saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
           setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,

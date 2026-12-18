@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.8.1] — 2026-12-18
+
+### Baru
+- Kategori bisa digabung ke kategori sejenis; semua transaksinya ikut pindah.
+- Kategori bisa diarsipkan, disembunyikan dari pilihan tanpa menghapus riwayatnya, lalu dipulihkan.
+- Lembar opsi kategori menampilkan statistik: jumlah transaksi dan total bulan ini.
+- Kategori bisa dibuka daftar transaksinya langsung dari halaman Kelola.
+
 ## [4.8.0] — 2026-12-18
 
 ### Baru

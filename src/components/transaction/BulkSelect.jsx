@@ -169,7 +169,7 @@ export function BulkBar({ bulk, categories, className }) {
               </button>
             </div>
             <div className="flex flex-wrap gap-1.5 p-4" data-catpick>
-              {categories.filter((c) => c.kind === sheet.data.kind).map((c) => (
+              {categories.filter((c) => c.kind === sheet.data.kind && !c.archived_at).map((c) => (
                 <button key={c.id} type="button" className={chip} disabled={bulk.busy} onClick={() => bulk.setCategory(c.id)}>{c.name}</button>
               ))}
               <button type="button" className={chip} disabled={bulk.busy} onClick={() => bulk.setCategory(null)}>Tanpa kategori</button>

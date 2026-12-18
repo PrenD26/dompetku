@@ -263,7 +263,7 @@ const BTN_ROUND = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rou
 const SEARCH_AT = 8
 
 export function BudgetAll({ userId, categories, budgets, spent = {}, payday = null, online = true, onChanged, onOpenCategories, onClose }) {
-  const cats = categories.filter((c) => c.kind === 'pengeluaran')
+  const cats = categories.filter((c) => c.kind === 'pengeluaran' && !c.archived_at)
   /* `budgets` membawa batas efektif (`amount`, termasuk sisa siklus lalu); lembar ubah batas memakai `base_amount`. */
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
   const baseOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.base_amount ?? b.amount)]))
@@ -410,7 +410,7 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
    `cycle` memberi sisa hari siklus, `more` = bagian "Lainnya", `plan` = perkiraan akhir siklus + saran teratas
    (lihat `BudgetHome`), `onSeeAll` membuka daftar lengkap. */
 export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, tabs = null, payday = null, online = true, home = false, cycle = null, more = null, plan = null, title = 'Anggaran', onSeeAll, onChanged, onOpenCategories, onClose }) {
-  const cats = categories.filter((c) => c.kind === 'pengeluaran')
+  const cats = categories.filter((c) => c.kind === 'pengeluaran' && !c.archived_at)
   /* `budgets` membawa batas efektif (`amount`, termasuk sisa siklus lalu); lembar ubah batas memakai `base_amount`. */
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
   const baseOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.base_amount ?? b.amount)]))

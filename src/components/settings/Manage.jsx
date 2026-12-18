@@ -8,8 +8,8 @@ import WalletCards from '../wallet/WalletCards'
 import { AddKantong, PilihWallet } from '../wallet/KantongSheets'
 import { ArchiveWallet, BottomSheet, DesainSheet, JenisSheet, KartuSheet, RenameSheet, TagihanSheet, WalletOptions, WarnaSheet, countWalletUse } from '../wallet/WalletSheets'
 import AddCategory from '../category/AddCategory'
-import CategoryList from '../category/CategoryList'
-import { CategoryOptions, RemoveCategory, countCategoryUse } from '../category/CategorySheets'
+import CategoryList, { ArchivedCategories } from '../category/CategoryList'
+import { ArchiveCategory, CategoryOptions, MergeCategory, RemoveCategory, countCategoryUse } from '../category/CategorySheets'
 import IconPicker from '../ui/IconPicker'
 import {
   archiveTargets, bisaArsip, indukCandidates, isTetap, kantongInfo, kantongRenamed, kantongShort, kelompokMap, planRenameInduk,
@@ -41,6 +41,8 @@ const sheetLabel = (s) => ({
   'cat-options': `Opsi ${s.item?.name}`,
   'cat-icon': 'Pilih ikon',
   'cat-rename': 'Ganti nama kategori',
+  'cat-merge': 'Gabungkan kategori',
+  'cat-archive': `Arsipkan ${s.item?.name}`,
 })[s.type]
 
 /* Lembar induk: lembar yang dibuka DARI lembar lain punya induk, dan back (gestur,
@@ -52,17 +54,19 @@ const parentOf = (s) => {
   if (s.type === 'adjust' && s.direct) return null
   if (s.type === 'adjust' || s.type === 'archive' || s.type === 'add-kantong' || s.type === 'to-kantong' || s.type === 'kartu' || s.type === 'warna' || s.type === 'desain' || s.type === 'jenis' || s.type === 'tagihan') return { type: 'options', item: s.item }
   if (s.type === 'rename') return s.from === 'archived' ? null : { type: 'options', item: s.item }
-  if (s.type === 'cat-icon' || s.type === 'cat-rename' || s.type === 'cat-remove') return { type: 'cat-options', item: s.item }
+  /* Ganti nama kategori dari daftar Diarsipkan tanpa lewat Opsi tidak punya induk. */
+  if (s.type === 'cat-rename' && s.from === 'archived') return null
+  if (s.type === 'cat-icon' || s.type === 'cat-rename' || s.type === 'cat-remove' || s.type === 'cat-merge' || s.type === 'cat-archive') return { type: 'cat-options', item: s.item }
   return null
 }
-const isDialog = (s) => s?.type === 'archive' || s?.type === 'cat-remove'
+const isDialog = (s) => s?.type === 'archive' || s?.type === 'cat-archive' || s?.type === 'cat-remove'
 const WALLET_T = ['options', 'adjust', 'rename', 'archive', 'add-kantong', 'to-kantong', 'kartu', 'warna', 'desain', 'jenis', 'tagihan']
-const CAT_T = ['cat-options', 'cat-icon', 'cat-rename', 'cat-remove']
+const CAT_T = ['cat-options', 'cat-icon', 'cat-rename', 'cat-merge', 'cat-remove', 'cat-archive']
 
 /* `tab`/`onTab` (opsional): bila diisi, pilihan Wallet | Kategori dipegang pemanggil (menu Kekayaan menaruh
    segmennya di atas, bersama kartu total) dan segmen di sini disembunyikan (`hideTabs`). `cardsCtx` = bahan
    rincian kartu wallet (nama kategori, ikon, pembuka transaksi, dst.; lihat WalletFocus). */
-export default function Manage({ accounts, archived, categories, reload, onClose, txs = [], trades = [], online = true, initialTab = 'wallet', cards = false, cardsExtra = null, cardsCtx = null, tab: tabProp, onTab, hideTabs = false }) {
+export default function Manage({ accounts, archived, categories, reload, onClose, txs = [], trades = [], online = true, initialTab = 'wallet', cards = false, cardsExtra = null, cardsCtx = null, tab: tabProp, onTab, hideTabs = false, onOpenTransactions }) {
   const [tabOwn, setTabOwn] = useState(initialTab)
   const tab = tabProp ?? tabOwn
   const setTab = onTab ?? setTabOwn
@@ -117,11 +121,12 @@ export default function Manage({ accounts, archived, categories, reload, onClose
      `sheet`): back pertama kembali ke lembar Opsi, back kedua baru menutup. */
   useViewLayer(!!parentOf(sheet), stepBack, 'sheet')
 
-  /* Jumlah transaksi wallet/kategori yang sedang dibuka, dimuat begitu lembar
-     Opsi tampil. Dialog arsip/hapus butuh angka ini untuk menentukan teks dan
-     ukurannya; memuatnya DI DALAM dialog membuat dialog berubah bentuk sepersekian
-     detik. Kuncinya tetap selama lembar bertingkat terbuka, jadi tidak dimuat ulang
-     tiap pindah lembar dan baru dimuat lagi setelah lembar ditutup. */
+  /* Jumlah transaksi + total bulan berjalan untuk wallet/kategori yang sedang
+     dibuka, dimuat begitu lembar Opsi tampil. Dialog arsip/hapus butuh angka ini
+     untuk menentukan teks dan ukurannya; memuatnya DI DALAM dialog membuat
+     dialog berubah bentuk sepersekian detik. Kuncinya tetap selama lembar
+     bertingkat terbuka, jadi tidak dimuat ulang tiap pindah lembar dan baru
+     dimuat lagi setelah lembar ditutup. */
   const [usage, setUsage] = useState(null)
   const useKey = !sheet?.item || sheet.from === 'archived' || isTetap(sheet.item, accounts) ? null
     : WALLET_T.includes(sheet.type) ? `w:${sheet.item.id}`
@@ -130,12 +135,16 @@ export default function Manage({ accounts, archived, categories, reload, onClose
     if (!useKey) { setUsage(null); return undefined }
     let alive = true
     const id = useKey.slice(2)
-    ;(useKey[0] === 'w' ? countWalletUse(id) : countCategoryUse(id))
-      .then((count) => { if (alive) setUsage({ key: useKey, count }) })
+    const load = useKey[0] === 'w'
+      ? countWalletUse(id).then((count) => ({ count }))
+      : countCategoryUse(id)
+    load
+      .then((r) => { if (alive) setUsage({ key: useKey, count: r.count, monthTotal: r.monthTotal }) })
       .catch((e) => { if (alive) setError(e.message) })
     return () => { alive = false }
   }, [useKey])
   const count = usage && usage.key === useKey ? usage.count : null
+  const monthTotal = usage && usage.key === useKey ? usage.monthTotal : null
 
   const restore = async (w) => {
     if (accounts.some((a) => a.name.toLowerCase() === w.name.toLowerCase()))
@@ -148,6 +157,18 @@ export default function Manage({ accounts, archived, categories, reload, onClose
 
   const liveWallet = (it) => accounts.find((a) => a.id === it.id) ?? archived.find((a) => a.id === it.id) ?? it
   const liveCat = (it) => categories.find((c) => c.id === it.id) ?? it
+  const archivedCats = categories.filter((c) => c.archived_at)
+
+  /* Pulihkan kategori arsip. Dinamai ulang dulu bila aktif sejenis sudah memakai
+     namanya (langkah dua via lembar Rename, `renamed` memuat ulang). */
+  const restoreCat = async (c) => {
+    if (categories.some((x) => !x.archived_at && x.kind === c.kind && x.name.toLowerCase() === c.name.toLowerCase()))
+      return setError(`Sudah ada kategori aktif ${c.kind === 'pemasukan' ? 'pemasukan' : 'pengeluaran'} bernama ${c.name}. Ganti nama salah satunya dulu.`)
+    const { error } = await supabase.from('categories').update({ archived_at: null }).eq('id', c.id)
+    if (error) return setError(error.message)
+    setError('')
+    await reload()
+  }
 
   /* Kantong (docs/kantong.md, fase 4). Hanya wallet aktif yang dihitung sebagai anggota kelompok. */
   const everyWallet = [...accounts, ...archived]
@@ -180,10 +201,16 @@ export default function Manage({ accounts, archived, categories, reload, onClose
   const shown = dialog ? parentOf(hs) : hs
 
   let screen
-  if (view?.type === 'archived') {
+  if (view?.type === 'archived-wallets') {
     screen = (
       <ArchivedWallets archived={archived} onBack={back}
                        onRename={(w) => setSheet({ type: 'rename', item: w, from: 'archived' })} onRestore={restore} />
+    )
+  } else if (view?.type === 'archived-cats') {
+    screen = (
+      <ArchivedCategories archived={archivedCats} onBack={back}
+                          onRename={(c) => setSheet({ type: 'cat-rename', item: c, from: 'archived' })}
+                          onRestore={restoreCat} />
     )
   } else {
     screen = (
@@ -203,20 +230,21 @@ export default function Manage({ accounts, archived, categories, reload, onClose
           <WalletCards accounts={accounts} archived={archived} txs={txs} ctx={cardsCtxSafe}
                        onOpen={(a) => setSheet({ type: 'options', item: a })}
                        onAdjust={(a) => setSheet({ type: 'adjust', item: a, direct: true })}
-                       onOpenArchived={() => swap({ type: 'archived' })}
+                       onOpenArchived={() => swap({ type: 'archived-wallets' })}
                        onAdd={() => setSheet({ type: 'add-wallet' })}>
             {cardsExtra}
           </WalletCards>
         ) : (
           <WalletList accounts={accounts} archived={archived}
                       onOpen={(a) => setSheet({ type: 'options', item: a })}
-                      onOpenArchived={() => swap({ type: 'archived' })} />
+                      onOpenArchived={() => swap({ type: 'archived-wallets' })} />
         ))}
 
         {tab === 'kategori' && (
           <CategoryList categories={categories}
                         onOpen={(c) => setSheet({ type: 'cat-options', item: c })}
-                        onAdd={(k) => setSheet({ type: 'add-cat', kind: k })} />
+                        onAdd={(k) => setSheet({ type: 'add-cat', kind: k })}
+                        onOpenArchived={() => swap({ type: 'archived-cats' })} />
         )}
       </div>
     )
@@ -287,10 +315,16 @@ export default function Manage({ accounts, archived, categories, reload, onClose
             <AddCategory categories={categories} defaultKind={shown.kind ?? 'pengeluaran'} lockKind={!!shown.kind} onSaved={sheetDone} onClose={closeSheet} />
           )}
           {shown.type === 'cat-options' && (
-            <CategoryOptions category={liveCat(shown.item)} count={count}
+            <CategoryOptions category={liveCat(shown.item)} count={count} monthTotal={monthTotal}
                              onIcon={() => setSheet({ type: 'cat-icon', item: shown.item })}
                              onRename={() => setSheet({ type: 'cat-rename', item: shown.item })}
-                             onRemove={() => setSheet({ type: 'cat-remove', item: shown.item, count })} />
+                             onMerge={() => setSheet({ type: 'cat-merge', item: shown.item })}
+                             onRemove={() => setSheet({ type: 'cat-remove', item: shown.item, count })}
+                             onArchive={() => setSheet({ type: 'cat-archive', item: shown.item })}
+                             onOpenTransactions={() => onOpenTransactions?.(shown.item)} />
+          )}
+          {shown.type === 'cat-merge' && (
+            <MergeCategory category={liveCat(shown.item)} categories={categories} count={count} onDone={sheetDone} />
           )}
           {shown.type === 'cat-icon' && (
             <IconPicker value={liveCat(shown.item).icon ?? null}
@@ -298,7 +332,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
           )}
           {shown.type === 'cat-rename' && (
             <RenameSheet title="Ganti nama" current={shown.item.name} table="categories" id={shown.item.id}
-                         taken={categories.filter((c) => c.kind === shown.item.kind).map((c) => c.name)}
+                         taken={categories.filter((c) => !c.archived_at && c.kind === shown.item.kind).map((c) => c.name)}
                          onDone={renamed} />
           )}
         </BottomSheet>
@@ -306,6 +340,9 @@ export default function Manage({ accounts, archived, categories, reload, onClose
       {dialog && hs.type === 'cat-remove' && (
         <RemoveCategory category={liveCat(hs.item)} categories={categories} count={hs.count ?? 0}
                         closing={held.closing} onDone={sheetDone} onClose={stepBack} />
+      )}
+      {dialog && hs.type === 'cat-archive' && (
+        <ArchiveCategory category={liveCat(hs.item)} closing={held.closing} onDone={sheetDone} onClose={stepBack} />
       )}
       {dialog && hs.type === 'archive' && (
         <ArchiveWallet wallet={liveWallet(hs.item)} count={hs.count ?? 0}

@@ -3,12 +3,19 @@ import Collapse from '../ui/Collapse'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { CatTile, KCARD } from '../layout/KelolaHead'
+import KelolaHead from '../layout/KelolaHead'
 import { useIsDesktop } from '../layout/OneHeader'
+import { pillBtn2 } from '../../lib/view/ui'
 
 /* Pemisah baris simetris: 16 px dari tepi kiri dan kanan kartu, sama dengan
    `Row` di Controls.jsx (menu Kelola dan Profil). `SEP_ALL` dipasang di baris yang
    pasti punya baris di atasnya (baris pertama kartu tanpa pemisah). */
 const SEP_ALL = 'before:absolute before:left-4 before:right-4 before:top-0 before:h-px before:bg-line'
+
+/* Penanda baris arsip: simetris 16 px, tidak pada baris pertama. */
+const SEP_ARCH = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 '
+  + '[&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 '
+  + '[&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
 
 const KINDS = [
   { key: 'pengeluaran', label: 'Pengeluaran' },
@@ -27,7 +34,7 @@ export function CatMark({ name, icon, size = 40 }) {
 function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
   const [open, setOpen] = useState(false)
   const ofKind = categories.filter((c) => c.kind === kind)
-  const mine = ofKind.filter((c) => c.user_id)
+  const mine = ofKind.filter((c) => c.user_id && !c.archived_at)
   const builtin = ofKind.filter((c) => !c.user_id)
   const panel = `kategori-bawaan-${kind}`
 
@@ -87,17 +94,30 @@ function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
 }
 
 /* Tab Kategori di Kekayaan: satu halaman berisi bagian Pengeluaran lalu Pemasukan,
-   tanpa pemilih jenis. `onAdd(kind)` membuka lembar tambah dengan jenis sudah terkunci. */
-export default function CategoryList({ categories, onOpen, onAdd }) {
+   tanpa pemilih jenis. `onAdd(kind)` membuka lembar tambah dengan jenis sudah terkunci.
+   Kategori yang diarsipkan dipisah dari setiap bagian dan dijumlah di bawah, dengan
+   baris "Diarsipkan" yang membuka `ArchivedCategories`. */
+export default function CategoryList({ categories, onOpen, onAdd, onOpenArchived }) {
   const isDesktop = useIsDesktop()
-  /* Di desktop: Pengeluaran dan Pemasukan berdampingan dua kolom, baik di menu Kekayaan
-     maupun di panel Kelola biasa yang bingkainya sudah lega. */
+  const archivedCats = categories.filter((c) => c.archived_at)
+  const archRow = archivedCats.length > 0 && (
+    <button type="button" onClick={onOpenArchived}
+            className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
+      <IconTile icon="archive" tint="slate" size={44} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-bold leading-tight">Diarsipkan</span>
+        <span className="block text-[13.5px] text-muted">{archivedCats.length} kategori · bisa dipulihkan</span>
+      </span>
+      <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+    </button>
+  )
   if (isDesktop) {
     return (
       <div className="mt-4 grid grid-cols-2 items-start gap-5">
         {KINDS.map((k) => (
           <Section key={k.key} kind={k.key} label={k.label} categories={categories} onOpen={onOpen} onAdd={onAdd} flush />
         ))}
+        <div className="col-span-2">{archRow}</div>
       </div>
     )
   }
@@ -106,6 +126,42 @@ export default function CategoryList({ categories, onOpen, onAdd }) {
       {KINDS.map((k) => (
         <Section key={k.key} kind={k.key} label={k.label} categories={categories} onOpen={onOpen} onAdd={onAdd} />
       ))}
+      {archRow}
+    </div>
+  )
+}
+
+/* Layar kedua: daftar kategori arsip. Riwayat transaksinya tetap ada, jadi
+   kategori bisa dipulihkan atau diganti namanya (mis. bentrok dengan nama aktif). */
+export function ArchivedCategories({ archived, onBack, onRename, onRestore }) {
+  return (
+    <div>
+      <KelolaHead title="Diarsipkan" onBack={onBack} />
+      <p className="mb-0 mt-2 px-2 text-[14px] leading-snug text-muted">
+        Disembunyikan dari daftar dan pilihan; riwayat transaksinya tetap tersimpan.
+      </p>
+      {archived.length === 0 ? (
+        <p className="mt-6 px-2 text-center text-[14px] text-muted">Tidak ada kategori yang diarsipkan.</p>
+      ) : (
+        <div className={KCARD + ' mt-4'}>
+          {archived.map((c) => (
+            <div key={c.id} className={'relative flex min-h-[72px] items-center gap-3 px-4 py-3 ' + SEP_ARCH}>
+              <CatMark name={c.name} icon={c.icon} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[16px] font-bold leading-tight">{c.name}</span>
+                <span className="block text-[13px] text-muted">{KINDS.find((k) => k.key === c.kind)?.label}</span>
+              </span>
+              <button type="button" onClick={() => onRename(c)} aria-label={`Ganti nama ${c.name}`}
+                      className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-muted">
+                <Icon name="pencil" size={14} />
+              </button>
+              <button type="button" onClick={() => onRestore(c)} className={pillBtn2 + ' !min-h-10 !px-4 !text-[13px]'}>
+                Pulihkan
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

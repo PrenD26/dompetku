@@ -97,6 +97,7 @@ import m_mail from '@material-symbols/svg-500/rounded/mail-fill.svg?raw'
 import m_medical_services from '@material-symbols/svg-500/rounded/medical_services-fill.svg?raw'
 import m_medication from '@material-symbols/svg-500/rounded/medication-fill.svg?raw'
 import m_menu_book from '@material-symbols/svg-500/rounded/menu_book-fill.svg?raw'
+import m_merge from '@material-symbols/svg-500/rounded/merge-fill.svg?raw'
 import m_mic from '@material-symbols/svg-500/rounded/mic-fill.svg?raw'
 import m_monitor_heart from '@material-symbols/svg-500/rounded/monitor_heart-fill.svg?raw'
 import m_more_horiz from '@material-symbols/svg-500/rounded/more_horiz-fill.svg?raw'
@@ -276,6 +277,7 @@ const ICONS = {
   rotate: G(m_sync),
   lock: G(m_lock),
   mail: G(m_mail),
+  merge: G(m_merge),
   fingerprint: G(m_fingerprint),
   backspace: G(m_backspace),
   eye: G(m_visibility),
