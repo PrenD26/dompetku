@@ -1,0 +1,190 @@
+/* Bagian dari index.css — Pendar hero, peralihan tema, navigasi lapisan, formulir seragam, dan animasi lembar. */
+/* ===== Pendar hero (Ringkasan & Bersama) =====
+   Lapisan sendiri di atas `.bg-white`, bukan warna dasar kartu: kalau digabung ke
+   `.bg-white`, aturan `html.dark .bg-white` (spesifisitasnya
+   lebih tinggi) yang menang. Satu kelas, dua tema, dipakai kedua hero.
+
+   Terang: kartu tetap putih, aksen cuma menambah **warna** — luminansi hampir tidak
+   berubah, jadi terbaca "kertas putih dengan semburat aksen".
+   Gelap: resep terang tidak bisa dipakai apa adanya. `a400` 20% di bawah kartu
+   menaikkan kecerahan (#1d243a → #2D3C5D), akibatnya kartu terlihat berkabut dan
+   sumber cahayanya seperti dari bawah. Karena itu di gelap arahnya dibalik: pendar
+   aksen di tepi atas (pusatnya di luar kartu, habis sebelum tengah kartu) + cahaya
+   netral dari atas, lalu badan kartu menggelap. Aksen jadi sumber cahaya, bukan kabut.
+   Tokennya `--a500` (bukan `--atd`): `atd` sudah dicampur 52% putih, jadi di alfa
+   rendah ia hanya menambah terang dan hue-nya hilang (aksen kuning jadi abu-abu).
+   Semua lewat token supaya ikut aksen kustom dari ColorPicker. */
+.hero-wash {
+  /* Terang: pendar hero dimatikan (gaya One UI, kartu putih rata seperti di gelap). */
+  background-image: none;
+}
+.dark .hero-wash {
+  /* Gelap: pendar hero ikut dimatikan. Kanvas gelap sudah rata, jadi pendar
+     aksen 30% di tepi atas hanya membuat kartu hero beda nada dari kartu lain
+     dan dari panel penuh. Kelima hero jadi `#1d243a` persis seperti kartu biasa;
+     pembedaannya lewat ukuran, tipografi, dan garis, bukan warna. */
+  background-image: none;
+  box-shadow: none;
+}
+
+input.bg-white, select.bg-white, textarea.bg-white {
+  background-color: var(--field);
+  box-shadow: none;
+}
+/* ===== Peralihan tema (Mode Terang/Sistem/Gelap) =====
+   Jalur utama: View Transitions (lihat withThemeTransition di lib/theme.js).
+   Yang beranimasi hanya dua snapshot halaman, jadi tidak ada repaint penuh
+   tiap frame — tidak ada kedip. Durasi HARUS sama dengan
+   FADE_MS (260 ms) di lib/theme.js. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: .26s;
+  animation-timing-function: cubic-bezier(.35, .12, .2, 1);
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { animation-name: theme-vt-out; }
+::view-transition-new(root) { animation-name: theme-vt-in; }
+@keyframes theme-vt-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes theme-vt-in { from { opacity: 0 } to { opacity: 1 } }
+
+/* ===== Navigasi di dalam lapisan (lib/vt.js `navTransition`) =====
+   `fade` sengaja memakai keyframe tema di atas: silang-pudar 260 ms, aman
+   untuk sheet dan halaman di dalam tab karena dock/header identik.
+
+   `push`/`back` menggeser snapshot horizontal dan HANYA dipakai di panel penuh
+   (dock tersembunyi). Snapshot TIDAK dipudarkan — dua gambar yang saling
+   bertumpuk dan sama-sama transparan menghasilkan hantu dobel. Halaman lama
+   bergeser hanya 30% supaya selalu ada tumpang tindih dengan halaman baru
+   yang masuk dari 100%.
+
+   Saat `back`, halaman lama harus dicat DI ATAS halaman baru: bawaan browser
+   menaruh snapshot baru paling atas, dan tanpa `z-index` tujuan sudah menutupi
+   layar di frame pertama. */
+html.nav-push::view-transition-old(root),
+html.nav-push::view-transition-new(root),
+html.nav-back::view-transition-old(root),
+html.nav-back::view-transition-new(root) {
+  animation-duration: .3s;
+  animation-timing-function: cubic-bezier(.35, .12, .2, 1);
+  mix-blend-mode: normal;
+}
+html.nav-push::view-transition-old(root) { animation-name: nav-push-out; z-index: 1; }
+html.nav-push::view-transition-new(root) { animation-name: nav-push-in; z-index: 2; }
+html.nav-back::view-transition-old(root) { animation-name: nav-back-out; z-index: 2; }
+html.nav-back::view-transition-new(root) { animation-name: nav-back-in; z-index: 1; }
+
+@keyframes nav-push-out { from { transform: translateX(0) } to { transform: translateX(-30%) } }
+@keyframes nav-push-in { from { transform: translateX(100%) } to { transform: translateX(0) } }
+@keyframes nav-back-out { from { transform: translateX(0) } to { transform: translateX(100%) } }
+@keyframes nav-back-in { from { transform: translateX(-30%) } to { transform: translateX(0) } }
+
+/* Fallback (tanpa View Transitions): fade warna singkat pada permukaan utama.
+   Durasi 240 ms; jalur View Transition memakai 260 ms (FADE_MS). */
+html.theme-fade,
+html.theme-fade .bg-white,
+html.theme-fade .surface,
+html.theme-fade .dock,
+html.theme-fade .nav-bar,
+html.theme-fade .nav-float,
+html.theme-fade .dock-seg,
+html.theme-fade [data-panel-full] {
+  transition: background-color .24s ease, color .24s ease, border-color .24s ease, box-shadow .24s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  html.theme-fade * { transition: none; }
+}
+select option { background: var(--base); color: var(--ink); }
+
+/* Warna lembut yang tadinya tertulis langsung di komponen */
+.bg-brand-100 { background-color: var(--chip); }
+.bg-brand-200 { background-color: var(--chip); }
+.hover\:bg-brand-200:hover { background-color: var(--chip); }
+.bg-\[\#F7F9FC\], .hover\:bg-\[\#F7F9FC\]:hover { background-color: var(--chip2); }
+.bg-\[\#EEF4FD\], .bg-\[\#F4F8FE\], .bg-\[\#EEF2F8\] { background-color: var(--chip); }
+.bg-\[\#FBEAE8\] { background-color: var(--alert-bg); }
+.bg-\[\#E3F4EC\] { background-color: var(--ok-bg); }
+.bg-\[\#FFF4D6\], .bg-\[\#FFFBEF\] { background-color: var(--warn-bg); }
+.text-\[\#6B4A00\], .text-\[\#9A6700\] { color: var(--amber); }
+.border-\[\#B8C8E3\], .border-\[\#F0C9C5\] { border-color: var(--line); }
+.dark .text-brand-600, .dark .text-brand-500 { color: var(--atd); }
+.dark .bg-brand-500.text-white, .dark button.bg-brand-500 { color: #fff; }
+
+.hide-scroll { scrollbar-width: none; }
+.hide-scroll::-webkit-scrollbar { display: none; }
+
+/* Sembunyikan scrollbar bawaan di seluruh aplikasi, tetap bisa di-scroll */
+html,
+body,
+* {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge lama */
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+/* ===== Formulir seragam ===== */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.5rem;
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+  /* Panah select = faChevronDown (Font Awesome 7.3.1 Free Solid, viewBox 448×512).
+     Path disalin apa adanya dari paket; jangan digambar ulang manual. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512' fill='%234D5C7C'%3E%3Cpath d='M201.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 338.7 54.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z'/%3E%3C/svg%3E");
+}
+.dark select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512' fill='%23A9B8D6'%3E%3Cpath d='M201.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 338.7 54.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z'/%3E%3C/svg%3E");
+}
+
+
+button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
+
+/* ===== Animasi ===== */
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(28px) scale(.98) } to { opacity: 1; transform: none } }
+.anim-fade { animation: fade-in .14s ease-out; }
+.anim-sheet { animation: sheet-in .2s cubic-bezier(.2, .8, .2, 1); }
+/* Geser naik/turun untuk yang datang dari bawah: sheet, dan panel penuh tanpa
+   elemen asal (Catat, ubah transaksi). Bedanya dengan `sheet-in` di atas: panel
+   benar-benar berangkat dari luar layar, bukan hanya 28 px.
+
+   Panel Catat memakai ini, BUKAN reveal `clip-path`: tepi `clip-path` hanya
+   menyuruh Chrome meraster daerah yang terlihat, jadi pita raster (256 px) yang
+   baru dimasuki tepi itu sempat tergambar kosong satu frame — keluhan "kategori
+   8 seterusnya berkedip". `translate3d` menggeser panel UTUH, jadi tidak ada
+   tepi yang meminta raster bertahap. Jangan dikembalikan ke `clip-path`.
+
+   `backwards` (bukan `both`) mengunci frame pertama di bawah layar walau
+   `startTime` animasi baru selesai setelah paint pertama; `forwards` pada
+   tutup menahan panel di luar layar sampai Dashboard melepasnya. Keyframe
+   akhirnya `transform: none`, jadi tidak ada transform identitas yang
+   tertinggal — transform apa pun pada leluhur mematikan `position: fixed`
+   keturunan (lembar wallet/kategori di panel Catat). */
+@keyframes swipe-in { from { transform: translate3d(0, 100%, 0) } to { transform: none } }
+@keyframes swipe-out { from { transform: none } to { transform: translate3d(0, 100%, 0) } }
+.anim-swipe { animation: swipe-in .3s cubic-bezier(.32, .72, .24, 1) backwards; }
+.anim-swipe-out { animation: swipe-out .24s cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes fade-out { from { opacity: 1 } to { opacity: 0 } }
+/* Isi lembar Kelola berganti (Opsi → Sesuaikan saldo / Ganti nama): maju masuk
+   dari bawah, mundur masuk dari atas. Tinggi lembarnya dianimasikan terpisah
+   oleh AnimatedHeight. */
+@keyframes sheet-body-in { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
+@keyframes sheet-body-in-back { from { opacity: 0; transform: translateY(-12px) } to { opacity: 1; transform: none } }
+/* `backwards`, bukan `both`: keyframe akhirnya sama dengan gaya alami (opacity 1,
+   transform none), jadi tidak ada lompatan. `both` akan menahan
+   `matrix(1,0,0,1,0,0)` selamanya, dan transform identitas pun sudah cukup untuk
+   menjadikan isi lembar containing block — dialog `position: fixed` di dalamnya
+   (mis. pemilih tanggal) ikut terkurung di kotak isi, bukan menempel layar. */
+.anim-sheet-body { animation: sheet-body-in .3s cubic-bezier(.32, .72, 0, 1) backwards; }
+.anim-sheet-body-back { animation: sheet-body-in-back .26s cubic-bezier(.32, .72, 0, 1) backwards; }
+@keyframes sheet-out { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(18px) scale(.98) } }
+.anim-fade-out { animation: fade-out .16s ease-in forwards; }
+.anim-sheet-out { animation: sheet-out .16s ease-in forwards; }

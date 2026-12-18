@@ -1,0 +1,239 @@
+/* Bagian dari index.css — Widget Ringkasan (gaya One UI). */
+/* ===== Widget Ringkasan (gaya One UI) =====
+   Kartu khusus halaman Ringkasan: sudut 28, tanpa border, latar --surface. BUKAN .bg-white: kelas
+   itu global dan dipakai semua halaman. Tint dan warna solid mengikuti aksen lewat --wgt-*;
+   hijau/merah/kuning dicampur dari --pos/--neg/--amber ke --surface sehingga ikut mode gelap dan
+   AMOLED. Teks di atas tint memakai --ink atau .wgt-ink (kontras >= 4,5:1). Lihat docs/tema.md. */
+.wgt { border-radius: var(--radius-card); background-color: var(--surface); color: var(--ink); padding: 16px; }
+.wgt-tint { background-color: var(--wgt-tint); }
+.wgt-ink { color: var(--wgt-ink); }
+.wgt-solid { background-color: var(--wgt-solid); color: var(--wgt-on-solid); }
+.wgt-pos { background-color: color-mix(in srgb, var(--pos) 10%, var(--surface)); }
+.wgt-neg { background-color: color-mix(in srgb, var(--neg) 10%, var(--surface)); }
+.wgt-warn { background-color: color-mix(in srgb, var(--amber) 12%, var(--surface)); }
+/* Aksen kuning terang: teks putih 82% di atas --a600 hanya 4,0:1, jadi kartu solid dipakai lebih gelap. */
+:root[data-accent="kuning"]:not(.dark) { --wgt-solid: #6F5500; }
+/* Kartu lebar (satu baris penuh) memakai padding 18, kartu setengah 16. */
+.wgt-wide { padding: 18px; }
+/* Pengukur setengah lingkaran widget Tujuan: trek --surface (terbaca di atas tint hijau), isi --pos. */
+.gauge-track { stroke: var(--surface); }
+.gauge-fill { stroke: var(--pos); }
+/* Mode gelap dan AMOLED: trek memakai --surface hampir sama dengan latar tile, jadi dibuat sedikit lebih terang. */
+.dark .gauge-track, .dark .ring-track-wgt { stroke: color-mix(in srgb, var(--ink) 16%, var(--surface)); }
+
+/* Gerak masuk widget Ringkasan (hiasan sekali jalan): batang harian tumbuh dari bawah, cincin Anggaran
+   dan pengukur Tujuan terisi dari nol. Hanya animasi saat dipasang, tidak menahan gulir. Mati di level
+   gerak Mati/Halus/Sedang dan saat OS meminta gerak dikurangi. 251,3 = keliling cincin (r 40);
+   150,8 = panjang busur pengukur (lib/finance/tile.js GAUGE_LEN). */
+@keyframes wgt-grow { from { transform: scaleY(0); } }
+@keyframes wgt-fill-ring { from { stroke-dasharray: 0 251.3; } }
+@keyframes wgt-fill-gauge { from { stroke-dasharray: 0 150.8; } }
+.anim-wgt-bar { transform-origin: 50% 100%; animation: wgt-grow .55s cubic-bezier(.2, .8, .2, 1) calc(var(--i, 0) * 28ms) both; }
+.anim-wgt-ring { animation: wgt-fill-ring .7s cubic-bezier(.2, .8, .2, 1) .1s both; }
+.anim-wgt-gauge { animation: wgt-fill-gauge .7s cubic-bezier(.2, .8, .2, 1) .1s both; }
+
+/* Hiasan berulang (bukan sekali jalan): cincin dan batang progres bernapas/berkilau pelan supaya
+   widget tidak terasa mati saat datanya diam. Cincin: opasitas naik-turun halus. Batang: kilau
+   menyapu memakai `pbar-sheen` yang sudah ada. Keduanya hiasan, jadi ikut mati di semua level
+   selain Penuh dan saat OS meminta gerak dikurangi. */
+@keyframes wgt-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .68; } }
+.anim-wgt-breathe { animation: wgt-breathe 3.2s ease-in-out infinite; }
+.anim-wgt-flow { position: relative; overflow: hidden; }
+.anim-wgt-flow::after {
+  content: ''; position: absolute; inset: 0 auto 0 0;
+  width: max(45%, 14px); pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+  animation: pbar-sheen 2.4s linear infinite;
+}
+html[data-gerak="mati"] :is(.anim-wgt-bar, .anim-wgt-ring, .anim-wgt-gauge, .anim-wgt-breathe) { animation: none; }
+html[data-gerak="mati"] .anim-wgt-flow::after { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.anim-wgt-bar, .anim-wgt-ring, .anim-wgt-gauge, .anim-wgt-breathe) { animation: none; }
+  .anim-wgt-flow::after { animation: none; opacity: 0; }
+}
+
+/* Widget Saran (fase 7): kuning lemon + ikon lampu. Teks utama #2B2200 di atas #FFF6C9 (kontras > 14:1),
+   teks redup #5C4A00 (> 6:1). Mode gelap/AMOLED: tint --amber di atas --surface, teks mengikuti --ink. */
+.wgt-saran { background-color: #FFF6C9; color: #2B2200; }
+/* Saran bernada: tint hijau/kuning/merah lembut mengikuti vonis (Sehat/Waspada/Boros). Chip putih di atasnya. */
+.wgt-saran-ok { background-color: #E4F3EA; color: #14532D; }
+.wgt-saran-warn { background-color: #FFF1D6; color: #5C3300; }
+.wgt-saran-bad { background-color: #FDE8E8; color: #7A1717; }
+.saran-chip { background-color: #fff; color: #111827; }
+.dark .wgt-saran-ok { background-color: color-mix(in srgb, var(--pos) 16%, var(--surface)); color: var(--ink); }
+.dark .wgt-saran-warn { background-color: color-mix(in srgb, var(--amber) 16%, var(--surface)); color: var(--ink); }
+.dark .wgt-saran-bad { background-color: color-mix(in srgb, var(--neg) 16%, var(--surface)); color: var(--ink); }
+.dark .saran-chip { background-color: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.wgt-saran .saran-sub { color: #5C4A00; }
+.wgt-saran .saran-ic { background-color: var(--surface); color: #9A5B00; }
+.wgt-saran .saran-btn { background-color: #2B2200; color: #FFF6C9; border: 0; }
+.wgt-saran .saran-more { background-color: rgba(255, 255, 255, .7); color: #2B2200; border: 0; }
+.wgt-saran .saran-line { border-color: rgba(43, 34, 0, .14); }
+.wgt-saran .saran-track { background-color: rgba(43, 34, 0, .10); }
+.wgt-saran .saran-fill { background-color: #2B2200; }
+.wgt-saran .saran-fill2 { background-color: rgba(43, 34, 0, .38); }
+.dark .wgt-saran { background-color: color-mix(in srgb, var(--amber) 16%, var(--surface)); color: var(--ink); }
+.dark .wgt-saran .saran-sub { color: var(--muted); }
+.dark .wgt-saran .saran-ic { color: var(--amber); }
+.dark .wgt-saran .saran-btn { background-color: var(--amber); color: #1A1300; }
+.dark .wgt-saran .saran-more { background-color: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.dark .wgt-saran .saran-line { border-color: color-mix(in srgb, var(--ink) 14%, transparent); }
+.dark .wgt-saran .saran-track { background-color: color-mix(in srgb, var(--ink) 12%, transparent); }
+.dark .wgt-saran .saran-fill { background-color: var(--amber); }
+.dark .wgt-saran .saran-fill2 { background-color: color-mix(in srgb, var(--ink) 40%, transparent); }
+
+/* Guide (Pengaturan → Guide, tur, sambutan): gerak kecil pada ilustrasi dan sorotan. Mati di Animasi "mati"
+   dan saat sistem meminta gerak dikurangi. Bentuknya SVG, jadi transform-box mengikuti kotak tiap bentuk. */
+@keyframes gd-ping { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes gd-bar { 0%, 100% { transform: scaleY(.5); } 50% { transform: scaleY(1); } }
+@keyframes gd-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.gd-ping { transform-box: fill-box; transform-origin: center; animation: gd-ping 1.9s ease-out infinite; }
+.gd-bar { transform-box: fill-box; transform-origin: center bottom; animation: gd-bar 1.2s ease-in-out infinite; }
+.gd-wave { transform-origin: center; }
+.gd-card { transition: transform .22s ease; will-change: transform; }
+.gd-draw { stroke-dasharray: 100; animation: gd-draw 1.3s ease-out both; }
+.gd-spot { transition: transform .22s ease, width .22s ease, height .22s ease, border-radius .22s ease; will-change: transform; }
+/* Selagi targetnya bergerak beruntun (lembar naik, halaman bergeser) sorotan mengikuti per bacaan (±80 ms) lewat
+   transform linier di compositor; ukuran langsung berubah tanpa transisi. */
+.gd-spot[data-follow] { transition: transform .1s linear; }
+/* APK, selain animasi "penuh": sorotan pindah langsung dan ilustrasi di kartu diam (gerak SVG dilukis ulang tiap frame). */
+html.native:not([data-gerak="penuh"]) .gd-spot { transition: none; }
+html.native:not([data-gerak="penuh"]) .gd-card :is(.gd-ping, .gd-bar, .gd-draw) { animation: none; }
+html[data-gerak="mati"] :is(.gd-ping, .gd-bar, .gd-draw) { animation: none; }
+html[data-gerak="mati"] :is(.gd-spot, .gd-card) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .gd-ping, .gd-bar, .gd-draw { animation: none; }
+  .gd-spot, .gd-card { transition: none; }
+}
+
+/* Widget gaya Ilustrasi: pastel di mode terang, tint tipis di atas permukaan saat gelap/AMOLED. */
+.scene { background-color: var(--sc); color: #1B2A4A; }
+.dark .scene { background-color: color-mix(in srgb, var(--sc) 14%, var(--surface)); color: var(--ink); }
+.scene-jatah { --sc: #CFE6FF; }
+.scene-tagihan { --sc: #FFE0D6; }
+.scene-kategori { --sc: #E8DDFF; }
+.scene-minggu, .dark .scene-minggu { background-color: #1F2C55; color: #FFFFFF; }
+.scene-portofolio { --sc: #D5F2E0; }
+.scene-bulanan { --sc: #E6EEFF; }
+.scene-tujuan { --sc: #D7F1F6; }
+.scene-catat { --sc: #FFEBB8; }
+.scene-anggaran { --sc: #E3EAFF; }
+.scene-hutang { --sc: #FFF0D9; }
+.scene-bersama { --sc: #DCF4E1; }
+.scene-rasio { --sc: #E6F7D9; }
+.scene-langganan { --sc: #FCE1F0; }
+.scene-boros { --sc: #FFE6DC; }
+
+/* Gerak ilustrasi widget (adegan gaya Ilustrasi, ikon WidgetArt, ilustrasi Saran): hiasan pelan
+   yang berulang, lalu bereaksi singkat saat kartunya ditunjuk atau ditekan. Memakai properti
+   translate/rotate/scale terpisah supaya tidak bertabrakan dengan transform lain. Mati di level
+   gerak Mati dan saat OS meminta gerak dikurangi. */
+@keyframes wgt-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@keyframes wgt-sway { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+@keyframes wgt-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+@keyframes wgt-flicker { 0%, 100% { scale: 1 1; } 50% { scale: 1.04 .96; } }
+.anim-wgt-float { animation: wgt-float 3.6s ease-in-out infinite; }
+.anim-wgt-sway { transform-box: fill-box; transform-origin: center bottom; animation: wgt-sway 4.2s ease-in-out infinite; }
+.anim-wgt-twinkle { animation: wgt-twinkle 2.6s ease-in-out infinite; }
+.anim-wgt-flicker { transform-origin: center bottom; animation: wgt-flicker 1.5s ease-in-out infinite; }
+.wgt-art, .wgt-scene { transform-origin: center; transition: transform .35s cubic-bezier(.3, 1.4, .6, 1); }
+@media (hover: hover) and (pointer: fine) {
+  button.wgt:hover .wgt-art { transform: translateY(-2px) scale(1.06) rotate(-3deg); }
+  button.wgt:hover .wgt-scene { transform: translateY(-3px) scale(1.03); }
+}
+button.wgt:focus-visible :is(.wgt-art, .wgt-scene) { transform: translateY(-2px) scale(1.05) rotate(-2deg); }
+button.wgt:active :is(.wgt-art, .wgt-scene) { transform: scale(.94); transition-duration: .12s; }
+html[data-gerak="mati"] :is(.anim-wgt-float, .anim-wgt-sway, .anim-wgt-twinkle, .anim-wgt-flicker) { animation: none; }
+html[data-gerak="mati"] :is(.wgt-art, .wgt-scene) { transition: none; }
+html[data-gerak="mati"] :is(button.wgt:hover, button.wgt:focus-visible, button.wgt:active) :is(.wgt-art, .wgt-scene) { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.anim-wgt-float, .anim-wgt-sway, .anim-wgt-twinkle, .anim-wgt-flicker) { animation: none; }
+  :is(.wgt-art, .wgt-scene) { transition: none; }
+  :is(button.wgt:hover, button.wgt:focus-visible, button.wgt:active) :is(.wgt-art, .wgt-scene) { transform: none; }
+}
+
+/* Gerak ilustrasi catatan perubahan, modal pembaruan, dan kebijakan privasi. */
+@keyframes art-apung { 50% { transform: translateY(-7px) } }
+@keyframes art-kedip { 50% { opacity: .25 } }
+@keyframes art-naik { from { transform: translateY(14px); opacity: 0 } }
+.art-apung { animation: art-apung 3.2s ease-in-out infinite; }
+.art-lambat { animation-duration: 4s; animation-delay: .6s; }
+.art-kedip { animation: art-kedip 2s infinite; }
+.art-naik { animation: art-naik .45s ease-out both; }
+.art-diam * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .art-apung, .art-kedip, .art-naik { animation: none; } }
+@keyframes art-geleng { 20%, 60% { transform: translateX(-10px) } 40%, 80% { transform: translateX(10px) } }
+@keyframes art-mata { 92%, 100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
+@keyframes art-putar { 50% { transform: rotate(18deg) } }
+.art-geleng { animation: art-geleng .6s 2; }
+.art-mata { transform-box: fill-box; transform-origin: center; animation: art-mata 4s infinite; }
+.art-putar { transform-box: fill-box; transform-origin: center; animation: art-putar 3s ease-in-out infinite; }
+.art-kait { transition: transform .4s cubic-bezier(.3,1.6,.6,1); }
+.art-diam .art-kait { transition: none; }
+@media (prefers-reduced-motion: reduce) { .art-geleng, .art-mata, .art-putar { animation: none; } .art-kait { transition: none; } }
+@keyframes art-gelombang { 50% { transform: scaleY(.35) } }
+.art-gelombang { animation: art-gelombang .8s ease-in-out infinite; }
+html[data-gerak="mati"] .art-gelombang { animation: none; }
+@media (prefers-reduced-motion: reduce) { .art-gelombang { animation: none; } }
+
+/* APK: isi yang digulir tidak boleh terlihat di belakang status bar. */
+html.native body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  background: var(--base);
+  pointer-events: none;
+  z-index: 90;
+}
+/* Layar pembuka memenuhi layar sampai ke belakang status bar: pita di atas dilepas selama ia tampil. */
+html.native:has([data-boot]) body::before { display: none; }
+
+/* APK: toast menetes dari lubang kamera di dalam status bar, lalu berhenti tepat di bawahnya. */
+html.native {
+  --snack-inset: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --snack-top: calc(var(--snack-inset) + 8px);
+  /* Lubang kamera umumnya sedikit di atas tengah status bar. Naikkan/turunkan cincin dan tetesan di sini. */
+  --snack-cam: calc(var(--snack-inset) / 2 - 1px);
+}
+
+/* APK: blur latar lembar. Dulu blur dipasang pada lapisan gelap yang opasitasnya berubah tiap frame, jadi
+   dihitung ulang terus selagi lembar naik, lalu ditunda 340 ms agar tidak patah-patah. Kini blur ada di
+   lapisan sendiri yang diam (`.sheet-blur`): dihitung sekali dan langsung tampil. Lapisan gelap
+   (`.scrim-split` di Modal, `.sheet-dim` di BottomSheet) tidak punya blur. Di web semuanya tidak berubah. */
+.sheet-blur, .sheet-dim { display: none; }
+html.native .scrim-split { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.native[data-gerak="penuh"] .sheet-blur {
+  display: block; position: absolute; inset: 0; pointer-events: none;
+  -webkit-backdrop-filter: blur(var(--scrim-blur)); backdrop-filter: blur(var(--scrim-blur));
+  animation: fade-in .12s ease-out;
+}
+html.native[data-gerak="penuh"] .sheet-blur[data-out] { opacity: 0; transition: opacity .16s ease-in; }
+@media (prefers-reduced-transparency: reduce) { html.native .sheet-blur { display: none !important; } }
+/* BottomSheet: pembungkusnya tidak boleh memudar (akan jadi akar latar dan mematikan blur anaknya),
+   jadi pudar dan gelapnya dipindah ke `.sheet-dim`. */
+html.native .sheet-root { background-color: transparent !important; animation: none !important; }
+html.native .sheet-dim {
+  display: block; position: absolute; inset: 0; pointer-events: none;
+  background-color: var(--dim-sheet); animation: fade-in .14s ease-out;
+}
+html.native:not([data-gerak="penuh"]) .sheet-dim { background-color: var(--dim-sheet-flat); }
+html.native .sheet-dim[data-out] { animation: fade-out .16s ease-in forwards; }
+@media (prefers-reduced-motion: reduce) { html.native .sheet-blur, html.native .sheet-dim { animation: none !important; transition: none !important; } }
+
+/* APK: animasi hias yang terus berulang dijeda sebentar selagi panel atau lembar dibuka. */
+html.native.panel-opening :is(.anim-wgt-float, .anim-wgt-sway, .anim-wgt-twinkle, .anim-wgt-flicker, .anim-wgt-breathe, .art-apung, .art-mata, .art-putar, .gd-ping, .gd-bar),
+html.native.panel-opening .pfill::after { animation-play-state: paused; }
+
+/* APK: selama panel/lembar terbuka (`scroll-locked`) atau tur Guide berjalan (`guide-on`), animasi hias
+   di halaman BELAKANGNYA tidak ikut berjalan: ia tak terlihat, tapi tetap memaksa gambar ulang tiap frame
+   dan membuat gulir Pengaturan dan Guide tersendat. Yang berada di dalam dialog (panel itu sendiri, kartu tur)
+   tetap bergerak. */
+html.native:is(.scroll-locked, .guide-on) :is(.anim-wgt-float, .anim-wgt-sway, .anim-wgt-twinkle, .anim-wgt-flicker, .anim-wgt-breathe, .art-apung, .art-mata, .art-putar, .gd-ping, .gd-bar):not([role="dialog"] *),
+html.native:is(.scroll-locked, .guide-on) .pfill:not([role="dialog"] *)::after { animation-play-state: paused; }
+/* Animasi "penuh": ilustrasi utama di menu Guide tetap bergerak walau panel Pengaturan sedang terbuka. */
+html.native[data-gerak="penuh"]:not(.panel-opening, .guide-on) .gd-hero :is(.gd-ping, .gd-bar) { animation-play-state: running; }
+
+/* APK: layar kamera mulai di bawah status bar, supaya tombol atas tidak tertutup penutupnya. */
+html.native .doc-camera { top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); }
+html.native .doc-camera-body { padding-top: 12px; }

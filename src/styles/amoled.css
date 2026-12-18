@@ -1,0 +1,50 @@
+/* Bagian dari index.css — Mode gelap AMOLED (opsional). */
+/* ===== Dark mode AMOLED (opsional) =====
+   Hitam pekat ala One UI: kanvas #000, kartu abu gelap netral (tanpa tint biru).
+   Hanya menimpa token; komponen tetap membaca --base/--surface/--field. Aksen
+   (--atd, --pos, --neg) tidak diubah. Status bar HP ikut `--base` (hitam) lewat
+   `paintChrome` di lib/view/theme.js; bar navigasi bawah PWA tetap dari manifes. */
+.dark.amoled {
+  --ink: #F5F5F5;
+  --muted: #A3A3A3;
+  --base: #000000;
+  --surface: #161618; /* terukur dari Pengaturan Samsung (kartu One UI gelap) */
+  --field: #262628;
+  --inset: var(--field);
+  --line: rgba(255, 255, 255, .08);
+  --dock-bg: rgba(22, 22, 24, .92);
+  --dock-glass-bg: rgb(20 20 22 / var(--glass-a));
+}
+
+.dock {
+  border: 1px solid var(--dock-edge);
+  border-radius: 30px;
+  background-color: var(--dock-bg);
+  /* Bayangan lembut + highlight spekular 1px di bibir atas */
+  box-shadow: var(--dock-shadow), inset 0 1px 0 var(--dock-lit);
+}
+
+/* Pil indikator tab aktif: satu elemen absolut, hanya transform/width/opacity
+   yang berubah — tidak memicu layout halaman. Tinggi 44, radius 14 (bukan 22
+   alias kapsul penuh): label tab duduk rendah di dalam pil, dasarnya hanya 5 px
+   di atas tepi bawah, dan pada radius 22 tepi itu melengkung masuk 8 px di baris
+   dasar huruf — ujung bawah "R" dan "n" pada "Ringkasan" jadi keluar dari isi
+   pil (sisipan label cuma 4,5 px di layar 360 px). Radius 14 menyisakan lengkung
+   3,3 px di baris yang sama. Kalau tinggi pil diubah, hitung ulang angka itu. */
+.dock-indicator {
+  position: absolute;
+  /* Kapsul penuh, konsentris dengan dock (tinggi 64, padding 4 → pil 56). Isi
+     (ikon+label ±36 px) terpusat vertikal, jadi dasar label ±10 px dari tepi
+     pil; lengkung kapsul di situ hanya menyita ±7 px, lebar pil sudah memberi
+     ≥14 px per sisi (lihat Dock.jsx), jadi huruf tidak keluar dari pil. */
+  height: 56px;
+  border-radius: 999px;
+  background-color: var(--dock-pill);
+  box-shadow: inset 0 1px 0 var(--dock-lit);
+  transition:
+    transform .32s cubic-bezier(.22, .9, .24, 1.02),
+    width .32s cubic-bezier(.22, .9, .24, 1.02),
+    opacity .18s ease;
+}
+/* Varian rail: pilnya selebar baris menu, sudut mengikuti radius baris */
+.dock-indicator-rail { border-radius: 16px; }

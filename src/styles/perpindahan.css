@@ -1,0 +1,159 @@
+/* Bagian dari index.css — Pindah menu, gerak isi, tumpukan kartu, geser tab, kunci ketukan, dan navigasi dock/rail. */
+/* ===== Pindah menu (Ringkasan ⇄ Riwayat ⇄ Bersama ⇄ Investasi) =====
+   Hanya sisi yang MASUK yang dianimasikan. Sisi lama sudah dilepas pada frame
+   yang sama (tab lain `hidden`/unmount), jadi tidak pernah ada dua halaman
+   panjang bertumpuk yang harus menggulir bersamaan. Arah geser mengikuti urutan
+   menu di `components/nav/items.js` — bukan hiasan: mata jadi tahu ke mana ia
+   berpindah. Jarak sengaja kecil (16 px) karena kontennya lebar; lebih dari itu
+   terbaca sebagai halaman meluncur, bukan konten masuk.
+   Tanpa `animation-fill-mode` (jangan ditambah `both`): keyframe akhir sama
+   dengan gaya alaminya (`opacity: 1`, `transform: none`), jadi tidak ada
+   lompatan saat animasi selesai — dan yang penting, setelah selesai `transform`
+   benar-benar `none`. `both` akan menahan `matrix(1,0,0,1,0,0)` selamanya, dan
+   `transform` apa pun (walau identitas) membuat wadah ini jadi containing block
+   untuk keturunan `position: fixed` serta memaksa area selebar layar
+   dirasterisasi ulang. Dibuat sebagai `animation`, bukan `transition`: kelas
+   yang dilepas saat tab tidak aktif otomatis mengulang animasinya ketika
+   dipasang lagi, tanpa perlu `key` yang akan mematikan keep-alive
+   Riwayat/Investasi. */
+@keyframes tab-in-right { from { opacity: .55; transform: translateX(16px) } to { opacity: 1; transform: none } }
+@keyframes tab-in-left { from { opacity: .55; transform: translateX(-16px) } to { opacity: 1; transform: none } }
+.anim-tab-right { animation: tab-in-right .22s cubic-bezier(.22, .61, .25, 1); }
+.anim-tab-left { animation: tab-in-left .22s cubic-bezier(.22, .61, .25, 1); }
+/* Umpan balik singkat saat ubin kategori diketuk: membesar lalu kembali.
+   Tanpa `fill-mode` supaya transform tidak tertinggal setelah selesai. */
+@keyframes cat-pick { 0% { transform: scale(1) } 45% { transform: scale(1.12) } 100% { transform: scale(1) } }
+.anim-cat-pick { animation: cat-pick .22s cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: reduce) { .anim-tab-right, .anim-tab-left, .anim-cat-pick { animation: none; } }
+
+/* ===== Gerak isi: blok masuk berurutan =====
+   `.rise-stagger` dipasang di wadah; anak langsungnya muncul berurutan 45 ms
+   per anak (maksimal delapan anak pertama, supaya daftar panjang tidak terasa
+   lambat). Dipakai saat isi tab/halaman dipasang: kartu Ringkasan, bagian
+   Pengaturan, dan daftar yang dirender ulang.
+   Hanya jalan di Sedang/Penuh. Di Halus dan Mati tidak ada animasi sama sekali
+   dan isi tampil apa adanya — tidak ada keadaan tersembunyi yang harus
+   dibersihkan JS, jadi tidak mungkin "hilang" bila animasi gagal.
+
+   HANYA `opacity` — jangan tambahkan `transform`/`translate` di sini, dan
+   jangan pakai `fill-mode: both`. Dua aturan itu sudah dicoba dan merusak
+   lapisan `position: fixed`:
+   - `transform` apa pun di elemen beranimasi (walau `matrix(1,0,0,1,0,0)`,
+     walau `none !important`) menjadikannya containing block untuk keturunan
+     `position: fixed`. Lembar/dialog yang dirender di dalam halaman jadi
+     menempel ke anak itu, bukan ke viewport — inilah sebab sheet "+ tambah"
+     tidak menutup layar dan blur hanya menutupi separuh layar.
+   - `both` menahan hasil akhir animasi selamanya. Untuk `opacity` itu artinya
+     stacking context permanen di setiap anak, sehingga panel `fixed` di
+     dalamnya tertimbun elemen ber-`z-index` lain (mis. dock). `backwards`
+     hanya menahan keadaan awal sebelum animasi mulai, lalu melepas semuanya.
+   `header` dikecualikan karena sudah punya gerak sendiri (OneHeader);
+   `.fixed` dikecualikan karena lapisan itu punya animasi buka-tutup sendiri.
+
+   Aturan JEDA wajib memakai pengecualian yang SAMA. Dulu tidak: `.fixed` tetap
+   kena `animation-delay` dari `:nth-child`. Lembar yang jadi anak ke-9+ (mis.
+   "Pembaruan & catatan" di Pengaturan) tidak ikut animasi naik, tapi kelas
+   `.anim-fade` miliknya sendiri baru mulai 360 ms kemudian — dan karena
+   `fill-mode` bawaan `none`, selama 360 ms itu lembar tampil OPAK, lalu
+   melompat ke transparan sebelum memudar masuk. Persis kedipan yang dikeluhkan:
+   sekejap layar Pengaturan tembus lembar. */
+@keyframes rise-block {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed) {
+  animation: rise-block .38s cubic-bezier(.22, 1, .36, 1) backwards;
+}
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(2) { animation-delay: 45ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(3) { animation-delay: 90ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(4) { animation-delay: 135ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(5) { animation-delay: 180ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(6) { animation-delay: 225ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(7) { animation-delay: 270ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(8) { animation-delay: 315ms; }
+html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child(n+9) { animation-delay: 360ms; }
+
+/* Kartu dan tombol melayang terangkat 2 px saat ditunjuk tetikus. Memakai
+   `translate`, bukan `transform`, supaya tidak bertabrakan dengan animasi
+   `transform` lain (mis. `button:active` mengecil, fab-item masuk). Hanya di
+   perangkat bertetikus; sentuhan tidak punya hover yang bisa "nyangkut". */
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-gerak="mati"]) :is(.wgt, .pop-shadow) {
+    transition: translate .18s ease;
+  }
+  html:not([data-gerak="mati"]) :is(.wgt, .pop-shadow):hover {
+    translate: 0 -2px;
+  }
+}
+
+/* ===== Tumpukan kartu (CardStack) =====
+   Pudar slide tetangga dijalankan timeline gulir CSS, bukan JS per event:
+   opacity dianimasikan compositor, jadi tidak ada tulis style, raster ulang,
+   atau layout tiap frame saat kartu digeser. Rentang `cover`: 0%/100% = slide
+   tepat di luar layar, 50% = posisi snap (padding kiri/kanan wadah membuatnya
+   pas 50%). Tanpa dukungan, slide tampil normal (tetap tidak terlihat saat di
+   luar layar). */
+@supports (animation-timeline: view()) {
+  .stack-fade {
+    animation: stack-fade linear both;
+    animation-timeline: view(inline);
+  }
+  @keyframes stack-fade {
+    0% { opacity: 0; }
+    25% { opacity: .35; }
+    50% { opacity: 1; }
+    75% { opacity: .35; }
+    100% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .stack-fade { animation: none; } }
+}
+
+/* ===== Wadah tab yang boleh menggeser menu (lib/swipe.js) =====
+   `touch-action: pan-y` mencabut hak browser atas pan HORIZONTAL di wadah ini,
+   jadi gestur sampai ke JS sebagai `touchmove` biasa. Tanpa itu Chrome Android
+   mengambil alih pan lalu mengirim `pointercancel` — itulah sebab fitur swipe
+   versi pointer dulu diam saja di HP. Gulir vertikal dan cubit tetap native.
+   Kelas ini dilepas saat panel terbuka (`Dashboard.jsx`) karena panel Catat
+   punya pager horizontal sendiri di dalamnya. Jangan dipasang di `html`:
+   lembar/panel butuh pan horizontal. */
+.swipe-area { touch-action: pan-y pinch-zoom; }
+
+/* ===== Kunci ketukan selama animasi tutup (lib/inputlock.js) ===== */
+/* Selama sebuah lapisan menghilang, tidak ada satu pun tombol di aplikasi yang
+   boleh menerima ketukan. Tanpa ini, area yang sudah berhenti menangkap ketukan
+   (clip-path panel Profil yang menyusut, `pointer-events-none` pada sheet)
+   meneruskan tap susulan ke halaman di belakangnya — dulu: tutup Profil lalu
+   panel Kelola ikut terbuka karena posisinya sama.
+
+   `#root` dipakai karena semua lapisan (panel, sheet, dialog, layar kunci) ada
+   di dalamnya; aplikasi ini tidak memakai portal. Jangan menambahkan
+   `pointer-events` lain di komponen untuk tujuan yang sama. */
+html.input-locked #root { pointer-events: none; }
+
+/* ===== Navigasi baru: dock (HP) + rail (laptop) ===== */
+/* Satu set token untuk dua tempat. Rail (laptop) tetap translusen tanpa blur.
+   Dock HP dan SegTabs memakai kaca beku lewat `.dock-glass` / `.dock-seg`
+   (lihat blok "Kaca beku" di bawah): blurnya di lapisan ::before, BUKAN di
+   elemen nav, supaya pil indikator yang bergerak tidak ikut terkena. */
+:root {
+  --dock-bg: rgba(255, 255, 255, .88);
+  --dock-edge: rgba(15, 23, 42, .06);
+  --dock-pill: color-mix(in srgb, var(--a500) 26%, transparent);
+  --dock-lit: rgba(255, 255, 255, .92);
+  --dock-shadow: 0 0 0 0 transparent; /* tanpa bayangan luar: di atas kaca terlihat seperti potongan */
+  /* Nilai kaca tetap (tanpa pengaturan pengguna): latar ±40% dan blur 16 px. */
+  --glass-a: .40;
+  --glass-blur: 16px;
+  --dock-glass-bg: rgb(255 255 255 / var(--glass-a));
+  --dock-glass-edge: rgba(255, 255, 255, .70);
+}
+.dark {
+  --dock-bg: rgba(29, 36, 58, .92);
+  --dock-edge: rgba(255, 255, 255, .10);
+  --dock-pill: color-mix(in srgb, var(--atd) 28%, transparent);
+  --dock-lit: rgba(255, 255, 255, .10);
+  --dock-shadow: 0 0 0 0 transparent;
+  --dock-glass-bg: rgb(20 26 44 / var(--glass-a));
+  --dock-glass-edge: rgba(255, 255, 255, .16);
+  --glass-a: .46;
+}

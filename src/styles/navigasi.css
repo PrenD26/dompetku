@@ -1,0 +1,260 @@
+/* Bagian dari index.css — Sidebar desktop, bilah navigasi HP (Material 3 dan Dock One UI), dan kaca beku dock. */
+/* ===== Sidebar desktop (Rail.jsx) =====
+   Kartu putih membulat yang melayang di atas kanvas `--base`: tanpa garis tepi, hanya bayangan
+   lembut. Pil menu aktif = aksen 24% di atas putih (terbaca jelas, bukan transparan). Gelap: kartu
+   memakai token dock dan pilnya `--dock-pill`. */
+.rail {
+  --rail-pill: color-mix(in srgb, var(--a500) 24%, #fff);
+  border-radius: 32px;
+  background-color: var(--surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 24px 56px -28px rgba(15, 23, 42, .22);
+}
+.dark .rail {
+  --rail-pill: var(--dock-pill);
+  border: 1px solid var(--dock-edge);
+  background-color: var(--dock-bg);
+  box-shadow: inset 0 1px 0 var(--dock-lit);
+}
+.rail .dock-indicator { background-color: var(--rail-pill); box-shadow: none; }
+
+/* Scrim tipis di atas dock supaya label tetap terbaca di halaman padat
+   (gradasi warna dasar, bukan blur). Titik 0% = tepi bawah layar. */
+.dock-scrim {
+  height: calc(112px + env(safe-area-inset-bottom));
+  pointer-events: none;
+  /* Sangat tipis: scrim yang tebal memutihkan konten di belakang kaca dock,
+     jadi blurnya tidak lagi terasa "beneran" (beda dengan dock Telegram). */
+  background-image: linear-gradient(to top,
+    color-mix(in srgb, var(--base) 10%, transparent) 0%,
+    color-mix(in srgb, var(--base) 0%, transparent) 100%);
+}
+
+/* ===== Bilah navigasi HP (Material 3) =====
+   Dipakai Dock.jsx. Permukaan solid bernada aksen tipis (tanpa blur, jadi tidak
+   ada kedip saat halaman bergulir di belakangnya) dengan garis tepi atas 1 px.
+   Tinggi bilah ±64 px (padding atas dan bawah 16 px di Dock.jsx) tanpa label.
+   Pil aktif 64 x 32 memakai `--dock-pill`; ia muncul dengan melebar dari tengah. */
+.nav-bar {
+  background-color: color-mix(in srgb, var(--a500) 8%, var(--surface));
+  box-shadow: 0 -1px 0 var(--dock-edge);
+}
+.nav-pill {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  max-width: 100%;
+  height: 32px;
+  border-radius: 16px;
+}
+.nav-pill > * { position: relative; }
+/* Penanda aktif kedua varian Dock: SATU pil absolut di dalam bilah, diukur dari
+   item aktif oleh Dock.jsx lalu digeser lewat transform. Rupa dan durasinya
+   warisan `.dock-indicator` (.32 s dengan sedikit lonjakan), jadi tidak ada
+   animasi kedua yang harus dijaga. Rail dan SegTabs memakai mekanisme sama. */
+.nav-indicator { left: 0; top: 0; z-index: 0; border-radius: 24px; }
+/* Varian klasik: pil 64 x 32 di tengah ikon, sudut mengikuti pil lama. */
+.nav-indicator-pill { border-radius: 16px; }
+/* Varian Dock: kapsul tonal selebar item, bukan `--dock-pill`. */
+.nav-indicator-cap { background-color: var(--chip); }
+
+/* ===== Bilah navigasi HP (Dock, gaya One UI) =====
+   Dipakai Dock.jsx bila Preferensi → Navigasi = Dock. Kapsul putih melayang (±60 px) dengan
+   bayangan lembut dan garis tepi tipis; tab aktif = kapsul tonal `--chip` selebar satu item
+   (tinggi 48 px, lima item). */
+.nav-float {
+  height: 60px;
+  border-radius: 30px;
+  background-color: var(--surface);
+  box-shadow: 0 2px 16px rgba(15, 23, 42, .12), 0 0 0 1px var(--line);
+}
+.nav-cap {
+  border-radius: 24px;
+  margin: 0 2px;
+  transition: color .2s ease;
+}
+/* Ikon yang baru menjadi tab aktif memantul kecil. `.is-on` baru dipasang saat
+   tab berganti, jadi animasinya mulai tepat ketika pil penanda meluncur ke
+   item itu. Warna dan ukuran akhir tetap sama seperti ikon lain. */
+@keyframes nav-icon-pop {
+  0% { transform: scale(.72); }
+  60% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+.nav-pill.is-on > svg, .nav-cap.is-on > svg {
+  animation: nav-icon-pop .34s cubic-bezier(.2, .8, .2, 1);
+}
+/* Pilihan menu tahan-+: masuk naik sedikit, berurutan dari yang terdekat ke tombol.
+   Keluar (`.is-out`, dipasang Dock saat menu menutup): turun kembali ke tombol sambil
+   memudar, berurutan dari yang terjauh (kebalikan urutan masuk). `forwards` menahan
+   pilihan tetap tersembunyi sampai Dock melepasnya (±240 ms); selama jeda per-pilihan
+   ia tampil biasa, bukan melompat hilang. */
+@keyframes fab-item-in {
+  from { opacity: 0; transform: translateY(10px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fab-item-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(14px) scale(.92); }
+}
+.fab-item { animation: fab-item-in .18s cubic-bezier(.2, 0, 0, 1) both; }
+.fab-item.is-out { animation: fab-item-out .16s cubic-bezier(.4, 0, 1, 1) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-pill.is-on > svg, .nav-cap.is-on > svg { animation: none; }
+  .fab-item, .fab-item.is-out { animation: none; }
+}
+
+/* Segmen kontrol di dalam halaman (navigator bulan, tab, filter), gaya One UI 9:
+   jalur kapsul bernada aksen tipis (`--chip`, ikut aksen dan mode) tanpa garis
+   tepi, dengan pil aktif berupa permukaan putih yang terangkat bayangan lembut.
+   Warna aksen hanya dipakai jalur dan teks aktif (`text-brand-600` di
+   SegTabs.jsx); font tidak diubah. Kapsul penuh aman karena padding 4 px dan
+   tinggi pil = tinggi tombol, jadi lengkungnya konsentris. */
+.dock-seg {
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--chip);
+  box-shadow: none;
+}
+/* Segmen aktif: pil `.dock-indicator` di SegTabs.jsx. Varian ini menyesuaikan
+   tinggi (pil dock dipatok 44 px); tinggi sebenarnya diisi SegTabs.jsx dari
+   tombol aktif. Terang: `--surface` + bayangan. Gelap: aksen 24% di atas
+   `--surface`, tanpa bayangan (bayangan gelap di atas kartu gelap tak terbaca). */
+.dock-indicator-seg {
+  left: 0; top: 4px; bottom: 4px; height: auto; border-radius: 999px;
+  background-color: var(--surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .10), 0 2px 8px -2px rgba(15, 23, 42, .16);
+}
+.dark .dock-indicator-seg {
+  background-color: color-mix(in srgb, var(--atd) 24%, var(--surface));
+  box-shadow: none;
+}
+
+/* ===== Kaca beku (frosted glass) untuk kapsul dock HP =====
+   Menyala dari Preferensi → Navigasi → "Dock kaca" (bawaannya mati). Hanya
+   kapsul dock yang memakainya; Rail (laptop) dan SegTabs tetap permukaan solid.
+   Blur dipasang di pseudo-elemen ::before (z-index -1, di dalam konteks
+   tumpukan `isolation: isolate`), bukan di kontainernya. Pil indikator dan
+   tombol adalah saudara/anak lain yang dilukis DI ATAS lapisan ini, jadi
+   gerakan pil tidak masuk ke area yang di-blur. Isi halaman yang tergulir di
+   belakang dock tetap memaksa blur dihitung ulang — itu sifat kaca; uji di HP
+   asli bila ada laporan kedip.
+
+   Warna kaca (`--dock-glass-bg`) dan blurnya (`--glass-blur`) memakai nilai tetap
+   (terang ±40%, gelap ±46%, blur 16 px): cukup bening untuk terlihat seperti kaca
+   tapi ikon tetap terbaca, dan pengguna tidak perlu mengaturnya. Bilah aksi
+   pilih di Riwayat memakai `.dock-glass` yang sama (plus `.bulk-glass`). Tanpa blur atau saat pengguna minta transparansi dikurangi,
+   dock kembali solid seperti varian biasa (aturan fallback di bawah). */
+.dock-glass { isolation: isolate; }
+.dock-glass {
+  background-color: var(--dock-glass-bg);
+  border-color: var(--dock-glass-edge);
+}
+.dock-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+}
+/* Kapsul dock: ganti latar solid `--surface` dan cincin 1 px dengan kaca.
+   Cincin tepi tetap ada (lewat inset), ditambah highlight tipis di bibir atas. */
+.nav-float.dock-glass {
+  background-color: var(--dock-glass-bg);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, .14), 0 0 0 1px var(--line), inset 0 1px 0 var(--dock-glass-edge);
+}
+.dark .nav-float.dock-glass {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .38), 0 0 0 1px var(--line), inset 0 1px 0 var(--dock-glass-edge);
+}
+/* Bilah aksi pilih di Riwayat: kaca yang sama, tepinya dari border bawaan. */
+.bulk-glass {
+  box-shadow: 0 6px 24px rgba(15, 23, 42, .14), inset 0 1px 0 var(--dock-glass-edge);
+}
+.dark .bulk-glass {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .38), inset 0 1px 0 var(--dock-glass-edge);
+}
+/* Tombol aksen di atas kaca (Tambah widget): kaca yang sama dengan rona aksen. Dua kelas supaya
+   menang atas `.dock-glass`. */
+.dock-glass.glass-accent { background-color: color-mix(in srgb, var(--a500) 26%, var(--dock-glass-bg)); }
+.dark .dock-glass.glass-accent { background-color: color-mix(in srgb, var(--atd) 30%, var(--dock-glass-bg)); }
+/* Ikon non-aktif digeser ke `--ink` agar tetap terbaca di atas isi halaman
+   yang ter-blur; warna aksen tab aktif tidak diubah. */
+.nav-float.dock-glass .nav-cap:not(.is-on) { color: color-mix(in srgb, var(--ink) 80%, transparent); }
+/* Kapsul tab aktif: `--chip` (aksen 10-12%) terlalu pudar di atas kaca, jadi
+   dipakai aksen lebih pekat dengan cincin tipis. Mode gelap memakai `--atd`,
+   sama seperti teks aktifnya (`.dark .text-brand-600`). */
+.nav-float.dock-glass .nav-indicator-cap {
+  background-color: color-mix(in srgb, var(--a500) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a500) 28%, transparent);
+}
+.dark .nav-float.dock-glass .nav-indicator-cap {
+  background-color: color-mix(in srgb, var(--atd) 26%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--atd) 32%, transparent);
+}
+/* Tanpa dukungan blur, atau pengguna minta transparansi dikurangi: kembali ke
+   permukaan solid varian dock. Ditulis setelah aturan kaca supaya menang. */
+@media (prefers-reduced-transparency: reduce) {
+  .dock-glass,
+  .nav-float.dock-glass { background-color: var(--surface); border-color: var(--line); }
+  .nav-float.dock-glass { box-shadow: 0 2px 16px rgba(15, 23, 42, .12), 0 0 0 1px var(--line); }
+  .dock-glass::before { display: none; }
+  .dock-glass.glass-accent,
+  .dark .dock-glass.glass-accent { background-color: color-mix(in srgb, var(--a500) 14%, var(--surface)); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dock-glass,
+  .nav-float.dock-glass { background-color: var(--surface); border-color: var(--line); }
+  .nav-float.dock-glass { box-shadow: 0 2px 16px rgba(15, 23, 42, .12), 0 0 0 1px var(--line); }
+  .dock-glass::before { display: none; }
+  .dock-glass.glass-accent,
+  .dark .dock-glass.glass-accent { background-color: color-mix(in srgb, var(--a500) 14%, var(--surface)); }
+}
+
+/* Hover baris menu rail: netral, bukan aksen. Aksen hanya milik pil indikator
+   aktif (dulu hover memakai --chip aksen yang di mode gelap hampir menyamai pil
+   aktif, jadi bedanya tidak terbaca). */
+.dock-row { transition: background-color .15s ease; }
+.dock-row:hover { background-color: color-mix(in srgb, var(--ink) 6%, transparent); }
+@media (prefers-reduced-motion: reduce) { .dock-row { transition: none; } }
+
+/* Fokus keyboard harus kelihatan di atas permukaan translusen. Dipusatkan di
+   sini (bukan utility di tiap tombol) supaya dock dan rail selalu sama. */
+.dock :focus-visible, .dock-seg :focus-visible {
+  outline: 2px solid var(--a500);
+  outline-offset: 2px;
+}
+.dark .dock :focus-visible, .dark .dock-seg :focus-visible { outline-color: var(--atd); }
+
+/* Cincin fokus global untuk kontrol yang dijangkau keyboard. Dulu hanya dock
+   yang punya, jadi Tab di panel tidak terlihat sama sekali. `:where()` membuat
+   spesifisitasnya nol, sehingga input dan dock yang sudah punya gaya sendiri
+   tetap menang; aturan ini hanya jaring untuk tombol dan tautan biasa. */
+:where(button, a[href], [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--a500);
+  outline-offset: 2px;
+}
+.dark :where(button, a[href], [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline-color: var(--atd);
+}
+
+/* Garis bawah UnderlineTabs: hanya sumbu X (transform/width) yang bergerak, tidak pernah Y. */
+.tab-indicator {
+  will-change: transform;
+  transition:
+    transform .32s cubic-bezier(.22, .9, .24, 1.02),
+    width .32s cubic-bezier(.22, .9, .24, 1.02),
+    opacity .18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-indicator, .tab-indicator { transition: none; }
+}
+
+/* Pil terpilih di kartu harga (rentang 1B/3B/6B/1T dan chip kode saham).
+   Latarnya `--ink`, teksnya `--surface` — pasangan yang otomatis berkebalikan
+   di mode gelap. Jangan pakai `bg-ink text-white`: di tema gelap `--ink` terang
+   sehingga teks putih tenggelam di atas latar terang. */
+.pill-on { background-color: var(--ink); color: var(--surface); }
