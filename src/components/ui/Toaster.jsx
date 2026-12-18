@@ -23,9 +23,15 @@ import Icon from './Icon'
 
    Letaknya di ATAS, tengah layar, tepat di bawah lubang kamera depan. Toast baru "menetes" dari
    lubang itu (titik → tetesan menggantung → jatuh → melebar jadi pil) dan saat hilang menyusut
-   jadi tetesan lalu tertarik kembali ke lubang. Animasinya murni CSS (`.anim-toast`,
+   jadi tetesan lalu tertarik kembali ke lubang. Di APK, cincin cahaya (`.snack-halo`) berputar mengitari lubang
+   sebelum tetesan jatuh dan sesudah tetesan naik. Animasinya murni CSS (`.anim-toast`,
    `.anim-toast-out`, `clip-path` + `translateY`); posisi lubang diatur token `--snack-cam` di
-   index.css. Kartu terbaru di paling atas, kartu lama turun satu tingkat.
+   index.css.
+
+   Hanya SATU kartu (tidak ditumpuk). Toast baru saat kartu masih tampil mengganti isinya di tempat
+   dengan hentakan "snap"; pesan yang sama menambah hitungan (×2, ×3). Toast beraksi (mis. Urungkan)
+   yang tersela toast biasa disimpan dan kembali setelahnya. Toast yang datang saat kartu sedang
+   keluar menunggu kartu itu masuk ke lubang dulu.
 
    Gestur: geser kartu KE ATAS untuk menutupnya (ke arah lubang kamera tempat kartu menetes). Kartu
    mengikuti jari, lalu bila sudah cukup jauh atau cukup cepat ia menyusut jadi tetesan dan tertarik ke
@@ -68,9 +74,10 @@ function pickIcon(type, message, icon) {
   return { name: tone.icon, illu: false }
 }
 
-const MAX = 2
-/* Selaras dengan `toast-drip-out` (.44 s) di index.css, ditambah sedikit ekor. Dipakai juga oleh geseran. */
-const EXIT_MS = 460
+/* Selaras dengan `toast-drip-out` (.44 s) lalu `snack-halo-out` (mulai .34 s, lama .46 s) di index.css. */
+const EXIT_MS = 820
+/* Kartu dianggap sudah mendarat sesudah ini; sebelumnya isi diganti tanpa animasi ulang. */
+const LANDED_MS = 950
 /* Geser tutup: jarak (px) sebelum jari dianggap menyeret, jarak minimal untuk menutup, dan
    kecepatan (px/ms) yang menutup walau jaraknya pendek. */
 const SWIPE_START = 6
@@ -95,32 +102,61 @@ const clampDuration = (ms) => {
 const keyOf = (d) => (d.id ? String(d.id) : `${d.type}|${d.message}`)
 
 export default function Toaster() {
-  const [items, setItems] = useState([])
-
-  /* Timer per kunci. `left` = sisa ms saat terakhir berhenti, `started` = waktu
-     timer (re)mulai, `n` = nomor kedatangan (pembeda saat kartu diganti). */
-  const timers = useRef(new Map())
-  /* Alasan jeda per kunci ('hover' | 'focus' | 'press'). Timer berhenti hanya
-     ketika himpunan ini berubah dari kosong ke berisi, dan baru jalan lagi saat
-     alasan terakhir dilepas — hover lalu fokus tidak saling membatalkan. */
-  const holds = useRef(new Map())
-  const exits = useRef(new Map())
-  const leaving = useRef(new Set())
+  const [item, setItem] = useState(null)
+  /* Salinan sinkron `item`, supaya keputusan saat toast beruntun tidak memakai state basi. */
+  const live = useRef(null)
+  const timer = useRef({ n: 0, left: 0, started: 0, handle: null })
+  /* Alasan jeda ('hover' | 'focus' | 'press'); timer jalan lagi saat alasan terakhir dilepas. */
+  const holds = useRef(new Set())
+  const exit = useRef(null)
+  const pending = useRef(null)
+  const parked = useRef(null)
   const nonce = useRef(0)
+
+  const commit = (next) => { live.current = next; setItem(next) }
+
+  /* Tampilkan toast: kartu baru menetes dari lubang, kartu yang sudah ada diganti di tempat. */
+  const show = (d) => {
+    const cur = live.current
+    const n = (nonce.current += 1)
+    if (!cur) {
+      holds.current.clear()
+      commit({ ...d, n, v: n, slot: n, born: Date.now(), count: 1, swapped: false, paused: false, leaving: false })
+      return
+    }
+    const same = cur.key === d.key
+    const landed = Date.now() - cur.born > LANDED_MS
+    if (!same && cur.action && !cur.used && !d.action) {
+      const t = timer.current
+      parked.current = { ...cur, duration: clampDuration(t.left - (t.handle ? Date.now() - t.started : 0)) }
+    } else if (d.action || parked.current?.key === d.key) {
+      parked.current = null
+    }
+    commit({
+      ...d, n, slot: cur.slot, born: cur.born,
+      v: landed ? n : cur.v,
+      swapped: landed || cur.swapped,
+      count: same ? cur.count + 1 : 1,
+      paused: holds.current.size > 0,
+      leaving: false,
+    })
+  }
 
   /* `how`: 'swipe' bila ditutup dengan geseran: animasi tetes keluar yang sama, tetapi mulai dari posisi jari (`offset`). */
   const dismiss = (key, how = 'drip', offset = 0) => {
-    if (leaving.current.has(key)) return
-    leaving.current.add(key)
-    const t = timers.current.get(key)
-    if (t?.handle) { clearTimeout(t.handle); t.handle = null }
-    holds.current.delete(key)
-    setItems((l) => l.map((x) => (x.key === key ? { ...x, leaving: how === 'swipe' ? 'swipe' : true, offset, paused: true } : x)))
-    exits.current.set(key, setTimeout(() => {
-      exits.current.delete(key)
-      leaving.current.delete(key)
-      setItems((l) => l.filter((x) => x.key !== key))
-    }, EXIT_MS))
+    const cur = live.current
+    if (!cur || cur.key !== key || cur.leaving) return
+    const back = parked.current
+    parked.current = null
+    if (back && how !== 'swipe') { show(back); return }
+    commit({ ...cur, leaving: how === 'swipe' ? 'swipe' : true, offset, paused: true })
+    exit.current = setTimeout(() => {
+      exit.current = null
+      commit(null)
+      const next = pending.current
+      pending.current = null
+      if (next) show(next)
+    }, EXIT_MS)
   }
 
   useEffect(() => {
@@ -128,102 +164,70 @@ export default function Toaster() {
       const d = e.detail ?? {}
       const type = d.type || 'info'
       const message = String(d.message ?? '')
-      const key = keyOf({ type, message, id: d.id })
-
-      /* Kartu yang sama sedang menghilang? Batalkan keluarnya, lalu ganti. */
-      const exit = exits.current.get(key)
-      if (exit) { clearTimeout(exit); exits.current.delete(key) }
-      leaving.current.delete(key)
-
-      nonce.current += 1
-      const item = {
-        key,
+      const next = {
+        key: keyOf({ type, message, id: d.id }),
         type,
         message,
         action: d.action,
         icon: d.icon,
         duration: clampDuration(d.duration),
-        n: nonce.current,
-        paused: false,
-        leaving: false,
       }
-      setItems((l) => [item, ...l.filter((x) => x.key !== key && !x.leaving)].slice(0, MAX))
+      if (live.current?.leaving) pending.current = next
+      else show(next)
       playSfx(type)
     }
     window.addEventListener(EVENT, on)
     return () => window.removeEventListener(EVENT, on)
   }, [])
 
-  /* Satu penjaga untuk semua jalur: kartu masuk, diganti, dibuang, dijeda, atau
-     dilanjutkan. Dijalankan ulang aman — timer yang masih berjalan dibiarkan. */
   useEffect(() => {
-    const alive = new Set(items.map((x) => x.key))
-
-    for (const item of items) {
-      if (item.leaving) continue
-      let t = timers.current.get(item.key)
-
-      if (!t || t.n !== item.n) {
-        if (t?.handle) clearTimeout(t.handle)
-        t = { n: item.n, left: item.duration, started: 0, handle: null }
-        timers.current.set(item.key, t)
-      }
-
-      if (item.paused) {
-        if (t.handle) {
-          clearTimeout(t.handle)
-          t.handle = null
-          t.left = Math.max(0, t.left - (Date.now() - t.started))
-        }
-        continue
-      }
-      if (!t.handle) {
-        t.started = Date.now()
-        t.handle = setTimeout(() => dismiss(item.key), Math.max(60, t.left))
-      }
+    const t = timer.current
+    if (t.handle) {
+      clearTimeout(t.handle)
+      t.handle = null
+      t.left = Math.max(0, t.left - (Date.now() - t.started))
     }
-
-    for (const [key, t] of timers.current) {
-      if (alive.has(key)) continue
-      if (t.handle) clearTimeout(t.handle)
-      timers.current.delete(key)
-      holds.current.delete(key)
-    }
-  }, [items])
+    if (!item || item.leaving) return
+    if (t.n !== item.n) { t.n = item.n; t.left = item.duration }
+    if (item.paused) return
+    t.started = Date.now()
+    t.handle = setTimeout(() => dismiss(item.key), Math.max(60, t.left))
+  }, [item?.n, item?.paused, item?.leaving])
 
   /* Buang semua timer saat Toaster dilepas (reload, StrictMode, logout). */
   useEffect(() => () => {
-    for (const t of timers.current.values()) if (t.handle) clearTimeout(t.handle)
-    for (const h of exits.current.values()) clearTimeout(h)
-    timers.current.clear()
-    exits.current.clear()
-    holds.current.clear()
-    leaving.current.clear()
+    clearTimeout(timer.current.handle)
+    timer.current.handle = null
+    clearTimeout(exit.current)
   }, [])
 
   const setHold = (key, reason, on) => {
-    const set = holds.current.get(key) ?? new Set()
-    if (on) set.add(reason)
-    else set.delete(reason)
-    holds.current.set(key, set)
-    const paused = set.size > 0
-    setItems((l) => {
-      let changed = false
-      const next = l.map((x) => {
-        if (x.key !== key || x.leaving || x.paused === paused) return x
-        changed = true
-        return { ...x, paused }
-      })
-      return changed ? next : l
-    })
+    if (on) holds.current.add(reason)
+    else holds.current.delete(reason)
+    const cur = live.current
+    const paused = holds.current.size > 0
+    if (!cur || cur.key !== key || cur.leaving || cur.paused === paused) return
+    commit({ ...cur, paused })
   }
 
+  /* Aksi sudah dipakai: jangan disimpan lagi bila `run` langsung memunculkan toast lain. */
+  const consume = () => { if (live.current) live.current.used = true }
+
   return (
-    <div role="region" aria-label="Notifikasi" className="snack-host">
-      {items.map((t) => (
-        <Snack key={t.key + '#' + t.n} t={t} dismiss={dismiss} setHold={setHold} />
-      ))}
-    </div>
+    <>
+      <div role="region" aria-label="Notifikasi" className="snack-host">
+        {item && <Snack key={item.slot} t={item} dismiss={dismiss} setHold={setHold} consume={consume} />}
+      </div>
+      {item && (
+        <span
+          key={`${item.slot}-${item.leaving ? 'out' : 'in'}`}
+          aria-hidden="true"
+          className="snack-halo"
+          data-toast={item.type}
+          data-phase={item.leaving ? 'out' : 'in'}
+        />
+      )}
+    </>
   )
 }
 
@@ -233,16 +237,29 @@ export default function Toaster() {
    digambar (useLayoutEffect), jadi tombolnya tidak muncul belakangan. */
 const LONG_CHARS = 40
 
-function Snack({ t, dismiss, setHold }) {
+function Snack({ t, dismiss, setHold, consume }) {
   const msg = useRef(null)
   const card = useRef(null)
   /* Geseran yang sedang berjalan: { id, y0, t0, dy, grab }. `grab` baru benar setelah jari naik > SWIPE_START. */
   const drag = useRef(null)
-  const [wrap, setWrap] = useState(t.message.length > LONG_CHARS)
+  const [wrapFor, setWrapFor] = useState(null)
+  const wrap = t.message.length > LONG_CHARS || wrapFor === t.message
   useLayoutEffect(() => {
     const el = msg.current
-    if (el && el.scrollHeight > 30) setWrap(true)
-  }, [])
+    if (el && el.scrollHeight > 30) setWrapFor(t.message)
+  }, [t.message])
+
+  /* Hentakan "snap" tiap kali toast baru menimpa kartu yang sedang tampil. */
+  const first = useRef(t.n)
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (t.n === first.current || root.dataset.gerak === 'mati') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    card.current?.animate?.(
+      [{ scale: '1' }, { scale: '.9 .86', offset: 0.25 }, { scale: '1.04 1.03', offset: 0.65 }, { scale: '1' }],
+      { duration: root.dataset.gerak === 'halus' ? 160 : 300, easing: 'ease-out' },
+    )
+  }, [t.n])
 
   const tone = TONE[t.type] ?? TONE.info
   const pic = pickIcon(t.type, t.message, t.icon)
@@ -308,6 +325,7 @@ function Snack({ t, dismiss, setHold }) {
       ref={card}
       data-toast={t.type}
       data-toast-key={t.key}
+      data-swapped={t.swapped ? '' : undefined}
       role={t.type === 'error' ? 'alert' : 'status'}
       aria-atomic="true"
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHold(t.key, 'hover', true) }}
@@ -333,7 +351,7 @@ function Snack({ t, dismiss, setHold }) {
         ...(t.leaving === 'swipe' ? { '--sw': `${t.offset ?? 0}px`, '--so': String(fadeAt(t.offset ?? 0)) } : null),
       }}
     >
-      <span aria-hidden="true" className="snack-ic">
+      <span key={`ic-${t.v}`} aria-hidden="true" className="snack-ic">
         <span className="snack-ic-in">
           {pic.name === 'check' && !pic.illu
             ? (
@@ -351,16 +369,18 @@ function Snack({ t, dismiss, setHold }) {
           </span>
         )}
       </span>
-      <div ref={msg} className="min-w-0 flex-1 break-words text-[14px] font-medium leading-5">
+      <div key={`msg-${t.v}`} ref={msg} className="min-w-0 flex-1 break-words text-[14px] font-medium leading-5">
         {tone.sr && <span className="sr-only">{tone.sr}</span>}
         {t.message}
+        {t.count > 1 && <span key={t.count} className="snack-count">×{t.count}</span>}
       </div>
       {action && (
         <button
+          key={`act-${t.v}`}
           type="button"
           data-toast-action=""
           className="snack-action -my-1.5 inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full px-3 text-[14px] font-semibold"
-          onClick={() => { action.run(); dismiss(t.key) }}
+          onClick={() => { consume(); action.run(); dismiss(t.key) }}
         >
           {action.label}
         </button>

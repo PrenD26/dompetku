@@ -103,10 +103,9 @@ check('mode terang: bilah gelap (#2B303D), aksi biru muda (#9BBFFF)', () => {
   assert.equal(light.action.toUpperCase(), '#9BBFFF')
 })
 
-check('mode gelap: bilah dibalik jadi TERANG, lebih terang dari teksnya', () => {
-  assert.ok(lum(dark.bg) > 0.6, 'latar mode gelap harus terang')
-  assert.ok(lum(dark.bg) > lum(dark.ink))
-  assert.ok(lum(light.bg) < 0.1, 'latar mode terang harus gelap')
+check('mode gelap: permukaan gelap (kaca buram), tidak lagi putih', () => {
+  assert.ok(lum(dark.bg) < 0.1, 'latar mode gelap harus gelap')
+  assert.match(css0, /backdrop-filter: blur\(18px\)/)
 })
 
 check('kontras terbaca di kedua mode: teks >= 7, aksi >= 4.5, titik >= 3', () => {

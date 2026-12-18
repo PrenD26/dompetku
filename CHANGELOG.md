@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.7.7] — 2026-12-18
+
+### Baru
+- Notifikasi mode gelap kini bergaya kaca buram, tidak lagi putih polos.
+- Notifikasi beruntun berganti di tempat dengan hentakan dan hitungan.
+- Di APK, cahaya mengitari lubang kamera saat notifikasi muncul dan pergi.
+
+### Diperbaiki
+- Notifikasi tidak lagi mendadak hilang saat muncul beruntun.
+- Notifikasi kini terlihat sampai masuk ke lubang kamera saat ditutup.
+
 ## [4.7.6] — 2026-12-18
 
 ### Baru
