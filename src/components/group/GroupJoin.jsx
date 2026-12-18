@@ -16,6 +16,7 @@ export default function GroupJoin({ onSaved }) {
     const { data, error } = await supabase.rpc('join_group', { p_code: code })
     setBusy(false)
     if (error) return setError(error.message)
+    if (!data) return setError('Kode undangan tidak ditemukan')
     onSaved(data)
     toast.success('Berhasil bergabung')
   }

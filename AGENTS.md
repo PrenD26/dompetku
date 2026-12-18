@@ -13,6 +13,7 @@ Baca ini sebelum mengubah apa pun. Perbarui bagian **Status** setiap selesai sat
 - Patch sudah menaikkan versi (`npm run versi`) dan berisi entri `CHANGELOG.md` berbahasa awam.
 - Commit dan push lewat `commit.bat`.
 - Berkas memakai akhiran baris CRLF (kecuali `.githooks/`).
+- Fungsi database baru (`security definer` atau bukan) wajib `revoke all ... from public, anon` lalu `grant execute ... to authenticated` di migrasinya. Tanpa itu fungsi bisa dipanggil peran `anon`. Fungsi trigger dan tugas terjadwal tidak diberi `grant` sama sekali (lihat `20261223120000_kunci_fungsi_rpc.sql`).
 
 ## Build APK
 - Workflow `.github/workflows/apk.yml`, hasilnya artifact `Avara-apk` (release, bertanda tangan).

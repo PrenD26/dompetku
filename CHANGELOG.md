@@ -16,6 +16,23 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.8.7] — 2026-12-19
+
+### Diperbaiki
+- Kode undangan yang salah berkali-kali kini ditahan sementara sebelum bisa dicoba lagi.
+
+## [4.8.6] — 2026-12-19
+
+### Diperbaiki
+- Jadwal berulang otomatis kini mengikuti frekuensinya: mingguan, dua mingguan, kuartalan, atau tahunan.
+
+## [4.8.5] — 2026-12-19
+
+### Diperbaiki
+- "Hapus semua data" kini juga menghapus riwayat statement dan preferensi kategori.
+- Impor ulang statement setelah hapus data tidak lagi menganggap barisnya sudah dicocokkan.
+- Keamanan akses ke data di server diperketat.
+
 ## [4.8.4] — 2026-12-18
 
 ### Baru
