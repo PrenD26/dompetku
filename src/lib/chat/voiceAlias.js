@@ -57,7 +57,9 @@ export function applyAliases(text, map, ctx = {}) {
   let out = String(text ?? '')
   const used = []
   for (const [heard, ref] of Object.entries(map || {})) {
-    const pool = ref?.kind === 'account' ? ctx.accounts : ref?.kind === 'category' ? ctx.categories : null
+    const pool = ref?.kind === 'account' ? ctx.accounts
+      : ref?.kind === 'category' ? (ctx.categories ?? []).filter((x) => !x.archived_at && !x.sistem)
+        : null
     /* `term`: kata biasa yang dikoreksi pengguna ("kopo" → "kopi"); `id` memuat kata penggantinya. */
     const item = ref?.kind === 'term' && typeof ref.id === 'string' && ref.id
       ? { name: ref.id }

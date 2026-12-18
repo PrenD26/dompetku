@@ -10,7 +10,7 @@ import { learnedKind } from './voiceWords.js'
 
 export const KIND_LABEL = { pengeluaran: 'Pengeluaran', pemasukan: 'Pemasukan', transfer: 'Transfer' }
 
-const find = (list, id) => (list ?? []).find((x) => x.id === id && !x.archived_at) ?? null
+const find = (list, id) => (list ?? []).find((x) => x.id === id && !x.archived_at && !x.sistem) ?? null
 
 /** Kalimat yang diingat → baris, terbaru di atas. */
 export function lessonRows(store, ctx = {}) {
@@ -38,7 +38,7 @@ export function lessonRows(store, ctx = {}) {
 
 /** Peran kata → baris, yang paling sering dilihat di atas. */
 export function wordRows(store, ctx = {}) {
-  const cats = (ctx.categories ?? []).filter((c) => !c.archived_at)
+  const cats = (ctx.categories ?? []).filter((c) => !c.archived_at && !c.sistem)
   return Object.entries(store?.kind ?? {})
     .map(([word, e]) => {
       const total = (e?.pengeluaran ?? 0) + (e?.pemasukan ?? 0)

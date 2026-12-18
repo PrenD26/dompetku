@@ -111,7 +111,7 @@ const wordsOf = (s) => String(s ?? '').split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 export function suggestNote(note, categories = [], kind = 'pengeluaran') {
   const pool = new Set()
   for (const c of categories) {
-    if (c.archived_at || (c.kind && c.kind !== kind)) continue
+    if (c.archived_at || c.sistem || (c.kind && c.kind !== kind)) continue
     for (const w of wordsOf(c.name)) if (w.length >= 4) pool.add(w.toLowerCase())
   }
   if (!pool.size) return null

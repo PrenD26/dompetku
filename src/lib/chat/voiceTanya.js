@@ -19,6 +19,7 @@
    Murni (tanpa React/DOM; jaringan lewat `invoke`): `node tests/test-voice-tanya.mjs`. */
 
 import { cycleFor } from '../finance/budget.js'
+import { kategoriPilihan } from '../finance/kategoriSistem.js'
 import { searchTxs } from '../finance/cariHasil.js'
 import { CONTEXT_MS, checkRapi } from './voiceRapi.js'
 import { dayLabel, periodFor, rp, say, vocabOf, words } from './voiceAsk.js'
@@ -104,7 +105,7 @@ export async function askTanya(text, { turns = [], accounts = [], categories = [
         text,
         riwayat: historyFor(turns),
         wallets: accounts.filter((a) => !a.archived_at).map((a) => ({ id: a.id, name: a.name })),
-        categories: categories.map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
+        categories: kategoriPilihan(categories).map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
         kosakata: vocabFor({ txs, categories, accounts }),
       }),
       new Promise((resolve) => { timer = setTimeout(resolve, ms, null) }),
@@ -140,7 +141,7 @@ export function parsePlan(data, { text = '', history = [], accounts = [], catego
     return hit ? hit.id : false
   }
   const wallet = pick(data.wallet_id, accounts.filter((a) => !a.archived_at))
-  const kategori = pick(data.kategori_id, categories)
+  const kategori = pick(data.kategori_id, categories.filter((c) => !c.sistem))
   if (wallet === false || kategori === false) return null
 
   const dari = ymdOk(data.dari)

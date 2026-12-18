@@ -22,6 +22,7 @@ import { pickerRows, walletLabel } from '../../lib/finance/walletInduk'
 import { amountLabel, isBayarTagihan, isPaylater, shownAmount } from '../../lib/finance/paylater'
 import { EMPTY, press, valueOf } from '../../lib/util/kalkulator'
 import { clock, timeLabel } from '../../lib/util/dates'
+import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 /* Label chip tanggal di bawah nominal: "Hari ini" atau "12 Nov". */
@@ -380,7 +381,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   /* Panel kategori: menggantikan numpad. Ringkasan nominal satu baris, pencarian + "Tanpa",
      lalu satu kartu berisi 8 yang paling sering dipakai dan sisanya urut abjad. */
   const categoriesPanel = () => {
-    const list = byFreq(categories.filter((c) => c.kind === kind && !c.archived_at))
+    const list = byFreq(kategoriPilihan(categories, kind))
     const needle = q.trim().toLowerCase()
     const top = !needle && list.length > 8 ? list.slice(0, 8) : []
     const rest = needle

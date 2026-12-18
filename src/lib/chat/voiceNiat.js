@@ -10,6 +10,7 @@
    diuji lewat `node tests/test-voice-niat.mjs`. */
 
 import { findDatePhrase } from '../finance/cariTanggal.js'
+import { kategoriPilihan } from '../finance/kategoriSistem.js'
 import { dayFromSpec, findAmount, tokenize } from './voiceCapture.js'
 import { parseDebtVoice } from './voiceDebt.js'
 
@@ -67,8 +68,7 @@ export function niatPayload(text, ctx = {}, today = '') {
     wallets: (ctx.accounts ?? [])
       .filter((a) => !a.archived_at)
       .map((a) => ({ id: a.id, name: a.name, kind: a.kind })),
-    categories: (ctx.categories ?? [])
-      .filter((c) => !c.archived_at)
+    categories: kategoriPilihan(ctx.categories)
       .map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
   }
 }
@@ -111,7 +111,7 @@ function findWallet(id, accounts) {
 
 function findCategory(id, kind, categories) {
   if (!id) return null
-  return (categories ?? []).find((c) => c.id === id && !c.archived_at && c.kind === kind) ?? null
+  return (categories ?? []).find((c) => c.id === id && !c.archived_at && !c.sistem && c.kind === kind) ?? null
 }
 
 /**

@@ -26,6 +26,7 @@ import {
   emptyBatch, startBatch, isMulti, remaining, upcoming, record, advance as advanceBatch, lastOk, summary as batchSummary,
 } from '../../lib/impor/antrean'
 import { walletKind } from '../../lib/util/walletLogo'
+import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 import { planInduk } from '../../lib/finance/walletInduk'
 import { walletKey } from '../../lib/util/walletDraft'
 import { clock, timeLabel } from '../../lib/util/dates'
@@ -458,7 +459,7 @@ export default function ImportTransactions({
          Kolom "kategori" di berkas dan nama kategori di keterangan tetap
          menang; baris hasil tebakan ditandai supaya bisa diperiksa. */
       const learned = rulesFromTransactions(txs)
-      const catById = new Map(categories.filter((c) => !c.archived_at).map((c) => [c.id, c]))
+      const catById = new Map(kategoriPilihan(categories).map((c) => [c.id, c]))
       const withCat = fin.map((r) => {
         if (r.category_id || !r.note || r.kind === 'transfer') return r
         const id = suggestCategory(r.note, r.kind, learned)
@@ -1717,7 +1718,7 @@ export default function ImportTransactions({
     const plus = r.pair ? r.pair.fromAccountId !== r.account_id : r.kind === 'pemasukan'
     const kindNow = r.pair ? 'transfer' : r.kind
     const kinds = [['pengeluaran', 'Pengeluaran'], ['pemasukan', 'Pemasukan'], ...(r.pair ? [['transfer', 'Transfer']] : [])]
-    const cats = categories.filter((c) => c.kind === r.kind && !c.archived_at)
+    const cats = kategoriPilihan(categories, r.kind)
     return (
       <div data-row-sheet>
         <div className="flex items-baseline justify-between gap-3">

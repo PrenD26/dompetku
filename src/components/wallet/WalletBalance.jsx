@@ -1,20 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
-import { supabase } from '../../lib/data/supabase'
+import { useEffect, useState } from 'react'
 import { rupiah } from '../../lib/util/format'
 import { pillBtn } from '../../lib/view/ui'
 import { toast, useToastFrom } from '../../lib/view/toast'
-import { sumWalletEffects } from '../../lib/impor/impor'
-import { isPaylater, shownAmount } from '../../lib/finance/paylater'
+import { clock } from '../../lib/util/dates'
+import { saveTransaction } from '../../lib/data/offline'
+import { hitungPenyesuaian, rencanaPenyesuaian } from '../../lib/finance/penyesuaian'
 import Icon from '../ui/Icon'
 import WalletMark from './WalletMark'
 
 /* Penyesuaian saldo satu wallet.
 
-   Saldo yang terlihat di aplikasi = saldo awal (`accounts.opening_balance`)
-   + seluruh efek transaksi dan trade wallet itu. Jadi supaya saldo wallet
-   sama dengan angka di rekening, yang diubah bukan saldonya, melainkan saldo
-   awalnya: `target − sumWalletEffects()`. Semua efek dihitung oleh
-   `lib/impor.js` supaya aturannya sama dengan layar impor.
+   Saldo yang terlihat di aplikasi = saldo awal + seluruh efek transaksi dan trade wallet itu. Supaya
+   saldo wallet sama dengan angka di rekening, selisihnya dicatat sebagai transaksi "Penyesuaian saldo"
+   pada kategori sistem (tidak ikut anggaran), bukan dengan mengubah `accounts.opening_balance` — kolom
+   itu hanya diisi saat wallet baru dibuat atau saat impor. Transaksi penyesuaian tampil di Riwayat dan
+   bisa dibatalkan seperti transaksi lain.
 
    Tampilan: angka besar di tengah + papan angka sendiri (tanpa keyboard HP,
    jadi lembar tidak melompat). Pegangan lembar dan penutupnya milik pemanggil
@@ -23,22 +23,15 @@ import WalletMark from './WalletMark'
    Wallet paylater: yang diisi adalah TAGIHAN sebenarnya (angka positif), disimpan sebagai saldo minus. */
 const MAX_DIGITS = 13
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'back']
+const today = () => new Date().toLocaleDateString('en-CA')
 
-export default function WalletBalance({ account, txs = [], trades = [], online = true, onSaved }) {
+export default function WalletBalance({ account, userId, categories = [], online = true, onSaved }) {
   const [target, setTarget] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useToastFrom(error, setError)
 
-  const effect = useMemo(
-    () => sumWalletEffects({ accountId: account?.id, txs, trades }),
-    [account?.id, txs, trades]
-  )
-  const bill = isPaylater(account)
-  const now = shownAmount(account)
-  const next = target === '' ? null : Number(target)
-  const opening = next == null ? null : Math.round((bill ? -next : next) - effect)
-  const diff = next == null ? null : next - now
+  const { bill, now, next, diff } = hitungPenyesuaian(account, target)
 
   const press = (k) => setTarget((t) => {
     if (k === 'back') return t.slice(0, -1)
@@ -57,17 +50,29 @@ export default function WalletBalance({ account, txs = [], trades = [], online =
   }, [])
 
   const submit = async () => {
-    if (!online) return setError('Menyamakan saldo butuh internet.')
+    if (busy) return
     if (!account?.id) return setError('Wallet tidak dikenal.')
-    if (next == null) return setError(bill ? 'Isi dulu tagihan yang sebenarnya.' : 'Isi dulu saldo yang sebenarnya.')
+    if (!userId) return setError('Sesi belum siap. Coba lagi sebentar.')
+    const plan = rencanaPenyesuaian({ account, target, categories, today: today(), time: clock() })
+    if (plan.error) return setError(plan.error)
+    if (plan.diff === 0) {
+      toast('Saldo sudah sama. Tidak ada transaksi baru.', { id: 'saldo', duration: 2500 })
+      onSaved?.()
+      return
+    }
     setBusy(true)
-    const { error } = await supabase
-      .from('accounts')
-      .update({ opening_balance: opening })
-      .eq('id', account.id)
+    const res = await saveTransaction(userId, plan.payload)
     setBusy(false)
-    if (error) return setError(error.message)
-    toast.success(`${bill ? 'Tagihan' : 'Saldo'} ${account.name} disesuaikan`, { id: 'saldo', duration: 2500 })
+    if (res.error) {
+      const msg = res.error.message || 'Gagal menyimpan'
+      return setError(/column|schema cache|sistem|category/i.test(msg) ? 'Jalankan migrasi terbaru dulu' : msg)
+    }
+    toast.success(
+      res.queued
+        ? 'Disimpan di HP, dikirim saat internet kembali.'
+        : `${bill ? 'Tagihan' : 'Saldo'} ${account.name} disesuaikan`,
+      { id: 'saldo', duration: 2500 },
+    )
     onSaved?.()
   }
 
@@ -109,7 +114,10 @@ export default function WalletBalance({ account, txs = [], trades = [], online =
 
       <p className="mb-0 mt-3 flex items-start gap-2.5 text-[14px] leading-snug text-muted">
         <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-        <span>Selisih disimpan sebagai saldo awal; transaksi tidak berubah.{bill ? ' Tagihan dicatat sebagai saldo minus.' : ''}</span>
+        <span>
+          Selisih dicatat sebagai transaksi “Penyesuaian saldo” yang tampil di Riwayat dan tidak dihitung ke anggaran.
+          {bill ? ' Tagihan dicatat sebagai saldo minus.' : ''}
+        </span>
       </p>
 
       <div className="mt-4 grid grid-cols-3 gap-2.5" role="group" aria-label="Papan angka">
@@ -123,14 +131,13 @@ export default function WalletBalance({ account, txs = [], trades = [], online =
       </div>
 
       {!online && (
-        <p role="alert" className="mb-0 mt-3 rounded-xl bg-[var(--alert-bg)] px-3 py-2 text-[12px] text-neg">
-          Menyamakan saldo butuh internet.
+        <p className="mb-0 mt-3 rounded-xl bg-[var(--inset)] px-3 py-2 text-[12px] text-muted">
+          Tanpa internet, penyesuaian masuk antrean dan dikirim otomatis saat online kembali.
         </p>
       )}
 
       <button type="button" className={pillBtn + ' mt-4 w-full !min-h-14 !text-[17px]'}
-              onClick={submit} disabled={busy || next == null || !online}
-              data-saldo-opening={opening ?? ''}>
+              onClick={submit} disabled={busy || next == null}>
         {busy ? 'Menyimpan…' : bill ? 'Simpan tagihan' : 'Simpan saldo'}
       </button>
     </div>

@@ -6,6 +6,7 @@ import { CatTile, KCARD } from '../layout/KelolaHead'
 import KelolaHead from '../layout/KelolaHead'
 import { useIsDesktop } from '../layout/OneHeader'
 import { pillBtn2 } from '../../lib/view/ui'
+import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 
 /* Pemisah baris simetris: 16 px dari tepi kiri dan kanan kartu, sama dengan
    `Row` di Controls.jsx (menu Kelola dan Profil). `SEP_ALL` dipasang di baris yang
@@ -33,7 +34,7 @@ export function CatMark({ name, icon, size = 40 }) {
    ke bawah di tempat (tanpa pindah layar). */
 function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
   const [open, setOpen] = useState(false)
-  const ofKind = categories.filter((c) => c.kind === kind)
+  const ofKind = kategoriPilihan(categories, kind)
   const mine = ofKind.filter((c) => c.user_id && !c.archived_at)
   const builtin = ofKind.filter((c) => !c.user_id && !c.archived_at)
   const panel = `kategori-bawaan-${kind}`
@@ -101,7 +102,7 @@ function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
    baris "Diarsipkan" yang membuka `ArchivedCategories`. */
 export default function CategoryList({ categories, onOpen, onAdd, onOpenArchived }) {
   const isDesktop = useIsDesktop()
-  const archivedCats = categories.filter((c) => c.archived_at)
+  const archivedCats = categories.filter((c) => c.archived_at && !c.sistem)
   const archRow = archivedCats.length > 0 && (
     <button type="button" onClick={onOpenArchived}
             className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>

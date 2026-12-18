@@ -4,6 +4,7 @@
    bergantung pada konteks. */
 
 import { normalizeAsk } from './voiceNorm.js'
+import { kategoriPilihan } from '../finance/kategoriSistem.js'
 
 const KEY = (uid) => `avara:rapi:${uid}`
 const MAX = 200
@@ -96,7 +97,7 @@ export async function askRapi(text, { prevQ = '', accounts = [], categories = []
         text,
         previous: prevQ,
         wallets: accounts.filter((a) => !a.archived_at).map((a) => ({ id: a.id, name: a.name })),
-        categories: categories.map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
+        categories: kategoriPilihan(categories).map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
       }),
       new Promise((resolve) => { timer = setTimeout(resolve, TIMEOUT_MS, null) }),
     ])

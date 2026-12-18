@@ -619,7 +619,7 @@ export default function Dashboard({ session, onReady }) {
       kind: 'pengeluaran',
       amount: q.amount,
       note: q.note,
-      ...(base.categories.some((c) => !c.archived_at && c.id === q.categoryId) ? { categoryId: q.categoryId } : {}),
+      ...(base.categories.some((c) => !c.archived_at && !c.sistem && c.id === q.categoryId) ? { categoryId: q.categoryId } : {}),
       ...(accounts.some((a) => a.id === q.accountId) ? { accountId: q.accountId } : {}),
       quiet: true,
     })

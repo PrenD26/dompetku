@@ -21,6 +21,7 @@
 import { parseChat } from '../../../supabase/functions/_shared/chat/parse.js'
 import { cleanSearchSpeech, findDatePhrase } from '../finance/cariTanggal.js'
 import { nearCandidates } from './voicePick.js'
+import { kategoriPilihan } from '../finance/kategoriSistem.js'
 
 export const VOICE_EXAMPLE = 'tambah pemasukan gaji tunai 2 juta'
 export const VOICE_TRANSFER_EXAMPLE = 'catat pindah 50 ribu dari tunai ke dana'
@@ -167,7 +168,7 @@ const sameWord = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && (a.s
 export function spokenCategory(note, kind, categories = []) {
   const nw = catWords(note)
   if (!nw.length) return { full: null, partial: null }
-  const pool = (categories ?? []).filter((c) => c.kind === kind && !c.archived_at)
+  const pool = kategoriPilihan(categories, kind)
   const full = new Map()
   const part = new Set()
   for (const c of pool) {
@@ -196,7 +197,7 @@ const wordsOf = (s) => String(s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(
 export function nameClarify({ kind, note, accountId, fallbackId, categoryId }, ctx = {}) {
   const noteTokens = tokenize(note)
   if (!noteTokens.length) return null
-  const cats = (ctx.categories ?? []).filter((c) => c.kind === kind && !c.archived_at)
+  const cats = kategoriPilihan(ctx.categories, kind)
   const isCategoryWord = (t) => cats.some((c) => wordsOf(c.name).some((w) => sameWord(w, t)))
 
   /* Dua kategori sebagian cocok dan tak ada yang utuh ("makan" ~ Makanan,
@@ -393,7 +394,7 @@ export function parseVoice(text, ctx = {}, today = '') {
   const note = tidyNote(parsed.note)
   const cat = parsed.kind === 'transfer' ? { full: null, partial: null } : spokenCategory(note, parsed.kind, ctx.categories)
   /* Kategori yang sudah diarsipkan tidak ditawarkan di form, jadi tebakan parser ke sana diabaikan. */
-  const guessed = (ctx.categories ?? []).some((c) => c.id === parsed.categoryId && !c.archived_at) ? parsed.categoryId : null
+  const guessed = (ctx.categories ?? []).some((c) => c.id === parsed.categoryId && !c.archived_at && !c.sistem) ? parsed.categoryId : null
   const categoryId = cat.full ?? guessed ?? cat.partial ?? ''
 
   const prefill = {

@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.8.4] — 2026-12-18
+
+### Baru
+- "Sesuaikan saldo" kini dicatat sebagai transaksi "Penyesuaian saldo".
+- Transaksi penyesuaian saldo tampil di Riwayat, bisa dibatalkan, dan tidak ikut anggaran.
+
+### Diperbaiki
+- Di APK, posisi cahaya di lubang kamera diturunkan sedikit.
+
 ## [4.8.3] — 2026-12-18
 
 ### Baru

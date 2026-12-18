@@ -16,6 +16,7 @@ import { netWorth, monthChange } from '../../lib/finance/networth'
 import { cashTotal, paylaterBill, paylaterDue } from '../../lib/finance/paylater'
 import { learnRules } from '../../lib/finance/rules'
 import { newestFirst } from '../../lib/util/dates'
+import { idSistem } from '../../lib/finance/kategoriSistem'
 import { computeBootFacts, saveBootInsight } from '../../lib/view/bootInsight'
 import { aiOn } from '../../lib/view/avaraAi'
 import { buildInsights, buildStatus } from '../../lib/finance/insights'
@@ -50,6 +51,11 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   const everyWallet = useMemo(() => [...accounts, ...archived], [sortedAccounts])
 
   const sortedTxs = useMemo(() => [...view.txs].sort(newestFirst), [view.txs])
+  /* Id kategori sistem (mis. Penyesuaian saldo): transaksinya di luar anggaran dan bukan saran catat cepat. */
+  const sistemIds = useMemo(() => idSistem(base.categories), [base.categories])
+  const txsHarian = useMemo(() => (
+    sistemIds.size ? view.txs.filter((t) => !sistemIds.has(String(t.category_id))) : view.txs
+  ), [view.txs, sistemIds])
 
   /* Siklus anggaran mengikuti tanggal gajian (`profiles.payday_day`).
      NULL/1 = bulan kalender, jadi pengguna lama tidak berubah perilaku.
@@ -57,13 +63,14 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   const cycle = cycleFor(base.profile?.payday_day)
   const spent = useMemo(() => {
     const m = {}
+    /* Transaksi berkategori sistem (mis. Penyesuaian saldo) di luar anggaran. */
     for (const t of view.txs) {
-      if (t.kind === 'pengeluaran' && cycle.inCycle(t.occurred_on))
+      if (t.kind === 'pengeluaran' && cycle.inCycle(t.occurred_on) && !sistemIds.has(String(t.category_id)))
         m[t.category_id] = (m[t.category_id] ?? 0) + Number(t.amount)
     }
     return m
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view.txs, cycle.start, cycle.end])
+  }, [view.txs, sistemIds, cycle.start, cycle.end])
 
   /* Anggaran dengan sisa siklus lalu (fase 5): `amount` = batas efektif siklus ini, `base_amount` = yang diisi pengguna.
      Semua angka turunan di bawah memakai ini; lembar ubah batas memakai `base_amount`. */
@@ -260,9 +267,9 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   /* Lima widget dari mockup "widget usulan": Jatah harian, Catat cepat, Rasio menabung, Langganan bulanan,
      Hari paling boros. Juga dari data yang sudah dimuat, tanpa query baru. */
   const jatah = dailyAllowance(safe, cycle)
-  const cepat = useMemo(() => quickEntries(view.txs, todayKey, catName),
+  const cepat = useMemo(() => quickEntries(txsHarian, todayKey, catName),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [view.txs, base.categories, todayKey])
+    [txsHarian, base.categories, todayKey])
   const rasio = useMemo(() => {
     const before = new Date(cycle.start + 'T00:00:00')
     before.setDate(before.getDate() - 1)

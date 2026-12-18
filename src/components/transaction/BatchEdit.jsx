@@ -25,6 +25,7 @@ import SegTabs from '../ui/SegTabs'
 import { VoiceWave } from '../ui/VoiceWave'
 import Icon from '../ui/Icon'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
+import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 
 const KINDS = [
   { key: 'pengeluaran', label: 'Pengeluaran' },
@@ -55,7 +56,7 @@ export default function BatchEdit({
     else { setClarify(null); setError(r.error) }
   })
 
-  const cats = categories.filter((c) => c.kind === draft.kind && !c.archived_at)
+  const cats = kategoriPilihan(categories, draft.kind)
   const big = flagAmount({ amount: draft.amount })
   const fixNote = suggestNote(draft.note, categories, draft.kind)
   const wallet = accounts.find((a) => a.id === draft.accountId)

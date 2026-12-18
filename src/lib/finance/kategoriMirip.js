@@ -20,7 +20,7 @@ function distance(a, b) {
 export function findSimilar(categories, kind, name, exceptId) {
   const w = words(name)
   if (!w.length) return null
-  const list = categories.filter((c) => c.kind === kind && c.id !== exceptId && !c.archived_at)
+  const list = categories.filter((c) => c.kind === kind && c.id !== exceptId && !c.archived_at && !c.sistem)
   const k = keyOf(w)
   const joined = w.join('')
   const same = list.find((c) => keyOf(words(c.name)) === k || words(c.name).join('') === joined)
@@ -38,7 +38,7 @@ export function findSimilar(categories, kind, name, exceptId) {
 
 /* Pilihan tujuan "Gabungkan ke…": sejenis, bukan diri sendiri, dan belum diarsipkan. */
 export function mergeTargets(categories, source) {
-  return (categories ?? []).filter((c) => c.kind === source.kind && c.id !== source.id && !c.archived_at)
+  return (categories ?? []).filter((c) => c.kind === source.kind && c.id !== source.id && !c.archived_at && !c.sistem)
 }
 
 /* Pemulihan cadangan: kategori yang 'sama' dengan bawaan (atau sesamanya) dilebur, rujukannya dipindah. */

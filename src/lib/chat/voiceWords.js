@@ -28,6 +28,7 @@
 
 import { split } from './voiceLearn.js'
 import { parseVoice, spokenCategory } from './voiceCapture.js'
+import { kategoriPilihan } from '../finance/kategoriSistem.js'
 
 const KEY = (uid) => `avara:voice-words:${uid}`
 export const MAX_WORDS = 500
@@ -98,11 +99,11 @@ export function learnedKind(entry) {
 
 /* ---------- menebak ---------- */
 
-const live = (list) => (list ?? []).filter((x) => !x.archived_at)
+const live = (list) => (list ?? []).filter((x) => !x.archived_at && !x.sistem)
 
 /** Kategori milikmu yang paling sering dipasangkan dengan kata-kata ini; seri → null. */
 function personalCategory(rest, words, kind, categories) {
-  const ok = new Set(live(categories).filter((c) => c.kind === kind).map((c) => c.id))
+  const ok = new Set(kategoriPilihan(categories, kind).map((c) => c.id))
   const score = new Map()
   for (const w of new Set(rest)) {
     for (const [id, n] of Object.entries(words?.cat?.[w] ?? {})) {

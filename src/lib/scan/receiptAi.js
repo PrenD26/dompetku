@@ -25,6 +25,7 @@
 
 import { allNumbers } from './ocr.js'
 import { fixLetters } from './letters.js'
+import { kategoriPilihan } from '../finance/kategoriSistem.js'
 
 const MAX_TEXT = 3000
 const MAX_ITEMS = 40
@@ -41,9 +42,8 @@ export const PAYMENT_LABEL = {
   tunai: 'Tunai', debit: 'Debit', kredit: 'Kartu kredit', qris: 'QRIS', transfer: 'Transfer', ewallet: 'E-wallet',
 }
 
-/* Kategori yang boleh dipilih AI: id, nama, jenis. Yang diarsipkan tidak ikut. */
-const categoryList = (ctx) => (ctx.categories ?? [])
-  .filter((c) => !c.archived_at)
+/* Kategori yang boleh dipilih AI: id, nama, jenis. Yang diarsipkan dan sistem tidak ikut. */
+const categoryList = (ctx) => kategoriPilihan(ctx.categories)
   .map((c) => ({ id: c.id, name: c.name, kind: c.kind }))
 
 /** Isi permintaan jalur teks (klien lama): teks OCR dan kategori. Tanpa foto, wallet, atau transaksi. */
@@ -206,7 +206,7 @@ export function validateReceipt(out, local = {}, ctx = {}, today = '', text = ''
   const time = local.time || validTime(out.time, text) || null
   const receiptNo = validRef(out.receipt_no, text)
   const payment = PAYMENTS.has(out.payment) ? out.payment : null
-  const category = (ctx.categories ?? []).find((c) => c.id === out.category_id && !c.archived_at && c.kind === kind)
+  const category = (ctx.categories ?? []).find((c) => c.id === out.category_id && !c.archived_at && !c.sistem && c.kind === kind)
   const cash = payment === 'tunai' ? (ctx.accounts ?? []).find((a) => a.kind === 'tunai' && !a.archived_at) : null
 
   /* Tanpa satu pun hal berguna dari AI (pedagang lokal tidak dihitung), keluarannya ditolak. */
@@ -332,7 +332,7 @@ export function validateVisionReceipt(out, ctx = {}, today = '') {
 
   const merchant = neat(out.merchant, 42)
   const payment = PAYMENTS.has(out.payment) ? out.payment : null
-  const category = (ctx.categories ?? []).find((c) => c.id === out.category_id && !c.archived_at && c.kind === kind)
+  const category = (ctx.categories ?? []).find((c) => c.id === out.category_id && !c.archived_at && !c.sistem && c.kind === kind)
   const cash = payment === 'tunai' ? (ctx.accounts ?? []).find((a) => a.kind === 'tunai' && !a.archived_at) : null
   const ref = String(out.receipt_no ?? '').trim()
 

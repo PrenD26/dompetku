@@ -1990,7 +1990,7 @@ html.native {
   --snack-inset: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --snack-top: calc(var(--snack-inset) + 8px);
   /* Lubang kamera umumnya sedikit di atas tengah status bar. Naikkan/turunkan cincin dan tetesan di sini. */
-  --snack-cam: calc(var(--snack-inset) / 2 - 5px);
+  --snack-cam: calc(var(--snack-inset) / 2 - 1px);
 }
 
 /* APK: blur latar lembar. Dulu blur dipasang pada lapisan gelap yang opasitasnya berubah tiap frame, jadi

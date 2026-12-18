@@ -7,6 +7,7 @@ import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { isSelectable } from '../../lib/finance/riwayat'
 import { useGlassUi } from '../../lib/view/navStyle'
+import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 
 const fabBtn = 'flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-[11.5px] font-bold disabled:cursor-not-allowed disabled:opacity-40'
 const chip = 'shrink-0 cursor-pointer rounded-full bg-[var(--chip2)] px-3 py-1.5 text-xs font-bold text-muted disabled:opacity-50'
@@ -169,7 +170,7 @@ export function BulkBar({ bulk, categories, className }) {
               </button>
             </div>
             <div className="flex flex-wrap gap-1.5 p-4" data-catpick>
-              {categories.filter((c) => c.kind === sheet.data.kind && !c.archived_at).map((c) => (
+              {kategoriPilihan(categories, sheet.data.kind).map((c) => (
                 <button key={c.id} type="button" className={chip} disabled={bulk.busy} onClick={() => bulk.setCategory(c.id)}>{c.name}</button>
               ))}
               <button type="button" className={chip} disabled={bulk.busy} onClick={() => bulk.setCategory(null)}>Tanpa kategori</button>

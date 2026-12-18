@@ -11,7 +11,8 @@
 export function applyPrefs(categories, prefs) {
   const by = new Map((prefs ?? []).map((p) => [String(p.category_id), p]))
   return (categories ?? []).map((c) => {
-    if (c.user_id) return c
+    /* Kategori sistem (mis. Penyesuaian saldo) bukan bawaan yang boleh disembunyikan pengguna. */
+    if (c.user_id || c.sistem) return c
     const p = by.get(String(c.id))
     if (!p || (!p.hidden && !p.icon)) return c
     const out = { ...c }

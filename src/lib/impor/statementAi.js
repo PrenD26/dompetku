@@ -24,6 +24,7 @@
 
 import { walletKind, walletLabel, walletAliasLabel } from '../util/walletLogo.js'
 import { walletKey } from '../util/walletDraft.js'
+import { kategoriPilihan } from '../finance/kategoriSistem.js'
 
 export const MAX_HEAD = 1200
 export const CHUNK = 60
@@ -178,7 +179,7 @@ export function enrichPayload(rows, categories = [], today = '') {
   return {
     mode: 'rapikan',
     today,
-    categories: categories.filter((c) => !c.archived_at).map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
+    categories: kategoriPilihan(categories).map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
     items: rows.map((r, i) => ({
       i,
       d: r.date || null,
@@ -197,7 +198,7 @@ export function validateEnrich(out, rows, categories = []) {
   const res = new Map()
   const list = Array.isArray(out?.items) ? out.items : null
   if (!list) return res
-  const cats = new Map(categories.map((c) => [c.id, c]))
+  const cats = new Map(kategoriPilihan(categories).map((c) => [c.id, c]))
   for (const it of list) {
     const i = Number(it?.i)
     if (!Number.isInteger(i) || i < 0 || i >= rows.length || res.has(i)) continue

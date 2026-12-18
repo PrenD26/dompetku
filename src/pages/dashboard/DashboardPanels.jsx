@@ -141,7 +141,7 @@ export default function DashboardPanels({
             /* Hasil Avara AI (jenis, kategori, catatan rincian, wallet tunai) dipakai bila ada dan lolos
                validasi; selain itu tebakan lokal seperti sebelumnya. */
             const kind = r.kind || (income ? 'pemasukan' : 'pengeluaran')
-            const guess = base.categories.find((c) => !c.archived_at && c.kind === kind && c.name
+            const guess = base.categories.find((c) => !c.archived_at && !c.sistem && c.kind === kind && c.name
               && text.toLowerCase().includes(c.name.toLowerCase()))
             setScanPrefill({
               kind,
@@ -190,11 +190,12 @@ export default function DashboardPanels({
       )}
       {panel === 'saldo' && saldoWallet && (
         <WalletBalance account={everyWallet.find((w) => w.id === saldoWallet.id) ?? saldoWallet}
+                       userId={userId} categories={base.categories}
                        txs={sortedTxs} trades={base.trades} online={online}
                        onSaved={() => { close(); load() }} onClose={close} />
       )}
       {panel === 'kelola' && (
-        <Manage accounts={accounts} archived={archived} categories={base.categories}
+        <Manage accounts={accounts} archived={archived} categories={base.categories} userId={userId}
                 initialTab={kelolaTab.current} reload={load} onClose={goBack}
                 txs={sortedTxs} trades={base.trades} online={online}
                 onOpenTransactions={onOpenTransactions} />

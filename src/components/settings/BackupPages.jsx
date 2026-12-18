@@ -18,6 +18,7 @@ import IconTile from '../ui/IconTile'
 import MoneyInput from '../ui/MoneyInput'
 import DateField from '../ui/DateField'
 import TimeWheel from '../ui/TimeWheel'
+import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 
 const kb = (n) => (n ? `${Math.max(1, Math.round(Number(n) / 1024))} KB` : '')
 const dateLong = (iso) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -116,7 +117,7 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
   const t = editing >= 0 ? txs[editing] : null
   const kind = t ? (t.kind === 'pemasukan' ? 'pemasukan' : t.kind === 'transfer' ? 'transfer' : 'pengeluaran') : ''
   const kinds = [['pengeluaran', 'Pengeluaran'], ['pemasukan', 'Pemasukan'], ['transfer', 'Transfer']]
-  const cats = t ? categories.filter((c) => c.kind === kind && !c.archived_at) : []
+  const cats = t ? kategoriPilihan(categories, kind) : []
 
   return (
     <BottomSheet label="Pulihkan cadangan" onClose={onCancel} closing={held.closing}>

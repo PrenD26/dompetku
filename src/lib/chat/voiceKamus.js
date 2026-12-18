@@ -71,7 +71,8 @@ export function withLearn(prefill, text, ctx = {}, today = '', { vote = true } =
 export function votePayload(learn, payload, categories = [], { share = true } = {}) {
   if (!share || !learn?.terms?.length) return null
   if (!KINDS.has(payload?.kind) || !payload.category_id) return null
-  const cat = sharedCategory((categories ?? []).find((c) => c.id === payload.category_id)?.name)
+  const found = (categories ?? []).find((c) => c.id === payload.category_id && !c.sistem)
+  const cat = sharedCategory(found?.name)
   if (!cat) return null
   return { p_terms: learn.terms.slice(0, MAX_TERMS), p_kind: payload.kind, p_category: cat }
 }

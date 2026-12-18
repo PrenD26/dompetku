@@ -14,6 +14,7 @@ import { Sheet } from '../ui/PanelParts'
 import WalletMark from '../wallet/WalletMark'
 import OneHeader from '../layout/OneHeader'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
+import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 
 /* Gaya One UI: tombol bulat di kepala, nominal besar di kartu sendiri, lalu
    baris pengaturan (wallet, kategori, tanggal, keterangan) dengan kotak ikon,
@@ -69,7 +70,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const cats = categories.filter((c) => c.kind === kind && !c.archived_at)
+  const cats = kategoriPilihan(categories, kind)
   const account = accounts.find((a) => a.id === accountId)
   const category = categories.find((c) => c.id === categoryId)
   const edit = !!item

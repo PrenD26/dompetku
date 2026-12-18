@@ -172,7 +172,7 @@ export function RemoveCategory({ category, categories, count, onDone, onClose, c
   const [error, setError] = useState('')
   useToastFrom(error, setError)
   const [busy, setBusy] = useState(false)
-  const options = categories.filter((c) => c.kind === category.kind && c.id !== category.id && !c.archived_at)
+  const options = mergeTargets(categories, category)
   const used = count > 0
 
   useEffect(() => {

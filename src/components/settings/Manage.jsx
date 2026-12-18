@@ -67,7 +67,7 @@ const CAT_T = ['cat-options', 'cat-icon', 'cat-rename', 'cat-merge', 'cat-remove
 /* `tab`/`onTab` (opsional): bila diisi, pilihan Wallet | Kategori dipegang pemanggil (menu Kekayaan menaruh
    segmennya di atas, bersama kartu total) dan segmen di sini disembunyikan (`hideTabs`). `cardsCtx` = bahan
    rincian kartu wallet (nama kategori, ikon, pembuka transaksi, dst.; lihat WalletFocus). */
-export default function Manage({ accounts, archived, categories, reload, onClose, txs = [], trades = [], online = true, initialTab = 'wallet', cards = false, cardsExtra = null, cardsCtx = null, tab: tabProp, onTab, hideTabs = false, onOpenTransactions }) {
+export default function Manage({ accounts, archived, categories, userId, reload, onClose, txs = [], trades = [], online = true, initialTab = 'wallet', cards = false, cardsExtra = null, cardsCtx = null, tab: tabProp, onTab, hideTabs = false, onOpenTransactions }) {
   const [tabOwn, setTabOwn] = useState(initialTab)
   const tab = tabProp ?? tabOwn
   const setTab = onTab ?? setTabOwn
@@ -172,12 +172,12 @@ export default function Manage({ accounts, archived, categories, reload, onClose
 
   const liveWallet = (it) => accounts.find((a) => a.id === it.id) ?? archived.find((a) => a.id === it.id) ?? it
   const liveCat = (it) => categories.find((c) => c.id === it.id) ?? it
-  const archivedCats = categories.filter((c) => c.archived_at)
+  const archivedCats = categories.filter((c) => c.archived_at && !c.sistem)
 
   /* Pulihkan kategori arsip. Dinamai ulang dulu bila aktif sejenis sudah memakai
      namanya (langkah dua via lembar Rename, `renamed` memuat ulang). */
   const restoreCat = async (c) => {
-    if (categories.some((x) => !x.archived_at && x.kind === c.kind && x.name.toLowerCase() === c.name.toLowerCase()))
+    if (categories.some((x) => !x.archived_at && !x.sistem && x.kind === c.kind && x.name.toLowerCase() === c.name.toLowerCase()))
       return setError(`Sudah ada kategori aktif ${c.kind === 'pemasukan' ? 'pemasukan' : 'pengeluaran'} bernama ${c.name}. Ganti nama salah satunya dulu.`)
     const { error } = c.user_id
       ? await supabase.from('categories').update({ archived_at: null }).eq('id', c.id)
@@ -295,6 +295,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
           })()}
           {shown.type === 'adjust' && (
             <WalletBalance account={liveWallet(shown.item)}
+                           userId={userId} categories={categories}
                            txs={txs} trades={trades} online={online}
                            onSaved={async () => { await reload(); setSheet(null) }} />
           )}
@@ -351,7 +352,7 @@ export default function Manage({ accounts, archived, categories, reload, onClose
           )}
           {shown.type === 'cat-rename' && (
             <RenameSheet title="Ganti nama" current={shown.item.name} table="categories" id={shown.item.id}
-                         taken={categories.filter((c) => !c.archived_at && c.kind === shown.item.kind).map((c) => c.name)}
+                         taken={categories.filter((c) => !c.archived_at && !c.sistem && c.kind === shown.item.kind).map((c) => c.name)}
                          onDone={renamed} />
           )}
         </BottomSheet>

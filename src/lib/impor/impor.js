@@ -3,6 +3,8 @@
    hanya `extractPdfPages` dan `parseImportFile` yang menyentuh berkas.
    Pembacaan XLSX dibungkus `imporXlsx.js` (dimuat saat dibutuhkan). */
 
+import { kategoriPilihan } from '../finance/kategoriSistem.js'
+
 const pad = (n) => String(n).padStart(2, '0')
 
 const MONTHS = {
@@ -1282,7 +1284,7 @@ export function finalizeRows(raw, { accounts = [], categories = [], fallbackAcco
       ? accounts.find((a) => exactKey(a.name) === exactKey(r.wallet_name)) || null
       : matchName(accounts, r.wallet_name)
     const wallet = byName || accounts.find((a) => a.id === fallbackAccount) || null
-    const byKind = categories.filter((c) => c.kind === r.kind && !c.archived_at)
+    const byKind = kategoriPilihan(categories, r.kind)
     const catByName = matchName(byKind, r.category_name)
     const guessed = r.note ? matchName(byKind, r.note) : null
     const category = catByName || guessed

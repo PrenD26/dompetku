@@ -22,6 +22,7 @@
 
 import { findDatePhrase } from '../finance/cariTanggal.js'
 import { dayFromSpec, findAmount, tokenize } from './voiceCapture.js'
+import { kategoriPilihan } from '../finance/kategoriSistem.js'
 
 const KEY = (uid) => `avara:voice-learn:${uid}`
 export const MAX_LESSONS = 150
@@ -101,7 +102,7 @@ export function rememberLesson(store, key, lesson, now = Date.now()) {
   return { items, hits: store?.hits ?? 0 }
 }
 
-const live = (list) => (list ?? []).filter((x) => !x.archived_at)
+const live = (list) => (list ?? []).filter((x) => !x.archived_at && !x.sistem)
 
 /**
  * Ucapan → isian form dari pelajaran, atau null (pemanggil lanjut ke jalur berikutnya).
@@ -124,7 +125,7 @@ export function recallLesson(text, store, ctx = {}, today = '') {
   /* Kategori yang sudah hilang tidak membatalkan pelajaran; kolomnya dikosongkan saja. */
   const category = les.kind === 'transfer'
     ? null
-    : live(ctx.categories).find((c) => c.id === les.categoryId && c.kind === les.kind) ?? null
+    : kategoriPilihan(ctx.categories, les.kind).find((c) => c.id === les.categoryId) ?? null
 
   return {
     key,

@@ -578,7 +578,7 @@ function categoryCandidates(text, pool) {
 }
 
 function budgetAnswer(text, data) {
-  const pool = data.categories.filter((c) => c.kind === 'pengeluaran' && !c.archived_at)
+  const pool = data.categories.filter((c) => c.kind === 'pengeluaran' && !c.archived_at && !c.sistem)
   const cands = categoryCandidates(text, pool)
   if (!cands.length) return null
   if (cands.length === 1) return budgetFor(cands[0], data)
@@ -742,7 +742,7 @@ export function vocabOf(data) {
   const m = new Map()
   const add = (text) => { for (const w of words(text)) if (w.length >= 3 && !/^\d+$/.test(w)) m.set(w, (m.get(w) ?? 0) + 1) }
   for (const t of data.txs) add(t.note)
-  for (const c of data.categories) add(c.name)
+  for (const c of data.categories) if (!c.sistem) add(c.name)
   for (const a of data.accounts) add(a.name)
   return m
 }
@@ -1064,7 +1064,7 @@ function editPatch(field, value, tx, data, today) {
   }
 
   const kategori = field === 'kategori'
-  const pool = kategori ? data.categories : data.accounts
+  const pool = kategori ? data.categories.filter((c) => !c.sistem) : data.accounts
   const exact = fullMatches(value, pool)
   if (exact.length === 1) {
     return { patch: kategori ? { category_id: exact[0].id } : { account_id: exact[0].id } }
@@ -1410,7 +1410,7 @@ function freeQuery(raw, data, today) {
   const span = period.test ? period : { test: data.cycle.inCycle, label: data.cycle.label, phrase: 'bulan ini' }
 
   const wallets = fullMatches(raw, data.accounts)
-  const cats = fullMatches(raw, data.categories)
+  const cats = fullMatches(raw, data.categories.filter((c) => !c.sistem))
   if (wallets.length > 1 || cats.length > 1) return null
 
   const metric = Q_AVG.test(n) ? 'rata' : Q_COUNT.test(n) ? 'jumlah' : Q_MAX.test(n) ? 'terbesar' : Q_MIN.test(n) ? 'terkecil' : Q_SUM.test(n) ? 'total' : null
