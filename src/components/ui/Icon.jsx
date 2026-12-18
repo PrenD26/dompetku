@@ -151,6 +151,51 @@ import m_warehouse from '@material-symbols/svg-500/rounded/warehouse-fill.svg?ra
 import m_warning from '@material-symbols/svg-500/rounded/warning-fill.svg?raw'
 import m_water_drop from '@material-symbols/svg-500/rounded/water_drop-fill.svg?raw'
 import m_work from '@material-symbols/svg-500/rounded/work-fill.svg?raw'
+import m_nutrition from '@material-symbols/svg-500/rounded/nutrition-fill.svg?raw'
+import m_icecream from '@material-symbols/svg-500/rounded/icecream-fill.svg?raw'
+import m_bakery_dining from '@material-symbols/svg-500/rounded/bakery_dining-fill.svg?raw'
+import m_emoji_food_beverage from '@material-symbols/svg-500/rounded/emoji_food_beverage-fill.svg?raw'
+import m_tv from '@material-symbols/svg-500/rounded/tv-fill.svg?raw'
+import m_electrical_services from '@material-symbols/svg-500/rounded/electrical_services-fill.svg?raw'
+import m_chair from '@material-symbols/svg-500/rounded/chair-fill.svg?raw'
+import m_brush from '@material-symbols/svg-500/rounded/brush-fill.svg?raw'
+import m_eyeglasses from '@material-symbols/svg-500/rounded/eyeglasses-fill.svg?raw'
+import m_watch from '@material-symbols/svg-500/rounded/watch-fill.svg?raw'
+import m_local_parking from '@material-symbols/svg-500/rounded/local_parking-fill.svg?raw'
+import m_add_road from '@material-symbols/svg-500/rounded/add_road-fill.svg?raw'
+import m_local_taxi from '@material-symbols/svg-500/rounded/local_taxi-fill.svg?raw'
+import m_sports_motorsports from '@material-symbols/svg-500/rounded/sports_motorsports-fill.svg?raw'
+import m_local_laundry_service from '@material-symbols/svg-500/rounded/local_laundry_service-fill.svg?raw'
+import m_cleaning_services from '@material-symbols/svg-500/rounded/cleaning_services-fill.svg?raw'
+import m_ac_unit from '@material-symbols/svg-500/rounded/ac_unit-fill.svg?raw'
+import m_wifi from '@material-symbols/svg-500/rounded/wifi-fill.svg?raw'
+import m_yard from '@material-symbols/svg-500/rounded/yard-fill.svg?raw'
+import m_skillet from '@material-symbols/svg-500/rounded/skillet-fill.svg?raw'
+import m_dentistry from '@material-symbols/svg-500/rounded/dentistry-fill.svg?raw'
+import m_spa from '@material-symbols/svg-500/rounded/spa-fill.svg?raw'
+import m_psychology from '@material-symbols/svg-500/rounded/psychology-fill.svg?raw'
+import m_health_and_safety from '@material-symbols/svg-500/rounded/health_and_safety-fill.svg?raw'
+import m_draw from '@material-symbols/svg-500/rounded/draw-fill.svg?raw'
+import m_work_history from '@material-symbols/svg-500/rounded/work_history-fill.svg?raw'
+import m_assignment from '@material-symbols/svg-500/rounded/assignment-fill.svg?raw'
+import m_record_voice_over from '@material-symbols/svg-500/rounded/record_voice_over-fill.svg?raw'
+import m_sports_soccer from '@material-symbols/svg-500/rounded/sports_soccer-fill.svg?raw'
+import m_pool from '@material-symbols/svg-500/rounded/pool-fill.svg?raw'
+import m_sports_tennis from '@material-symbols/svg-500/rounded/sports_tennis-fill.svg?raw'
+import m_camping from '@material-symbols/svg-500/rounded/camping-fill.svg?raw'
+import m_festival from '@material-symbols/svg-500/rounded/festival-fill.svg?raw'
+import m_favorite from '@material-symbols/svg-500/rounded/favorite-fill.svg?raw'
+import m_elderly from '@material-symbols/svg-500/rounded/elderly-fill.svg?raw'
+import m_celebration from '@material-symbols/svg-500/rounded/celebration-fill.svg?raw'
+import m_mosque from '@material-symbols/svg-500/rounded/mosque-fill.svg?raw'
+import m_church from '@material-symbols/svg-500/rounded/church-fill.svg?raw'
+import m_temple_hindu from '@material-symbols/svg-500/rounded/temple_hindu-fill.svg?raw'
+import m_temple_buddhist from '@material-symbols/svg-500/rounded/temple_buddhist-fill.svg?raw'
+import m_casino from '@material-symbols/svg-500/rounded/casino-fill.svg?raw'
+import m_workspace_premium from '@material-symbols/svg-500/rounded/workspace_premium-fill.svg?raw'
+import m_currency_bitcoin from '@material-symbols/svg-500/rounded/currency_bitcoin-fill.svg?raw'
+import m_assignment_return from '@material-symbols/svg-500/rounded/assignment_return-fill.svg?raw'
+import m_send_money from '@material-symbols/svg-500/rounded/send_money-fill.svg?raw'
 
 /* Varian garis (outline) khusus menu utama: Material 3 menandai tab aktif dengan
    ikon berisi dan tab lain dengan ikon garis. Hanya ikon menu yang punya varian ini;
@@ -170,6 +215,15 @@ const AI_SPARKLE = [
   'M490.8 -834.8Q565.2 -565.2 834.8 -490.8Q880.0 -480.0 834.8 -469.2Q565.2 -394.8 490.8 -125.2Q480.0 -80.0 469.2 -125.2Q394.8 -394.8 125.2 -469.2Q80.0 -480.0 125.2 -490.8Q394.8 -565.2 469.2 -834.8Q480.0 -880.0 490.8 -834.8Z',
 ]
 
+/* Panah arus uang dan segitiga tren, digambar sendiri di kanvas Material 960 yang sama.
+   Panah gemuk berujung bulat: `flow-in` (turun) = uang masuk, `flow-out` (naik) = uang keluar.
+   Segitiga `trend-up`/`trend-down` hanya untuk perubahan angka (naik/turun), bukan arus uang.
+   `arrow-up`/`arrow-down` bawaan Material tetap ada untuk keperluan umum (kirim, buka). */
+const FLOW_OUT = ['M395.2 -500.0 L400.3 -499.5 L405.3 -497.9 L412.6 -493.3 L416.1 -489.5 L418.7 -485.0 L421.0 -476.7 L420.0 -459.8 L420.0 -240.2 L420.6 -231.7 L423.1 -221.1 L427.8 -210.4 L434.6 -200.8 L443.1 -192.7 L453.1 -186.4 L464.1 -182.2 L475.7 -180.2 L487.4 -180.5 L498.9 -183.1 L506.9 -186.4 L513.7 -190.4 L519.9 -195.2 L525.4 -200.8 L530.1 -207.0 L534.0 -213.9 L537.8 -224.1 L539.4 -231.7 L540.0 -240.2 L540.0 -459.8 L538.8 -474.9 L540.0 -481.8 L542.0 -486.5 L545.0 -490.8 L550.1 -495.5 L554.7 -497.9 L561.4 -499.8 L661.0 -500.1 L671.1 -501.7 L681.4 -505.6 L690.1 -511.1 L696.9 -517.5 L701.5 -523.6 L705.9 -531.9 L708.9 -541.7 L709.9 -549.3 L709.5 -558.7 L707.2 -568.6 L702.6 -578.7 L698.7 -584.3 L694.6 -588.9 L514.3 -766.1 L505.4 -772.4 L499.3 -775.3 L493.7 -777.2 L487.1 -778.6 L480.4 -779.0 L469.6 -778.0 L460.7 -775.3 L454.6 -772.4 L449.0 -768.8 L443.4 -764.0 L265.4 -588.9 L260.8 -583.6 L257.0 -578.0 L254.0 -571.8 L251.8 -565.4 L250.2 -556.1 L250.2 -548.4 L251.9 -538.4 L255.1 -529.6 L258.9 -522.9 L265.5 -515.0 L272.7 -509.1 L279.3 -505.2 L288.9 -501.7 L299.0 -500.1Z']
+const FLOW_IN = ['M395.2 -460.0 L400.3 -460.5 L405.3 -462.1 L412.6 -466.7 L416.1 -470.5 L418.7 -475.0 L421.0 -483.3 L420.0 -500.2 L420.0 -719.8 L420.6 -728.3 L423.1 -738.9 L427.8 -749.6 L434.6 -759.2 L443.1 -767.3 L453.1 -773.6 L464.1 -777.8 L475.7 -779.8 L487.4 -779.5 L498.9 -776.9 L506.1 -774.0 L513.0 -770.1 L519.9 -764.8 L525.4 -759.2 L530.1 -753.0 L534.0 -746.1 L536.9 -738.9 L539.4 -728.3 L540.0 -719.8 L540.0 -500.2 L538.8 -485.1 L540.0 -478.2 L542.0 -473.5 L545.0 -469.2 L550.1 -464.5 L554.7 -462.1 L561.4 -460.2 L661.0 -459.9 L671.1 -458.3 L681.4 -454.4 L690.1 -448.9 L696.9 -442.5 L701.5 -436.4 L705.9 -428.1 L708.9 -418.3 L709.9 -410.7 L709.5 -401.3 L707.2 -391.4 L702.6 -381.3 L698.7 -375.7 L694.6 -371.1 L514.3 -193.9 L505.4 -187.6 L499.3 -184.7 L493.7 -182.8 L487.1 -181.4 L480.4 -181.0 L469.6 -182.0 L460.7 -184.7 L454.6 -187.6 L449.0 -191.2 L443.4 -196.0 L265.4 -371.1 L260.8 -376.4 L257.0 -382.0 L254.0 -388.2 L251.8 -394.6 L250.2 -403.9 L250.2 -411.6 L251.9 -421.6 L255.1 -430.4 L258.9 -437.1 L265.5 -445.0 L272.7 -450.9 L279.3 -454.8 L288.9 -458.3 L299.0 -459.9Z']
+const TREND_UP = ['M515.3 -607.5 L509.4 -613.9 L504.8 -617.6 L499.8 -620.5 L491.6 -623.7 L482.9 -625.1 L474.2 -624.8 L468.4 -623.7 L462.9 -621.8 L457.7 -619.1 L452.8 -615.8 L446.5 -609.7 L272.2 -375.2 L269.1 -370.4 L265.6 -362.6 L263.8 -354.2 L263.5 -348.5 L264.4 -340.0 L267.0 -331.8 L271.1 -324.3 L276.6 -317.7 L280.9 -314.0 L285.6 -310.8 L293.4 -307.3 L299.0 -305.8 L307.5 -305.0 L652.5 -305.0 L661.0 -305.8 L666.6 -307.3 L671.8 -309.5 L676.8 -312.3 L681.3 -315.8 L687.2 -322.0 L690.4 -326.7 L694.0 -334.5 L696.1 -342.8 L696.5 -348.5 L696.2 -354.2 L695.1 -359.8 L693.4 -365.3 L689.5 -372.9Z']
+const TREND_DOWN = ['M515.3 -352.5 L509.4 -346.1 L504.8 -342.4 L499.8 -339.5 L491.6 -336.3 L482.9 -334.9 L474.2 -335.2 L468.4 -336.3 L462.9 -338.2 L457.7 -340.9 L452.8 -344.2 L446.5 -350.3 L272.2 -584.8 L269.1 -589.6 L265.6 -597.4 L263.8 -605.8 L263.5 -611.5 L264.4 -620.0 L267.0 -628.2 L271.1 -635.7 L276.6 -642.3 L280.9 -646.0 L288.2 -650.5 L293.4 -652.7 L299.0 -654.2 L307.5 -655.0 L652.5 -655.0 L661.0 -654.2 L666.6 -652.7 L671.8 -650.5 L676.8 -647.7 L681.3 -644.2 L687.2 -638.0 L690.4 -633.3 L694.0 -625.5 L696.1 -617.2 L696.5 -611.5 L696.2 -605.8 L695.1 -600.2 L693.4 -594.7 L689.5 -587.1Z']
+
 const ICONS = {
   home: G(m_home),
   chart: G(m_bar_chart),
@@ -181,6 +235,10 @@ const ICONS = {
   cloud: G(m_cloud),
   'arrow-down': G(m_arrow_downward),
   'arrow-up': G(m_arrow_upward),
+  'flow-in': FLOW_IN,
+  'flow-out': FLOW_OUT,
+  'trend-up': TREND_UP,
+  'trend-down': TREND_DOWN,
   swap: G(m_swap_horiz),
   grid: G(m_grid_view),
   repeat: G(m_repeat),
@@ -310,6 +368,51 @@ const ICONS = {
   industry: G(m_factory),
   shirt: G(m_checkroom),
   house: G(m_house),
+  'apple-whole': G(m_nutrition),
+  'ice-cream': G(m_icecream),
+  'bread-slice': G(m_bakery_dining),
+  'bubble-tea': G(m_emoji_food_beverage),
+  'tv': G(m_tv),
+  'plug': G(m_electrical_services),
+  'couch': G(m_chair),
+  'lipstick': G(m_brush),
+  'glasses': G(m_eyeglasses),
+  'watch': G(m_watch),
+  'square-parking': G(m_local_parking),
+  'road': G(m_add_road),
+  'taxi': G(m_local_taxi),
+  'helmet': G(m_sports_motorsports),
+  'laundry': G(m_local_laundry_service),
+  'broom': G(m_cleaning_services),
+  'snowflake': G(m_ac_unit),
+  'wifi': G(m_wifi),
+  'pot-plant': G(m_yard),
+  'skillet': G(m_skillet),
+  'tooth': G(m_dentistry),
+  'spa': G(m_spa),
+  'brain': G(m_psychology),
+  'first-aid': G(m_health_and_safety),
+  'pen': G(m_draw),
+  'freelance': G(m_work_history),
+  'clipboard': G(m_assignment),
+  'microphone': G(m_record_voice_over),
+  'futbol': G(m_sports_soccer),
+  'swimming': G(m_pool),
+  'badminton': G(m_sports_tennis),
+  'tent': G(m_camping),
+  'festival': G(m_festival),
+  'heart': G(m_favorite),
+  'elderly': G(m_elderly),
+  'wedding': G(m_celebration),
+  'mosque': G(m_mosque),
+  'church': G(m_church),
+  'temple-hindu': G(m_temple_hindu),
+  'temple-buddhist': G(m_temple_buddhist),
+  'dice': G(m_casino),
+  'gold': G(m_workspace_premium),
+  'bitcoin': G(m_currency_bitcoin),
+  'refund': G(m_assignment_return),
+  'send-money': G(m_send_money),
   archive: G(m_archive),
   'swap-v': G(m_swap_vert),
 }
@@ -410,6 +513,51 @@ export const CATEGORY_ICONS = [
   { key: 'warehouse', label: 'Gudang' },
   { key: 'industry', label: 'Industri' },
   { key: 'circle-dollar-to-slot', label: 'Donasi / amal' },
+  { key: 'apple-whole', label: 'Buah & sayur' },
+  { key: 'ice-cream', label: 'Es krim & dessert' },
+  { key: 'bread-slice', label: 'Roti & sarapan' },
+  { key: 'bubble-tea', label: 'Boba & jus' },
+  { key: 'tv', label: 'TV & streaming' },
+  { key: 'plug', label: 'Elektronik' },
+  { key: 'couch', label: 'Perabot' },
+  { key: 'lipstick', label: 'Kosmetik' },
+  { key: 'glasses', label: 'Kacamata' },
+  { key: 'watch', label: 'Jam tangan' },
+  { key: 'square-parking', label: 'Parkir' },
+  { key: 'road', label: 'Tol & jalan' },
+  { key: 'taxi', label: 'Taksi & ojek online' },
+  { key: 'helmet', label: 'Helm & aksesori' },
+  { key: 'laundry', label: 'Laundry' },
+  { key: 'broom', label: 'Kebersihan' },
+  { key: 'snowflake', label: 'AC & kipas' },
+  { key: 'wifi', label: 'Internet' },
+  { key: 'pot-plant', label: 'Taman' },
+  { key: 'skillet', label: 'Peralatan dapur' },
+  { key: 'tooth', label: 'Dokter gigi' },
+  { key: 'spa', label: 'Salon & spa' },
+  { key: 'brain', label: 'Kesehatan mental' },
+  { key: 'first-aid', label: 'BPJS & asuransi kesehatan' },
+  { key: 'pen', label: 'Alat tulis' },
+  { key: 'freelance', label: 'Freelance' },
+  { key: 'clipboard', label: 'Proyek' },
+  { key: 'microphone', label: 'Seminar & acara' },
+  { key: 'futbol', label: 'Sepak bola & futsal' },
+  { key: 'swimming', label: 'Renang' },
+  { key: 'badminton', label: 'Badminton' },
+  { key: 'tent', label: 'Kemah & outdoor' },
+  { key: 'festival', label: 'Konser & festival' },
+  { key: 'heart', label: 'Pasangan' },
+  { key: 'elderly', label: 'Orang tua' },
+  { key: 'wedding', label: 'Pernikahan & hajatan' },
+  { key: 'mosque', label: 'Masjid' },
+  { key: 'church', label: 'Gereja' },
+  { key: 'temple-hindu', label: 'Pura' },
+  { key: 'temple-buddhist', label: 'Vihara' },
+  { key: 'dice', label: 'Arisan & undian' },
+  { key: 'gold', label: 'Emas' },
+  { key: 'bitcoin', label: 'Kripto' },
+  { key: 'refund', label: 'Refund' },
+  { key: 'send-money', label: 'Kirim uang' },
   { key: 'question', label: 'Lainnya' },
 ]
 

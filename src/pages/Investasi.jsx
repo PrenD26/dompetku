@@ -332,7 +332,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
       <div className="flex items-center justify-between gap-2 border-t border-line py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
                   <span className={'grid h-9 w-9 shrink-0 place-items-center rounded-xl ' + (buy ? 'bg-[#FBEAE8] text-neg' : 'bg-[#E3F4EC] text-pos')}>
-            <Icon name={buy ? 'arrow-up' : 'arrow-down'} size={16} />
+            <Icon name={buy ? 'flow-out' : 'flow-in'} size={16} />
           </span>
           <div className="min-w-0">
             <div className="truncate text-[13px] font-bold">{title}</div>

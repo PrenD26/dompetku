@@ -13,7 +13,7 @@ export default function GroupTxRow({ t, who, onOpen }) {
   const inner = (
     <>
       <div className="flex min-w-0 items-center gap-3">
-        <IconTile soft icon={isIn ? 'arrow-down' : 'arrow-up'} tint={isIn ? 'green' : 'red'} size={40} />
+        <IconTile soft icon={isIn ? 'flow-in' : 'flow-out'} tint={isIn ? 'green' : 'red'} size={40} />
         <div className="min-w-0">
           <div className="truncate text-sm font-bold">{title}</div>
           <div className="truncate text-xs text-muted">{sub}</div>

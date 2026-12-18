@@ -258,7 +258,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
                  <Icon name="plus" size={16} />Setor
                </button>
                <button className={pillBtn2 + ' flex-1'} onClick={() => setPanel({ type: 'withdraw' })}>
-                 <Icon name="arrow-up" size={16} />Tarik
+                 <Icon name="flow-out" size={16} />Tarik
                </button>
                {isLeader && (
                  <button type="button" onClick={() => setPanel({ type: 'settings' })}

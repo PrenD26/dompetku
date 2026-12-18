@@ -29,6 +29,8 @@ check('tidak ada emoji kosong atau kunci yatim', () => {
 check('emojiOf: kunci tak dikenal atau kosong jadi null (jatuh ke ikon biasa)', () => {
   assert.equal(emojiOf('utensils'), ICON_EMOJI.utensils)
   assert.equal(emojiOf('arrow-up'), null)
+  assert.equal(emojiOf('flow-in'), null)
+  assert.equal(emojiOf('flow-out'), null)
   assert.equal(emojiOf(null), null)
   assert.equal(emojiOf(undefined), null)
   assert.equal(emojiOf(''), null)

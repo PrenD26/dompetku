@@ -125,7 +125,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
   const renderRow = (r, i) => {
     const income = r.kind === 'pemasukan'
     const ci = catIcon[r.category_id]
-    const icon = income ? 'arrow-up' : (ci && hasIcon(ci) ? ci : 'repeat')
+    const icon = income ? 'flow-in' : (ci && hasIcon(ci) ? ci : 'repeat')
     const emoji = income ? null : emojiOf(ci)
     const tint = !r.active ? 'slate' : income ? 'green' : TINT_CYCLE[i % TINT_CYCLE.length]
     return (

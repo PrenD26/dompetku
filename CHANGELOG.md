@@ -16,6 +16,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.8.0] — 2026-12-18
+
+### Baru
+- Ada 45 pilihan ikon kategori baru, dari parkir, laundry, hingga rumah ibadah.
+- Panah pemasukan dan pengeluaran kini bergambar baru yang lebih tebal dan lembut.
+- Pilihan ikon kini punya kelompok Pemasukan yang terpisah dari Uang.
+- Mengetik nama kategori seperti Parkir atau Arisan langsung menyarankan ikon yang cocok.
+
+### Diperbaiki
+- Pemasukan kini selalu berpanah bawah dan pengeluaran berpanah atas di semua menu.
+- Persen naik atau turun dari bulan lalu kini berupa segitiga, tidak sama dengan panah uang.
+
 ## [4.7.9] — 2026-12-18
 
 ### Baru

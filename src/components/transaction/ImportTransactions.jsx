@@ -1233,8 +1233,8 @@ export default function ImportTransactions({
     /* Berkas terakhir di antrean: layar selesai merangkum SEMUA berkas, bukan hanya berkas terakhir. */
     const totalMode = multi && left === 0
     const parts = [
-      ['Pemasukan', r.inc, 'arrow-down', 'green', '+', 'text-pos'],
-      ['Pengeluaran', r.out, 'arrow-up', 'red', '−', 'text-neg'],
+      ['Pemasukan', r.inc, 'flow-in', 'green', '+', 'text-pos'],
+      ['Pengeluaran', r.out, 'flow-out', 'red', '−', 'text-neg'],
       ['Transfer', r.tr, 'swap', 'blue', '', ''],
     ].filter(([, v]) => v?.n > 0)
     const span = r.from && r.to
@@ -1661,7 +1661,7 @@ export default function ImportTransactions({
     if (r.pair) return <IconTile soft icon="swap" tint="blue" size={36} />
     const cat = categories.find((c) => c.id === r.category_id)
     const isIn = r.kind === 'pemasukan'
-    const icon = cat?.icon && hasIcon(cat.icon) ? cat.icon : (isIn ? 'arrow-down' : 'arrow-up')
+    const icon = cat?.icon && hasIcon(cat.icon) ? cat.icon : (isIn ? 'flow-in' : 'flow-out')
     return <CatTile icon={icon} tint={isIn ? 'green' : 'red'} size={36} />
   }
 

@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "4.7.9",
+  "version": "4.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,6 +15,7 @@
     "test:rilis": "node tests/test-release-notes.mjs",
     "test:drive": "node tests/test-drive-return.mjs",
     "test:impor": "node tests/test-impor.mjs",
+    "test:panah": "node tests/test-panah.mjs",
     "test:rekonsiliasi": "node tests/test-rekonsiliasi.mjs",
     "test:antrean": "node tests/test-offline-antrean.mjs",
     "test:kantong": "node tests/test-impor-kantong.mjs",

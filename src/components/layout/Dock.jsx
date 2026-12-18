@@ -60,8 +60,8 @@ import { NAV_ITEMS } from './items'
 const QUICK = [
   ['scan', 'Scan struk', 'camera'],
   ['transfer', 'Transfer', 'swap'],
-  ['pemasukan', 'Pemasukan', 'arrow-down'],
-  ['pengeluaran', 'Pengeluaran', 'arrow-up'],
+  ['pemasukan', 'Pemasukan', 'flow-in'],
+  ['pengeluaran', 'Pengeluaran', 'flow-out'],
 ]
 const HOLD_MS = 400
 const EXIT_MS = 240 // 3 jeda × 22 ms + 160 ms animasi keluar (.fab-item.is-out) + sedikit ekor

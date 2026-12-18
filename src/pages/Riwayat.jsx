@@ -123,7 +123,7 @@ function ChangeChip({ change, k }) {
   const good = k === 'pengeluaran' ? !up : up
   return (
     <span className={'inline-flex shrink-0 items-center gap-0.5 text-[12px] font-bold tabular-nums ' + (good ? 'text-pos' : 'text-neg')}>
-      <Icon name={up ? 'arrow-up' : 'arrow-down'} size={10} />
+      <Icon name={up ? 'trend-up' : 'trend-down'} size={11} />
       {change.pct}%
       <span className="sr-only">{up ? ' naik' : ' turun'} dari bulan lalu</span>
     </span>
@@ -286,7 +286,7 @@ function CategoryCard({ kind, lines, month, total, prev, prevMap = {}, catName =
               <span className="rounded-full bg-[var(--chip2)] px-3.5 py-2 text-[13px] font-semibold text-muted">Sama dengan bulan lalu</span>
             ) : (
               <span className={'inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-bold ' + (good ? 'bg-[var(--ok-bg)] text-pos' : 'bg-[var(--alert-bg)] text-neg')}>
-                <Icon name={up ? 'arrow-up' : 'arrow-down'} size={11} />
+                <Icon name={up ? 'trend-up' : 'trend-down'} size={12} />
                 {Math.abs((delta / prev) * 100).toFixed(1).replace('.', ',')}% {up ? 'naik' : 'turun'} dari bulan lalu
               </span>
             ))}
@@ -634,11 +634,11 @@ const [pdfBusy, setPdfBusy] = useState(false)
                       yang di atas dan tetap benar untuk bulan di luar rentang grafik. */}
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <div className="min-w-0 rounded-2xl bg-[var(--ok-bg)] p-3">
-                      <div className="inline-flex items-center gap-1 text-[12.5px] font-bold text-pos"><Icon name="arrow-up" size={12} />Masuk</div>
+                      <div className="inline-flex items-center gap-1 text-[12.5px] font-bold text-pos"><Icon name="flow-in" size={13} />Masuk</div>
                       <b className="mt-0.5 block truncate text-[19px] tabular-nums" title={rupiah(income)}>Rp {compact(income)}</b>
                     </div>
                     <div className="min-w-0 rounded-2xl bg-[var(--alert-bg)] p-3">
-                      <div className="inline-flex items-center gap-1 text-[12.5px] font-bold text-neg"><Icon name="arrow-down" size={12} />Keluar</div>
+                      <div className="inline-flex items-center gap-1 text-[12.5px] font-bold text-neg"><Icon name="flow-out" size={13} />Keluar</div>
                       <b className="mt-0.5 block truncate text-[19px] tabular-nums" title={rupiah(expense)}>Rp {compact(expense)}</b>
                     </div>
                   </div>
@@ -779,7 +779,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                                     lead={<span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-brand-600">
                                       {emojiOf(c.icon)
                                         ? <span className="oui-emoji text-[18px]">{emojiOf(c.icon)}</span>
-                                        : <Icon name={c.icon && hasIcon(c.icon) ? c.icon : (c.kind === 'pemasukan' ? 'arrow-down' : 'arrow-up')} size={16} />}
+                                        : <Icon name={c.icon && hasIcon(c.icon) ? c.icon : (c.kind === 'pemasukan' ? 'flow-in' : 'flow-out')} size={16} />}
                                     </span>}
                                     onClick={() => { setCatFilter(c.id); setFilterOpen('') }} />
                     ))}

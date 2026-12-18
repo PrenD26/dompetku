@@ -63,7 +63,7 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
     amount = (isIn ? '+ ' : '- ') + rupiah(x.amount)
     tone = isIn ? 'text-pos' : 'text-neg'
     const ci = catIcon[x.category_id]
-    icon = ci && hasIcon(ci) ? ci : (isIn ? 'arrow-down' : 'arrow-up')
+    icon = ci && hasIcon(ci) ? ci : (isIn ? 'flow-in' : 'flow-out')
     tint = isIn ? 'green' : 'red'
   }
   /* Jam transaksi (bila ada) di depan keterangan: "14:30 · Makan · Tunai".
