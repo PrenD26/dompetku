@@ -498,7 +498,9 @@ const [pdfBusy, setPdfBusy] = useState(false)
     } : null)
   }, [bulk.selecting, selCount, selSelectable, selNet, onSelecting])
   useEffect(() => () => onSelecting?.(null), [onSelecting])
-  const catOptions = categories.filter((c) => (kind === 'semua' || c.kind === kind) && !c.archived_at)
+  /* Kategori arsip tetap bisa disaring (riwayatnya masih ada), diurutkan setelah yang aktif dan diberi label. */
+  const catOptions = categories.filter((c) => kind === 'semua' || c.kind === kind)
+    .sort((a, b) => Boolean(a.archived_at) - Boolean(b.archived_at))
   const catEnabled = kind === 'semua' || kind === 'pemasukan' || kind === 'pengeluaran'
 
   /* Fokus dari luar (mis. "Lihat transaksi" di lembar opsi kategori): pindahkan
@@ -790,7 +792,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                   <>
                     {!q && <FilterOption label="Semua kategori" sel={!catFilter} onClick={() => { setCatFilter(''); setFilterOpen('') }} />}
                     {list.map((c) => (
-                      <FilterOption key={c.id} label={c.name} sel={catFilter === c.id} count={catCount[c.id] ?? 0}
+                      <FilterOption key={c.id} label={c.archived_at ? `${c.name} (arsip)` : c.name} sel={catFilter === c.id} count={catCount[c.id] ?? 0}
                                     lead={<span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-brand-600">
                                       {emojiOf(c.icon)
                                         ? <span className="oui-emoji text-[18px]">{emojiOf(c.icon)}</span>

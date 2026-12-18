@@ -35,21 +35,21 @@ export async function countCategoryUse(id) {
   return { count: a.count ?? 0, monthTotal: total }
 }
 
-/* Isi lembar opsi satu kategori buatan sendiri (kategori bawaan tidak punya
-   lembar ini). Ganti nama dan Ubah ikon membuka lembar bertingkat; "Lihat
-   transaksi" membuka Riwayat terfilter kategori ini; Hapus membuka dialog
-   `RemoveCategory`. `count` = jumlah transaksi sepanjang masa, `monthTotal` =
-   total nominal bulan berjalan (keduanya null selagi dimuat) supaya tombol
-   Hapus dan baris statistik sudah memberi tahu dampaknya. */
-export function CategoryOptions({ category, count = null, monthTotal = null, onIcon, onRename, onMerge, onRemove, onArchive, onOpenTransactions }) {
+/* Isi lembar opsi satu kategori. Buatan sendiri: ikon, nama, gabung, arsip, hapus. Bawaan: hanya ikon dan
+   sembunyikan (namanya tetap). "Lihat transaksi" membuka Riwayat terfilter kategori ini; Hapus membuka dialog
+   `RemoveCategory`. `count` = jumlah transaksi sepanjang masa, `monthTotal` = total nominal bulan berjalan
+   (keduanya null selagi dimuat) supaya tombol Hapus dan baris statistik sudah memberi tahu dampaknya. */
+export function CategoryOptions({ category, count = null, monthTotal = null, onIcon, onRename, onMerge, onRemove, onArchive, onHide, onResetIcon, onOpenTransactions }) {
   const loading = count == null
+  /* Kategori bawaan: nama dan keberadaannya tetap, tetapi ikon boleh diganti dan boleh disembunyikan. */
+  const builtin = !category.user_id
   return (
     <div>
       <div className="flex items-center gap-4">
         <CatMark name={category.name} icon={category.icon} size={52} />
         <div className="min-w-0 flex-1">
           <h3 className="m-0 truncate text-[24px] font-extrabold leading-tight tracking-tight">{category.name}</h3>
-          <p className="m-0 text-[16px] text-muted">{KIND_TEXT[category.kind]}</p>
+          <p className="m-0 text-[16px] text-muted">{KIND_TEXT[category.kind]}{builtin ? ' · bawaan' : ''}</p>
         </div>
       </div>
 
@@ -61,22 +61,33 @@ export function CategoryOptions({ category, count = null, monthTotal = null, onI
 
       <div className="mt-3 overflow-hidden rounded-card bg-[var(--inset)]">
         <Item icon="palette" title="Ubah ikon" onClick={onIcon} />
-        <Item icon="pencil" title="Ganti nama" onClick={onRename} />
-        <Item icon="merge" title="Gabungkan ke…"
-              desc={!loading && count > 0 ? `Pindahkan ${count} transaksi ke kategori lain` : 'Pindahkan transaksi lalu hapus kategori ini'}
-              onClick={onMerge} />
+        {builtin && category.icon_kustom && (
+          <Item icon="rotate" title="Kembalikan ikon asli" onClick={onResetIcon} />
+        )}
+        {!builtin && <Item icon="pencil" title="Ganti nama" onClick={onRename} />}
+        {!builtin && (
+          <Item icon="merge" title="Gabungkan ke…"
+                desc={!loading && count > 0 ? `Pindahkan ${count} transaksi ke kategori lain` : 'Pindahkan transaksi lalu hapus kategori ini'}
+                onClick={onMerge} />
+        )}
       </div>
 
       <div className="mt-3 overflow-hidden rounded-card bg-[var(--inset)]">
-        <Item icon="archive" title="Arsipkan" desc="Disembunyikan dari pilihan, riwayat tetap tersimpan" onClick={onArchive} />
+        {builtin
+          ? <Item icon="archive" title="Sembunyikan" desc="Hilang dari pilihan, riwayat tetap tersimpan" onClick={onHide} />
+          : <Item icon="archive" title="Arsipkan" desc="Disembunyikan dari pilihan, riwayat tetap tersimpan" onClick={onArchive} />}
       </div>
 
-      <div className="mt-3 overflow-hidden rounded-card bg-[var(--inset)]">
-        <Item icon="trash" title="Hapus" danger disabled={loading} onClick={onRemove}
-              desc={loading ? 'Memeriksa…'
-                : count > 0 ? `Dipakai di ${count} transaksi · dipindah ke kategori lain`
-                  : 'Belum dipakai · langsung dihapus'} />
-      </div>
+      {builtin ? (
+        <p className="mb-0 mt-3 px-2 text-[13.5px] leading-snug text-muted">Nama kategori bawaan tidak bisa diganti atau dihapus.</p>
+      ) : (
+        <div className="mt-3 overflow-hidden rounded-card bg-[var(--inset)]">
+          <Item icon="trash" title="Hapus" danger disabled={loading} onClick={onRemove}
+                desc={loading ? 'Memeriksa…'
+                  : count > 0 ? `Dipakai di ${count} transaksi · dipindah ke kategori lain`
+                    : 'Belum dipakai · langsung dihapus'} />
+        </div>
+      )}
     </div>
   )
 }

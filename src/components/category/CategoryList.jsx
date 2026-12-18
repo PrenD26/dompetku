@@ -35,7 +35,7 @@ function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
   const [open, setOpen] = useState(false)
   const ofKind = categories.filter((c) => c.kind === kind)
   const mine = ofKind.filter((c) => c.user_id && !c.archived_at)
-  const builtin = ofKind.filter((c) => !c.user_id)
+  const builtin = ofKind.filter((c) => !c.user_id && !c.archived_at)
   const panel = `kategori-bawaan-${kind}`
 
   return (
@@ -71,7 +71,7 @@ function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
               <IconTile icon="lock" tint="slate" size={40} />
               <span className="min-w-0 flex-1">
                 <span className="block text-[17px] font-bold leading-tight">Kategori bawaan</span>
-                <span className="block text-[14.5px] text-muted">{builtin.length} kategori · tidak bisa diubah</span>
+                <span className="block text-[14.5px] text-muted">{builtin.length} kategori · ikon bisa diganti</span>
               </span>
               <Icon name="chevron-down" size={16}
                     className={'shrink-0 text-muted opacity-70 transition-transform duration-300 motion-reduce:transition-none ' + (open ? 'rotate-180' : '')} />
@@ -80,10 +80,12 @@ function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
                 rincian aset. Isi yang tertutup dilepas dari DOM, jadi tidak bisa difokus. */}
             <Collapse open={open} id={panel}>
               {builtin.map((c) => (
-                <div key={c.id} className={'relative flex min-h-[54px] items-center gap-3.5 px-4 py-2 ' + SEP_ALL}>
+                <button key={c.id} type="button" onClick={() => onOpen(c)} aria-label={`Opsi ${c.name}`}
+                        className={'relative flex min-h-[54px] w-full cursor-pointer items-center gap-3.5 px-4 py-2 text-left ' + SEP_ALL}>
                   <CatMark name={c.name} icon={c.icon} size={34} />
                   <span className="min-w-0 flex-1 truncate text-[16px] font-semibold leading-tight">{c.name}</span>
-                </div>
+                  <Icon name="chevron-right" size={14} className="shrink-0 text-muted opacity-70" />
+                </button>
               ))}
             </Collapse>
           </>
@@ -149,12 +151,14 @@ export function ArchivedCategories({ archived, onBack, onRename, onRestore }) {
               <CatMark name={c.name} icon={c.icon} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[16px] font-bold leading-tight">{c.name}</span>
-                <span className="block text-[13px] text-muted">{KINDS.find((k) => k.key === c.kind)?.label}</span>
+                <span className="block text-[13px] text-muted">{c.user_id ? '' : 'Bawaan · '}{KINDS.find((k) => k.key === c.kind)?.label}</span>
               </span>
-              <button type="button" onClick={() => onRename(c)} aria-label={`Ganti nama ${c.name}`}
-                      className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-muted">
-                <Icon name="pencil" size={14} />
-              </button>
+              {c.user_id && (
+                <button type="button" onClick={() => onRename(c)} aria-label={`Ganti nama ${c.name}`}
+                        className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-muted">
+                  <Icon name="pencil" size={14} />
+                </button>
+              )}
               <button type="button" onClick={() => onRestore(c)} className={pillBtn2 + ' !min-h-10 !px-4 !text-[13px]'}>
                 Pulihkan
               </button>

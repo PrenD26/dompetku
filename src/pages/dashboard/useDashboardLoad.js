@@ -7,6 +7,7 @@ import { isNetworkError, syncQueue, saveCache, loadCache, saveProfile } from '..
 import { mergeInduk } from '../../lib/finance/walletInduk'
 import { mergeKartu } from '../../lib/finance/walletKartu'
 import { withBuiltinIcons } from '../../lib/finance/kategoriIkon'
+import { applyPrefs } from '../../lib/finance/kategoriPref'
 import { EMPTY, fetchOpenings } from './data'
 
 export function useDashboardLoad({ userId, syncing, setSyncing, setBase, setCachedAt, setError, setLoaded }) {
@@ -44,7 +45,11 @@ export function useDashboardLoad({ userId, syncing, setSyncing, setBase, setCach
       supabase.from('debts').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
       supabase.from('savings_goals').select('*').order('created_at'),
       supabase.from('savings_goal_entries').select('id, goal_id, account_id, amount, entry_date, note, created_at'),
+      supabase.from('category_prefs').select('category_id, icon, hidden, updated_at'),
     ])
+    /* Preferensi kategori bawaan: tabel opsional (migrasi belum dijalankan = kosong, bukan galat). */
+    const prefsRes = results.pop()
+    if (isNetworkError(prefsRes.error)) return fromCache()
     if (results.some((r) => isNetworkError(r.error))) return fromCache()
 
    const [a, o, c, i, tr, b, s, rc, pf, gt, db, gl, ge] = results
@@ -54,7 +59,7 @@ export function useDashboardLoad({ userId, syncing, setSyncing, setBase, setCach
       accounts: mergeKartu(mergeInduk(a.data ?? [], o.data ?? []), o.data ?? []),
       openings: o.data ?? [],
       txs,
-      categories: withBuiltinIcons(c.data ?? []),
+      categories: applyPrefs(withBuiltinIcons(c.data ?? []), prefsRes.error ? [] : prefsRes.data),
       investments: i.data ?? [],
       trades: tr.data ?? [],
       budgets: b.data ?? [],

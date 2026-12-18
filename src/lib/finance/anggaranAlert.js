@@ -10,9 +10,12 @@ export function pendingAlerts({ budgets = [], spent = {}, categories = [], cycle
   if (!cycle?.start) return { alerts: [], keys: [] }
   const done = new Set(seen)
   const name = Object.fromEntries(categories.map((c) => [c.id, c.name]))
+  /* Kategori arsip tidak tampil di daftar anggaran, jadi tidak boleh membunyikan peringatan yang tak bisa dilihat. */
+  const arsip = new Set(categories.filter((c) => c.archived_at).map((c) => c.id))
   const alerts = []
   const keys = []
   for (const b of budgets) {
+    if (arsip.has(b.category_id)) continue
     const limit = Number(b.amount) || 0
     const used = Number(spent[b.category_id]) || 0
     if (!(limit > 0) || !(used > 0)) continue

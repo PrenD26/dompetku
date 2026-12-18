@@ -10,6 +10,7 @@ import { ArchiveWallet, BottomSheet, DesainSheet, JenisSheet, KartuSheet, Rename
 import AddCategory from '../category/AddCategory'
 import CategoryList, { ArchivedCategories } from '../category/CategoryList'
 import { ArchiveCategory, CategoryOptions, MergeCategory, RemoveCategory, countCategoryUse } from '../category/CategorySheets'
+import { savePref, prefError } from '../../lib/data/kategoriPrefDb'
 import IconPicker from '../ui/IconPicker'
 import {
   archiveTargets, bisaArsip, indukCandidates, isTetap, kantongInfo, kantongRenamed, kantongShort, kelompokMap, planRenameInduk,
@@ -103,8 +104,22 @@ export default function Manage({ accounts, archived, categories, reload, onClose
   /* Ubah ikon kategori langsung dari lembar pemilih; tak ada perubahan = tutup saja. */
   const saveIcon = async (cat, icon) => {
     if ((icon ?? null) === (cat.icon ?? null)) return closeSheet()
-    const { error } = await supabase.from('categories').update({ icon }).eq('id', cat.id)
-    if (error) return setError(error.message)
+    /* Bawaan: ikon pengganti per pengguna (tabel preferensi). Buatan sendiri: kolom `icon` langsung. */
+    const { error } = cat.user_id
+      ? await supabase.from('categories').update({ icon }).eq('id', cat.id)
+      : await savePref(cat.id, { icon })
+    if (error) return setError(prefError(error))
+    await sheetDone()
+  }
+  /* Kategori bawaan: sembunyikan, dan kembalikan ikon asli. Keduanya lewat tabel preferensi. */
+  const hideBuiltin = async (cat) => {
+    const { error } = await savePref(cat.id, { hidden: true })
+    if (error) return setError(prefError(error))
+    await sheetDone()
+  }
+  const resetIcon = async (cat) => {
+    const { error } = await savePref(cat.id, { icon: null })
+    if (error) return setError(prefError(error))
     await sheetDone()
   }
 
@@ -164,8 +179,10 @@ export default function Manage({ accounts, archived, categories, reload, onClose
   const restoreCat = async (c) => {
     if (categories.some((x) => !x.archived_at && x.kind === c.kind && x.name.toLowerCase() === c.name.toLowerCase()))
       return setError(`Sudah ada kategori aktif ${c.kind === 'pemasukan' ? 'pemasukan' : 'pengeluaran'} bernama ${c.name}. Ganti nama salah satunya dulu.`)
-    const { error } = await supabase.from('categories').update({ archived_at: null }).eq('id', c.id)
-    if (error) return setError(error.message)
+    const { error } = c.user_id
+      ? await supabase.from('categories').update({ archived_at: null }).eq('id', c.id)
+      : await savePref(c.id, { hidden: false })
+    if (error) return setError(prefError(error))
     setError('')
     await reload()
   }
@@ -321,6 +338,8 @@ export default function Manage({ accounts, archived, categories, reload, onClose
                              onMerge={() => setSheet({ type: 'cat-merge', item: shown.item })}
                              onRemove={() => setSheet({ type: 'cat-remove', item: shown.item, count })}
                              onArchive={() => setSheet({ type: 'cat-archive', item: shown.item })}
+                             onHide={() => hideBuiltin(shown.item)}
+                             onResetIcon={() => resetIcon(shown.item)}
                              onOpenTransactions={() => onOpenTransactions?.(shown.item)} />
           )}
           {shown.type === 'cat-merge' && (

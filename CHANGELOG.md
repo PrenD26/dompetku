@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.8.2] — 2026-12-18
+
+### Baru
+- Kategori bawaan kini bisa disembunyikan, lalu dipulihkan dari Diarsipkan.
+- Ikon kategori bawaan kini bisa diganti sesukamu.
+- Filter kategori di Riwayat tetap menampilkan kategori yang diarsipkan.
+
+### Diperbaiki
+- Kategori yang diarsipkan tidak lagi memunculkan peringatan anggaran.
+
 ## [4.8.1] — 2026-12-18
 
 ### Baru
