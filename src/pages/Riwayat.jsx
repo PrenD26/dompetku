@@ -12,6 +12,7 @@ import MoneyInput from '../components/ui/MoneyInput'
 import { monthlySummary, categorySummary } from '../lib/data/local'
 import Icon, { hasIcon } from '../components/ui/Icon'
 import IconTile from '../components/ui/IconTile'
+import { emojiOf } from '../lib/finance/kategoriEmoji'
 import WalletMark from '../components/wallet/WalletMark'
 import TxRow from '../components/transaction/TxRow'
 import { BulkBar, BulkNote, BulkTop, useBulkSelect } from '../components/transaction/BulkSelect'
@@ -776,7 +777,9 @@ const [pdfBusy, setPdfBusy] = useState(false)
                     {list.map((c) => (
                       <FilterOption key={c.id} label={c.name} sel={catFilter === c.id} count={catCount[c.id] ?? 0}
                                     lead={<span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-brand-600">
-                                      <Icon name={c.icon && hasIcon(c.icon) ? c.icon : (c.kind === 'pemasukan' ? 'arrow-down' : 'arrow-up')} size={16} />
+                                      {emojiOf(c.icon)
+                                        ? <span className="oui-emoji text-[18px]">{emojiOf(c.icon)}</span>
+                                        : <Icon name={c.icon && hasIcon(c.icon) ? c.icon : (c.kind === 'pemasukan' ? 'arrow-down' : 'arrow-up')} size={16} />}
                                     </span>}
                                     onClick={() => { setCatFilter(c.id); setFilterOpen('') }} />
                     ))}

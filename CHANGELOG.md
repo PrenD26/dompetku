@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.7.9] — 2026-12-18
+
+### Baru
+- Ikon kategori kini berupa emoji di dalam kotak berwarna.
+- Pilihan ikon saat membuat kategori juga tampil sebagai emoji.
+
 ## [4.7.8] — 2026-12-18
 
 ### Baru

@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import Icon, { hasIcon } from '../ui/Icon'
 import { initialsOf } from '../../lib/util/format'
 import IconTile, { glyphSize } from '../ui/IconTile'
+import { emojiOf } from '../../lib/finance/kategoriEmoji'
 import OneHeader from './OneHeader'
 
 /* Kepala halaman Kelola: tombol kembali bulat di kiri, tombol "+" bulat di
@@ -61,8 +62,8 @@ export const KROW = 'relative flex min-h-[60px] w-full items-center gap-3.5 px-[
 
 /* Ubin ikon squircle 42 px berwarna tetap (kunci `TINTS`), simbol putih.
    `soft` = tonal, untuk baris data yang berulang (mis. daftar transaksi berulang). */
-export function KTile({ icon, tint = 'slate', size = 42, soft = false }) {
-  return <IconTile icon={icon} tint={tint} soft={soft} size={size} />
+export function KTile({ icon, tint = 'slate', size = 42, soft = false, emoji }) {
+  return <IconTile icon={icon} emoji={emoji} tint={tint} soft={soft} size={size} />
 }
 
 /* Ikon kategori gaya One UI: ubin squircle TONAL (latar tint tipis + simbol
@@ -76,13 +77,16 @@ const catTint = (key = '') => {
   for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   return CAT_TINTS[h % CAT_TINTS.length]
 }
-/* `size` = sisi ubin dalam px; `iconSize` (opsional) = ukuran simbol, bawaannya 60% ubin. */
+/* `size` = sisi ubin dalam px; `iconSize` (opsional) = ukuran simbol, bawaannya 60% ubin.
+   Ikon kategori tampil sebagai emoji di dalam ubin tint (`emojiOf`); ikon yang tidak
+   punya emoji (panah pemasukan/pengeluaran) tetap simbol biasa. */
 export function CatTile({ name, icon, tint, size = 42, iconSize }) {
   const show = icon && hasIcon(icon)
+  const emoji = emojiOf(icon)
   return (
-    <IconTile soft tint={tint ?? catTint(name)} size={size}
+    <IconTile soft tint={tint ?? catTint(name)} size={size} emoji={emoji}
               style={show ? undefined : { fontSize: Math.round(size * 0.31), fontWeight: 800 }}>
-      {show ? <Icon name={icon} size={iconSize ?? glyphSize(size)} /> : initialsOf(name)}
+      {emoji ? undefined : show ? <Icon name={icon} size={iconSize ?? glyphSize(size)} /> : initialsOf(name)}
     </IconTile>
   )
 }

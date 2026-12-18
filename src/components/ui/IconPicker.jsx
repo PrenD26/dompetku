@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { pillBtn } from '../../lib/view/ui'
 import { GROUP_ALL, ICON_CHIPS, pickIcons } from '../../lib/finance/kategoriIkon'
 import Icon, { CATEGORY_ICONS } from './Icon'
+import { emojiOf } from '../../lib/finance/kategoriEmoji'
 
 /* Isi lembar "Pilih ikon" (gaya One UI): kolom cari, chip grup yang bisa digeser,
    kisi 6 kolom, dan satu tombol lebar penuh di kaki.
@@ -83,7 +84,7 @@ export default function IconPicker({ value = null, onConfirm, confirmLabel = 'Pi
                         onClick={() => setSel(it.key)} aria-label={it.label} title={it.label}
                         className={'grid h-12 cursor-pointer place-items-center rounded-2xl border-2 '
                           + (on ? 'border-brand-500 bg-[var(--chip)] text-brand-600' : 'border-transparent bg-[var(--inset)] text-ink')}>
-                  <Icon name={it.key} size={20} />
+                  {emojiOf(it.key) ? <span className="oui-emoji text-[22px]">{emojiOf(it.key)}</span> : <Icon name={it.key} size={20} />}
                 </button>
               )
             })}

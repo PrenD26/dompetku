@@ -1581,6 +1581,8 @@ html.input-locked #root { pointer-events: none; }
 .oui-soft { background: color-mix(in srgb, var(--tc) 15%, transparent); color: var(--tc); }
 .dark .oui-soft { background: color-mix(in srgb, var(--tc) 24%, transparent); color: color-mix(in srgb, var(--tc) 52%, #fff); }
 .oui-soft::after { display: none; }
+/* Emoji di dalam ubin: tidak ikut warna tint, dan ditata agar tepat di tengah. */
+.oui-emoji { display: block; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; color: initial; }
 
 .oui-tile { position: relative; display: grid; flex: none; place-items: center; clip-path: url(#oui-squircle); }
 .oui-tile::after {

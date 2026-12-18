@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
 import Icon, { hasIcon } from '../ui/Icon'
+import { emojiOf } from '../../lib/finance/kategoriEmoji'
 import KelolaHead, { KCARD, KLABEL, KROW, KTile } from '../layout/KelolaHead'
 import { Switch } from '../ui/Controls'
 import Collapse from '../ui/Collapse'
@@ -125,12 +126,13 @@ export default function RecurringList({ items, accounts, allWallets, categories,
     const income = r.kind === 'pemasukan'
     const ci = catIcon[r.category_id]
     const icon = income ? 'arrow-up' : (ci && hasIcon(ci) ? ci : 'repeat')
+    const emoji = income ? null : emojiOf(ci)
     const tint = !r.active ? 'slate' : income ? 'green' : TINT_CYCLE[i % TINT_CYCLE.length]
     return (
       <div key={r.id} className={KROW + ' !min-h-[68px]'}>
         <button type="button" onClick={() => swap({ item: r })}
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 text-left">
-          <KTile icon={icon} tint={tint} soft />
+          <KTile icon={icon} emoji={emoji} tint={tint} soft />
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{title(r)}</span>
