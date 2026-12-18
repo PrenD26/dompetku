@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EVENT } from '../../lib/view/toast'
 import { playSfx } from '../../lib/view/sfx'
 import Icon from './Icon'
+import { snapDebu } from '../../lib/view/debu'
 
 /* Snackbar gaya Material 3 / One UI: pil gelap setinggi 56 px selebar teksnya (pesan pendek ringkas,
    pesan panjang melebar sampai lebar maksimum host), satu baris teks,
@@ -28,8 +29,9 @@ import Icon from './Icon'
    `.anim-toast-out`, `clip-path` + `translateY`); posisi lubang diatur token `--snack-cam` di
    index.css.
 
-   Hanya SATU kartu (tidak ditumpuk). Toast baru saat kartu masih tampil mengganti isinya di tempat
-   dengan hentakan "snap"; pesan yang sama menambah hitungan (×2, ×3). Toast beraksi (mis. Urungkan)
+   Hanya SATU kartu (tidak ditumpuk). Pesan yang sama hanya membuat kartu berdenyut. Pesan lain
+   membuat kartu lama hancur jadi debu (lib/view/debu.js) dan kartu baru muncul di tempatnya; kartu
+   lama dijamin terbaca dulu selama MIN_SHOW_MS. Toast beraksi (mis. Urungkan)
    yang tersela toast biasa disimpan dan kembali setelahnya. Toast yang datang saat kartu sedang
    keluar menunggu kartu itu masuk ke lubang dulu.
 
@@ -78,6 +80,8 @@ function pickIcon(type, message, icon) {
 const EXIT_MS = 820
 /* Kartu dianggap sudah mendarat sesudah ini; sebelumnya isi diganti tanpa animasi ulang. */
 const LANDED_MS = 950
+/* Lama minimal sebuah pesan terlihat sebelum boleh ditimpa pesan lain. */
+const MIN_SHOW_MS = 1200
 /* Geser tutup: jarak (px) sebelum jari dianggap menyeret, jarak minimal untuk menutup, dan
    kecepatan (px/ms) yang menutup walau jaraknya pendek. */
 const SWIPE_START = 6
@@ -110,6 +114,7 @@ export default function Toaster() {
   const holds = useRef(new Set())
   const exit = useRef(null)
   const pending = useRef(null)
+  const wait = useRef(null)
   const parked = useRef(null)
   const nonce = useRef(0)
 
@@ -121,7 +126,7 @@ export default function Toaster() {
     const n = (nonce.current += 1)
     if (!cur) {
       holds.current.clear()
-      commit({ ...d, n, v: n, slot: n, born: Date.now(), count: 1, swapped: false, paused: false, leaving: false })
+      commit({ ...d, n, v: n, slot: n, born: Date.now(), since: Date.now(), dust: 0, swapped: false, paused: false, leaving: false })
       return
     }
     const same = cur.key === d.key
@@ -132,11 +137,13 @@ export default function Toaster() {
     } else if (d.action || parked.current?.key === d.key) {
       parked.current = null
     }
+    const dusted = !same && snapDebu(document.querySelector('.snack-host .snack'))
     commit({
       ...d, n, slot: cur.slot, born: cur.born,
+      since: same ? cur.since : Date.now(),
+      dust: dusted ? n : cur.dust,
       v: landed ? n : cur.v,
       swapped: landed || cur.swapped,
-      count: same ? cur.count + 1 : 1,
       paused: holds.current.size > 0,
       leaving: false,
     })
@@ -146,6 +153,10 @@ export default function Toaster() {
   const dismiss = (key, how = 'drip', offset = 0) => {
     const cur = live.current
     if (!cur || cur.key !== key || cur.leaving) return
+    /* Ada pesan yang menunggu giliran: tampilkan sekarang, kecuali kartu memang digeser tutup. */
+    if (wait.current && how !== 'swipe') { flush(); return }
+    clearTimeout(wait.current)
+    wait.current = null
     const back = parked.current
     parked.current = null
     if (back && how !== 'swipe') { show(back); return }
@@ -157,6 +168,14 @@ export default function Toaster() {
       pending.current = null
       if (next) show(next)
     }, EXIT_MS)
+  }
+
+  const flush = () => {
+    clearTimeout(wait.current)
+    wait.current = null
+    const next = pending.current
+    pending.current = null
+    if (next) show(next)
   }
 
   useEffect(() => {
@@ -172,8 +191,20 @@ export default function Toaster() {
         icon: d.icon,
         duration: clampDuration(d.duration),
       }
-      if (live.current?.leaving) pending.current = next
-      else show(next)
+      const cur = live.current
+      const early = cur && cur.key !== next.key ? MIN_SHOW_MS - (Date.now() - cur.since) : 0
+      if (cur?.leaving) pending.current = next
+      else if (early > 0) {
+        /* Yang terbaru menang bila beberapa datang selagi menunggu. */
+        pending.current = next
+        clearTimeout(wait.current)
+        wait.current = setTimeout(flush, early)
+      } else {
+        clearTimeout(wait.current)
+        wait.current = null
+        pending.current = null
+        show(next)
+      }
       playSfx(type)
     }
     window.addEventListener(EVENT, on)
@@ -199,6 +230,7 @@ export default function Toaster() {
     clearTimeout(timer.current.handle)
     timer.current.handle = null
     clearTimeout(exit.current)
+    clearTimeout(wait.current)
   }, [])
 
   const setHold = (key, reason, on) => {
@@ -249,16 +281,24 @@ function Snack({ t, dismiss, setHold, consume }) {
     if (el && el.scrollHeight > 30) setWrapFor(t.message)
   }, [t.message])
 
-  /* Hentakan "snap" tiap kali toast baru menimpa kartu yang sedang tampil. */
+  /* Pesan sama: kartu berdenyut. Pesan lain: muncul di tempat debu kartu lama. */
   const first = useRef(t.n)
   useLayoutEffect(() => {
     const root = document.documentElement
     if (t.n === first.current || root.dataset.gerak === 'mati') return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    card.current?.animate?.(
-      [{ scale: '1' }, { scale: '.9 .86', offset: 0.25 }, { scale: '1.04 1.03', offset: 0.65 }, { scale: '1' }],
-      { duration: root.dataset.gerak === 'halus' ? 160 : 300, easing: 'ease-out' },
-    )
+    const fast = root.dataset.gerak === 'halus'
+    if (t.dust === t.n) {
+      card.current?.animate?.(
+        [{ opacity: 0, scale: '.9' }, { opacity: 0, scale: '.9', offset: 0.4 }, { opacity: 1, scale: '1.03', offset: 0.8 }, { opacity: 1, scale: '1' }],
+        { duration: fast ? 320 : 560, easing: 'ease-out' },
+      )
+    } else {
+      card.current?.animate?.(
+        [{ scale: '1' }, { scale: '.9 .86', offset: 0.25 }, { scale: '1.04 1.03', offset: 0.65 }, { scale: '1' }],
+        { duration: fast ? 160 : 300, easing: 'ease-out' },
+      )
+    }
   }, [t.n])
 
   const tone = TONE[t.type] ?? TONE.info
@@ -372,7 +412,6 @@ function Snack({ t, dismiss, setHold, consume }) {
       <div key={`msg-${t.v}`} ref={msg} className="min-w-0 flex-1 break-words text-[14px] font-medium leading-5">
         {tone.sr && <span className="sr-only">{tone.sr}</span>}
         {t.message}
-        {t.count > 1 && <span key={t.count} className="snack-count">×{t.count}</span>}
       </div>
       {action && (
         <button

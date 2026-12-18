@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.7.8] — 2026-12-18
+
+### Baru
+- Notifikasi yang ditimpa notifikasi lain kini hancur jadi debu.
+
+### Diperbaiki
+- Notifikasi berhasil tidak lagi langsung tertimpa sebelum sempat terbaca.
+- Angka hitungan pada notifikasi beruntun dihilangkan.
+- Posisi cahaya di lubang kamera dinaikkan.
+
 ## [4.7.7] — 2026-12-18
 
 ### Baru

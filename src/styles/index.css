@@ -957,7 +957,10 @@ html.dark[data-gerak="penuh"] .snack {
 @media (prefers-reduced-transparency: reduce) {
   html.dark[data-gerak="penuh"] .snack { background-color: var(--snack-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
-.snack-count { display: inline-block; margin-left: 6px; font-weight: 700; color: var(--tone); animation: snack-pop .3s cubic-bezier(.2, .9, .3, 1.6); }
+/* Salinan kartu lama dan butiran debunya (lib/view/debu.js). */
+.snack-ghost { position: fixed; z-index: 202; margin: 0; max-width: none; pointer-events: none; }
+.snack-ghost, .snack-ghost * { animation: none !important; }
+.snack-dust { position: fixed; z-index: 203; pointer-events: none; }
 /* Isi yang menimpa kartu yang sudah mendarat: muncul cepat, tanpa menunggu fase tetesan. */
 .anim-toast[data-swapped] > * { animation: snack-swap .22s ease-out; }
 @keyframes snack-swap { from { opacity: 0; translate: 0 8px; } }
@@ -1006,7 +1009,7 @@ html.native .snack[data-toast]:not([data-swapped]) .snack-ic-in { animation-dela
 html.native .snack:not([data-swapped]) .snack-check { animation-delay: .94s; }
 html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.06s; }
 @media (prefers-reduced-motion: reduce) {
-  .snack-count, .anim-toast[data-swapped] > * { animation: none; }
+  .anim-toast[data-swapped] > * { animation: none; }
   html.native .snack-halo { display: none; }
 }
 .snack-action { color: var(--snack-action); }
@@ -1984,7 +1987,8 @@ html.native:has([data-boot]) body::before { display: none; }
 html.native {
   --snack-inset: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --snack-top: calc(var(--snack-inset) + 8px);
-  --snack-cam: calc(var(--snack-inset) / 2);
+  /* Lubang kamera umumnya sedikit di atas tengah status bar. Naikkan/turunkan cincin dan tetesan di sini. */
+  --snack-cam: calc(var(--snack-inset) / 2 - 5px);
 }
 
 /* APK: blur latar lembar. Dulu blur dipasang pada lapisan gelap yang opasitasnya berubah tiap frame, jadi
