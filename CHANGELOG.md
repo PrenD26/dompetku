@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.8.3] — 2026-12-18
+
+### Baru
+- Ada tiga desain kartu wallet baru: Gelombang, Pesawat, dan Monogram.
+- Desain kartu Blu berganti nama menjadi Gelombang dan kini bernada dua.
+
 ## [4.8.2] — 2026-12-18
 
 ### Baru

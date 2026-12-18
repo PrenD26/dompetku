@@ -7,7 +7,7 @@ import { useToastFrom } from '../../lib/view/toast'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { indukName, kantongShort } from '../../lib/finance/walletInduk'
-import { KARTU_DESAIN, PALET, cleanAkhir, kartuDesain, kartuGaya, kartuWarna } from '../../lib/finance/walletKartu'
+import { KARTU_DESAIN, PALET, cleanAkhir, desainKunci, kartuDesain, kartuGaya, kartuWarna } from '../../lib/finance/walletKartu'
 import Icon from '../ui/Icon'
 import WalletMark from './WalletMark'
 import WalletDecor from './WalletDecor'
@@ -148,7 +148,7 @@ export function WalletOptions({
           : <Item icon="sliders" title="Sesuaikan saldo" desc="Samakan dengan angka di rekening" onClick={onAdjust} />}
         {!fixed && <Item icon="pencil" title="Ganti nama" onClick={onRename} />}
         {onWarna && !isKantong && <Item icon="palette" title="Warna kartu" desc={PALET.find((p) => p.key === wallet.warna)?.label ?? 'Otomatis'} onClick={onWarna} />}
-        {onDesain && !isKantong && <Item icon="grid" title="Desain kartu" desc={KARTU_DESAIN.find((d) => d.key === wallet.desain)?.label ?? 'Otomatis'} onClick={onDesain} />}
+        {onDesain && !isKantong && <Item icon="grid" title="Desain kartu" desc={KARTU_DESAIN.find((d) => d.key === desainKunci(wallet.desain))?.label ?? 'Otomatis'} onClick={onDesain} />}
         {onJenis && wallet.kind !== 'tunai' && !isKantong && (
           <Item icon="swap" title="Jenis wallet" desc={WALLET_KIND[wallet.kind]} onClick={onJenis} />
         )}
@@ -371,7 +371,7 @@ export function DesainSheet({ wallet, onDone }) {
   const [error, setError] = useState('')
   useToastFrom(error, setError)
   const [busy, setBusy] = useState(false)
-  const current = KARTU_DESAIN.some((d) => d.key === wallet.desain) ? wallet.desain : null
+  const current = desainKunci(wallet.desain)
   const auto = kartuDesain({ ...wallet, desain: null })
 
   const pick = async (key) => {

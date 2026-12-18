@@ -1,7 +1,7 @@
 /* Kartu wallet fase 1 tanpa browser: `node tests/test-wallet-kartu.mjs` */
 import assert from 'node:assert/strict'
 import {
-  PALET, MERK, KARTU_DESAIN, kartuGaya, kartuDesain, kartuWarna, kartuWarnaKey, kartuTeks, kontras, akhirDariKepala, cleanAkhir, akhirDigits, maskNomor, mergeKartu, putarKe, tampilSemua, SEMUA_MIN,
+  PALET, MERK, KARTU_DESAIN, kartuGaya, kartuDesain, kartuWarna, kartuWarnaKey, kartuTeks, kontras, akhirDariKepala, cleanAkhir, desainKunci, akhirDigits, maskNomor, mergeKartu, putarKe, tampilSemua, SEMUA_MIN,
 } from '../src/lib/finance/walletKartu.js'
 
 let n = 0
@@ -17,18 +17,28 @@ check('gaya mengikuti jenis wallet, tak dikenal = bank', () => {
 })
 
 check('desain: pilihan pengguna menang, kosong/tak dikenal = otomatis menurut jenis', () => {
-  assert.deepEqual(KARTU_DESAIN.map((d) => d.key), ['klasik', 'minimalis', 'geometris', 'mewah', 'dompet', 'blu', 'pita', 'kaca'])
+  assert.deepEqual(KARTU_DESAIN.map((d) => d.key), ['klasik', 'minimalis', 'geometris', 'mewah', 'dompet', 'gelombang', 'pita', 'kaca', 'pesawat', 'monogram'])
   assert.equal(kartuDesain(w('BCA', 'bank')), 'klasik')
   assert.equal(kartuDesain(w('OVO', 'ewallet')), 'minimalis')
   assert.equal(kartuDesain(w('Dompet', 'tunai')), 'dompet')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'mewah' })), 'mewah')
   assert.equal(kartuDesain(w('Dompet', 'tunai', { desain: 'geometris' })), 'geometris')
-  assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'blu' })), 'blu')
+  assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'gelombang' })), 'gelombang')
+  assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'pesawat' })), 'pesawat')
+  assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'monogram' })), 'monogram')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'pita' })), 'pita')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'kaca' })), 'kaca')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'tidak-ada' })), 'klasik')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: null })), 'klasik')
   assert.equal(kartuDesain(undefined), 'klasik')
+})
+
+check('kunci lama blu tetap dikenali sebagai gelombang', () => {
+  assert.equal(kartuDesain(w('blu by BCA', 'bank', { desain: 'blu' })), 'gelombang')
+  assert.equal(desainKunci('blu'), 'gelombang')
+  assert.equal(desainKunci('pesawat'), 'pesawat')
+  assert.equal(desainKunci('tidak-ada'), null)
+  assert.equal(desainKunci(null), null)
 })
 
 check('kunci desain muat kolom `desain` dan tidak kembar', () => {

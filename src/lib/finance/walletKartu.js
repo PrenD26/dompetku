@@ -53,16 +53,28 @@ export const KARTU_DESAIN = [
   { key: 'geometris', label: 'Geometris', desc: 'Bentuk tebal, saldo di kanan' },
   { key: 'mewah', label: 'Mewah', desc: 'Garis tepi tipis, isi di tengah' },
   { key: 'dompet', label: 'Dompet', desc: 'Anyaman garis seperti dompet' },
-  { key: 'blu', label: 'Blu', desc: 'Pita gelap bergelombang, gaya kartu digital' },
+  { key: 'gelombang', label: 'Gelombang', desc: 'Gelombang dua nada di atas, chip di pita gelap' },
   { key: 'pita', label: 'Pita', desc: 'Pita diagonal, saldo di bawah' },
   { key: 'kaca', label: 'Kaca', desc: 'Panel kaca, saldo di dalam panel' },
+  { key: 'pesawat', label: 'Pesawat', desc: 'Latar gelap, garis terbang dan pesawat kecil' },
+  { key: 'monogram', label: 'Monogram', desc: 'Huruf K besar dua nada, chip di kiri' },
 ]
 
 const DESAIN = new Map(KARTU_DESAIN.map((d) => [d.key, d]))
 
+/* Kunci lama yang sudah tersimpan di kolom `desain` dan kini bernama lain (wallet lama tetap tampil). */
+const ALIAS_DESAIN = { blu: 'gelombang' }
+
+/** Kunci desain yang sah dari isian kolom `desain` (kunci lama diganti kunci barunya), atau null bila tak dikenal. */
+export function desainKunci(key) {
+  const k = ALIAS_DESAIN[key] ?? key
+  return DESAIN.has(k) ? k : null
+}
+
 /** Desain yang dipakai kartu: pilihan pengguna bila dikenal, atau otomatis menurut jenis. */
 export function kartuDesain(account) {
-  if (DESAIN.has(account?.desain)) return account.desain
+  const pilihan = desainKunci(account?.desain)
+  if (pilihan) return pilihan
   const gaya = kartuGaya(account)
   return gaya === 'tunai' ? 'dompet' : gaya === 'ewallet' ? 'minimalis' : 'klasik'
 }

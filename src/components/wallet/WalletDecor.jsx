@@ -4,21 +4,59 @@
    jadi tidak pernah keluar dari kartu (induknya `overflow-hidden`). */
 
 export default function WalletDecor({ desain = 'klasik', gaya = 'bank', small = false }) {
-  if (desain === 'blu') {
-    /* Pita gelap di atas dengan tepi bergelombang, meniru kartu debit blu: chip dan nama di pita,
-       saldo di bagian berwarna di bawahnya. */
+  if (desain === 'gelombang') {
+    /* Dua gelombang: yang belakang tipis dan terang, yang depan pita gelap. Chip dan nama di pita gelap,
+       saldo di bagian berwarna di bawahnya. Bentuknya dalam persen, jadi mengikuti ukuran kartu. */
     return (
       <>
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"
-             className={'pointer-events-none absolute inset-x-0 top-0 w-full ' + (small ? 'h-[56%]' : 'h-[54%]')}>
-          <path d="M0 0 H100 V72 C82 92 66 62 48 74 C32 85 14 78 0 68 Z" fill="rgba(0,0,0,.82)" />
-          <path d="M0 68 C14 78 32 85 48 74 C66 62 82 92 100 72" fill="none"
-                stroke="rgba(255,255,255,.4)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+             className="pointer-events-none absolute inset-x-0 top-0 h-[70%] w-full">
+          <path d="M0 0 H100 V89.4 C88.2 74.8 79.4 97.5 66.5 92.1 C54.7 86.8 48.8 72.1 37.6 81.4 C27 90.1 14.1 97.5 0 82.8 Z"
+                fill="rgba(255,255,255,.1)" />
+          <path d="M0 0 H100 V70.8 C89.4 57.4 81.2 78.8 68.2 74.8 C56.5 70.8 50 58.7 39.4 66.7 C28.2 75.4 15.3 84.1 0 68.1 Z"
+                fill="rgba(0,0,0,.82)" />
+          <path d="M0 68.1 C15.3 84.1 28.2 75.4 39.4 66.7 C50 58.7 56.5 70.8 68.2 74.8 C81.2 78.8 89.4 57.4 100 70.8"
+                fill="none" stroke="rgba(255,255,255,.4)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
         </svg>
         {!small && (
           <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-white/[.06]" />
         )}
       </>
+    )
+  }
+  if (desain === 'pesawat') {
+    /* Warna wallet digelapkan, lalu tiga garis terbang melengkung ke kanan atas dan satu pesawat di ujung
+       garis pertama. Garis memakai persen (`none`); pesawat dipasang terpisah supaya tidak ikut melar. */
+    return (
+      <>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/50" />
+        <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
+          <defs>
+            <linearGradient id="pesawat-garis" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stopColor="#fff" stopOpacity=".1" />
+              <stop offset="1" stopColor="#fff" stopOpacity=".9" />
+            </linearGradient>
+          </defs>
+          <path d="M0 82.2 C32.4 79.4 70.6 65.4 100 36.4" fill="none" stroke="url(#pesawat-garis)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+          <path d="M0 91.6 C35.3 88.8 73.5 74.8 100 46.7" fill="none" stroke="rgba(255,255,255,.4)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+          <path d="M0 100.9 C38.2 98.1 76.5 84.1 100 57.9" fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <svg aria-hidden="true" viewBox="0 0 24 26" fill="rgba(255,255,255,.92)"
+             className={'pointer-events-none absolute ' + (small ? 'h-[13px] w-3' : 'h-[26px] w-6')}
+             style={{ left: `calc(73.5% - ${small ? 6 : 12}px)`, top: `calc(57.5% - ${small ? 6.5 : 13}px)`, transform: 'rotate(60deg)' }}>
+          <path d="M12 0L14.5 9L24 14V16.5L14.5 14L13.5 21L17 23.5V25H12H7V23.5L10.5 21L9.5 14L0 16.5V14L9.5 9Z" />
+        </svg>
+      </>
+    )
+  }
+  if (desain === 'monogram') {
+    /* Huruf K besar dua nada: bayangan gelap di belakang, huruf terang di depan, terpotong tepi kartu.
+       `slice` menjaga bentuk huruf tetap utuh berapa pun rasio kartunya. */
+    return (
+      <svg aria-hidden="true" viewBox="0 0 340 214" preserveAspectRatio="xMaxYMid slice" className="pointer-events-none absolute inset-0 h-full w-full">
+        <text x="150" y="262" fontSize="330" fontWeight="900" fontFamily="Inter, system-ui, sans-serif" fill="rgba(20,10,60,.16)">K</text>
+        <text x="138" y="254" fontSize="330" fontWeight="900" fontFamily="Inter, system-ui, sans-serif" fill="rgba(255,255,255,.14)">K</text>
+      </svg>
     )
   }
   if (desain === 'pita') {

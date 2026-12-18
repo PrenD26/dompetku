@@ -15,9 +15,11 @@ import WalletDecor from './WalletDecor'
    - geometris : bentuk tebal (lingkaran + kotak miring), saldo rata kanan;
    - mewah     : garis tepi ganda, isi rata tengah, saldo di tengah bawah;
    - dompet    : garis anyaman diagonal, tanpa nomor, saldo di kiri bawah;
-   - blu       : pita gelap bergelombang di atas (chip + contactless + nama), saldo di bawah;
+   - gelombang : pita gelap bergelombang dua nada di atas (chip + contactless + nama), saldo di bawah;
    - pita      : pita diagonal terang, nomor dan keterangan di atas saldo;
-   - kaca      : panel kaca dengan garis tepi, nomor di kepala, saldo di dalam panel.
+   - kaca      : panel kaca dengan garis tepi, nomor di kepala, saldo di dalam panel;
+   - pesawat   : latar digelapkan, tiga garis terbang dan siluet pesawat, chip di kanan, saldo di bawah;
+   - monogram  : huruf K besar dua nada di latar, chip dan contactless di kiri, tanpa label DEBIT.
    `otomatis` (kosong) memilih klasik untuk bank, minimalis untuk e-wallet, dompet untuk tunai.
    Masa berlaku sengaja tidak ada (aplikasi tidak punya datanya). Warna dan teks dari
    `kartuWarna`/`kartuTeks`. `main` = wallet utama kartu (induk bila berkantong), `sub` = teks kecil di
@@ -131,13 +133,25 @@ export default function WalletCard({ main, name, amount, sub }) {
         </div>
       </>
     )
-  } else if (desain === 'blu') {
+  } else if (desain === 'gelombang') {
     body = (
       <>
         <div className="flex shrink-0 items-center gap-2.5">
           {gaya === 'bank' ? <><Chip /><Contactless /></> : <Contactless />}
           <span className="ml-auto min-w-0 flex-1 truncate text-right text-[13px] font-bold lowercase tracking-wide opacity-95">{name}</span>
         </div>
+        <div className="mt-auto min-w-0 [container-type:inline-size]">
+          <span className="block text-[10px] font-bold uppercase tracking-[.18em] opacity-80">{amountText}</span>
+          {balance('28px')}
+          <div className="mt-0.5">{smallRow(subText, nomor)}</div>
+        </div>
+      </>
+    )
+  } else if (desain === 'pesawat') {
+    body = (
+      <>
+        <div className="flex shrink-0 items-center gap-2.5">{logo(34)}{nameText}</div>
+        {gaya === 'bank' && <div className="mt-3 flex shrink-0 items-center justify-end gap-3"><Chip /><Contactless /></div>}
         <div className="mt-auto min-w-0 [container-type:inline-size]">
           <span className="block text-[10px] font-bold uppercase tracking-[.18em] opacity-80">{amountText}</span>
           {balance('28px')}
@@ -178,7 +192,7 @@ export default function WalletCard({ main, name, amount, sub }) {
         <div className="flex shrink-0 items-center gap-2.5">
           {logo(gaya === 'ewallet' ? 40 : 36)}
           {nameText}
-          {gaya === 'bank' && <span className="shrink-0 text-[11px] font-bold italic tracking-[.2em] opacity-90">DEBIT</span>}
+          {gaya === 'bank' && desain !== 'monogram' && <span className="shrink-0 text-[11px] font-bold italic tracking-[.2em] opacity-90">DEBIT</span>}
         </div>
         {gaya === 'bank' && <div className="mt-3 flex shrink-0 items-center gap-3"><Chip /><Contactless /></div>}
         {nomor && <div className="mt-3 truncate text-[18px] font-semibold tabular-nums tracking-[.14em]"

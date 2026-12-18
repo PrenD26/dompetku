@@ -32,7 +32,7 @@ import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
    kartu di tumpukan tetap membalik ke grafik. */
 
 /* Warna, desain, dan wajah kartu: lihat WalletCard (desain klasik/minimalis/geometris/mewah/dompet/
-   blu/pita/kaca) dan lib/finance/walletKartu (warna + pilihan desain). */
+   gelombang/pita/kaca/pesawat/monogram) dan lib/finance/walletKartu (warna + pilihan desain). */
 const HIST_DAYS = 30
 
 export default function WalletCards({ accounts, archived, txs = [], ctx = {}, onOpen, onAdjust, onOpenArchived, onAdd, children }) {
