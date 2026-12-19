@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.8.9] — 2026-12-19
+
+### Diperbaiki
+
+- Grafik dan harga saham, emas, crypto, indeks, dan reksa dana kini muncul di aplikasi Android.
+
 ## [4.8.8] — 2026-12-19
 
 ### Baru

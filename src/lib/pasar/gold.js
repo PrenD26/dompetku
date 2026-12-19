@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { pasarFetch } from './http.js'
 
 /* Harga emas harian dari GoldPedia.
 
@@ -96,7 +97,7 @@ export async function fetchGold(provider) {
   const pending = inflight.get(provider)
   if (pending) return pending
   const run = (async () => {
-    const res = await fetch(`/api/gold/${file}`)
+    const res = await pasarFetch(`/api/gold/${file}`)
     if (!res.ok) throw new Error(`grafik ${res.status}`)
     const rows = parseGoldChart(await res.text())
     if (rows.length < 2) throw new Error('grafik kosong')

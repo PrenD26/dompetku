@@ -1,4 +1,5 @@
 import CRYPTO from '../../data/crypto.js'
+import { pasarFetch } from './http.js'
 
 /* Harga crypto dari Indodax, langsung dalam rupiah.
 
@@ -159,7 +160,7 @@ export function loadCoins() {
   if (saved && Array.isArray(saved.list) && saved.list.length && Date.now() - saved.at < COINS_MS) return Promise.resolve(coins)
   if (coinsInflight) return coinsInflight
   const get = async (url) => {
-    const res = await fetch(url)
+    const res = await pasarFetch(url)
     if (!res.ok) throw new Error(`${url} ${res.status}`)
     return res.json()
   }
@@ -203,7 +204,7 @@ export async function fetchCrypto(id) {
   const pair = cryptoSymbol(key)
   if (!pair) return null
   return once(key, () => slot(async () => {
-    const res = await fetch(historyUrl(pair))
+    const res = await pasarFetch(historyUrl(pair))
     if (!res.ok) throw new Error(`crypto ${res.status}`)
     const data = parseCryptoChart(await res.json())
     if (!data) throw new Error('crypto kosong')

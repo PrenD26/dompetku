@@ -3,6 +3,7 @@ import { SAHAM_LIST, cachedSaham, loadSaham, sahamName } from './saham.js'
 import { GOLD_SOURCES, cachedGold, loadGold } from './gold.js'
 import { cachedCrypto, cryptoCoins, loadCoins, loadCrypto, searchCrypto, subscribeCoins } from './crypto.js'
 import { LOT } from '../finance/investasi.js'
+import { pasarFetch } from './http.js'
 
 /* Bagian "Jelajahi" di halaman Investasi: IHSG, daftar emas, saham, dan crypto
    yang bisa dicari tanpa harus dimiliki dulu.
@@ -67,7 +68,7 @@ export async function fetchIndeks(id) {
   const pending = inflight.get(id)
   if (pending) return pending
   const run = (async () => {
-    const res = await fetch(src.url)
+    const res = await pasarFetch(src.url)
     if (!res.ok) throw new Error(`indeks ${res.status}`)
     const data = parseIndeksChart(await res.json())
     if (!data) throw new Error('indeks kosong')

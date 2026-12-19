@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import SAHAM from '../../data/saham.js'
+import { pasarFetch } from './http.js'
 
 /* Harga saham IDX dari Yahoo Finance.
 
@@ -78,7 +79,7 @@ export async function fetchSaham(code) {
   const pending = inflight.get(key)
   if (pending) return pending
   const run = (async () => {
-    const res = await fetch(`/api/quote/${key}.JK`)
+    const res = await pasarFetch(`/api/quote/${key}.JK`)
     if (!res.ok) throw new Error(`harga ${res.status}`)
     const data = parseSahamChart(await res.json())
     if (!data) throw new Error('harga kosong')

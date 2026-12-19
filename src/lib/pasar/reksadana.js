@@ -17,6 +17,7 @@
    berarti salah harga, dan menebak "kelas A" atau "kelas B" tidak aman karena
    NAV-nya berbeda. Nama yang tidak ada di daftar tetap boleh disimpan dan diisi
    harganya sendiri. */
+import { pasarFetch } from './http.js'
 
 const SOURCE = '/api/reksadana/funds'
 const CACHE_KEY = 'avara:reksadana:v1'
@@ -82,7 +83,7 @@ let pending = null
 export function fetchFunds() {
   if (pending) return pending
   pending = (async () => {
-    const res = await fetch(SOURCE)
+    const res = await pasarFetch(SOURCE)
     if (!res.ok) throw new Error(`reksadana ${res.status}`)
     const rows = parseFunds(await res.json())
     if (!rows.length) throw new Error('reksadana kosong')
