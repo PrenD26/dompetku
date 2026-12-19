@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.9.3] — 2026-12-19
+
+### Baru
+
+- Teks notifikasi Catat cepat dipersingkat.
+
+### Diperbaiki
+
+- Di gaya notifikasi Klasik Xiaomi, mengetuk Catat cepat kini membuka form Catat.
+
 ## [4.9.2] — 2026-12-19
 
 ### Baru

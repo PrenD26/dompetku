@@ -70,7 +70,7 @@ export default function NotifPage({ accounts = [], categories = [], rules, lastA
     <>
       <Section label="Catat cepat">
         <Row icon="bell" tint="green" title="Balas dari notifikasi"
-             desc={'Notifikasi tetap dengan kolom balas. Ketik, misalnya -5000 kopi tunai atau +2jt gaji bca, dan hasilnya muncul di bawah untuk diperiksa dulu.'}
+             desc={'Notifikasi tetap untuk mencatat cepat, misalnya -5000 kopi. Hasilnya diperiksa dulu.'}
              trailing={<Switch checked={Boolean(status.catatCepat)} label="Catat cepat lewat notifikasi" onChange={ubahCepat} />} />
         {(ditolak || izinMati) && (
           <Row icon="bell" tint="amber" title="Izin notifikasi mati"

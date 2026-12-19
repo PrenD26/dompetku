@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -51,7 +52,7 @@ final class AvaraCatatCepat {
         int flagBalas = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
         Intent balas = new Intent(c, AvaraBalasReceiver.class).setAction(AKSI_BALAS);
         PendingIntent piBalas = PendingIntent.getBroadcast(c, 0, balas, flagBalas);
-        RemoteInput masukan = new RemoteInput.Builder(KUNCI_TEKS).setLabel("-5000 kopi tunai").build();
+        RemoteInput masukan = new RemoteInput.Builder(KUNCI_TEKS).setLabel("-5000 kopi").build();
         NotificationCompat.Action aksi = new NotificationCompat.Action.Builder(R.drawable.ic_tile_catat, "Catat", piBalas)
                 .addRemoteInput(masukan)
                 .setAllowGeneratedReplies(false)
@@ -60,9 +61,9 @@ final class AvaraCatatCepat {
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, KANAL)
                 .setSmallIcon(R.drawable.ic_tile_catat)
                 .setContentTitle("Catat cepat")
-                .setContentText(status != null ? status : "Ketuk Catat, lalu ketik: -5000 kopi tunai")
+                .setContentText(status != null ? status : "Ketuk untuk mencatat")
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(
-                        status != null ? status : "Ketuk Catat, lalu ketik, misalnya -5000 kopi tunai atau +2jt gaji bca. Hasilnya diperiksa dulu di Avara."))
+                        status != null ? status : "Ketik, misalnya -5000 kopi atau +2jt gaji"))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
@@ -76,10 +77,11 @@ final class AvaraCatatCepat {
                         .build())
                 .addAction(aksi);
 
-        Intent buka = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-        if (buka != null) {
-            b.setContentIntent(PendingIntent.getActivity(c, 1, buka, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-        }
+        /* Gaya notifikasi Klasik (Xiaomi) menyembunyikan tombol aksi, jadi mengetuk notifikasinya sendiri membuka form Catat. */
+        Intent buka = new Intent(Intent.ACTION_VIEW, Uri.parse("id.avara.app://catat?jenis=keluar&t=" + System.currentTimeMillis()));
+        buka.setClass(c, MainActivity.class);
+        buka.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        b.setContentIntent(PendingIntent.getActivity(c, 1, buka, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         try {
             nm.notify(ID, b.build());
         } catch (SecurityException ignore) { }
