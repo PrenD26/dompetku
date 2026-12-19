@@ -249,9 +249,9 @@ export default function Dashboard({ session, onReady }) {
   // Tahan isi panel sebentar supaya bisa beranimasi saat ditutup.
   // Panel yang dibuka dari elemen tertentu (foto profil, kartu Ringkasan) menyusut dengan
   // lingkaran clip-path 440 ms → tahan 460, selama asal lingkarannya (`panelOrigin`) masih ada.
-  // Panel lain (Catat, ubah transaksi, sheet) memakai `anim-swipe-out` 240 ms
-  // → tahan 260. Asal animasi dibersihkan saat panel dilepas.
-  const { data: panel, closing } = useHeldPanel(panelNow, () => (panelOrigin ? 460 : 260), () => {
+  // Panel lain (Catat, ubah transaksi, sheet) memakai `anim-swipe-out` 300 ms
+  // → tahan 320. Asal animasi dibersihkan saat panel dilepas.
+  const { data: panel, closing } = useHeldPanel(panelNow, () => (panelOrigin ? 460 : 320), () => {
     setPanelOrigin(null); setPanelOriginEl(null)
   })
   const netFirst = useRef(true)

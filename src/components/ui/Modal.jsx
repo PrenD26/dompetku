@@ -7,6 +7,7 @@ import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { useFocusTrap } from '../../lib/view/focus'
 import { revealField } from '../../lib/view/viewport'
+import { useEdgeBounce } from '../../lib/view/edgeBounce'
 
 /* Kolom yang diketuk digulir ke area yang terlihat (di atas keyboard), hanya di
    dalam scroller panelnya — bukan lewat `scrollIntoView` yang menggeser visual
@@ -58,7 +59,7 @@ const farY = () => (typeof window === 'undefined' ? 800 : window.innerHeight)
    Gerak (Motion): posisi vertikal `y` adalah satu MotionValue yang menggerakkan tiga hal sekaligus —
    lembar, gelap latar (`dimFor`), dan tarikan jari — jadi semuanya selalu seirama.
    - Buka: spring hampir kritis dari luar layar (tanpa lonjakan di dasar layar).
-   - Tutup (prop `closing`, ditahan 260 ms oleh `useHeldPanel`): tween 240 ms dari posisi SAAT ITU, jadi
+   - Tutup (prop `closing`, ditahan 320 ms oleh `useHeldPanel`): tween 300 ms dari posisi SAAT ITU, jadi
      lembar yang sedang ditarik langsung melanjutkan turun, bukan melompat ke awal.
    - Tarik pegangan ke bawah (HP): lembar mengikuti jari; dilepas cukup jauh atau cukup cepat memanggil
      `onClose`, kalau tidak lembar kembali dengan spring. Gestur hanya dari pegangan, bukan seluruh
@@ -79,6 +80,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
   useEscape(onClose, { active: !!onClose })
   useFocusTrap(box)
   useRevealFocus(box)
+  useEdgeBounce(box)
 
   /* Sebelum paint, bukan effect pasif: `lockScroll` memindahkan body ke
      `position: fixed` dan menghilangkan scrollbar, yang merelayout seluruh

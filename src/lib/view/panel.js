@@ -3,13 +3,13 @@ import { lockInput } from './inputlock'
 import { useGerak } from './smooth'
 import { gerakMs } from './gerak'
 
-/* Menahan panel/sheet tetap ter-mount selama animasi tutupnya (swipe-out 240 ms).
+/* Menahan panel/sheet tetap ter-mount selama animasi tutupnya (swipe-out 300 ms).
 
    Masalah aslinya: halaman menutup modal dengan `setPanel(null)` / `setOpen(false)`,
    yang langsung meng-unmount `Modal`, jadi prop `closing` tidak pernah sempat
    true dan `anim-swipe-out` tidak pernah tergambar. Solusinya pola yang sama
    dengan Dashboard: nilai terakhir disimpan di ref, dan selama `value` kosong
-   ia ditahan `hold` ms (bawaan 260 = 240 ms animasi + 20 ms ekor `fill:
+   ia ditahan `hold` ms (bawaan 320 = 300 ms animasi + 20 ms ekor `fill:
    forwards`), lalu dilepas. `lockInput(hold + 80)` mematikan ketukan ke halaman
    di bawah (lihat ./inputlock dan index.css `html.input-locked`).
 
@@ -21,7 +21,7 @@ import { gerakMs } from './gerak'
    Catatan: `last.current = value` ditulis saat render (pola `react(refs)` yang
    sama sudah dipakai Dashboard) supaya nilai terakhir terlihat tanpa menunggu
    commit render. */
-export function useHeldPanel(value, hold = 260, onRelease = null) {
+export function useHeldPanel(value, hold = 320, onRelease = null) {
   const last = useRef(null)
   const [, tick] = useState(0)
   if (value) last.current = value
@@ -49,7 +49,7 @@ export function useHeldPanel(value, hold = 260, onRelease = null) {
    nilai (tanggal, wallet) yang sekaligus menutup dialog.
 
    Pilihan `mati` (Preferensi → Animasi): tanpa jeda, langsung `fn`. */
-export function useExitAnim(onClose, ms = 240) {
+export function useExitAnim(onClose, ms = 300) {
   const settle = useGerak() === 'mati'
   const [closing, setClosing] = useState(false)
   const closingRef = useRef(false)

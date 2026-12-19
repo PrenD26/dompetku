@@ -72,7 +72,7 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
   /* `|| null`: useHeldPanel menganggap `false` sebagai nilai. Lembar ditahan selama animasi tutupnya; kartu
      pilihan baru diputar ke depan SETELAH lembar hilang, supaya geraknya terlihat. */
   const semua = tampilSemua(entries.length)
-  const held = useHeldPanel(openAll && semua ? true : null, 260, () => {
+  const held = useHeldPanel(openAll && semua ? true : null, 320, () => {
     if (pending.current) { setJump({ id: pending.current }); pending.current = null }
     trigger.current?.focus({ preventScroll: true })
   })

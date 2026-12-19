@@ -16,6 +16,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.9.6] — 2026-12-19
+
+### Baru
+
+- Lembar yang digulir sampai ujung atas atau bawah kini memantul pelan.
+- Tombol AI yang ditahan menampilkan cincin waktu dan pil suara yang lebih hidup.
+- Tombol di aplikasi terasa lebih responsif dan memantul halus saat ditekan.
+
+### Diperbaiki
+
+- Animasi buka tutup lembar dan panel kini lebih mengalir dan halus.
+
 ## [4.9.5] — 2026-12-19
 
 ### Baru

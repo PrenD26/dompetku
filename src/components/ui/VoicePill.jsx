@@ -35,34 +35,59 @@ export default function VoicePill({ voice, origin = null, closing = false, typin
   const animRef = useRef(null)
   const st = pillState(voice)
 
-  /* Lingkaran clip dari tombol AI ke seluruh pil (dan sebaliknya saat menutup). Diukur
-     di layout effect supaya frame pertama sudah terpotong: tanpa `backwards`, pil sempat
-     tampil penuh satu frame sebelum animasi mulai. */
+  /* Buka/tutup pil. Mode ketik: lingkaran clip-path dari tombol AI. Mode tahan:
+     pil mengembang dan memantul sedikit dari titik tombol AI lewat transform-origin,
+     bukan lingkaran clip-path seperti panel profil; ringan di APK dan tidak mengunci
+     bentuk pil selama animasi. Diukur di layout effect supaya frame pertama sudah pas. */
   useLayoutEffect(() => {
     const el = shell.current
     if (!el) return undefined
     if (reduced()) return undefined
     const m = pillMorph(origin, el.getBoundingClientRect())
     if (!m) return undefined
-    const full = `circle(${m.r1}px at ${m.ox}px ${m.oy}px)`
-    const small = `circle(${m.r0}px at ${m.ox}px ${m.oy}px)`
-    /* Ditutup di tengah gerak buka (mis. ketuk pil segera): mulai dari bentuk yang sedang
-       tampil, bukan melompat ke pil penuh lalu menyusut. */
     const prev = animRef.current
-    const mid = closing && prev?.playState === 'running' ? getComputedStyle(el).clipPath : null
+    const running = prev?.playState === 'running'
+    const cs = closing && running ? getComputedStyle(el) : null
     prev?.cancel()
-    const from = closing ? (mid && mid !== 'none' ? mid : full) : small
-    const anim = el.animate(
-      closing ? [{ clipPath: from }, { clipPath: small }] : [{ clipPath: small }, { clipPath: full }],
-      {
-        duration: gerakMs(closing ? PILL_CLOSE_MS : PILL_OPEN_MS),
-        easing: closing ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.2,1)',
-        fill: closing ? 'forwards' : 'backwards',
-      },
-    )
-    animRef.current = anim
+    animRef.current = null
+    const duration = gerakMs(closing ? PILL_CLOSE_MS : PILL_OPEN_MS)
+    if (typing) {
+      const full = `circle(${m.r1}px at ${m.ox}px ${m.oy}px)`
+      const small = `circle(${m.r0}px at ${m.ox}px ${m.oy}px)`
+      const mid = cs?.clipPath
+      const from = closing ? (mid && mid !== 'none' ? mid : full) : small
+      animRef.current = el.animate(
+        closing ? [{ clipPath: from }, { clipPath: small }] : [{ clipPath: small }, { clipPath: full }],
+        {
+          duration,
+          easing: closing ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.2,1)',
+          fill: closing ? 'forwards' : 'backwards',
+        },
+      )
+      return undefined
+    }
+    /* Mode tahan: pil muncul dari arah tombol AI lalu memantul kecil ke bentuk akhir. */
+    el.style.transformOrigin = `${m.ox}px ${m.oy}px`
+    const rest = { opacity: 1, transform: 'translateY(0) scale(1)' }
+    const out = { opacity: 0, transform: 'translateY(16px) scale(.78)' }
+    const frames = closing
+      ? [rest, out]
+      : [
+          { opacity: 0, transform: 'translateY(22px) scale(.72)' },
+          { opacity: 1, transform: 'translateY(-2px) scale(1.025)', offset: 0.68 },
+          rest,
+        ]
+    const op = cs ? parseFloat(cs.opacity) : NaN
+    const from = closing && cs && (cs.transform !== 'none' || op !== 1)
+      ? { opacity: Number.isFinite(op) ? op : 1, transform: cs.transform === 'none' ? rest.transform : cs.transform }
+      : null
+    animRef.current = el.animate(from ? [from, out] : frames, {
+      duration,
+      easing: closing ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.85,.3,1.05)',
+      fill: closing ? 'forwards' : 'backwards',
+    })
     return undefined
-  }, [closing, origin])
+  }, [closing, origin, typing])
 
   useEffect(() => () => { animRef.current?.cancel() }, [])
 

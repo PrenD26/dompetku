@@ -7,7 +7,11 @@ import { TINTS } from '../src/lib/view/tints.js'
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
-const css = read('src/styles/index.css')
+const readCss = () => {
+  const load = (name) => read('src/styles/' + name).replace(/@import\s+'\.\/([^']+)';/g, (_, f) => load(f))
+  return load('index.css')
+}
+const css = readCss()
 const iconSrc = read('src/components/ui/Icon.jsx')
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => {
@@ -86,7 +90,7 @@ check('semua warna yang dipakai kode (tint=, CAT_TINTS, GOAL_COLORS, LOOK) ada d
   for (const f of SRC) {
     const s = readFileSync(f, 'utf8')
     for (const m of s.matchAll(/\btint="([a-z]+)"/g)) used.add(m[1])
-    for (const m of s.matchAll(/\btint=\{([^}]*)\}/g)) for (const q of m[1].matchAll(/'([a-z]+)'/g)) used.add(q[1])
+    for (const m of s.matchAll(/\btint=\{([^}]*)\}/g)) for (const q of m[1].matchAll(/(?:[?:]|\{\s*)\s*'([a-z]+)'/g)) used.add(q[1])
     for (const m of s.matchAll(/\btint = '([a-z]+)'/g)) used.add(m[1])
     if (/Insights\.jsx$/.test(f)) for (const m of s.matchAll(/\['[\w-]+', '([a-z]+)'\]/g)) used.add(m[1])
     for (const m of s.matchAll(/CAT_TINTS = \[([^\]]+)\]/g)) m[1].split(',').forEach((x) => used.add(x.trim().replace(/'/g, '')))

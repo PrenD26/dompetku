@@ -5,6 +5,7 @@ import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { pillBtn, pillBtn2, pillDanger, input } from '../../lib/view/ui'
 import { useToastFrom } from '../../lib/view/toast'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+import { useEdgeBounce } from '../../lib/view/edgeBounce'
 import { useEscape } from '../../lib/util/escape'
 import { indukName, kantongShort } from '../../lib/finance/walletInduk'
 import { KARTU_DESAIN, PALET, cleanAkhir, desainKunci, kartuDesain, kartuGaya, kartuWarna } from '../../lib/finance/walletKartu'
@@ -31,11 +32,13 @@ import { dayOk, limitOf } from '../../lib/finance/paylater'
    `closing` memutar animasi turun selagi pemanggil menahan lembar tetap
    ter-mount (lihat `useHeldPanel`). */
 export function BottomSheet({ label, onClose, children, closing = false, contentKey = 'x', depth = 0, layer = 'z-[45]' }) {
+  const panel = useRef(null)
   useEffect(() => {
     lockScroll()
     return unlockScroll
   }, [])
   useEscape(onClose, { active: !!onClose && !closing, priority: 10 })
+  useEdgeBounce(panel)
   const prev = useRef({ key: contentKey, depth })
   const anim = useRef('')
   if (prev.current.key !== contentKey) {
@@ -51,7 +54,7 @@ export function BottomSheet({ label, onClose, children, closing = false, content
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-dim" />
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : onClose}
               className="absolute inset-0 touch-none cursor-default" />
-      <div className={'surface relative max-h-[92%] w-full touch-auto overflow-y-auto overscroll-contain rounded-t-[32px] border border-line bg-white px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] pt-3 overlay-flat sm:max-w-md sm:rounded-[32px] '
+      <div ref={panel} className={'surface relative max-h-[92%] w-full touch-auto overflow-y-auto overscroll-contain rounded-t-[32px] border border-line bg-white px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] pt-3 overlay-flat sm:max-w-md sm:rounded-[32px] '
                       + (closing ? 'anim-swipe-out' : 'anim-swipe')}>
         <div aria-hidden="true" className="mb-4 flex justify-center sm:hidden">
           <span className="h-1.5 w-10 rounded-full bg-muted/30" />

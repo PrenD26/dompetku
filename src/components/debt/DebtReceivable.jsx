@@ -179,7 +179,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
      halaman rincian mundur ke daftar. Dua entri riwayat (`sheet`, lalu `view`)
      dilepas satu per satu, bukan sekaligus. */
   const leaveAfter = useRef(false)
-  const held = useHeldPanel(sub, 260, () => {
+  const held = useHeldPanel(sub, 320, () => {
     if (leaveAfter.current) { leaveAfter.current = false; swap(null) }
   })
   const hs = held.data

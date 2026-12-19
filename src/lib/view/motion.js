@@ -36,9 +36,10 @@ const T = gerakT()
 const sc = (tr) => scaleTransition(tr, T)
 
 /* Sheet dan panel naik dari bawah. Hampir kritis (tanpa lonjakan): sheet menempel di dasar layar,
-   jadi melonjak melewati tujuan akan memperlihatkan celah di bawahnya. `restDelta`/`restSpeed`
+   jadi melonjak melewati tujuan akan memperlihatkan celah di bawahnya. Kekakuan dinaikkan supaya
+   gerak mulai lebih cepat dan mendarat lebih halus (tidak terasa berat). `restDelta`/`restSpeed`
    (px) menghentikan ekor spring yang tak terlihat. */
-export const SPRING_OPEN = sc({ type: 'spring', stiffness: 220, damping: 30, mass: 1, restDelta: 0.5, restSpeed: 5 })
+export const SPRING_OPEN = sc({ type: 'spring', stiffness: 300, damping: 35, mass: 1, restDelta: 0.5, restSpeed: 5 })
 
 /* Sheet yang batal ditutup kembali ke tempatnya setelah ditarik: sedikit lebih tegas dari buka. */
 export const SPRING_BACK = sc({ type: 'spring', stiffness: 420, damping: 34, mass: 1, restDelta: 0.5, restSpeed: 5 })
@@ -57,10 +58,10 @@ export const SPRING_COUNT = sc({ type: 'spring', stiffness: 320, damping: 36, ma
    Tween, bukan spring: gerak ini tidak interaktif dan hasil akhirnya harus pasti. */
 export const DRAW = sc({ duration: 0.55, ease: [0.22, 1, 0.36, 1] })
 
-/* Tutup: durasi tetap 240 ms, SENGAJA tidak spring. `useHeldPanel` (lib/view/panel.js) menahan modal
-   ter-mount 260 ms lalu melepasnya; spring tidak punya durasi pasti, jadi bisa terpotong atau
-   menyisakan sheet diam. Kurvanya sama dengan `anim-swipe-out` di index.css. */
-export const TWEEN_CLOSE = sc({ duration: 0.24, ease: [0.4, 0, 0.2, 1] })
+/* Tutup: durasi tetap 300 ms, SENGAJA tidak spring. `useHeldPanel` (lib/view/panel.js) menahan modal
+   ter-mount 320 ms lalu melepasnya; spring tidak punya durasi pasti, jadi bisa terpotong atau
+   menyisakan sheet diam. Kurvanya sama dengan `anim-swipe-out` di dasar.css. */
+export const TWEEN_CLOSE = sc({ duration: 0.3, ease: [0.4, 0, 0.2, 1] })
 
 /* Buka-tutup isi yang tingginya mengikuti isi (kelompok rincian). Tween, bukan spring: tinggi
    `auto` yang memantul melewati target akan memotong isi di tengah gerak. */
@@ -92,6 +93,31 @@ export function shouldDismiss(offset, velocity, t = DISMISS) {
    keras, seperti karet. */
 export function pullY(v) {
   return v >= 0 ? v : v * 0.12
+}
+
+/* ===== Pantulan tepi gulir sheet =====
+   Saat gulir mencapai paling atas atau paling bawah, sheet memantul sedikit agar ujung gulir
+   terasa hidup (bukan dinding keras). Angka murni supaya batasnya bisa dites; geraknya CSS
+   `.edge-bounce-*` di dasar.css. */
+
+/* Tepi yang baru saja DICAPAI saat gulir bergerak dari `prev` ke `cur` (px). `max` = batas
+   gulir (`scrollHeight - clientHeight`). `null` bila belum mentok, searah, atau isi tidak
+   bisa digulir. */
+export function edgeHit(prev, cur, max) {
+  if (!Number.isFinite(prev) || !Number.isFinite(cur) || !(max > 0.5)) return null
+  if (cur > max) cur = max
+  if (cur <= 0.5 && prev > 0.5) return 'top'
+  if (cur >= max - 0.5 && prev < max - 0.5) return 'bottom'
+  return null
+}
+
+/* Tepi yang ditahan saat pengguna terus mendorong keluar (roda tetikus/jari), `delta` sama
+   arahnya dengan `wheel.deltaY`: positif = ingin turun ke bawah, negatif = ingin naik ke atas. */
+export function overscrollSide({ top, max, delta } = {}) {
+  if (!Number.isFinite(top) || !Number.isFinite(delta) || delta === 0 || !(max > 0.5)) return null
+  if (delta < 0 && top <= 0.5) return 'top'
+  if (delta > 0 && top >= max - 0.5) return 'bottom'
+  return null
 }
 
 /* Gelap latar menurut posisi sheet `y` (px dari posisi diam). `far` = jarak sheet tersembunyi

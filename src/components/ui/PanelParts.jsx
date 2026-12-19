@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { initialsOf, rupiah } from '../../lib/util/format'
 import { btn2 } from '../../lib/view/ui'
 import { today } from '../../lib/finance/investasi'
@@ -10,6 +10,7 @@ import WalletMark from '../wallet/WalletMark'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { useExitAnim } from '../../lib/view/panel'
+import { useEdgeBounce } from '../../lib/view/edgeBounce'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
 /* Potongan panel layar-penuh yang dipakai lebih dari satu tempat:
@@ -74,13 +75,15 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
     lockScroll()
     return unlockScroll
   }, [])
-  const [closing, exit] = useExitAnim(onClose)
+  const panel = useRef(null)
+  const [closing, exit] = useExitAnim(onClose, dialog ? 160 : 300)
+  useEdgeBounce(panel)
   /* Prioritas 10: lembar pemilih selalu di atas panel yang membukanya, jadi satu
      tekanan Escape menutup lembar ini saja.
 
    Gerak: backdrop memudar masuk (`anim-fade`) dan lembar naik dari bawah
    (`anim-swipe`, kelas yang sama dengan Modal). Menutup juga beranimasi:
-   `useExitAnim` menahan dialog ±240 ms lalu memanggil `onClose`, jadi latar
+   `useExitAnim` menahan dialog ±300 ms lalu memanggil `onClose`, jadi latar
    memudar dan lembar turun sebelum pemanggil melepasnya.
 
    `centered` = gaya One UI: pegangan, judul di tengah 18 px, latar `--base`
@@ -105,7 +108,8 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
          style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : undefined}>
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : () => exit()}
               className="absolute inset-0 touch-none cursor-default" />
-      <div className={'relative w-full touch-auto overscroll-contain overlay-flat '
+      <div ref={panel}
+           className={'relative w-full touch-auto overscroll-contain overlay-flat '
         + (fill ? 'flex h-[94%] max-h-[680px] min-h-0 flex-col overflow-hidden ' : 'overflow-y-auto ')
         + (dialog
           ? (closing ? 'anim-sheet-out ' : 'anim-sheet ')

@@ -72,8 +72,15 @@ html[data-gerak="mati"] :is(.bt-c1, .bt-c2, .bt-c3, .bt-sprout, .bt-sway, .bt-ba
   .bt-c1, .bt-c2, .bt-c3, .bt-sprout, .bt-sway, .bt-bar, .bt-bob, .bt-twinkle, .bt-dot, .bt-tick { animation: none; }
 }
 
-button:not(:disabled) { transition: transform .12s ease, filter .15s ease, background-color .15s ease; }
-button:not(:disabled):active { transform: scale(.97); }
+/* Tekan tombol: masuk cepat dan tetap, lalu kembali dengan sedikit pantulan agar
+   terasa hidup. Skala .955 cukup terasa tanpa menggeser tata letak. */
+button:not(:disabled) {
+  transition: transform .22s cubic-bezier(.34, 1.35, .64, 1), filter .15s ease, background-color .15s ease;
+}
+button:not(:disabled):active {
+  transform: scale(.955);
+  transition-duration: .08s;
+}
 /* ===== Jawaban asisten (VoiceAnswerCard) =====
    Dulu kartu berwarna sama dengan kartu di belakangnya (--surface) tanpa latar gelap, jadi keduanya
    menyatu. Sekarang halaman di belakang digelapkan dan sedikit dikaburkan, dan kartu naik satu

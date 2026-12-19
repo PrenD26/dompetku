@@ -140,6 +140,8 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
     return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
   }, [measure, variant, items])
   const voiceBtn = useRef(null)
+  const holdArc = useRef(null)
+  const holdAnim = useRef(null)
   const voiceUp = useRef(null)
   const voiceTimer = useRef(0)
   const wasVoice = useRef(voiceOn)
@@ -151,6 +153,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   useEffect(() => stop, [])
   useEffect(() => () => {
     clearTimeout(voiceTimer.current)
+    holdAnim.current?.cancel()
     if (!voiceUp.current) return
     window.removeEventListener('pointerup', voiceUp.current)
     window.removeEventListener('pointercancel', voiceUp.current)
@@ -191,6 +194,16 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
     const el = voiceBtn.current
     let held = false
     clearTimeout(voiceTimer.current)
+    /* Cincin terisi selama jari menahan tombol: penanda waktu tahan sebelum mikrofon
+       menyala. Hanya atribut stroke, jadi tidak bentrok dengan skala `:active`. */
+    holdAnim.current?.cancel()
+    holdAnim.current = null
+    if (onVoice && holdArc.current && !reduced()) {
+      holdAnim.current = holdArc.current.animate(
+        [{ strokeDashoffset: '150.8px' }, { strokeDashoffset: '0px' }],
+        { duration: VOICE_HOLD_MS, easing: 'linear', fill: 'forwards' },
+      )
+    }
     if (onVoice) {
       voiceTimer.current = window.setTimeout(() => {
         voiceTimer.current = 0
@@ -204,6 +217,8 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
       voiceUp.current = null
       clearTimeout(voiceTimer.current)
       voiceTimer.current = 0
+      holdAnim.current?.cancel()
+      holdAnim.current = null
       if (held) onVoiceRelease?.()
       else onVoiceTap(el)
     }
@@ -326,9 +341,12 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
             <button type="button" ref={voiceBtn} onPointerDown={voiceDown}
                     onClick={(e) => { if (e.detail) return; onVoiceTap(voiceBtn.current) }}
                     disabled={voiceDisabled} aria-label={onVoice ? 'Asisten AI Avara: ketuk untuk mengetik, tahan untuk bicara' : 'Asisten AI Avara: ketuk untuk mengetik'}
-                    className={'ai-fab pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer touch-none select-none place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60'
+                    className={'ai-fab relative pointer-events-auto grid h-11 w-11 shrink-0 cursor-pointer touch-none select-none place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60'
                       + (glass && variant === 'dock' ? ' dock-glass bulk-glass relative' : ' pop-shadow')
                       + (returning ? ' is-returning' : '')}>
+              <svg aria-hidden="true" viewBox="0 0 54 54" className="ai-hold-ring">
+                <circle ref={holdArc} cx="27" cy="27" r="24" />
+              </svg>
               <AiStar size={22} />
             </button>
           )}

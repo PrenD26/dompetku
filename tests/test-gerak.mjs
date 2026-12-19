@@ -86,7 +86,11 @@ eq(scaleTimes('animation', `x ${W('.2s')}`), null, 'tidak dibungkus dua kali')
 eq(scaleTimes('color', '.2s'), null, 'properti lain dibiarkan')
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
-const css = read('src/styles/index.css')
+const readCss = () => {
+  const load = (name) => read('src/styles/' + name).replace(/@import\s+'\.\/([^']+)';/g, (_, f) => load(f))
+  return load('index.css')
+}
+const css = readCss()
 assert.ok(css.includes('[data-gerak="mati"]'), 'CSS belum punya aturan mati'); n += 1
 assert.ok(!css.includes('[data-gerak="sedang"]'), 'sisa aturan Sedang di CSS'); n += 1
 assert.ok(!css.includes('[data-gerak="halus"]'), 'Halus tidak punya aturan CSS sendiri: ia hanya memangkas durasi'); n += 1

@@ -61,6 +61,13 @@
   100% { background-position: 8% 88%, 92% 8%, 55% 40%, 0 0; }
 }
 
+/* Cincin isi saat tombol AI ditahan: penanda waktu tahan (VOICE_HOLD_MS) sebelum
+   mikrofon menyala. Digambar lewat `stroke-dashoffset` (WAAPI di Dock.jsx), jadi
+   tidak bentrok dengan skala tombol. */
+.ai-hold-ring { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); transform: rotate(-90deg); pointer-events: none; }
+.ai-hold-ring circle { fill: none; stroke: var(--a500); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 150.8px; stroke-dashoffset: 150.8px; }
+.dark .ai-hold-ring circle { stroke: var(--atd); }
+
 /* Ikon AI di kiri pil/kolom tanya: tumbuh sambil berputar sedikit saat pil terbuka,
    bukan muncul mendadak. Dipakai VoicePill dan AskRow (AskBar). */
 .ai-icon-in { animation: ai-icon-in .42s cubic-bezier(.2, .9, .3, 1.15) backwards; }
@@ -109,30 +116,33 @@
 }
 .voice-pill-glow { inset: -2px; z-index: -1; }
 .voice-pill::before { content: ''; inset: -5px; z-index: -2; border-radius: calc(var(--edge-r) + 5px); filter: blur(12px); }
-.voice-pill.is-live .voice-pill-glow { opacity: 1; animation: ai-edge-in .7s .08s ease-out backwards, voice-pill-flow 2.6s linear infinite; }
-.voice-pill.is-live::before { opacity: .45; animation: ai-edge-halo .95s .08s ease-out backwards, voice-pill-flow 2.6s linear infinite; }
+.voice-pill.is-live .voice-pill-glow { opacity: 1; animation: ai-edge-in .62s .06s cubic-bezier(.2, .8, .2, 1) backwards, voice-pill-flow 2.6s linear infinite; }
+.voice-pill.is-live::before { opacity: .45; animation: ai-edge-halo .86s .06s ease-out backwards, voice-pill-flow 2.6s linear infinite; }
 /* Gelembung jawaban mulai menyala setelah kartunya naik (`ask-card-in` .34 s), bukan sebelumnya. */
 .ask-edge.is-live .voice-pill-glow, .ask-edge.is-live::before { animation-delay: .28s, 0s; }
 @keyframes voice-pill-flow { to { background-position: 200% 0; } }
-@keyframes ai-edge-in { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes ai-edge-in {
+  from { opacity: 0; transform: scale(.94); }
+  60% { opacity: 1; transform: scale(1.02); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes ai-edge-halo { 0% { opacity: 0; } 38% { opacity: .8; } 100% { opacity: .45; } }
 
 /* Gerak buka: tulisan memudar masuk di tengah gerak, lalu tiga batang naik berurutan.
    Hanya selama `is-opening`; sesudahnya tinggi batang kembali diatur requestAnimationFrame. */
-.voice-pill.is-opening .voice-pill-label { animation: voice-pill-label-in .22s ease-out 110ms backwards; }
-.voice-pill.is-opening .voice-bar { animation: voice-bar-rise .34s cubic-bezier(.2, .8, .2, 1) backwards; }
+.voice-pill.is-opening .voice-pill-label { animation: voice-pill-label-in .26s cubic-bezier(.22, 1, .36, 1) 100ms backwards; }
+.voice-pill.is-opening .voice-bar { animation: voice-bar-rise .36s cubic-bezier(.22, 1.15, .36, 1) backwards; }
 .voice-pill.is-opening .voice-bar:nth-child(2) { animation-delay: 55ms; }
 .voice-pill.is-opening .voice-bar:nth-child(3) { animation-delay: 110ms; }
-@keyframes voice-pill-label-in { from { opacity: 0; transform: translateY(3px) } to { opacity: 1; transform: none } }
+@keyframes voice-pill-label-in { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
 @keyframes voice-bar-rise { from { opacity: .25; transform: scaleY(.12) } to { opacity: 1; transform: none } }
 
 /* Tombol AI kembali setelah pil menyusut ke tempatnya: memantul kecil, bukan muncul mendadak. */
-.ai-fab.is-returning { animation: ai-fab-return .32s cubic-bezier(.2, .8, .2, 1); }
+.ai-fab.is-returning { animation: ai-fab-return .34s cubic-bezier(.2, .8, .2, 1); }
 @keyframes ai-fab-return {
-  0% { transform: scale(1); }
-  38% { transform: scale(.86); }
-  72% { transform: scale(1.07); }
-  100% { transform: scale(1); }
+  0% { transform: scale(.72); opacity: .35; }
+  55% { transform: scale(1.07); opacity: 1; }
+  100% { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .voice-pill.is-live .voice-pill-glow, .voice-pill.is-live::before { animation: none; }
@@ -144,10 +154,14 @@
    Dasarnya naik di atas keyboard (`--vv-bottom`). Masuk: naik dari bawah; keluar: turun. */
 .ai-page { bottom: var(--vv-bottom, 0px); }
 @media (min-width: 1024px) { .ai-page { bottom: calc(var(--vv-bottom, 0px) + 20px); box-shadow: 0 28px 64px -14px rgba(0, 0, 0, .35); } }
-.ai-page-in { animation: ai-page-in .3s cubic-bezier(.2, .8, .2, 1) backwards; }
-.ai-page-out { animation: ai-page-out .2s cubic-bezier(.4, 0, 1, 1) forwards; }
-@keyframes ai-page-in { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
-@keyframes ai-page-out { to { opacity: 0; transform: translateY(28px); } }
+.ai-page-in { animation: ai-page-in .34s cubic-bezier(.2, .85, .25, 1.08) backwards; }
+.ai-page-out { animation: ai-page-out .2s cubic-bezier(.4, 0, .9, .5) forwards; }
+@keyframes ai-page-in {
+  from { opacity: 0; transform: translateY(26px) scale(.985); }
+  70% { opacity: 1; transform: translateY(-3px) scale(1.002); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ai-page-out { to { opacity: 0; transform: translateY(18px) scale(.985); } }
 @media (prefers-reduced-motion: reduce) { .ai-page-in, .ai-page-out { animation: none; } }
 
 /* Garis pindai di layar "Sedang membaca" (ScanReceipt). Kartunya setinggi 300px. */

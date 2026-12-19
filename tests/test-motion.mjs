@@ -3,10 +3,17 @@
    Jalankan: `npm run test:motion` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { COLLAPSE, DISMISS, DRAW, REVEAL, SHAKE, SLIDE, SPRING_BACK, SPRING_COUNT, SPRING_LIST, SPRING_OPEN, SPRING_POP, TWEEN_CLOSE, dimFor, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
+import { COLLAPSE, DISMISS, DRAW, REVEAL, SHAKE, SLIDE, SPRING_BACK, SPRING_COUNT, SPRING_LIST, SPRING_OPEN, SPRING_POP, TWEEN_CLOSE, dimFor, edgeHit, overscrollSide, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+/* Gaya dipecah ke beberapa berkas yang diimpor index.css; gabungkan dulu supaya
+   pemeriksaan teks CSS tetap melihat seluruh aturan. */
+const readCss = () => {
+  const load = (name) => read('src/styles/' + name).replace(/@import\s+'\.\/([^']+)';/g, (_, f) => load(f))
+  return load('index.css')
+}
 
 check('shouldDismiss: tarikan jauh menutup, tarikan pendek lambat tidak', () => {
   assert.equal(shouldDismiss(DISMISS.dist, 0), true)
@@ -33,6 +40,55 @@ check('pullY: ke bawah 1:1, ke atas ditahan keras', () => {
   assert.ok(pullY(-100) < 0 && pullY(-100) > -20)
 })
 
+check('edgeHit: hanya tepi yang baru dicapai saat bergulir, bukan isi diam', () => {
+  assert.equal(edgeHit(40, 0, 300), 'top', 'tiba di atas')
+  assert.equal(edgeHit(0, 0, 300), null, 'sudah di atas, tidak terulang')
+  assert.equal(edgeHit(250, 300, 300), 'bottom', 'tiba di bawah')
+  assert.equal(edgeHit(300, 300, 300), null, 'isi tidak bergerak')
+  assert.equal(edgeHit(10, 20, 300), null, 'di tengah')
+  assert.equal(edgeHit(0, 0, 0), null, 'isi tidak bisa digulir')
+  assert.equal(edgeHit(NaN, 0, 300), null)
+  assert.equal(edgeHit(40, 0, 0.2), null, 'gulir sangat pendek diabaikan')
+  assert.equal(edgeHit(10, 999, 300), 'bottom', 'scrollTop melewati batas tetap terdeteksi')
+})
+
+check('overscrollSide: arah dorongan keluar di tepi atas/bawah', () => {
+  assert.equal(overscrollSide({ top: 0, max: 300, delta: -20 }), 'top')
+  assert.equal(overscrollSide({ top: 300, max: 300, delta: 20 }), 'bottom')
+  assert.equal(overscrollSide({ top: 100, max: 300, delta: -20 }), null, 'masih di tengah')
+  assert.equal(overscrollSide({ top: 0, max: 300, delta: 20 }), null, 'arah berlawanan')
+  assert.equal(overscrollSide({ top: 0, max: 0, delta: -20 }), null, 'tanpa gulir')
+  assert.equal(overscrollSide({ top: 0, max: 300, delta: 0 }), null)
+  assert.equal(overscrollSide(), null)
+})
+
+check('Sheet memantul di tepi gulir lewat useEdgeBounce, tanpa menimpa animasi slide-in', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  for (const p of ['src/components/ui/Modal.jsx', 'src/components/ui/PanelParts.jsx', 'src/components/wallet/WalletSheets.jsx']) {
+    assert.ok(read(p).includes('useEdgeBounce'), p + ' belum memantul di tepi gulir')
+  }
+  const hook = read('src/lib/view/edgeBounce.js')
+  assert.ok(hook.includes('edgeHit') && hook.includes('overscrollSide') && hook.includes('reduced()'), 'hook bounce harus memakai aturan murni & hormati gerak Mati')
+  assert.ok(hook.includes('el.animate(') && hook.includes("translate:"), 'bounce harus lewat WAAPI `translate`, bukan kelas animasi yang menimpa swipe-in')
+  assert.ok(hook.includes('gerakMs('), 'durasi bounce harus ikut tingkat Animasi')
+  assert.ok(!hook.includes('preventDefault'), 'bounce tidak boleh merampas gulir')
+})
+
+check('Tombol AI: tahan punya cincin isi dan pil mengembang sendiri, bukan lingkaran profil', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const dock = read('src/components/layout/Dock.jsx')
+  assert.ok(dock.includes('ai-hold-ring') && dock.includes('strokeDashoffset') && dock.includes('VOICE_HOLD_MS'), 'cincin isi harus mengikuti waktu tahan tombol AI')
+  assert.ok(dock.includes('reduced()'), 'cincin isi harus mati saat gerak dimatikan')
+  const pill = read('src/components/ui/VoicePill.jsx')
+  const hold = pill.slice(pill.indexOf('Mode tahan: pil'), pill.indexOf('const empty'))
+  assert.ok(hold.includes('transformOrigin') && hold.includes('translateY(22px) scale(.72)'), 'mode tahan harus mengembang dari tombol AI lewat transform')
+  assert.ok(!/clipPath/.test(hold), 'mode tahan tidak boleh memakai lingkaran clip-path seperti panel profil')
+  const css = readCss()
+  assert.match(css, /button:not\(:disabled\):active\s*\{[^}]*transform:\s*scale\(\.955\)/, 'tombol harus menekan lebih hidup')
+  assert.match(css, /button:not\(:disabled\):active\s*\{[^}]*transition-duration:\s*\.08s/, 'tekan cepat, lepas memantul')
+  assert.match(css, /\.ai-hold-ring circle\s*\{[^}]*stroke-dashoffset:\s*150\.8px/, 'cincin mulai kosong')
+})
+
 check('dimFor: nol saat tersembunyi, penuh saat diam, tak pernah di luar 0..1', () => {
   assert.equal(dimFor(800, 800), 0)
   assert.equal(dimFor(0, 800), 1)
@@ -49,14 +105,14 @@ check('velocityOf: px/detik dari sampel, aman untuk data pendek', () => {
   assert.equal(velocityOf([{ y: 0, t: 10 }, { y: 30, t: 10 }]), 0)
 })
 
-check('preset: buka tidak melonjak, tutup 240 ms (≤ jeda tahan 260 ms useHeldPanel)', () => {
+check('preset: buka tidak melonjak, tutup 300 ms (≤ jeda tahan 320 ms useHeldPanel)', () => {
   /* Rasio redaman >= 0,97: hampir kritis. Lonjakan di dasar layar memperlihatkan celah di bawah sheet. */
   const zeta = (p) => p.damping / (2 * Math.sqrt(p.stiffness * p.mass))
   assert.ok(zeta(SPRING_OPEN) >= 0.97, 'SPRING_OPEN terlalu memantul')
   assert.ok(zeta(SPRING_BACK) >= 0.8)
-  assert.ok(TWEEN_CLOSE.duration * 1000 <= 240)
+  assert.ok(TWEEN_CLOSE.duration * 1000 <= 300)
   const hold = readFileSync(new URL('../src/lib/view/panel.js', import.meta.url), 'utf8')
-  assert.match(hold, /hold = 260/, 'jeda tahan bawaan berubah: sesuaikan TWEEN_CLOSE')
+  assert.match(hold, /hold = 320/, 'jeda tahan bawaan berubah: sesuaikan TWEEN_CLOSE')
 })
 
 check('Modal memakai preset bersama, bukan angka sendiri', () => {
@@ -214,7 +270,7 @@ check('Reveal dipakai di daftar, dan reveal.js membersihkan gaya sementara', () 
 })
 
 check('Cincin dan batang progres widget Ringkasan bergerak pelan, bukan diam', () => {
-  const css = readFileSync(new URL('../src/styles/index.css', import.meta.url), 'utf8')
+  const css = readCss()
   assert.ok(css.includes('anim-wgt-breathe') && css.includes('anim-wgt-flow'), 'CSS hiasan widget belum ada')
   assert.ok(/\[data-gerak="mati"\][^{]*\.anim-wgt-flow::after/.test(css), 'kilau batang harus mati saat gerak dimatikan')
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
@@ -225,7 +281,7 @@ check('Cincin dan batang progres widget Ringkasan bergerak pelan, bukan diam', (
 })
 
 check('Ilustrasi widget bergerak pelan dan bereaksi saat kartunya disentuh', () => {
-  const css = readFileSync(new URL('../src/styles/index.css', import.meta.url), 'utf8')
+  const css = readCss()
   for (const k of ['anim-wgt-float', 'anim-wgt-sway', 'anim-wgt-twinkle', 'anim-wgt-flicker']) {
     assert.ok(css.includes(k), `CSS ${k} belum ada`)
   }
@@ -294,7 +350,7 @@ check('Menu ⋯ dan pergantian jenis Catat memakai gerak yang sama', () => {
   assert.ok(add.includes("import { AnimatePresence, motion } from 'motion/react'"))
   assert.ok(add.includes('transition={SLIDE}') && add.includes('<AnimatePresence>'), 'menu ⋯ belum beranimasi masuk/keluar')
   assert.ok(add.includes('key={kind}') && add.includes('kindAnim') && add.includes('setKindDir('), 'isi kartu belum bergeser saat jenis berganti')
-  const css = read('src/styles/index.css')
+  const css = readCss()
   assert.ok(css.includes('@keyframes cat-pick') && css.includes('.anim-cat-pick {'))
   assert.ok(/\.anim-cat-pick\s*\{\s*animation:\s*none/.test(css), 'anim-cat-pick harus mati saat gerak dikurangi')
 })
