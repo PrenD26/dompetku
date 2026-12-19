@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.9.8] — 2026-12-20
+
+### Baru
+
+- Saat kamu berbicara ke Avara AI, kabut berwarna naik dari bawah mengikuti suaramu.
+- Tepi kolom bicara ikut berpendar lebih terang saat suaramu makin keras.
+
 ## [4.9.7] — 2026-12-19
 
 ### Baru

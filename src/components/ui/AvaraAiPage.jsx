@@ -16,7 +16,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import AskBar from './AskBar'
-import VoiceBars from './VoiceBars'
+import VoiceMist from './VoiceMist'
 import TxRow from '../transaction/TxRow'
 import { setTts, speak, stopSpeak, ttsOn } from '../../lib/view/speak'
 import { followChips } from '../../lib/chat/voiceAsk'
@@ -238,7 +238,8 @@ export default function AvaraAiPage({
   return (
     <div role="dialog" aria-label="Avara AI"
          className={'ai-page fixed inset-x-0 top-0 z-[46] mx-auto flex flex-col bg-[var(--base)] text-ink lg:inset-x-auto lg:right-5 lg:top-5 lg:mx-0 lg:w-[480px] lg:rounded-3xl lg:border lg:border-line '
-           + (closing ? 'ai-page-out pointer-events-none' : 'ai-page-in') + (hidden ? ' hidden' : '')}>
+           + (closing ? 'ai-page-out pointer-events-none' : 'ai-page-in') + (hidden ? ' hidden' : '') + (dictating ? ' overflow-hidden' : '')}>
+      {dictating && <VoiceMist voice={voice} />}
       <header className="flex shrink-0 items-center gap-1 px-2 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))]">
         <button type="button" onClick={onClose} aria-label="Tutup Avara AI" className={HEAD_BTN}>
           <Icon name="chevron-left" size={24} />
@@ -335,12 +336,11 @@ export default function AvaraAiPage({
           {dictating ? (
             <>
               <div className="pb-2 text-center text-[12px] font-bold text-muted">Ketuk berhenti untuk mengirim</div>
-              <div className="voice-pill is-live relative block w-full rounded-[28px]">
+              <div className="voice-pill mist-glow is-live relative block w-full rounded-[28px]">
                 <span aria-hidden="true" className="voice-pill-glow" />
                 <div className="relative flex min-h-14 items-center gap-2 rounded-[28px] bg-white py-1.5 pl-[18px] pr-1.5">
                   <span className="ai-icon-in flex shrink-0 text-brand-600"><Icon name="ai" size={20} /></span>
                   <span role="status" className="min-w-0 flex-1 truncate text-[15px] font-bold">Mendengarkan…</span>
-                  <VoiceBars voice={voice} />
                   <button type="button" onClick={onCancelMic} aria-label="Batalkan"
                           className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--chip)] text-brand-600">
                     <Icon name="x" size={20} />

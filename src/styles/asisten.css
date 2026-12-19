@@ -167,6 +167,21 @@
 @keyframes ai-page-out { to { opacity: 0; transform: translateY(18px) scale(.985); } }
 @media (prefers-reduced-motion: reduce) { .ai-page-in, .ai-page-out, .ai-caret { animation: none; } }
 
+/* Kabut suara (VoiceMist): gumpalan buram di dasar halaman saat dikte. Posisi, ukuran, transform dan
+   opacity tiap gumpalan disetel dari JS; di sini hanya warna dan masuk-pelan. z-index -1 membuatnya
+   tampil di atas latar halaman tetapi di bawah header, gelembung, dan kolom dikte. */
+.ai-mist { position: absolute; left: -20%; right: -20%; bottom: -120px; height: 560px; z-index: -1; pointer-events: none; filter: blur(36px); animation: ai-mist-in .5s ease-out backwards; --mist-cy: #4CB5D9; --mist-v: #8B6FE0; }
+.dark .ai-mist { --mist-cy: #5CC8E6; --mist-v: #A28BE2; }
+.ai-mist-blob { position: absolute; display: block; border-radius: 50%; will-change: transform, opacity; background: radial-gradient(circle, var(--mist-c), transparent 68%); }
+.ai-mist-blob.is-a { --mist-c: var(--a500); }
+.ai-mist-blob.is-b { --mist-c: var(--mist-cy); }
+.ai-mist-blob.is-c { --mist-c: var(--mist-v); }
+.ai-mist-blob.is-d { --mist-c: var(--a300); }
+@keyframes ai-mist-in { from { opacity: 0; } }
+/* Pendar tepi kolom dikte ikut level suara; `--mist-lv` disetel VoiceMist pada halaman. */
+.voice-pill.mist-glow { box-shadow: 0 0 0 1px var(--line), 0 0 calc(6px + var(--mist-lv, .3) * 26px) calc(var(--mist-lv, .3) * 6.5px) rgba(139, 111, 224, calc(.18 + var(--mist-lv, .3) * .3)); }
+@media (prefers-reduced-motion: reduce) { .ai-mist { animation: none; } }
+
 /* Garis pindai di layar "Sedang membaca" (ScanReceipt). Kartunya setinggi 300px. */
 @keyframes scan-beam {
   0%, 100% { transform: translateY(0); }
