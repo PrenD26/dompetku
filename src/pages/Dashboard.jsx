@@ -577,8 +577,6 @@ export default function Dashboard({ session, onReady }) {
   )
 
 
-  const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) || 5))
-
   /* ===== Kartu Ringkasan yang bisa diatur =====
      `renderWidget` menggambar satu kartu; urutan, ukuran, dan tumpukannya
      diputuskan `plan()` di lib/ringkasan.js. Kartu tanpa data (mis. Hutang saat
@@ -611,6 +609,9 @@ export default function Dashboard({ session, onReady }) {
     hideWidget, stackSelected, leaveSelected, splitSelected, candidates,
     sizeOf, isDefault, defaultLayout, moveWidget, setSize, setTujuan, toggleHidden,
   } = useRingkasanLayout({ userId, tab, avail })
+  /* Harus sesudah useRingkasanLayout: `layout` dan `sizeOf` berasal dari sana (dipakai sebelum dideklarasikan
+     = layar putih "Cannot access before initialization"). */
+  const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) || 5))
 
   /* Kartu Ringkasan yang bisa diatur: `createWidgetRenderer` (pages/dashboard/RingkasanWidgets.jsx). */
   const { renderItem } = createWidgetRenderer({

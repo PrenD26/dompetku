@@ -16,20 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
-## [4.9.2] — 2026-12-19
-
-### Baru
-- Penyempurnaan dan perbaikan kecil.
-
-## [4.9.1] — 2026-12-19
-
-### Baru
-- Penyempurnaan dan perbaikan kecil.
-
 ## [4.9.0] — 2026-12-19
 
-### Baru
-- Penyempurnaan dan perbaikan kecil.
+### Diperbaiki
+
+- Layar putih saat membuka aplikasi sudah diperbaiki.
 
 ## [4.8.9] — 2026-12-19
 
