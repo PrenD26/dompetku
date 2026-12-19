@@ -5,10 +5,10 @@ import Icon, { AiStar } from '../ui/Icon'
    tombol Catat (pil aksen penuh). Ketuk AI membuka pil tanya (`onAsk` menerima tombolnya sebagai asal
    animasi pil); AI disembunyikan selama pil tampil (`aiOn`), sama seperti di Dock HP. Catat membuka
    form Catat. Tombol HP ada di Dock.jsx; keduanya tidak pernah tampil bersamaan. */
-export default function DesktopFabs({ onAdd, onAsk, disabled = false, aiOn = false }) {
+export default function DesktopFabs({ onAdd, onAsk, disabled = false, aiOn = false, enter = false }) {
   const aiBtn = useRef(null)
   return (
-    <div className="pointer-events-none fixed bottom-7 right-5 z-40 hidden items-center gap-2.5 lg:flex">
+    <div className={'pointer-events-none fixed bottom-7 right-5 z-40 hidden items-center gap-2.5 lg:flex' + (enter ? ' app-rise app-rise-late' : '')}>
       {onAsk && !aiOn && (
         <button type="button" ref={aiBtn} disabled={disabled} onClick={() => onAsk(aiBtn.current)}
                 aria-label="Asisten AI Avara"

@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.9.7] — 2026-12-19
+
+### Baru
+
+- Sapaan Avara AI kini diketik satu per satu saat halaman percakapan dibuka.
+- Saat aplikasi dibuka, semua bagian halaman naik pelan dari bawah ke tempatnya.
+
 ## [4.9.6] — 2026-12-19
 
 ### Baru

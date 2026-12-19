@@ -22,6 +22,8 @@ import { groupByDay } from '../lib/util/dates'
 import { cashAccounts } from '../lib/finance/paylater'
 import { afterBack, openLayers, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
+import { gerakMs, reduced } from '../lib/view/gerak'
+import { ENTER_TOTAL_MS, useEnterRise } from '../lib/view/enterRise'
 import { takeCatat, useCatatRequest } from '../lib/view/catatLink'
 import { useBalasanNotif } from './dashboard/useBalasanNotif'
 import VoicePill from '../components/ui/VoicePill'
@@ -61,8 +63,20 @@ const greet = () => {
   return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'
 }
 
-export default function Dashboard({ session, onReady }) {
+export default function Dashboard({ session, onReady, booted = false }) {
   const userId = session.user.id
+  /* Gerak masuk sekali setelah layar pembuka hilang: komponen naik dari bawah.
+     Status dilepas setelah animasi selesai supaya pindah menu berikutnya
+     kembali memakai gerak tab biasa, bukan gerak masuk aplikasi. */
+  const rootRef = useRef(null)
+  const [enterDone, setEnterDone] = useState(false)
+  const enter = booted && !enterDone && !reduced()
+  useEnterRise(enter, rootRef)
+  useEffect(() => {
+    if (!booted || enterDone) return undefined
+    const id = setTimeout(() => setEnterDone(true), reduced() ? 0 : gerakMs(ENTER_TOTAL_MS))
+    return () => clearTimeout(id)
+  }, [booted, enterDone])
   const [base, setBase] = useState(() => ({ ...EMPTY, profile: readProfile(userId) }))
   const [confirmItem, setConfirmItem] = useState(null)
   /* Tawaran jadwal dari saran (gaji dari riwayat): membuka form jadwal baru yang sudah terisi. */
@@ -661,8 +675,8 @@ export default function Dashboard({ session, onReady }) {
   const headerTitle = tab === 'rencana' && rencTitle ? rencTitle : (TITLES[tab] ?? '')
 
   return (
-    <div>
-      <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onSettings={openSettings} />
+    <div ref={rootRef}>
+      <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onSettings={openSettings} enter={enter} />
 
       <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[248px] lg:w-auto lg:max-w-[1360px] lg:px-6 lg:pb-28 lg:pt-5 xl:ml-[272px] xl:px-8">
         {/* HP: header menempel di atas saat gulir (latar --base opak, z-30 di bawah dock z-40 dan
@@ -674,6 +688,7 @@ export default function Dashboard({ session, onReady }) {
         <>
           <OneHeader
             windowScroll
+            enter={enter}
             ready={loaded}
             viewKey={tab === 'rencana' ? tab + ':' + (rencTitle ?? '') : tab}
             title={pil ? (pil.n > 0 ? `${pil.n} dipilih` : 'Pilih transaksi') : headerTitle}
@@ -708,16 +723,20 @@ export default function Dashboard({ session, onReady }) {
           />
         </>
         ) : (
-        <DesktopHeader title={headerTitle}
-          search={{
-            txs: sortedTxs, catName, accName, investments: view.investments, userId, disabled: !loaded,
-            onCamera: openScanCamera,
-            onSubmit: (q, f) => { if (voice.on) voice.cancel(); setSearchQuery(q); setSearchFilter(f); setPanel('cari') },
-          }} />
+        <div className={enter ? 'app-rise' : undefined}>
+          <DesktopHeader title={headerTitle}
+            search={{
+              txs: sortedTxs, catName, accName, investments: view.investments, userId, disabled: !loaded,
+              onCamera: openScanCamera,
+              onSubmit: (q, f) => { if (voice.on) voice.cancel(); setSearchQuery(q); setSearchFilter(f); setPanel('cari') },
+            }} />
+        </div>
         )}
 
-        <DataStatus online={online} count={queue.length} cachedAt={cachedAt} syncing={syncing}
-                    onSync={syncNow} onReload={load} />
+        <div className={enter ? 'app-rise' : undefined}>
+          <DataStatus online={online} count={queue.length} cachedAt={cachedAt} syncing={syncing}
+                      onSync={syncNow} onReload={load} />
+        </div>
 
 <div ref={swipeRef} className={'-mx-3 overflow-x-clip px-3 lg:-mx-6 lg:px-6 xl:-mx-8 xl:px-8' + (panelNow ? '' : ' swipe-area')}>
         {/* `overflow-x: clip` (bukan `hidden`): menggeser konten 16 px tidak
@@ -810,9 +829,10 @@ export default function Dashboard({ session, onReady }) {
         </>
       )}
       {!editing && !pilihAktif && !panel && (
-        <DesktopFabs onAdd={openAdd} onAsk={openAi} disabled={!loaded} aiOn={pillUp || pill.mounted || page.mounted} />
+        <DesktopFabs onAdd={openAdd} onAsk={openAi} disabled={!loaded} aiOn={pillUp || pill.mounted || page.mounted} enter={enter} />
       )}
       {!editing && !pilihAktif && <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick}
+            enter={enter}
             variant={navStyle === 'dock' ? 'dock' : 'classic'} items={navItems}
             hintReady={loaded && !panel}
             onVoice={voice.supported ? startVoice : undefined} onVoiceTap={openAi} onVoiceRelease={releaseVoice}

@@ -8,7 +8,7 @@ import { NAV_ITEMS_MOBILE } from './items'
    Permukaan dan pil aktifnya memakai kelas `.rail` (index.css). Lebarnya 216 px di lg dan 240 px
    di xl; margin kiri konten di Dashboard mengikuti (`lg:ml-[248px] xl:ml-[272px]`). Tanpa blur.
    Kontrak prop sengaja sama dengan Sidebar lama: { tab, onTab, name, avatar, onSettings }. */
-export default function Rail({ tab, onTab, name, avatar, onSettings }) {
+export default function Rail({ tab, onTab, name, avatar, onSettings, enter = false }) {
   const listRef = useRef(null)
   const [pill, setPill] = useState(null)
 
@@ -38,7 +38,7 @@ export default function Rail({ tab, onTab, name, avatar, onSettings }) {
 
   return (
     <aside aria-label="Menu utama"
-           className="rail fixed bottom-4 left-4 top-4 z-30 hidden w-[216px] flex-col p-3.5 lg:flex xl:w-[240px]">
+           className={'rail fixed bottom-4 left-4 top-4 z-30 hidden w-[216px] flex-col p-3.5 lg:flex xl:w-[240px]' + (enter ? ' app-rise app-rise-late' : '')}>
       <div className="flex items-center gap-2.5 px-2 pb-5 pt-2">
         <Logo size={40} />
         <span className="text-[22px] font-extrabold tracking-tight">Avara</span>

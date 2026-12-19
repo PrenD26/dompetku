@@ -22,9 +22,38 @@ import { setTts, speak, stopSpeak, ttsOn } from '../../lib/view/speak'
 import { followChips } from '../../lib/chat/voiceAsk'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { reduced } from '../../lib/view/smooth'
+import { gerakMs } from '../../lib/view/gerak'
 import { askValue } from '../../lib/view/voicePill'
 
 const HEAD_BTN = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink disabled:cursor-default disabled:opacity-35'
+const GREET_MS = 34
+
+/* Teks sapaan diketik satu huruf per satu huruf saat halaman kosong tampil.
+   Di gerak Mati langsung utuh; di Halus ketikannya lebih cepat (gerakMs).
+   State disetel ulang sebelum dicat supaya sapaan yang sama tidak sempat tampil
+   utuh sekejap saat halaman dibuka lagi atau percakapan baru dimulai. */
+function useTypedText(text, active) {
+  const on = active && !reduced()
+  const [typed, setTyped] = useState({ text: '', on: false, n: 0 })
+  useLayoutEffect(() => {
+    if (!on) {
+      setTyped((c) => (c.on ? { text, on: false, n: 0 } : c))
+      return undefined
+    }
+    setTyped({ text, on: true, n: 0 })
+    let i = 0
+    const step = Math.max(12, gerakMs(GREET_MS))
+    const id = setInterval(() => {
+      i += 1
+      setTyped({ text, on: true, n: i })
+      if (i >= text.length) clearInterval(id)
+    }, step)
+    return () => clearInterval(id)
+  }, [text, on])
+  if (!on) return { text, typing: false }
+  const n = typed.text === text && typed.on ? typed.n : 0
+  return { text: text.slice(0, n), typing: n < text.length }
+}
 
 /* Contoh di layar kosong. `fill`: mengisi kolom (belum mengirim), dipakai untuk perintah catat supaya
    nominalnya bisa diganti dulu. */
@@ -171,6 +200,8 @@ export default function AvaraAiPage({
   const last = msgs[msgs.length - 1]
   const shown = dictating ? askValue({ draft: text, heard: voice?.text, dictating }) : ''
   const first = String(name ?? '').trim().split(/\s+/)[0]
+  const greetText = `${first ? `Halo, ${first}.` : 'Halo.'}\nMau tahu apa hari ini?`
+  const greet = useTypedText(greetText, empty && !hidden)
 
   /* Halaman di belakang dikunci selama halaman ini tampil (sama dengan kartu jawaban sebelumnya). */
   useLayoutEffect(() => {
@@ -234,8 +265,9 @@ export default function AvaraAiPage({
                 <span className="mb-2.5 grid h-[72px] w-[72px] place-items-center rounded-full bg-[var(--chip)] text-brand-600">
                   <Icon name="ai" size={38} />
                 </span>
-                <h3 className="m-0 text-[26px] font-extrabold leading-tight">
-                  {first ? `Halo, ${first}.` : 'Halo.'}<br />Mau tahu apa hari ini?
+                <h3 className="m-0 min-h-[2.5em] w-full whitespace-pre-line text-[26px] font-extrabold leading-tight" aria-label={greetText.replace('\n', ' ')}>
+                  <span aria-hidden="true">{greet.text}</span>
+                  {greet.typing && <span aria-hidden="true" className="ai-caret" />}
                 </h3>
                 <p className="m-0 max-w-[290px] text-[14px] leading-snug text-muted">
                   Tanya soal uangmu, atau catat transaksi dengan satu kalimat.

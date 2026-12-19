@@ -152,7 +152,7 @@ const scrollParentOf = (el) => {
    Tingkat modul supaya selamat dari pemasangan ulang efek. Layar yang belum pernah dibuka = 0. */
 const winPos = {}
 
-export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', backIcon = 'chevron-left', left = null, right = null, fold = null, miniSub = null, bleed = true, windowScroll = false, ready = true }) {
+export default function OneHeader({ viewKey = null, title, subtitle = null, onBack, backLabel = 'Kembali', backIcon = 'chevron-left', left = null, right = null, fold = null, miniSub = null, bleed = true, windowScroll = false, ready = true, enter = false }) {
   const rootRef = useRef(null)
   const barRef = useRef(null)
   const regionRef = useRef(null)
@@ -599,7 +599,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       {/* Tinggi area = `--hh` (bisa memendek); lajur judul di dalamnya selalu setinggi
           area PENUH (`--hf`) dan menempel di atas, jadi pusat judul tidak bergeser
           saat area memendek. */}
-      <div ref={regionRef} className="relative shrink-0 px-4 pt-[env(safe-area-inset-top)]" style={{ height: 'var(--hh, 196px)' }}>
+      <div ref={regionRef} className={'relative shrink-0 px-4 pt-[env(safe-area-inset-top)]' + (enter ? ' app-rise' : '')} style={{ height: 'var(--hh, 196px)' }}>
         <div className="pointer-events-none absolute inset-x-4 top-0 flex items-center justify-center pt-[env(safe-area-inset-top)]"
              style={{ height: 'var(--hf, 196px)' }}>
           <div ref={h1Ref} className="relative flex w-full min-w-0 flex-col items-center" style={{ opacity: 'var(--bt, 1)', transform: 'translateY(calc((1 - var(--bt, 1)) * -10px * var(--hm, 1))) scale(calc(1 - .06 * (1 - var(--bt, 1)) * var(--hm, 1)))', transition: 'var(--bt-t, none)' }}>
@@ -613,7 +613,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
 
       {(onBack || left || right) && (
         <div ref={arrowRef}
-             className={'sticky top-[calc(env(safe-area-inset-top)+6px)] z-30 mb-2 flex h-11 shrink-0 items-center justify-between gap-2 ' + (bleed ? 'mx-2' : 'mx-5')}>
+             className={'sticky top-[calc(env(safe-area-inset-top)+6px)] z-30 mb-2 flex h-11 shrink-0 items-center justify-between gap-2 ' + (bleed ? 'mx-2' : 'mx-5') + (enter ? ' app-rise' : '')}>
           {left ?? (onBack
             ? (
               <button type="button" onClick={onBack} aria-label={backLabel}
@@ -631,7 +631,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
           balik baris aksi, sambil mengecil dan memudar menurut rasio `--pr` (tanpa pudar di tempat).
           `flow-root` supaya margin bawah anaknya ikut terukur. */}
       {fold ? (
-        <div ref={foldRef} className="shrink-0 overflow-hidden" style={{ height: 'var(--ph, auto)' }}>
+        <div ref={foldRef} className={'shrink-0 overflow-hidden' + (enter ? ' app-rise' : '')} style={{ height: 'var(--ph, auto)' }}>
           <div ref={foldInnerRef} className="flow-root origin-top"
                style={{
                  transform: 'translateY(calc(var(--ph, var(--pf, 0px)) - var(--pf, 0px))) scale(calc(.94 + .06 * var(--pr, 1)))',

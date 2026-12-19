@@ -34,6 +34,10 @@ export default function App() {
      angka "Rp 0" tidak pernah terlihat. */
   const [dataReady, setDataReady] = useState(false)
   const markDataReady = useCallback(() => setDataReady(true), [])
+  /* Layar pembuka sudah hilang? Gerak masuk komponen baru dimulai setelah ini,
+     bukan saat Dashboard masih tertutup overlay. */
+  const [booted, setBooted] = useState(false)
+  const markBooted = useCallback(() => setBooted(true), [])
   /* uid yang sudah melewati layar kunci pada sesi ini. Disimpan sebagai uid, bukan
      boolean, supaya berganti akun otomatis mengunci lagi. */
   const [unlockedFor, setUnlockedFor] = useState(null)
@@ -133,13 +137,13 @@ export default function App() {
   if (!loading) body = session ? (
     <>
       <div {...(locked ? { inert: true, 'aria-hidden': 'true' } : {})}>
-        <Dashboard session={session} onReady={markDataReady} />
+        <Dashboard session={session} onReady={markDataReady} booted={booted} />
       </div>
       {locked && <LockScreen user={session.user} onUnlock={() => setUnlockedFor(uid)} />}
       {conflict && isGuest(session.user) && <GuestConflict user={session.user} onDismiss={() => setConflict(false)} />}
     </>
   ) : (
-    <main className="login-wrap relative flex min-h-dvh flex-col overflow-hidden" style={LOGIN_BG}>
+    <main className={'login-wrap relative flex min-h-dvh flex-col overflow-hidden' + (booted ? ' app-enter' : '')} style={LOGIN_BG}>
       {BLOBS.map((b, i) => (
         <span key={i} aria-hidden="true" className="lg-blob login-blob pointer-events-none absolute rounded-full"
               style={{ width: b.size, height: b.size, ...b.pos, animationDelay: `${b.delay}s`,
@@ -209,7 +213,7 @@ export default function App() {
   return (
     <>
       {body}
-      <BootScreen ready={!loading && (!session || dataReady)} userId={uid} />
+      <BootScreen ready={!loading && (!session || dataReady)} userId={uid} onGone={markBooted} />
     </>
   )
 }

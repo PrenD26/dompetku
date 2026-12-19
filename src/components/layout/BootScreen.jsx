@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import Logo from '../ui/Logo'
 import BootArt from './BootArt'
 import { playSfx } from '../../lib/view/sfx'
@@ -31,7 +31,7 @@ const FADE_MS = 480          // sama dengan durasi .boot-leave
 /* StrictMode me-mount efek dua kali di dev — suara pembuka tidak boleh dobel. */
 let chimed = false
 
-export default function BootScreen({ ready, userId }) {
+export default function BootScreen({ ready, userId, onGone }) {
   const [t0] = useState(() => performance.now())
   /* Penutup boot (cincin, pudar) adalah hiasan sekali jalan: dimatikan hanya di Mati
      (lewat CSS), jadi jeda JS-nya juga nol. Di Halus ia jalan dengan durasi dipangkas. */
@@ -94,6 +94,13 @@ export default function BootScreen({ ready, userId }) {
      `leaving`: reflow akibat scrollbar yang kembali terjadi di frame yang sama
      dengan overlay dilepas, jadi yang terlihat langsung halaman yang sudah
      settle. */
+  /* Layar pembuka benar-benar dilepas: App memicu gerak masuk halaman (komponen
+     naik dari bawah). Sebelum dicat, supaya halaman di bawahnya tidak sempat
+     tampil utuh satu frame lalu menghilang untuk mulai naik. */
+  useLayoutEffect(() => {
+    if (gone) onGone?.()
+  }, [gone, onGone])
+
   useEffect(() => {
     if (gone) return
     lockScroll()

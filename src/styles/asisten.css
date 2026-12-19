@@ -156,13 +156,16 @@
 @media (min-width: 1024px) { .ai-page { bottom: calc(var(--vv-bottom, 0px) + 20px); box-shadow: 0 28px 64px -14px rgba(0, 0, 0, .35); } }
 .ai-page-in { animation: ai-page-in .34s cubic-bezier(.2, .85, .25, 1.08) backwards; }
 .ai-page-out { animation: ai-page-out .2s cubic-bezier(.4, 0, .9, .5) forwards; }
+/* Teks sapaan Avara AI diketik satu per satu; kursor berkedip selama mengetik. */
+.ai-caret { display: inline-block; width: 2px; height: .9em; margin-left: 2px; vertical-align: -.1em; border-radius: 2px; background: currentColor; animation: ai-caret .9s steps(2, start) infinite; }
+@keyframes ai-caret { 50% { opacity: 0; } }
 @keyframes ai-page-in {
   from { opacity: 0; transform: translateY(26px) scale(.985); }
   70% { opacity: 1; transform: translateY(-3px) scale(1.002); }
   to { opacity: 1; transform: none; }
 }
 @keyframes ai-page-out { to { opacity: 0; transform: translateY(18px) scale(.985); } }
-@media (prefers-reduced-motion: reduce) { .ai-page-in, .ai-page-out { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ai-page-in, .ai-page-out, .ai-caret { animation: none; } }
 
 /* Garis pindai di layar "Sedang membaca" (ScanReceipt). Kartunya setinggi 300px. */
 @keyframes scan-beam {

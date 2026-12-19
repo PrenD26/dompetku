@@ -98,7 +98,7 @@ function NavCap({ icon, label, active = false, onClick, itemKey }) {
   )
 }
 
-export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, onVoice, onVoiceTap, onVoiceRelease, voiceDisabled = false, voiceOn = false, variant = 'classic', items = NAV_ITEMS }) {
+export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, onVoice, onVoiceTap, onVoiceRelease, voiceDisabled = false, voiceOn = false, variant = 'classic', items = NAV_ITEMS, enter = false }) {
   const [open, setOpen] = useState(false)
   const [hint, setHint] = useState(false)
   const [returning, setReturning] = useState(false)
@@ -308,7 +308,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
     : { width: 0, height: 0, opacity: 0 }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden">
+    <div className={'pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden' + (enter ? ' app-rise app-rise-late' : '')}>
       {menu.mounted && (
         <button type="button" aria-label="Tutup menu catat" tabIndex={-1} onClick={() => setOpen(false)}
                 className={'scrim touch-none fixed inset-0 z-10 cursor-default bg-black/25 '
