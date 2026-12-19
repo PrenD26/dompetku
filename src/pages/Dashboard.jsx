@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import GuideHost from '../components/guide/GuideHost'
 import { useMasked } from '../lib/util/format'
 import { backupNow, autoEnabled, isDue, silentAllowed, markSilentFail, canRemind } from '../lib/data/backup'
@@ -10,7 +10,6 @@ import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
 import { HeaderTitleContext } from '../components/layout/KelolaHead'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
-import { NAV_ITEMS_MOBILE } from '../components/layout/items'
 import DesktopHeader from '../components/layout/DesktopHeader'
 import DesktopFabs from '../components/layout/DesktopFabs'
 import ProfileButton from '../components/layout/ProfileButton'
@@ -23,15 +22,8 @@ import { groupByDay } from '../lib/util/dates'
 import { cashAccounts } from '../lib/finance/paylater'
 import { afterBack, openLayers, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
-import { reduced } from '../lib/view/smooth'
-import { lockScroll, unlockScroll } from '../lib/view/scrolllock'
-import { useVoice } from '../lib/view/voice'
 import VoicePill from '../components/ui/VoicePill'
-import { dismissAllowed, joinDraft, VOICE_TAP_GUARD_MS } from '../lib/view/voicePill'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
-import { stopSpeak } from '../lib/view/speak'
-import { attachSwipe, neighbor } from '../lib/view/swipe'
-import { useNavStyle } from '../lib/view/navStyle'
 import NavDebug from '../components/layout/NavDebug'
 import { navTransition } from '../lib/view/vt'
 import { AddSheet, EditActions, EditPanel, StackPanel, StackSheet } from '../components/budget/RingkasanEditor'
@@ -42,6 +34,10 @@ import {
 import DashboardPanels from './dashboard/DashboardPanels'
 import { useTxActions } from './dashboard/useTxActions'
 import { useVoiceFlow } from './dashboard/useVoiceFlow'
+import { useVoiceUi } from './dashboard/useVoiceUi'
+import { useDashboardTabs } from './dashboard/useDashboardTabs'
+import { useRingkasanLayout } from './dashboard/useRingkasanLayout'
+import { DashboardSearchFold, DashboardSearchIcon, ICON_BTN } from './dashboard/DashboardSearch'
 import { useDashboardLoad } from './dashboard/useDashboardLoad'
 import { createWidgetRenderer } from './dashboard/RingkasanWidgets'
 import HomeTab from './dashboard/HomeTab'
@@ -57,8 +53,6 @@ const NAVDEBUG = typeof location !== 'undefined' && new URLSearchParams(location
 const TITLES = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', investasi: 'Investasi', rencana: 'Rencana', kekayaan: 'Kekayaan' }
 /* Judul pita di Ringkasan. Kecil dan redup supaya tidak bersaing dengan angka,
    tapi cukup tegas untuk memecah halaman jadi tiga bagian yang terbaca. */
-/* Tombol ikon polos 44 px di baris aksi OneHeader (HP). */
-const ICON_BTN = 'grid h-11 w-11 cursor-pointer place-items-center rounded-full text-ink disabled:cursor-not-allowed disabled:opacity-60'
 const greet = () => {
   const h = new Date().getHours()
   return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'
@@ -76,134 +70,32 @@ export default function Dashboard({ session, onReady }) {
   const [saranAi, setSaranAi] = useState(() => readSaranAi(userId))
   /* Kata kunci awal saat panel Cari dibuka dari sebuah saran. */
   const [searchQuery, setSearchQuery] = useState('')
-  /* Mikrofon di kolom cari (HP): satu tombol, dua fungsi (`onVoice`, di bawah). Ucapan biasa jadi
-     kata kunci dan panel Cari terbuka dengan hasilnya; ucapan berawalan "tambah"/"catat" membuka
-     form Catat yang sudah terisi. Scan struk tetap ada di menu tahan tombol +. `onVoice` baru
-     dideklarasikan setelah data akun siap; callback ini hanya dipanggil setelah render selesai. */
-  const voice = useVoice((t) => {
-    /* Dikte ke kolom ketik: hasilnya masuk ke kolom (setelah teks yang sudah diketik), tidak diproses. */
-    if (dictRef.current) { finishDictation(t); return }
-    /* Hasil akhir tiba selagi pil AI masih tampil. Pil ditutup dulu (entri riwayat `ai` dibuang lewat
-       back) dan `onVoice` menunggu back itu tiba: kalau `onVoice` langsung membuka panel/form, entri
-       panel itulah yang terbuang oleh back pil dan panelnya menutup sendiri. Di laptop tak ada pil. */
-    voice.cancel()
-    if (desktopNow.current) onVoice(t)
-    else afterBack(() => onVoice(t))
-  })
-  /* Jawaban pertanyaan suara ("berapa saldo BCA"); null = tidak ada kartu. */
-  const [voiceAnswer, setVoiceAnswer] = useState(null)
-  /* Asal animasi pil: ukuran lingkaran tombol AI saat ditekan (lihat `startVoice`). */
-  const pillOrigin = useRef(null)
-  /* Penjaga klik penutup. Tombol AI hilang saat ditekan dan pil muncul tepat di bawah jari, jadi klik yang
-     menyusul setelah jari diangkat jatuh ke gelombang pil atau latar gelap dan menutup pil seketika.
-     Selama tombol masih ditekan nilainya Infinity; setelah dilepas, ketukan yang menyusul diabaikan sebentar. */
-  const pillGuard = useRef(0)
-  const canDismiss = () => dismissAllowed(performance.now(), pillGuard.current)
-  /* Pil AI punya dua mode (lihat VoicePill). TAHAN tombol AI: mikrofon menyala dan lepas memproses
-     ucapan (`startVoice` + `releaseVoice`). KETUK tombol AI: pil dengan kolom ketik (`openAsk`),
-     dengan mik di kolomnya untuk mendikte. `asking` = pil ketik terbuka; `askText` = isi kolom, dipakai
-     bersama kolom tanya lanjutan di kartu jawaban supaya satu draf mengikuti pengguna. */
-  const [asking, setAsking] = useState(false)
-  const [askText, setAskText] = useState('')
-  /* `holding` = jari masih menahan tombol AI (petunjuk "Lepas untuk kirim"); false pada mode dengar
-     terus ("Dengarkan lagi" di kartu hasil cari), yang diselesaikan dengan mengetuk batang suara. */
-  const [holding, setHolding] = useState(true)
-  /* Dikte ke kolom: 'pil' (pil ketik) atau 'lanjut' (kolom di kartu jawaban); null = bukan dikte.
-     `dictRef` dibaca callback useVoice di atas, `dictTo` untuk menggambar. */
-  const [dictTo, setDictTo] = useState(null)
-  const dictRef = useRef(null)
-  /* Ukuran lingkaran tombol AI jadi asal animasi pil (VoicePill); diukur SEBELUM pil tampil karena
-     tombolnya langsung disembunyikan. */
-  const markOrigin = (originEl) => {
-    const b = originEl?.getBoundingClientRect?.()
-    pillOrigin.current = b?.width && b?.height
-      ? { left: b.left, top: b.top, width: b.width, height: b.height }
-      : null
-  }
-  /* Tombol asisten suara di Dock: menutup jawaban lama dan menghentikan bacaan sebelum mikrofon menyala.
-     Sesi dimulai dalam mode tahan: hasil akhir ditahan sampai tombol dilepas (`releaseVoice`). */
-  const armVoice = (originEl) => {
-    markOrigin(originEl)
-    pillGuard.current = Infinity
-    voice.start({ auto: false, keepAlive: true })
-  }
-  const startVoice = (originEl) => {
-    niatSeq.current += 1
-    stopSpeak(); setVoiceAnswer(null); setHolding(true); armVoice(originEl)
-  }
-  /* Mode dengar terus: pil tetap terbuka (batang suara, geser kembali, atau area gelap yang menutup);
-     ucapan diproses sendiri setelah diam sebentar. */
-  const tapVoice = () => {
-    pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
-    setHolding(false)
-    voice.setAuto(true)
-  }
-  /* Ketuk tombol AI: pil ketik. Jawaban lama dibuang (pertanyaan baru, bukan lanjutan). Ketukan yang
-     "menyusul" setelah jari diangkat diabaikan sebentar (`pillGuard`) supaya tidak mengenai contoh
-     pertanyaan atau latar gelap yang muncul tepat di bawah jari. */
-  const openAsk = (originEl) => {
-    niatSeq.current += 1
-    stopSpeak(); setVoiceAnswer(null)
-    markOrigin(originEl)
-    pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
-    setAskText('')
-    setAsking(true)
-  }
-  /* Tutup pil ketik tanpa mengirim (latar gelap, swipe back): draf dibuang, dikte dihentikan. */
-  const closeAsk = () => {
-    voice.cancel()
-    dictRef.current = null
-    setDictTo(null)
-    setAsking(false)
-    setAskText('')
-  }
-  /* Dikte: kalimat yang terdengar tampil di kolom (VoicePill/AskBar membaca `voice.text`) dan menjadi
-     isi kolom saat dikte selesai: ketuk batang suara, atau diam sebentar. Tidak pernah mengirim. */
-  const startDictation = (to) => {
-    stopSpeak()
-    dictRef.current = to
-    setDictTo(to)
-    voice.start({ auto: true, keepAlive: true })
-  }
-  const finishDictation = (t) => {
-    voice.cancel()
-    dictRef.current = null
-    setDictTo(null)
-    if (t) setAskText((prev) => joinDraft(prev, t))
-  }
-  const stopDictation = () => finishDictation(voice.finish())
-  /* Kirim isi kolom (pil ketik atau tanya lanjutan). Dikte yang masih jalan dihentikan; yang dikirim
-     adalah teks yang tampil di kolom. Dari pil, pil ditutup dulu lalu `onVoice` menunggu back riwayat
-     `ai` tiba (sama dengan hasil suara). Dari kartu tak ada entri riwayat, jadi langsung. */
-  const sendAsk = (t) => {
-    const q = String(t ?? '').trim()
-    if (!q) return
-    if (voice.on) voice.cancel()
-    dictRef.current = null
-    setDictTo(null)
-    setAskText('')
-    if (asking) { setAsking(false); processVoice(q) } else onVoice(q)
-  }
-  /* Ucapan diproses lewat jalur yang sama dengan hasil otomatis (`onVoice`), setelah entri
-     riwayat pil dibuang lewat back. */
-  const processVoice = (t) => {
-    if (desktopNow.current) onVoice(t)
-    else afterBack(() => onVoice(t))
-  }
-  /* Lepas tombol AI: proses ucapan yang sudah tertangkap. Lepas tanpa bicara = pil langsung
-     tertutup (petunjuk "Lepas untuk kirim"), bukan berpindah ke mode dengar terus. */
-  const releaseVoice = () => {
-    pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
-    setHolding(false)
-    voice.release((t) => { if (t) processVoice(t) })
-  }
-  /* Ketuk batang suara (mode dengar terus): proses ucapan; bila belum ada ucapan, tutup pil tanpa memproses. */
-  const finishVoice = () => {
-    if (!canDismiss()) return
-    const t = voice.finish()
-    if (t) processVoice(t)
-    else voice.cancel()
-  }
+  const isDesktop = useIsDesktop()
+  const desktopNow = useRef(isDesktop)
+  useEffect(() => { desktopNow.current = isDesktop }, [isDesktop])
+  /* Nomor permintaan AI terakhir: jawaban lama yang datang terlambat tidak boleh
+     menimpa ucapan yang lebih baru. Dipakai UI pil dan parser perintah. */
+  const niatSeq = useRef(0)
+  /* Diisi setelah `useVoiceFlow` (parser perintah) siap. */
+  const onVoiceRef = useRef(null)
+  const {
+    voice, voiceAnswer, setVoiceAnswer,
+    asking, setAsking, askText, setAskText,
+    holding, setHolding, dictTo, dictRef,
+    pillOrigin, pillGuard, canDismiss,
+    markOrigin, armVoice, startVoice, tapVoice,
+    openAsk, closeAsk, startDictation, finishDictation, stopDictation,
+    sendAsk, processVoice, releaseVoice, finishVoice,
+    holdUp, pillUp, pillTyping, pill, pillScrim, canVoice,
+  } = useVoiceUi({ desktopNow, onVoiceRef, niatSeq })
+  const blockSwipeRef = useRef(false)
+  const {
+    tab, setTab, mounted, setMounted, dir, tabAnim,
+    navStyle, hubNav, navItems,
+    rencSub, setRencSub, rencTitle, setRencTitle, kekSub, setKekSub,
+    changeTab, swipeRef,
+  } = useDashboardTabs({ desktopNow, blockSwipeRef })
+  /* Prefill kategori dari ucapan ("buat kategori pemasukan hadiah"). */
   /* Prefill kategori dari ucapan ("buat kategori pemasukan hadiah"). */
   const [categoryPrefill, setCategoryPrefill] = useState(null) // { name, kind }
   /* Prefill wallet dari ucapan ("buat wallet BCA"). */
@@ -216,62 +108,8 @@ export default function Dashboard({ session, onReady }) {
      panel Cari di-unmount saat sebuah hasil dibuka; tanpa ini kata kunci dan
      filter hilang ketika pengguna kembali dari layar ubah transaksi. */
   const [searchFilter, setSearchFilter] = useState('semua')
-  const [tab, setTab] = useState('ringkasan')
   /* Panel Tabungan bersama sedang menampilkan detail satu tabungan: judul panel diganti nama tabungan. */
   const [bersamaDetail, setBersamaDetail] = useState(false)
-  /* Tab yang sudah pernah dibuka tetap ter-mount (disembunyikan saat tidak aktif)
-     supaya daftar panjang tidak dimuat ulang dan filter tidak hilang tiap pindah.
-     Tabungan bersama bukan tab lagi, melainkan panel Kelola: ia hanya terpasang saat dibuka, jadi
-     langganan realtime-nya tidak pernah jalan di latar. */
-  const [mounted, setMounted] = useState(['ringkasan'])
-  /* Arah animasi pindah menu: 1 = masuk dari kanan, -1 = dari kiri, 0 = belum
-     pernah pindah (paint pertama tidak dianimasikan supaya tidak menunda
-     tampilan awal). */
-  const [dir, setDir] = useState(0)
-  const tabAnim = dir === 0 ? undefined : dir > 0 ? 'anim-tab-right' : 'anim-tab-left'
-  /* Posisi scroll per tab — pindah tab tidak boleh mendarat di tengah halaman. */
-  const scrollByTab = useRef({})
-  const scrollFirst = useRef(true)
-  /* HP: tiap pindah menu/lapisan OneHeader (`viewKey`) memulihkan posisi gulir terakhir layar tujuan dengan
-     header menurut posisi itu (besar di paling atas, kecil bila digulir), tanpa animasi tinggi. Di sini hanya laptop. */
-  const isDesktop = useIsDesktop()
-  const desktopNow = useRef(isDesktop)
-  useEffect(() => { desktopNow.current = isDesktop }, [isDesktop])
-  /* Pil asisten AI (HP): halaman di belakangnya digelapkan (sama dengan menu tahan tombol Catat) dan
-     dikunci supaya tidak bisa digulir. Ketuk bagian gelap, swipe/tombol back (entri riwayat `ai`),
-     atau ketuk pil = berhenti mendengarkan. Pil dan latar ditahan 240 ms agar animasi susut ke tombol
-     AI (220 ms + ekor) selesai sebelum keduanya dilepas. Berlaku untuk mode tahan dan mode ketik;
-     dikte ke kolom tanya lanjutan di kartu jawaban tidak memunculkan pil. */
-  const holdUp = voice.on && !dictTo
-  const pillUp = holdUp || asking
-  /* Mode pil yang terakhir tampil ditahan selama animasi tutup supaya isinya tidak berganti di tengah susutan. */
-  const pillTyping = useRef(false)
-  if (pillUp) pillTyping.current = asking
-  const pill = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
-  const pillScrim = useHeldPanel(pillUp || null, () => (reduced() ? 0 : 240))
-  /* Mikrofon hanya berguna bila pengenal suara ada dan pil bisa tampil. */
-  const canVoice = voice.supported
-  useViewLayer(pillUp, closeAsk, 'ai')
-  useEffect(() => {
-    if (!pillScrim.mounted) return undefined
-    lockScroll()
-    return unlockScroll
-  }, [pillScrim.mounted])
-  /* Layout menu HP satu saja, apa pun gaya bilahnya: lima menu (Ringkasan, Riwayat, Rencana,
-     Kekayaan, Investasi), foto profil di header yang membuka Pengaturan, dan halaman Rencana/Kekayaan langsung.
-     Gaya navigasi (Preferensi → Tampilan → Navigasi) hanya mengganti tampilan bilah: `dock` = kapsul
-     melayang One UI, `classic` = bilah penuh Material 3. Laptop selalu memakai Rail. */
-  const navStyle = useNavStyle()
-  const hubNav = true
-  const navItems = NAV_ITEMS_MOBILE
-  /* Pilihan segmen di menu Rencana dan Kekayaan (HP), diangkat ke sini supaya bertahan saat pindah
-     menu. Rencana: `rencSub` anggaran|tabungan (layar kedua seperti tagihan berulang, arus kas, dan saran
-     dipegang Rencana sendiri). Kekayaan: `kekSub` wallet|kategori. */
-  const [rencSub, setRencSub] = useState('anggaran')
-  /* Judul layar kedua Rencana (mis. "Arus kas"), dilaporkan Rencana sendiri.
-     Null = halaman utama, jadi header memakai `TITLES`. */
-  const [rencTitle, setRencTitle] = useState(null)
-  const [kekSub, setKekSub] = useState('wallet')
   /* Permintaan Riwayat dari luar ("Lihat transaksi" di lembar opsi kategori):
      { token, categoryId, kind }. Token membuat setiap ketukan baru memicu
      ulang meski kategori yang sama ditekan dua kali. */
@@ -281,69 +119,16 @@ export default function Dashboard({ session, onReady }) {
     close()
     changeTab('riwayat')
   }
-  const changeTab = useCallback((want) => {
-    const k = want
-    if (k === tab) return
-    const goTab = () => {
-      /* Arah geser pindah menu = urutan di `nav/items.js` (sumber tunggal daftar
-         menu). Naik urutan → konten masuk dari kanan, turun → dari kiri. */
-      setDir(navItems.findIndex(([key]) => key === k) < navItems.findIndex(([key]) => key === tab) ? -1 : 1)
-      scrollByTab.current[tab] = window.scrollY
-      setTab(k)
-      setMounted((m) => (m.includes(k) ? m : [...m, k]))
-    }
-    /* Form atau lembar yang terbuka di dalam Rencana/Kekayaan punya entri riwayat sendiri, dan entri itu tidak
-       dilepas saat halamannya dicopot. Tutup dulu lewat back, baru pindah menu, supaya back berikutnya tidak
-       "kosong" dan tidak ada form yang tertinggal terbuka. */
-    const layers = hubNav && (tab === 'rencana' || tab === 'kekayaan') ? openLayers() : 0
-    if (layers) {
-      history.go(-layers)
-      afterBack(goTab)
-      return
-    }
-    goTab()
-  }, [tab, hubNav, navItems])
-  /* Lebar layar berubah saat tab aktif tidak ada di daftar baru (mis. Rencana setelah layar melebar
-     ke laptop): pindahkan ke menu yang ada. */
-  useEffect(() => {
-    if (navItems.some(([key]) => key === tab)) return
-    const to = 'ringkasan'
-    setTab(to)
-    setMounted((m) => (m.includes(to) ? m : [...m, to]))
-  }, [navItems, hubNav, tab])
-  useLayoutEffect(() => {
-    if (scrollFirst.current) { scrollFirst.current = false; return }
-    if (!desktopNow.current) return
-    const y = scrollByTab.current[tab] ?? 0
-    if (window.scrollY !== y) window.scrollTo(0, y)
-  }, [tab])
 
   /* Tata letak Ringkasan (urutan, sembunyikan, ukuran, tumpukan) — lib/ringkasan.js.
      Disimpan per pengguna di perangkat ini. Mode atur ditutup saat pindah menu
      supaya tidak "tertinggal" aktif saat pengguna kembali. */
-  const [layout, setLayout] = useState(() => readLayout(userId))
-  const [editing, setEditing] = useState(false)
   /* Mode pilih Riwayat: header dan dock disembunyikan, bilah aksi massal menggantikannya. */
   /* Keadaan mode pilih Riwayat (null = tidak memilih), dilaporkan Riwayat lewat `onSelecting`. Di HP ia
      mengubah One Header jadi header mode pilih; di laptop hanya menyembunyikan tombol-tombol Dock. */
   const [riwayatPilih, setRiwayatPilih] = useState(null)
   const pilihAktif = !!riwayatPilih && tab === 'riwayat'
   const pil = pilihAktif ? riwayatPilih : null
-  const changeLayout = (fn) => {
-    const next = fn(layout)
-    if (next === layout) return
-    setLayout(next)
-    writeLayout(userId, next)
-  }
-  useEffect(() => { if (tab !== 'ringkasan') setEditing(false) }, [tab])
-  /* Susunan saat mode atur dibuka, untuk tombol Batal. */
-  const layoutAwal = useRef(layout)
-  useEffect(() => { if (editing) layoutAwal.current = layout }, [editing]) // eslint-disable-line react-hooks/exhaustive-deps
-  /* Mode atur: widget yang sedang dipilih (panel bawah) dan lembar Tambah widget. */
-  const [selId, setSelId] = useState(null)
-  const [adding, setAdding] = useState(false)
-  const [stackSheet, setStackSheet] = useState(false)
-  useEffect(() => { if (!editing) { setSelId(null); setAdding(false); setStackSheet(false) } }, [editing])
    const [panelNow, setPanel] = useState(null)
   /* true selama sub-halaman dibuka dari menu Kelola: tombol kembali ke menu, bukan menutup modal. */
   const fromMenu = useRef(false)
@@ -378,9 +163,6 @@ export default function Dashboard({ session, onReady }) {
   const [focusDebt, setFocusDebt] = useState(null)
   /* Perintah suara hutang/piutang: { action:'add', prefill } atau { action:'pay', debtId, amount, walletId }. */
   const [debtVoice, setDebtVoice] = useState(null)
-  /* Nomor permintaan AI terakhir: jawaban lama yang datang terlambat tidak boleh
-     menimpa ucapan yang lebih baru. */
-  const niatSeq = useRef(0)
   /* Konteks percakapan bertahan walau kartu ditutup oleh tahan/ketuk tombol AI. */
   const lastTurn = useRef(null)
   /* Beberapa giliran terakhir (ucapan + jawaban yang tampil) untuk Tanya AI: "itu beneran?" dan
@@ -673,6 +455,7 @@ export default function Dashboard({ session, onReady }) {
     niatSeq, lastTurn, turns, openVoiceMenu, onEdit, remove, startVoice, tapVoice,
     setBatch, setFocusDebt,
   })
+  onVoiceRef.current = onVoice
 
   /* Panel impor dibuka dari menu Kelola, atau langsung dengan sebuah berkas
      kalau pengguna memilih file dari luar (mis. hasil unduhan bank). */
@@ -821,32 +604,13 @@ export default function Dashboard({ session, onReady }) {
     ...(langganan.count > 0 ? ['langganan'] : []),
     ...(boros ? ['boros'] : []),
   ])
-  const lay = plan(layout, avail)
-  const rows = editing ? [] : toRows(lay.shown)
-  /* Tumpukan tampil sebagai satu kartu (id = anggota pertamanya); `movable` memuat semua anggotanya. */
-  const movable = new Set(lay.shown.flatMap((it) => (it.kind === 'stack' ? it.ids : [it.id])))
-  const shownIds = lay.shown.map((it) => it.id)
-  const pairs = pairMap(lay.shown)
-  const selected = editing && selId && shownIds.includes(selId) ? selId : null
-  const selectedItem = selected ? lay.shown.find((it) => it.id === selected) : null
-  const hideWidget = (id) => {
-    changeLayout((l) => toggleHidden(l, id))
-    setSelId((cur) => (cur === id ? null : cur))
-  }
-  /* Tumpukan: setelah dibuat, panel berpindah ke tumpukannya (kartu pertamanya bisa bukan yang tadi dipilih). */
-  const stackSelected = (others) => {
-    const next = stackWith(layout, selected, others, avail)
-    if (next === layout) return
-    changeLayout(() => next)
-    setSelId(stackOf(next, selected)?.find((x) => avail.has(x) && !next.hidden.includes(x)) ?? selected)
-  }
-  const leaveSelected = (id) => {
-    const rest = selectedItem.ids.filter((x) => x !== id)
-    changeLayout((l) => leaveStack(l, id))
-    setSelId(rest.length >= 2 ? rest[0] : id)
-  }
-  const splitSelected = () => changeLayout((l) => unstack(l, selected))
-  const candidates = selected ? stackCandidates(layout, selected, avail) : []
+  const {
+    layout, editing, setEditing, changeLayout, layoutAwal,
+    selId, setSelId, adding, setAdding, stackSheet, setStackSheet,
+    lay, rows, movable, shownIds, pairs, selected, selectedItem,
+    hideWidget, stackSelected, leaveSelected, splitSelected, candidates,
+    sizeOf, isDefault, defaultLayout, moveWidget, setSize, setTujuan, toggleHidden,
+  } = useRingkasanLayout({ userId, tab, avail })
 
   /* Kartu Ringkasan yang bisa diatur: `createWidgetRenderer` (pages/dashboard/RingkasanWidgets.jsx). */
   const { renderItem } = createWidgetRenderer({
@@ -859,29 +623,11 @@ export default function Dashboard({ session, onReady }) {
     accName, kelompok, catName, catIcon, onEdit,
   })
 
-  /* ===== Geser kiri/kanan di area konten = pindah menu =====
-     Logika gesturnya di `lib/swipe.js` (`attachSwipe`) — dipasang di wadah tab,
-     jadi header, tombol Cari/Scan/Kelola, dan dock tidak pernah ikut. Kelas
-     `.swipe-area` (touch-action: pan-y) dilepas saat panel terbuka: panel Catat
-     punya pager horizontal sendiri, dan semua `Modal` sudah `data-no-swipe`.
-     Pindahnya lewat `changeTab`, jadi arah animasi + posisi gulir per tab sama
-     dengan dock. */
-  const swipeRef = useRef(null)
-  useEffect(() => {
-    const el = swipeRef.current
-    if (!el) return
-    return attachSwipe(el, {
-      blocked: () => !!panelNow || editing,
-      onIntent: (step) => {
-        const next = neighbor(navItems.map(([key]) => key), tab, step)
-        if (next) changeTab(next)
-      },
-    })
-  }, [tab, panelNow, editing, changeTab, navItems])
 
   /* Header HP memakai judul layar kedua saat submenu Rencana terbuka. `viewKey`
      ikut berubah supaya tiap lapisan punya posisi gulir sendiri yang diingat (kembali dari submenu
      mendarat di tempat semula), sama seperti pindah menu. */
+  blockSwipeRef.current = !!panelNow || editing
   const headerTitle = tab === 'rencana' && rencTitle ? rencTitle : (TITLES[tab] ?? '')
 
   return (
@@ -917,29 +663,17 @@ export default function Dashboard({ session, onReady }) {
               </button>
             ) : (
               <>
-                <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.cancel(); setPanel('cari') }} aria-label="Cari transaksi"
-                        className={ICON_BTN + ' hdr-pop'}>
-                  <Icon name="search" size={20} />
-                </button>
+                <DashboardSearchIcon loaded={loaded} onOpen={() => { if (voice.on) voice.cancel(); setPanel('cari') }} />
                 {hubNav && <ProfileButton avatar={avatar} name={name} disabled={!loaded} onOpen={openSettings} />}
               </>
             )}
             fold={(
-              <div className={pil ? 'hidden' : undefined}>
-              <div className="voice-shell mb-3 h-14 rounded-full">
-                <div className="flex h-full items-center rounded-full bg-white pl-1 pr-1.5">
-                  <button type="button" disabled={!loaded} onClick={() => { if (voice.on) voice.cancel(); setPanel('cari') }} aria-label="Cari transaksi"
-                          className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
-                    <Icon name="search" size={20} />
-                    <span className="truncate">Cari transaksi</span>
-                  </button>
-                  <button type="button" disabled={!loaded} onClick={openScanCamera} aria-label="Scan struk dengan kamera"
-                          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-100 text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
-                    <Icon name="camera" size={22} />
-                  </button>
-                </div>
-              </div>
-              </div>
+              <DashboardSearchFold
+                loaded={loaded}
+                hidden={!!pil}
+                onOpenSearch={() => { if (voice.on) voice.cancel(); setPanel('cari') }}
+                onOpenScan={openScanCamera}
+              />
             )}
           />
         </>
