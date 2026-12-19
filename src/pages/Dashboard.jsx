@@ -23,6 +23,7 @@ import { cashAccounts } from '../lib/finance/paylater'
 import { afterBack, openLayers, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { takeCatat, useCatatRequest } from '../lib/view/catatLink'
+import { useBalasanNotif } from './dashboard/useBalasanNotif'
 import VoicePill from '../components/ui/VoicePill'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
 import NavDebug from '../components/layout/NavDebug'
@@ -574,6 +575,9 @@ export default function Dashboard({ session, onReady }) {
   }
   /* Tur dari Pengaturan → Guide selesai: buka Pengaturan langsung di halaman Guide (jalur yang sama
      dengan perintah suara "buka menu"). */
+  /* Catatan dari notifikasi "Catat cepat" yang menunggu dicek (APK): beri tahu dan arahkan ke halamannya. */
+  useBalasanNotif({ aktif: loaded, lihat: () => openVoiceMenu({ panel: 'menu', page: 'notif' }) })
+
   const guideBack = () => openVoiceMenu({ panel: 'menu', page: 'guide' })
 
   /* Lingkaran dari elemen asal berlaku untuk seluruh tumpukan panel yang dibuka dari situ

@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.9.2] — 2026-12-19
+
+### Baru
+
+- Catat cepat lewat balasan notifikasi di Android, misalnya -5000 kopi tunai. Hasilnya diperiksa dulu sebelum tersimpan.
+- Pemberitahuan di aplikasi saat ada catatan cepat yang menunggu dicek.
+
 ## [4.9.1] — 2026-12-19
 
 ### Baru

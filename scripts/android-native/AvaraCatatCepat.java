@@ -1,0 +1,87 @@
+package id.avara.app;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.RemoteInput;
+
+/* Notifikasi tetap "Catat cepat": tombol Catat dengan kolom balas (seperti membalas chat). Teks yang diketik
+   diterima AvaraBalasReceiver dan disimpan ke antrean HP; Avara memprosesnya sebagai USULAN yang diperiksa
+   dulu (src/lib/finance/notifBalas.js). Notifikasi ini hanya menulis: tidak menampilkan saldo atau transaksi. */
+final class AvaraCatatCepat {
+    static final String KANAL = "avara_catat_cepat";
+    static final int ID = 7101;
+    static final String KUNCI_TEKS = "teks";
+    static final String AKSI_BALAS = "id.avara.app.CATAT_BALAS";
+    private static final String PREF = "catat_cepat";
+
+    private AvaraCatatCepat() { }
+
+    static boolean aktif(Context c) {
+        return AvaraNotifPendengar.prefs(c).getBoolean(PREF, false);
+    }
+
+    /* Nyalakan: simpan pilihan lalu tampilkan. Matikan: simpan pilihan lalu hapus notifikasinya. */
+    static void atur(Context c, boolean hidup) {
+        AvaraNotifPendengar.prefs(c).edit().putBoolean(PREF, hidup).apply();
+        if (hidup) tampil(c, null);
+        else NotificationManagerCompat.from(c).cancel(ID);
+    }
+
+    /* `status` (boleh null) menggantikan teks petunjuk, mis. konfirmasi balasan terakhir. Dipanggil ulang setelah
+       tiap balasan agar kolom balas kembali siap; tanpa izin notifikasi tidak melakukan apa pun. */
+    static void tampil(Context c, String status) {
+        if (!aktif(c)) return;
+        NotificationManagerCompat nm = NotificationManagerCompat.from(c);
+        if (!nm.areNotificationsEnabled()) return;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel kanal = new NotificationChannel(KANAL, "Catat cepat", NotificationManager.IMPORTANCE_LOW);
+            kanal.setDescription("Notifikasi tetap dengan kolom balas untuk mencatat transaksi.");
+            kanal.setShowBadge(false);
+            kanal.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+            NotificationManager mgr = c.getSystemService(NotificationManager.class);
+            if (mgr != null) mgr.createNotificationChannel(kanal);
+        }
+        int flagBalas = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+        Intent balas = new Intent(c, AvaraBalasReceiver.class).setAction(AKSI_BALAS);
+        PendingIntent piBalas = PendingIntent.getBroadcast(c, 0, balas, flagBalas);
+        RemoteInput masukan = new RemoteInput.Builder(KUNCI_TEKS).setLabel("-5000 kopi tunai").build();
+        NotificationCompat.Action aksi = new NotificationCompat.Action.Builder(R.drawable.ic_tile_catat, "Catat", piBalas)
+                .addRemoteInput(masukan)
+                .setAllowGeneratedReplies(false)
+                .build();
+
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, KANAL)
+                .setSmallIcon(R.drawable.ic_tile_catat)
+                .setContentTitle("Catat cepat")
+                .setContentText(status != null ? status : "Ketuk Catat, lalu ketik: -5000 kopi tunai")
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(
+                        status != null ? status : "Ketuk Catat, lalu ketik, misalnya -5000 kopi tunai atau +2jt gaji bca. Hasilnya diperiksa dulu di Avara."))
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setLocalOnly(true)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(new NotificationCompat.Builder(c, KANAL)
+                        .setSmallIcon(R.drawable.ic_tile_catat)
+                        .setContentTitle("Catat cepat")
+                        .build())
+                .addAction(aksi);
+
+        Intent buka = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        if (buka != null) {
+            b.setContentIntent(PendingIntent.getActivity(c, 1, buka, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        }
+        try {
+            nm.notify(ID, b.build());
+        } catch (SecurityException ignore) { }
+    }
+}

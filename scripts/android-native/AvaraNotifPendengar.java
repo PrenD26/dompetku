@@ -17,6 +17,7 @@ public class AvaraNotifPendengar extends NotificationListenerService {
     /* Hanya paket yang teks notifikasinya sudah dikenali parser (src/lib/finance/notifTx.js). */
     private static final String[] DIPANTAU = {"shopee"};
     private static final int BATAS_ANTREAN = 60;
+    static final String PAKET_BALAS = "avara-balas";
     private static final int BATAS_SELESAI = 400;
     private static final long UMUR_AWAL_MS = 3L * 24 * 3600 * 1000;
     private static final Object KUNCI = new Object();
@@ -79,13 +80,60 @@ public class AvaraNotifPendengar extends NotificationListenerService {
                 o.put("isi", isi == null ? "" : isi.toString());
                 o.put("waktu", sbn.getPostTime());
                 antrean.put(o);
-                JSONArray baru = antrean;
-                if (antrean.length() > BATAS_ANTREAN) {
-                    baru = new JSONArray();
-                    for (int i = antrean.length() - BATAS_ANTREAN; i < antrean.length(); i++) baru.put(antrean.get(i));
-                }
-                p.edit().putString("antrean", baru.toString()).apply();
+                p.edit().putString("antrean", pangkas(antrean).toString()).apply();
             } catch (Exception ignore) { }
+        }
+    }
+
+    /* Antrean dibatasi BATAS_ANTREAN: yang paling lama dibuang dulu, tetapi ketikan pengguna (balasan) dipertahankan
+       selama masih ada notifikasi biasa yang bisa dibuang. */
+    static JSONArray pangkas(JSONArray a) throws org.json.JSONException {
+        int lebih = a.length() - BATAS_ANTREAN;
+        if (lebih <= 0) return a;
+        JSONArray sisa = new JSONArray();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.getJSONObject(i);
+            if (lebih > 0 && !PAKET_BALAS.equals(o.optString("paket"))) { lebih--; continue; }
+            sisa.put(o);
+        }
+        if (lebih <= 0) return sisa;
+        JSONArray hasil = new JSONArray();
+        for (int i = lebih; i < sisa.length(); i++) hasil.put(sisa.get(i));
+        return hasil;
+    }
+
+    /* Ketikan dari kolom balas notifikasi "Catat cepat" (AvaraBalasReceiver): masuk antrean yang sama dengan notifikasi
+       dompet digital, dibaca JS lewat `ambil` dan diperiksa pengguna sebelum jadi transaksi. */
+    static boolean tambahBalasan(android.content.Context c, String teks) {
+        synchronized (KUNCI) {
+            SharedPreferences p = prefs(c);
+            try {
+                JSONArray antrean = new JSONArray(p.getString("antrean", "[]"));
+                long sekarang = System.currentTimeMillis();
+                JSONObject o = new JSONObject();
+                o.put("id", PAKET_BALAS + "|" + sekarang + "|" + Integer.toHexString(new java.util.Random().nextInt()));
+                o.put("paket", PAKET_BALAS);
+                o.put("judul", "Catat cepat");
+                o.put("isi", teks);
+                o.put("waktu", sekarang);
+                antrean.put(o);
+                return p.edit().putString("antrean", pangkas(antrean).toString()).commit();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
+
+    static int jumlahBalasan(android.content.Context c) {
+        synchronized (KUNCI) {
+            try {
+                JSONArray antrean = new JSONArray(prefs(c).getString("antrean", "[]"));
+                int n = 0;
+                for (int i = 0; i < antrean.length(); i++) if (PAKET_BALAS.equals(antrean.getJSONObject(i).optString("paket"))) n++;
+                return n;
+            } catch (Exception e) {
+                return 0;
+            }
         }
     }
 

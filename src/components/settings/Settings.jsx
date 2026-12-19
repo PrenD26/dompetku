@@ -114,7 +114,7 @@ const PAGE_ALIAS = { look: 'prefs', gajian: 'main', font: 'prefs', file: 'data' 
    satu lapisan riwayat berkunci `profil`. Baris Kelola membuka PANEL lain milik Dashboard lewat
    `onOpen`, jadi komponen ini terlepas saat itu dan kembali di halaman utama.
    Lingkaran avatar di kartu akun bertanda `data-profil-avatar`: sasaran animasi foto di Modal. */
-export default function Settings({ user, name, avatar, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, accounts = [], categories = [], closing, initialScroll = 0, initialPage = 'main' }) {
+export default function Settings({ user, name, avatar, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, accounts = [], categories = [], rules, lastAccountId, closing, initialScroll = 0, initialPage = 'main' }) {
   const [page, setPage] = useState(() => (TITLES[initialPage] ? initialPage : 'main'))
   const [newName, setNewName] = useState(name)
   const [busy, setBusy] = useState('')
@@ -727,7 +727,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       )}
       {view === 'drive' && <DriveList user={user} online={online} onRestored={onDataChanged} />}
       {view === 'notif' && (
-        <NotifPage accounts={accounts} closing={closing}
+        <NotifPage accounts={accounts} categories={categories} rules={rules} lastAccountId={lastAccountId} closing={closing}
                    onCatat={(prefill) => onOpen('catat-notif', mainScroll.current, 'notif', prefill)} />
       )}
       {view === 'lock' && (

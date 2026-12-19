@@ -92,6 +92,7 @@ export default function DashboardPanels({
       {panel === 'menu' && (
         <Settings user={session.user} name={name} avatar={avatar} online={online}
                   summary={profileSummary} accounts={accounts} categories={base.categories}
+                  rules={rules} lastAccountId={sortedTxs[0]?.account_id}
                   closing={closing} initialScroll={menuY.current}
                   initialPage={settingsPage || menuPage.current}
                   onChanged={load}

@@ -13,11 +13,14 @@ const panggil = async (nama, arg) => {
   try { return (await Native[nama](arg)) ?? {} } catch { return null }
 }
 
-/** { akses, terhubung, baterai, xiaomi } atau null bila plugin tidak ada. */
+/** { akses, terhubung, baterai, xiaomi, catatCepat, izinNotif } atau null bila plugin tidak ada. */
 export const notifStatus = () => panggil('status')
 export const notifBukaAkses = () => panggil('bukaAkses')
 export const notifBukaMulaiOtomatis = () => panggil('bukaMulaiOtomatis')
 export const notifBukaBaterai = () => panggil('bukaBaterai')
 export const notifSegarkan = () => panggil('segarkan')
 export const notifAmbil = async () => (await panggil('ambil'))?.items ?? []
+/** Nyalakan/matikan notifikasi tetap "Catat cepat" (kolom balas). { aktif, ditolak? } atau null. */
+export const notifCatatCepat = (aktif) => panggil('catatCepat', { aktif: Boolean(aktif) })
+export const notifBukaIzin = () => panggil('bukaIzinNotif')
 export const notifSelesai = (ids) => (ids?.length ? panggil('selesai', { ids }) : null)

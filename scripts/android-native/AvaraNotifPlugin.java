@@ -8,16 +8,22 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
+import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import org.json.JSONArray;
 
 /* Jembatan antara layar Pengaturan (JS) dan pendengar notifikasi. Dipasang oleh scripts/android-setup.mjs. */
-@CapacitorPlugin(name = "AvaraNotif")
+@CapacitorPlugin(name = "AvaraNotif", permissions = {
+        @Permission(alias = "notif", strings = { "android.permission.POST_NOTIFICATIONS" })
+})
 public class AvaraNotifPlugin extends Plugin {
 
     private boolean mulai(Intent i) {
@@ -50,6 +56,8 @@ public class AvaraNotifPlugin extends Plugin {
         o.put("akses", aktif != null && aktif.contains(c.getPackageName()));
         o.put("terhubung", AvaraNotifPendengar.aktif != null);
         o.put("baterai", pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName()));
+        o.put("catatCepat", AvaraCatatCepat.aktif(c));
+        o.put("izinNotif", NotificationManagerCompat.from(c).areNotificationsEnabled());
         o.put("xiaomi", "xiaomi".equalsIgnoreCase(Build.MANUFACTURER) || "redmi".equalsIgnoreCase(Build.MANUFACTURER)
                 || "poco".equalsIgnoreCase(Build.MANUFACTURER));
         call.resolve(o);
@@ -109,9 +117,50 @@ public class AvaraNotifPlugin extends Plugin {
         try {
             JSONArray ids = call.getArray("ids");
             if (ids != null) AvaraNotifPendengar.selesai(getContext(), ids);
+            AvaraCatatCepat.tampil(getContext(), null);
             call.resolve();
         } catch (Exception e) {
             call.reject("Gagal menandai selesai");
         }
+    }
+
+    /* Nyalakan/matikan notifikasi "Catat cepat". Android 13+ meminta izin notifikasi dulu. */
+    @PluginMethod
+    public void catatCepat(PluginCall call) {
+        boolean aktif = Boolean.TRUE.equals(call.getBoolean("aktif", false));
+        if (aktif && Build.VERSION.SDK_INT >= 33 && getPermissionState("notif") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notif", call, "setelahIzinNotif");
+            return;
+        }
+        terapkanCatatCepat(call, aktif);
+    }
+
+    @PermissionCallback
+    private void setelahIzinNotif(PluginCall call) {
+        boolean aktif = Boolean.TRUE.equals(call.getBoolean("aktif", false));
+        if (getPermissionState("notif") == PermissionState.GRANTED) {
+            terapkanCatatCepat(call, aktif);
+            return;
+        }
+        JSObject o = new JSObject();
+        o.put("aktif", false);
+        o.put("ditolak", true);
+        call.resolve(o);
+    }
+
+    private void terapkanCatatCepat(PluginCall call, boolean aktif) {
+        AvaraCatatCepat.atur(getContext(), aktif);
+        JSObject o = new JSObject();
+        o.put("aktif", aktif);
+        call.resolve(o);
+    }
+
+    /* Pengaturan notifikasi aplikasi ini (untuk izin yang sudah ditolak); bila tak ada, info aplikasi. */
+    @PluginMethod
+    public void bukaIzinNotif(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        i.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+        if (mulai(i)) { call.resolve(hasil("khusus")); return; }
+        call.resolve(hasil(infoAplikasi() ? "umum" : "gagal"));
     }
 }

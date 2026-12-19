@@ -11,6 +11,9 @@ const add = [
   '<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />',
   /* Sidik jari di layar kunci (BiometricPrompt). */
   '<uses-permission android:name="android.permission.USE_BIOMETRIC" />',
+  /* Notifikasi tetap "Catat cepat" (Android 13+ meminta izin) dan memunculkannya lagi setelah HP restart. */
+  '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+  '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
 ]
 let xml = readFileSync(file, 'utf8')
 if (!xml.includes('</manifest>')) throw new Error('AndroidManifest.xml tidak dikenali')
@@ -57,6 +60,18 @@ if (!xml.includes('AvaraCatatTile')) {
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+    </application>`)
+}
+/* Notifikasi tetap "Catat cepat" dengan kolom balas: penerima balasan dan penerima boot (AvaraBalasReceiver.java, AvaraBootReceiver.java). */
+if (!xml.includes('AvaraBalasReceiver')) {
+  if (!xml.includes('</application>')) throw new Error('Tag application tidak ditemukan')
+  xml = xml.replace('</application>', `    <receiver android:name=".AvaraBalasReceiver" android:exported="false" />
+        <receiver android:name=".AvaraBootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>`)
 }
 if (!xml.includes('android.app.shortcuts')) {

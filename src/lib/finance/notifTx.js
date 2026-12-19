@@ -9,6 +9,8 @@
    - ShopeePay: "Pembayaran sebesar Rp18.020 dengan ShopeePay telah berhasil."
    Tagihan SPayLater ("Pembayaran tagihan SPayLater kamu telah diterima…") tidak memuat nominal, jadi dibuang.
    Menambah dompet lain = tambah paketnya di `SUMBER` (dan di DIPANTAU pada AvaraNotifPendengar.java) lalu tambah tes. */
+import { PAKET_BALAS, usulanBalasan } from './notifBalas.js'
+
 
 const SUMBER = [
   { cocok: /shopee/i, nama: 'ShopeePay', wallet: /(shopee|spay)/i },
@@ -63,12 +65,20 @@ export function bacaItem(it) {
  * `usulan`: [{ key, ids, kind, amount, date, time, waktu, sumber, prefill }] terbaru dulu; `ids` memuat semua item
  * kembar yang digabung. `buang`: id item yang bukan transaksi/basi, aman ditandai selesai.
  * `accounts` dipakai untuk memilihkan wallet yang namanya cocok (mis. "ShopeePay"); tidak cocok = pengguna memilih.
+ * `categories`, `rules`, `lastAccountId` hanya dipakai untuk balasan notifikasi (lihat notifBalas.js).
  */
-export function buatUsulan(items, { accounts = [], now = Date.now() } = {}) {
+export function buatUsulan(items, { accounts = [], categories = [], rules, lastAccountId, now = Date.now() } = {}) {
   const buang = []
   const lolos = []
+  const balasan = []
   for (const it of items || []) {
     if (!it?.id) continue
+    /* Balasan notifikasi "Catat cepat": ketikan pengguna, tidak pernah basi dan tidak dibuang diam-diam. */
+    if (it.paket === PAKET_BALAS) {
+      if (String(it.isi ?? '').trim()) balasan.push(usulanBalasan(it, { accounts, categories, rules, lastAccountId }))
+      else buang.push(it.id)
+      continue
+    }
     const waktu = Number(it.waktu) || 0
     const r = waktu && now - waktu <= BASI_MS ? bacaItem(it) : null
     if (r) lolos.push({ it, waktu, ...r })
@@ -106,6 +116,7 @@ export function buatUsulan(items, { accounts = [], now = Date.now() } = {}) {
       },
     }
   })
+  usulan.push(...balasan)
   usulan.sort((a, b) => b.waktu - a.waktu)
   return { usulan, buang }
 }
