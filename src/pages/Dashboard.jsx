@@ -25,7 +25,8 @@ import { useHeldPanel } from '../lib/view/panel'
 import { takeCatat, useCatatRequest } from '../lib/view/catatLink'
 import { useBalasanNotif } from './dashboard/useBalasanNotif'
 import VoicePill from '../components/ui/VoicePill'
-import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
+import AvaraAiPage from '../components/ui/AvaraAiPage'
+import { useAiThread } from './dashboard/useAiThread'
 import NavDebug from '../components/layout/NavDebug'
 import { navTransition } from '../lib/view/vt'
 import { AddSheet, EditActions, EditPanel, StackPanel, StackSheet } from '../components/budget/RingkasanEditor'
@@ -86,9 +87,10 @@ export default function Dashboard({ session, onReady }) {
     holding, setHolding, dictTo, dictRef,
     pillOrigin, pillGuard, canDismiss,
     markOrigin, armVoice, startVoice, tapVoice,
-    openAsk, closeAsk, startDictation, finishDictation, stopDictation,
+    openAsk, closeAsk, startDictation, finishDictation, stopDictation, stopDictationSend, cancelDictation,
     sendAsk, processVoice, releaseVoice, finishVoice,
     holdUp, pillUp, pillTyping, pill, pillScrim, canVoice,
+    aiPage, closeAiPage, page,
   } = useVoiceUi({ desktopNow, onVoiceRef, niatSeq })
   const blockSwipeRef = useRef(false)
   const {
@@ -467,7 +469,15 @@ export default function Dashboard({ session, onReady }) {
     niatSeq, lastTurn, turns, openVoiceMenu, onEdit, remove, startVoice, tapVoice,
     setBatch, setFocusDebt,
   })
-  onVoiceRef.current = onVoice
+  /* Riwayat percakapan halaman Avara AI. Ucapan dan ketikan lewat `thread.ask`, pembungkus `onVoice`. */
+  const thread = useAiThread({ voiceAnswer, onVoice })
+  onVoiceRef.current = thread.ask
+  /* Percakapan yang sudah lama didiamkan dimulai ulang saat halaman dibuka lagi. */
+  const openAi = (originEl) => { if (!aiPage && thread.stale()) thread.newChat(); openAsk(originEl) }
+  const newAiChat = () => {
+    thread.newChat(); setVoiceAnswer(null); setAskText('')
+    lastTurn.current = null; turns.current = []
+  }
 
   /* Panel impor dibuka dari menu Kelola, atau langsung dengan sebuah berkas
      kalau pengguna memilih file dari luar (mis. hasil unduhan bank). */
@@ -800,12 +810,12 @@ export default function Dashboard({ session, onReady }) {
         </>
       )}
       {!editing && !pilihAktif && !panel && (
-        <DesktopFabs onAdd={openAdd} onAsk={openAsk} disabled={!loaded} aiOn={pillUp || pill.mounted} />
+        <DesktopFabs onAdd={openAdd} onAsk={openAi} disabled={!loaded} aiOn={pillUp || pill.mounted || page.mounted} />
       )}
       {!editing && !pilihAktif && <Dock tab={tab} onTab={changeTab} onAdd={openAdd} onQuick={openQuick}
             variant={navStyle === 'dock' ? 'dock' : 'classic'} items={navItems}
             hintReady={loaded && !panel}
-            onVoice={voice.supported ? startVoice : undefined} onVoiceTap={openAsk} onVoiceRelease={releaseVoice}
+            onVoice={voice.supported ? startVoice : undefined} onVoiceTap={openAi} onVoiceRelease={releaseVoice}
             voiceDisabled={!loaded} voiceOn={pillUp || pill.mounted} />}
       {/* Guide: tur dengan sorotan + sambutan untuk pengguna baru (belum punya transaksi). */}
       <GuideHost userId={userId} loaded={loaded} fresh={sortedTxs.length === 0}
@@ -850,15 +860,17 @@ export default function Dashboard({ session, onReady }) {
                      onExample: (txt) => { if (canDismiss()) setAskText(txt) },
                    }} />
       )}
-      {voiceAnswer && <VoiceAnswerCard answer={voiceAnswer} onPick={pickVoice} onAction={actVoice} onOpenTx={onEdit} onAsk={sendAsk}
-                                       voice={voice} text={askText} onText={setAskText}
-                                       dictating={dictTo === 'lanjut' && voice.on}
-                                       onMic={canVoice ? () => startDictation('lanjut') : undefined}
-                                       onStopMic={stopDictation}
-                                       hidden={holdUp || pill.mounted}
-                                       canAgain={canVoice}
-                                       accName={accName} catName={catName} catIcon={catIcon} invName={invName}
-                                       onClose={() => { niatSeq.current += 1; if (dictRef.current) finishDictation(''); setAskText(''); setVoiceAnswer(null) }} />}
+      {page.mounted && <AvaraAiPage closing={page.closing} hidden={holdUp || pill.mounted} name={name}
+                                    voice={voice} canVoice={canVoice}
+                                    msgs={thread.msgs} pending={thread.pending} busy={thread.busy} answer={voiceAnswer}
+                                    text={askText} onText={setAskText} onSend={sendAsk}
+                                    onPick={(o) => { if (o?.label) thread.note(o.label); pickVoice(o) }}
+                                    onAction={actVoice} onOpenTx={onEdit}
+                                    onClose={() => { thread.dropPending(); closeAiPage() }} onNew={newAiChat}
+                                    dictating={dictTo === 'lanjut' && voice.on}
+                                    onMic={() => startDictation('lanjut')} onStopMic={stopDictationSend} onCancelMic={cancelDictation}
+                                    canAgain={canVoice}
+                                    accName={accName} catName={catName} catIcon={catIcon} invName={invName} />}
     </div>
   )
 }

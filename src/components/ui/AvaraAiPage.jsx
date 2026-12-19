@@ -1,0 +1,331 @@
+/* Halaman percakapan Avara AI. Menggantikan pil ketik dan kartu jawaban yang melayang.
+
+   Dibuka dengan mengetuk tombol AI, atau otomatis saat ada jawaban (mis. dari tahan tombol AI).
+   Satu layar: header ringkas, riwayat percakapan, saran lanjutan, lalu kolom tanya yang menempel di
+   dasar (naik di atas keyboard lewat `--vv-bottom`, lihat `lib/view/viewport.js`). Di laptop jadi panel
+   di kanan, tanpa latar gelap.
+
+   - Pertanyaan = gelembung aksen di kanan; jawaban = kartu putih di kiri, di dalam alur yang sama.
+   - Pilihan klarifikasi dan tombol aksi (Lihat semua di Cari, Sebut lagi) hanya hidup di jawaban
+     TERBARU: keduanya bekerja lewat `voiceAnswer` Dashboard (lihat `useVoiceFlow`).
+   - Dikte dari tombol mik: kolom berubah jadi gelombang suara, kalimat yang terdengar tampil sebagai
+     gelembung putus-putus. Batang berhenti = hentikan dan KIRIM; silang = batalkan.
+   - Riwayat dikumpulkan `useAiThread`; halaman ini hanya menggambar.
+   - Suara jawaban ("Suara AI") memakai pengaturan yang sama dengan sebelumnya (`speak.js`).
+   Gaya `.ai-page*` ada di `styles/asisten.css`. */
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import Icon from './Icon'
+import AskBar from './AskBar'
+import VoiceBars from './VoiceBars'
+import TxRow from '../transaction/TxRow'
+import { setTts, speak, stopSpeak, ttsOn } from '../../lib/view/speak'
+import { followChips } from '../../lib/chat/voiceAsk'
+import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+import { reduced } from '../../lib/view/smooth'
+import { askValue } from '../../lib/view/voicePill'
+
+const HEAD_BTN = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink disabled:cursor-default disabled:opacity-35'
+
+/* Contoh di layar kosong. `fill`: mengisi kolom (belum mengirim), dipakai untuk perintah catat supaya
+   nominalnya bisa diganti dulu. */
+const SARAN = [
+  { icon: 'chart', title: 'Pengeluaran bulan ini', sub: 'Dibanding bulan lalu', text: 'pengeluaran bulan ini' },
+  { icon: 'wallet', title: 'Total kekayaan', sub: 'Semua dompet dan investasi', text: 'total kekayaan' },
+  { icon: 'plus', title: 'Catat: makan siang 35rb', sub: 'Diperiksa dulu sebelum tersimpan', text: 'makan siang 35rb', fill: true },
+  { icon: 'search', title: 'Transaksi terbesar bulan lalu', sub: 'Lengkap dengan tanggal', text: 'transaksi terbesar bulan lalu' },
+]
+
+function Avatar() {
+  return (
+    <span aria-hidden="true" className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-brand-600">
+      <Icon name="ai" size={16} />
+    </span>
+  )
+}
+
+function UserBubble({ text, live = false }) {
+  return (
+    <div className={'max-w-[80%] self-end rounded-[20px_20px_6px_20px] bg-brand-500 px-4 py-2.5 text-[15px] font-semibold leading-snug text-white'
+      + (live ? ' outline-dashed outline-2 outline-offset-[3px] outline-[var(--a300)]' : '')}>
+      {text}
+    </div>
+  )
+}
+
+function AnswerCard({ answer, active, onPick, onAction, onOpenTx, canAgain, tx }) {
+  const [copied, setCopied] = useState(false)
+  const cari = answer.kind === 'cari'
+  const loading = !!answer.loading
+  const copy = async () => {
+    const parts = [answer.caption || answer.title, answer.value, answer.detail].filter(Boolean)
+    try { await navigator.clipboard.writeText(parts.join('\n')) } catch { return }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1400)
+  }
+  const top = answer.bars?.length ? Math.max(...answer.bars.map((x) => x.amount), 1) : 1
+  return (
+    <div role="status" aria-live={active ? 'polite' : undefined}
+         className="min-w-0 flex-1 rounded-[24px_24px_24px_8px] border border-line bg-white p-4"
+         style={{ boxShadow: 'var(--shadow)' }}>
+      {(answer.caption || answer.title) && (
+        <div className="text-[13px] font-semibold text-muted">{answer.caption || answer.title}</div>
+      )}
+      {answer.understood && (
+        <p className="m-0 mt-0.5 text-[13px] text-muted">
+          Dipahami sebagai <span className="font-semibold text-ink">“{answer.understood}”</span>
+        </p>
+      )}
+      {cari && answer.chips?.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {answer.chips.map((c) => (
+            <span key={c} className="rounded-full bg-[var(--chip)] px-3 py-1 text-[13px] font-bold text-brand-600">{c}</span>
+          ))}
+        </div>
+      )}
+      {answer.value && (
+        <div className={'mt-0.5 font-extrabold leading-tight ' + (cari ? 'text-[20px]' : 'text-[28px]')}>{answer.value}</div>
+      )}
+      {loading && (
+        <div aria-hidden="true" className="mt-2 flex gap-1.5">
+          {[0, 1, 2].map((i) => (
+            <i key={i} className="block h-2 w-2 animate-pulse rounded-full bg-brand-500/60" style={{ animationDelay: `${i * 160}ms` }} />
+          ))}
+        </div>
+      )}
+      {answer.detail && <p className="m-0 mt-1 text-[13px] leading-snug text-muted">{answer.detail}</p>}
+      {answer.bars?.length > 0 && (
+        <div className="mt-3 flex flex-col gap-2.5" aria-hidden="true">
+          {answer.bars.map((b) => (
+            <div key={b.label}>
+              <div className="flex justify-between text-[12px] font-semibold text-muted"><span>{b.label}</span><span>{b.text}</span></div>
+              <div className="mt-1 h-2 rounded-full bg-[var(--chip)]">
+                <div className={'h-2 rounded-full bg-brand-500' + (b.strong ? '' : ' opacity-40')}
+                     style={{ width: `${Math.max(b.amount > 0 ? 3 : 0, Math.round((b.amount / top) * 100))}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {answer.rows?.length > 0 && (
+        <div className="mt-3 border-t border-line pt-1">
+          {answer.rows.map((t) => (
+            <TxRow key={t.id} x={t} accName={tx.accName} catName={tx.catName} catIcon={tx.catIcon} invName={tx.invName}
+                   onOpen={(x) => onOpenTx?.(x)} />
+          ))}
+          {answer.more > 0 && <p className="m-0 pt-1 text-[13px] text-muted">+ {answer.more} transaksi lainnya</p>}
+        </div>
+      )}
+      {active && answer.options?.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {answer.options.map((o) => (
+            <button key={o.id} type="button" onClick={() => onPick?.(o)}
+                    className="min-h-10 cursor-pointer rounded-full bg-[var(--chip)] px-4 text-[14px] font-bold text-brand-600">
+              {o.label}
+            </button>
+          ))}
+          {answer.prefill && (
+            <button type="button" onClick={() => onPick?.(null)}
+                    className="min-h-10 cursor-pointer rounded-full px-3 text-[14px] font-bold text-muted">
+              Tetap catat
+            </button>
+          )}
+        </div>
+      )}
+      {active && cari && answer.actions?.length > 0 && (
+        <div className="mt-3 flex flex-col gap-2">
+          {answer.actions.filter((a) => a.id !== 'again' || canAgain).map((a) => (
+            <button key={a.id} type="button" onClick={() => onAction?.(a)}
+                    className={'min-h-11 cursor-pointer rounded-full px-4 text-[14px] font-bold '
+                      + (a.primary ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {!loading && !cari && answer.speak && (
+        <div className="-mb-1 -ml-2 mt-2 flex gap-0.5">
+          <button type="button" onClick={copy} aria-label={copied ? 'Jawaban tersalin' : 'Salin jawaban'}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-bold text-muted">
+            <Icon name={copied ? 'check' : 'copy'} size={16} />{copied ? 'Tersalin' : 'Salin'}
+          </button>
+          <button type="button" onClick={() => speak(answer.speak)} aria-label="Dengarkan jawaban"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-bold text-muted">
+            <Icon name="headphones" size={16} />Dengarkan
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function AvaraAiPage({
+  closing = false, hidden = false, name = '', voice, canVoice = false,
+  msgs, pending = '', busy = false, answer = null,
+  text = '', onText, onSend, onPick, onAction, onOpenTx, onClose, onNew,
+  dictating = false, onMic, onStopMic, onCancelMic, canAgain = false,
+  accName = {}, catName = {}, catIcon = {}, invName = {},
+}) {
+  const [on, setOn] = useState(ttsOn)
+  const scroller = useRef(null)
+  const empty = msgs.length === 0 && !pending && !answer
+  const last = msgs[msgs.length - 1]
+  const shown = dictating ? askValue({ draft: text, heard: voice?.text, dictating }) : ''
+  const first = String(name ?? '').trim().split(/\s+/)[0]
+
+  /* Halaman di belakang dikunci selama halaman ini tampil (sama dengan kartu jawaban sebelumnya). */
+  useLayoutEffect(() => {
+    if (hidden) return undefined
+    lockScroll()
+    return unlockScroll
+  }, [hidden])
+
+  /* Jawaban baru dibacakan setelah tampil, dan berhenti saat diganti atau halaman ditutup. */
+  useEffect(() => {
+    if (hidden || !answer?.speak || answer.loading) return undefined
+    speak(answer.speak)
+    return stopSpeak
+  }, [answer, hidden])
+
+  /* Selalu ke pesan terbaru. */
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    el.scrollTo({ top: el.scrollHeight, behavior: reduced() ? 'auto' : 'smooth' })
+  }, [msgs.length, pending, answer?.loading, shown])
+
+  const toggle = () => {
+    const next = !on
+    setOn(next)
+    setTts(next)
+  }
+
+  const showChips = !dictating && !empty && !!last && last.role === 'ai' && last.answer === answer
+    && last.answer.kind !== 'cari' && !!last.answer.speak && !last.answer.options?.length
+  const chips = showChips ? followChips(last.answer.follow?.type) : []
+  const tx = { accName, catName, catIcon, invName }
+
+  return (
+    <div role="dialog" aria-label="Avara AI"
+         className={'ai-page fixed inset-x-0 top-0 z-[46] mx-auto flex flex-col bg-[var(--base)] text-ink lg:inset-x-auto lg:right-5 lg:top-5 lg:mx-0 lg:w-[480px] lg:rounded-3xl lg:border lg:border-line '
+           + (closing ? 'ai-page-out pointer-events-none' : 'ai-page-in') + (hidden ? ' hidden' : '')}>
+      <header className="flex shrink-0 items-center gap-1 px-2 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))]">
+        <button type="button" onClick={onClose} aria-label="Tutup Avara AI" className={HEAD_BTN}>
+          <Icon name="chevron-left" size={24} />
+        </button>
+        <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
+          <span className="grid text-brand-600"><Icon name="ai" size={22} /></span>
+          <h2 className="m-0 truncate text-[17px] font-extrabold">Avara AI</h2>
+        </div>
+        <button type="button" onClick={toggle} aria-pressed={on}
+                aria-label={on ? 'Matikan suara jawaban' : 'Nyalakan suara jawaban'}
+                className={HEAD_BTN + (on ? '' : ' opacity-45')}>
+          <Icon name="headphones" size={22} />
+        </button>
+        <button type="button" onClick={onNew} disabled={empty} aria-label="Percakapan baru" className={HEAD_BTN}>
+          <Icon name="plus" size={22} />
+        </button>
+      </header>
+
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-2 [scrollbar-width:none]">
+        <div className="flex min-h-full flex-col justify-end gap-3.5">
+          {empty ? (
+            <div className="my-auto pb-2">
+              <div className="mb-7 flex flex-col items-center gap-1.5 text-center">
+                <span className="mb-2.5 grid h-[72px] w-[72px] place-items-center rounded-full bg-[var(--chip)] text-brand-600">
+                  <Icon name="ai" size={38} />
+                </span>
+                <h3 className="m-0 text-[26px] font-extrabold leading-tight">
+                  {first ? `Halo, ${first}.` : 'Halo.'}<br />Mau tahu apa hari ini?
+                </h3>
+                <p className="m-0 max-w-[290px] text-[14px] leading-snug text-muted">
+                  Tanya soal uangmu, atau catat transaksi dengan satu kalimat.
+                </p>
+              </div>
+              <div className="mb-2 px-1 text-[13px] font-bold text-muted">Coba tanya</div>
+              <div className="flex flex-col gap-2">
+                {SARAN.map((s) => (
+                  <button key={s.title} type="button" onClick={() => (s.fill ? onText?.(s.text) : onSend?.(s.text))}
+                          className="flex min-h-[60px] w-full cursor-pointer items-center gap-3 rounded-[20px] border border-line bg-white py-2 pl-2.5 pr-3 text-left text-ink"
+                          style={{ boxShadow: 'var(--shadow)' }}>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-[var(--chip)] text-brand-600">
+                      <Icon name={s.icon} size={20} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-bold">{s.title}</span>
+                      <span className="block text-[13px] text-muted">{s.sub}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <>
+              {msgs.map((m) => (m.role === 'user' ? (
+                <UserBubble key={m.id} text={m.text} />
+              ) : (
+                <div key={m.id} className="flex items-start gap-2">
+                  <Avatar />
+                  <AnswerCard answer={m.answer} active={m.answer === answer} onPick={onPick} onAction={onAction}
+                              onOpenTx={onOpenTx} canAgain={canAgain} tx={tx} />
+                </div>
+              )))}
+              {pending && <UserBubble text={pending} />}
+              {answer?.loading && (
+                <div className="flex items-start gap-2">
+                  <Avatar />
+                  <AnswerCard answer={answer} active={false} tx={tx} />
+                </div>
+              )}
+              {!answer?.loading && busy && pending && (
+                <div className="flex items-start gap-2">
+                  <Avatar />
+                  <AnswerCard answer={{ title: 'Avara AI', value: 'Sebentar…', loading: true }} active={false} tx={tx} />
+                </div>
+              )}
+              {dictating && shown.trim() && <UserBubble text={shown} live />}
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {chips.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto px-3 pb-2 pt-1 [scrollbar-width:none]">
+            {chips.map((c) => (
+              <button key={c.label} type="button" onClick={() => onSend?.(c.text)}
+                      className="min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-line bg-white px-4 text-[13px] font-bold text-brand-600">
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="px-3 pt-1">
+          {dictating ? (
+            <>
+              <div className="pb-2 text-center text-[12px] font-bold text-muted">Ketuk berhenti untuk mengirim</div>
+              <div className="voice-pill is-live relative block w-full rounded-[28px]">
+                <span aria-hidden="true" className="voice-pill-glow" />
+                <div className="relative flex min-h-14 items-center gap-2 rounded-[28px] bg-white py-1.5 pl-[18px] pr-1.5">
+                  <span className="ai-icon-in flex shrink-0 text-brand-600"><Icon name="ai" size={20} /></span>
+                  <span role="status" className="min-w-0 flex-1 truncate text-[15px] font-bold">Mendengarkan…</span>
+                  <VoiceBars voice={voice} />
+                  <button type="button" onClick={onCancelMic} aria-label="Batalkan"
+                          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--chip)] text-brand-600">
+                    <Icon name="x" size={20} />
+                  </button>
+                  <button type="button" onClick={onStopMic} aria-label="Berhenti dan kirim"
+                          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-500">
+                    <span aria-hidden="true" className="block h-3.5 w-3.5 rounded-[4px] bg-white" />
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <AskBar follow={!empty} voice={voice} draft={text} onDraft={onText} onSend={onSend}
+                    onMic={canVoice ? onMic : undefined} />
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

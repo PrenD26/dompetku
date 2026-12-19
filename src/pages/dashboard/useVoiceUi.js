@@ -1,4 +1,4 @@
-/* UI asisten suara di Dashboard: mikrofon, pil ketik/tahan, dikte, dan kartu jawaban.
+/* UI asisten suara di Dashboard: mikrofon, pil tahan, dikte, dan halaman percakapan Avara AI.
 
    Perintah yang dipahami (`onVoice` / parser) ada di `useVoiceFlow`. Hook ini hanya
    mengelola interaksi pengguna dengan tombol AI, pil, dan dikte ke kolom. `onVoiceRef`
@@ -29,8 +29,13 @@ export function useVoiceUi({ desktopNow, onVoiceRef, niatSeq }) {
     if (desktopNow.current) callOnVoice(t)
     else afterBack(() => callOnVoice(t))
   })
-  /* Jawaban pertanyaan suara ("berapa saldo BCA"); null = tidak ada kartu. */
+  /* Jawaban pertanyaan suara ("berapa saldo BCA") yang TERBARU; null = belum ada. Riwayat jawaban
+     lama dikumpulkan `useAiThread`. */
   const [voiceAnswer, setVoiceAnswer] = useState(null)
+  /* Halaman percakapan Avara AI (`AvaraAiPage`). Terbuka dengan mengetuk tombol AI, atau otomatis saat
+     jawaban tiba (mis. dari tahan tombol AI). Entri riwayatnya berkunci `aipage`, terpisah dari pil
+     (`ai`), jadi pil "Dengarkan lagi" yang muncul di atasnya tidak saling menimpa. */
+  const [aiPage, setAiPage] = useState(false)
   /* Asal animasi pil: ukuran lingkaran tombol AI saat ditekan (lihat `startVoice`). */
   const pillOrigin = useRef(null)
   /* Penjaga klik penutup. Tombol AI hilang saat ditekan dan pil muncul tepat di bawah jari, jadi klik yang
@@ -76,17 +81,26 @@ export function useVoiceUi({ desktopNow, onVoiceRef, niatSeq }) {
     setHolding(false)
     voice.setAuto(true)
   }
-  /* Ketuk tombol AI: pil ketik. Jawaban lama dibuang (pertanyaan baru, bukan lanjutan). Ketukan yang
-     "menyusul" setelah jari diangkat diabaikan sebentar (`pillGuard`) supaya tidak mengenai contoh
-     pertanyaan atau latar gelap yang muncul tepat di bawah jari. */
-  const openAsk = (originEl) => {
+  /* Ketuk tombol AI: buka halaman percakapan. Isi kolom dikosongkan; riwayatnya dipertahankan (atau
+     dimulai ulang oleh Dashboard bila sudah lama didiamkan). Jawaban terakhir ikut tampil di riwayat,
+     jadi `voiceAnswer` tidak dibuang: pilihan di jawaban terbaru tetap bisa diketuk. */
+  const openAsk = () => {
     niatSeq.current += 1
-    stopSpeak(); setVoiceAnswer(null)
-    markOrigin(originEl)
-    pillGuard.current = performance.now() + VOICE_TAP_GUARD_MS
+    stopSpeak()
     setAskText('')
-    setAsking(true)
+    setAiPage(true)
   }
+  /* Tutup halaman: dikte dihentikan, bacaan berhenti, draf dan kartu jawaban terbaru dibuang. */
+  const closeAiPage = () => {
+    niatSeq.current += 1
+    stopSpeak()
+    if (dictRef.current) { dictRef.current = null; setDictTo(null); voice.cancel() }
+    setAskText('')
+    setVoiceAnswer(null)
+    setAiPage(false)
+  }
+  /* Jawaban yang tiba selagi halaman tertutup (tahan tombol AI, "Dengarkan lagi") membukanya. */
+  useEffect(() => { if (voiceAnswer) setAiPage(true) }, [voiceAnswer])
   /* Tutup pil ketik tanpa mengirim (latar gelap, swipe back): draf dibuang, dikte dihentikan. */
   const closeAsk = () => {
     voice.cancel()
@@ -96,7 +110,8 @@ export function useVoiceUi({ desktopNow, onVoiceRef, niatSeq }) {
     setAskText('')
   }
   /* Dikte: kalimat yang terdengar tampil di kolom (VoicePill/AskBar membaca `voice.text`) dan menjadi
-     isi kolom saat dikte selesai: ketuk batang suara, atau diam sebentar. Tidak pernah mengirim. */
+     isi kolom saat dikte selesai: ketuk batang suara, atau diam sebentar. Tidak pernah mengirim sendiri;
+     di halaman Avara AI tombol berhenti mengirimnya (`stopDictationSend`). */
   const startDictation = (to) => {
     stopSpeak()
     dictRef.current = to
@@ -110,6 +125,13 @@ export function useVoiceUi({ desktopNow, onVoiceRef, niatSeq }) {
     if (t) setAskText((prev) => joinDraft(prev, t))
   }
   const stopDictation = () => finishDictation(voice.finish())
+  /* Halaman Avara AI: batang berhenti = hentikan dikte lalu kirim ketikan + yang terdengar. */
+  const stopDictationSend = () => {
+    const full = joinDraft(askText, voice.finish())
+    finishDictation('')
+    if (full) sendAsk(full)
+  }
+  const cancelDictation = () => finishDictation('')
   /* Kirim isi kolom (pil ketik atau tanya lanjutan). Dikte yang masih jalan dihentikan; yang dikirim
      adalah teks yang tampil di kolom. Dari pil, pil ditutup dulu lalu `onVoice` menunggu back riwayat
      `ai` tiba (sama dengan hasil suara). Dari kartu tak ada entri riwayat, jadi langsung. */
@@ -158,6 +180,9 @@ export function useVoiceUi({ desktopNow, onVoiceRef, niatSeq }) {
   /* Mikrofon hanya berguna bila pengenal suara ada dan pil bisa tampil. */
   const canVoice = voice.supported
   useViewLayer(pillUp, closeAsk, 'ai')
+  useViewLayer(aiPage, closeAiPage, 'aipage')
+  /* Halaman ditahan selama animasi keluar (200 ms). */
+  const page = useHeldPanel(aiPage || null, () => (reduced() ? 0 : 200))
   useEffect(() => {
     if (!pillScrim.mounted) return undefined
     lockScroll()
@@ -173,8 +198,9 @@ export function useVoiceUi({ desktopNow, onVoiceRef, niatSeq }) {
     dictTo, dictRef,
     pillOrigin, pillGuard, canDismiss,
     markOrigin, armVoice, startVoice, tapVoice,
-    openAsk, closeAsk, startDictation, finishDictation, stopDictation,
+    openAsk, closeAsk, startDictation, finishDictation, stopDictation, stopDictationSend, cancelDictation,
     sendAsk, processVoice, releaseVoice, finishVoice,
     holdUp, pillUp, pillTyping, pill, pillScrim, canVoice,
+    aiPage, setAiPage, closeAiPage, page,
   }
 }

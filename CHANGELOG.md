@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.9.5] — 2026-12-19
+
+### Baru
+
+- Avara AI kini satu halaman percakapan, jawabannya tidak lagi melayang.
+- Pertanyaan dan jawaban sebelumnya tetap terlihat dan bisa digulir.
+- Pilihan, hasil cari, dan saran lanjutan tampil di dalam percakapan.
+- Kolom tanya menempel di bawah, ada tombol percakapan baru di kanan atas.
+- Layar awal Avara AI memberi contoh pertanyaan yang bisa langsung diketuk.
+- Mendikte lewat mik kini langsung terkirim saat tombol berhenti diketuk.
+
 ## [4.9.4] — 2026-12-19
 
 ### Baru
