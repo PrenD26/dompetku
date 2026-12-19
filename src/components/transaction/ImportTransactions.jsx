@@ -20,7 +20,7 @@ import {
   prepareReconciliation, decideReconciliation, withReconInclude, pendingCandidates,
   highConfidencePending, confirmHighConfidence, setReconUseBankNote, rowStatementStatus,
   summaryReconciliation, findMissingFromStatement, statementBalanceCheck,
-  remapFingerprint, remapReconRow,
+  remapFingerprint,
 } from '../../lib/impor/rekonsiliasi'
 import {
   emptyBatch, startBatch, isMulti, remaining, upcoming, record, advance as advanceBatch, lastOk, summary as batchSummary,
@@ -38,158 +38,19 @@ import KelolaHead, { KLABEL, KCARD, KROW, CatTile } from '../layout/KelolaHead'
 import DateField from '../ui/DateField'
 import MoneyInput from '../ui/MoneyInput'
 import TimeWheel from '../ui/TimeWheel'
-import AnimatedRupiah from '../ui/AnimatedRupiah'
 import Collapse from '../ui/Collapse'
 import WalletMark from '../wallet/WalletMark'
 import { akhirDariKepala } from '../../lib/finance/walletKartu'
 import { PickerLayer, ROW as SHEET_ROW } from '../wallet/WalletPick'
 import { BottomSheet } from '../wallet/WalletSheets'
 
-const fmtDay = (d) =>
-  d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }) : 'Tanpa tanggal'
-
-const shortDate = (d) =>
-  d ? new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
-
-const chipCls = 'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold'
-/* Kapsul pilihan di kartu cara membaca berkas: terpilih = biru penuh, lainnya = biru lembut. */
-const pickCls = (on) => 'min-h-10 cursor-pointer rounded-full px-3.5 text-[14px] font-bold '
-  + (on ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')
-/* Pilihan jenis (segmen) di lembar bawah: terpilih = biru penuh, di atas alas biru sangat lembut. */
-const segCls = (on) => 'min-h-12 flex-1 cursor-pointer rounded-xl text-[15px] font-extrabold ' + (on ? 'bg-brand-500 text-white' : 'text-ink')
-const PAGE = 60
-const MODES = [
-  ['samakan', 'Samakan ke saldo akhir', 'Saldo awal wallet digeser agar cocok dengan saldo akhir.', 'sliders'],
-  ['awal', 'Isi saldo awal dari berkas', 'Pakai saldo awal dari berkas, tanpa geser ke akhir.', 'play'],
-  ['tetap', 'Jangan ubah saldo', 'Hanya transaksi ditambahkan; saldo awal wallet tetap.', 'lock'],
-]
-
-const isPicked = (r) =>
-  Boolean(
-    r.include && !r.pairedInto && r.pair?.source !== 'existing'
-    && r.account_id && Number(r.amount) > 0 && r.date
-  )
-
-/* Efek satu baris impor terhadap saldo sebuah wallet. Baris berpasangan sudah
-   menjadi satu transaksi transfer, jadi arahnya ditentukan sisi wallet-nya. */
-const rowEffect = (r, accountId) => {
-  const n = Number(r.amount) || 0
-  if (r.pair) {
-    if (r.pair.toAccountId === accountId && r.pair.fromAccountId === accountId) return 0
-    if (r.pair.toAccountId === accountId) return n
-    if (r.pair.fromAccountId === accountId) return -n
-    return 0
-  }
-  return r.kind === 'pemasukan' ? n : -n
-}
-
-const pairOtherId = (r) => {
-  const p = r?.pair
-  if (!p) return ''
-  return p.fromAccountId === r.account_id ? p.toAccountId : p.fromAccountId
-}
-
-const NEW = '__baru__'
-const KIND_TEXT = { bank: 'Bank', ewallet: 'E-wallet' }
-
-/* Wallet yang BELUM ada di database. Id-nya sementara (`baru:…`); wallet dibuat sungguhan saat menyimpan, jadi
-   membatalkan impor tidak meninggalkan wallet kosong. Saldo awal 0 itu wajar: pengguna baru memang mulai dari
-   nol, dan saldo awal yang sebenarnya dihitung lewat pilihan cara mencocokkan saldo. */
-const makePending = (name, kind) => ({
-  id: `baru:${walletKey(name)}`,
-  name,
-  kind: kind || walletKind(name),
-  balance: 0,
-  opening_balance: 0,
-  pending: true,
-})
-
-/* Melepas satu pasangan transfer: pasangannya yang tadi disembunyikan
-   (`pairedInto`) dikembalikan ke daftar sebagai baris biasa, dan baris yang
-   tadinya menjadi transfer kembali ke arah aslinya (keluar/masuk). */
-const releasePair = (rs, i) => {
-  const row = rs[i]
-  const partner = row?.pair?.partnerIndex
-  const kind = row?.pair
-    ? (row.account_id === row.pair.fromAccountId ? 'pengeluaran' : 'pemasukan')
-    : row?.kind
-  return rs.map((r, j) => {
-    if (j === i) return { ...r, pair: null, pairedWith: undefined, kind, include: true }
-    if (partner != null && j === partner) {
-      return { ...r, pair: null, pairedWith: undefined, pairedInto: undefined, include: !r.duplicate }
-    }
-    return r
-  })
-}
-
-/* Setelah wallet baru benar-benar dibuat, id sementaranya diganti id asli di semua baris
-   (termasuk pasangan transfer dan sidik rekonsiliasi). */
-const remapRow = (r, map) => remapReconRow(r, map)
-
-const fileSize = (n) => {
-  const b = Number(n) || 0
-  if (b >= 1024 * 1024) return `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
-  return `${Math.max(1, Math.round(b / 1024))} KB`
-}
-const fileType = (name = '') => (/\.([a-z0-9]+)$/i.exec(name)?.[1] || 'berkas').toUpperCase()
-
-/* Langkah membaca berkas. Merapikan dengan Avara AI tidak di sini: berjalan di latar
-   sesudah layar periksa terbuka, jadi pengguna tidak menunggu. */
-const READ_STEPS = ['Membaca isi berkas', 'Mengenali bank atau e-wallet', 'Mencari duplikat dan transfer']
-
-/* Penanda antrean (hanya bila berkas lebih dari satu): "Berkas 2 dari 3" dan, di layar periksa, Lewati. */
-function BatchChip({ i, n, onSkip }) {
-  return (
-    <div className="mt-3 flex items-center justify-between gap-3" data-import-batch>
-      <span className="rounded-full bg-brand-100 px-3 py-1 text-[13px] font-extrabold tabular-nums text-brand-600">
-        Berkas {i + 1} dari {n}
-      </span>
-      {onSkip && (
-        <button type="button" onClick={onSkip} className="min-h-10 cursor-pointer text-[13px] font-bold text-brand-600">
-          Lewati berkas ini
-        </button>
-      )}
-    </div>
-  )
-}
-
-/* Tiga langkah impor di atas layar membaca, periksa, simpan, dan selesai. `at` = langkah yang sedang
-   jalan (0 berkas, 1 periksa, 2 simpan); 3 = semuanya sudah selesai. */
-const STEPS = ['Berkas', 'Periksa data', 'Simpan']
-function ImportSteps({ at }) {
-  return (
-    <ol className="m-0 mt-4 grid list-none grid-cols-3 gap-1.5 p-0" aria-label="Langkah impor">
-      {STEPS.map((text, i) => {
-        const st = i < at ? 'done' : i === at ? 'now' : 'next'
-        return (
-          <li key={text} aria-current={st === 'now' ? 'step' : undefined}>
-            <div className={'h-1 rounded-full ' + (st === 'next' ? 'bg-line' : 'bg-brand-500')} />
-            <div className={'mt-1.5 flex items-center gap-1 text-xs '
-              + (st === 'done' ? 'font-bold text-brand-600' : st === 'now' ? 'font-extrabold' : 'font-bold text-muted')}>
-              {st === 'done' && <Icon name="check" size={12} />}{text}
-            </div>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
-/* Saldo akhir di layar selesai: mulai dari saldo sebelum impor lalu bergerak ke saldo sesudahnya. */
-function SaldoAfter({ before, after }) {
-  const [v, setV] = useState(before)
-  useEffect(() => {
-    const t = setTimeout(() => setV(after), 450)
-    return () => clearTimeout(t)
-  }, [after])
-  return <AnimatedRupiah value={v} data-saldo-after />
-}
-
-/* Fungsi RPC belum ada di database (migrasi belum dijalankan). */
-const rpcMissing = (err) =>
-  err?.code === 'PGRST202' || err?.code === '42883' || /impor_transaksi/.test(err?.message || '') && /could not find|does not exist/i.test(err?.message || '')
-const reconRpcMissing = (err) =>
-  err?.code === 'PGRST202' || err?.code === '42883' || /simpan_rekonsiliasi/.test(err?.message || '') && /could not find|does not exist/i.test(err?.message || '')
+import {
+  fmtDay, shortDate, chipCls, pickCls, segCls, PAGE, MODES,
+  isPicked, rowEffect, pairOtherId, NEW, KIND_TEXT, makePending,
+  releasePair, remapRow, rpcMissing, reconRpcMissing,
+} from './importHelpers'
+import { BatchChip, ImportSteps } from './ImportChrome'
+import { ImportDoneStage, ImportSavingStage, ImportBusyStage, ImportPickStage } from './ImportStages'
 
 export default function ImportTransactions({
   accounts = [], categories = [], txs = [], trades = [], investments = [], openings = [], takenNames = [],
@@ -1221,359 +1082,43 @@ export default function ImportTransactions({
     setBatch(emptyBatch())
     setStage('pick')
   }
-
-  /* Layar sesudah memilih berkas: membaca, menyimpan, selesai. Ketiganya berbagi kepala halaman dan
-     bilah tiga langkah dengan layar periksa, jadi pindah antar layar terasa satu alur. */
-  const stepCard = 'rounded-card border border-line bg-white'
-
+  /* Layar sesudah memilih berkas: membaca, menyimpan, selesai. */
   if (stage === 'done') {
-    const r = result || {}
-    const multi = isMulti(batch)
-    const left = remaining(batch)
-    const sum = batchSummary(batch.log)
-    /* Berkas terakhir di antrean: layar selesai merangkum SEMUA berkas, bukan hanya berkas terakhir. */
-    const totalMode = multi && left === 0
-    const parts = [
-      ['Pemasukan', r.inc, 'flow-in', 'green', '+', 'text-pos'],
-      ['Pengeluaran', r.out, 'flow-out', 'red', '−', 'text-neg'],
-      ['Transfer', r.tr, 'swap', 'blue', '', ''],
-    ].filter(([, v]) => v?.n > 0)
-    const span = r.from && r.to
-      ? (r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} – ${shortDate(r.to)}`)
-      : ''
-    const openingNote = r.opened
-      ? 'Saldo awal wallet disesuaikan dengan berkas.'
-      : r.mode === 'tetap' ? 'Saldo awal wallet tidak diubah.' : ''
     return (
-      <div data-import-stage="done" className="mx-auto w-full max-w-md">
-        <KelolaHead title={multi && left > 0 ? `Berkas ${batch.i + 1} dari ${batch.files.length} selesai` : 'Impor selesai'} onBack={onClose} />
-        <ImportSteps at={3} />
-
-        <section className={stepCard + ' mt-4 px-5 pb-6 pt-7 text-center'} role="status">
-          <svg className="imp-pop mx-auto block" width="76" height="76" viewBox="0 0 76 76" fill="none" aria-hidden="true">
-            <circle cx="38" cy="38" r="37" style={{ fill: 'color-mix(in srgb, var(--pos) 16%, transparent)' }} />
-            <circle className="imp-ring" cx="38" cy="38" r="35" stroke="var(--pos)" strokeWidth="3" strokeLinecap="round"
-                    pathLength="1" transform="rotate(-90 38 38)" />
-            <path className="imp-ring" style={{ animationDelay: '.5s' }} d="M24 39.5 L33.5 49 L52 28"
-                  stroke="var(--pos)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
-          </svg>
-          <h2 className="m-0 mt-4 text-[26px] font-extrabold leading-tight tracking-tight tabular-nums">
-            {totalMode
-              ? `${sum.transaksi} transaksi diimpor`
-              : r.count > 0 ? `${r.count} transaksi diimpor` : 'Rekonsiliasi tersimpan'}
-          </h2>
-          {totalMode ? (
-            <p className="mb-0 mt-1.5 text-[14px] text-muted">
-              dari <b className="text-ink">{sum.berkas} berkas</b>
-              {sum.lewati > 0 && ` · ${sum.lewati} dilewati`}
-              {sum.gagal > 0 && ` · ${sum.gagal} gagal dibaca`}
-            </p>
-          ) : (
-            <p className="mb-0 mt-1.5 text-[14px] text-muted">
-              ke wallet <b className="text-ink">{r.wallet}</b>
-            </p>
-          )}
-          {!totalMode && span && <p className="mb-0 mt-0.5 text-[13px] text-muted">{span}</p>}
-          {left > 0 && (
-            <p className="mb-0 mt-3 text-[13px] text-muted">
-              Berikutnya: <b className="text-ink">{upcoming(batch)?.name}</b>
-            </p>
-          )}
-        </section>
-
-        {totalMode && (
-          <div className="imp-rise" style={{ animationDelay: '.45s' }}>
-            <div className={KLABEL}>Semua berkas · saldo wallet sekarang</div>
-            <div className={KCARD}>
-              {batch.log.map((l) => (
-                <div key={l.index} className={KROW}>
-                  <IconTile soft icon={l.status === 'ok' ? 'check' : 'alert'}
-                            tint={l.status === 'ok' ? 'green' : l.status === 'gagal' ? 'red' : 'slate'} size={40} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] font-bold">{l.name}</div>
-                    <div className="truncate text-[12.5px] text-muted">
-                      {l.status === 'ok' ? `${l.count} transaksi · ${l.wallet}` : l.status === 'lewati' ? 'Dilewati' : 'Gagal dibaca'}
-                    </div>
-                  </div>
-                  {l.status === 'ok' && (
-                    <div className="shrink-0 text-[14px] font-extrabold tabular-nums">{rupiah(l.result?.after ?? 0)}</div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {!totalMode && parts.length > 0 && (
-          <div className="imp-rise" style={{ animationDelay: '.45s' }}>
-            <div className={KLABEL}>Yang masuk ke catatan</div>
-            <div className={KCARD}>
-              {parts.map(([name, v, icon, tint, sign, tone]) => (
-                <div key={name} className={KROW}>
-                  <IconTile soft icon={icon} tint={tint} size={40} />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-bold">{name}</div>
-                    <div className="text-[12.5px] text-muted">{v.n} transaksi</div>
-                  </div>
-                  <div className={'shrink-0 text-[15px] font-extrabold tabular-nums ' + tone}>{sign}{rupiah(v.sum)}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {!totalMode && ((r.matched ?? 0) > 0 || (r.ignored ?? 0) > 0) && (
-          <div className="imp-rise" style={{ animationDelay: '.5s' }} data-import-recon-result>
-            <div className={KLABEL}>Rekonsiliasi</div>
-            <div className={KCARD}>
-              {[
-                ['Sudah cocok dengan catatan', Math.max(0, (r.matched ?? 0) - (r.trades ?? 0)), 'check', 'green'],
-                ['Sudah tercatat sebagai investasi', r.trades ?? 0, 'invest', 'blue'],
-                ['Diabaikan', r.ignored ?? 0, 'x', 'slate'],
-              ].filter(([, n]) => n > 0).map(([name, n, icon, tint]) => (
-                <div key={name} className={KROW}>
-                  <IconTile soft icon={icon} tint={tint} size={40} />
-                  <div className="min-w-0 flex-1 text-[15px] font-bold">{name}</div>
-                  <div className="shrink-0 text-[15px] font-extrabold tabular-nums">{n} baris</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {!totalMode && (
-        <div className="imp-rise" style={{ animationDelay: '.55s' }}>
-          <div className={KLABEL}>Saldo setelah impor</div>
-          <div className={KCARD + ' p-4'}>
-            <div className="flex items-center gap-3">
-              <WalletMark name={r.wallet || 'wallet'} kind={r.kind} size={40} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-bold">{r.wallet}</div>
-                <div className="text-[12.5px] tabular-nums text-muted">Sebelumnya {rupiah(r.before ?? 0)}</div>
-              </div>
-            </div>
-            <div className="mt-3 text-[30px] font-extrabold leading-none tracking-tight tabular-nums">
-              <SaldoAfter before={Number(r.before) || 0} after={Number(r.after) || 0} />
-            </div>
-            {openingNote && <p className="mb-0 mt-2 text-[12.5px] text-muted">{openingNote}</p>}
-          </div>
-
-          {(r.created > 0 || r.updated > 0) && (
-            <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-              {r.created > 0 && (
-                <li className="flex gap-2 rounded-2xl bg-brand-100 px-3 py-2.5 text-[12.5px]" data-wallet-created>
-                  <Icon name="wallet" size={16} className="mt-px shrink-0 text-brand-600" />
-                  <span>{r.created === 1 ? 'Wallet baru' : `${r.created} wallet baru`} dibuat otomatis dari berkas.</span>
-                </li>
-              )}
-              {r.updated > 0 && (
-                <li className="flex gap-2 rounded-2xl bg-brand-100 px-3 py-2.5 text-[12.5px]">
-                  <Icon name="swap" size={16} className="mt-px shrink-0 text-brand-600" />
-                  <span>{r.updated} transfer digabung dengan catatan yang sudah ada, tidak dihitung dua kali.</span>
-                </li>
-              )}
-            </ul>
-          )}
-        </div>
-        )}
-
-        {/* Bilah tombol dipaku ke dasar layar (bukan sticky): isi layar ini pendek, jadi sticky ikut naik saat digulir. */}
-        <div className="h-24" aria-hidden="true" />
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white" data-import-bar>
-          <div className="mx-auto flex max-w-md items-center gap-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-            {left > 0 ? (
-              <>
-                <button className={pillBtn2 + ' !min-h-[52px] shrink-0 !px-5 !text-[16px]'} onClick={onClose}>Berhenti</button>
-                <button className={pillBtn + ' !min-h-[52px] flex-1 !text-[16px]'} disabled={syncing} onClick={() => nextFile()}>
-                  {syncing ? 'Memuat data…' : `Lanjut ke berkas ${batch.i + 2} dari ${batch.files.length}`}
-                </button>
-              </>
-            ) : (
-              <>
-                <button className={pillBtn2 + ' !min-h-[52px] shrink-0 !px-5 !text-[16px]'} onClick={reset}>Impor lagi</button>
-                <button className={pillBtn + ' !min-h-[52px] flex-1 !text-[16px]'} onClick={onClose}>Selesai</button>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+      <ImportDoneStage
+        result={result}
+        batch={batch}
+        syncing={syncing}
+        onClose={onClose}
+        onReset={reset}
+        onNextFile={nextFile}
+      />
     )
   }
-
   if (stage === 'saving') {
-    const m = /(\d+)\s*\/\s*(\d+)/.exec(progress)
-    const pct = m && Number(m[2]) > 0 ? Math.min(100, Math.round((Number(m[1]) / Number(m[2])) * 100)) : null
-    return (
-      <div data-import-stage="saving" className="mx-auto w-full max-w-md">
-        <KelolaHead title="Menyimpan" />
-        <ImportSteps at={2} />
-
-        <section className={stepCard + ' mt-4 px-5 pb-6 pt-7 text-center'} role="status" aria-live="polite">
-          <div className="relative mx-auto grid h-[76px] w-[76px] place-items-center">
-            <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-[var(--chip)] border-t-brand-500 motion-reduce:animate-none" />
-            {wallet
-              ? <WalletMark name={wallet.name} kind={wallet.kind} size={40} />
-              : <IconTile icon="wallet" tint="slate" size={40} />}
-          </div>
-          <p className="mb-0 mt-4 text-[20px] font-extrabold tabular-nums">{progress || 'Menyimpan…'}</p>
-          <p className="mb-0 mt-1 text-[13.5px] text-muted">{picked.length} transaksi ke {wallet?.name || 'wallet'}</p>
-          <div className="mx-auto mt-5 h-1.5 max-w-[220px] overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Kemajuan menyimpan"
-               {...(pct != null ? { 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct } : {})}>
-            {pct != null
-              ? <div className="h-full rounded-full bg-brand-500 transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${Math.max(4, pct)}%` }} />
-              : <div className="imp-indet h-full w-2/5 rounded-full bg-brand-500" />}
-          </div>
-        </section>
-
-        <p className="mb-0 mt-3 flex gap-2 rounded-2xl bg-brand-100 px-3 py-2.5 text-[11.5px]">
-          <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
-          <span>Jangan tutup panel ini sampai selesai.</span>
-        </p>
-      </div>
-    )
+    return <ImportSavingStage progress={progress} picked={picked} wallet={wallet} />
   }
-
   if (stage === 'busy') {
-    const step = reading?.step ?? 0
-    const found = reading?.rows
-    const details = [
-      found != null ? `${found} baris transaksi ditemukan`
-        : reading?.via === 'ai' ? `Susunan belum dikenal, Avara AI membaca tabelnya${reading.prog?.all > 1 ? ` (${reading.prog.done}/${reading.prog.all})` : ''}`
-          : reading?.via === 'profil' ? 'Memakai susunan bank yang sudah dikenal'
-            : 'Mengambil tanggal, nominal, dan keterangan',
-      step < 2 ? 'Dicocokkan dengan wallet yang sudah ada' : (reading?.bank ? reading.bank : 'Tidak dikenali, pakai wallet tujuan'),
-      step < 3 ? 'Supaya tidak ada transaksi yang tercatat dua kali'
-        : [reading?.dup ? `${reading.dup} duplikat` : 'Tanpa duplikat', reading?.pair ? `${reading.pair} baris transfer` : null].filter(Boolean).join(' · '),
-    ]
-    const aiNote = aiOn() && online && typeof askAi === 'function'
-    const cancel = () => { parseId.current++; setReading(null); setBatch(emptyBatch()); setStage('pick') }
     return (
-      <div data-import-stage="busy" className="mx-auto w-full max-w-md">
-        <KelolaHead title="Membaca berkas" onBack={cancel} />
-        {isMulti(batch) && <BatchChip i={batch.i} n={batch.files.length} />}
-        <ImportSteps at={0} />
-
-        <section className={stepCard + ' mt-4 p-4'} aria-label="Berkas yang dibaca">
-          <div className="flex items-center gap-3">
-            <IconTile icon="file" tint="accent" size={44} />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-bold">{reading?.name || 'berkas'}</div>
-              <div className="mt-0.5 text-xs text-muted">
-                {fileType(reading?.name)}{reading?.size ? ` · ${fileSize(reading.size)}` : ''}
-              </div>
-            </div>
-            {found != null && (
-              <span className="imp-pop shrink-0 rounded-full bg-brand-100 px-3 py-1 text-[13px] font-extrabold tabular-nums text-brand-600">
-                {found} baris
-              </span>
-            )}
-          </div>
-          {/* Pratinjau kosong: baris-baris transaksi yang sedang dibaca dari berkas. */}
-          <div className="mt-4 flex flex-col gap-3.5" aria-hidden="true">
-            {['62%', '48%', '71%', '55%'].map((w, i) => (
-              <div key={i} className="flex items-center gap-3" style={{ opacity: 1 - i * 0.18 }}>
-                <span className="imp-skel h-9 w-9 shrink-0 !rounded-xl" style={{ '--d': `${i * 0.14}s` }} />
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="imp-skel block h-3" style={{ width: w, '--d': `${i * 0.14}s` }} />
-                  <span className="imp-skel block h-2.5 w-1/3" style={{ '--d': `${i * 0.14}s` }} />
-                </div>
-                <span className="imp-skel h-3 w-16 shrink-0" style={{ '--d': `${i * 0.14}s` }} />
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <ol className={stepCard + ' m-0 mt-3 list-none px-4 py-1'}>
-          {READ_STEPS.map((t, i) => {
-            const done = i < step
-            const now = i === step
-            return (
-              <li key={t} className={'flex gap-3 py-3 ' + (i ? 'border-t border-line' : '')} aria-current={now ? 'step' : undefined}>
-                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center">
-                  {done && (
-                    <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-500 text-white">
-                      <Icon name="check" size={14} />
-                    </span>
-                  )}
-                  {now && <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-brand-500 border-t-transparent motion-reduce:animate-none" />}
-                  {!done && !now && <span className="h-5 w-5 rounded-full border-2 border-line" />}
-                </span>
-                <span className="min-w-0">
-                  <span className={'block text-sm font-bold ' + (done || now ? '' : 'text-muted')}>{t}</span>
-                  <span className="mt-0.5 block text-xs text-muted">{details[i]}</span>
-                </span>
-              </li>
-            )
-          })}
-        </ol>
-
-        <p className="mb-0 mt-3 flex gap-2 rounded-2xl bg-brand-100 px-3 py-2.5 text-[11.5px]">
-          <Icon name="lock" size={14} className="mt-0.5 shrink-0" />
-          <span>
-            {aiNote
-              ? 'Berkas dibaca di perangkatmu. Hanya bagian atas dokumen dan keterangan yang dikirim ke Avara AI.'
-              : 'Berkas dibaca di perangkatmu dan tidak diunggah.'}
-          </span>
-        </p>
-
-        <button className={pillBtn2 + ' mt-4 w-full !min-h-12'} onClick={cancel}>{isMulti(batch) ? 'Batalkan semua' : 'Batal'}</button>
-      </div>
+      <ImportBusyStage
+        reading={reading}
+        batch={batch}
+        online={online}
+        askAi={askAi}
+        onCancel={() => { parseId.current++; setReading(null); setBatch(emptyBatch()); setStage('pick') }}
+      />
     )
   }
-
   if (stage === 'pick') {
     return (
-      <div data-import-stage="pick" className="mx-auto w-full max-w-md">
-        <KelolaHead title="Impor transaksi" onBack={onClose} />
-
-        <div className="mt-4 rounded-card border-2 border-dashed border-[#B9C6E8] bg-white p-5 text-center">
-          <IconTile icon="download" tint="accent" size={64} className="mx-auto" />
-          <p className="mb-0 mt-4 text-[20px] font-extrabold">Pilih satu atau beberapa berkas e-statement</p>
-          <div className="mt-3 flex justify-center gap-2">
-            {['CSV', 'XLSX', 'PDF'].map((t) => (
-              <span key={t} className="rounded-full bg-brand-100 px-3.5 py-1 text-[14px] font-bold text-brand-600">{t}</span>
-            ))}
-          </div>
-          <button className={btn + ' mt-5 w-full !min-h-12 !rounded-full !text-[17px]'} onClick={() => fileRef.current?.click()} disabled={!online}>
-            Pilih berkas
-          </button>
-          <p className="mb-0 mt-3 text-[12.5px] leading-snug text-muted">
-            Tiap berkas dibaca, diperiksa, dan disimpan sendiri.
-          </p>
-          <input ref={fileRef} type="file" multiple
-                 accept=".csv,.pdf,.xlsx,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                 className="hidden" onChange={pickFile} />
-          {!online && <p className="mb-0 mt-2 text-xs text-neg">Impor butuh internet.</p>}
-        </div>
-
-        {history.length > 0 && (
-          <section className="mt-5" aria-label="Riwayat impor terakhir" data-import-history>
-            <div className={KLABEL + ' !mt-0'}>Statement terakhir</div>
-            <div className={KCARD}>
-              {history.map((h) => {
-                const span = h.period_from && h.period_to
-                  ? (h.period_from === h.period_to ? shortDate(h.period_from) : `${shortDate(h.period_from)} – ${shortDate(h.period_to)}`)
-                  : ''
-                return (
-                  <div key={h.id} className={KROW}>
-                    <IconTile soft icon="file" tint="accent" size={40} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[15px] font-bold">{h.file_name || 'Statement'}</div>
-                      <div className="truncate text-[12.5px] text-muted">
-                        {span ? `${span} · ` : ''}{(h.matched_count || 0) + (h.imported_count || 0)} baris · {h.matched_count || 0} cocok
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </section>
-        )}
-
-        <button className="mx-auto mt-5 block min-h-11 cursor-pointer text-[15px] font-bold text-brand-600 underline" onClick={template}>
-          Unduh contoh CSV
-        </button>
-      </div>
+      <ImportPickStage
+        online={online}
+        fileRef={fileRef}
+        history={history}
+        onClose={onClose}
+        onPickFile={pickFile}
+        onTemplate={template}
+      />
     )
   }
 
