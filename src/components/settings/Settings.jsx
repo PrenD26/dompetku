@@ -727,7 +727,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       )}
       {view === 'drive' && <DriveList user={user} online={online} onRestored={onDataChanged} />}
       {view === 'notif' && (
-        <NotifPage accounts={accounts} categories={categories} rules={rules} lastAccountId={lastAccountId} closing={closing}
+        <NotifPage accounts={accounts} categories={categories} rules={rules} lastAccountId={lastAccountId} userId={user?.id} closing={closing}
                    onCatat={(prefill) => onOpen('catat-notif', mainScroll.current, 'notif', prefill)} />
       )}
       {view === 'lock' && (

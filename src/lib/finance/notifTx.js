@@ -10,6 +10,7 @@
    Tagihan SPayLater ("Pembayaran tagihan SPayLater kamu telah diterima…") tidak memuat nominal, jadi dibuang.
    Menambah dompet lain = tambah paketnya di `SUMBER` (dan di DIPANTAU pada AvaraNotifPendengar.java) lalu tambah tes. */
 import { PAKET_BALAS, usulanBalasan } from './notifBalas.js'
+import { terapkanCache } from './notifBalasAi.js'
 
 
 const SUMBER = [
@@ -66,8 +67,9 @@ export function bacaItem(it) {
  * kembar yang digabung. `buang`: id item yang bukan transaksi/basi, aman ditandai selesai.
  * `accounts` dipakai untuk memilihkan wallet yang namanya cocok (mis. "ShopeePay"); tidak cocok = pengguna memilih.
  * `categories`, `rules`, `lastAccountId` hanya dipakai untuk balasan notifikasi (lihat notifBalas.js).
+ * `aiCache` (opsional, dari bacaCache di notifBalasAi.js): balasan yang tidak terbaca parser tetapi sudah dipahami Avara AI.
  */
-export function buatUsulan(items, { accounts = [], categories = [], rules, lastAccountId, now = Date.now() } = {}) {
+export function buatUsulan(items, { accounts = [], categories = [], rules, lastAccountId, aiCache, now = Date.now() } = {}) {
   const buang = []
   const lolos = []
   const balasan = []
@@ -116,7 +118,7 @@ export function buatUsulan(items, { accounts = [], categories = [], rules, lastA
       },
     }
   })
-  usulan.push(...balasan)
+  usulan.push(...(aiCache ? terapkanCache(balasan, aiCache, { accounts, lastAccountId }) : balasan))
   usulan.sort((a, b) => b.waktu - a.waktu)
   return { usulan, buang }
 }

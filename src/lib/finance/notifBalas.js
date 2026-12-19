@@ -12,6 +12,14 @@ const tanggalLokal = (t) => { const d = new Date(t); return `${d.getFullYear()}-
 const jamLokal = (t) => { const d = new Date(t); return `${dua(d.getHours())}:${dua(d.getMinutes())}` }
 const rapi = (s) => String(s ?? '').replace(/\s+/g, ' ').trim()
 
+/** Wallet bila ketikan tidak menyebutnya: wallet terakhir dipakai, lalu Tunai, lalu yang pertama. */
+export function walletCadangan(accounts = [], lastAccountId) {
+  const live = accounts.filter((a) => !a.archived_at)
+  return live.find((a) => a.id === lastAccountId)?.id
+    ?? live.find((a) => a.kind === 'tunai')?.id
+    ?? live[0]?.id
+}
+
 /**
  * Satu item balasan → usulan { key, ids, kind, amount, date, time, waktu, sumber, catatan, prefill, gagal? }.
  * Teks yang tidak terbaca tetap jadi usulan (`gagal` berisi alasannya, `amount` 0) supaya ketikan pengguna tidak
@@ -26,9 +34,7 @@ export function usulanBalasan(it, { accounts = [], categories = [], rules, lastA
   const dasar = { key: it.id, ids: [it.id], date, time, waktu, sumber: 'Balasan notifikasi', catatan: teks }
 
   const live = accounts.filter((a) => !a.archived_at)
-  const fallbackId = live.find((a) => a.id === lastAccountId)?.id
-    ?? live.find((a) => a.kind === 'tunai')?.id
-    ?? live[0]?.id
+  const fallbackId = walletCadangan(accounts, lastAccountId)
   const r = parseChat(teks, { accounts: live, categories, rules, lastAccountId: fallbackId })
 
   if (r.type !== 'transaction') {

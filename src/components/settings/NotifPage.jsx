@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { App } from '@capacitor/app'
 import { Row, Section, Switch } from '../ui/Controls'
 import { rupiah } from '../../lib/util/format'
 import { buatUsulan } from '../../lib/finance/notifTx'
+import { bacaCache } from '../../lib/finance/notifBalasAi'
+import { jalankanAiBalasan } from '../../lib/view/notifBalasRun'
 import {
   notifAmbil, notifBukaAkses, notifBukaBaterai, notifBukaIzin, notifBukaMulaiOtomatis, notifCatatCepat, notifSegarkan,
   notifSelesai, notifStatus,
@@ -17,10 +19,11 @@ const TOMBOL = 'rounded-full px-3 py-1.5 text-[13px] font-semibold'
    muncul di daftar usulan yang sama dan diperiksa dulu sebelum tersimpan. */
 const LABEL_JENIS = { pengeluaran: 'Keluar', pemasukan: 'Masuk', transfer: 'Pindah' }
 
-export default function NotifPage({ accounts = [], categories = [], rules, lastAccountId, closing, onCatat }) {
+export default function NotifPage({ accounts = [], categories = [], rules, lastAccountId, userId, closing, onCatat }) {
   const [status, setStatus] = useState(undefined) // undefined = memeriksa, null = plugin tidak ada
   const [usulan, setUsulan] = useState([])
   const [ditolak, setDitolak] = useState(false)
+  const putaran = useRef(0)
 
   const muat = useCallback(async () => {
     const st = await notifStatus()
@@ -28,10 +31,16 @@ export default function NotifPage({ accounts = [], categories = [], rules, lastA
     if (!st) { setUsulan([]); return }
     if (st.akses) await notifSegarkan()
     /* Antrean juga berisi balasan "Catat cepat", yang tidak butuh akses notifikasi. */
-    const { usulan: baru, buang } = buatUsulan(await notifAmbil(), { accounts, categories, rules, lastAccountId })
+    const items = await notifAmbil()
+    const ctx = { accounts, categories, rules, lastAccountId }
+    const buat = () => buatUsulan(items, { ...ctx, aiCache: bacaCache(userId) })
+    const ini = ++putaran.current
+    const { usulan: baru, buang } = buat()
     if (buang.length) notifSelesai(buang)
     setUsulan(baru)
-  }, [accounts, categories, rules, lastAccountId])
+    /* Ketikan bebas ("kemarin beli kopi 2rb tunai") yang tidak terbaca parser dipahami Avara AI; daftarnya diperbarui bila ada hasil. */
+    if (await jalankanAiBalasan(items, { ...ctx, userId }) && ini === putaran.current) setUsulan(buat().usulan)
+  }, [accounts, categories, rules, lastAccountId, userId])
 
   const ubahCepat = async () => {
     const mau = !status?.catatCepat
@@ -70,7 +79,7 @@ export default function NotifPage({ accounts = [], categories = [], rules, lastA
     <>
       <Section label="Catat cepat">
         <Row icon="bell" tint="green" title="Balas dari notifikasi"
-             desc={'Notifikasi tetap untuk mencatat cepat, misalnya -5000 kopi. Hasilnya diperiksa dulu.'}
+             desc={'Notifikasi tetap untuk mencatat cepat. Ketik bebas, misalnya kemarin beli kopi 2rb tunai. Hasilnya diperiksa dulu.'}
              trailing={<Switch checked={Boolean(status.catatCepat)} label="Catat cepat lewat notifikasi" onChange={ubahCepat} />} />
         {(ditolak || izinMati) && (
           <Row icon="bell" tint="amber" title="Izin notifikasi mati"
@@ -104,7 +113,7 @@ export default function NotifPage({ accounts = [], categories = [], rules, lastA
           <Row key={u.key} title={u.gagal ? 'Tidak terbaca' : rupiah(u.amount)}
                desc={u.gagal
                  ? `${u.gagal} · "${u.catatan}"`
-                 : `${LABEL_JENIS[u.kind] ?? 'Masuk'} · ${u.sumber} · ${u.date.slice(8)}/${u.date.slice(5, 7)} ${u.time}${u.catatan ? ` · ${u.catatan}` : ''}`}
+                 : `${LABEL_JENIS[u.kind] ?? 'Masuk'} · ${u.sumber} · ${u.date.slice(8)}/${u.date.slice(5, 7)}${u.bedaHari ? ' (beda hari)' : ` ${u.time}`}${u.catatan ? ` · ${u.catatan}` : ''}`}
                trailing={(
                  <span className="flex shrink-0 items-center gap-2">
                    <button type="button" className={TOMBOL + ' bg-[var(--inset)] text-muted'} onClick={() => selesai(u)}>Abaikan</button>

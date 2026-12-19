@@ -576,7 +576,11 @@ export default function Dashboard({ session, onReady }) {
   /* Tur dari Pengaturan → Guide selesai: buka Pengaturan langsung di halaman Guide (jalur yang sama
      dengan perintah suara "buka menu"). */
   /* Catatan dari notifikasi "Catat cepat" yang menunggu dicek (APK): beri tahu dan arahkan ke halamannya. */
-  useBalasanNotif({ aktif: loaded, lihat: () => openVoiceMenu({ panel: 'menu', page: 'notif' }) })
+  useBalasanNotif({
+    aktif: loaded,
+    lihat: () => openVoiceMenu({ panel: 'menu', page: 'notif' }),
+    ctx: { accounts, categories: base.categories, rules, lastAccountId: sortedTxs[0]?.account_id, userId },
+  })
 
   const guideBack = () => openVoiceMenu({ panel: 'menu', page: 'guide' })
 

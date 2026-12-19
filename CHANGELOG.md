@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.9.4] — 2026-12-19
+
+### Baru
+
+- Catat cepat lewat notifikasi kini paham ketikan bebas, misalnya kemarin beli kopi 2rb tunai.
+- Tanggal lampau dari ketikan ikut terbaca dan ditandai di daftar usulan.
+
 ## [4.9.3] — 2026-12-19
 
 ### Baru

@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "4.9.3",
+  "version": "4.9.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -29,6 +29,7 @@
     "test:statement": "node tests/test-statement-ai.mjs",
     "test:catat": "node tests/test-catat-link.mjs",
     "test:balas": "node tests/test-notif-balas.mjs",
+    "test:balas-ai": "node tests/test-notif-balas-ai.mjs",
     "test:gold": "node tests/test-gold.mjs",
     "test:chart": "node tests/test-chart.mjs",
     "test:saham": "node tests/test-saham.mjs",
