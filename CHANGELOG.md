@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.9.1] — 2026-12-19
+
+### Baru
+
+- Ubin Catat Avara di panel pengaturan cepat Android untuk membuka form Catat.
+- Tahan ikon Avara untuk langsung mencatat pengeluaran atau pemasukan.
+
 ## [4.9.0] — 2026-12-19
 
 ### Diperbaiki

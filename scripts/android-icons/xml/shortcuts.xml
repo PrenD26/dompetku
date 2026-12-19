@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="catat_keluar"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_keluar"
+        android:shortcutShortLabel="@string/avara_sc_keluar"
+        android:shortcutLongLabel="@string/avara_sc_keluar_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="id.avara.app://catat?jenis=keluar"
+            android:targetPackage="id.avara.app"
+            android:targetClass="id.avara.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="catat_masuk"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_masuk"
+        android:shortcutShortLabel="@string/avara_sc_masuk"
+        android:shortcutLongLabel="@string/avara_sc_masuk_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="id.avara.app://catat?jenis=masuk"
+            android:targetPackage="id.avara.app"
+            android:targetClass="id.avara.app.MainActivity" />
+    </shortcut>
+</shortcuts>

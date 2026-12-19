@@ -22,6 +22,7 @@ import { groupByDay } from '../lib/util/dates'
 import { cashAccounts } from '../lib/finance/paylater'
 import { afterBack, openLayers, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
+import { takeCatat, useCatatRequest } from '../lib/view/catatLink'
 import VoicePill from '../components/ui/VoicePill'
 import VoiceAnswerCard from '../components/ui/VoiceAnswerCard'
 import NavDebug from '../components/layout/NavDebug'
@@ -392,6 +393,16 @@ export default function Dashboard({ session, onReady }) {
     setScanPrefill(null)
     setPanel('transaksi')
   }
+
+  /* Ubin pengaturan cepat / pintasan ikon (APK): buka form Catat setelah data siap. Form yang sudah terbuka dibiarkan. */
+  const catatReq = useCatatRequest()
+  useEffect(() => {
+    if (!catatReq || !loaded) return
+    takeCatat()
+    if (panelNow === 'transaksi') return
+    setScanPrefill({ kind: catatReq.kind, quiet: true })
+    setPanel('transaksi')
+  }, [catatReq, loaded]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Widget Catat cepat: form Catat terisi nominal, catatan, kategori, dan wallet kebiasaan. Tidak pernah
      langsung menyimpan: pengguna memeriksa lalu menyimpan sendiri. Kategori/wallet yang sudah dihapus dilewati. */

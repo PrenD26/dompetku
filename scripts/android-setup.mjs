@@ -43,6 +43,27 @@ if (!xml.includes('AvaraNotifPendengar')) {
         </service>
     </application>`)
 }
+/* Catat cepat tanpa membuka aplikasi: ubin di panel pengaturan cepat (AvaraCatatTile.java) dan pintasan tahan-lama
+   ikon aplikasi (res/xml/shortcuts.xml). Keduanya membuka id.avara.app://catat, ditangani src/lib/view/catatLink.js. */
+if (!xml.includes('AvaraCatatTile')) {
+  if (!xml.includes('</application>')) throw new Error('Tag application tidak ditemukan')
+  xml = xml.replace('</application>', `    <service
+            android:name=".AvaraCatatTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_catat"
+            android:label="Catat Avara"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+    </application>`)
+}
+if (!xml.includes('android.app.shortcuts')) {
+  if (!xml.includes('</activity>')) throw new Error('MainActivity tidak ditemukan')
+  xml = xml.replace('</activity>', `    <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity>`)
+}
 writeFileSync(file, xml)
 console.log('Izin Android ditambahkan.')
 
