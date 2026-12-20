@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
 import { reduced } from '../../lib/view/smooth'
-import { EXPAND_AT, EXPAND_MS, MIN_ROOM, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, miniOverflow, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
+import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
@@ -397,14 +397,17 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
          di bawah dasar judul, tidak lebih, supaya judul tidak ikut bergeser. */
       const pt = padTop()
       const min = Math.min(full, Math.ceil(pt + (full - pt) / 2 + (h1Ref.current?.offsetHeight ?? 42) / 2 + 16))
-      mode = planMode(natural, full, min)
+      /* Mode jendela (tab utama): SATU aturan untuk semua menu. Halaman pendek (akun kosong, Rencana,
+         Investasi) tidak boleh jatuh ke 'flat'/'short', karena header jadi tidak pernah mengecil dan tingginya
+         ikut berubah saat data masuk. Ruang gulir kurangnya ditambal `spacerFor`, jadi header selalu besar di
+         gulir 0 dan langsung mengecil begitu digulir sedikit, sama seperti menu yang isinya panjang. */
+      mode = win ? 'snap' : planMode(natural, full, min)
       collH = measureCollH()
       fadeR = fadeRange({ regionTop: regionTopOf(), safeTop: pt, full, h1H: h1Ref.current?.offsetHeight ?? 42 })
       /* Mode jendela: bila halaman tak benar-benar bisa digulir saat mini (hanya ada ruang tambahan
          buatan), header tetap besar dan tidak menutup; menarik ke bawah di halaman seperti itu tidak
          boleh membuka-menutup header berulang. Panel biasa selalu boleh. */
-      const scrolls = miniOverflow(natural, full, collH, foldFull) >= MIN_ROOM
-      const noRoom = win && !scrolls
+      const noRoom = false
       bigOk = !noRoom
       fadeOnly = mode === 'snap' && noRoom
       scrollMax = Math.max(0, natural)

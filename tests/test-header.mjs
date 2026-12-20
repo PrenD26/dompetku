@@ -152,9 +152,10 @@ ok(lockAt >= 0 && holdAt > lockAt && animAt > holdAt, 'selama kunci gulir, heade
 const hold = /if \(bootHold\) \{[\s\S]*?\n        \}/.exec(src)?.[0] ?? ''
 ok(hold.includes('paint(false, false)') && hold.includes('setH(full)'), 'header terkunci langsung digambar besar (gulir 0), bukan menunggu kunci lepas')
 ok(/bootHold = false/.test(src), 'setelah kunci lepas, pengukuran sebenarnya berjalan')
-/* Isi yang tak bisa digulir saat mini di mode jendela: header tetap besar dan tidak menutup. */
-ok(/const scrolls = miniOverflow\(natural, full, collH, foldFull\) >= MIN_ROOM/.test(src), 'judul besar hanya bila isi benar-benar bisa digulir saat mini')
-ok(/const noRoom = win && !scrolls/.test(src) && !/staticMini/.test(src), 'mode jendela tanpa gulir nyata tetap besar, tidak ada lagi header mini statis')
+/* Mode jendela: satu aturan untuk semua menu. Halaman pendek (akun kosong) tidak jatuh ke flat/short/fadeOnly,
+   ruang gulirnya ditambal spacer, jadi header tetap langsung mengecil begitu digulir sedikit. */
+ok(/mode = win \? 'snap' : planMode\(natural, full, min\)/.test(src), 'mode jendela selalu snap, tidak flat/short')
+ok(/const noRoom = false/.test(src) && !/miniOverflow\(natural/.test(src) && !/staticMini/.test(src), 'mode jendela tidak lagi punya cabang tanpa gulir nyata (fadeOnly)')
 ok(/let bigOk = false/.test(src) && /bigOk = !noRoom/.test(src), 'penutupan header ditandai boleh/tidak saat mengukur')
 ok(/mode !== 'snap' \|\| !bigOk/.test(src), 'snap diabaikan saat judul besar dimatikan')
 ok(/if \(restore && mode === 'snap' && bigOk\)/.test(src), 'pemulihan gulir tidak membuka header di halaman tak bisa digulir')

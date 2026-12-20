@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.1.4] — 2026-12-20
+
+### Diperbaiki
+
+- Judul di Rencana dan Investasi langsung mengecil begitu digulir sedikit.
+- Header tidak lagi rusak saat akun masih kosong.
+
 ## [5.1.3] — 2026-12-20
 
 ### Diperbaiki
