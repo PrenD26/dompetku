@@ -303,12 +303,17 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       const pFrom = curP
       const pTo = foldOf()
       const y0 = sc.scrollTop
+      /* Posisi gulir akhir (menjaga isi tetap diam sejauh mungkin, tidak kurang dari 2 px). Gulir bergerak dari
+         `y0` ke sini dengan kurva yang SAMA dengan tinggi header, jadi gerak isi di layar (tinggi - gulir) hanya
+         satu kurva mulus. Dulu gulir dikurangi sebesar penyusutan lalu terhenti di batas bawah: isi diam dulu,
+         lalu tiba-tiba ikut naik dengan kecepatan yang sudah tinggi (patahan). */
+      const yEnd = keep ? keptScroll(y0, (hFrom - hTo) + (pFrom - pTo)) : y0
       const t0 = performance.now()
       const finish = () => {
         anim = 0
         setH(hTo)
         setP(pTo)
-        if (keep) sc.scrollTop = keptScroll(y0, (hFrom - hTo) + (pFrom - pTo))
+        if (keep) sc.scrollTop = yEnd
         schedule(Math.max(0, lockUntil - performance.now()) + 20)
         run()
       }
@@ -322,7 +327,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
         const p = pFrom + (pTo - pFrom) * k
         setH(h)
         setP(p)
-        if (keep) sc.scrollTop = keptScroll(y0, (hFrom - h) + (pFrom - p))
+        if (keep) sc.scrollTop = y0 + (yEnd - y0) * k
         anim = requestAnimationFrame(step)
       }
       anim = requestAnimationFrame(step)

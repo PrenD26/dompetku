@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.1.5] — 2026-12-20
+
+### Diperbaiki
+
+- Gerak halaman saat judul mengecil dan membesar kini lebih mulus.
+
 ## [5.1.4] — 2026-12-20
 
 ### Diperbaiki
