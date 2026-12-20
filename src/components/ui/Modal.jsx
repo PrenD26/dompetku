@@ -571,7 +571,7 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
             menutup), dan BUKAN `transform` (itu akan menjadikan panel
             containing block dan merusak `position: fixed` di dalamnya). */}
         <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-             data-panel-full="" data-no-swipe="" className={'fixed inset-x-0 z-50 bg-[var(--base)] outline-none' + (lite ? ' overflow-hidden' : '')}
+             data-panel-full="" data-no-swipe="" data-closing={closing ? '' : undefined} className={'fixed inset-x-0 z-50 bg-[var(--base)] outline-none' + (lite ? ' overflow-hidden' : '')}
              style={{ willChange: lite ? undefined : 'clip-path', top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
           {lite && <div ref={diskRef} aria-hidden="true" className="pointer-events-none absolute hidden rounded-full bg-[var(--base)] will-change-transform" />}
           <div ref={innerRef} className="hide-scroll relative h-full overflow-y-auto overscroll-contain">

@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.2.1] — 2026-12-20
+
+### Baru
+
+- Latar gelap di atas tombol navigasi Android kini memudar perlahan saat Profil ditutup.
+- Halaman Profil punya ruang kosong di bawah, jadi menu terakhir tidak tertutup.
+
+### Diperbaiki
+
+- Tampilan Ringkasan tidak lagi rusak setelah ganti tema di Profil.
+
 ## [5.2.0] — 2026-12-20
 
 ### Baru

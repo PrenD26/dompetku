@@ -280,3 +280,12 @@ html.native [data-panel-full]:has([data-flat])::after {
   z-index: 5;
 }
 html.native.kb-open [data-panel-full]::after { display: none; }
+/* Saat panel ditutup (`data-closing` dipasang `FullModal`), pudar ini ikut memudar perlahan selama gerak tutup,
+   bukan ikut hilang mendadak bersama panelnya di ujung animasi. Durasi dikali pengatur gerak oleh postcss-gerak-scale. */
+html.native [data-panel-full]:has([data-flat])::after { transition: opacity .3s ease; }
+html.native [data-panel-full][data-closing]::after { opacity: 0; }
+/* Ruang kosong di dasar isi panel setinggi pudar di atas (inset bawah + 28 px) ditambah napas, supaya menu paling
+   bawah tidak tertutup latar gelap bilah navigasi Android saat digulir mentok. */
+html.native [data-panel-full] [data-flat] {
+  padding-bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 3.25rem);
+}
