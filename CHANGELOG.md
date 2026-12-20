@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.2.6] — 2026-12-20
+
+### Baru
+
+- Logo Avara baru: tile gelap dengan huruf A dari dua garis bertumpuk.
+- Warna logo ikut aksen pilihanmu, di layar pembuka, layar kunci, dan menu samping.
+- Ikon aplikasi di layar utama HP juga memakai logo baru.
+
 ## [5.2.5] — 2026-12-20
 
 ### Baru

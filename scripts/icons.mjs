@@ -91,7 +91,7 @@ const inspect = (file) => {
       if (a > 8) {
         opaque++
         colors.add((r >> 3) << 10 | (g >> 3) << 5 | bb >> 3)
-        if (bb > 180 && r < 140 && bb - r > 60) blue++
+        if (bb > 140 && bb - r > 40) blue++
       }
     }
   }
@@ -99,7 +99,7 @@ const inspect = (file) => {
   const center = at(w >> 1, h >> 1)
   console.log(`  opaque ${Math.round((opaque / total) * 100)}% · biru ${Math.round((blue / total) * 100)}% · warna ${colors.size} · sudut [${corner.join(',')}] · tengah [${center.join(',')}]`)
   if (colors.size < 20) throw new Error(`${file}: gambar hampir kosong`)
-  if (blue / total < 0.05) throw new Error(`${file}: huruf A tidak ter-render`)
+  if (blue / total < 0.03) throw new Error(`${file}: huruf A tidak ter-render`)
 }
 
 const render = ({ src, out, size, alpha }) => {
