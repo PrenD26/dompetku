@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.2.2] — 2026-12-20
+
+### Diperbaiki
+
+- Menu utama tidak lagi rusak setelah ganti tema di Profil.
+
 ## [5.2.1] — 2026-12-20
 
 ### Baru

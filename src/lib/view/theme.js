@@ -259,11 +259,7 @@ export function withThemeTransition(fn) {
   const root = document.documentElement
   if (reducedMotion() || isVtBusy()) return applyNow(fn)
 
-  /* APK: tanpa View Transition. Mengganti tema dari panel Profil memotret seluruh halaman, termasuk Ringkasan yang
-     tertutup panel dan berisi banyak lapisan animasi; di WebView, lapisan itu kadang tidak dicat ulang sesudahnya
-     (kartu dan judul tetap bergaya tema lama sampai aplikasi dimulai ulang). Jalur `theme-fade` di bawah memakai
-     transisi warna CSS biasa dan tidak memotret halaman. */
-  if (typeof document.startViewTransition !== 'function' || root.classList.contains('native')) {
+  if (typeof document.startViewTransition !== 'function') {
     /* Paksa style LAMA tercetak dulu (satu reflow), baru ubah: tanpa itu
        browser tidak punya nilai awal untuk dianimasikan. */
     root.classList.add('theme-fade')

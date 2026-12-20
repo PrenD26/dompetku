@@ -43,7 +43,10 @@ public class AvaraTemaPlugin extends Plugin {
         getContext().getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putInt(KEY, warna).apply();
         final Activity a = getActivity();
         if (a != null) {
-            a.runOnUiThread(() -> terapkan(a, getBridge() != null ? getBridge().getWebView() : null, warna));
+            /* WebView TIDAK disentuh saat aplikasi berjalan: mengganti warna latarnya ketika sudah menggambar membuat
+               halaman utama tidak dicat ulang sepenuhnya setelah ganti tema (latar lama tertinggal). Warna WebView
+               cukup diterapkan saat pembukaan (MainActivity), jendela dan decor aman diganti kapan saja. */
+            a.runOnUiThread(() -> terapkan(a, null, warna));
         }
         call.resolve();
     }
