@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.0.8] — 2026-12-20
+
+### Diperbaiki
+
+- Kolom cari kini langsung tampil saat aplikasi dibuka, tidak muncul tiba-tiba.
+
 ## [5.0.7] — 2026-12-20
 
 ### Diperbaiki

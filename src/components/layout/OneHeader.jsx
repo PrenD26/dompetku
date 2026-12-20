@@ -422,7 +422,10 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
           collH = collapsedHeight({ hasRow: !!arrowRef.current, dock: dockOf(), safeTop: padTop(), regionTop: 0 })
           paint(false, false)
           setH(full)
-          setP(foldInnerRef.current ? foldInnerRef.current.offsetHeight : 0)
+          /* `--pf` ikut diisi: tanpa itu fold tergeser turun sebesar tingginya (terpotong) sampai `fit` pertama. */
+          const fh = foldInnerRef.current ? foldInnerRef.current.offsetHeight : 0
+          if (foldRef.current) setVar('--pf', fh + 'px')
+          setP(fh)
         }
         return
       }
@@ -634,7 +637,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
         <div ref={foldRef} className={'shrink-0 overflow-hidden' + (enter ? ' app-rise' : '')} style={{ height: 'var(--ph, auto)' }}>
           <div ref={foldInnerRef} className="flow-root origin-top"
                style={{
-                 transform: 'translateY(calc(var(--ph, var(--pf, 0px)) - var(--pf, 0px))) scale(calc(.94 + .06 * var(--pr, 1)))',
+                 transform: 'translateY(calc(var(--ph, var(--pf, 0px)) - var(--pf, var(--ph, 0px)))) scale(calc(.94 + .06 * var(--pr, 1)))',
                  opacity: 'calc(var(--pr, 1) * var(--pr, 1))',
                }}>
             {fold}
