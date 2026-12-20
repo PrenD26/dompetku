@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import Logo from '../ui/Logo'
-import BootArt from './BootArt'
 import { playSfx } from '../../lib/view/sfx'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { readBootInsight, renderBootInsights } from '../../lib/view/bootInsight'
@@ -12,7 +11,7 @@ import { maskedRupiah } from '../../lib/util/format'
    Penutupnya ada di sini — Dashboard hanya memberi tahu kapan datanya siap lewat prop
    `onReady` (diteruskan App sebagai `ready`).
 
-   Tiga fase: berjalan → `done` (data siap: cincin menutup, tile berdenyut, ±0,9 dtk) → `leaving`
+   Tiga fase: berjalan → `done` (data siap: logo utuh, cincin berhenti, tile berdenyut, ±0,9 dtk) → `leaving`
    (isi membesar sambil memudar, ±0,5 dtk) → lepas. Durasi sengaja tidak dikejar: lebih baik terasa
    utuh daripada kedip. Gerak ada di index.css (.boot-*), dan mati bila `prefers-reduced-motion`.
 
@@ -120,63 +119,56 @@ export default function BootScreen({ ready, userId, onLeave, onGone }) {
 
   return (
     <div role="status" aria-label="Membuka Avara" data-boot
-         className={`boot-root fixed inset-0 z-[80] grid place-items-center overflow-hidden ${done ? 'boot-done' : ''} ${leaving ? 'boot-leave' : ''}`}
+         className={`boot-root fixed inset-0 z-[80] grid place-items-center overflow-hidden ${insights.length ? 'boot-has-ins' : ''} ${done ? 'boot-done' : ''} ${leaving ? 'boot-leave' : ''}`}
          style={{ background: 'var(--base)' }}>
-      {/* Gumpalan warna aksen yang melayang lambat di belakang. */}
-      <span aria-hidden="true" className="boot-blob boot-b1" />
-      <span aria-hidden="true" className="boot-blob boot-b2" />
-      <span aria-hidden="true" className="boot-blob boot-b3" />
+      {/* Pendar aksen yang tenang di belakang logo. */}
+      <span aria-hidden="true" className="boot-glow" />
 
-      <div className="boot-inner relative flex flex-col items-center">
-        {/* Di HP kedua pembungkus ini "hilang" (contents) sehingga urutannya satu kolom; di desktop jadi dua kolom. */}
-        <div className="boot-col">
-          <div className="boot-mark relative grid h-[132px] w-[132px] place-items-center">
-            {/* Cincin progres mengitari tile: penanda memuat, bukan persentase. Penuh saat data siap. */}
-            <svg aria-hidden="true" viewBox="0 0 132 132" className="boot-ring absolute inset-0 h-full w-full overflow-visible">
-              <rect className="tr" x="2" y="2" width="128" height="128" rx="38" pathLength="100" />
-              <rect className="pg" x="2" y="2" width="128" height="128" rx="38" pathLength="100" />
+      <div className="boot-inner flex flex-col items-center">
+        <div className="boot-mark relative h-[132px] w-[132px]">
+          {/* Bingkai tipis di sekeliling tile dan tiga cincin yang melebar bergantian: penanda memuat,
+              bukan persentase. Saat data siap cincin berhenti dan bingkai jadi penuh. */}
+          <span aria-hidden="true" className="boot-halo" />
+          {[0, 1, 2].map((i) => <span key={i} aria-hidden="true" className="boot-pulse" style={{ '--pi': i }} />)}
+          <Logo size={132} crop draw className="boot-logo relative block" />
+          {/* Data siap: centang hijau muncul di pojok tile. */}
+          {done && (
+            <svg aria-hidden="true" viewBox="0 0 34 34" className="bt-tick absolute -bottom-0.5 -right-0.5 h-[34px] w-[34px]">
+              <circle cx="17" cy="17" r="15" fill="#1F8A5F" stroke="var(--base)" strokeWidth="3" />
+              <path d="M10.5 17.5 L15 22 L23.5 12.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <span aria-hidden="true" className="boot-ripple" />
-            <Logo size={92} shine className="boot-logo relative drop-shadow-xl" />
-            {/* Data siap: centang hijau muncul di pojok tile. */}
-            {done && (
-              <svg aria-hidden="true" viewBox="0 0 34 34" className="bt-tick absolute -bottom-0.5 -right-0.5 h-[34px] w-[34px]">
-                <circle cx="17" cy="17" r="15" fill="#1F8A5F" stroke="var(--base)" strokeWidth="3" />
-                <path d="M10.5 17.5 L15 22 L23.5 12.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            )}
-          </div>
-
-          <span className="boot-word mt-[18px] flex text-[27px] font-extrabold tracking-tight" aria-hidden="true">
-            {[...'Avara'].map((ch, i) => <span key={i} style={{ '--i': i }}>{ch}</span>)}
-          </span>
-          <span className="boot-tag boot-slogan mt-1 text-[13px] font-medium text-muted">Keuangan rapi, tabungan jelas</span>
-
-          <span aria-hidden="true" className="boot-tag boot-status mt-3 flex h-5 items-center text-[13px] font-semibold"
-                style={done ? { color: 'var(--pos)' } : { color: 'var(--muted)' }}>
-            {done ? 'Siap, selamat datang!' : (
-              <>Menyiapkan datamu<i className="bt-dot" /><i className="bt-dot" style={{ animationDelay: '.15s' }} /><i className="bt-dot" style={{ animationDelay: '.3s' }} /></>
-            )}
-          </span>
-        </div>
-
-        <div className="boot-col">
-          <BootArt className="boot-tag boot-art mt-5 block h-auto w-[min(300px,84vw)]" />
-          {insights.length > 0 && (
-            <div className="boot-insight relative mt-5 h-[58px] w-[292px] text-center">
-              <span className="block text-[10.5px] font-bold uppercase tracking-[.08em]" style={{ color: 'var(--bk)' }}>
-                Insight keuanganmu
-              </span>
-              {insights.map((text, i) => (
-                <span key={i} data-on={i === shown ? '' : undefined}
-                      className="boot-ins absolute inset-x-0 top-[21px] text-[13.5px] font-semibold leading-snug">
-                  {text}
-                </span>
-              ))}
-            </div>
           )}
         </div>
+
+        <span className="boot-word mt-9 flex text-[34px] font-extrabold tracking-tight" aria-hidden="true">
+          {[...'Avara'].map((ch, i) => <span key={i} style={{ '--i': i }}>{ch}</span>)}
+        </span>
+        <span className="boot-tag boot-slogan mt-1 text-[14px] font-medium text-muted">Atur hari ini, tenang nanti</span>
+
+        <span aria-hidden="true" className="boot-tag boot-status mt-8 flex h-5 items-center text-[13px] font-semibold"
+              style={done ? { color: 'var(--pos)' } : { color: 'var(--bs)' }}>
+          {done ? 'Siap, selamat datang!' : (
+            <>Menyiapkan datamu<i className="bt-dot" style={{ marginLeft: 9 }} /><i className="bt-dot" style={{ animationDelay: '.15s' }} /><i className="bt-dot" style={{ animationDelay: '.3s' }} /></>
+          )}
+        </span>
+        <span aria-hidden="true" className="boot-tag boot-bar mt-[14px]"><i /></span>
       </div>
+
+      {insights.length > 0 && (
+        <div className="boot-insight">
+          <span className="block text-[11px] font-semibold uppercase tracking-[.08em]" style={{ color: 'var(--bs)' }}>
+            Insight keuanganmu
+          </span>
+          <div className="boot-insbox">
+            {insights.map((text, i) => (
+              <span key={i} data-on={i === shown ? '' : undefined}
+                    className="boot-ins absolute inset-x-0 top-0 text-[14px] font-medium leading-[1.45]">
+                {text}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -16,6 +16,20 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.2.8] — 2026-12-20
+
+### Baru
+
+- Layar pembuka tampil baru: logo menggambar dua garis hurufnya sendiri.
+- Layar pembuka kini punya tampilan terang, dengan logo yang ikut terang.
+- Huruf judul Avara di layar pembuka memantul satu per satu.
+- Slogan baru di layar pembuka: Atur hari ini, tenang nanti.
+- Insight keuangan di layar pembuka kini ada di kartu bagian bawah.
+
+### Dihapus
+
+- Ilustrasi koin dan tunas di layar pembuka diganti desain baru.
+
 ## [5.2.7] — 2026-12-20
 
 ### Baru
