@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.0.1] — 2026-12-20
+
+### Baru
+
+- Halaman Avara AI kini terbuka dari bawah layar dan turun lagi saat ditutup.
+
+### Diperbaiki
+
+- Aplikasi Android: animasi halaman Avara AI kini tampil sampai status bar.
+
 ## [5.0.0] — 2026-12-20
 
 ### Baru

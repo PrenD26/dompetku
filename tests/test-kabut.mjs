@@ -46,6 +46,8 @@ const widget = read('src/styles/widget.css')
 ok(/html\.native:has\(:is\(\.scrim, \.scrim-sheet, \.scrim-dialog, \.ask-scrim, \.sheet-blur\)\) body::before \{\s*display: none;\s*\}/.test(widget),
   'pita status bar APK dilepas selama overlay layar penuh tampil supaya blur/dim ikut ke atas')
 ok(widget.includes("html.native:has([data-boot]) body::before { display: none; }"), 'layar pembuka tetap melepas pita status bar')
+ok(/@media \(max-width: 1023px\) \{\s*html\.native:has\(\.ai-page:not\(\.hidden\)\) body::before \{ display: none; \}\s*\}/.test(widget),
+  'halaman Avara AI penuh di HP melepas pita status bar supaya latar dan gelombang atasnya terlihat')
 ok(ai.includes('ai-safe-top') && !ai.includes('pt-[max(0.25rem,env(safe-area-inset-top))]'),
   'header Avara AI memakai padding aman status bar dari variabel Capacitor')
 ok(ai.includes('ai-safe-bottom') && !ai.includes('pb-[max(0.75rem,env(safe-area-inset-bottom))]'),
@@ -53,6 +55,15 @@ ok(ai.includes('ai-safe-bottom') && !ai.includes('pb-[max(0.75rem,env(safe-area-
 ok(/\.ai-safe-top \{[^}]*padding-top: max\(\.25rem, var\(--safe-area-inset-top, env\(safe-area-inset-top, 0px\)\)\)/.test(css)
   && /\.ai-safe-bottom \{[^}]*padding-bottom: max\(\.75rem, var\(--safe-area-inset-bottom, env\(safe-area-inset-bottom, 0px\)\)\)/.test(css),
   'padding aman Avara AI membaca --safe-area-inset-* lebih dulu lalu env() sebagai cadangan')
+ok(/@keyframes ai-page-in \{\s*from \{ transform: translate3d\(0, 100%, 0\); \}\s*to \{ transform: none; \}\s*\}/.test(css)
+  && /@keyframes ai-page-out \{\s*from \{ transform: none; \}\s*to \{ transform: translate3d\(0, 100%, 0\); \}\s*\}/.test(css),
+  'halaman Avara AI naik dari bawah layar saat dibuka dan turun saat ditutup seperti panel Catat')
+ok(/\.ai-page-in \{ animation: ai-page-in \.36s cubic-bezier\(\.16, 1, \.3, 1\) backwards; \}/.test(css)
+  && /\.ai-page-out \{ animation: ai-page-out \.3s cubic-bezier\(\.4, 0, \.2, 1\) forwards; \}/.test(css),
+  'durasi buka/tutup Avara AI sama dengan panel Catat')
+const voiceUi = read('src/pages/dashboard/useVoiceUi.js')
+ok(voiceUi.includes('useHeldPanel(aiPage || null, () => (reduced() ? 0 : 320))'),
+  'halaman Avara AI ditahan selama animasi turunnya')
 
 /* ── Gerak toast lebih cair: kilau, tetesan memantul, isi naik, tukar berpegas ── */
 const toaster = read('src/components/ui/Toaster.jsx')

@@ -196,6 +196,12 @@ html.native:has(:is(.scrim, .scrim-sheet, .scrim-dialog, .ask-scrim, .sheet-blur
   display: none;
 }
 
+/* APK: halaman Avara AI penuh di HP juga boleh mencapai status bar supaya latar dan gelombang
+   atasnya tidak tertutup pita. Di layar lebar panelnya mengambang di kanan, jadi pita tetap ada. */
+@media (max-width: 1023px) {
+  html.native:has(.ai-page:not(.hidden)) body::before { display: none; }
+}
+
 /* APK: toast menetes dari lubang kamera di dalam status bar, lalu berhenti tepat di bawahnya. */
 html.native {
   --snack-inset: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));

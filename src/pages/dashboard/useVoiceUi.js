@@ -181,8 +181,8 @@ export function useVoiceUi({ desktopNow, onVoiceRef, niatSeq }) {
   const canVoice = voice.supported
   useViewLayer(pillUp, closeAsk, 'ai')
   useViewLayer(aiPage, closeAiPage, 'aipage')
-  /* Halaman ditahan selama animasi keluar (200 ms). */
-  const page = useHeldPanel(aiPage || null, () => (reduced() ? 0 : 200))
+  /* Halaman ditahan selama animasi keluar (300 ms + ekor, sama dengan panel Catat). */
+  const page = useHeldPanel(aiPage || null, () => (reduced() ? 0 : 320))
   useEffect(() => {
     if (!pillScrim.mounted) return undefined
     lockScroll()
