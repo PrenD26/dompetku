@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.0.7] — 2026-12-20
+
+### Diperbaiki
+
+- Bilah navigasi bawah kini naik lebih perlahan dan halus saat aplikasi dibuka.
+
 ## [5.0.6] — 2026-12-20
 
 ### Diperbaiki
