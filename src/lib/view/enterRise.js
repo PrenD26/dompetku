@@ -15,6 +15,15 @@ const STEP_MS = 55
 const BASE_MS = 110
 const LATE_MS = 280
 const EASE = 'cubic-bezier(.22, .9, .28, 1.03)'
+/* Dock menyusul setelah halaman: naik dari bawah layar, hanya dengan `transform`. Sengaja
+   TANPA opacity: elemen berinduk opacity < 1 menjadi "akar latar" (backdrop root), sehingga
+   `backdrop-filter` di dalamnya tidak melihat isi halaman dan kacanya tampil putih sampai
+   animasi selesai, lalu tiba-tiba buram. Dengan transform saja, kacanya buram sejak frame
+   pertama dan tak perlu dihitung ulang tiap frame di bawah lapisan yang memudar. */
+const DOCK_MS = 480
+const DOCK_DELAY_MS = 420
+const DOCK_EASE = 'cubic-bezier(.16, 1, .3, 1)'
+const DOCK_FRAMES = [{ transform: 'translateY(100%)' }, { transform: 'none' }]
 
 /* Total waktu aman (durasi + jeda terpanjang) untuk pelepasan status masuk. */
 export const ENTER_TOTAL_MS = 1500
@@ -52,6 +61,15 @@ export function useEnterRise(active, rootRef) {
     const anims = []
     for (const el of enterTargets(root)) {
       if (typeof el.animate !== 'function') continue
+      if (el.classList.contains('app-rise-dock')) {
+        anims.push(el.animate(DOCK_FRAMES, {
+          duration: gerakMs(DOCK_MS),
+          delay: gerakMs(DOCK_DELAY_MS),
+          easing: DOCK_EASE,
+          fill: 'backwards',
+        }))
+        continue
+      }
       anims.push(el.animate(FRAMES, {
         duration,
         delay: gerakMs(enterDelay(el)),

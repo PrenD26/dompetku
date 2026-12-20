@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.0.6] — 2026-12-20
+
+### Diperbaiki
+
+- Bilah navigasi bawah kini menyusul naik setelah halaman tampil, kacanya langsung buram.
+
 ## [5.0.5] — 2026-12-20
 
 ### Diperbaiki
