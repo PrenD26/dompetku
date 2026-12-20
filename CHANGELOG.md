@@ -16,6 +16,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.3.6] — 2026-12-20
+
+### Diperbaiki
+
+- Ikon Avara AI di Pengaturan kini memakai tanda Avara seperti tombol AI.
+- Keterangan "Usulan transaksi dari ShopeePay" di menu Catat dari notifikasi dihapus.
+
+## [5.3.5] — 2026-12-20
+
+### Diperbaiki
+
+- Warna cincin kamera depan kini mengikuti warna notifikasi, dengan cahaya lembut di sekitarnya.
+
 ## [5.3.4] — 2026-12-20
 
 ### Diperbaiki

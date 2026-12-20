@@ -20,6 +20,8 @@
 /* Tanda Avara: aksen tua → muda di mode terang, aksen → terang di mode gelap. */
 .avara-mark { --mark-deep: var(--a600); --mark-light: var(--a400); }
 .dark .avara-mark { --mark-deep: var(--a500); --mark-light: var(--a300); }
+/* Tanda Avara putih di atas ubin ikon berwarna (baris menu Pengaturan). */
+.avara-mark.avara-mark-mono { --mark-deep: #fff; --mark-light: #fff; }
 
 /* Cincin isi saat tombol AI ditahan: penanda waktu tahan (VOICE_HOLD_MS) sebelum
    mikrofon menyala. Digambar lewat `stroke-dashoffset` (WAAPI di Dock.jsx), jadi

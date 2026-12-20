@@ -21,6 +21,7 @@ import NotifPage from './NotifPage'
 import { notifTersedia } from '../../lib/view/notifNative'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
+import { LogoMark } from '../ui/Logo'
 import ColorPicker from '../ui/ColorPicker'
 import Collapse from '../ui/Collapse'
 import FontPanel from './FontPanel'
@@ -485,7 +486,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
               (sebelumnya tersembunyi di Preferensi). Ikon sama dengan tombol AI di beranda.
               Tanpa status/deskripsi di kanan — hanya judul, seperti baris menu lain. */}
           <Section>
-            <Row icon="ai" tint="blue" title="Avara AI" onClick={() => go('avara')} />
+            <Row icon={<LogoMark size={20} className="avara-mark-mono" />} tint="blue" title="Avara AI" onClick={() => go('avara')} />
           </Section>
 
           {!kelolaOut && (
@@ -506,7 +507,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           <Section>
             <Row icon="sliders" tint="pink" title="Preferensi" onClick={() => go('prefs')} />
             <Row icon="cloud" tint="blue" title="Data & Cadangan" onClick={() => go('data')} />
-            {notifTersedia() && <Row icon="bell" tint="amber" title="Catat dari notifikasi" desc="Usulan transaksi dari ShopeePay" onClick={() => go('notif')} />}
+            {notifTersedia() && <Row icon="bell" tint="amber" title="Catat dari notifikasi" onClick={() => go('notif')} />}
             <Row icon="lock" tint="green" title="Keamanan & Privasi" onClick={() => go('lock')} />
           </Section>
 
@@ -584,7 +585,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       {view === 'avara' && (
         <>
           <Section>
-            <Row icon="ai" tint="blue" title="Avara AI"
+            <Row icon={<LogoMark size={20} className="avara-mark-mono" />} tint="blue" title="Avara AI"
                  desc="Merapikan ucapan/ketikan dan membaca struk lebih akurat. Foto dikirim saat scan; kalau mati, struk dibaca di HP."
                  trailing={<Switch checked={ai} label="Avara AI"
                                    onChange={(v) => { setAiState(v); setAi(v) }} />} />

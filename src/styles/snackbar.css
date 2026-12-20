@@ -179,13 +179,13 @@ html.dark[data-gerak="penuh"] .snack {
 .snack[data-swapped] :is(.snack-check, .snack-badge) { animation-delay: .12s; }
 
 /* Cincin cahaya di sekeliling lubang kamera (APK saja; di web lubangnya di luar halaman).
-   Diameter diatur `--snack-ring`. */
-.snack-halo { display: none; }
+   Diameter diatur `--snack-ring`. Warnanya ikut nada toast: hijau sukses, merah galat,
+   kuning peringatan, biru info. */
+.snack-halo { --tone: var(--snack-info); display: none; }
 .snack-halo[data-toast="success"] { --tone: var(--snack-ok); }
 .snack-halo[data-toast="error"] { --tone: var(--snack-bad); }
 .snack-halo[data-toast="warning"] { --tone: var(--snack-warn); }
 html.native .snack-halo {
-  --tone: var(--snack-info);
   --snack-ring: 30px;
   display: block;
   position: fixed;
@@ -202,10 +202,23 @@ html.native .snack-halo::before {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 1;
   border-radius: 50%;
   background: conic-gradient(transparent 10%, var(--tone) 80%, #fff);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+}
+/* Cahaya lembut di sekitar lubang kamera, senada dengan cincinnya. */
+html.native .snack-halo::after {
+  content: '';
+  position: absolute;
+  inset: -13px;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--tone) 34%, transparent),
+    color-mix(in srgb, var(--tone) 12%, transparent) 55%,
+    transparent 76%);
 }
 html.native .snack-halo[data-phase="in"] { animation: snack-halo .52s ease-out; }
 html.native .snack-halo[data-phase="out"] { animation: snack-halo .46s ease-in-out .34s; }

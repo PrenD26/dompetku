@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
+import { LogoMark } from '../ui/Logo'
 
 /* Pengaturan di laptop: dua panel seperti Windows / tablet Android. Panel kiri menggantikan menu
    samping aplikasi; panel kanan menampilkan halaman yang dipilih.
@@ -56,7 +57,9 @@ export default function DesktopSettings({ rootRef, active, title, onSelect, onEx
                       onClick={() => (key === 'updates' ? onUpdates() : onSelect(key))}
                       className={'flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-2.5 text-left text-sm font-bold '
                         + (active === key ? 'bg-[var(--chip)]' : 'hover:bg-[var(--chip2)]')}>
-                <IconTile icon={icon} tint={tint} size={32} />
+                {key === 'avara'
+                  ? <IconTile tint={tint} size={32}><LogoMark size={19} className="avara-mark-mono" /></IconTile>
+                  : <IconTile icon={icon} tint={tint} size={32} />}
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 {key === 'updates' && (
                   <span className={'shrink-0 text-[11px] font-semibold ' + (updateReady ? 'text-pos' : 'text-muted')}>

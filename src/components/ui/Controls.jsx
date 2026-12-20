@@ -24,7 +24,8 @@ export function Section({ label, children, className = '', inset = false }) {
    Definisi warnanya ada di lib/view/tints.js. */
 /* Satu baris pengaturan. `stack` menaruh kontrol di bawah label (untuk kontrol lebar).
    `center` memusatkan judul tanpa ikon/panah (untuk aksi tunggal seperti "Keluar").
-   `tint` memilih warna kotak ikon (kunci `TINTS`); `danger` selalu merah. */
+   `tint` memilih warna kotak ikon (kunci `TINTS`); `danger` selalu merah.
+   `icon` boleh nama ikon Material atau elemen sendiri (mis. `LogoMark`). */
 export function Row({ icon, tint = 'slate', title, desc, value, badge, onClick, trailing, children, stack = false, danger = false, disabled = false, center = false }) {
   const Tag = onClick ? 'button' : 'div'
   /* Pemisah digambar dari baris itu sendiri supaya bisa dimulai setelah ikon (64px),
@@ -40,9 +41,9 @@ export function Row({ icon, tint = 'slate', title, desc, value, badge, onClick, 
         + (onClick ? 'cursor-pointer ' : '')
         + (disabled ? 'opacity-50 ' : '')
         + (stack ? 'flex-wrap ' : '')}>
-      {icon && (
-        <IconTile icon={icon} tint={danger ? 'red' : tint} size={34} />
-      )}
+      {icon && (typeof icon === 'string'
+        ? <IconTile icon={icon} tint={danger ? 'red' : tint} size={34} />
+        : <IconTile tint={danger ? 'red' : tint} size={34}>{icon}</IconTile>)}
       <span className={'min-w-0 flex-1 ' + (center ? 'text-center' : '')}>
         <span className={'block truncate text-[15px] font-semibold ' + (danger ? 'text-neg' : '')}>{title}</span>
         {desc && <span className="mt-px block text-[12px] leading-snug text-muted">{desc}</span>}

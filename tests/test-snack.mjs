@@ -147,6 +147,21 @@ check('CSS lama (chip, progres, nada per jenis) sudah tidak ada', () => {
   assert.match(css, /\.snack-host \{/)
 })
 
+check('cincin kamera APK ikut warna toast, tidak selalu biru info', () => {
+  const halo = css0.slice(css0.indexOf('.snack-halo { --tone:'), css0.indexOf('@keyframes snack-halo'))
+  assert.match(halo, /\.snack-halo \{ --tone: var\(--snack-info\); display: none; \}/)
+  assert.match(halo, /\.snack-halo\[data-toast="success"\] \{ --tone: var\(--snack-ok\); \}/)
+  assert.match(halo, /\.snack-halo\[data-toast="error"\] \{ --tone: var\(--snack-bad\); \}/)
+  assert.match(halo, /\.snack-halo\[data-toast="warning"\] \{ --tone: var\(--snack-warn\); \}/)
+  const native = halo.slice(halo.indexOf('html.native .snack-halo {'))
+  assert.doesNotMatch(native.slice(0, native.indexOf('}') + 1), /--tone:/, 'blok APK tidak boleh menimpa nada toast')
+})
+
+check('cincin kamera APK punya cahaya halus di sekeliling lubang', () => {
+  assert.match(css0, /html\.native \.snack-halo::after \{[\s\S]*?radial-gradient\(closest-side,[\s\S]*?var\(--tone\)/)
+  assert.match(css0, /html\.native \.snack-halo::before \{[^}]*z-index: 1;/)
+})
+
 /* ── geser ke atas untuk menutup ──────────────────────── */
 check('geser toast ke atas menutupnya: ambang, tangkap penunjuk lambat, dan kartu mengikuti jari', () => {
   assert.match(toaster, /const SWIPE_START = \d+/)
@@ -188,6 +203,16 @@ check('tombol AI memakai bahan dock (klasik solid, kaca frosted) dan tanda Avara
   assert.match(asisten, /\.avara-mark \{ --mark-deep: var\(--a600\)/)
   assert.match(read('src/components/layout/Dock.jsx'), /<LogoMark size=\{24\} \/>/)
   assert.doesNotMatch(read('src/components/ui/AvaraAiPage.jsx'), /name="ai"/)
+})
+
+check('Avara AI di Pengaturan memakai tanda Avara; deskripsi ShopeePay di menu notifikasi dihapus', () => {
+  const settings = read('src/components/settings/Settings.jsx')
+  const desktop = read('src/components/settings/DesktopSettings.jsx')
+  assert.ok(!settings.includes('icon="ai"'), 'tidak ada lagi ikon bintang di Pengaturan')
+  assert.match(settings, /<Row icon=\{<LogoMark size=\{20\} className="avara-mark-mono" \/>\}/)
+  assert.ok(!settings.includes('Usulan transaksi dari ShopeePay'), 'deskripsi menu notifikasi dihapus')
+  assert.match(desktop, /key === 'avara'[\s\S]*?<LogoMark size=\{19\}/)
+  assert.match(read('src/components/ui/Controls.jsx'), /typeof icon === 'string'/)
 })
 
 check('kamera scan ada di search bar atas kartu (Dashboard); Riwayat tidak punya kolom cari sendiri (pakai Cari global)', () => {
