@@ -32,6 +32,9 @@ const ai = read('src/components/ui/AvaraAiPage.jsx')
 ok(!/\{dictating && <VoiceMist/.test(ai), 'kabut tidak boleh hanya muncul saat dikte')
 ok(/<VoiceMist voice=\{voice\} active=\{dictating\} busy=\{/.test(ai), 'halaman AI mengirim status dikte dan menunggu jawaban')
 ok(ai.includes('running={!hidden && !closing}'), 'halaman tersembunyi menghentikan kabut')
+ok(ai.includes('{settled && (') && ai.includes('onAnimationEnd={(e) =>'), 'kabut baru dipasang setelah halaman selesai naik')
+ok(mist.includes('el.style.setProperty(\'--mist-lv\', v)') && mist.includes('forceHost || ar.current'), 'level kabut ditulis ke elemen kabut, induk hanya selama dikte')
+ok(!/\.ai-mist::after \{[^}]*calc\(28px/.test(readCss()), 'bayangan tepi kabut berukuran tetap (tidak mencat ulang tiap frame)')
 
 const css = readCss()
 for (const k of ['.ai-wave {', 'ai-wave-slide', '.ai-mist-swell {', '.ai-mist::after', '.ai-mist-blob.is-f']) {

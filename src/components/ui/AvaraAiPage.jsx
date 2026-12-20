@@ -27,12 +27,14 @@ import { askValue } from '../../lib/view/voicePill'
 
 const HEAD_BTN = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink disabled:cursor-default disabled:opacity-35'
 const GREET_MS = 34
+/* Cadangan bila `animationend` halaman tidak datang (gerak Mati, tab di latar belakang). */
+const SETTLE_MS = 700
 
 /* Teks sapaan diketik satu huruf per satu huruf saat halaman kosong tampil.
    Di gerak Mati langsung utuh; di Halus ketikannya lebih cepat (gerakMs).
    State disetel ulang sebelum dicat supaya sapaan yang sama tidak sempat tampil
    utuh sekejap saat halaman dibuka lagi atau percakapan baru dimulai. */
-function useTypedText(text, active) {
+function useTypedText(text, active, ready = true) {
   const on = active && !reduced()
   const [typed, setTyped] = useState({ text: '', on: false, n: 0 })
   useLayoutEffect(() => {
@@ -41,6 +43,9 @@ function useTypedText(text, active) {
       return undefined
     }
     setTyped({ text, on: true, n: 0 })
+    /* `ready` = halaman sudah selesai naik. Sebelum itu teks kosong dengan kursor berkedip; ketikan (dan
+       render ulangnya tiap 34 ms) baru mulai sesudahnya, jadi tidak berebut dengan gerak naik halaman. */
+    if (!ready) return undefined
     let i = 0
     const step = Math.max(12, gerakMs(GREET_MS))
     const id = setInterval(() => {
@@ -49,10 +54,22 @@ function useTypedText(text, active) {
       if (i >= text.length) clearInterval(id)
     }, step)
     return () => clearInterval(id)
-  }, [text, on])
+  }, [text, on, ready])
   if (!on) return { text, typing: false }
   const n = typed.text === text && typed.on ? typed.n : 0
   return { text: text.slice(0, n), typing: n < text.length }
+}
+
+/* Judul sapaan. Dipisah dari halaman supaya state ketikan (berganti tiap 34 ms) hanya merender ulang judul ini,
+   bukan seluruh halaman (kabut, daftar contoh, kolom tanya). */
+function Greeting({ greetText, active, ready }) {
+  const greet = useTypedText(greetText, active, ready)
+  return (
+    <h3 className="m-0 min-h-[2.5em] w-full whitespace-pre-line text-[26px] font-extrabold leading-tight" aria-label={greetText.replace('\n', ' ')}>
+      <span aria-hidden="true">{greet.text}</span>
+      {greet.typing && <span aria-hidden="true" className="ai-caret" />}
+    </h3>
+  )
 }
 
 /* Contoh di layar kosong. `fill`: mengisi kolom (belum mengirim), dipakai untuk perintah catat supaya
@@ -219,7 +236,16 @@ export default function AvaraAiPage({
   const shown = dictating ? askValue({ draft: text, heard: voice?.text, dictating }) : ''
   const first = String(name ?? '').trim().split(/\s+/)[0]
   const greetText = `${first ? `Halo, ${first}.` : 'Halo.'}\nMau tahu apa hari ini?`
-  const greet = useTypedText(greetText, empty && !hidden)
+  /* Halaman sudah selesai naik. Kabut (blur besar + loop per frame) dan ketikan sapaan baru dimulai sesudahnya:
+     keduanya berebut utas utama dan GPU dengan gerak naik 360 ms, yang terasa sebagai patah-patah. Tampil lagi
+     dari tersembunyi (pil menutupi) mengulang gerak naik, jadi `settled` direset. */
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    if (hidden) { setSettled(false); return undefined }
+    if (closing) return undefined
+    const id = setTimeout(() => setSettled(true), reduced() ? 0 : SETTLE_MS)
+    return () => clearTimeout(id)
+  }, [hidden, closing])
 
   /* Halaman di belakang dikunci selama halaman ini tampil (sama dengan kartu jawaban sebelumnya). */
   useLayoutEffect(() => {
@@ -256,9 +282,12 @@ export default function AvaraAiPage({
   return (
     <div role="dialog" aria-label="Avara AI"
          className={'ai-page fixed inset-x-0 top-0 z-[46] mx-auto flex flex-col bg-[var(--base)] text-ink lg:inset-x-auto lg:right-5 lg:top-5 lg:mx-0 lg:w-[480px] lg:rounded-3xl lg:border lg:border-line '
-           + (closing ? 'ai-page-out pointer-events-none' : 'ai-page-in') + (hidden ? ' hidden' : '') + (dictating ? ' overflow-hidden' : '')}>
-      <VoiceMist voice={voice} active={dictating} busy={busy || !!answer?.loading}
-                 running={!hidden && !closing} />
+           + (closing ? 'ai-page-out pointer-events-none' : 'ai-page-in') + (hidden ? ' hidden' : '') + (dictating ? ' overflow-hidden' : '')}
+         onAnimationEnd={(e) => { if (e.target === e.currentTarget && !closing && !hidden) setSettled(true) }}>
+      {settled && (
+        <VoiceMist voice={voice} active={dictating} busy={busy || !!answer?.loading}
+                   running={!hidden && !closing} />
+      )}
       <header className="ai-safe-top flex shrink-0 items-center gap-1 px-2 pb-1">
         <button type="button" onClick={onClose} aria-label="Tutup Avara AI" className={HEAD_BTN}>
           <Icon name="chevron-left" size={24} />
@@ -285,10 +314,7 @@ export default function AvaraAiPage({
                 <span className="mb-2.5 grid h-[72px] w-[72px] place-items-center rounded-full bg-[var(--chip)] text-brand-600">
                   <Icon name="ai" size={38} />
                 </span>
-                <h3 className="m-0 min-h-[2.5em] w-full whitespace-pre-line text-[26px] font-extrabold leading-tight" aria-label={greetText.replace('\n', ' ')}>
-                  <span aria-hidden="true">{greet.text}</span>
-                  {greet.typing && <span aria-hidden="true" className="ai-caret" />}
-                </h3>
+                <Greeting greetText={greetText} active={!hidden} ready={settled} />
                 <p className="m-0 max-w-[290px] text-[14px] leading-snug text-muted">
                   Tanya soal uangmu, atau catat transaksi dengan satu kalimat.
                 </p>

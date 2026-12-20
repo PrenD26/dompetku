@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.1.7] — 2026-12-20
+
+### Diperbaiki
+
+- Halaman Avara AI terbuka lebih lancar, tidak patah-patah.
+
 ## [5.1.6] — 2026-12-20
 
 ### Diperbaiki

@@ -87,10 +87,12 @@ ok(dash.includes("DesktopHeader") && dash.includes('<DataStatus') && (dash.match
 
 /* ===== Sapaan Avara AI diketik satu per satu ===== */
 const ai = read('src/components/ui/AvaraAiPage.jsx')
-ok(ai.includes('function useTypedText(text, active)'), 'sapaan memakai ketikan bertahap')
+ok(ai.includes('function useTypedText(text, active, ready = true)'), 'sapaan memakai ketikan bertahap')
 ok(ai.includes('text.slice(0, n)') && ai.includes('setInterval'), 'teks muncul satu huruf tiap langkah')
 ok(ai.includes('greetText') && ai.includes('Mau tahu apa hari ini?'), 'teks sapaan tetap memuat salam dan pertanyaan')
-ok(ai.includes('useTypedText(greetText, empty && !hidden)'), 'ketikan hanya berjalan saat halaman kosong terlihat')
+ok(ai.includes('useTypedText(greetText, active, ready)') && ai.includes('<Greeting greetText={greetText} active={!hidden} ready={settled} />'),
+  'ketikan hanya berjalan saat halaman kosong terlihat, dan baru mulai setelah halaman selesai naik')
+ok(ai.includes('if (!ready) return undefined') && ai.includes('function Greeting('), 'ketikan terisolasi di komponen sendiri dan menunggu halaman selesai naik')
 ok(ai.includes("aria-label={greetText.replace('\\n', ' ')}") && ai.includes('aria-hidden="true">{greet.text}') && ai.includes('min-h-[2.5em]'),
   'pembaca layar membaca sapaan utuh dan tinggi judul tidak melompat')
 ok(ai.includes('ai-caret') && ai.includes('greet.typing'), 'kursor tampil selama mengetik')

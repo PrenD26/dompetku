@@ -93,16 +93,26 @@ export default function VoiceMist({ voice, active = false, busy = false, running
     const el = root.current
     const host = el?.parentElement
     if (!el) return undefined
-    const setLv = (lv) => host?.style.setProperty('--mist-lv', lv.toFixed(3))
-    if (!running) return () => host?.style.removeProperty('--mist-lv')
+    /* `--mist-lv` ditulis ke elemen kabut sendiri (yang memakainya), BUKAN ke induk: variabel yang berganti
+       di akar halaman membuat browser menghitung ulang gaya SELURUH isi halaman tiap frame. Induk hanya
+       ikut selama dikte, karena pendar tepi kolom dikte (`.mist-glow`) membacanya dari sana. */
+    let hostOn = false
+    const setLv = (lv, forceHost = false) => {
+      const v = lv.toFixed(3)
+      el.style.setProperty('--mist-lv', v)
+      if (forceHost || ar.current) { host?.style.setProperty('--mist-lv', v); hostOn = true }
+      else if (hostOn) { host?.style.removeProperty('--mist-lv'); hostOn = false }
+    }
+    const clear = () => { el.style.removeProperty('--mist-lv'); host?.style.removeProperty('--mist-lv') }
+    if (!running) return clear
     if (reduced()) {
       BLOBS.forEach((b, i) => {
         const node = blobs.current[i]
         if (node) paintBlob(node, i, b, 0.42 + (i % 3) * 0.1, 1.2 + i * 0.3)
       })
       if (bed.current) bed.current.style.opacity = '0.84'
-      setLv(0.5)
-      return () => host?.style.removeProperty('--mist-lv')
+      setLv(0.5, true)
+      return clear
     }
     let raf = 0
     let last = 0
@@ -141,7 +151,7 @@ export default function VoiceMist({ voice, active = false, busy = false, running
       setLv(lv)
     }
     raf = requestAnimationFrame(frame)
-    return () => { cancelAnimationFrame(raf); host?.style.removeProperty('--mist-lv') }
+    return () => { cancelAnimationFrame(raf); clear() }
   }, [running, gerak])
 
   return (
