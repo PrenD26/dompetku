@@ -18,6 +18,9 @@ const clampDuration = (ms) => {
    (atau apa pun) tidak pernah menjadi child React — React akan menolak objek
    dan seluruh pohon ikut gagal render.
 
+   `action`: `{ label, run }` atau tautan `{ label, href }` (dibuka di browser HP pada APK, tab baru di web).
+     Tautan dipakai mis. oleh pemberitahuan unduhan pembaruan APK.
+
    `icon`: nama ikon (Icon.jsx) untuk ilustrasi kejadian, mis. `{ icon: 'trash' }`. Tanpa `icon`,
    Toaster menebaknya dari isi pesan; `icon: false` mematikan tebakan dan memakai ikon bawaan jenisnya.
 

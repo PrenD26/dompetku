@@ -239,7 +239,8 @@ export default function AvaraAiPage({
     <div role="dialog" aria-label="Avara AI"
          className={'ai-page fixed inset-x-0 top-0 z-[46] mx-auto flex flex-col bg-[var(--base)] text-ink lg:inset-x-auto lg:right-5 lg:top-5 lg:mx-0 lg:w-[480px] lg:rounded-3xl lg:border lg:border-line '
            + (closing ? 'ai-page-out pointer-events-none' : 'ai-page-in') + (hidden ? ' hidden' : '') + (dictating ? ' overflow-hidden' : '')}>
-      {dictating && <VoiceMist voice={voice} />}
+      <VoiceMist voice={voice} active={dictating} busy={busy || !!answer?.loading}
+                 running={!hidden && !closing} />
       <header className="flex shrink-0 items-center gap-1 px-2 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))]">
         <button type="button" onClick={onClose} aria-label="Tutup Avara AI" className={HEAD_BTN}>
           <Icon name="chevron-left" size={24} />

@@ -188,8 +188,8 @@ html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.06s; }
 /* Lapisan keadaan ala Material: sentuhan/hover menebalkan latar aksi sedikit. */
 .snack-action:hover { background-color: color-mix(in srgb, var(--snack-action) 10%, transparent); }
 .snack-action:active { background-color: color-mix(in srgb, var(--snack-action) 18%, transparent); }
-.snack :where(button):focus-visible,
-.dark .snack :where(button):focus-visible { outline: 2px solid var(--snack-action); outline-offset: -2px; }
+.snack :where(button, a):focus-visible,
+.dark .snack :where(button, a):focus-visible { outline: 2px solid var(--snack-action); outline-offset: -2px; }
 
 /* Masuk (.64 s): 0-14% titik membesar di lubang; 14-30% menggantung dan memanjang; 30-62% jatuh
    (percepatan); 62-70% memipih saat mendarat; 70-100% melebar jadi pil dengan sedikit pantulan. */

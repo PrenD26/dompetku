@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { Browser } from '@capacitor/browser'
 import { EVENT } from '../../lib/view/toast'
 import { playSfx } from '../../lib/view/sfx'
 import Icon from './Icon'
@@ -104,6 +106,15 @@ const clampDuration = (ms) => {
    Toast berkunci sama MENGGANTI kartu yang ada, naik ke urutan teratas, dan
    timernya mulai lagi dari durasi penuh — bukan menambah kartu kedua. */
 const keyOf = (d) => (d.id ? String(d.id) : `${d.type}|${d.message}`)
+
+/* Buka tautan aksi toast (`action.href`) di luar aplikasi. Di APK lewat browser HP karena WebView
+   tidak selalu membuka tab baru; di web cukup tab baru. */
+function openLink(url) {
+  try {
+    if (Capacitor.isNativePlatform()) { Browser.open({ url }).catch(() => {}); return }
+  } catch { /* jatuh ke window.open */ }
+  try { window.open(url, '_blank', 'noopener,noreferrer') } catch { /* diabaikan */ }
+}
 
 export default function Toaster() {
   const [item, setItem] = useState(null)
@@ -413,7 +424,25 @@ function Snack({ t, dismiss, setHold, consume }) {
         {tone.sr && <span className="sr-only">{tone.sr}</span>}
         {t.message}
       </div>
-      {action && (
+      {action && (action.href ? (
+        <a
+          key={`act-${t.v}`}
+          href={action.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-toast-action=""
+          className="snack-action -my-1.5 inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full px-3 text-[14px] font-semibold no-underline"
+          onClick={(e) => {
+            e.preventDefault()
+            consume()
+            if (action.run) action.run()
+            else openLink(action.href)
+            dismiss(t.key)
+          }}
+        >
+          {action.label}
+        </a>
+      ) : (
         <button
           key={`act-${t.v}`}
           type="button"
@@ -423,7 +452,7 @@ function Snack({ t, dismiss, setHold, consume }) {
         >
           {action.label}
         </button>
-      )}
+      ))}
     </div>
   )
 }

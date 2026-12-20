@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [4.9.9] — 2026-12-20
+
+### Baru
+
+- Kabut dan gelombang tipis berwarna kini mengelilingi layar Avara AI.
+- Gerakan kabut suara saat berbicara ke Avara AI kini lebih halus dan mengalir.
+- Pemberitahuan unduhan pembaruan aplikasi kini punya tautan ke lokasi berkasnya.
+
 ## [4.9.8] — 2026-12-20
 
 ### Baru

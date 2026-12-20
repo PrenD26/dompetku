@@ -32,11 +32,17 @@ export async function findApkUpdate() {
 export async function installApk() {
   if (!latest) return
   try {
-    toast('Mengunduh pembaruan…')
+    toast('Mengunduh pembaruan…', {
+      id: 'apk-dl', duration: 10000,
+      action: { label: 'Tautan', href: latest.url },
+    })
     const { uri } = await Filesystem.getUri({ directory: Directory.Cache, path: 'Avara.apk' })
     await FileTransfer.downloadFile({ url: latest.url, path: uri })
     await FileOpener.open({ filePath: uri, contentType: 'application/vnd.android.package-archive' })
   } catch {
-    toast('Pembaruan gagal diunduh atau dipasang. Coba lagi.')
+    toast('Pembaruan gagal diunduh atau dipasang. Coba lagi.', {
+      id: 'apk-dl', duration: 8000,
+      action: { label: 'Buka tautan', href: latest.url },
+    })
   }
 }

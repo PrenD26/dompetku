@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "4.9.8",
+  "version": "4.9.9",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -99,6 +99,7 @@
     "test:motion": "node tests/test-motion.mjs",
     "test:gerak": "node tests/test-gerak.mjs",
     "test:masuk": "node tests/test-masuk.mjs",
+    "test:kabut": "node tests/test-kabut.mjs",
     "test:navigasi": "node tests/test-nav-style.mjs",
     "test:rencana": "node tests/test-rencana.mjs",
     "test:kunci": "node tests/test-lock-throttle.mjs",
