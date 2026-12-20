@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.1.1] — 2026-12-20
+
+### Baru
+
+- Pilihan Navigasi kini berupa kartu dengan gambar Dock dan Klasik.
+- Pilihan Animasi kini berupa kartu dengan gambar Mati, Halus, dan Penuh.
+
 ## [5.1.0] — 2026-12-20
 
 ### Baru

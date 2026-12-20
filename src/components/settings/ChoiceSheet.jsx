@@ -1,20 +1,27 @@
 import { BottomSheet } from '../wallet/WalletSheets'
 import Icon from '../ui/Icon'
+import OptionCards from './OptionCards'
 import { btn } from '../../lib/view/ui'
 
 /* Lembar pilihan tunggal di Preferensi (Animasi, Navigasi): daftar baris bergaya
    One UI, satu terpilih. `action` (opsional) = tombol di bawah daftar, dipakai bila
    pilihan baru berlaku setelah ditekan (Animasi: Terapkan lalu muat ulang).
    Tanpa `action`, pemanggil sendiri yang menutup lembar setelah memilih. Pemisah
-   baris digambar oleh barisnya (pola yang sama dengan FontSheet). */
+   baris digambar oleh barisnya (pola yang sama dengan FontSheet).
+
+   `cards` (opsional) = { previews, cols, descIn }: daftar baris diganti kartu bersisian dengan
+   pratinjau gambar (`OptionCards`), dipakai Animasi dan Navigasi supaya perbedaannya terlihat. */
 const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 '
   + '[&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 '
   + '[&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
 
-export default function ChoiceSheet({ title, options, value, onPick, onClose, closing, note, action, children }) {
+export default function ChoiceSheet({ title, options, value, onPick, onClose, closing, note, action, cards, children }) {
   return (
     <BottomSheet label={title} onClose={onClose} closing={closing}>
       <h2 className="m-0 mb-3 text-center text-[18px] font-bold tracking-tight">{title}</h2>
+      {cards ? (
+        <OptionCards label={title} options={options} value={value} onPick={onPick} {...cards} />
+      ) : (
       <div role="radiogroup" aria-label={title} className="overflow-hidden rounded-card border border-line bg-[var(--inset)]">
         {options.map((o) => {
           const on = value === o.key
@@ -32,6 +39,7 @@ export default function ChoiceSheet({ title, options, value, onPick, onClose, cl
           )
         })}
       </div>
+      )}
       {children}
       {note && <p className="mx-2 mb-0 mt-3 text-[12px] leading-snug text-muted">{note}</p>}
       {action && (

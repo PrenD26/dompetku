@@ -25,13 +25,14 @@ import ColorPicker from '../ui/ColorPicker'
 import Collapse from '../ui/Collapse'
 import FontPanel from './FontPanel'
 import ChoiceSheet from './ChoiceSheet'
+import { NavDockPreview, NavClassicPreview, GerakMatiPreview, GerakHalusPreview, GerakPenuhPreview } from './OptionPreviews'
 import ThemeCards from './ThemeCards'
 import WidgetStyleCards from './WidgetStyleCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
 import { fontOf } from '../../lib/view/font'
 import { FS_DEFAULT, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight } from '../../lib/view/typo'
 import { GERAK, getGerak, setGerak, effectiveGerak, gerakLabel } from '../../lib/view/gerak'
-import { useNavStyle, setNavStyle, useDockGlass, setDockGlass } from '../../lib/view/navStyle'
+import { useNavStyle, setNavStyle, useDockGlass, setDockGlass, NAV_STYLES } from '../../lib/view/navStyle'
 import { useWidgetStyle, setWidgetStyle } from '../../lib/view/widgetStyle'
 import LockSettings from '../auth/LockSettings'
 import { afterBack, pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
@@ -47,6 +48,10 @@ import GuidePage from '../guide/GuidePage'
 import { readGuide, startGuide } from '../../lib/view/guide'
 import VoiceMemory from './VoiceMemory'
 import { useHeldPanel } from '../../lib/view/panel'
+
+/* Gambar pratinjau kartu lembar Navigasi dan Animasi, menurut kunci pilihannya. */
+const NAV_PREVIEWS = { dock: NavDockPreview, classic: NavClassicPreview }
+const GERAK_PREVIEWS = { mati: GerakMatiPreview, halus: GerakHalusPreview, penuh: GerakPenuhPreview }
 
 const ACCENTS = [['biru', 'Biru'], ['hijau', 'Hijau'], ['kuning', 'Kuning'], ['merah', 'Merah'], ['lilac', 'Lilac']]
 /* 'oranye' sengaja tidak ada di daftar: 5 preset + roda warna = 6 chip × 36px
@@ -769,6 +774,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       {heldLog.mounted && <ChangelogSheet withUpdate closing={heldLog.closing} onClose={() => setLogOpen(false)} />}
       {heldChoice.mounted && heldChoice.data === 'gerak' && (
         <ChoiceSheet title="Animasi" closing={heldChoice.closing} options={GERAK} value={gerak}
+                     cards={{ previews: GERAK_PREVIEWS, cols: 3, descIn: 'below' }}
                      onPick={setGerakState} onClose={() => setChoice(null)}
                      note={effectiveGerak(gerak) !== gerak
                        ? 'Perangkat meminta gerak dikurangi, jadi animasi dibatasi ke Halus.'
@@ -777,7 +783,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       )}
       {heldChoice.mounted && heldChoice.data === 'nav' && (
         <ChoiceSheet title="Navigasi" closing={heldChoice.closing} value={navStyle}
-                     options={[{ key: 'dock', label: 'Dock', desc: 'Bilah melayang gaya One UI.' }, { key: 'classic', label: 'Klasik', desc: 'Bilah penuh gaya Material 3.' }]}
+                     options={NAV_STYLES} cards={{ previews: NAV_PREVIEWS }}
                      onPick={setNavStyle} onClose={() => setChoice(null)}
                      action={{ label: 'Selesai', onClick: () => setChoice(null) }}>
           {/* Kaca beku hanya ada di kapsul Dock, jadi barisnya muncul bila Navigasi = Dock. */}
