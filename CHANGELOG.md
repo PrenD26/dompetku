@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.2.3] — 2026-12-20
+
+### Baru
+
+- Latar gelap di atas tombol navigasi Android kini muncul dan hilang bersama gerak Profil.
+
+### Diperbaiki
+
+- Warna latar menu utama kini ikut berganti setelah ganti tema.
+
 ## [5.2.2] — 2026-12-20
 
 ### Diperbaiki

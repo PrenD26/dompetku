@@ -195,6 +195,10 @@ export function previewAccent(hex) {
 
 export function applyTheme(t = getTheme()) {
   const root = document.documentElement
+  /* index.html memasang warna latar html sebagai gaya INLINE supaya paint pertama sudah bertema. Gaya inline
+     mengalahkan `html { background-color: var(--base) }`, jadi kalau dibiarkan latar halaman utama tertinggal di
+     warna tema saat aplikasi dibuka, sementara isinya sudah berganti (panel Profil aman karena latarnya sendiri). */
+  root.style.removeProperty('background-color')
   root.classList.toggle('dark', t === 'dark' || (t === 'auto' && mq.matches))
   root.classList.toggle('amoled', getAmoled())
   paintAccent(root, getAccent())

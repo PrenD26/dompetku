@@ -497,9 +497,21 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
       ? panel.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.8 }, { opacity: 0, offset: 1 }],
         { duration: dur, easing: 'ease-in', fill: 'forwards' })
       : null
+    /* Pita pudar di atas bilah navigasi Android (`::after` panel Kelola/Pengaturan, lihat navigasi.css) memakai
+       jam yang sama: tutup memudar sepanjang cakram menyusut, buka muncul bersama isi. Pseudo-elemen tak ada di
+       panel tanpa `[data-flat]` (animasinya tak berefek) dan di WebView lama yang tak mendukungnya dilewati. */
+    let band = null
+    try {
+      band = panel.animate(
+        out
+          ? [{ opacity: 1 }, { opacity: 0 }]
+          : [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.15 }, { opacity: 1, offset: 0.6 }, { opacity: 1, offset: 1 }],
+        { duration: dur, easing: out ? 'ease-in-out' : 'linear', fill: out ? 'forwards' : 'backwards', pseudoElement: '::after' },
+      )
+    } catch { /* tanpa dukungan pseudoElement */ }
     const g = makeGhost(panel, inner)
     if (g) setGhost({ ...g, open: !out, dur, easing })
-    animsRef.current = [grow, fade, dim].filter(Boolean)
+    animsRef.current = [grow, fade, dim, band].filter(Boolean)
     grow.finished
       .then(() => {
         setWilling(false)
@@ -571,7 +583,7 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
             menutup), dan BUKAN `transform` (itu akan menjadikan panel
             containing block dan merusak `position: fixed` di dalamnya). */}
         <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-             data-panel-full="" data-no-swipe="" data-closing={closing ? '' : undefined} className={'fixed inset-x-0 z-50 bg-[var(--base)] outline-none' + (lite ? ' overflow-hidden' : '')}
+             data-panel-full="" data-no-swipe="" className={'fixed inset-x-0 z-50 bg-[var(--base)] outline-none' + (lite ? ' overflow-hidden' : '')}
              style={{ willChange: lite ? undefined : 'clip-path', top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
           {lite && <div ref={diskRef} aria-hidden="true" className="pointer-events-none absolute hidden rounded-full bg-[var(--base)] will-change-transform" />}
           <div ref={innerRef} className="hide-scroll relative h-full overflow-y-auto overscroll-contain">
