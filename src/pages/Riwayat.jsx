@@ -491,7 +491,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                     {!q && <FilterOption label="Semua kategori" sel={!catFilter} onClick={() => { setCatFilter(''); setFilterOpen('') }} />}
                     {list.map((c) => (
                       <FilterOption key={c.id} label={c.archived_at ? `${c.name} (arsip)` : c.name} sel={catFilter === c.id} count={catCount[c.id] ?? 0}
-                                    lead={<span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-brand-600">
+                                    lead={<span className="oui-tone oui-accent oui-soft grid h-8 w-8 shrink-0 place-items-center rounded-full">
                                       {emojiOf(c.icon)
                                         ? <span className="oui-emoji text-[18px]">{emojiOf(c.icon)}</span>
                                         : <Icon name={c.icon && hasIcon(c.icon) ? c.icon : (c.kind === 'pemasukan' ? 'flow-in' : 'flow-out')} size={16} />}

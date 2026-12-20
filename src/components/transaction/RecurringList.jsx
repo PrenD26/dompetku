@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
 import Icon, { hasIcon } from '../ui/Icon'
-import { emojiOf } from '../../lib/finance/kategoriEmoji'
-import KelolaHead, { KCARD, KLABEL, KROW, KTile } from '../layout/KelolaHead'
+import KelolaHead, { CatTile, KCARD, KLABEL, KROW, KTile } from '../layout/KelolaHead'
 import { Switch } from '../ui/Controls'
 import Collapse from '../ui/Collapse'
 import RecurringForm from './RecurringForm'
@@ -18,7 +17,6 @@ import { cadenceLabel, perMonth } from '../../lib/finance/recurring'
    tanggal + total per bulan, lalu daftar dalam kartu radius 28 dengan kotak
    ikon 42 px dan sakelar di kanan. Perilaku (ubah, jeda, hapus) tidak berubah. */
 
-const TINT_CYCLE = ['orange', 'purple', 'blue', 'pink']
 const word = (kind) => (kind === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran')
 
 /* "2026-11-05" → ["5", "NOV"]. String ISO dari database dipecah manual —
@@ -122,17 +120,16 @@ export default function RecurringList({ items, accounts, allWallets, categories,
     .sort((x, y) => String(x.next_due).localeCompare(String(y.next_due)))[0]
   const total = (kind) => active.filter((r) => r.kind === kind).reduce((s, r) => s + perMonth(r), 0)
 
-  const renderRow = (r, i) => {
+  const renderRow = (r) => {
     const income = r.kind === 'pemasukan'
     const ci = catIcon[r.category_id]
-    const icon = income ? 'flow-in' : (ci && hasIcon(ci) ? ci : 'repeat')
-    const emoji = income ? null : emojiOf(ci)
-    const tint = !r.active ? 'slate' : income ? 'green' : TINT_CYCLE[i % TINT_CYCLE.length]
+    const icon = ci && hasIcon(ci) ? ci : (income ? 'flow-in' : 'flow-out')
+    const tint = !r.active ? 'slate' : income ? 'green' : 'red'
     return (
       <div key={r.id} className={KROW + ' !min-h-[68px]'}>
         <button type="button" onClick={() => swap({ item: r })}
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 text-left">
-          <KTile icon={icon} emoji={emoji} tint={tint} soft />
+          <CatTile name={title(r)} icon={icon} tint={tint} />
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{title(r)}</span>

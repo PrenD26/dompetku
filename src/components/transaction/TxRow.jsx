@@ -15,10 +15,8 @@ import { isPindahKantong } from '../../lib/finance/walletInduk'
    layar ubah. Baris yang tidak bisa dipilih diredupkan dan tidak bisa ditekan. */
 /* `kelompok` (opsional) = { [id wallet]: kunci kelompok } dari `kelompokMap()`: transfer antar dua wallet satu kelompok
    tampil "Pindah kantong". Tanpa itu, tampil "Transfer" seperti biasa. */
-/* Ikon bulat bertint (widget Transaksi terbaru): hijau masuk, merah keluar, aksen untuk transfer. */
-const ROUND_TINT = {
-  green: 'wgt-pos text-pos', red: 'wgt-neg text-neg', blue: 'wgt-tint wgt-ink', slate: 'bg-[var(--chip)] text-muted',
-}
+/* `round` (opsional): baris ringkas tanpa garis pemisah (widget Transaksi terbaru, hasil Cari).
+   Ikonnya tetap `CatTile` yang sama dengan baris Riwayat: emoji kategori + tint lembut. */
 
 /* Menyorot kata kunci pencarian pada judul baris. Hanya kata dengan 2 huruf atau lebih,
    supaya satu huruf tidak menyorot di mana-mana. */
@@ -83,13 +81,7 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
             <Icon name="check" size={12} />
           </span>
         )}
-        {round
-          ? (
-            <span aria-hidden="true" className={'grid h-11 w-11 shrink-0 place-items-center rounded-full ' + ROUND_TINT[tint]}>
-              <Icon name={icon} size={20} />
-            </span>
-          )
-          : <CatTile icon={icon} tint={tint} size={38} />}
+        <CatTile icon={icon} tint={tint} size={38} />
         <div className="min-w-0">
           <div className="truncate text-sm font-bold">{mark ? <Hl text={title} q={mark} /> : title}</div>
           <div className="truncate text-xs text-muted">{sub}</div>
@@ -100,7 +92,7 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
   )
   /* `card`: baris di dalam kartu One UI (px-4, pemisah hairline 16 px kiri-kanan
      seperti `Row`). Tanpa `card`: baris lepas di dalam kartu lain, pemisah garis penuh. */
-  /* `round` + `card` (hasil Cari): ikon bulat di dalam kartu, tetap dengan padding dan pemisah kartu. */
+  /* `round` + `card` (hasil Cari): baris ringkas di dalam kartu, tetap dengan padding dan pemisah kartu. */
   const cls = 'flex w-full items-center justify-between gap-3 text-left '
     + (round ? (card ? 'py-2 ' : 'min-h-[60px] py-2') : 'py-3 ')
     + (card

@@ -87,7 +87,7 @@ export default function AddCategory({ categories, defaultKind = 'pengeluaran', l
 
       <div className="mt-4 flex items-center gap-3">
         <button type="button" onClick={() => setPicking(true)} aria-label="Pilih ikon"
-                className="grid h-[60px] w-[60px] shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--chip)] text-brand-600">
+                className="oui-tone oui-accent oui-soft grid h-[60px] w-[60px] shrink-0 cursor-pointer place-items-center rounded-full">
           {icon
             ? (emojiOf(icon) ? <span className="oui-emoji text-[28px]">{emojiOf(icon)}</span> : <Icon name={icon} size={24} />)
             : n

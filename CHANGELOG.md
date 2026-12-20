@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.3.4] — 2026-12-20
+
+### Diperbaiki
+
+- Ikon dan warna latar kategori kini seragam di Ringkasan, Riwayat, dan daftar lain.
+
 ## [5.3.3] — 2026-12-20
 
 ### Baru

@@ -358,7 +358,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       <span aria-hidden="true" className={'grid h-[54px] w-[54px] place-items-center rounded-2xl text-[13px] font-extrabold '
         + (picked ? 'anim-cat-pick ' : '')
         + (dashed ? 'border-2 border-dashed border-muted/40 text-brand-600'
-          : on ? 'bg-[var(--chip)] text-brand-600 ring-2 ring-brand-500 ring-offset-2 ring-offset-white' : 'bg-[var(--chip)] text-brand-600')}>
+          : 'oui-tone oui-accent oui-soft' + (on ? ' ring-2 ring-brand-500 ring-offset-2 ring-offset-white' : ''))}>
         {emojiOf(icon) ? <span className="oui-emoji text-[26px]">{emojiOf(icon)}</span> : icon && hasIcon(icon) ? <Icon name={icon} size={24} /> : initialsOf(label)}
       </span>
       <span className={'line-clamp-2 w-full text-balance break-words text-center text-xs leading-[15px] '
