@@ -1,5 +1,6 @@
 import { useRef } from 'react'
-import Icon, { AiStar } from '../ui/Icon'
+import Icon from '../ui/Icon'
+import { LogoMark } from '../ui/Logo'
 
 /* Tombol melayang desktop (lg ke atas), kanan bawah: asisten AI (lingkaran, tint aksen) di kiri
    tombol Catat (pil aksen penuh). Ketuk AI membuka pil tanya (`onAsk` menerima tombolnya sebagai asal
@@ -13,7 +14,7 @@ export default function DesktopFabs({ onAdd, onAsk, disabled = false, aiOn = fal
         <button type="button" ref={aiBtn} disabled={disabled} onClick={() => onAsk(aiBtn.current)}
                 aria-label="Asisten AI Avara"
                 className="ai-fab pop-shadow pointer-events-auto grid h-14 w-14 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60">
-          <AiStar size={26} />
+          <LogoMark size={28} />
         </button>
       )}
       <button type="button" disabled={disabled} onClick={onAdd} aria-label="Catat transaksi"

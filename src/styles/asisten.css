@@ -4,62 +4,22 @@
 .dark .voice-bar { background: var(--atd); }
 
 /* ===== Tombol asisten AI di Dock (kiri tombol Catat) =====
-   Tint aksen lembut di kedua mode: terang = aksen 12% di atas `--surface`, gelap = aksen muda 16%.
-   Lingkarannya berpigura tipis supaya tetap terbaca di atas kartu putih, dan beda dari tombol Catat
-   (aksen penuh), apa pun aksennya. Tidak lagi berbalik gelap/terang yang terlalu kontras.
-   Warna dicampur dengan `--surface` (bukan transparan) agar isi di belakang tombol tidak tembus. */
-.ai-fab {
-  background-color: color-mix(in srgb, var(--a600) 12%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--a600) 24%, transparent);
-}
-.dark .ai-fab {
-  background-color: color-mix(in srgb, var(--atd) 16%, var(--surface));
-  border-color: color-mix(in srgb, var(--atd) 24%, transparent);
-}
-/* Bintang di atas tint pucat: tua di terang, muda di gelap; kilau tengahnya aksen sedang. */
-/* Dock kaca: tombol AI memakai kaca yang sama dengan kapsul dock, dengan rona aksen tipis. */
-.ai-fab.dock-glass { background-color: color-mix(in srgb, var(--a500) 16%, var(--dock-glass-bg)); border-color: var(--dock-glass-edge); }
-.dark .ai-fab.dock-glass { background-color: color-mix(in srgb, var(--atd) 22%, var(--dock-glass-bg)); }
+   Memakai bahan yang sama dengan dock, tanpa rona aksen: gaya klasik = permukaan solid `--surface`
+   dengan garis tepi `--line`; dock kaca = `.dock-glass` (warna kaca + blur dari ::before, lihat
+   navigasi.css), jadi ikut kembali solid saat blur tidak ada atau transparansi dikurangi.
+   Ukuran dan letak tidak diubah. Tandanya `LogoMark` (Logo.jsx), warnanya dari `.avara-mark`. */
+.ai-fab { border: 1px solid var(--line); }
+.ai-fab:not(.dock-glass) { background-color: var(--surface); }
+.ai-fab.dock-glass { border-color: var(--dock-glass-edge); }
 @media (prefers-reduced-transparency: reduce) {
-  .ai-fab.dock-glass, .dark .ai-fab.dock-glass { background-color: color-mix(in srgb, var(--a600) 12%, var(--surface)); }
+  .ai-fab.dock-glass { border-color: var(--line); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .ai-fab.dock-glass, .dark .ai-fab.dock-glass { background-color: color-mix(in srgb, var(--a600) 12%, var(--surface)); }
+  .ai-fab.dock-glass { border-color: var(--line); }
 }
-.ai-fab .ai-star { --ai-deep: var(--a600); --ai-light: var(--a400); }
-.dark .ai-fab .ai-star { --ai-deep: var(--atd); --ai-light: var(--a400); }
-/* Hanya BINTANGNYA yang berwarna (bukan lingkaran tombol): bintang dipakai sebagai cetakan (`mask`,
-   lihat `AiStar` di Icon.jsx) dan warna aksen (tua + muda) mengalir di dalamnya seperti titik embun.
-   Tidak ada putih. Tiap lapisan punya ukuran berbeda, jadi satu gerak posisi menghasilkan pergeseran
-   yang tidak searah dan tidak beraturan. Keyframe kembali ke titik awal supaya putarannya tanpa
-   sambungan. */
-.ai-star {
-  --ai-deep: var(--a600);
-  --ai-light: var(--atd);
-  display: inline-block;
-  background-color: var(--ai-deep);
-  background-image:
-    radial-gradient(circle at 50% 50%, var(--ai-light) 0%, transparent 42%),
-    radial-gradient(circle at 50% 50%, var(--ai-light) 0%, transparent 38%),
-    radial-gradient(circle at 50% 50%, var(--ai-deep) 0%, transparent 52%),
-    linear-gradient(135deg, var(--ai-deep), var(--ai-light));
-  background-repeat: no-repeat;
-  background-size: 150% 150%, 165% 165%, 140% 140%, 100% 100%;
-  background-position: 8% 88%, 92% 8%, 55% 40%, 0 0;
-  -webkit-mask: var(--ai-mask) center / contain no-repeat;
-  mask: var(--ai-mask) center / contain no-repeat;
-  animation: ai-star-dew 9s ease-in-out infinite;
-}
-@keyframes ai-star-dew {
-  0%   { background-position: 8% 88%, 92% 8%, 55% 40%, 0 0; }
-  14%  { background-position: 46% 62%, 54% 44%, 24% 76%, 0 0; }
-  29%  { background-position: 78% 30%, 22% 70%, 72% 18%, 0 0; }
-  43%  { background-position: 32% 18%, 66% 34%, 40% 68%, 0 0; }
-  58%  { background-position: 88% 58%, 12% 88%, 60% 30%, 0 0; }
-  71%  { background-position: 18% 42%, 82% 62%, 18% 44%, 0 0; }
-  85%  { background-position: 58% 92%, 42% 16%, 84% 60%, 0 0; }
-  100% { background-position: 8% 88%, 92% 8%, 55% 40%, 0 0; }
-}
+/* Tanda Avara: aksen tua → muda di mode terang, aksen → terang di mode gelap. */
+.avara-mark { --mark-deep: var(--a600); --mark-light: var(--a400); }
+.dark .avara-mark { --mark-deep: var(--a500); --mark-light: var(--a300); }
 
 /* Cincin isi saat tombol AI ditahan: penanda waktu tahan (VOICE_HOLD_MS) sebelum
    mikrofon menyala. Digambar lewat `stroke-dashoffset` (WAAPI di Dock.jsx), jadi
@@ -144,7 +104,7 @@
 @media (prefers-reduced-motion: reduce) {
   .voice-pill.is-live .voice-pill-glow, .voice-pill.is-live::before { animation: none; }
   .voice-pill.is-opening .voice-pill-label, .voice-pill.is-opening .voice-bar,
-  .ai-star, .ai-icon-in, .ai-fab.is-returning { animation: none; }
+  .ai-icon-in, .ai-fab.is-returning { animation: none; }
 }
 
 /* ===== Halaman Avara AI (AvaraAiPage): layar penuh di HP, panel kanan di laptop =====

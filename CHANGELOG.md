@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.2.7] — 2026-12-20
+
+### Baru
+
+- Tombol Avara AI kini bergaya sama dengan dock: solid di klasik, kaca buram di dock kaca.
+- Ikon bintang AI diganti logo Avara di tombol dan halaman Avara AI.
+- Layar kosong dan jawaban Avara AI kini memakai logo Avara.
+
 ## [5.2.6] — 2026-12-20
 
 ### Baru

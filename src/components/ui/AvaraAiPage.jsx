@@ -16,6 +16,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import AskBar from './AskBar'
+import Logo, { LogoMark } from './Logo'
 import VoiceMist from './VoiceMist'
 import TxRow from '../transaction/TxRow'
 import { setTts, speak, stopSpeak, ttsOn } from '../../lib/view/speak'
@@ -83,8 +84,8 @@ const SARAN = [
 
 function Avatar() {
   return (
-    <span aria-hidden="true" className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-brand-600">
-      <Icon name="ai" size={16} />
+    <span aria-hidden="true" className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center">
+      <Logo size={30} />
     </span>
   )
 }
@@ -293,7 +294,7 @@ export default function AvaraAiPage({
           <Icon name="chevron-left" size={24} />
         </button>
         <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
-          <span className="grid text-brand-600"><Icon name="ai" size={22} /></span>
+          <span className="grid"><LogoMark size={26} /></span>
           <h2 className="m-0 truncate text-[17px] font-extrabold">Avara AI</h2>
         </div>
         <button type="button" onClick={toggle} aria-pressed={on}
@@ -311,8 +312,10 @@ export default function AvaraAiPage({
           {empty ? (
             <div className="my-auto pb-2">
               <div className="mb-7 flex flex-col items-center gap-1.5 text-center">
-                <span className="mb-2.5 grid h-[72px] w-[72px] place-items-center rounded-full bg-[var(--chip)] text-brand-600">
-                  <Icon name="ai" size={38} />
+                <span className="relative mb-2.5 grid h-[80px] w-[80px] place-items-center">
+                  <span aria-hidden="true" className="absolute -inset-3 rounded-full"
+                        style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--a500) 38%, transparent), transparent 68%)' }} />
+                  <Logo size={92} className="relative" />
                 </span>
                 <Greeting greetText={greetText} active={!hidden} ready={settled} />
                 <p className="m-0 max-w-[290px] text-[14px] leading-snug text-muted">
@@ -380,7 +383,7 @@ export default function AvaraAiPage({
               <div className="voice-pill mist-glow is-live relative block w-full rounded-[28px]">
                 <span aria-hidden="true" className="voice-pill-glow" />
                 <div className="relative flex min-h-14 items-center gap-2 rounded-[28px] bg-white py-1.5 pl-[18px] pr-1.5">
-                  <span className="ai-icon-in flex shrink-0 text-brand-600"><Icon name="ai" size={20} /></span>
+                  <span className="ai-icon-in flex shrink-0"><LogoMark size={22} /></span>
                   <span role="status" className="min-w-0 flex-1 truncate text-[15px] font-bold">Mendengarkan…</span>
                   <button type="button" onClick={onCancelMic} aria-label="Batalkan"
                           className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--chip)] text-brand-600">

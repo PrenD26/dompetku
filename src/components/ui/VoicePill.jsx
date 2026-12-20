@@ -23,7 +23,7 @@
    Latar gelap + kunci scroll + ketuk-di-luar-menutup dipasang Dashboard (bersama entri riwayat `ai`,
    jadi swipe back juga menutup pil); pil ini hanya menggambar dirinya. Gaya (`.voice-pill*`) ada di index.css. */
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import Icon from './Icon'
+import { LogoMark } from './Logo'
 import VoiceBars from './VoiceBars'
 import { AskRow } from './AskBar'
 import { gerakMs } from '../../lib/view/gerak'
@@ -118,7 +118,7 @@ export default function VoicePill({ voice, origin = null, closing = false, typin
           <AskRow voice={voice} autoFocus {...ask} />
         ) : (
           <span className="relative flex min-h-14 items-center gap-3 rounded-[28px] bg-white py-1.5 pl-5 pr-1.5">
-            <span className="ai-icon-in flex shrink-0 text-brand-600"><Icon name="ai" size={20} /></span>
+            <span className="ai-icon-in flex shrink-0 text-brand-600"><LogoMark size={22} /></span>
             <span role="status" aria-live="polite"
                   className="voice-pill-label min-w-0 flex-1 break-words text-left text-[15px] font-bold leading-snug text-ink">{st.label}</span>
             {holding || !onFinish ? (

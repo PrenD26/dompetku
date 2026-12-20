@@ -179,15 +179,15 @@ check('geser tutup menghormati gerak dikurangi dan Mati; Halus dipangkas global'
   assert.ok(!css0.includes('[data-gerak="halus"]'))
 })
 
-/* ── tombol AI: hanya bintangnya yang bergradasi ──────── */
-check('tombol AI tetap polos; bintangnya bergradasi bergerak lewat mask', () => {
+/* ── tombol AI: bahan sama dengan dock, tandanya logo Avara ──────── */
+check('tombol AI memakai bahan dock (klasik solid, kaca frosted) dan tanda Avara', () => {
   const asisten = read('src/styles/asisten.css')
-  assert.match(asisten, /\.ai-fab \{\s*background-color: color-mix\(in srgb, var\(--a600\) 12%, var\(--surface\)\);/)
+  assert.match(asisten, /\.ai-fab:not\(\.dock-glass\) \{ background-color: var\(--surface\); \}/)
+  assert.doesNotMatch(asisten, /\.ai-fab[^{]*\{[^}]*color-mix\(in srgb, var\(--a(?:500|600)\) 1[26]%/)
   assert.doesNotMatch(asisten, /\.ai-fab \{[^}]*animation/)
-  const star = asisten.slice(asisten.indexOf('\n.ai-star {'), asisten.indexOf('}', asisten.indexOf('\n.ai-star {')))
-  assert.match(star, /mask: var\(--ai-mask\)/)
-  assert.match(star, /animation: ai-star-dew/)
-  assert.match(read('src/components/layout/Dock.jsx'), /<AiStar size=\{22\} \/>/)
+  assert.match(asisten, /\.avara-mark \{ --mark-deep: var\(--a600\)/)
+  assert.match(read('src/components/layout/Dock.jsx'), /<LogoMark size=\{24\} \/>/)
+  assert.doesNotMatch(read('src/components/ui/AvaraAiPage.jsx'), /name="ai"/)
 })
 
 check('kamera scan ada di search bar atas kartu (Dashboard); Riwayat tidak punya kolom cari sendiri (pakai Cari global)', () => {

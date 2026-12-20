@@ -58,3 +58,26 @@ export default function Logo({ size = 40, className = '', shine = false }) {
     </svg>
   )
 }
+
+/* Tanda Avara saja (dua chevron tanpa tile): dipakai sebagai ikon AI di tombol dan halaman Avara AI,
+   menggantikan bintang. Warna aksen pengguna lewat `.avara-mark` (asisten.css): tua → muda,
+   disetel terpisah untuk mode terang dan gelap supaya terbaca di atas permukaan putih maupun gelap. */
+export function LogoMark({ size = 24, className = '' }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const id = `avara-mark-${uid}`
+  return (
+    <svg viewBox="0 0 512 512" width={size} height={size} className={'avara-mark ' + className}
+         aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={id} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="var(--mark-deep)" />
+          <stop offset="1" stopColor="var(--mark-light)" />
+        </linearGradient>
+      </defs>
+      <g fill="none" stroke={`url(#${id})`} strokeWidth="50" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M100 400L256 126L412 400" />
+        <path d="M186 404L256 282L326 404" opacity="0.72" />
+      </g>
+    </svg>
+  )
+}

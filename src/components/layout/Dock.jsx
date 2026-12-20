@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import Icon, { AiStar } from '../ui/Icon'
+import Icon from '../ui/Icon'
+import { LogoMark } from '../ui/Logo'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
@@ -347,7 +348,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
               <svg aria-hidden="true" viewBox="0 0 54 54" className="ai-hold-ring">
                 <circle ref={holdArc} cx="27" cy="27" r="24" />
               </svg>
-              <AiStar size={22} />
+              <LogoMark size={24} />
             </button>
           )}
           <button type="button" onPointerDown={down} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
