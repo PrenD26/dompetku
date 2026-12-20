@@ -339,9 +339,6 @@ const [pdfBusy, setPdfBusy] = useState(false)
                           className="h-[34px] cursor-pointer appearance-none rounded-full border-0 bg-[var(--chip)] pl-3.5 pr-8 text-[13px] font-bold text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     {RANGES.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
                   </select>
-                  <span aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-brand-600">
-                    <Icon name="chevron-down" size={14} />
-                  </span>
                 </label>
               </div>
               {sparse ? (

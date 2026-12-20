@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.3.1] — 2026-12-20
+
+### Diperbaiki
+
+- Menu "Masuk dan keluar" di Statistik tidak lagi punya dua panah bertumpuk.
+- Mengetuk latar buram di luar lembar atau dialog kini menutupnya.
+
 ## [5.3.0] — 2026-12-20
 
 ### Diperbaiki

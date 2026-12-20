@@ -157,7 +157,8 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
       {/* APK: blur ada di lapisan sendiri yang diam (`.sheet-blur`), jadi langsung tampil tanpa dihitung ulang
           tiap frame; lapisan gelap di atasnya yang mengikuti gerak lembar. Di web lapisan ini tersembunyi. */}
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />
-      <motion.div aria-hidden="true" className="scrim-sheet scrim-split absolute inset-0" style={{ opacity: dim }} />
+      <motion.div aria-hidden="true" className="scrim-sheet scrim-split absolute inset-0" style={{ opacity: dim }}
+                  onClick={() => { if (onClose && !closingRef.current) onClose() }} />
       <motion.div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
              className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-white p-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:pb-5 overlay-flat sm:max-w-md sm:rounded-card focus:outline-none' + (wide ? ' lg:max-w-2xl' : '')}
              style={{ y, maxHeight: '92%' }}>

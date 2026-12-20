@@ -41,6 +41,7 @@ export default function ConfirmHost() {
   if (!cur) return null
   return (
     <div role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-m"
+         onClick={(e) => { if (e.target === e.currentTarget && !closing) finish(false) }}
          className={'fixed inset-0 z-[70] flex items-center justify-center scrim-dialog p-5 ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
       <div className={'surface w-full max-w-sm rounded-card border border-line bg-white p-5 overlay-flat ' + (closing ? 'anim-sheet-out' : 'anim-sheet')}>
         <h3 id="cf-t" className="m-0 text-lg font-extrabold">{cur.title}</h3>
