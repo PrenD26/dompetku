@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.1.0] — 2026-12-20
+
+### Baru
+
+- Pilihan font di Preferensi kini berupa daftar turun yang menampilkan tiap font.
+- Gaya widget kini dipilih lewat kartu dengan pratinjau Bersih dan Ilustrasi.
+
 ## [5.0.9] — 2026-12-20
 
 ### Baru

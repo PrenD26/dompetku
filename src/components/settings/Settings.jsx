@@ -26,12 +26,13 @@ import Collapse from '../ui/Collapse'
 import FontPanel from './FontPanel'
 import ChoiceSheet from './ChoiceSheet'
 import ThemeCards from './ThemeCards'
+import WidgetStyleCards from './WidgetStyleCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
 import { fontOf } from '../../lib/view/font'
 import { FS_DEFAULT, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight } from '../../lib/view/typo'
 import { GERAK, getGerak, setGerak, effectiveGerak, gerakLabel } from '../../lib/view/gerak'
 import { useNavStyle, setNavStyle, useDockGlass, setDockGlass } from '../../lib/view/navStyle'
-import { WIDGET_STYLES, useWidgetStyle, setWidgetStyle } from '../../lib/view/widgetStyle'
+import { useWidgetStyle, setWidgetStyle } from '../../lib/view/widgetStyle'
 import LockSettings from '../auth/LockSettings'
 import { afterBack, pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
 import { useEscape } from '../../lib/util/escape'
@@ -163,7 +164,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
      di sini. Laptop memakai tata letak dua panel (DesktopSettings), tanpa baris ini. */
   const isDesktop = useIsDesktop()
   const kelolaOut = !isDesktop
-  /* Lembar pilihan Animasi / Navigasi: 'gerak' | 'nav' | null. */
+  /* Lembar pilihan Animasi / Navigasi: 'gerak' | 'nav' | null. Gaya widget memakai kartu langsung (WidgetStyleCards). */
   const [choice, setChoice] = useState(null)
   const widgetStyle = useWidgetStyle()
   const heldChoice = useHeldPanel(choice)
@@ -677,6 +678,10 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             )}
           </Section>
 
+          <Section label="Gaya widget">
+            <WidgetStyleCards value={widgetStyle} onChange={setWidgetStyle} />
+          </Section>
+
           <Section label="Antarmuka">
             {/* Animasi: baris yang membuka lembar pilihan. Nilainya baru disimpan saat
                 Terapkan ditekan, lalu halaman dimuat ulang supaya seluruh animasi
@@ -693,9 +698,6 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                     )}
                   </div>
                 </Row>
-                <Row icon="eye" tint="purple" title="Gaya widget" stack>
-                  <Choices label="Gaya widget" options={WIDGET_STYLES} value={widgetStyle} onPick={setWidgetStyle} />
-                </Row>
               </>
             ) : (
               <>
@@ -703,8 +705,6 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                      onClick={() => { setGerakState(gerakAwal); setChoice('gerak') }} />
                 <Row icon="home" tint="blue" title="Navigasi" value={navStyle === 'dock' ? 'Dock' : 'Klasik'}
                      onClick={() => setChoice('nav')} />
-                <Row icon="eye" tint="purple" title="Gaya widget" value={WIDGET_STYLES.find((o) => o.key === widgetStyle).label}
-                     onClick={() => setChoice('widget')} />
               </>
             )}
             <Row icon="bell" tint="pink" title="Suara sistem"
@@ -787,10 +787,6 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             </div>
           )}
         </ChoiceSheet>
-      )}
-      {heldChoice.mounted && heldChoice.data === 'widget' && (
-        <ChoiceSheet title="Gaya widget" closing={heldChoice.closing} value={widgetStyle} options={WIDGET_STYLES}
-                     onPick={(k) => { setWidgetStyle(k); setChoice(null) }} onClose={() => setChoice(null)} />
       )}
 
       {avatar && (

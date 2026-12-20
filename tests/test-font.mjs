@@ -82,4 +82,13 @@ check('ikon "font" tersedia untuk baris Preferensi', () => {
   assert.match(icon, new RegExp(`import ${m[1]} from '@material-symbols/`))
 })
 
+check('pemilih font = dropdown yang dilipat, bukan deretan geser; tiap pilihan memakai fontnya sendiri', () => {
+  const panel = read('../src/components/settings/FontPanel.jsx')
+  assert.ok(panel.includes('aria-haspopup="listbox"') && panel.includes('role="listbox"') && panel.includes('role="option"'))
+  assert.ok(panel.includes('<Collapse open={open}'), 'daftar dilipat di dalam kartu (Section memotong pop-up)')
+  assert.ok(panel.includes('style={{ fontFamily: f.stack }}'), 'pilihan ditulis dengan fontnya sendiri')
+  assert.ok(panel.includes('onPickFont(f.key); setOpen(false)'), 'memilih memasang font lalu menutup daftar')
+  assert.ok(!panel.includes('overflow-x-auto'), 'deretan geser ke samping sudah dilepas')
+})
+
 console.log(`\n${n} tes lulus`)

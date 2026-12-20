@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   DEFAULT_ORDER, WIDGETS, defaultLayout, dropSlot, isDefault, leaveStack, moveTo, moveWidget, plan, readLayout, sanitize,
   setSize, setTujuan, sizeOf, stackCandidates, stackOf, stackWith, toRows, toggleHidden, unstack, writeLayout,
@@ -340,6 +341,15 @@ check('seret: kartu Kecil di atas kartu Lebar masuk sebelum atau sesudahnya', ()
 
 check('seret: tanpa kartu lain tidak ada tujuan', () => {
   assert.equal(dropSlot([half('b')], 'b', { x: 1, y: 1 }, {}, bounds), null)
+})
+
+check('gaya widget dipilih lewat kartu bergambar, bukan baris/lembar pilihan', () => {
+  const settings = readFileSync(new URL('../src/components/settings/Settings.jsx', import.meta.url), 'utf8')
+  const cards = readFileSync(new URL('../src/components/settings/WidgetStyleCards.jsx', import.meta.url), 'utf8')
+  assert.ok(settings.includes('<WidgetStyleCards value={widgetStyle} onChange={setWidgetStyle} />'))
+  assert.ok(!settings.includes("setChoice('widget')") && !settings.includes('options={WIDGET_STYLES}'), 'lembar pilihan lama sudah dilepas')
+  assert.ok(cards.includes('role="radiogroup"') && cards.includes('WIDGET_STYLES.map'), 'satu kartu per gaya, bentuk radio')
+  assert.ok(cards.includes('SCENES[name]'), 'pratinjau Ilustrasi memakai adegan widget asli')
 })
 
 console.log(`\n${n} pemeriksaan lulus`)
