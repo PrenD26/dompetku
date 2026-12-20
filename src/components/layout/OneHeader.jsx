@@ -213,6 +213,11 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
     let mode = 'flat'
     let collapsed = false
     let bigOk = false /* halaman bisa digulir saat mini: judul besar boleh dibuka */
+    /* Halaman pendek di mode jendela (`noRoom`): tinggi area judul tidak berubah, tapi halaman tetap bisa digulir
+       sedikit. Judul besar tetap harus memudar dan judul kecil masuk mengikuti gulir (`follow`), kalau tidak judul
+       besar terguling keluar layar dan halaman kehilangan judulnya. `scrollMax` = jarak gulir terjauh. */
+    let fadeOnly = false
+    let scrollMax = 0
     /* Layar pembuka mengunci gulir sejak mount. Selama itu ukuran halaman palsu,
        jadi jangan diukur; tapi header jendela tetap harus digambar mini sejak
        frame pertama supaya tidak sempat terlihat besar saat overlay memudar. */
@@ -276,7 +281,8 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
 
     /* Selama jari menempel / luncuran: pudar mengikuti gulir, tanpa transisi (langsung mengikuti jari). */
     const follow = () => {
-      const f = fadeLevels(sc.scrollTop, fadeR)
+      /* Halaman pendek: jarak pudar dipendekkan sebatas jarak gulir yang ada, supaya judul kecil sempat masuk penuh. */
+      const f = fadeLevels(sc.scrollTop, fadeOnly ? Math.max(24, Math.min(fadeR, scrollMax)) : fadeR)
       setVar('--bt', f.big.toFixed(3))
       setVar('--tp', f.small.toFixed(3))
       setVar('--bb', f.bar.toFixed(3))
@@ -284,6 +290,8 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       setVar('--tp-t', 'none')
       setVar('--bb-t', 'none')
       if (barRef.current) barRef.current.style.pointerEvents = f.small > 0 ? 'auto' : 'none'
+      /* Tanpa penutupan tinggi, penanda mini diturunkan dari pudar (ikon cari di baris aksi muncul bersama judul kecil). */
+      if (fadeOnly) root.dataset.mini = f.small >= 0.5 ? 'true' : 'false'
     }
 
     /* Gerakkan tinggi area judul ke `hTo` dengan JS: tinggi dan posisi gulir ditulis pada frame yang sama.
@@ -359,6 +367,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
          DI SINI, bukan saat pindah: setelah isi diganti dokumen sudah menyusut dan gulirnya terjepit. */
       if (win && !arriving) winPos[keyRef.current ?? ''] = sc.scrollTop
       if (pinned && sc.scrollTop > EXPAND_AT) pinned = false
+      if (fadeOnly) { follow(); return }
       if (mode !== 'snap' || !bigOk || performance.now() < lockUntil) return
       if (!collapsed) follow()
       /* Header kecil dan gulir (jari masih menempel ATAU luncuran) baru sampai paling atas: langsung
@@ -397,6 +406,8 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       const scrolls = miniOverflow(natural, full, collH, foldFull) >= MIN_ROOM
       const noRoom = win && !scrolls
       bigOk = !noRoom
+      fadeOnly = mode === 'snap' && noRoom
+      scrollMax = Math.max(0, natural)
       if (noRoom || mode !== 'snap') {
         if (collapsed) toggle(false, false)
         if (!arriving) paint(false, false)
@@ -408,6 +419,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       else if (mode === 'snap' && !noRoom) { h = collapsed ? collH : full; p = collapsed ? 0 : foldFull; pad = spacerFor(natural, full, collH, foldFull) }
       if (!anim) { setH(h); setP(p) }
       setSpacer(pad)
+      if (fadeOnly) follow()
     }
 
     /* Judul kecil di bilah tidak boleh menimpa tombol kanan: sisakan lebarnya. */
@@ -477,6 +489,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       /* Tinggi header diset SEBELUM gulir dipulihkan, supaya posisi tidak bergeser oleh perubahan tinggi. */
       if (mode === 'snap' && bigOk) { setH(c ? collH : full); setP(foldOf()) }
       sc.scrollTop = y
+      if (fadeOnly) follow()
       schedule()
     }
 

@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.1.3] — 2026-12-20
+
+### Diperbaiki
+
+- Header di Rencana dan Investasi kini ikut mengecil saat digulir.
+- Garis tepi pilihan Dock dan Klasik tidak lagi terpotong.
+
+### Dihapus
+
+- Lingkaran di bawah pilihan gaya widget, animasi, dan navigasi.
+
 ## [5.1.2] — 2026-12-20
 
 ### Baru

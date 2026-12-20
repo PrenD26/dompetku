@@ -1,6 +1,6 @@
 /* Kartu pilihan bersisian dengan pratinjau gambar, dipakai lembar Navigasi dan Animasi di Preferensi
    (pola yang sama dengan WidgetStyleCards dan ThemeCards): tiap kartu berisi pratinjau, label,
-   dan tombol radio. `previews` = { [key]: Komponen } yang menggambar pratinjaunya.
+   dan penanda garis tepi. `previews` = { [key]: Komponen } yang menggambar pratinjaunya.
 
    `descIn`:
    - 'card'  : keterangan tiap pilihan tampil di bawah labelnya (cocok untuk 2 kartu).
@@ -18,19 +18,17 @@ export default function OptionCards({ label, options, value, onPick, previews, c
           return (
             <button key={o.key} type="button" role="radio" aria-checked={on} onClick={() => onPick(o.key)}
                     className="flex min-w-0 cursor-pointer flex-col items-stretch gap-2 rounded-xl text-center">
-              <span aria-hidden="true"
-                    className={'block h-[104px] overflow-hidden rounded-2xl transition-shadow '
-                      + (on ? 'ring-2 ring-brand-500' : 'ring-1 ring-line')}>
+              <span aria-hidden="true" className="relative isolate block h-[104px] overflow-hidden rounded-2xl">
                 <Preview />
+                {/* Garis tepi digambar DI DALAM kartu dan di atas pratinjau, bukan cincin di luarnya, supaya
+                    tidak terpotong di kiri/kanan oleh induk atau isi pratinjau. */}
+                <span className={'pointer-events-none absolute inset-0 z-10 rounded-2xl ring-inset transition-shadow '
+                  + (on ? 'ring-2 ring-brand-500' : 'ring-1 ring-line')} />
               </span>
               <span className={'text-[15px] ' + (on ? 'font-semibold text-brand-600' : 'text-muted')}>{o.label}</span>
               {descIn === 'card' && o.desc && (
                 <span className="-mt-1 text-[12px] leading-snug text-muted">{o.desc}</span>
               )}
-              <span aria-hidden="true"
-                    className={'mx-auto grid h-6 w-6 place-items-center rounded-full border-2 transition-colors ' + (on ? 'border-brand-500' : 'border-muted/60')}>
-                <span className={'h-3 w-3 rounded-full bg-brand-500 transition-transform duration-200 ' + (on ? 'scale-100' : 'scale-0')} />
-              </span>
             </button>
           )
         })}
