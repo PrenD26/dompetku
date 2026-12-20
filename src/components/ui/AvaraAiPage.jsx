@@ -72,13 +72,27 @@ function Avatar() {
   )
 }
 
-function UserBubble({ text, live = false }) {
+/* Gelembung yang baru muncul (`rise`) masuk dengan gerak dari pojok bawah (`ai-msg-user`). Pesan yang sudah
+   ada di riwayat tidak dianimasikan lagi: gelembungnya sudah tampil sebagai `pending`. */
+function UserBubble({ text, live = false, rise = false }) {
   return (
     <div className={'max-w-[80%] self-end rounded-[20px_20px_6px_20px] bg-brand-500 px-4 py-2.5 text-[15px] font-semibold leading-snug text-white'
-      + (live ? ' outline-dashed outline-2 outline-offset-[3px] outline-[var(--a300)]' : '')}>
+      + (live ? ' outline-dashed outline-2 outline-offset-[3px] outline-[var(--a300)]' : '')
+      + (rise ? ' ai-msg-user' : '')}>
       {text}
     </div>
   )
+}
+
+/* Pesan lebih lama dari ini dianggap sudah dibaca: tidak dianimasikan saat halaman dibuka ulang. */
+const FRESH_MS = 2500
+
+/* Baris jawaban asisten (avatar + kartu). Naik dan memudar masuk hanya bila jawabannya baru (`at` muda,
+   atau tanpa `at` untuk kartu menunggu); keadaan ini dibaca sekali saat dipasang, jadi render ulang
+   tidak mengulang geraknya. */
+function AiRow({ at, children }) {
+  const [fresh] = useState(() => at == null || Date.now() - at < FRESH_MS)
+  return <div className={'flex items-start gap-2' + (fresh ? ' ai-msg-ai' : '')}>{children}</div>
 }
 
 function AnswerCard({ answer, active, onPick, onAction, onOpenTx, canAgain, tx }) {
@@ -198,6 +212,10 @@ export default function AvaraAiPage({
   const scroller = useRef(null)
   const empty = msgs.length === 0 && !pending && !answer
   const last = msgs[msgs.length - 1]
+  /* Kartu menunggu: satu elemen (kunci tetap) untuk "sedang menjawab" dan "Sebentar…", supaya
+     pergantian di antara keduanya tidak memasang ulang dan mengulang gerak masuknya. */
+  const waiting = answer?.loading ? answer
+    : (busy && pending ? { title: 'Avara AI', value: 'Sebentar…', loading: true } : null)
   const shown = dictating ? askValue({ draft: text, heard: voice?.text, dictating }) : ''
   const first = String(name ?? '').trim().split(/\s+/)[0]
   const greetText = `${first ? `Halo, ${first}.` : 'Halo.'}\nMau tahu apa hari ini?`
@@ -297,26 +315,22 @@ export default function AvaraAiPage({
               {msgs.map((m) => (m.role === 'user' ? (
                 <UserBubble key={m.id} text={m.text} />
               ) : (
-                <div key={m.id} className="flex items-start gap-2">
+                <AiRow key={m.id} at={m.at}>
                   <Avatar />
                   <AnswerCard answer={m.answer} active={m.answer === answer} onPick={onPick} onAction={onAction}
                               onOpenTx={onOpenTx} canAgain={canAgain} tx={tx} />
-                </div>
+                </AiRow>
               )))}
-              {pending && <UserBubble text={pending} />}
-              {answer?.loading && (
-                <div className="flex items-start gap-2">
+              {/* Gelembung dikte dan gelembung terkirim memakai kunci yang sama: saat dikte dikirim,
+                  elemennya diteruskan (garis putus hilang), tidak muncul ulang. */}
+              {pending && <UserBubble key="draft" text={pending} rise />}
+              {waiting && (
+                <AiRow key="wait">
                   <Avatar />
-                  <AnswerCard answer={answer} active={false} tx={tx} />
-                </div>
+                  <AnswerCard answer={waiting} active={false} tx={tx} />
+                </AiRow>
               )}
-              {!answer?.loading && busy && pending && (
-                <div className="flex items-start gap-2">
-                  <Avatar />
-                  <AnswerCard answer={{ title: 'Avara AI', value: 'Sebentar…', loading: true }} active={false} tx={tx} />
-                </div>
-              )}
-              {dictating && shown.trim() && <UserBubble text={shown} live />}
+              {dictating && shown.trim() && <UserBubble key={pending ? 'live' : 'draft'} text={shown} live rise />}
             </>
           )}
         </div>
@@ -324,7 +338,7 @@ export default function AvaraAiPage({
 
       <div className="ai-safe-bottom shrink-0">
         {chips.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto px-3 pb-2 pt-1 [scrollbar-width:none]">
+          <div className="ai-chips-in flex gap-2 overflow-x-auto px-3 pb-2 pt-1 [scrollbar-width:none]">
             {chips.map((c) => (
               <button key={c.label} type="button" onClick={() => onSend?.(c.text)}
                       className="min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-line bg-white px-4 text-[13px] font-bold text-brand-600">

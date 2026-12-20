@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.0.9] — 2026-12-20
+
+### Baru
+
+- Gelembung obrolan dengan Avara AI kini muncul dengan gerakan halus.
+
 ## [5.0.8] — 2026-12-20
 
 ### Diperbaiki

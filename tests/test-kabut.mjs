@@ -94,4 +94,20 @@ const apk = read('src/lib/view/apkUpdate.js')
 ok((apk.match(/href: latest\.url/g) ?? []).length === 2, 'toast unduh dan gagal sama-sama memberi tautan berkas')
 ok(apk.includes("id: 'apk-dl'"), 'toast unduhan memakai kunci yang sama')
 
+/* ── Gelembung percakapan Avara AI masuk dengan gerak ── */
+const aiPage = read('src/components/ui/AvaraAiPage.jsx')
+const aiCss = readCss()
+ok(aiCss.includes('.ai-msg-user {') && aiCss.includes('.ai-msg-ai {') && aiCss.includes('.ai-chips-in {'),
+  'gelembung pertanyaan, jawaban, dan chip punya animasi masuk')
+ok(aiCss.includes('@keyframes ai-msg-user-in') && aiCss.includes('@keyframes ai-msg-ai-in'), 'keyframe masuk gelembung ada')
+ok(/prefers-reduced-motion: reduce\) \{ \.ai-msg-user, \.ai-msg-ai, \.ai-chips-in \{ animation: none/.test(aiCss),
+  'gerak dikurangi mematikan animasi gelembung')
+ok(aiPage.includes('FRESH_MS') && aiPage.includes('Date.now() - at < FRESH_MS'),
+  'hanya jawaban baru yang dianimasikan, riwayat lama tidak mengulang saat halaman dibuka')
+ok(/<UserBubble key="draft" text=\{pending\} rise \/>/.test(aiPage) && aiPage.includes("key={pending ? 'live' : 'draft'}"),
+  'gelembung dikte diteruskan jadi gelembung terkirim tanpa muncul ulang')
+ok(aiPage.includes('<AiRow key="wait">'), 'kartu menunggu satu elemen supaya tidak mengulang gerak')
+ok(/m\.role === 'user' \? \(\s*<UserBubble key=\{m\.id\} text=\{m\.text\} \/>/.test(aiPage),
+  'pertanyaan di riwayat tidak dianimasikan ulang setelah tampil sebagai pending')
+
 console.log(`OK — ${n} pemeriksaan`)

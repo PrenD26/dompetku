@@ -171,6 +171,22 @@
 }
 @media (prefers-reduced-motion: reduce) { .ai-page-in, .ai-page-out, .ai-caret { animation: none; } }
 
+/* Gelembung percakapan masuk dengan gerak, tidak tiba-tiba muncul: pertanyaan naik dari pojok kanan
+   bawah dengan sedikit pantulan; jawaban menyusul dari kiri bawah sedikit kemudian; chip lanjutan
+   terakhir. Durasi ikut skala "Halus" saat build, dan gerak Mati/kurangi gerakan mematikannya. */
+.ai-msg-user { transform-origin: 100% 100%; animation: ai-msg-user-in .4s cubic-bezier(.2, .9, .3, 1.1) backwards; }
+.ai-msg-ai { transform-origin: 0 100%; animation: ai-msg-ai-in .48s cubic-bezier(.16, 1, .3, 1) .06s backwards; }
+.ai-chips-in { animation: ai-msg-ai-in .44s cubic-bezier(.16, 1, .3, 1) .22s backwards; }
+@keyframes ai-msg-user-in {
+  from { opacity: 0; transform: translate3d(12px, 16px, 0) scale(.88); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ai-msg-ai-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ai-msg-user, .ai-msg-ai, .ai-chips-in { animation: none; } }
+
 /* Kabut & gelombang Avara AI. Posisi, ukuran, transform, dan opacity tiap gumpalan disetel dari JS
    (VoiceMist); CSS di sini mengatur warna, pita gelombang tepi, dan gelombang kabut di dasar.
    z-index -1 membuatnya tampil di atas latar halaman tetapi di bawah header, gelembung, dan kolom
