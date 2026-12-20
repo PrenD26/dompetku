@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { buatPenyimpan } from './antreanSimpan.js'
+import { buildFeeTx, hapusMenunggu, ubahMenunggu } from './antreanTransfer.js'
+import { toast } from '../view/toast'
 
 const qKey = (uid) => `avara:queue:${uid}`
 const cKey = (uid) => `cache:${uid}`
@@ -19,21 +22,46 @@ export const isNetworkError = (e) =>
 const isAuthError = (e) => e?.code === 'PGRST301' || /jwt/i.test(e?.message ?? '')
 
 // ---- Antrean (jenis: tx = transaksi baru, tx_edit / tx_delete = ubah / hapus transaksi yang sudah di server,
-//      trade = beli/jual investasi, price = perbarui harga, debt_* = operasi hutang) ----
-const getQueue = (uid) => read(qKey(uid), []).map((x) => ({ ...x, type: x.type ?? 'tx' }))
-const setQueue = (uid, q) => { write(qKey(uid), q); notify() }
+//      trade = beli/jual investasi, price = perbarui harga, debt_* = operasi hutang,
+//      transfer_fee = transfer + biaya admin dalam satu catatan) ----
+/* Penyimpanan antrean: localStorage + salinan di IndexedDB, dan tulis yang gagal dilaporkan, bukan ditelan
+   (lihat antreanSimpan.js). `idb` didefinisikan di bawah; baru dipanggil saat antrean ditulis. */
+const bKey = (uid) => `queue:${uid}`
+const simpan = buatPenyimpan({
+  ls: {
+    getItem: (k) => localStorage.getItem(k),
+    setItem: (k, v) => localStorage.setItem(k, v),
+    removeItem: (k) => localStorage.removeItem(k),
+  },
+  kunci: qKey,
+  cadangan: {
+    simpan: (uid, list) => idb('readwrite', (s) => s.put(list, bKey(uid))).then(() => true),
+    baca: (uid) => idb('readonly', (s) => s.get(bKey(uid))),
+  },
+  onChange: notify,
+  onPenuh: () => toast.warn(
+    'Memori HP hampir penuh. Catatan offline disimpan di cadangan; kirim segera saat online dan kosongkan ruang HP.',
+    { id: 'antrean-penuh', duration: 8000 },
+  ),
+})
+const PENUH = { message: 'Memori HP penuh, catatan tidak bisa disimpan saat offline. Kosongkan ruang HP atau sambungkan internet, lalu coba lagi.' }
+const getQueue = (uid) => simpan.baca(uid).map((x) => ({ ...x, type: x.type ?? 'tx' }))
+const setQueue = (uid, q) => { simpan.tulis(uid, q) }
+/* Tulis antrean baru dan pastikan benar-benar tersimpan; bila tidak, kembalikan ke isi semula dan beri tahu pemanggil. */
+const simpanAman = async (uid, sebelum, sesudah) => {
+  if (await simpan.tulis(uid, sesudah)) return true
+  simpan.tulis(uid, sebelum)
+  return false
+}
 /** Jumlah catatan di antrean (menunggu + ditolak). */
 export const queueSize = (uid) => getQueue(uid).length
-export const clearQueue = (uid) => { localStorage.removeItem(qKey(uid)); notify() }
+export const clearQueue = (uid) => { simpan.hapus(uid) }
 export const removeItem = (uid, id) => setQueue(uid, getQueue(uid).filter((x) => x.id !== id))
 /* "Coba lagi" atas catatan yang bentrok (diubah di perangkat lain) berarti pengguna memilih menimpa. */
 export const retryItem = (uid, id) =>
   setQueue(uid, getQueue(uid).map((x) => (x.id === id
     ? { ...x, status: 'pending', error: null, ...(x.conflict ? { conflict: false, force: true } : {}) }
     : x)))
-const editItem = (uid, id, payload) =>
-  setQueue(uid, getQueue(uid).map((x) => (x.id === id ? { ...x, payload: { ...x.payload, ...payload }, status: 'pending', error: null } : x)))
-
 
 const insertTx = (tx) => supabase.from('transactions').insert(tx)
 
@@ -41,7 +69,7 @@ const insertTx = (tx) => supabase.from('transactions').insert(tx)
    (migrasi belum dijalankan), jatuh ke cara berurutan lama di `execDebtLegacy`. */
 const rpcMissing = (e) =>
   e?.code === 'PGRST202' || e?.code === '42883'
-  || (/debt_(create|pay|edit|delete)/.test(e?.message || '') && /could not find|does not exist/i.test(e?.message || ''))
+  || (/debt_(create|pay|edit|delete)|transfer_with_fee/.test(e?.message || '') && /could not find|does not exist/i.test(e?.message || ''))
 
 const debtRpc = (x) => {
   const p = x.payload
@@ -149,8 +177,27 @@ const execTxDelete = (x) =>
   guarded(x, supabase.from('transactions').delete().eq('id', x.payload.txId),
     'Transaksi ini diubah di perangkat lain. Coba lagi untuk tetap menghapusnya.')
 
+/* Transfer + biaya admin dalam SATU transaksi database. Bila fungsinya belum ada (migrasi belum dijalankan), jatuh ke cara
+   berurutan lama; kegagalan biaya membatalkan transfernya supaya tidak tersisa transfer tanpa biaya. */
+const execTransferFee = async (x) => {
+  const { transfer, fee } = x.payload
+  const { error } = await supabase.rpc('transfer_with_fee', { p_transfer: { id: x.id, ...transfer }, p_fee: fee > 0 ? fee : 0 })
+  if (!error) return {}
+  if (!rpcMissing(error)) return { error }
+  const { error: e1 } = await insertTx({ id: x.id, ...transfer })
+  if (e1) return { error: e1 }
+  if (!(fee > 0)) return {}
+  const { error: e2 } = await insertTx(buildFeeTx(x.id, transfer, fee, await feeCategoryId()))
+  if (e2) {
+    await supabase.from('transactions').delete().eq('id', x.id)
+    return { error: e2 }
+  }
+  return {}
+}
+
 const execOp = (x) => {
   const p = x.payload
+  if (x.type === 'transfer_fee') return execTransferFee(x)
   if (x.type === 'tx_edit') return execTxEdit(x)
   if (x.type === 'tx_delete') return execTxDelete(x)
   if (x.type === 'trade') return supabase.from('investment_trades').insert({ id: x.id, ...p })
@@ -175,7 +222,8 @@ export async function saveOp(uid, type, payload, id = crypto.randomUUID()) {
     if (!error) return { queued: false }
     if (!isNetworkError(error)) return { error }
   }
-  setQueue(uid, [...getQueue(uid), item])
+  const sebelum = getQueue(uid)
+  if (!await simpanAman(uid, sebelum, [...sebelum, item])) return { error: PENUH }
   return { queued: true }
 }
 export const saveTransaction = (uid, payload) => saveOp(uid, 'tx', payload)
@@ -193,27 +241,12 @@ async function feeCategoryId() {
 }
 
 /* Transfer + biaya admin opsional (docs/peningkatan-kualitas.md, fase 5). Biaya = pengeluaran dari wallet asal pada tanggal
-   yang sama, menunjuk transfernya lewat `fee_of`; dikirim sesudah transfer (antrean berurutan). Bila biaya gagal tersimpan,
-   transfernya tetap ada dan hasilnya membawa `feeError`. */
+   yang sama, menunjuk transfernya lewat `fee_of`. Transfer dan biayanya disimpan atau diantre sebagai SATU catatan
+   (`transfer_fee`) dan dikirim dalam satu transaksi database, jadi tidak ada transfer tanpa biaya, dan kategori
+   "Biaya admin" dicari atau dibuat di server (tetap benar saat offline). */
 export async function saveTransfer(uid, payload, fee = 0) {
-  const id = crypto.randomUUID()
-  const res = await saveOp(uid, 'tx', payload, id)
-  if (res.error || !(fee > 0)) return res
-  const feeTx = {
-    kind: 'pengeluaran',
-    account_id: payload.account_id,
-    to_account_id: null,
-    category_id: await feeCategoryId(),
-    amount: fee,
-    note: 'Biaya admin transfer',
-    occurred_on: payload.occurred_on,
-    occurred_time: payload.occurred_time,
-    fee_of: id,
-  }
-  const r2 = await saveOp(uid, 'tx', feeTx)
-  if (!r2.error) return { queued: Boolean(res.queued || r2.queued) }
-  const migrasi = /column|schema cache|fee_of/i.test(r2.error.message || '')
-  return { ...res, feeError: migrasi ? 'Jalankan migrasi terbaru dulu' : r2.error.message }
+  if (!(fee > 0)) return saveOp(uid, 'tx', payload)
+  return saveOp(uid, 'transfer_fee', { transfer: payload, fee })
 }
 
 const snap = (t) => ({
@@ -237,8 +270,9 @@ const newItem = (type, payload) =>
    - Sudah ada catatan ubah yang menunggu: digabung, `old` dan `baseUpdatedAt` tetap yang pertama. */
 export async function editTransaction(uid, tx, payload) {
   const items = getQueue(uid)
-  if (items.some((x) => x.id === tx.id && x.type === 'tx')) {
-    editItem(uid, tx.id, payload)
+  const lokal = ubahMenunggu(items, tx.id, payload)
+  if (lokal) {
+    setQueue(uid, lokal)
     return { queued: true }
   }
   const prev = editFor(items, tx.id)
@@ -255,7 +289,8 @@ export async function editTransaction(uid, tx, payload) {
     if (!error) { if (prev) setQueue(uid, rest); return {} }
     if (!isNetworkError(error)) return { error }
   }
-  setQueue(uid, [...rest, newItem('tx_edit', { txId: tx.id, changes: payload, old: snap(tx), baseUpdatedAt: tx.updated_at ?? null })])
+  const dibuat = newItem('tx_edit', { txId: tx.id, changes: payload, old: snap(tx), baseUpdatedAt: tx.updated_at ?? null })
+  if (!await simpanAman(uid, items, [...rest, dibuat])) return { error: PENUH }
   return { queued: true }
 }
 
@@ -263,8 +298,9 @@ export async function editTransaction(uid, tx, payload) {
    `{ queued: true, itemId }` menunggu dikirim (Urungkan = buang catatan itu), `{ error }` gagal. */
 export async function deleteTransaction(uid, t) {
   const items = getQueue(uid)
-  if (items.some((x) => x.id === t.id && x.type === 'tx')) {
-    setQueue(uid, items.filter((x) => x.id !== t.id && !(x.type === 'tx' && x.payload?.fee_of === t.id)))
+  const lokal = hapusMenunggu(items, t.id)
+  if (lokal) {
+    setQueue(uid, lokal)
     return { local: true }
   }
   const prev = editFor(items, t.id)
@@ -279,12 +315,23 @@ export async function deleteTransaction(uid, t) {
     old: prev ? prev.payload.old : snap(t),
     baseUpdatedAt: prev ? prev.payload.baseUpdatedAt : (t.updated_at ?? null),
   })
-  setQueue(uid, [...rest, item])
+  if (!await simpanAman(uid, items, [...rest, item])) return { error: PENUH }
   return { queued: true, itemId: item.id }
+}
+
+/* Sekali per pengguna per sesi: minta penyimpanan tetap (supaya HP tidak membuang data saat ruang menipis) dan
+   pulihkan antrean dari cadangan bila localStorage kehilangan atau merusaknya. */
+const siap = new Set()
+const siapkan = async (uid) => {
+  if (siap.has(uid)) return
+  siap.add(uid)
+  try { navigator.storage?.persist?.() } catch { /* tidak didukung */ }
+  await simpan.pulihkan(uid)
 }
 
 let syncing = false
 export async function syncQueue(uid) {
+  await siapkan(uid)
   if (syncing || !navigator.onLine) return { sent: 0 }
   const pending = getQueue(uid).filter((x) => x.status === 'pending')
   if (pending.length === 0) return { sent: 0 }

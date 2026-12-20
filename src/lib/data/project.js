@@ -1,5 +1,7 @@
 /* Tampilan = data server + antrean yang menunggu dikirim. Murni (tanpa React/Supabase) supaya bisa diuji lewat Node:
    `npm run test:antrean`. Jenis antrean dijelaskan di offline.js. */
+import { buildFeeTx, feeId } from './antreanTransfer.js'
+
 export function project(d, queue) {
   const delta = {}
   const add = (id, v) => { if (id) delta[id] = (delta[id] ?? 0) + v }
@@ -23,6 +25,14 @@ export function project(d, queue) {
     if (x.type === 'tx') {
       applyTx(p)
       newTxs.push({ ...p, id: x.id, pending: true, created_at })
+    } else if (x.type === 'transfer_fee') {
+      applyTx(p.transfer)
+      newTxs.push({ ...p.transfer, id: x.id, pending: true, created_at })
+      if (p.fee > 0) {
+        const fee = buildFeeTx(x.id, p.transfer, p.fee)
+        applyTx(fee)
+        newTxs.push({ ...fee, id: feeId(x.id), pending: true, created_at })
+      }
     } else if (x.type === 'tx_edit') {
       undo(p.old)
       applyTx({ ...p.old, ...p.changes })

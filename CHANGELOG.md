@@ -16,6 +16,30 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.4.0] — 2026-12-21
+
+### Baru
+
+- Catatan yang dibuat saat offline kini punya salinan cadangan di HP, jadi lebih sulit hilang.
+- Bila catatan offline hilang atau rusak, Avara memulihkannya dari cadangan saat dibuka lagi.
+- Avara meminta HP menjaga datanya agar tidak dibuang saat ruang penyimpanan menipis.
+- Transfer dan biaya adminnya kini tersimpan bersama, termasuk saat dicatat offline.
+- Hapus, urungkan, dan ganti kategori banyak transaksi sekaligus kini selesai semua atau tidak sama sekali.
+
+### Diperbaiki
+
+- Saat memori HP penuh, Avara tidak lagi bilang "tersimpan" padahal catatan offline gagal disimpan.
+- Bila penyimpanan utama penuh, catatan offline tetap diselamatkan ke cadangan dan kamu diberi tahu.
+- Biaya admin transfer yang dicatat offline kini masuk kategori Biaya admin, tidak lagi tanpa kategori.
+- Transfer tidak lagi bisa tersimpan tanpa biaya adminnya bila biaya gagal tercatat.
+
+## [5.3.9] — 2026-12-21
+
+### Diperbaiki
+
+- Grafik saldo dan ringkasan bulan di kartu wallet kini ikut menghitung beli, jual, dan dividen investasi.
+- Bila saldo gagal dipindah saat menambah kantong, kamu diberi tahu kalau kantongnya sudah terbuat.
+
 ## [5.3.8] — 2026-12-21
 
 ### Baru

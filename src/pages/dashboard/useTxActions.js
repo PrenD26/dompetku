@@ -8,10 +8,11 @@ import { ask } from '../../lib/view/confirm'
 import { toast } from '../../lib/view/toast'
 import { isGuest } from '../../lib/auth/guest'
 import { deleteEffects } from '../../lib/finance/riwayat'
+import { buatMassal } from '../../lib/data/txMassal'
+import { feeId } from '../../lib/data/antreanTransfer'
 
-/* Permintaan massal dipecah per 50 id supaya URL tidak terlalu panjang. */
-const CHUNK = 50
-const chunks = (list) => Array.from({ length: Math.ceil(list.length / CHUNK) }, (_, i) => list.slice(i * CHUNK, (i + 1) * CHUNK))
+/* Aksi massal berjalan lewat fungsi database (satu transaksi: semua berhasil atau tidak satu pun). */
+const massal = buatMassal(supabase)
 
 export function useTxActions({
   userId, session, everyWallet, archived, queue, load, close,
@@ -23,7 +24,7 @@ export function useTxActions({
   /* Transaksi yang masih di antrean (belum pernah terkirim) cukup dibuang dari antrean; yang sudah di server dihapus
      langsung bila online, atau masuk antrean hapus bila offline (fase 6). */
   const remove = async (t) => {
-    if (t.pending && queue.some((x) => x.id === t.id && x.type === 'tx')) {
+    if (t.pending && queue.some((x) => (x.id === t.id && (x.type === 'tx' || x.type === 'transfer_fee')) || (x.type === 'transfer_fee' && feeId(x.id) === t.id))) {
       await deleteTransaction(userId, t)
       close()
       return
@@ -80,9 +81,10 @@ export function useTxActions({
 
   /* Aksi massal dari mode pilih di Riwayat. Aturannya sama dengan `remove()`
      satu baris: butuh internet, wallet arsip ditolak, dan saldo tidak boleh
-     jadi minus (dihitung per wallet atas SELURUH pilihan sekaligus). Hasilnya
-     `true` bila berhasil, `false` bila ditolak/gagal — Riwayat memakainya untuk
-     menutup mode pilih. */
+     jadi minus (dihitung per wallet atas SELURUH pilihan sekaligus). Hapus,
+     urungkan, dan ganti kategori masing-masing satu transaksi database, jadi
+     tidak pernah berhenti di tengah. Hasilnya `true` bila berhasil, `false`
+     bila ditolak/gagal — Riwayat memakainya untuk menutup mode pilih. */
   const bulkDelete = async (rows) => {
     if (!rows.length) return false
     if (!navigator.onLine) { setError('Menghapus transaksi butuh internet.'); return false }
@@ -96,10 +98,8 @@ export function useTxActions({
         return false
       }
     }
-    for (const ids of chunks(rows.map((t) => t.id))) {
-      const { error } = await supabase.from('transactions').delete().in('id', ids)
-      if (error) { setError(error.message); load(); return false }
-    }
+    const { error } = await massal.hapus(rows.map((t) => t.id))
+    if (error) { setError(error.message); load(); return false }
     load()
     toast(`${rows.length} transaksi dihapus`, {
       id: 'hapus:massal',
@@ -110,65 +110,31 @@ export function useTxActions({
   }
 
   /* Urungkan hapus massal: baris disisipkan lagi dengan id & created_at yang
-     sama (urutan lama), persis seperti `undoRemove` untuk satu baris. */
+     sama (urutan lama), semuanya dalam satu transaksi database. */
   const undoRemoveMany = async (rows) => {
-    const payloads = [...rows]
-      .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
-      .map((t) => {
-        const payload = {
-          id: t.id,
-          kind: t.kind,
-          account_id: t.account_id,
-          to_account_id: t.to_account_id ?? null,
-          category_id: t.category_id ?? null,
-          amount: t.amount,
-          note: t.note ?? null,
-          occurred_on: t.occurred_on,
-          occurred_time: t.occurred_time ?? null,
-        }
-        if (t.created_at) payload.created_at = t.created_at
-        return payload
-      })
-    for (const part of chunks(payloads)) {
-      const { error } = await supabase.from('transactions').insert(part)
-      if (error) { setError(`Gagal mengurungkan: ${error.message}`); break }
-    }
+    const { error } = await massal.pulihkan(rows)
+    if (error) setError(`Gagal mengurungkan: ${error.message}`)
     load()
   }
 
   /* Ganti kategori sekumpulan transaksi sekaligus. Tidak menyentuh saldo, jadi
-     tidak ada pemeriksaan saldo/arsip. Urungkan mengembalikan kategori lama per
-     kelompok (kategori lama bisa berbeda-beda antar baris). */
+     tidak ada pemeriksaan saldo/arsip. Urungkan mengembalikan kategori lama
+     tiap baris (bisa berbeda-beda) dalam satu transaksi database. */
   const bulkCategory = async (rows, categoryId) => {
     if (!rows.length) return false
     if (!navigator.onLine) { setError('Mengubah transaksi butuh internet.'); return false }
     const next = categoryId || null
-    const update = async (ids, value) => {
-      for (const part of chunks(ids)) {
-        const { error } = await supabase.from('transactions')
-          .update({ category_id: value, updated_at: new Date().toISOString() }).in('id', part)
-        if (error) return error
-      }
-      return null
-    }
-    const err = await update(rows.map((t) => t.id), next)
+    const { error: err } = await massal.kategori(rows.map((t) => ({ id: t.id, category_id: next })))
     if (err) { setError(err.message); load(); return false }
     load()
-    const before = new Map()
-    for (const t of rows) {
-      const k = t.category_id ?? ''
-      before.set(k, [...(before.get(k) ?? []), t.id])
-    }
     toast(`Kategori ${rows.length} transaksi diubah`, {
       id: 'kategori:massal',
       duration: 6000,
       action: {
         label: 'Urungkan',
         run: async () => {
-          for (const [k, ids] of before) {
-            const e = await update(ids, k || null)
-            if (e) { setError(`Gagal mengurungkan: ${e.message}`); break }
-          }
+          const { error: e } = await massal.kategori(rows.map((t) => ({ id: t.id, category_id: t.category_id ?? null })))
+          if (e) setError(`Gagal mengurungkan: ${e.message}`)
           load()
         },
       },

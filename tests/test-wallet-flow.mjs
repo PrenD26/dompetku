@@ -1,6 +1,6 @@
 /* Aliran uang wallet (kartu di Kekayaan). Jalankan: `node tests/test-wallet-flow.mjs` */
 import assert from 'node:assert/strict'
-import { balanceSeries, monthFlow, recentTxs, txDelta } from '../src/lib/finance/walletFlow.js'
+import { balanceSeries, monthFlow, recentTxs, txDelta, withTrades } from '../src/lib/finance/walletFlow.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -66,6 +66,50 @@ check('transaksi terbaru: hanya yang menyentuh wallet, sebanyak batas', () => {
     tx({ id: 4, kind: 'pengeluaran', account_id: 'a', amount: 1 }),
   ]
   assert.deepEqual(recentTxs(txs, A, 2).map((x) => x.id), [2, 3])
+})
+
+check('withTrades: trade ber-wallet digabung terbaru-dulu, tanpa wallet dibuang, daftar asal utuh', () => {
+  const txs = [
+    tx({ id: 't2', kind: 'pemasukan', account_id: 'a', amount: 1, occurred_on: '2026-12-12', created_at: '2' }),
+    tx({ id: 't1', kind: 'pemasukan', account_id: 'a', amount: 1, occurred_on: '2026-12-10', created_at: '1' }),
+  ]
+  const trades = [
+    { id: 'b1', kind: 'beli', account_id: 'a', amount: 100, fee: 0, occurred_on: '2026-12-11', created_at: '3' },
+    { id: 'b2', kind: 'beli', account_id: null, amount: 100, fee: 0, occurred_on: '2026-12-11', created_at: '4' },
+  ]
+  const merged = withTrades(txs, trades)
+  assert.deepEqual(merged.map((x) => x.id), ['t2', 'b1', 't1'])
+  assert.equal(merged[1].type, 'investasi')
+  assert.equal(txs.length, 2)
+  assert.equal(trades[0].type, undefined)
+  assert.equal(withTrades(txs, []), txs)
+  assert.deepEqual(withTrades(undefined, undefined), [])
+})
+
+check('seri saldo ikut membalik trade: beli, jual, dividen', () => {
+  const now = new Date(2026, 11, 12)
+  const trades = [
+    { id: 'b', kind: 'beli', account_id: 'a', amount: 1000, fee: 10, occurred_on: '2026-12-10', created_at: '1' },
+    { id: 'j', kind: 'jual', account_id: 'a', amount: 400, fee: 0, occurred_on: '2026-12-11', created_at: '2' },
+    { id: 'd', kind: 'dividen', account_id: 'a', amount: 50, fee: 5, occurred_on: '2026-12-12', created_at: '3' },
+  ]
+  /* Saldo hari ini 5000: sebelum dividen 4955, sebelum jual 4555, sebelum beli 5565. */
+  const s = balanceSeries(withTrades([], trades), A, 5000, 5, now)
+  assert.deepEqual(s.map((p) => p.val), [5565, 5565, 4555, 4955, 5000])
+  /* Tanpa digabung, trade diabaikan dan seri datar: itulah bug yang diperbaiki. */
+  assert.deepEqual(balanceSeries([], A, 5000, 5, now).map((p) => p.val), [5000, 5000, 5000, 5000, 5000])
+})
+
+check('aliran bulan ini dan transaksi terakhir menyertakan trade', () => {
+  const txs = [tx({ id: 'x', kind: 'pemasukan', account_id: 'a', amount: 1000, occurred_on: '2026-12-02', created_at: '1' })]
+  const trades = [
+    { id: 'b', kind: 'beli', account_id: 'a', amount: 300, fee: 10, occurred_on: '2026-12-05', created_at: '2' },
+    { id: 'd', kind: 'dividen', account_id: 'a', amount: 20, fee: 0, occurred_on: '2026-12-06', created_at: '3' },
+    { id: 'o', kind: 'beli', account_id: 'z', amount: 999, fee: 0, occurred_on: '2026-12-06', created_at: '4' },
+  ]
+  const all = withTrades(txs, trades)
+  assert.deepEqual(monthFlow(all, A, '2026-12'), { inn: 1020, out: 310 })
+  assert.deepEqual(recentTxs(all, A, 3).map((x) => x.id), ['d', 'b', 'x'])
 })
 
 console.log(`\n${n} uji lulus`)

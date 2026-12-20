@@ -4,7 +4,7 @@ import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { clock } from '../../lib/util/dates'
 import { indukName, newKantong, planPindahSaldo } from '../../lib/finance/walletInduk'
 import { pillBtn, input } from '../../lib/view/ui'
-import { useToastFrom } from '../../lib/view/toast'
+import { toast, useToastFrom } from '../../lib/view/toast'
 import MoneyInput from '../ui/MoneyInput'
 import Icon from '../ui/Icon'
 import WalletMark from './WalletMark'
@@ -53,8 +53,14 @@ export function AddKantong({ induk, accounts, onDone }) {
         occurred_time: clock(),
       })
       if (txErr) {
-        await supabase.from('accounts').delete().eq('id', id)
+        /* Pembatalan juga bisa gagal (koneksi putus): jangan diam, kantong kosongnya masih ada dan harus dihapus manual. */
+        const undo = await supabase.from('accounts').delete().eq('id', id)
         setBusy(false)
+        if (undo.error) {
+          /* Lembar ikut tertutup, jadi pesannya lewat toast global supaya tidak hilang bersama lembar. */
+          toast.error(`Saldo gagal dipindahkan dan kantong ${name.trim()} sudah terbuat. Hapus atau pakai kantong itu.`)
+          return onDone()
+        }
         return setError(`Kantong dibatalkan, saldo gagal dipindahkan: ${txErr.message}`)
       }
     }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { useToastFrom } from '../../lib/view/toast'
 import AddWallet from '../wallet/AddWallet'
@@ -17,6 +17,7 @@ import IconPicker from '../ui/IconPicker'
 import {
   archiveTargets, bisaArsip, indukCandidates, isTetap, kantongInfo, kantongRenamed, kantongShort, kelompokMap, planRenameInduk,
 } from '../../lib/finance/walletInduk'
+import { withTrades } from '../../lib/finance/walletFlow'
 import SegTabs from '../ui/SegTabs'
 import KelolaHead from '../layout/KelolaHead'
 import { useIsDesktop } from '../layout/OneHeader'
@@ -77,6 +78,8 @@ export default function Manage({ accounts, archived, categories, userId, reload,
   const isDesktop = useIsDesktop()
   /* Di desktop, panel Kelola mandiri memakai tampilan kartu wallet yang sama dengan menu Kekayaan. */
   const cardsOn = cards || isDesktop
+  /* Kartu wallet menggambar riwayat saldo dari transaksi; trade investasi ikut mengubah saldo, jadi digabung dulu. */
+  const walletTxs = useMemo(() => withTrades(txs, trades), [txs, trades])
   const [view, setView] = useState(null)
   const [error, setError] = useState('')
   useToastFrom(error, setError)
@@ -267,7 +270,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
         )}
 
         {tab === 'wallet' && (cardsOn ? (
-          <WalletCards accounts={accounts} archived={archived} txs={txs} ctx={cardsCtxSafe}
+          <WalletCards accounts={accounts} archived={archived} txs={walletTxs} ctx={cardsCtxSafe}
                        onOpen={(a) => setSheet({ type: 'options', item: a })}
                        onAdjust={(a) => setSheet({ type: 'adjust', item: a, direct: true })}
                        onOpenArchived={() => swap({ type: 'archived-wallets' })}

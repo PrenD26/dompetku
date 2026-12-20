@@ -198,7 +198,7 @@ export default function DashboardPanels({
       {panel === 'kelola' && (
         <Manage accounts={accounts} archived={archived} categories={base.categories} userId={userId}
                 initialTab={kelolaTab.current} reload={load} onClose={goBack}
-                txs={sortedTxs} trades={base.trades} online={online}
+                txs={sortedTxs} trades={view.trades} online={online}
                 onOpenTransactions={onOpenTransactions} />
       )}
       {panel === 'hutang-piutang' && (

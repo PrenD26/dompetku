@@ -24,6 +24,9 @@ function describe(x, accName, catName, invName) {
   /* Ubah / hapus transaksi: tampil sebagai transaksinya, dengan awalan jenis operasi. */
   const prefix = x.type === 'tx_edit' ? 'Ubah: ' : x.type === 'tx_delete' ? 'Hapus: ' : ''
   if (prefix) p = { ...p.old, ...(x.type === 'tx_edit' ? p.changes : {}) }
+  /* Transfer + biaya admin: tampil sebagai transfernya, biaya disebut di keterangan. */
+  const biaya = x.type === 'transfer_fee' && p.fee > 0 ? ` · biaya ${rupiah(p.fee)}` : ''
+  if (x.type === 'transfer_fee') p = p.transfer
   if (x.type === 'trade') {
     const buy = p.kind === 'beli'
     return {
@@ -46,7 +49,7 @@ function describe(x, accName, catName, invName) {
     title: prefix + (p.kind === 'transfer'
       ? `Transfer ${accName[p.account_id] ?? ''} ke ${accName[p.to_account_id] ?? ''}`
       : p.note || catName[p.category_id] || (isIn ? 'Pemasukan' : 'Pengeluaran')),
-    sub: p.occurred_on,
+    sub: p.occurred_on + biaya,
     amount: (isIn ? '+ ' : p.kind === 'pengeluaran' ? '- ' : '') + rupiah(p.amount),
     tone: isIn ? 'text-pos' : p.kind === 'pengeluaran' ? 'text-neg' : '',
   }

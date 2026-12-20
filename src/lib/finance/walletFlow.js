@@ -8,9 +8,24 @@
      itu "Pindah kantong");
    - transfer tabungan bersama (`group_id`, atau tanpa `to_account_id`): `group_dir = 'in'` menambah, selain itu mengurangi;
    - investasi: beli mengurangi (jumlah + biaya), jual menambah (jumlah − biaya); tanpa wallet = 0.
-   `ids` = kumpulan id wallet yang dihitung (Set). */
+   `ids` = kumpulan id wallet yang dihitung (Set).
+
+   Trade investasi (`investment_trades`) ikut mengubah saldo wallet tetapi tersimpan di tabel lain, jadi daftar
+   transaksi harus digabung dulu dengan `withTrades` sebelum dipakai di sini. Tanpa itu riwayat saldo meleset
+   sebesar nilai trade, padahal saldo hari ini (dari database) sudah benar. */
+
+import { newestFirst } from '../util/dates.js'
 
 const num = (v) => Number(v) || 0
+
+/* Transaksi + trade investasi dalam satu daftar terbaru-dulu, bentuk yang dimengerti `txEffect`
+   (trade diberi `type: 'investasi'`, sama seperti di Riwayat). Trade tanpa wallet tidak menyentuh saldo, jadi dibuang.
+   Daftar asal tidak diubah. */
+export function withTrades(txs, trades) {
+  const inv = (trades || []).filter((t) => t && t.account_id).map((t) => ({ ...t, type: 'investasi' }))
+  if (!inv.length) return txs || []
+  return [...(txs || []), ...inv].sort(newestFirst)
+}
 
 /* Wallet-wallet dalam satu elemen `groupByInduk` (wallet biasa, atau induk + kantongnya) dan wallet utamanya. */
 export const entryWallets = (e) => (e.type === 'wallet' ? [e.wallet] : e.items)
