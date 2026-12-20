@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
 import { reduced } from '../../lib/view/smooth'
-import { ANIM_TINGGI, EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
+import { EXPAND_AT, IKUT_GULIR, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
@@ -341,7 +341,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       if (!c) pinned = false
       paint(c, animate)
       const hTo = c ? collH : full
-      if (ANIM_TINGGI && animate && !reduce) runAnim(hTo, keep && c, c ? ease : easeOut)
+      if (animate && !reduce) runAnim(hTo, keep && c, c ? ease : easeOut)
       else {
         stopAnim()
         const y0 = sc.scrollTop
@@ -363,7 +363,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       const c = nextCollapsed(collapsed, sc.scrollTop, true, pinned && !pulled)
       if (c !== collapsed) toggle(c, true, true)
       /* Gerak sempat dihentikan sentuhan di tengah jalan: lanjutkan ke tinggi tujuan. */
-      else if (ANIM_TINGGI && Math.abs(curH - (collapsed ? collH : full)) > 1) runAnim(collapsed ? collH : full, collapsed, collapsed ? ease : easeOut)
+      else if (Math.abs(curH - (collapsed ? collH : full)) > 1) runAnim(collapsed ? collH : full, collapsed, collapsed ? ease : easeOut)
     }
 
     const update = () => {
@@ -409,10 +409,11 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       mode = win ? 'snap' : planMode(natural, full, min)
       collH = measureCollH()
       fadeR = fadeRange({ regionTop: regionTopOf(), safeTop: pt, full, h1H: h1Ref.current?.offsetHeight ?? 42 })
-      /* Mode jendela: bila halaman tak benar-benar bisa digulir saat mini (hanya ada ruang tambahan
-         buatan), header tetap besar dan tidak menutup; menarik ke bawah di halaman seperti itu tidak
-         boleh membuka-menutup header berulang. Panel biasa selalu boleh. */
-      const noRoom = false
+      /* `IKUT_GULIR`: header tidak punya dua keadaan. Tinggi area judul tetap penuh dan ikut tergulung bersama
+         isi, sementara judul besar memudar dan judul kecil masuk mengikuti gulir (`follow`, hanya variabel CSS,
+         tanpa layout). Tanpa snap, tanpa `runAnim`, tanpa menulis `scrollTop`. Cabang snap di bawah tetap ada
+         dan hidup lagi bila `IKUT_GULIR` = false. */
+      const noRoom = IKUT_GULIR
       bigOk = !noRoom
       fadeOnly = mode === 'snap' && noRoom
       scrollMax = Math.max(0, natural)

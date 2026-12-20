@@ -155,7 +155,7 @@ ok(/bootHold = false/.test(src), 'setelah kunci lepas, pengukuran sebenarnya ber
 /* Mode jendela: satu aturan untuk semua menu. Halaman pendek (akun kosong) tidak jatuh ke flat/short/fadeOnly,
    ruang gulirnya ditambal spacer, jadi header tetap langsung mengecil begitu digulir sedikit. */
 ok(/mode = win \? 'snap' : planMode\(natural, full, min\)/.test(src), 'mode jendela selalu snap, tidak flat/short')
-ok(/const noRoom = false/.test(src) && !/miniOverflow\(natural/.test(src) && !/staticMini/.test(src), 'mode jendela tidak lagi punya cabang tanpa gulir nyata (fadeOnly)')
+ok(/const noRoom = IKUT_GULIR/.test(src) && !/miniOverflow\(natural/.test(src) && !/staticMini/.test(src), 'mode jendela tidak lagi punya cabang tanpa gulir nyata (fadeOnly)')
 ok(/let bigOk = false/.test(src) && /bigOk = !noRoom/.test(src), 'penutupan header ditandai boleh/tidak saat mengukur')
 ok(/mode !== 'snap' \|\| !bigOk/.test(src), 'snap diabaikan saat judul besar dimatikan')
 ok(/if \(restore && mode === 'snap' && bigOk\)/.test(src), 'pemulihan gulir tidak membuka header di halaman tak bisa digulir')

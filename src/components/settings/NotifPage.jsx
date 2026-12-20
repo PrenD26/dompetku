@@ -106,10 +106,10 @@ export default function NotifPage({ accounts = [], categories = [], rules, lastA
 
       <Section label="Usulan transaksi">
         {!status.akses && !usulan.length && (
-          <Row title="Belum ada usulan" desc="Nyalakan akses notifikasi atau pakai Catat cepat." />
+          <Row title="Belum ada usulan" />
         )}
         {status.akses && !usulan.length && (
-          <Row title="Belum ada usulan" desc="Pembayaran ShopeePay dan Catat cepat muncul di sini." />
+          <Row title="Belum ada usulan" />
         )}
         {usulan.map((u) => (
           <Row key={u.key} title={u.gagal ? 'Tidak terbaca' : rupiah(u.amount)}

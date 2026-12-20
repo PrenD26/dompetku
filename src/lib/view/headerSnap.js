@@ -9,6 +9,11 @@
    `fadeLevels`), dan baru setelah jari dilepas dan gulir berhenti (`SETTLE_MS`) header
    menutup/membuka. Fungsi di sini murni (tanpa DOM) supaya bisa dites: tests/test-header.mjs. */
 
+/** Header ikut gulir: judul besar ikut tergulung bersama isi sambil memudar, judul kecil masuk di bilah, tanpa
+ *  snap dan tanpa gerak otomatis (tinggi area judul tidak pernah berubah). Gerak otomatis (`runAnim`) menulis tinggi
+ *  dan `scrollTop` tiap frame dari JS dan terasa patah-patah, padahal gulir jari mulus. false = kembali ke dua
+ *  keadaan besar/kecil yang snap setelah jari lepas. */
+export const IKUT_GULIR = true
 /** Gulir (px) yang membuat header besar langsung menutup. */
 export const COLLAPSE_AT = 8
 /** Gulir (px) paling atas; di sini header kecil boleh membesar lagi. */
@@ -16,11 +21,6 @@ export const EXPAND_AT = 1
 /** Lama animasi tinggi area judul (ms) dan jeda kunci setelahnya agar gulir susulan diabaikan. */
 export const SNAP_MS = 450
 export const SNAP_LOCK_MS = 490
-/** Animasi tinggi area judul saat snap. MATI: animasi itu menulis tinggi (`--hh`) dan `scrollTop` di setiap frame,
- *  memaksa layout seluruh halaman dari JS, dan di HP terasa patah-patah padahal gulir manual mulus. Dimatikan,
- *  tinggi dan gulir langsung ke keadaan akhir (judul tetap memudar lewat transisi opasitas). Nyalakan lagi bila
- *  animasinya sudah dipindah ke transform. */
-export const ANIM_TINGGI = false
 /** Lama animasi MEMBESAR (kecil → besar), lebih singkat dari menutup. */
 export const EXPAND_MS = 300
 /** Kurva animasi snap (cubic-bezier x1, y1, x2, y2): mulai landai lalu mengendap panjang, tanpa sentakan di awal. */

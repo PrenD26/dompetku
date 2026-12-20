@@ -62,7 +62,7 @@ check('notifikasi kembar dari dua paket digabung', () => {
   assert.equal(usulan[0].prefill.amount, 18020)
   assert.equal(usulan[0].prefill.date, '2026-12-18')
   assert.equal(usulan[0].prefill.time, '00:15')
-  assert.equal('note' in usulan[0].prefill, false) // usulan ShopeePay tidak mengisi deskripsi
+  assert.equal(usulan[0].prefill.note, 'Pembayaran ShopeePay')
 })
 
 check('dua pembayaran sama yang berjauhan tetap dua usulan', () => {

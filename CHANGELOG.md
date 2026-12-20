@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.1.9] — 2026-12-20
+
+### Baru
+
+- Judul kini memudar mengikuti gulir jari, tanpa gerak otomatis yang patah-patah.
+- Deskripsi transaksi dari usulan ShopeePay terisi kembali.
+
+### Dihapus
+
+- Keterangan di bawah "Belum ada usulan" pada Catat dari notifikasi.
+
 ## [5.1.8] — 2026-12-20
 
 ### Baru

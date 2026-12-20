@@ -112,6 +112,7 @@ export function buatUsulan(items, { accounts = [], categories = [], rules, lastA
         amount: g.amount,
         date,
         time,
+        note: g.kind === 'pengeluaran' ? `Pembayaran ${g.sumber.nama}` : `Dana masuk ${g.sumber.nama}`,
         ...(wallet ? { accountId: wallet.id } : {}),
         toast: `Diisi dari notifikasi ${g.sumber.nama}. Cek dulu sebelum simpan.`,
       },
