@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.0.0] — 2026-12-20
+
+### Baru
+
+- Pemberitahuan singkat kini bergerak lebih cair saat muncul dan berganti.
+
+### Diperbaiki
+
+- Aplikasi Android: latar gelap dan buram kini ikut menutup status bar.
+- Aplikasi Android: halaman Avara AI tidak lagi terpotong status bar.
+
 ## [4.9.9] — 2026-12-20
 
 ### Baru

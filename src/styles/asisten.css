@@ -151,8 +151,12 @@
 }
 
 /* ===== Halaman Avara AI (AvaraAiPage): layar penuh di HP, panel kanan di laptop =====
-   Dasarnya naik di atas keyboard (`--vv-bottom`). Masuk: naik dari bawah; keluar: turun. */
+   Dasarnya naik di atas keyboard (`--vv-bottom`). Masuk: naik dari bawah; keluar: turun.
+   `ai-safe-top/bottom` membaca `--safe-area-inset-*` dari SystemBars Capacitor lebih dulu
+   (Android WebView), lalu `env(...)` sebagai cadangan web/PWA, supaya header tidak tertutup status bar. */
 .ai-page { bottom: var(--vv-bottom, 0px); }
+.ai-safe-top { padding-top: max(.25rem, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); }
+.ai-safe-bottom { padding-bottom: max(.75rem, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
 @media (min-width: 1024px) { .ai-page { bottom: calc(var(--vv-bottom, 0px) + 20px); box-shadow: 0 28px 64px -14px rgba(0, 0, 0, .35); } }
 .ai-page-in { animation: ai-page-in .34s cubic-bezier(.2, .85, .25, 1.08) backwards; }
 .ai-page-out { animation: ai-page-out .2s cubic-bezier(.4, 0, .9, .5) forwards; }

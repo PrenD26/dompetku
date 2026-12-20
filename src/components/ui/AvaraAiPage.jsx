@@ -241,7 +241,7 @@ export default function AvaraAiPage({
            + (closing ? 'ai-page-out pointer-events-none' : 'ai-page-in') + (hidden ? ' hidden' : '') + (dictating ? ' overflow-hidden' : '')}>
       <VoiceMist voice={voice} active={dictating} busy={busy || !!answer?.loading}
                  running={!hidden && !closing} />
-      <header className="flex shrink-0 items-center gap-1 px-2 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))]">
+      <header className="ai-safe-top flex shrink-0 items-center gap-1 px-2 pb-1">
         <button type="button" onClick={onClose} aria-label="Tutup Avara AI" className={HEAD_BTN}>
           <Icon name="chevron-left" size={24} />
         </button>
@@ -322,7 +322,7 @@ export default function AvaraAiPage({
         </div>
       </div>
 
-      <div className="shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="ai-safe-bottom shrink-0">
         {chips.length > 0 && (
           <div className="flex gap-2 overflow-x-auto px-3 pb-2 pt-1 [scrollbar-width:none]">
             {chips.map((c) => (

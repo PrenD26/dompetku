@@ -1,4 +1,4 @@
-/* Kabut & gelombang Avara AI (VoiceMist) dan tautan aksi pada toast unduhan.
+/* Kabut & gelombang Avara AI (VoiceMist), penyelesaian status bar APK, dan gerak toast.
    Jalankan: `npm run test:kabut` */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -41,8 +41,40 @@ ok(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.ai-mist, \.ai-wave-trac
   'gerak dikurangi mematikan gelombang tepi dan gelombang kabut')
 ok(/\.ai-mist-swell \{[^}]*var\(--mist-lv/.test(css), 'gelombang kabut ikut level suara')
 
-/* ── Toast dengan tautan ── */
+/* ── Status bar APK ikut tertutup overlay & header AI tidak terpotong ── */
+const widget = read('src/styles/widget.css')
+ok(/html\.native:has\(:is\(\.scrim, \.scrim-sheet, \.scrim-dialog, \.ask-scrim, \.sheet-blur\)\) body::before \{\s*display: none;\s*\}/.test(widget),
+  'pita status bar APK dilepas selama overlay layar penuh tampil supaya blur/dim ikut ke atas')
+ok(widget.includes("html.native:has([data-boot]) body::before { display: none; }"), 'layar pembuka tetap melepas pita status bar')
+ok(ai.includes('ai-safe-top') && !ai.includes('pt-[max(0.25rem,env(safe-area-inset-top))]'),
+  'header Avara AI memakai padding aman status bar dari variabel Capacitor')
+ok(ai.includes('ai-safe-bottom') && !ai.includes('pb-[max(0.75rem,env(safe-area-inset-bottom))]'),
+  'kolom bawah Avara AI memakai padding aman bilah gestur')
+ok(/\.ai-safe-top \{[^}]*padding-top: max\(\.25rem, var\(--safe-area-inset-top, env\(safe-area-inset-top, 0px\)\)\)/.test(css)
+  && /\.ai-safe-bottom \{[^}]*padding-bottom: max\(\.75rem, var\(--safe-area-inset-bottom, env\(safe-area-inset-bottom, 0px\)\)\)/.test(css),
+  'padding aman Avara AI membaca --safe-area-inset-* lebih dulu lalu env() sebagai cadangan')
+
+/* ── Gerak toast lebih cair: kilau, tetesan memantul, isi naik, tukar berpegas ── */
 const toaster = read('src/components/ui/Toaster.jsx')
+const snackbar = read('src/styles/snackbar.css')
+ok(toaster.includes('snack-sheen') && /key=\{`sheen-\$\{t\.v\}`\}/.test(toaster),
+  'kartu toast punya lapisan kilau yang ikut versi isi')
+ok(/\.snack-sheen \{[^}]*position: absolute;[^}]*border-radius: inherit;[^}]*overflow: hidden;/.test(snackbar)
+  && !/\.snack \{[^}]*overflow: hidden;/.test(snackbar),
+  'kilau dipotong pembungkusnya sendiri, bukan overflow kartu (agar lencana ikon tidak terpotong)')
+ok(snackbar.includes('@keyframes snack-sheen') && /\.snack-sheen::before \{[^}]*animation: snack-sheen/.test(snackbar),
+  'kilau menyapu kartu setelah tetesan mendarat')
+ok(/@keyframes toast-drip-in[\s\S]*83%\s*\{ transform: scale\(1\.032, \.972\)/.test(snackbar),
+  'tetesan mendarat dengan pantulan bentuk cair')
+ok(/@keyframes toast-kids-in[\s\S]*70% \{ opacity: 0; translate: 0 5px; \}/.test(snackbar),
+  'isi toast naik sedikit setelah tetesan mendarat')
+ok(/@keyframes snack-swap \{ from \{[^}]*translate: 0 10px;[^}]*scale: \.98;/.test(snackbar)
+  && /animation: snack-swap \.28s cubic-bezier\(\.2, \.85, \.25, 1\.12\)/.test(snackbar),
+  'isi pengganti muncul dengan pantulan')
+ok(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.snack-sheen::before \{ animation: none; opacity: 0; \}/.test(snackbar),
+  'kilau dan gerak tambahan mati saat gerak dikurangi')
+
+/* ── Toast dengan tautan ── */
 ok(toaster.includes('action.href') && toaster.includes('target="_blank"') && toaster.includes('rel="noopener noreferrer"'),
   'aksi toast harus bisa berupa tautan')
 ok(toaster.includes('Browser.open') && toaster.includes('Capacitor.isNativePlatform()'),

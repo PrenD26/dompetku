@@ -19,7 +19,9 @@ import { snapDebu } from '../../lib/view/debu'
    yang tergambar sendiri (sukses), tanda seru (galat/peringatan), huruf i (info). Ilustrasi pada
    toast sukses diberi lencana centang kecil. Gerak mikro semuanya CSS (`.snack-*`): ikon
    membal setelah pil melebar, centang tergambar, cincin sukses, kartu galat bergetar, ikon
-   peringatan bergoyang. Semuanya mati bersama `.anim-toast` saat gerak dikurangi.
+   peringatan bergoyang. Semuanya mati bersama `.anim-toast` saat gerak dikurangi. Setelah tetesan
+   mendarat, pita kilau tipis menyapu pil sekali dari kiri ke kanan; saat isi ditimpa, isi baru naik
+   sedikit dengan pantulan dan kilaunya ikut diulang.
 
    Warna dari token `--snack-*` (index.css): gelap di mode terang, TERANG di mode
    gelap (permukaan terbalik, seperti Material 3).
@@ -78,7 +80,7 @@ function pickIcon(type, message, icon) {
   return { name: tone.icon, illu: false }
 }
 
-/* Selaras dengan `toast-drip-out` (.44 s) lalu `snack-halo-out` (mulai .34 s, lama .46 s) di index.css. */
+/* Selaras dengan `toast-drip-out` (.44 s) lalu `snack-halo-out` (mulai .34 s, lama .46 s) di snackbar.css. */
 const EXIT_MS = 820
 /* Kartu dianggap sudah mendarat sesudah ini; sebelumnya isi diganti tanpa animasi ulang. */
 const LANDED_MS = 950
@@ -402,6 +404,7 @@ function Snack({ t, dismiss, setHold, consume }) {
         ...(t.leaving === 'swipe' ? { '--sw': `${t.offset ?? 0}px`, '--so': String(fadeAt(t.offset ?? 0)) } : null),
       }}
     >
+      <span key={`sheen-${t.v}`} className="snack-sheen" aria-hidden="true" />
       <span key={`ic-${t.v}`} aria-hidden="true" className="snack-ic">
         <span className="snack-ic-in">
           {pic.name === 'check' && !pic.illu

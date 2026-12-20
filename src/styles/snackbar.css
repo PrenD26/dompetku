@@ -59,12 +59,48 @@
 
 .snack {
   --tone: var(--snack-info);
+  position: relative;
   background-color: var(--snack-bg);
   color: var(--snack-ink);
   /* Rona nada dari kiri yang memudar ke tengah, plus bingkai dalam sehalus rambut. `inset` tidak
      terpotong `clip-path`, jadi bingkainya ikut bentuk tetesan saat masuk dan keluar. */
   background-image: linear-gradient(90deg, color-mix(in srgb, var(--tone) 16%, transparent), transparent 58%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, transparent);
+}
+/* Isi kartu di atas kilau `.snack-sheen`; lencana ikon tetap bebas keluar dari lingkaran ikon. */
+.snack > :not(.snack-sheen) { position: relative; z-index: 1; }
+/* Kilau cair: pita cahaya miring menyapu sekali di dalam bentuk pil setelah tetesan mendarat.
+   Pembungkus bulat sendiri yang memotong pita (bukan `overflow: hidden` di kartu) supaya lencana
+   ikon tidak terpotong; geraknya murni transform + opacity di compositor. */
+.snack-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.snack-sheen::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: 0;
+  width: 46%;
+  opacity: 0;
+  background: linear-gradient(104deg, transparent 12%,
+    color-mix(in srgb, var(--tone) 24%, transparent) 35%,
+    rgba(255, 255, 255, .32) 50%,
+    color-mix(in srgb, var(--tone) 22%, transparent) 65%, transparent 88%);
+  transform: translateX(-150%) skewX(-16deg);
+  will-change: transform, opacity;
+  animation: snack-sheen .95s cubic-bezier(.22, .68, .28, 1) .56s both;
+}
+@keyframes snack-sheen {
+  0%   { transform: translateX(-150%) skewX(-16deg); opacity: 0; animation-timing-function: ease-out; }
+  18%  { opacity: .95; }
+  70%  { opacity: .85; }
+  100% { transform: translateX(340%) skewX(-16deg); opacity: 0; }
 }
 .snack[data-toast="success"] { --tone: var(--snack-ok); }
 .snack[data-toast="error"] { --tone: var(--snack-bad); }
@@ -131,11 +167,14 @@ html.dark[data-gerak="penuh"] .snack {
 }
 /* Salinan kartu lama dan butiran debunya (lib/view/debu.js). */
 .snack-ghost { position: fixed; z-index: 202; margin: 0; max-width: none; pointer-events: none; }
-.snack-ghost, .snack-ghost * { animation: none !important; }
+.snack-ghost, .snack-ghost *, .snack-ghost *::before { animation: none !important; }
+.snack-ghost .snack-sheen { display: none; }
 .snack-dust { position: fixed; z-index: 203; pointer-events: none; }
-/* Isi yang menimpa kartu yang sudah mendarat: muncul cepat, tanpa menunggu fase tetesan. */
-.anim-toast[data-swapped] > * { animation: snack-swap .22s ease-out; }
-@keyframes snack-swap { from { opacity: 0; translate: 0 8px; } }
+/* Isi yang menimpa kartu yang sudah mendarat: muncul cepat dengan sedikit pantulan, tanpa
+   menunggu fase tetesan. Kilau ikut diulang dari awal karena ikut versi isi (`t.v`). */
+.anim-toast[data-swapped] > :not(.snack-sheen) { animation: snack-swap .28s cubic-bezier(.2, .85, .25, 1.12); }
+@keyframes snack-swap { from { opacity: 0; translate: 0 10px; scale: .98; } }
+.snack[data-swapped] .snack-sheen::before { animation-delay: .08s; }
 .snack[data-toast][data-swapped] .snack-ic-in { animation-delay: 0s, .4s; }
 .snack[data-swapped] :is(.snack-check, .snack-badge) { animation-delay: .12s; }
 
@@ -175,13 +214,15 @@ html.native .snack-halo[data-phase="out"]::before { animation: snack-orbit .46s 
 @keyframes snack-halo { 0% { opacity: 0; transform: scale(.7); } 20%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.25); } }
 @keyframes snack-orbit { to { rotate: 540deg; } }
 /* Tetesan menunggu cincin berputar dulu, baru jatuh. */
-html.native .anim-toast:not([data-swapped]), html.native .anim-toast:not([data-swapped]) > * { animation-delay: .26s; animation-fill-mode: backwards; }
+html.native .anim-toast:not([data-swapped]), html.native .anim-toast:not([data-swapped]) > :not(.snack-sheen) { animation-delay: .26s; animation-fill-mode: backwards; }
+html.native .snack-sheen::before { animation-delay: .82s; }
 html.native .snack[data-toast="error"].anim-toast:not([data-swapped]) { animation-delay: .26s, .96s; }
 html.native .snack[data-toast]:not([data-swapped]) .snack-ic-in { animation-delay: .68s, 1.12s; }
 html.native .snack:not([data-swapped]) .snack-check { animation-delay: .94s; }
 html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.06s; }
 @media (prefers-reduced-motion: reduce) {
-  .anim-toast[data-swapped] > * { animation: none; }
+  .anim-toast[data-swapped] > :not(.snack-sheen) { animation: none; }
+  .snack-sheen::before { animation: none; opacity: 0; }
   html.native .snack-halo { display: none; }
 }
 .snack-action { color: var(--snack-action); }
@@ -192,14 +233,16 @@ html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.06s; }
 .dark .snack :where(button, a):focus-visible { outline: 2px solid var(--snack-action); outline-offset: -2px; }
 
 /* Masuk (.64 s): 0-14% titik membesar di lubang; 14-30% menggantung dan memanjang; 30-62% jatuh
-   (percepatan); 62-70% memipih saat mendarat; 70-100% melebar jadi pil dengan sedikit pantulan. */
+   (percepatan); 62-70% memipih saat mendarat; 70-100% melebar jadi pil lalu melambung sedikit
+   dan mengendap seperti cairan. */
 @keyframes toast-drip-in {
   0%   { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 2px) calc(50% - 2px) round 999px); animation-timing-function: ease-out; }
   14%  { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 6px) calc(50% - 6px) round 999px); animation-timing-function: ease-in-out; }
   30%  { transform: translateY(calc(var(--snack-hole) + 6px)); clip-path: inset(calc(50% - 10px) calc(50% - 5px) round 999px); animation-timing-function: cubic-bezier(.5, 0, 1, .55); }
   62%  { transform: none; clip-path: inset(calc(50% - 12px) calc(50% - 5px) round 999px); animation-timing-function: cubic-bezier(.2, 0, .2, 1); }
   70%  { transform: none; clip-path: inset(calc(50% - 6px) calc(50% - 10px) round 999px); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
-  86%  { transform: scale(1.02, .98); clip-path: inset(0 round 28px); animation-timing-function: ease-out; }
+  83%  { transform: scale(1.032, .972); clip-path: inset(0 round 28px); animation-timing-function: cubic-bezier(.3, .6, .4, 1); }
+  92%  { transform: scale(.991, 1.012); animation-timing-function: ease-out; }
   100% { transform: none; clip-path: inset(0 round 28px); }
 }
 /* Keluar (.44 s): 0-34% pil menyusut jadi tetesan; 34-84% tetesan naik sampai lubang dalam keadaan
@@ -219,17 +262,21 @@ html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.06s; }
    tempat huruf teks berada, jadi tanpa ini satu huruf ikut terlihat di dalam tetesan. Masuk: isi baru
    muncul setelah tetesan mendarat dan mulai melebar (70%). Keluar: isi sudah hilang sebelum pil
    menyempit jadi tetesan (28%). */
-@keyframes toast-kids-in { 0%, 70% { opacity: 0; } 95%, 100% { opacity: 1; } }
-@keyframes toast-kids-out { 0% { opacity: 1; } 28%, 100% { opacity: 0; } }
+@keyframes toast-kids-in {
+  0%, 70% { opacity: 0; translate: 0 5px; }
+  86%     { opacity: 1; }
+  100%    { opacity: 1; translate: 0 0; }
+}
+@keyframes toast-kids-out { 0% { opacity: 1; translate: 0 0; } 28%, 100% { opacity: 0; translate: 0 -4px; } }
 .anim-toast { animation: toast-drip-in .64s linear; }
 .anim-toast-out { animation: toast-drip-out .44s linear forwards; }
-.anim-toast > * { animation: toast-kids-in .64s linear; }
-.anim-toast-out > *, .anim-toast-swipe > * { animation: toast-kids-out .44s linear forwards; }
+.anim-toast > :not(.snack-sheen) { animation: toast-kids-in .64s linear; }
+.anim-toast-out > :not(.snack-sheen), .anim-toast-swipe > :not(.snack-sheen) { animation: toast-kids-out .44s linear forwards; }
 @media (prefers-reduced-motion: reduce) {
   .snack-ic-in, .snack[data-toast] .snack-ic-in, .snack-badge, .snack-check, .snack[data-toast].anim-toast { animation: none; }
   .pfill { transition: none; }
   .pfill::after { animation: none; opacity: 0; }
-  .anim-toast, .anim-toast > *, .anim-toast-out > *, .anim-toast-swipe > * { animation: none; }
+  .anim-toast, .anim-toast > :not(.snack-sheen), .anim-toast-out > :not(.snack-sheen), .anim-toast-swipe > :not(.snack-sheen) { animation: none; }
   .anim-toast-out { animation: toast-fade-out .12s linear forwards; }
   .anim-toast-swipe { animation: toast-fade-out .12s linear forwards; }
 }
