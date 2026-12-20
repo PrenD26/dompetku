@@ -24,9 +24,10 @@ eq(normalizeGerak(''), DEFAULT_GERAK)
 eq(gerakLabel('halus'), 'Halus')
 eq(gerakLabel('sedang'), 'Halus', 'label pilihan lama mengikuti Halus')
 eq(gerakLabel('rusak'), 'Penuh', 'label nilai rusak = label bawaan')
-assert.ok(gerakDesc('mati').includes('suara tetap'), 'Mati: keterangan menyebut suara tetap'); n += 1
-assert.ok(gerakDesc('halus').includes('suara tetap') && gerakDesc('halus').includes('tanpa blur'), 'Halus: suara tetap, tanpa blur'); n += 1
-assert.ok(gerakDesc('penuh').includes('blur') && gerakDesc('penuh').includes('suara'), 'Penuh: suara dan blur'); n += 1
+assert.ok(gerakDesc('mati').includes('Tanpa animasi'), 'Mati: keterangan menyebut tanpa animasi'); n += 1
+assert.ok(gerakDesc('halus').includes('tanpa blur'), 'Halus: tanpa blur'); n += 1
+assert.ok(gerakDesc('penuh').includes('blur'), 'Penuh: efek blur'); n += 1
+assert.ok(['mati', 'halus', 'penuh'].every((k) => !gerakDesc(k).includes('suara tetap')), 'keterangan tak lagi menyebut suara tetap'); n += 1
 eq(gerakDesc('rusak'), gerakDesc('penuh'), 'keterangan nilai rusak = keterangan bawaan')
 
 eq(effectiveGerak('penuh', false), 'penuh', 'tanpa minta gerak dikurangi: pilihan dipakai')

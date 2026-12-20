@@ -27,13 +27,13 @@ import FontPanel from './FontPanel'
 import ChoiceSheet from './ChoiceSheet'
 import { NavDockPreview, NavClassicPreview, GerakMatiPreview, GerakHalusPreview, GerakPenuhPreview } from './OptionPreviews'
 import ThemeCards from './ThemeCards'
-import WidgetStyleCards from './WidgetStyleCards'
+import { WidgetBersihPreview, WidgetIlustrasiPreview } from './WidgetStyleCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
 import { fontOf } from '../../lib/view/font'
 import { FS_DEFAULT, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight } from '../../lib/view/typo'
 import { GERAK, getGerak, setGerak, effectiveGerak, gerakLabel } from '../../lib/view/gerak'
 import { useNavStyle, setNavStyle, useDockGlass, setDockGlass, NAV_STYLES } from '../../lib/view/navStyle'
-import { useWidgetStyle, setWidgetStyle } from '../../lib/view/widgetStyle'
+import { useWidgetStyle, setWidgetStyle, WIDGET_STYLES } from '../../lib/view/widgetStyle'
 import LockSettings from '../auth/LockSettings'
 import { afterBack, pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
 import { useEscape } from '../../lib/util/escape'
@@ -51,6 +51,7 @@ import { useHeldPanel } from '../../lib/view/panel'
 
 /* Gambar pratinjau kartu lembar Navigasi dan Animasi, menurut kunci pilihannya. */
 const NAV_PREVIEWS = { dock: NavDockPreview, classic: NavClassicPreview }
+const WIDGET_PREVIEWS = { bersih: WidgetBersihPreview, ilustrasi: WidgetIlustrasiPreview }
 const GERAK_PREVIEWS = { mati: GerakMatiPreview, halus: GerakHalusPreview, penuh: GerakPenuhPreview }
 
 const ACCENTS = [['biru', 'Biru'], ['hijau', 'Hijau'], ['kuning', 'Kuning'], ['merah', 'Merah'], ['lilac', 'Lilac']]
@@ -169,7 +170,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
      di sini. Laptop memakai tata letak dua panel (DesktopSettings), tanpa baris ini. */
   const isDesktop = useIsDesktop()
   const kelolaOut = !isDesktop
-  /* Lembar pilihan Animasi / Navigasi: 'gerak' | 'nav' | null. Gaya widget memakai kartu langsung (WidgetStyleCards). */
+  /* Lembar pilihan Animasi / Navigasi / Gaya widget: 'gerak' | 'nav' | 'widget' | null. */
   const [choice, setChoice] = useState(null)
   const widgetStyle = useWidgetStyle()
   const heldChoice = useHeldPanel(choice)
@@ -605,11 +606,17 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       )}
 
       {view === 'font' && (
-        <Section>
-          <FontPanel font={font} onPickFont={pickFont} fontSize={fontSize} fontWeight={fontWeight}
-                     onSize={changeFontSize} onSizeCommit={commitFontSize}
-                     onWeight={changeFontWeight} onWeightCommit={commitFontWeight} />
-        </Section>
+        /* Tinggi minimum satu layar: tanpa ini halaman pendek, header memendek mengikuti tinggi isi
+           (mode `short` di OneHeader), jadi membuka daftar font atau memilih font yang berbeda tinggi
+           menaik-turunkan tombol kembali. Dengan isi selalu lebih tinggi dari layar, header memakai
+           mode `snap` yang tingginya tetap. */
+        <div className="min-h-[100dvh]">
+          <Section>
+            <FontPanel font={font} onPickFont={pickFont} fontSize={fontSize} fontWeight={fontWeight}
+                       onSize={changeFontSize} onSizeCommit={commitFontSize}
+                       onWeight={changeFontWeight} onWeightCommit={commitFontWeight} />
+          </Section>
+        </div>
       )}
 
       {view === 'memori' && (
@@ -683,10 +690,6 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             )}
           </Section>
 
-          <Section label="Gaya widget">
-            <WidgetStyleCards value={widgetStyle} onChange={setWidgetStyle} />
-          </Section>
-
           <Section label="Antarmuka">
             {/* Animasi: baris yang membuka lembar pilihan. Nilainya baru disimpan saat
                 Terapkan ditekan, lalu halaman dimuat ulang supaya seluruh animasi
@@ -703,9 +706,14 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                     )}
                   </div>
                 </Row>
+                <Row icon="grid" tint="green" title="Gaya widget" stack>
+                  <Choices label="Gaya widget" options={WIDGET_STYLES} value={widgetStyle} onPick={setWidgetStyle} />
+                </Row>
               </>
             ) : (
               <>
+                <Row icon="grid" tint="green" title="Gaya widget" value={WIDGET_STYLES.find((w) => w.key === widgetStyle)?.label}
+                     onClick={() => setChoice('widget')} />
                 <Row icon="bolt" tint="purple" title="Animasi" value={gerakLabel(gerakAwal)}
                      onClick={() => { setGerakState(gerakAwal); setChoice('gerak') }} />
                 <Row icon="home" tint="blue" title="Navigasi" value={navStyle === 'dock' ? 'Dock' : 'Klasik'}
@@ -780,6 +788,12 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                        ? 'Perangkat meminta gerak dikurangi, jadi animasi dibatasi ke Halus.'
                        : 'Aplikasi akan dimuat ulang setelah diterapkan.'}
                      action={{ label: 'Terapkan', disabled: gerak === gerakAwal, onClick: () => { setGerak(gerak); window.location.reload() } }} />
+      )}
+      {heldChoice.mounted && heldChoice.data === 'widget' && (
+        <ChoiceSheet title="Gaya widget" closing={heldChoice.closing} options={WIDGET_STYLES} value={widgetStyle}
+                     cards={{ previews: WIDGET_PREVIEWS }}
+                     onPick={setWidgetStyle} onClose={() => setChoice(null)}
+                     action={{ label: 'Selesai', onClick: () => setChoice(null) }} />
       )}
       {heldChoice.mounted && heldChoice.data === 'nav' && (
         <ChoiceSheet title="Navigasi" closing={heldChoice.closing} value={navStyle}

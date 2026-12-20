@@ -20,8 +20,8 @@ export const DOCK_GLASS_KEY = 'avara:dock-glass'
 export const DEFAULT_NAV_STYLE = 'dock'
 /* Pilihan yang ditampilkan di Preferensi → Navigasi (kartu dengan pratinjau). */
 export const NAV_STYLES = [
-  { key: 'dock', label: 'Dock', desc: 'Kapsul melayang gaya One UI.' },
-  { key: 'classic', label: 'Klasik', desc: 'Bilah penuh gaya Material 3.' },
+  { key: 'dock', label: 'Dock' },
+  { key: 'classic', label: 'Klasik' },
 ]
 /* Kaca beku bawaannya mati: pada HP kelas bawah blur memakan tenaga grafis,
    jadi pengguna yang memilihnya sendiri. */

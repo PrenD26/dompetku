@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.1.2] — 2026-12-20
+
+### Baru
+
+- Gaya widget kini dipilih lewat lembar di bagian Antarmuka.
+- Pilihan gaya widget, animasi, dan navigasi kini tanpa keterangan tambahan.
+
+### Diperbaiki
+
+- Tombol kembali di halaman Font tidak lagi naik turun saat daftar dibuka.
+
 ## [5.1.1] — 2026-12-20
 
 ### Baru

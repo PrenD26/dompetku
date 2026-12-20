@@ -20,9 +20,9 @@
 export const GERAK_KEY = 'avara:gerak'
 
 export const GERAK = [
-  { key: 'mati', label: 'Mati', desc: 'Tanpa animasi; suara tetap ada. Paling ringan untuk HP lama.' },
-  { key: 'halus', label: 'Halus', desc: 'Animasi lebih cepat, tanpa blur; suara tetap ada.' },
-  { key: 'penuh', label: 'Penuh', desc: 'Animasi penuh, suara, dan efek blur.' },
+  { key: 'mati', label: 'Mati', desc: 'Tanpa animasi. Paling ringan untuk HP lama.' },
+  { key: 'halus', label: 'Halus', desc: 'Animasi lebih cepat, tanpa blur.' },
+  { key: 'penuh', label: 'Penuh', desc: 'Animasi penuh dan efek blur.' },
 ]
 
 /* Pengali durasi tiap level. 0 = tanpa animasi; 0,5 = setengah durasi penuh. Dipakai CSS

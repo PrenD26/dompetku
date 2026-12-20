@@ -1,9 +1,7 @@
 import { SCENES } from '../ringkasan/scenes'
-import { WIDGET_STYLES } from '../../lib/view/widgetStyle'
 
-/* Pemilih gaya widget Ringkasan: dua kartu bersisian (Bersih dan Ilustrasi), masing-masing dengan
-   pratinjau dua widget kecil, label, keterangan, dan tombol radio di bawahnya (pola yang sama dengan
-   ThemeCards). Pratinjau memakai warna dan adegan widget asli (`.wgt`, `.scene-*`, `SCENES`), jadi
+/* Pratinjau gaya widget Ringkasan (Bersih dan Ilustrasi), dipakai kartu di lembar Gaya widget
+   (`ChoiceSheet` + `OptionCards`): dua widget kecil di tiap pratinjau. Pratinjau memakai warna dan adegan widget asli (`.wgt`, `.scene-*`, `SCENES`), jadi
    ikut mode gelap, AMOLED, dan warna aksen; teksnya digambar sebagai garis supaya tetap terbaca
    walau sangat kecil.
 
@@ -70,32 +68,10 @@ function Illustrated() {
   )
 }
 
-const PREVIEW = { bersih: Clean, ilustrasi: Illustrated }
-
-/* `value`: 'bersih' | 'ilustrasi'. `onChange(key)` dipanggil dengan salah satunya. */
-export default function WidgetStyleCards({ value, onChange }) {
-  return (
-    <div role="radiogroup" aria-label="Gaya widget" className="grid grid-cols-2 gap-3 px-4 pb-4 pt-4">
-      {WIDGET_STYLES.map((o) => {
-        const on = value === o.key
-        const Preview = PREVIEW[o.key]
-        return (
-          <button key={o.key} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.key)}
-                  className="flex min-w-0 cursor-pointer flex-col items-stretch gap-2.5 rounded-xl text-center">
-            <span aria-hidden="true"
-                  className={'flex h-[104px] gap-1.5 rounded-2xl bg-[var(--base)] p-2 transition-shadow '
-                    + (on ? 'ring-2 ring-brand-500' : 'ring-1 ring-line')}>
-              <Preview />
-            </span>
-            <span className={'text-[15px] ' + (on ? 'font-semibold text-brand-600' : 'text-muted')}>{o.label}</span>
-            <span className="-mt-1.5 text-[12px] leading-snug text-muted">{o.desc}</span>
-            <span aria-hidden="true"
-                  className={'mx-auto grid h-6 w-6 place-items-center rounded-full border-2 transition-colors ' + (on ? 'border-brand-500' : 'border-muted/60')}>
-              <span className={'h-3 w-3 rounded-full bg-brand-500 transition-transform duration-200 ' + (on ? 'scale-100' : 'scale-0')} />
-            </span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
+/* Dua widget bersisian di atas dasar halaman; `h-full` mengisi kotak pratinjau OptionCards. */
+export const WidgetBersihPreview = () => (
+  <span className="flex h-full gap-1.5 bg-[var(--base)] p-2"><Clean /></span>
+)
+export const WidgetIlustrasiPreview = () => (
+  <span className="flex h-full gap-1.5 bg-[var(--base)] p-2"><Illustrated /></span>
+)

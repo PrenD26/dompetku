@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from 'react'
 
 export const WIDGET_STYLES = [
-  { key: 'bersih', label: 'Bersih', desc: 'Kartu polos dengan rincian lengkap.' },
-  { key: 'ilustrasi', label: 'Ilustrasi', desc: 'Kartu berwarna bergambar, isinya lebih ringkas.' },
+  { key: 'bersih', label: 'Bersih' },
+  { key: 'ilustrasi', label: 'Ilustrasi' },
 ]
 
 const KEY = 'avara:widget'

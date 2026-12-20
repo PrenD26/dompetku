@@ -343,12 +343,15 @@ check('seret: tanpa kartu lain tidak ada tujuan', () => {
   assert.equal(dropSlot([half('b')], 'b', { x: 1, y: 1 }, {}, bounds), null)
 })
 
-check('gaya widget dipilih lewat kartu bergambar, bukan baris/lembar pilihan', () => {
+check('gaya widget dipilih di Antarmuka: HP lewat lembar berisi kartu bergambar', () => {
   const settings = readFileSync(new URL('../src/components/settings/Settings.jsx', import.meta.url), 'utf8')
   const cards = readFileSync(new URL('../src/components/settings/WidgetStyleCards.jsx', import.meta.url), 'utf8')
-  assert.ok(settings.includes('<WidgetStyleCards value={widgetStyle} onChange={setWidgetStyle} />'))
-  assert.ok(!settings.includes("setChoice('widget')") && !settings.includes('options={WIDGET_STYLES}'), 'lembar pilihan lama sudah dilepas')
-  assert.ok(cards.includes('role="radiogroup"') && cards.includes('WIDGET_STYLES.map'), 'satu kartu per gaya, bentuk radio')
+  const sheet = readFileSync(new URL('../src/components/settings/ChoiceSheet.jsx', import.meta.url), 'utf8')
+  assert.ok(settings.includes("setChoice('widget')") && settings.includes("heldChoice.data === 'widget'"), 'baris Gaya widget membuka lembar')
+  assert.ok(settings.includes('options={WIDGET_STYLES}') && settings.includes('previews: WIDGET_PREVIEWS'), 'lembar memakai kartu pratinjau')
+  assert.ok(!settings.includes('<Section label="Gaya widget">'), 'tidak lagi bagian tersendiri')
+  assert.ok(sheet.includes('OptionCards'), 'lembar pilihan mendukung kartu')
+  assert.ok(cards.includes('WidgetBersihPreview') && cards.includes('WidgetIlustrasiPreview'), 'satu pratinjau per gaya')
   assert.ok(cards.includes('SCENES[name]'), 'pratinjau Ilustrasi memakai adegan widget asli')
 })
 
