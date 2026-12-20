@@ -217,6 +217,10 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
        sedikit. Judul besar tetap harus memudar dan judul kecil masuk mengikuti gulir (`follow`), kalau tidak judul
        besar terguling keluar layar dan halaman kehilangan judulnya. `scrollMax` = jarak gulir terjauh. */
     let fadeOnly = false
+    /* Gulir (px) mulai kolom `fold` (kolom Cari) habis tertutup bilah atas. Di mode ikut gulir kolom itu tidak
+       melipat, jadi ikon cari kecil (`.hdr-pop` lewat `data-mini`) baru boleh muncul setelah kolom besarnya hilang;
+       kalau tidak, di halaman pendek keduanya tampil bersamaan. 0 = tanpa `fold`. */
+    let foldGoneY = 0
     let scrollMax = 0
     /* Layar pembuka mengunci gulir sejak mount. Selama itu ukuran halaman palsu,
        jadi jangan diukur; tapi header jendela tetap harus digambar mini sejak
@@ -291,7 +295,10 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       setVar('--bb-t', 'none')
       if (barRef.current) barRef.current.style.pointerEvents = f.small > 0 ? 'auto' : 'none'
       /* Tanpa penutupan tinggi, penanda mini diturunkan dari pudar (ikon cari di baris aksi muncul bersama judul kecil). */
-      if (fadeOnly) root.dataset.mini = f.small >= 0.5 ? 'true' : 'false'
+      if (fadeOnly) {
+        const mini = f.small >= 0.5 && sc.scrollTop >= foldGoneY ? 'true' : 'false'
+        if (root.dataset.mini !== mini) root.dataset.mini = mini
+      }
     }
 
     /* Gerakkan tinggi area judul ke `hTo` dengan JS: tinggi dan posisi gulir ditulis pada frame yang sama.
@@ -428,6 +435,9 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       else if (mode === 'snap' && !noRoom) { h = collapsed ? collH : full; p = collapsed ? 0 : foldFull; pad = spacerFor(natural, full, collH, foldFull) }
       if (!anim) { setH(h); setP(p) }
       setSpacer(pad)
+      /* Diukur setelah tinggi area judul dan `fold` final. Koordinat dokumen: rect + gulir, jadi tidak
+         tergantung posisi gulir saat mengukur. 64 = tinggi bilah atas (56) + sedikit napas. */
+      foldGoneY = foldFull > 0 && foldRef.current ? foldRef.current.getBoundingClientRect().bottom - scTop() + sc.scrollTop - (pt + 64) : 0
       if (fadeOnly) follow()
     }
 

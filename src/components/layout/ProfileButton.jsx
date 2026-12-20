@@ -8,9 +8,9 @@ export default function ProfileButton({ avatar, name, onOpen, disabled = false }
     <button type="button" disabled={disabled} onClick={() => onOpen(disc.current)} aria-haspopup="dialog" aria-label="Pengaturan"
             className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60">
       {avatar ? (
-        <img ref={disc} src={avatar} alt="" referrerPolicy="no-referrer" className="h-9 w-9 rounded-full object-cover" />
+        <img ref={disc} src={avatar} alt="" referrerPolicy="no-referrer" className="h-[42px] w-[42px] rounded-full object-cover" />
       ) : (
-        <span ref={disc} className="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-[14px] font-bold text-brand-600">
+        <span ref={disc} className="grid h-[42px] w-[42px] place-items-center rounded-full bg-brand-100 text-[16px] font-bold text-brand-600">
           {name?.[0]?.toUpperCase()}
         </span>
       )}

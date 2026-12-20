@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.2.0] — 2026-12-20
+
+### Baru
+
+- Foto profil di header sedikit diperbesar.
+
+### Diperbaiki
+
+- Ikon cari kecil tidak lagi muncul bersamaan dengan kolom Cari besar.
+
 ## [5.1.9] — 2026-12-20
 
 ### Baru
