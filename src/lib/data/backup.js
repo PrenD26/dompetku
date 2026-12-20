@@ -63,7 +63,7 @@ async function buildBackup(user) {
   const own = (q) => q.eq('user_id', user.id)
   const [
     accounts, categories, investments, trades, budgets, recurring, goals, goalEntries, debts, debtPayments,
-    statementImports, statementLines, profile,
+    statementImports, statementLines, categoryPrefs, profile,
   ] = await Promise.all([
     fetchAll('accounts'),
     fetchAll('categories', 'id', (q) => q.not('user_id', 'is', null)),
@@ -77,6 +77,7 @@ async function buildBackup(user) {
     fetchAll('debt_payments', 'id', own),
     fetchAllOptional('statement_imports', 'id', own),
     fetchAllOptional('statement_lines', 'id', own),
+    fetchAllOptional('category_prefs', 'category_id', own),
     supabase.from('profiles').select('payday_day').eq('id', user.id).maybeSingle(),
   ])
   if (profile.error) throw profile.error
@@ -99,6 +100,7 @@ async function buildBackup(user) {
       debt_payments: debtPayments,
       statement_imports: statementImports,
       statement_lines: statementLines,
+      category_prefs: categoryPrefs,
       profile: { payday_day: profile.data?.payday_day ?? null },
     },
   }
@@ -146,16 +148,39 @@ export function parseBackup(text) {
 /* Seluruh pemulihan berjalan di satu RPC (satu transaksi database): gagal di tengah berarti tidak ada
    data yang berubah. */
 export async function restoreBackup(payload) {
+  const p = await restoreRpc(payload)
+  await restorePrefs(p.data?.category_prefs)
+}
+
+/* Kategori bawaan yang disembunyikan/diganti ikonnya (`category_prefs`) tidak ikut RPC pemulihan. Dipulihkan
+   di sini lewat upsert biasa (RLS menjaga hanya milik sendiri). Gagal tidak membatalkan pemulihan data. */
+async function restorePrefs(rows) {
+  if (!Array.isArray(rows) || !rows.length) return
+  const by = new Map()
+  for (const r of rows) {
+    if (!r?.category_id) continue
+    by.set(String(r.category_id), {
+      category_id: r.category_id, icon: r.icon ?? null, hidden: Boolean(r.hidden),
+      updated_at: r.updated_at ?? new Date().toISOString(),
+    })
+  }
+  if (!by.size) return
+  try {
+    await supabase.from('category_prefs').upsert([...by.values()], { onConflict: 'user_id,category_id' })
+  } catch { /* tabel belum ada atau jaringan putus: pengaturan kategori bawaan kembali ke standar */ }
+}
+
+async function restoreRpc(payload) {
   const builtin = await supabase.from('categories').select('id,kind,name').is('user_id', null)
   if (builtin.error) throw builtin.error
   const p = { ...payload, data: mergeDuplicates(payload.data, builtin.data) }
   const missing = (e) => e?.code === 'PGRST202' || e?.code === '42883'
   const v3 = await supabase.rpc('restore_backup_v3', { p })
-  if (!v3.error) return
+  if (!v3.error) return p
   /* Database belum menjalankan migrasi rekonsiliasi: pulihkan data lama dengan v2. */
   if (missing(v3.error)) {
     const v2 = await supabase.rpc('restore_backup_v2', { p })
-    if (!v2.error) return
+    if (!v2.error) return p
     if (missing(v2.error)) throw new Error('Database belum diperbarui, jadi pemulihan dibatalkan. Data tidak berubah.')
     throw v2.error
   }

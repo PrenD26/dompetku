@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.3.2] — 2026-12-20
+
+### Baru
+
+- Form Catat menyarankan kategori dari catatan yang pernah kamu pakai.
+- Cadangan kini menyimpan kategori bawaan yang kamu sembunyikan atau ganti ikonnya.
+
 ## [5.3.1] — 2026-12-20
 
 ### Diperbaiki

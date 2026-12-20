@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { SLIDE } from '../../lib/view/motion'
 import { gerakMs } from '../../lib/view/gerak'
@@ -23,6 +23,7 @@ import { amountLabel, isBayarTagihan, isPaylater, shownAmount } from '../../lib/
 import { EMPTY, press, valueOf } from '../../lib/util/kalkulator'
 import { clock, timeLabel } from '../../lib/util/dates'
 import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
+import { rulesFromTransactions, suggestCategory } from '../../lib/finance/rules'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 /* Label chip tanggal di bawah nominal: "Hari ini" atau "12 Nov". */
@@ -168,6 +169,16 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   const byFreq = (list) => [...list].sort((a, b) =>
     (counts[b.id] ?? 0) - (counts[a.id] ?? 0) || a.name.localeCompare(b.name, 'id'))
   const openAll = () => { setQ(''); setPicked(null); setPanelDir(1); setView('categories') }
+
+  /* Saran kategori dari catatan. Aturannya dipelajari dari riwayat sendiri (mesin yang sama dengan impor):
+     merchant yang sudah ≥2 kali dikategorikan sama. Hanya tampil selagi kategori masih kosong dan tidak
+     pernah mengisi sendiri; mengetuknya baru memakai. Kategori arsip/sistem tidak pernah disarankan. */
+  const learned = useMemo(() => rulesFromTransactions(txs.slice(0, 1500)), [txs])
+  const suggested = (() => {
+    if (categoryId || kind === 'transfer' || !note.trim()) return null
+    const id = suggestCategory(note, kind, learned)
+    return id ? kategoriPilihan(categories, kind).find((c) => c.id === id) ?? null : null
+  })()
 
   /* Ketukan beruntun diabaikan selama umpan balik pilihan masih berjalan. */
   const pickCat = (id) => {
@@ -813,7 +824,19 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
         <div key={kind} className={'mt-1 shrink-0 overflow-hidden rounded-card bg-white ' + kindAnim}>
           {kind === 'transfer' ? (
             <div className="relative flex h-[113px] flex-col">{transferPage()}</div>
-          ) : catRow()}
+          ) : (
+            <>
+              {catRow()}
+              {suggested && (
+                <button type="button" onClick={() => { setCategoryId(suggested.id); setError('') }}
+                        aria-label={`Pakai kategori ${suggested.name}`}
+                        className="anim-fade flex min-h-[40px] w-full cursor-pointer items-center gap-2 px-5 pb-2.5 text-left text-[13.5px]">
+                  <span className="text-muted">Saran kategori</span>
+                  <span className="rounded-full bg-[var(--chip)] px-3 py-1 font-bold text-brand-600">{suggested.name}</span>
+                </button>
+              )}
+            </>
+          )}
           <div aria-hidden="true" className="mx-5 h-px bg-line" />
           <button type="button" onClick={() => setView('date')} aria-label={`Tanggal dan waktu: ${dateTimeChip(date, time)}`}
                   className="flex min-h-[54px] w-full cursor-pointer items-center gap-3.5 px-5 text-left text-[15px]">
