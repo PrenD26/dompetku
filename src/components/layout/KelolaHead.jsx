@@ -68,15 +68,9 @@ export function KTile({ icon, tint = 'slate', size = 42, soft = false, emoji }) 
 
 /* Ikon kategori gaya One UI: ubin squircle TONAL (latar tint tipis + simbol
    berwarna), bukan solid seperti ikon menu, karena kategori muncul berulang di
-   banyak daftar. Warna dipilih dari nama kategori, jadi kategori yang sama
-   selalu berwarna sama di semua halaman. Tanpa ikon, tampil inisial. Hijau
-   dicadangkan untuk pemasukan. */
-const CAT_TINTS = ['orange', 'blue', 'purple', 'teal', 'pink', 'slate']
-const catTint = (key = '') => {
-  let h = 0
-  for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  return CAT_TINTS[h % CAT_TINTS.length]
-}
+   banyak daftar. Semua kategori satu warna aksen (sama dengan ubin kategori di
+   form Catat); pemanggil boleh memberi `tint` sendiri (mis. hijau/merah menurut
+   jenis transaksi). Tanpa ikon, tampil inisial. */
 /* `size` = sisi ubin dalam px; `iconSize` (opsional) = ukuran simbol, bawaannya 60% ubin.
    Ikon kategori tampil sebagai emoji di dalam ubin tint (`emojiOf`); ikon yang tidak
    punya emoji (panah pemasukan/pengeluaran) tetap simbol biasa. */
@@ -84,7 +78,7 @@ export function CatTile({ name, icon, tint, size = 42, iconSize }) {
   const show = icon && hasIcon(icon)
   const emoji = emojiOf(icon)
   return (
-    <IconTile soft tint={tint ?? catTint(name)} size={size} emoji={emoji}
+    <IconTile soft tint={tint ?? 'accent'} size={size} emoji={emoji}
               style={show ? undefined : { fontSize: Math.round(size * 0.31), fontWeight: 800 }}>
       {emoji ? undefined : show ? <Icon name={icon} size={iconSize ?? glyphSize(size)} /> : initialsOf(name)}
     </IconTile>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Collapse from '../ui/Collapse'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
@@ -24,19 +24,25 @@ const KINDS = [
 ]
 
 /* Penanda kategori: ubin squircle One UI dengan ikonnya, atau inisial bila belum
-   punya ikon. Warnanya tetap per nama kategori (sama dengan `CatTile`). */
+   punya ikon. Satu warna aksen untuk semua kategori, sama dengan ubin kategori di form Catat. */
 export function CatMark({ name, icon, size = 40 }) {
-  return <CatTile name={name} icon={icon} size={size} />
+  return <CatTile name={name} icon={icon} size={size} tint="accent" />
 }
+
+/* Keterangan pemakaian di bawah nama kategori. */
+const useLabel = (n) => (n > 0 ? `${n} transaksi` : 'Belum dipakai')
 
 /* Satu bagian per jenis: kategori buatan pengguna (ketuk baris = lembar opsi),
    baris "Tambah kategori", lalu "Kategori bawaan" yang membuka daftar baca-saja
    ke bawah di tempat (tanpa pindah layar). */
-function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
+function Section({ kind, label, categories, counts, onOpen, onAdd, flush = false }) {
   const [open, setOpen] = useState(false)
   const ofKind = kategoriPilihan(categories, kind)
-  const mine = ofKind.filter((c) => c.user_id && !c.archived_at)
-  const builtin = ofKind.filter((c) => !c.user_id && !c.archived_at)
+  /* Yang paling sering dipakai di atas; seri menurut abjad. */
+  const use = (c) => counts.get(String(c.id)) ?? 0
+  const byUse = (a, b) => use(b) - use(a) || a.name.localeCompare(b.name, 'id')
+  const mine = ofKind.filter((c) => c.user_id && !c.archived_at).sort(byUse)
+  const builtin = ofKind.filter((c) => !c.user_id && !c.archived_at).sort(byUse)
   const panel = `kategori-bawaan-${kind}`
 
   return (
@@ -57,7 +63,10 @@ function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
           <button key={c.id} type="button" onClick={() => onOpen(c)} aria-label={`Opsi ${c.name}`}
                   className={'relative flex min-h-[61px] w-full cursor-pointer items-center gap-3.5 px-4 py-2.5 text-left ' + SEP_ALL}>
             <CatMark name={c.name} icon={c.icon} />
-            <span className="min-w-0 flex-1 truncate text-[17px] font-bold leading-tight">{c.name}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[17px] font-bold leading-tight">{c.name}</span>
+              <span className="block text-[13.5px] text-muted">{useLabel(use(c))}</span>
+            </span>
           </button>
         ))}
 
@@ -84,7 +93,10 @@ function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
                 <button key={c.id} type="button" onClick={() => onOpen(c)} aria-label={`Opsi ${c.name}`}
                         className={'relative flex min-h-[54px] w-full cursor-pointer items-center gap-3.5 px-4 py-2 text-left ' + SEP_ALL}>
                   <CatMark name={c.name} icon={c.icon} size={34} />
-                  <span className="min-w-0 flex-1 truncate text-[16px] font-semibold leading-tight">{c.name}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[16px] font-semibold leading-tight">{c.name}</span>
+                    <span className="block text-[13px] text-muted">{useLabel(use(c))}</span>
+                  </span>
                   <Icon name="chevron-right" size={14} className="shrink-0 text-muted opacity-70" />
                 </button>
               ))}
@@ -100,8 +112,14 @@ function Section({ kind, label, categories, onOpen, onAdd, flush = false }) {
    tanpa pemilih jenis. `onAdd(kind)` membuka lembar tambah dengan jenis sudah terkunci.
    Kategori yang diarsipkan dipisah dari setiap bagian dan dijumlah di bawah, dengan
    baris "Diarsipkan" yang membuka `ArchivedCategories`. */
-export default function CategoryList({ categories, onOpen, onAdd, onOpenArchived }) {
+export default function CategoryList({ categories, txs = [], onOpen, onAdd, onOpenArchived }) {
   const isDesktop = useIsDesktop()
+  /* Jumlah transaksi per kategori sepanjang riwayat yang sudah dimuat. */
+  const counts = useMemo(() => {
+    const m = new Map()
+    for (const t of txs) if (t.category_id != null) m.set(String(t.category_id), (m.get(String(t.category_id)) ?? 0) + 1)
+    return m
+  }, [txs])
   const archivedCats = categories.filter((c) => c.archived_at && !c.sistem)
   const archRow = archivedCats.length > 0 && (
     <button type="button" onClick={onOpenArchived}
@@ -118,7 +136,7 @@ export default function CategoryList({ categories, onOpen, onAdd, onOpenArchived
     return (
       <div className="mt-4 grid grid-cols-2 items-start gap-5">
         {KINDS.map((k) => (
-          <Section key={k.key} kind={k.key} label={k.label} categories={categories} onOpen={onOpen} onAdd={onAdd} flush />
+          <Section key={k.key} kind={k.key} label={k.label} categories={categories} counts={counts} onOpen={onOpen} onAdd={onAdd} flush />
         ))}
         <div className="col-span-2">{archRow}</div>
       </div>
@@ -127,7 +145,7 @@ export default function CategoryList({ categories, onOpen, onAdd, onOpenArchived
   return (
     <div className="-mt-2">
       {KINDS.map((k) => (
-        <Section key={k.key} kind={k.key} label={k.label} categories={categories} onOpen={onOpen} onAdd={onAdd} />
+        <Section key={k.key} kind={k.key} label={k.label} categories={categories} counts={counts} onOpen={onOpen} onAdd={onAdd} />
       ))}
       {archRow}
     </div>

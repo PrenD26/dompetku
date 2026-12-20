@@ -258,7 +258,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
         ))}
 
         {tab === 'kategori' && (
-          <CategoryList categories={categories}
+          <CategoryList categories={categories} txs={txs}
                         onOpen={(c) => setSheet({ type: 'cat-options', item: c })}
                         onAdd={(k) => setSheet({ type: 'add-cat', kind: k })}
                         onOpenArchived={() => swap({ type: 'archived-cats' })} />

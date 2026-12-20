@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.3.3] — 2026-12-20
+
+### Baru
+
+- Daftar kategori di Kekayaan menampilkan jumlah transaksi dan urut dari yang paling sering dipakai.
+- Ikon kategori kini satu warna di semua menu, sama seperti di form Catat.
+
 ## [5.3.2] — 2026-12-20
 
 ### Baru
