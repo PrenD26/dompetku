@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.1.6] — 2026-12-20
+
+### Diperbaiki
+
+- Layar saat membuka aplikasi kini satu warna dengan tema, tidak lagi hitam.
+
 ## [5.1.5] — 2026-12-20
 
 ### Diperbaiki

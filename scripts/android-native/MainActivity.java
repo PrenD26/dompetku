@@ -9,6 +9,10 @@ public class MainActivity extends BridgeActivity {
         /* Plugin lokal harus didaftarkan sebelum super.onCreate. */
         registerPlugin(AvaraNotifPlugin.class);
         registerPlugin(AvaraBioPlugin.class);
+        registerPlugin(AvaraTemaPlugin.class);
         super.onCreate(savedInstanceState);
+        /* Latar jendela dan WebView langsung berwarna tema (tersimpan dari pembukaan sebelumnya), sebelum frame
+           pertama, supaya layar buka tidak hitam selama halaman dimuat. */
+        AvaraTemaPlugin.terapkan(this, getBridge() != null ? getBridge().getWebView() : null, AvaraTemaPlugin.tersimpan(this));
     }
 }

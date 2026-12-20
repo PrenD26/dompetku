@@ -1,6 +1,7 @@
 import { FADE_MS, claimVt, isVtBusy, reducedMotion, releaseVt } from './vt'
 import { DEFAULT_FONT, FONT_KEY, fontOf, normalizeFont } from './font'
 import { applyTypo } from './typo'
+import { warnaJendela } from './temaNative'
 
 const KEY = 'avara:theme'
 const AK = 'avara:accent'
@@ -206,6 +207,8 @@ export function applyTheme(t = getTheme()) {
   applyTypo(root)
   /* Paling akhir: kelas `dark`/`amoled` sudah terpasang, jadi `--base` yang dibaca benar. */
   paintChrome(root)
+  /* Latar jendela APK ikut warna kanvas (langsung ke warna akhir, tanpa menunggu peralihan tema). */
+  warnaJendela(chromeTarget(root))
 }
 
 export function setTheme(t) { localStorage.setItem(KEY, t); applyTheme(t) }
