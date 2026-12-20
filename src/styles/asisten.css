@@ -156,7 +156,7 @@
    kekuatan hiasan. */
 .ai-mist {
   position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit;
-  pointer-events: none; animation: ai-mist-in .5s ease-out backwards;
+  pointer-events: none;
   --mist-cy: #4CB5D9; --mist-v: #8B6FE0;
 }
 .dark .ai-mist { --mist-cy: #5CC8E6; --mist-v: #A28BE2; }
@@ -172,16 +172,22 @@
   will-change: opacity;
 }
 /* Gelombang tipis berwarna yang mengelilingi layar: satu pita garis di tiap sisi, bergulir
-   horizontal/vertikal tanpa sambungan. Dipercepat/diperlambat sedikit supaya tidak serempak. */
+   horizontal/vertikal tanpa sambungan. Dipercepat/diperlambat sedikit supaya tidak serempak.
+   Saat halaman dibuka pita masuk bergeser dari tepinya masing-masing, bukan memudar di tempat. */
 .ai-wave {
   position: absolute; overflow: hidden; pointer-events: none;
   opacity: calc(.42 + var(--mist-lv, .3) * .44);
+  animation: ai-wave-in-top .7s cubic-bezier(.16, 1, .3, 1) backwards;
 }
-.ai-wave.is-top { left: -2%; right: -2%; top: -4px; height: 58px; }
-.ai-wave.is-bottom { left: -2%; right: -2%; bottom: -16px; height: 58px; }
+.ai-wave.is-top { left: -2%; right: -2%; top: -4px; height: 58px; animation-name: ai-wave-in-top; }
+.ai-wave.is-bottom { left: -2%; right: -2%; bottom: -16px; height: 58px; animation-name: ai-wave-in-bottom; animation-delay: .12s; }
 .ai-wave.is-left, .ai-wave.is-right { top: -2%; bottom: -2%; width: 58px; }
-.ai-wave.is-left { left: -4px; }
-.ai-wave.is-right { right: -4px; }
+.ai-wave.is-left { left: -4px; animation-name: ai-wave-in-left; animation-delay: .18s; }
+.ai-wave.is-right { right: -4px; animation-name: ai-wave-in-right; animation-delay: .06s; }
+@keyframes ai-wave-in-top { from { transform: translate3d(0, -100%, 0); } }
+@keyframes ai-wave-in-right { from { transform: translate3d(100%, 0, 0); } }
+@keyframes ai-wave-in-bottom { from { transform: translate3d(0, 100%, 0); } }
+@keyframes ai-wave-in-left { from { transform: translate3d(-100%, 0, 0); } }
 .ai-wave-rot { position: absolute; top: 50%; left: 50%; width: 100%; height: 100%; transform: translate(-50%, -50%); }
 .ai-wave.is-left .ai-wave-rot, .ai-wave.is-right .ai-wave-rot {
   width: 240vh; height: 58px; transform: translate(-50%, -50%) rotate(90deg);
@@ -224,11 +230,10 @@
 .ai-mist-swell-fill { stroke: none; }
 .ai-mist-swell-fill.is-1 { fill: var(--a500); opacity: .34; }
 .ai-mist-swell-fill.is-2 { fill: var(--mist-v); opacity: .26; }
-@keyframes ai-mist-in { from { opacity: 0; } }
 /* Pendar tepi kolom dikte ikut level suara; `--mist-lv` disetel VoiceMist pada halaman. */
 .voice-pill.mist-glow { box-shadow: 0 0 0 1px var(--line), 0 0 calc(6px + var(--mist-lv, .3) * 26px) calc(var(--mist-lv, .3) * 6.5px) rgba(139, 111, 224, calc(.18 + var(--mist-lv, .3) * .3)); }
 @media (prefers-reduced-motion: reduce) {
-  .ai-mist, .ai-wave-track, .ai-mist-swell-track { animation: none; }
+  .ai-wave, .ai-wave-track, .ai-mist-swell-track { animation: none; }
 }
 
 /* Garis pindai di layar "Sedang membaca" (ScanReceipt). Kartunya setinggi 300px. */

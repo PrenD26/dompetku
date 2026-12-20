@@ -1,13 +1,14 @@
-/* Kolom tanya asisten bergaya pil: bintang AI, kolom ketik, tombol mik, tombol kirim.
+/* Kolom tanya asisten bergaya pil: tanda Avara, kolom ketik, tombol mik, tombol kirim (pesawat kertas).
 
    Dipakai di dua tempat dengan tampilan yang sama supaya sebelum dan sesudah jawaban terasa satu alur:
    - `VoicePill` (mode ketik) saat tombol AI diketuk sekali: memakai `AskRow` di dalam cangkangnya
      sendiri (cangkang itu yang menggerakkan animasi buka/tutup);
    - `AvaraAiPage` untuk kolom tanya di halaman percakapan: memakai `AskBar` (cangkang + pendar tepi).
 
-   Mik mendikte ke kolom, bukan mengirim: selama `dictating`, kalimat yang terdengar (`voice.text`)
+   Mik mendikte ke kolom: selama `dictating`, kalimat yang terdengar (`voice.text`)
    tampil di belakang teks yang sudah diketik, dan tombol mik berubah jadi batang suara (ketuk =
-   berhenti). Tombol kirim redup selama kolom kosong. Mengirim saat dikte masih berjalan mengirim
+   berhenti). Di halaman Avara AI diam sebentar atau mengetuk berhenti langsung mengirim.
+   Tombol kirim redup selama kolom kosong. Mengirim saat dikte masih berjalan mengirim
    apa yang tampil di kolom. Mik hanya ada bila `onMic` diberikan (pengenal suara didukung).
    Aturan isi kolom ada di `lib/view/voicePill.js` (`askValue`, `canSend`, `askPlaceholder`). */
 import { useEffect, useRef } from 'react'
@@ -47,7 +48,7 @@ export function AskRow({ voice, draft, onDraft, onSend, onMic, onStopMic, dictat
       ))}
       <button type="submit" disabled={!ok} aria-label="Kirim"
               className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-500 text-white disabled:cursor-default disabled:opacity-40">
-        <Icon name="arrow-up" size={22} />
+        <Icon name="send" size={22} />
       </button>
     </form>
   )

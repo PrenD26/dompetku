@@ -1,6 +1,6 @@
 /* Kabut & gelombang Avara AI. Tiga lapis hiasan di belakang isi halaman (`z-index: -1`):
-   - `.ai-wave`: empat pita garis tipis berwarna (atas, kanan, bawah, kiri) yang bergulir pelan
-     mengelilingi layar;
+   - `.ai-wave`: empat pita garis tipis berwarna (atas, kanan, bawah, kiri) yang masuk dari tepi
+     lalu bergulir pelan mengelilingi layar;
    - `.ai-mist-swell`: dua pita gelombang kabut di dasar yang tinggi/amplitudonya ikut `--mist-lv`;
    - `.ai-mist-blob`: gumpalan kabut buram yang naik-turun mengikuti `voice.level` (ref 0..1 dari
      useVoice, sama dengan VoiceBars).

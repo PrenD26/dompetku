@@ -40,8 +40,14 @@ const css = readCss()
 for (const k of ['.ai-wave {', 'ai-wave-slide', '.ai-mist-swell {', '.ai-mist::after', '.ai-mist-blob.is-f']) {
   ok(css.includes(k), `gaya kabut ${k} belum ada`)
 }
-ok(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.ai-mist, \.ai-wave-track, \.ai-mist-swell-track \{ animation: none; \}/.test(css),
+ok(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.ai-wave, \.ai-wave-track, \.ai-mist-swell-track \{ animation: none; \}/.test(css),
   'gerak dikurangi mematikan gelombang tepi dan gelombang kabut')
+ok(!/\.ai-mist \{[^}]*animation: ai-mist-in/.test(css)
+  && ['.ai-wave.is-top', '.ai-wave.is-right', '.ai-wave.is-bottom', '.ai-wave.is-left']
+    .every((s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^}]*animation-name: ai-wave-in-').test(css))
+  && ['ai-wave-in-top', 'ai-wave-in-right', 'ai-wave-in-bottom', 'ai-wave-in-left']
+    .every((k) => css.includes('@keyframes ' + k)),
+  'gelombang tepi masuk bergeser dari tepinya masing-masing, bukan memudar di tempat')
 ok(/\.ai-mist-swell \{[^}]*var\(--mist-lv/.test(css), 'gelombang kabut ikut level suara')
 
 /* ── Status bar APK ikut tertutup overlay & header AI tidak terpotong ── */
@@ -67,6 +73,15 @@ ok(/\.ai-page-in \{ animation: ai-page-in \.36s cubic-bezier\(\.16, 1, \.3, 1\) 
 const voiceUi = read('src/pages/dashboard/useVoiceUi.js')
 ok(voiceUi.includes('useHeldPanel(aiPage || null, () => (reduced() ? 0 : 320))'),
   'halaman Avara AI ditahan selama animasi turunnya')
+ok(voiceUi.includes("if (to === 'lanjut')") && voiceUi.includes('const full = joinDraft(askText, t)')
+  && voiceUi.includes('if (full) sendAsk(full)'),
+  'dikte di halaman Avara AI langsung mengirim setelah diam')
+ok(ai.includes('Diam sebentar untuk mengirim'), 'petunjuk dikte menyebut diam langsung mengirim')
+const askBar = read('src/components/ui/AskBar.jsx')
+ok(askBar.includes('<Icon name="send" size={22} />') && !askBar.includes('arrow-up'),
+  'tombol kirim memakai ikon pesawat kertas')
+ok(read('src/components/ui/Icon.jsx').includes("send-fill.svg?raw") && /\bsend: G\(m_send\)/.test(read('src/components/ui/Icon.jsx')),
+  'ikon kirim pesawat kertas terdaftar di Icon.jsx')
 
 /* ── Gerak toast lebih cair: kilau, tetesan memantul, isi naik, tukar berpegas ── */
 const toaster = read('src/components/ui/Toaster.jsx')

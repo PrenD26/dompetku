@@ -110,28 +110,33 @@ export function useVoiceUi({ desktopNow, onVoiceRef, niatSeq }) {
     setAskText('')
   }
   /* Dikte: kalimat yang terdengar tampil di kolom (VoicePill/AskBar membaca `voice.text`) dan menjadi
-     isi kolom saat dikte selesai: ketuk batang suara, atau diam sebentar. Tidak pernah mengirim sendiri;
-     di halaman Avara AI tombol berhenti mengirimnya (`stopDictationSend`). */
+     isi kolom saat dikte selesai: ketuk batang suara, atau diam sebentar. Di pil hanya mengisi kolom;
+     di halaman Avara AI diam sebentar, batang berhenti, atau tombol kirim langsung mengirimnya. */
   const startDictation = (to) => {
     stopSpeak()
     dictRef.current = to
     setDictTo(to)
     voice.start({ auto: true, keepAlive: true })
   }
-  const finishDictation = (t) => {
+  const endDictation = () => {
     voice.cancel()
     dictRef.current = null
     setDictTo(null)
+  }
+  const finishDictation = (t) => {
+    const to = dictRef.current
+    endDictation()
+    if (to === 'lanjut') {
+      const full = joinDraft(askText, t)
+      if (full) sendAsk(full)
+      return
+    }
     if (t) setAskText((prev) => joinDraft(prev, t))
   }
   const stopDictation = () => finishDictation(voice.finish())
   /* Halaman Avara AI: batang berhenti = hentikan dikte lalu kirim ketikan + yang terdengar. */
-  const stopDictationSend = () => {
-    const full = joinDraft(askText, voice.finish())
-    finishDictation('')
-    if (full) sendAsk(full)
-  }
-  const cancelDictation = () => finishDictation('')
+  const stopDictationSend = () => finishDictation(voice.finish())
+  const cancelDictation = () => endDictation()
   /* Kirim isi kolom (pil ketik atau tanya lanjutan). Dikte yang masih jalan dihentikan; yang dikirim
      adalah teks yang tampil di kolom. Dari pil, pil ditutup dulu lalu `onVoice` menunggu back riwayat
      `ai` tiba (sama dengan hasil suara). Dari kartu tak ada entri riwayat, jadi langsung. */

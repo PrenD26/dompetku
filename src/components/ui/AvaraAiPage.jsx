@@ -379,7 +379,7 @@ export default function AvaraAiPage({
         <div className="px-3 pt-1">
           {dictating ? (
             <>
-              <div className="pb-2 text-center text-[12px] font-bold text-muted">Ketuk berhenti untuk mengirim</div>
+              <div className="pb-2 text-center text-[12px] font-bold text-muted">Diam sebentar untuk mengirim</div>
               <div className="voice-pill mist-glow is-live relative block w-full rounded-[28px]">
                 <span aria-hidden="true" className="voice-pill-glow" />
                 <div className="relative flex min-h-14 items-center gap-2 rounded-[28px] bg-white py-1.5 pl-[18px] pr-1.5">

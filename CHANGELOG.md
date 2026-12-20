@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.3.7] — 2026-12-20
+
+### Diperbaiki
+
+- Garis tepi halaman Avara AI kini masuk bergeser dari tepi, tidak memudar tiba-tiba.
+- Dikte di Avara AI langsung terkirim setelah pengguna diam sebentar.
+- Tombol kirim Avara AI kini memakai ikon pesawat kertas.
+
 ## [5.3.6] — 2026-12-20
 
 ### Diperbaiki

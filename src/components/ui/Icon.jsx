@@ -127,6 +127,7 @@ import m_schedule from '@material-symbols/svg-500/rounded/schedule-fill.svg?raw'
 import m_school from '@material-symbols/svg-500/rounded/school-fill.svg?raw'
 import m_search from '@material-symbols/svg-500/rounded/search-fill.svg?raw'
 import m_sell from '@material-symbols/svg-500/rounded/sell-fill.svg?raw'
+import m_send from '@material-symbols/svg-500/rounded/send-fill.svg?raw'
 import m_shield from '@material-symbols/svg-500/rounded/shield-fill.svg?raw'
 import m_shopping_bag from '@material-symbols/svg-500/rounded/shopping_bag-fill.svg?raw'
 import m_shopping_cart from '@material-symbols/svg-500/rounded/shopping_cart-fill.svg?raw'
@@ -236,6 +237,7 @@ const ICONS = {
   cloud: G(m_cloud),
   'arrow-down': G(m_arrow_downward),
   'arrow-up': G(m_arrow_upward),
+  send: G(m_send),
   'flow-in': FLOW_IN,
   'flow-out': FLOW_OUT,
   'trend-up': TREND_UP,
