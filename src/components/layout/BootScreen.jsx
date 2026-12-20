@@ -11,20 +11,20 @@ import { maskedRupiah } from '../../lib/util/format'
    Penutupnya ada di sini — Dashboard hanya memberi tahu kapan datanya siap lewat prop
    `onReady` (diteruskan App sebagai `ready`).
 
-   Tiga fase: berjalan → `done` (data siap: logo utuh, cincin berhenti, tile berdenyut, ±0,9 dtk) → `leaving`
-   (isi membesar sambil memudar, ±0,5 dtk) → lepas. Durasi sengaja tidak dikejar: lebih baik terasa
-   utuh daripada kedip. Gerak ada di index.css (.boot-*), dan mati bila `prefers-reduced-motion`.
+   Tiga fase: berjalan → `done` (data siap: logo utuh, cincin berhenti, tile berdenyut, ±0,7 dtk) → `leaving`
+   (isi membesar sambil memudar, ±0,5 dtk) → lepas. Perkenalan (logo tergambar, huruf jatuh) selesai dalam ±1,1 dtk dan tidak berulang, jadi `MIN_MS`
+   cukup menunggunya tuntas; setelah itu aplikasi dibuka secepat datanya siap. Gerak ada di index.css (.boot-*), dan mati bila `prefers-reduced-motion`.
 
    Insight keuangan berasal dari ringkasan sesi terakhir di perangkat (lib/view/bootInsight.js),
    bukan dari server, karena saat ini data belum masuk. Tanpa ringkasan blok insight tidak ada.
 
    z-[80]: di atas dock/panel (50), toast (60), dan ConfirmHost (70); sengaja
    DI BAWAH layar kunci (100) supaya PIN tetap muncul lebih dulu. */
-const MIN_MS = 1500          // intro (logo, nama, slogan) harus selesai
-const MIN_INSIGHT_MS = 2600  // bila ada insight: cukup lama untuk membaca yang pertama
+const MIN_MS = 1200          // intro (logo tergambar, nama, slogan) harus selesai
+const MIN_INSIGHT_MS = 1900  // bila ada insight: cukup lama untuk membaca yang pertama
 const MAX_MS = 6000          // jaringan menggantung: aplikasi tetap dibuka
 const SWAP_MS = 2200         // pergantian insight
-const CLOSE_MS = 900         // fase `done` (cincin menutup + denyut)
+const CLOSE_MS = 700         // fase `done` (cincin menutup + denyut + centang)
 const FADE_MS = 480          // sama dengan durasi .boot-leave
 
 /* StrictMode me-mount efek dua kali di dev — suara pembuka tidak boleh dobel. */

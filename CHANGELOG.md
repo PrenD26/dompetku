@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.2.9] — 2026-12-20
+
+### Baru
+
+- Layar pembuka tampil lebih singkat, dan bunyi pembukanya diganti yang lebih lembut.
+
+### Diperbaiki
+
+- Garis kecil logo kini tergambar penuh, tidak lagi terpotong saat aplikasi terbuka.
+- Huruf Avara tidak lagi melompat sendiri sesaat sebelum aplikasi terbuka.
+
 ## [5.2.8] — 2026-12-20
 
 ### Baru
