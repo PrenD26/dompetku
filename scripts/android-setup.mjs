@@ -20,6 +20,16 @@ if (!xml.includes('</manifest>')) throw new Error('AndroidManifest.xml tidak dik
 for (const line of add) {
   if (!xml.includes(line)) xml = xml.replace('</manifest>', `    ${line}\n</manifest>`)
 }
+/* Suara jawaban AI (AvaraSuaraPlugin.java): sejak Android 11 aplikasi harus menyatakan ingin melihat layanan TTS,
+   kalau tidak TextToSpeech gagal terhubung ke mesin suara. */
+if (!xml.includes('TTS_SERVICE')) {
+  xml = xml.replace('</manifest>', `    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+</manifest>`)
+}
 /* Tautan id.avara.app://login (login Google) dan id.avara.app://drive (izin Google Drive) untuk kembali ke aplikasi. */
 if (!xml.includes('android:host="drive"')) {
   if (!xml.includes('</activity>')) throw new Error('MainActivity tidak ditemukan')

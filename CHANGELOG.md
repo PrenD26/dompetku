@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.2.4] — 2026-12-20
+
+### Diperbaiki
+
+- Suara jawaban Avara AI kini terdengar di aplikasi Android.
+
 ## [5.2.3] — 2026-12-20
 
 ### Baru
