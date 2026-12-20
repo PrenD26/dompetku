@@ -34,8 +34,9 @@ export default function App() {
      angka "Rp 0" tidak pernah terlihat. */
   const [dataReady, setDataReady] = useState(false)
   const markDataReady = useCallback(() => setDataReady(true), [])
-  /* Layar pembuka sudah hilang? Gerak masuk komponen baru dimulai setelah ini,
-     bukan saat Dashboard masih tertutup overlay. */
+  /* Layar pembuka mulai memudar? Gerak masuk komponen dimulai saat itu juga, bukan
+     saat Dashboard masih tertutup penuh oleh overlay (tidak ada yang terlihat) dan
+     bukan setelah overlay lepas (isi sudah telanjur tampil lalu menghilang). */
   const [booted, setBooted] = useState(false)
   const markBooted = useCallback(() => setBooted(true), [])
   /* uid yang sudah melewati layar kunci pada sesi ini. Disimpan sebagai uid, bukan
@@ -213,7 +214,7 @@ export default function App() {
   return (
     <>
       {body}
-      <BootScreen ready={!loading && (!session || dataReady)} userId={uid} onGone={markBooted} />
+      <BootScreen ready={!loading && (!session || dataReady)} userId={uid} onLeave={markBooted} onGone={markBooted} />
     </>
   )
 }

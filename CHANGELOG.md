@@ -16,6 +16,21 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.0.4] — 2026-12-20
+
+### Diperbaiki
+
+- Ringkasan tidak lagi tampil sekilas lalu melompat saat aplikasi selesai dimuat.
+
+## [5.0.3] — 2026-12-20
+
+### Baru
+
+- Pengaturan teks pindah ke halaman Font sendiri, lengkap dengan pratinjau.
+- Pilihan font kini berupa deretan yang digeser ke samping.
+- Menu Preferensi dikelompokkan dan dibuat lebih ringkas.
+- Pengaturan Dock kaca kini ada di dalam pilihan Navigasi.
+
 ## [5.0.2] — 2026-12-20
 
 ### Diperbaiki

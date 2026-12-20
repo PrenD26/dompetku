@@ -15,7 +15,7 @@ import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
 import { isGuest, linkGoogle, guestErrorMessage } from '../../lib/auth/guest'
 import PhotoCrop from '../ui/PhotoCrop'
 import PhotoViewer from '../ui/PhotoViewer'
-import { Section, Row, SliderRow, Switch } from '../ui/Controls'
+import { Section, Row, Switch } from '../ui/Controls'
 import { CadanganSection, DriveList, ImportSection } from './BackupPages'
 import NotifPage from './NotifPage'
 import { notifTersedia } from '../../lib/view/notifNative'
@@ -23,12 +23,12 @@ import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import ColorPicker from '../ui/ColorPicker'
 import Collapse from '../ui/Collapse'
-import FontSheet from './FontSheet'
+import FontPanel from './FontPanel'
 import ChoiceSheet from './ChoiceSheet'
 import ThemeCards from './ThemeCards'
 import { getAccent, setAccent, ACCENT_HEX, isHexAccent, accentInk, accentHex, previewAccent, applyTheme, getTheme, setTheme, getAmoled, setAmoled, getFont, setFont, preloadFont, withThemeTransition } from '../../lib/view/theme'
 import { fontOf } from '../../lib/view/font'
-import { FS_MIN, FS_MAX, FS_STEP, FS_DEFAULT, FW_MIN, FW_MAX, FW_STEP, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight, fontSizeLabel, fontWeightLabel } from '../../lib/view/typo'
+import { FS_DEFAULT, FW_DEFAULT, getFontSize, getFontWeight, setFontSize, setFontWeight } from '../../lib/view/typo'
 import { GERAK, getGerak, setGerak, effectiveGerak, gerakLabel } from '../../lib/view/gerak'
 import { useNavStyle, setNavStyle, useDockGlass, setDockGlass } from '../../lib/view/navStyle'
 import { WIDGET_STYLES, useWidgetStyle, setWidgetStyle } from '../../lib/view/widgetStyle'
@@ -71,6 +71,7 @@ const TITLES = {
   profile: 'Profil',
   edit: 'Nama',
   prefs: 'Preferensi',
+  font: 'Font',
   avara: 'Avara AI',
   memori: 'Kebiasaan suara',
   data: 'Data & Cadangan',
@@ -103,7 +104,7 @@ const PARENT = { edit: 'profile', memori: 'avara', drive: 'data', wipe: 'data', 
 
 /* Nama sub-halaman sebelum digabung → halaman penggantinya. Entri riwayat peramban
    yang dipulihkan setelah pembaruan aplikasi bisa masih membawa nama lama. */
-const PAGE_ALIAS = { look: 'prefs', gajian: 'main', font: 'prefs', file: 'data' }
+const PAGE_ALIAS = { look: 'prefs', gajian: 'main', file: 'data' }
 
 /* Panel Pengaturan: gabungan Profil dan menu Kelola, dibuka dari foto profil di bilah bawah
    (Dock) atau baris profil di Rail. Halaman utamanya (`main`) berisi kartu akun, menu Kelola
@@ -162,13 +163,10 @@ export default function Settings({ user, name, avatar, online, summary, onChange
      di sini. Laptop memakai tata letak dua panel (DesktopSettings), tanpa baris ini. */
   const isDesktop = useIsDesktop()
   const kelolaOut = !isDesktop
-  const [fontOpen, setFontOpen] = useState(false)
   /* Lembar pilihan Animasi / Navigasi: 'gerak' | 'nav' | null. */
   const [choice, setChoice] = useState(null)
   const widgetStyle = useWidgetStyle()
   const heldChoice = useHeldPanel(choice)
-  /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
-  const heldFont = useHeldPanel(fontOpen || null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [draft, setDraft] = useState(() => accentHex(getAccent()))
   const frame = useRef(0)
@@ -322,7 +320,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   /* Escape di halaman anak (laptop) menutup Pengaturan dengan riwayat yang bersih. Lembar dan
      penampil foto yang terbuka tetap ditutup lebih dulu oleh Escape mereka sendiri. */
   useEscape(exit, {
-    active: isDesktop && !closing && !!PARENT[page] && !logOpen && !fontOpen && !photoOpen && !choice && !cropFile,
+    active: isDesktop && !closing && !!PARENT[page] && !logOpen && !photoOpen && !choice && !cropFile,
     priority: 1,
   })
   /* Penampil foto: lapisan riwayatnya sendiri, jadi tombol back perangkat
@@ -332,8 +330,6 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   /* Catatan perubahan: lembar bawah dengan lapisan riwayat sendiri, jadi back perangkat
      menutup lembarnya dulu; `useHeldPanel` menahannya ter-mount selama animasi turun. */
   useViewLayer(logOpen, () => setLogOpen(false), 'changelog')
-  /* Pilihan font: lembar bawah dengan lapisan riwayat sendiri (pola yang sama). */
-  useViewLayer(fontOpen, () => setFontOpen(false), 'font')
   useViewLayer(!!choice, () => setChoice(null), 'choice')
 
   /* Nilai cadangan dibaca saat render layar utama; sub-halaman yang mengubah cadangan
@@ -430,7 +426,8 @@ export default function Settings({ user, name, avatar, online, summary, onChange
 
   const nums = (n) => Number(n).toLocaleString('id-ID')
   /* Laptop tidak punya halaman menu: `main` langsung menampilkan Preferensi di panel kanan. */
-  const view = isDesktop && page === 'main' ? 'prefs' : page
+  /* Halaman Font hanya ada di HP; di laptop isinya sudah tampil langsung di Preferensi. */
+  const view = isDesktop && (page === 'main' || page === 'font') ? 'prefs' : page
 
   const guestCard = isGuest(user) && (
             <section className="mt-4 rounded-card border border-line bg-white p-4 xl:[column-span:all]">
@@ -601,6 +598,14 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         </>
       )}
 
+      {view === 'font' && (
+        <Section>
+          <FontPanel font={font} onPickFont={pickFont} fontSize={fontSize} fontWeight={fontWeight}
+                     onSize={changeFontSize} onSizeCommit={commitFontSize}
+                     onWeight={changeFontWeight} onWeightCommit={commitFontWeight} />
+        </Section>
+      )}
+
       {view === 'memori' && (
         <VoiceMemory user={user} accounts={accounts} categories={categories}
                      onChange={() => setHabits(readHabits())} notify={setMsg} />
@@ -608,21 +613,25 @@ export default function Settings({ user, name, avatar, online, summary, onChange
 
       {view === 'prefs' && (
         <>
-          <Section>
+          <Section label="Tampilan">
             <ThemeCards mode={mode}
                         onChange={(k) => withThemeTransition(() => flushSync(() => { setModeState(k); setTheme(k) }))} />
             {/* Selalu tampil supaya tata letak tidak bergeser; hanya bisa dipakai saat mode gelap. */}
             <Row icon="moon" tint="slate" title="Hitam AMOLED"
-                 desc={mode === 'light' ? 'Aktif setelah memilih mode Gelap' : 'Latar hitam pekat saat mode gelap'}
                  disabled={mode === 'light'}
                  trailing={<Switch checked={amoled} label="Hitam AMOLED" disabled={mode === 'light'}
                                    onChange={(v) => withThemeTransition(() => flushSync(() => { setAmoledState(v); setAmoled(v) }))} />} />
           </Section>
 
-          <Section>
-            <Row icon="palette" tint="blue" title="Warna aksen" desc={accentName} stack>
+          <Section label="Warna">
+            <div className="px-4 py-3">
+              <div className="mb-3 flex items-center gap-3">
+                <IconTile icon="palette" tint="blue" size={34} />
+                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">Warna aksen</span>
+                <span className="shrink-0 text-[13px] text-muted">{accentName}</span>
+              </div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex gap-2.5" role="radiogroup" aria-label="Warna aksen">
+                <div className="flex flex-1 justify-between" role="radiogroup" aria-label="Warna aksen">
                   {ACCENTS.map(([k, t]) => (
                     <button key={k} type="button" role="radio" aria-checked={accent === k} aria-label={t} title={t}
                             onClick={() => { setAccent(k); setAccentState(k); setPickerOpen(false) }}
@@ -655,17 +664,20 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                   </div>
                 </div>
               </Collapse>
-            </Row>
-            <Row icon="font" tint="slate" title="Font" value={fontOf(font).label} onClick={() => setFontOpen(true)} />
-            <SliderRow icon="text-size" tint="slate" title="Ukuran font" value={fontSizeLabel(fontSize)}
-                       current={fontSize} min={FS_MIN} max={FS_MAX} step={FS_STEP} minLabel="A" maxLabel="A"
-                       onChange={changeFontSize} onCommit={commitFontSize} />
-            <SliderRow icon="text-bold" tint="slate" title="Ketebalan font" value={fontWeightLabel(fontWeight)}
-                       current={fontWeight} min={FW_MIN} max={FW_MAX} step={FW_STEP} minLabel="A" maxLabel="A"
-                       onChange={changeFontWeight} onCommit={commitFontWeight} />
+            </div>
           </Section>
 
-          <Section>
+          <Section label="Teks">
+            {isDesktop ? (
+              <FontPanel font={font} onPickFont={pickFont} fontSize={fontSize} fontWeight={fontWeight}
+                         onSize={changeFontSize} onSizeCommit={commitFontSize}
+                         onWeight={changeFontWeight} onWeightCommit={commitFontWeight} />
+            ) : (
+              <Row icon="font" tint="slate" title="Font" value={fontOf(font).label} onClick={() => go('font')} />
+            )}
+          </Section>
+
+          <Section label="Antarmuka">
             {/* Animasi: baris yang membuka lembar pilihan. Nilainya baru disimpan saat
                 Terapkan ditekan, lalu halaman dimuat ulang supaya seluruh animasi
                 (CSS, Motion, grafik) lahir dengan level baru — tidak ada sisa
@@ -693,14 +705,6 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                      onClick={() => setChoice('nav')} />
                 <Row icon="eye" tint="purple" title="Gaya widget" value={WIDGET_STYLES.find((o) => o.key === widgetStyle).label}
                      onClick={() => setChoice('widget')} />
-                {/* Kaca beku hanya ada di kapsul Dock; bilah Klasik tidak punya
-                    bentuk yang bisa dibuat transparan. Barisnya tetap tampil agar
-                    opsinya bisa ditemukan, tapi redup saat Navigasi = Klasik. */}
-                <Row icon="eye" tint="blue" title="Dock kaca"
-                     desc={navStyle === 'dock' ? 'Latar bening dengan blur seperti iOS' : 'Aktif setelah memilih Navigasi Dock'}
-                     disabled={navStyle !== 'dock'}
-                     trailing={<Switch checked={glass} label="Dock kaca" disabled={navStyle !== 'dock'}
-                                       onChange={(v) => setDockGlass(v)} />} />
               </>
             )}
             <Row icon="bell" tint="pink" title="Suara sistem"
@@ -774,13 +778,20 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       {heldChoice.mounted && heldChoice.data === 'nav' && (
         <ChoiceSheet title="Navigasi" closing={heldChoice.closing} value={navStyle}
                      options={[{ key: 'dock', label: 'Dock', desc: 'Bilah melayang gaya One UI.' }, { key: 'classic', label: 'Klasik', desc: 'Bilah penuh gaya Material 3.' }]}
-                     onPick={(k) => { setNavStyle(k); setChoice(null) }} onClose={() => setChoice(null)} />
+                     onPick={setNavStyle} onClose={() => setChoice(null)}
+                     action={{ label: 'Selesai', onClick: () => setChoice(null) }}>
+          {/* Kaca beku hanya ada di kapsul Dock, jadi barisnya muncul bila Navigasi = Dock. */}
+          {navStyle === 'dock' && (
+            <div className="mt-3 overflow-hidden rounded-card border border-line bg-[var(--inset)]">
+              <Row title="Dock kaca" trailing={<Switch checked={glass} label="Dock kaca" onChange={(v) => setDockGlass(v)} />} />
+            </div>
+          )}
+        </ChoiceSheet>
       )}
       {heldChoice.mounted && heldChoice.data === 'widget' && (
         <ChoiceSheet title="Gaya widget" closing={heldChoice.closing} value={widgetStyle} options={WIDGET_STYLES}
                      onPick={(k) => { setWidgetStyle(k); setChoice(null) }} onClose={() => setChoice(null)} />
       )}
-      {heldFont.mounted && <FontSheet closing={heldFont.closing} value={font} onPick={pickFont} onClose={() => setFontOpen(false)} />}
 
       {avatar && (
         <PhotoViewer open={photoOpen} avatar={avatar} fromRef={photoBtnRef} onClose={() => setPhotoOpen(false)} />

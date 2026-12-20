@@ -31,7 +31,7 @@ const FADE_MS = 480          // sama dengan durasi .boot-leave
 /* StrictMode me-mount efek dua kali di dev — suara pembuka tidak boleh dobel. */
 let chimed = false
 
-export default function BootScreen({ ready, userId, onGone }) {
+export default function BootScreen({ ready, userId, onLeave, onGone }) {
   const [t0] = useState(() => performance.now())
   /* Penutup boot (cincin, pudar) adalah hiasan sekali jalan: dimatikan hanya di Mati
      (lewat CSS), jadi jeda JS-nya juga nol. Di Halus ia jalan dengan durasi dipangkas. */
@@ -94,9 +94,16 @@ export default function BootScreen({ ready, userId, onGone }) {
      `leaving`: reflow akibat scrollbar yang kembali terjadi di frame yang sama
      dengan overlay dilepas, jadi yang terlihat langsung halaman yang sudah
      settle. */
-  /* Layar pembuka benar-benar dilepas: App memicu gerak masuk halaman (komponen
-     naik dari bawah). Sebelum dicat, supaya halaman di bawahnya tidak sempat
-     tampil utuh satu frame lalu menghilang untuk mulai naik. */
+  /* Layar pembuka mulai memudar: App memicu gerak masuk halaman (komponen naik
+     dari bawah) SAAT ITU, bukan setelah overlay lepas. Selama memudar (±0,5 dtk)
+     halaman di bawahnya terlihat lewat overlay yang makin bening; kalau geraknya
+     baru mulai setelah lepas, isi yang sudah tampil utuh tiba-tiba menghilang dan
+     naik lagi (lompatan). Dipasang sebelum dicat, jadi halaman sudah tersembunyi
+     (opacity 0) sejak frame pertama overlay mulai bening. */
+  useLayoutEffect(() => {
+    if (leaving) onLeave?.()
+  }, [leaving, onLeave])
+  /* Jaring pengaman bila fase `leaving` terlewat. Memanggil ulang tidak berbahaya. */
   useLayoutEffect(() => {
     if (gone) onGone?.()
   }, [gone, onGone])
