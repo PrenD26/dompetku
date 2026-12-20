@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { apkInfo, findApkUpdate, installApk, isApk } from './apkUpdate'
+import { apkInfo, findApkUpdate, installApk, isApk } from './apkUpdate.js'
 
 /* Status pembaruan aplikasi.
    Service worker TETAP didaftarkan (offline butuh), tetapi aplikasi tidak

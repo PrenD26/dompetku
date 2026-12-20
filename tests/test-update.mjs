@@ -66,7 +66,7 @@ eq(asked, 1, 'berhenti berlangganan = tidak dipanggil lagi')
 /* ── animasi tutup menu tombol + (pemeriksaan sumber, sama gaya test-oneui) ── */
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 const dock = read('src/components/layout/Dock.jsx')
-const css = read('src/styles/index.css')
+const css = read('src/styles/navigasi.css')
 ok(dock.includes('useHeldPanel(open'), 'Dock menahan menu selama animasi tutup')
 ok(dock.includes('is-out'), 'pilihan diberi kelas keluar saat menutup')
 ok(/\.fab-item\.is-out\s*\{[^}]*fab-item-out/.test(css), 'CSS animasi keluar ada')

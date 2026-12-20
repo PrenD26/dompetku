@@ -81,29 +81,6 @@ button:not(:disabled):active {
   transform: scale(.955);
   transition-duration: .08s;
 }
-/* ===== Jawaban asisten (VoiceAnswerCard) =====
-   Dulu kartu berwarna sama dengan kartu di belakangnya (--surface) tanpa latar gelap, jadi keduanya
-   menyatu. Sekarang halaman di belakang digelapkan dan sedikit dikaburkan, dan kartu naik satu
-   tingkat: --field (lebih terang dari --surface di semua tema), garis tepi dari warna teks, tepi atas
-   bercahaya, dan bayangan dalam. */
-.ask-scrim { background: rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(var(--scrim-blur, 7px)); backdrop-filter: blur(var(--scrim-blur, 7px)); }
-.ask-card {
-  background-color: var(--field);
-  border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
-  box-shadow: 0 28px 64px -14px rgba(0, 0, 0, .5), inset 0 1px 0 color-mix(in srgb, var(--a300) 24%, transparent);
-  animation: ask-card-in .34s cubic-bezier(.2, .8, .2, 1) backwards;
-}
-html.dark .ask-card { box-shadow: 0 28px 64px -14px rgba(0, 0, 0, .9), inset 0 1px 0 color-mix(in srgb, var(--a300) 24%, transparent); }
-@keyframes ask-card-in { from { opacity: 0; transform: translateY(36px) scale(.96) } to { opacity: 1; transform: none } }
-.ask-rise-2 { animation: ask-card-in .34s .06s cubic-bezier(.2, .8, .2, 1) backwards; }
-.ask-rise-3 { animation: ask-card-in .34s .11s cubic-bezier(.2, .8, .2, 1) backwards; }
-.ask-scrim-in { animation: fade-in .24s ease-out; }
-.ask-scrim-out { animation: fade-out .22s ease-in forwards; }
-.ask-out { animation: ask-out .22s cubic-bezier(.4, 0, 1, 1) forwards; }
-@keyframes ask-out { to { opacity: 0; transform: translateY(40px) scale(.97) } }
-@media (prefers-reduced-motion: reduce) {
-  .ask-card, .ask-rise-2, .ask-rise-3, .ask-scrim-in, .ask-scrim-out, .ask-out { animation: none; }
-}
 /* Latar gelap layar penuh (scrim) berupa <button>: jangan ikut mengecil saat ditekan, kalau tidak
    tepinya terlihat menyusut lebih dulu sebelum memudar. Spesifisitas sengaja lebih tinggi dari aturan di atas. */
 button.scrim:not(:disabled), button.scrim:not(:disabled):active { transform: none; transition: none; }
@@ -139,7 +116,7 @@ html[data-gerak="mati"] .anim-spark { stroke-dashoffset: 0; }
 /* Tanpa animasi, elemen yang sedang keluar tidak boleh tertinggal terlihat
    sampai JS melepasnya (biasanya setelah durasi animasi). */
 html[data-gerak="mati"] :is(
-  .anim-swipe-out, .anim-sheet-out, .anim-fade-out, .ask-out, .ask-scrim-out,
+  .anim-swipe-out, .anim-sheet-out, .anim-fade-out,
   .anim-toast-out, .anim-toast-swipe, .fab-item.is-out
 ) { opacity: 0; }
 

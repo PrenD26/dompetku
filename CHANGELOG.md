@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.0.2] — 2026-12-20
+
+### Diperbaiki
+
+- Tombol kembali tidak lagi tersangkut setelah aplikasi dibuka ulang.
+
 ## [5.0.1] — 2026-12-20
 
 ### Baru

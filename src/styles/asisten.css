@@ -103,13 +103,12 @@
 /* Tanpa latar: di bawah pil kini ada latar gelap layar penuh (scrim) milik Dashboard, bukan lagi pita
    warna dasar yang menutupi menu bawah. */
 .voice-pill-dock { background: none; }
-/* Tepi bercahaya gradasi: dipakai pil (28 px) dan gelembung jawaban AI (24 px, `.ask-edge`). Jari-jari
+/* Tepi bercahaya gradasi: dipakai pil (28 px). Jari-jari
    sudut lewat `--edge-r`. Saat tombol AI diketuk tepinya TIDAK menyala mendadak: cincin tipis memudar
    masuk dan lingkaran cahaya di belakangnya berpendar sebentar (`ai-edge-in*`), lalu keduanya mengalir
    pelan selamanya (`voice-pill-flow`). */
-.voice-pill, .ask-edge { --edge-r: 28px; }
+.voice-pill { --edge-r: 28px; }
 .voice-pill { isolation: isolate; box-shadow: 0 0 0 1px var(--line), var(--shadow); -webkit-tap-highlight-color: transparent; }
-.ask-edge { --edge-r: 24px; position: relative; isolation: isolate; box-shadow: none; }
 .voice-pill-glow, .voice-pill::before {
   position: absolute; border-radius: calc(var(--edge-r) + 2px); opacity: 0; transition: opacity .25s ease;
   background: linear-gradient(100deg, var(--a500), var(--a300), var(--atd), var(--a500)) 0 0 / 200% 100%;
@@ -118,8 +117,6 @@
 .voice-pill::before { content: ''; inset: -5px; z-index: -2; border-radius: calc(var(--edge-r) + 5px); filter: blur(12px); }
 .voice-pill.is-live .voice-pill-glow { opacity: 1; animation: ai-edge-in .62s .06s cubic-bezier(.2, .8, .2, 1) backwards, voice-pill-flow 2.6s linear infinite; }
 .voice-pill.is-live::before { opacity: .45; animation: ai-edge-halo .86s .06s ease-out backwards, voice-pill-flow 2.6s linear infinite; }
-/* Gelembung jawaban mulai menyala setelah kartunya naik (`ask-card-in` .34 s), bukan sebelumnya. */
-.ask-edge.is-live .voice-pill-glow, .ask-edge.is-live::before { animation-delay: .28s, 0s; }
 @keyframes voice-pill-flow { to { background-position: 200% 0; } }
 @keyframes ai-edge-in {
   from { opacity: 0; transform: scale(.94); }

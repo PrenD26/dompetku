@@ -192,7 +192,7 @@ html.native:has([data-boot]) body::before { display: none; }
 /* APK: selama overlay layar penuh (scrim, lembar, dialog, foto) tampil, pita penutup status bar
    dilepas supaya backdrop-filter overlay ikut mengaburkan area status bar. Tanpa overlay pita tetap
    menutup isi yang digulir; di Halus/Mati/reduced-transparency overlay hanya memberi dim datar. */
-html.native:has(:is(.scrim, .scrim-sheet, .scrim-dialog, .ask-scrim, .sheet-blur)) body::before {
+html.native:has(:is(.scrim, .scrim-sheet, .scrim-dialog, .sheet-blur)) body::before {
   display: none;
 }
 

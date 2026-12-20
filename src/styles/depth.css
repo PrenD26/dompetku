@@ -37,17 +37,15 @@
 .scrim-sheet { background-color: var(--dim-sheet); }
 .scrim-dialog { background-color: var(--dim-dialog); }
 /* Kaca beku pada semua latar gelap (lembar, dialog, menu tahan Catat, tombol AI): halaman di
-   belakang dikaburkan 7 px. Nilainya sama dengan `.ask-scrim` (jawaban asisten), yang sejak awal
-   memakai blur tanpa kedip. Yang dikaburkan hanya latar yang diam di belakang; blur tidak dipasang
+   belakang dikaburkan 7 px. Yang dikaburkan hanya latar yang diam di belakang; blur tidak dipasang
    di elemen nav atau lapisan yang bergerak. */
 .scrim, .scrim-sheet, .scrim-dialog {
   -webkit-backdrop-filter: blur(var(--scrim-blur));
   backdrop-filter: blur(var(--scrim-blur));
 }
-/* Halus dan Mati: tanpa blur, dim diganti yang lebih tebal. `.ask-scrim` (jawaban asisten) sudah
-   gelap (.55), cukup melepas blurnya. Menu tahan Catat (`button.scrim` di Dock, kelas
+/* Halus dan Mati: tanpa blur, dim diganti yang lebih tebal. Menu tahan Catat (`button.scrim` di Dock, kelas
    `bg-black/25`) dan foto (`.scrim` + warna inline) memakai warnanya sendiri. */
-html:not([data-gerak="penuh"]) :is(.scrim, .scrim-sheet, .scrim-dialog, .ask-scrim) {
+html:not([data-gerak="penuh"]) :is(.scrim, .scrim-sheet, .scrim-dialog) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -55,7 +53,7 @@ html:not([data-gerak="penuh"]) .scrim-sheet { background-color: var(--dim-sheet-
 html:not([data-gerak="penuh"]) .scrim-dialog { background-color: var(--dim-dialog-flat); }
 html:not([data-gerak="penuh"]) button.scrim.bg-black\/25 { background-color: var(--dim-menu-flat); }
 @media (prefers-reduced-transparency: reduce) {
-  .scrim, .scrim-sheet, .scrim-dialog, .ask-scrim {
+  .scrim, .scrim-sheet, .scrim-dialog {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

@@ -3,7 +3,7 @@
    Dipakai di dua tempat dengan tampilan yang sama supaya sebelum dan sesudah jawaban terasa satu alur:
    - `VoicePill` (mode ketik) saat tombol AI diketuk sekali: memakai `AskRow` di dalam cangkangnya
      sendiri (cangkang itu yang menggerakkan animasi buka/tutup);
-   - `VoiceAnswerCard` untuk pertanyaan lanjutan: memakai `AskBar` (cangkang + pendar tepi).
+   - `AvaraAiPage` untuk kolom tanya di halaman percakapan: memakai `AskBar` (cangkang + pendar tepi).
 
    Mik mendikte ke kolom, bukan mengirim: selama `dictating`, kalimat yang terdengar (`voice.text`)
    tampil di belakang teks yang sudah diketik, dan tombol mik berubah jadi batang suara (ketuk =

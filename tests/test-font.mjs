@@ -6,6 +6,7 @@ let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 const css = read('../src/styles/index.css')
+const tema = read('../src/styles/tema.css')
 
 check('kunci unik, bawaan ada di daftar, dan hanya satu font tanpa unduhan ("sistem")', () => {
   const keys = FONTS.map((f) => f.key)
@@ -21,8 +22,8 @@ check('normalizeFont: nilai asing/kosong/prototipe jatuh ke bawaan', () => {
   assert.equal(fontOf('nope').key, DEFAULT_FONT)
 })
 
-check('bawaan: stack sama dengan --font-sans di @theme index.css', () => {
-  const m = css.match(/@theme \{ --font-sans: ([^;]+);/)
+check('bawaan: stack sama dengan --font-sans di @theme tema.css', () => {
+  const m = tema.match(/@theme \{ --font-sans: ([^;]+);/)
   assert.ok(m, '@theme --font-sans tidak ditemukan')
   assert.equal(m[1], fontOf(DEFAULT_FONT).stack)
 })
@@ -30,12 +31,12 @@ check('bawaan: stack sama dengan --font-sans di @theme index.css', () => {
 check('tiap font non-bawaan punya aturan html[data-font] dengan stack yang sama', () => {
   for (const f of FONTS.filter((x) => x.key !== DEFAULT_FONT)) {
     const re = new RegExp(`html\\[data-font='${f.key}'\\]\\s*\\{\\s*--font-sans:\\s*([^;]+);`)
-    const m = css.match(re)
+    const m = tema.match(re)
     assert.ok(m, `aturan CSS untuk ${f.key} hilang`)
     assert.equal(m[1], f.stack, f.key)
   }
   /* Tidak ada aturan untuk kunci yang sudah tak ada di daftar. */
-  const ruled = [...css.matchAll(/html\[data-font='([^']+)'\]/g)].map((m) => m[1])
+  const ruled = [...tema.matchAll(/html\[data-font='([^']+)'\]/g)].map((m) => m[1])
   for (const k of ruled) assert.ok(FONTS.some((f) => f.key === k), `aturan yatim: ${k}`)
 })
 

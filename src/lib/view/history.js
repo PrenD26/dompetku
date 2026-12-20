@@ -86,7 +86,7 @@ export function openLayers() {
    + lembar wallet/kalender di dalamnya `view`). */
 export const LAYER_KEYS = [
   'panel', 'profil', 'photo', 'sub', 'view', 'sheet', 'grup', 'inv', 'kelas', 'cal', 'fab', 'pilih',
-  'ai', 'upd', 'updcl', 'guide', 'welcome', 'changelog', 'font', 'choice', 'payday', 'baris', 'wal', 'restore',
+  'ai', 'aipage', 'upd', 'updcl', 'guide', 'welcome', 'changelog', 'font', 'choice', 'payday', 'baris', 'wal', 'restore',
 ]
 
 /* Dipanggil sekali saat aplikasi mulai (main.jsx).

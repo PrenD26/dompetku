@@ -43,7 +43,7 @@ export function terapkanAi(u, hasil, { accounts = [], lastAccountId } = {}) {
   const p = hasil.prefill
   const date = /^\d{4}-\d{2}-\d{2}$/.test(p.date ?? '') ? p.date : u.date
   const amount = Number(p.amount) > 0 ? Number(p.amount) : 0
-  const { gagal, ...dasar } = u
+  const { gagal: _gagal, ...dasar } = u
   return {
     ...dasar,
     kind: p.kind,

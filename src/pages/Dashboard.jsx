@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import GuideHost from '../components/guide/GuideHost'
 import { useMasked } from '../lib/util/format'
 import { backupNow, autoEnabled, isDue, silentAllowed, markSilentFail, canRemind } from '../lib/data/backup'
@@ -20,7 +20,7 @@ import Riwayat from './Riwayat'
 import { toast, useToastFrom } from '../lib/view/toast'
 import { groupByDay } from '../lib/util/dates'
 import { cashAccounts } from '../lib/finance/paylater'
-import { afterBack, openLayers, pushLayer, strayViews, useLayerBack, useViewLayer } from '../lib/view/history'
+import { afterBack, pushLayer, strayViews, useLayerBack } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { gerakMs, reduced } from '../lib/view/gerak'
 import { ENTER_TOTAL_MS, useEnterRise } from '../lib/view/enterRise'
@@ -32,17 +32,13 @@ import { useAiThread } from './dashboard/useAiThread'
 import NavDebug from '../components/layout/NavDebug'
 import { navTransition } from '../lib/view/vt'
 import { AddSheet, EditActions, EditPanel, StackPanel, StackSheet } from '../components/budget/RingkasanEditor'
-import {
-  defaultLayout, isDefault, leaveStack, moveTo, moveWidget, plan, readLayout,
-  pairMap, setSize, setTujuan, sizeOf, stackCandidates, stackOf, stackWith, toRows, toggleHidden, unstack, writeLayout,
-} from '../lib/finance/ringkasan'
 import DashboardPanels from './dashboard/DashboardPanels'
 import { useTxActions } from './dashboard/useTxActions'
 import { useVoiceFlow } from './dashboard/useVoiceFlow'
 import { useVoiceUi } from './dashboard/useVoiceUi'
 import { useDashboardTabs } from './dashboard/useDashboardTabs'
 import { useRingkasanLayout } from './dashboard/useRingkasanLayout'
-import { DashboardSearchFold, DashboardSearchIcon, ICON_BTN } from './dashboard/DashboardSearch'
+import { DashboardSearchFold, DashboardSearchIcon } from './dashboard/DashboardSearch'
 import { useDashboardLoad } from './dashboard/useDashboardLoad'
 import { createWidgetRenderer } from './dashboard/RingkasanWidgets'
 import HomeTab from './dashboard/HomeTab'
@@ -97,23 +93,22 @@ export default function Dashboard({ session, onReady, booted = false }) {
   const onVoiceRef = useRef(null)
   const {
     voice, voiceAnswer, setVoiceAnswer,
-    asking, setAsking, askText, setAskText,
-    holding, setHolding, dictTo, dictRef,
-    pillOrigin, pillGuard, canDismiss,
-    markOrigin, armVoice, startVoice, tapVoice,
-    openAsk, closeAsk, startDictation, finishDictation, stopDictation, stopDictationSend, cancelDictation,
-    sendAsk, processVoice, releaseVoice, finishVoice,
+    asking, askText, setAskText,
+    holding, dictTo,
+    pillOrigin, canDismiss,
+    startVoice, tapVoice,
+    openAsk, closeAsk, startDictation, stopDictation, stopDictationSend, cancelDictation,
+    sendAsk, releaseVoice, finishVoice,
     holdUp, pillUp, pillTyping, pill, pillScrim, canVoice,
     aiPage, closeAiPage, page,
   } = useVoiceUi({ desktopNow, onVoiceRef, niatSeq })
   const blockSwipeRef = useRef(false)
   const {
-    tab, setTab, mounted, setMounted, dir, tabAnim,
+    tab, mounted, tabAnim,
     navStyle, hubNav, navItems,
     rencSub, setRencSub, rencTitle, setRencTitle, kekSub, setKekSub,
     changeTab, swipeRef,
   } = useDashboardTabs({ desktopNow, blockSwipeRef })
-  /* Prefill kategori dari ucapan ("buat kategori pemasukan hadiah"). */
   /* Prefill kategori dari ucapan ("buat kategori pemasukan hadiah"). */
   const [categoryPrefill, setCategoryPrefill] = useState(null) // { name, kind }
   /* Prefill wallet dari ucapan ("buat wallet BCA"). */
@@ -647,7 +642,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
   ])
   const {
     layout, editing, setEditing, changeLayout, layoutAwal,
-    selId, setSelId, adding, setAdding, stackSheet, setStackSheet,
+    setSelId, adding, setAdding, stackSheet, setStackSheet,
     lay, rows, movable, shownIds, pairs, selected, selectedItem,
     hideWidget, stackSelected, leaveSelected, splitSelected, candidates,
     sizeOf, isDefault, defaultLayout, moveWidget, setSize, setTujuan, toggleHidden,

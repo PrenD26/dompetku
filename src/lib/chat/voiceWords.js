@@ -99,8 +99,6 @@ export function learnedKind(entry) {
 
 /* ---------- menebak ---------- */
 
-const live = (list) => (list ?? []).filter((x) => !x.archived_at && !x.sistem)
-
 /** Kategori milikmu yang paling sering dipasangkan dengan kata-kata ini; seri → null. */
 function personalCategory(rest, words, kind, categories) {
   const ok = new Set(kategoriPilihan(categories, kind).map((c) => c.id))

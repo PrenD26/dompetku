@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
-import { btn, input, label, pillBtn, pillBtn2 } from '../../lib/view/ui'
+import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { toast, useToastFrom } from '../../lib/view/toast'
 import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
@@ -23,7 +23,7 @@ import {
   remapFingerprint,
 } from '../../lib/impor/rekonsiliasi'
 import {
-  emptyBatch, startBatch, isMulti, remaining, upcoming, record, advance as advanceBatch, lastOk, summary as batchSummary,
+  emptyBatch, startBatch, isMulti, remaining, record, advance as advanceBatch, lastOk,
 } from '../../lib/impor/antrean'
 import { walletKind } from '../../lib/util/walletLogo'
 import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
@@ -33,22 +33,22 @@ import { timeLabel } from '../../lib/util/dates'
 import { aiOn } from '../../lib/view/avaraAi'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
-import KelolaHead, { KLABEL, KCARD, KROW } from '../layout/KelolaHead'
+import KelolaHead, { KLABEL, KCARD } from '../layout/KelolaHead'
 import Collapse from '../ui/Collapse'
 import WalletMark from '../wallet/WalletMark'
 import { akhirDariKepala } from '../../lib/finance/walletKartu'
-import { PickerLayer, ROW as SHEET_ROW } from '../wallet/WalletPick'
+import { PickerLayer } from '../wallet/WalletPick'
 import { BottomSheet } from '../wallet/WalletSheets'
 
 import {
-  fmtDay, shortDate, chipCls, pickCls, segCls, PAGE, MODES,
+  fmtDay, shortDate, chipCls, pickCls, PAGE, MODES,
   isPicked, rowEffect, pairOtherId, NEW, KIND_TEXT, makePending,
   releasePair, remapRow, rpcMissing, reconRpcMissing,
 } from './importHelpers'
 import { BatchChip, ImportSteps } from './ImportChrome'
 import { ImportDoneStage, ImportSavingStage, ImportBusyStage, ImportPickStage } from './ImportStages'
 import {
-  tagSoft, tagWarn, tagLong, actPri, actSec, actGhost, confText, reconTag, tileFor,
+  tagSoft, tagWarn, actPri, actSec, actGhost, confText, reconTag, tileFor,
 } from './ImportReviewBits'
 import {
   ImportBackBtn, ImportNewWalletForm, ImportWalletPick, ImportRowEdit,

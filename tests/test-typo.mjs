@@ -98,8 +98,8 @@ check('kode: aplikasi tidak membuat getaran sendiri, dan vite memasang plugin uk
   assert.match(vite, /postcss:\s*\{\s*plugins:\s*\[fontScale\(\),\s*gerakScale\(\)\]/)
 })
 
-check('index.css: tiap bobot Tailwind digeser --fw dan dijepit 400–800', () => {
-  const css = read('../src/styles/index.css')
+check('tema.css: tiap bobot Tailwind digeser --fw dan dijepit 400–800', () => {
+  const css = read('../src/styles/tema.css')
   for (const [name, base] of [['normal', 400], ['medium', 500], ['semibold', 600], ['bold', 700], ['extrabold', 800]]) {
     assert.ok(css.includes(`--font-weight-${name}: clamp(400, calc(${base} + var(--fw, 0)), 800);`), name)
   }
@@ -138,7 +138,7 @@ check('Anggaran memuat kartu tanggal gajian, Berulang jadi tab Siklus', () => {
   assert.match(c, /<PaydayField /)
   assert.match(c, /payday_day: day <= 1 \? null : day/)
   const t = read('../src/components/budget/SiklusTabs.jsx')
-  assert.match(t, /SIKLUS_KEYS = \['anggaran', 'berulang', 'arus-kas', 'saran'\]/)
+  assert.match(t, /SIKLUS_KEYS = \['anggaran', 'berulang', 'arus-kas'\]/)
   assert.ok(!existsSync(new URL('../src/components/budget/TagihanTabs.jsx', import.meta.url)))
 })
 

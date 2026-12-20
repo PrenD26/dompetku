@@ -1,5 +1,5 @@
 /* Label status dan aksi baris di layar periksa impor. */
-import Icon, { hasIcon } from '../ui/Icon'
+import { hasIcon } from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { CatTile } from '../layout/KelolaHead'
 

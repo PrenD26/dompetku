@@ -182,12 +182,14 @@ ok(/backIcon = 'chevron-left'/.test(src) && /<Icon name=\{backIcon\}/.test(src),
 }
 const dash = readFileSync(new URL('../src/pages/Dashboard.jsx', import.meta.url), 'utf8')
 ok(/fold=\{\(/.test(dash) && !/pillGone|pillRef/.test(dash), 'Dashboard: kolom Cari dilipat OneHeader, bukan dihitung dari posisi gulir')
-ok(!/data-on=/.test(dash) && /hdr-pop/.test(dash), 'Dashboard: ikon cari muncul lewat data-mini, bukan state React')
-const css = readFileSync(new URL('../src/styles/index.css', import.meta.url), 'utf8')
+const dashSearch = readFileSync(new URL('../src/pages/dashboard/DashboardSearch.jsx', import.meta.url), 'utf8')
+ok(!/data-on=/.test(dash) && /hdr-pop/.test(dashSearch), 'Dashboard: ikon cari muncul lewat data-mini, bukan state React')
+const css = readFileSync(new URL('../src/styles/pembuka-masuk.css', import.meta.url), 'utf8')
 ok(/\[data-mini="true"\] button\.hdr-pop/.test(css) && !/hdr-pop\[data-on/.test(css), 'CSS: ikon cari mengikuti data-mini')
 ok(dash.includes("viewKey={tab === 'rencana' ? tab + ':' + (rencTitle ?? '') : tab}"), 'Dashboard memberi tahu OneHeader menu/submenu yang aktif')
 ok(/ready=\{loaded\}/.test(dash), 'Dashboard menahan header kecil sampai data pertama siap')
-ok(/if \(!desktopNow\.current\) return/.test(dash), 'HP: pemulihan gulir per menu dipegang OneHeader, bukan Dashboard')
+const tabs = readFileSync(new URL('../src/pages/dashboard/useDashboardTabs.js', import.meta.url), 'utf8')
+ok(/if \(!desktopNow\.current\) return/.test(tabs), 'HP: pemulihan gulir per menu dipegang OneHeader, bukan Dashboard')
 ok(!/region\.style\.transition/.test(src), 'tidak ada lagi transisi tinggi CSS yang bisa tidak sinkron dengan gulir')
 
 console.log(`OK — ${n} pemeriksaan`)

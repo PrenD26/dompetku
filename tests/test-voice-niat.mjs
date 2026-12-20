@@ -75,9 +75,12 @@ check(!needsNiat(HEARD, { kind: 'catat' }), 'yang sudah dikenali lokal tidak dik
 eq(v({ intent: 'transaction.create', kind: 'transfer', amount: 50000, wallet_id: 'a-bca' }), null, 'transfer tanpa tujuan ditolak')
 eq(v({ intent: 'transaction.create', kind: 'transfer', amount: 50000, wallet_id: 'a-bca', to_wallet_id: 'a-bca' }), null, 'transfer ke wallet sama ditolak')
 eq(v({ intent: 'transaction.create', kind: 'belanja', amount: 5000 }), null, 'jenis tak dikenal ditolak')
-eq(validateNiat({ intent: 'transaction.create', kind: 'pengeluaran', amount: 0 }, CTX, TODAY, 'beli kopi di kafe ferosa'), null, 'nominal nol ditolak (ucapan tanpa nominal)')
-eq(validateNiat({ intent: 'transaction.create', kind: 'pengeluaran', amount: 50 }, CTX, TODAY, 'beli kopi di kafe ferosa'), null, 'nominal terlalu kecil ditolak (ucapan tanpa nominal)')
-eq(validateNiat({ intent: 'transaction.create', kind: 'pengeluaran', amount: 2_000_000_000 }, CTX, TODAY, 'beli kopi di kafe ferosa'), null, 'nominal di atas batas ditolak (ucapan tanpa nominal)')
+for (const [amount, label] of [[0, 'nol'], [50, 'terlalu kecil'], [2_000_000_000, 'di atas batas']]) {
+  const r = validateNiat({ intent: 'transaction.create', kind: 'pengeluaran', amount }, CTX, TODAY, 'beli kopi di kafe ferosa')
+  eq(r?.kind, 'catat', 'nominal ' + label + ': form tetap dibuka tanpa nominal')
+  check(!('amount' in r.prefill), 'nominal ' + label + ' tidak dipakai', r?.prefill)
+  check(/Isi nominalnya/.test(r.prefill.toast), 'toast meminta nominal (' + label + ')', r?.prefill?.toast)
+}
 {
   const r = v({ intent: 'transaction.create', kind: 'pengeluaran', amount: 10000, date_phrase: 'minggu lalu' })
   check(r && !('date' in r.prefill), 'frasa tanggal tak jelas tidak jadi tanggal', r)
@@ -147,7 +150,11 @@ eq(v(null), null, 'keluaran kosong ditolak')
   eq(bad?.prefill?.amount, 9000, 'AI keliru 9 → nominal dari ucapan (9000)')
   const ok = validateNiat({ intent: 'transaction.create', kind: 'pengeluaran', amount: 12000 }, CTX, TODAY, said)
   eq(ok?.prefill?.amount, 12000, 'nominal AI yang masuk akal tetap dipakai')
-  eq(validateNiat({ intent: 'transaction.create', kind: 'pengeluaran', amount: 9 }, CTX, TODAY, 'beli kopi di feroza'), null, 'tanpa nominal di ucapan → ditolak')
+  {
+  const r = validateNiat({ intent: 'transaction.create', kind: 'pengeluaran', amount: 9 }, CTX, TODAY, 'beli kopi di feroza')
+  eq(r?.kind, 'catat', 'tanpa nominal di ucapan: form terbuka')
+  check(!('amount' in r.prefill) && /Isi nominalnya/.test(r.prefill.toast), 'tanpa nominal di ucapan: nominal kosong + pesan', r?.prefill)
+}
   eq(validateNiat({ intent: 'debt.pay', debt_type: 'hutang', contact: 'Budi', amount: 7 }, CTX, TODAY, 'bayar hutang budi'), null, 'pelunasan: nominal rusak tidak jadi lunas penuh')
   eq(validateNiat({ intent: 'debt.pay', debt_type: 'hutang', contact: 'Budi' }, CTX, TODAY, 'lunasi hutang budi')?.kind, 'debtPay', 'pelunasan tanpa nominal tetap jalan')
 }

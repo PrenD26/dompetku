@@ -43,7 +43,7 @@ ok(/\.ai-mist-swell \{[^}]*var\(--mist-lv/.test(css), 'gelombang kabut ikut leve
 
 /* ── Status bar APK ikut tertutup overlay & header AI tidak terpotong ── */
 const widget = read('src/styles/widget.css')
-ok(/html\.native:has\(:is\(\.scrim, \.scrim-sheet, \.scrim-dialog, \.ask-scrim, \.sheet-blur\)\) body::before \{\s*display: none;\s*\}/.test(widget),
+ok(/html\.native:has\(:is\(\.scrim, \.scrim-sheet, \.scrim-dialog, \.sheet-blur\)\) body::before \{\s*display: none;\s*\}/.test(widget),
   'pita status bar APK dilepas selama overlay layar penuh tampil supaya blur/dim ikut ke atas')
 ok(widget.includes("html.native:has([data-boot]) body::before { display: none; }"), 'layar pembuka tetap melepas pita status bar')
 ok(/@media \(max-width: 1023px\) \{\s*html\.native:has\(\.ai-page:not\(\.hidden\)\) body::before \{ display: none; \}\s*\}/.test(widget),

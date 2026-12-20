@@ -4,10 +4,10 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { FileTransfer } from '@capacitor/file-transfer'
 import { FileOpener } from '@capacitor-community/file-opener'
-import { compareVersions, readReleaseBody } from '../util/changelog'
-import { toast } from './toast'
+import { compareVersions, readReleaseBody } from '../util/changelog.js'
+import { toast } from './toast.js'
 
-const REPO = import.meta.env.VITE_GITHUB_REPO
+const REPO = import.meta.env?.VITE_GITHUB_REPO
 let latest = null
 
 export const isApk = () => Capacitor.isNativePlatform()
