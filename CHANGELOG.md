@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.0.5] — 2026-12-20
+
+### Diperbaiki
+
+- Pembuatan aplikasi Android di GitHub lebih cepat dan tidak mudah kehabisan waktu.
+
 ## [5.0.4] — 2026-12-20
 
 ### Diperbaiki

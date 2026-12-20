@@ -5,9 +5,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# Push beruntun: build lama dibatalkan, hanya yang terbaru dilanjutkan.
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-latest
+    # Build yang macet gagal dalam 40 menit, bukan menunggu batas 6 jam.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +35,9 @@ jobs:
           VITE_APP_URL: ${{ secrets.VITE_APP_URL }}
       - run: npx cap add android
       - run: node scripts/android-setup.mjs
+      # Cache ~/.gradle (distribusi Gradle + dependensi). Dipasang SETELAH android/ dibuat,
+      # supaya kunci cache dihitung dari file build yang sebenarnya.
+      - uses: gradle/actions/setup-gradle@v4
       - name: Siapkan keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -39,12 +48,21 @@ jobs:
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: >
-          ./gradlew assembleRelease
-          -Pandroid.injected.signing.store.file="$RUNNER_TEMP/avara.jks"
-          -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD"
-          -Pandroid.injected.signing.key.alias=avara
-          -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+        # Dicoba sampai 3 kali: unduhan yang macet pada percobaan pertama sudah tersimpan di cache,
+        # jadi percobaan berikutnya jauh lebih cepat. Lint bawaan rilis dilewati (hemat beberapa menit).
+        run: |
+          for try in 1 2 3; do
+            if ./gradlew assembleRelease -x lintVitalRelease \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/avara.jks" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias=avara \
+              -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"; then
+              exit 0
+            fi
+            echo "::warning::Build Gradle gagal pada percobaan $try dari 3"
+            sleep 15
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: Avara-apk

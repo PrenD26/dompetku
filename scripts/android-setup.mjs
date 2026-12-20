@@ -118,3 +118,23 @@ const icons = 'scripts/android-icons'
 if (!existsSync(icons)) throw new Error('Folder scripts/android-icons tidak ditemukan')
 cpSync(icons, 'android/app/src/main/res', { recursive: true })
 console.log('Ikon Avara dipasang.')
+
+/* Gradle di CI: lebih cepat dan tahan jaringan lambat. Batas unduhan bawaan Gradle hanya 30 dtk,
+   sehingga satu server yang lambat sudah cukup menggagalkan build. Nilai yang sudah ada di
+   gradle.properties bawaan Capacitor (mis. jvmargs) ditimpa, sisanya ditambahkan. */
+const propsFile = 'android/gradle.properties'
+let props = existsSync(propsFile) ? readFileSync(propsFile, 'utf8') : ''
+const wanted = {
+  'org.gradle.jvmargs': '-Xmx3g -Dfile.encoding=UTF-8',
+  'org.gradle.parallel': 'true',
+  'org.gradle.caching': 'true',
+  'systemProp.org.gradle.internal.http.connectionTimeout': '120000',
+  'systemProp.org.gradle.internal.http.socketTimeout': '120000',
+  'systemProp.org.gradle.internal.repository.max.retries': '5',
+}
+for (const [key, value] of Object.entries(wanted)) {
+  const re = new RegExp(`^${key.replace(/\./g, '\\.')}\\s*=.*$`, 'm')
+  props = re.test(props) ? props.replace(re, `${key}=${value}`) : `${props.replace(/\s*$/, '\n')}${key}=${value}\n`
+}
+writeFileSync(propsFile, props)
+console.log('Pengaturan Gradle CI dipasang.')
