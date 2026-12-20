@@ -9,6 +9,8 @@ import { AddKantong, PilihWallet } from '../wallet/KantongSheets'
 import { ArchiveWallet, BottomSheet, DesainSheet, JenisSheet, KartuSheet, RenameSheet, TagihanSheet, WalletOptions, WarnaSheet, countWalletUse } from '../wallet/WalletSheets'
 import AddCategory from '../category/AddCategory'
 import CategoryList, { ArchivedCategories } from '../category/CategoryList'
+import { AturanKategori, RuleForm } from '../category/RuleScreens'
+import { aturanError, aturanTabelHilang, fetchRules } from '../../lib/data/kategoriAturanDb'
 import { ArchiveCategory, CategoryOptions, MergeCategory, RemoveCategory, countCategoryUse } from '../category/CategorySheets'
 import { savePref, prefError } from '../../lib/data/kategoriPrefDb'
 import IconPicker from '../ui/IconPicker'
@@ -44,6 +46,7 @@ const sheetLabel = (s) => ({
   'cat-rename': 'Ganti nama kategori',
   'cat-merge': 'Gabungkan kategori',
   'cat-archive': `Arsipkan ${s.item?.name}`,
+  'rule-form': s.rule ? 'Ubah aturan kategori' : 'Tambah aturan kategori',
 })[s.type]
 
 /* Lembar induk: lembar yang dibuka DARI lembar lain punya induk, dan back (gestur,
@@ -101,6 +104,20 @@ export default function Manage({ accounts, archived, categories, userId, reload,
   /* Satu langkah mundur: ke lembar induk bila ada, kalau tidak, tutup. */
   const stepBack = () => setSheet((s) => parentOf(s))
   const sheetDone = async () => { await reload(); setSheet(null); toast.success('Tersimpan', { id: 'saved', duration: 2500 }) }
+  /* Aturan kategori buatan sendiri: daftar dimuat saat layarnya dibuka dan sehabis tiap perubahan. Sehabis
+     disimpan, data Dashboard dimuat ulang juga supaya saran di form Catat langsung memakai aturan barunya. */
+  const [rules, setRules] = useState(null)
+  const loadRules = async () => {
+    const { data, error: err } = await fetchRules()
+    if (err) {
+      setRules([])
+      if (!aturanTabelHilang(err)) setError(aturanError(err))
+      return
+    }
+    setRules(data ?? [])
+  }
+  const openRules = () => { setRules(null); loadRules(); swap({ type: 'rules' }) }
+  const ruleDone = async () => { await loadRules(); await reload(); setSheet(null); toast.success('Tersimpan', { id: 'saved', duration: 2500 }) }
   /* Ubah ikon kategori langsung dari lembar pemilih; tak ada perubahan = tutup saja. */
   const saveIcon = async (cat, icon) => {
     if ((icon ?? null) === (cat.icon ?? null)) return closeSheet()
@@ -223,6 +240,12 @@ export default function Manage({ accounts, archived, categories, userId, reload,
       <ArchivedWallets archived={archived} onBack={back}
                        onRename={(w) => setSheet({ type: 'rename', item: w, from: 'archived' })} onRestore={restore} />
     )
+  } else if (view?.type === 'rules') {
+    screen = (
+      <AturanKategori rules={rules} categories={categories} onBack={back}
+                      onAdd={() => setSheet({ type: 'rule-form', rule: null })}
+                      onOpen={(r) => setSheet({ type: 'rule-form', rule: r })} />
+    )
   } else if (view?.type === 'archived-cats') {
     screen = (
       <ArchivedCategories archived={archivedCats} onBack={back}
@@ -261,7 +284,8 @@ export default function Manage({ accounts, archived, categories, userId, reload,
           <CategoryList categories={categories} txs={txs}
                         onOpen={(c) => setSheet({ type: 'cat-options', item: c })}
                         onAdd={(k) => setSheet({ type: 'add-cat', kind: k })}
-                        onOpenArchived={() => swap({ type: 'archived-cats' })} />
+                        onOpenArchived={() => swap({ type: 'archived-cats' })}
+                        onOpenRules={openRules} />
         )}
       </div>
     )
@@ -331,6 +355,9 @@ export default function Manage({ accounts, archived, categories, userId, reload,
           )}
           {shown.type === 'add-cat' && (
             <AddCategory categories={categories} defaultKind={shown.kind ?? 'pengeluaran'} lockKind={!!shown.kind} onSaved={sheetDone} onClose={closeSheet} />
+          )}
+          {shown.type === 'rule-form' && (
+            <RuleForm rule={shown.rule} rules={rules ?? []} categories={categories} onSaved={ruleDone} />
           )}
           {shown.type === 'cat-options' && (
             <CategoryOptions category={liveCat(shown.item)} count={count} monthTotal={monthTotal}

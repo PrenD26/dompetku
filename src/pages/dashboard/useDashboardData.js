@@ -15,6 +15,7 @@ import { notifyAnggaran } from '../../lib/view/anggaranNotif'
 import { netWorth, monthChange } from '../../lib/finance/networth'
 import { cashTotal, paylaterBill, paylaterDue } from '../../lib/finance/paylater'
 import { learnRules } from '../../lib/finance/rules'
+import { gabungAturan } from '../../lib/finance/kategoriAturan'
 import { newestFirst } from '../../lib/util/dates'
 import { idSistem } from '../../lib/finance/kategoriSistem'
 import { computeBootFacts, saveBootInsight } from '../../lib/view/bootInsight'
@@ -189,7 +190,10 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   )
   /* Aturan merchant untuk catat cepat. 300 transaksi terakhir cukup dan
      menjaga perhitungan tetap murah di HP. */
-  const rules = useMemo(() => learnRules(sortedTxs.slice(0, 300)), [sortedTxs])
+  const rules = useMemo(
+    () => gabungAturan(learnRules(sortedTxs.slice(0, 300)), base.categoryRules, base.categories),
+    [sortedTxs, base.categoryRules, base.categories],
+  )
 
   /* Saran dan perkiraan arus kas dihitung dari data yang sudah dimuat — tanpa
      query atau tabel baru. Keduanya fungsi murni, jadi hasilnya sama untuk data

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { hariIni, menganggur, pemakaian, terakhirLabel } from '../../lib/finance/kategoriPakai'
 import Collapse from '../ui/Collapse'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
@@ -29,18 +30,22 @@ export function CatMark({ name, icon, size = 40 }) {
   return <CatTile name={name} icon={icon} size={size} tint="accent" />
 }
 
-/* Keterangan pemakaian di bawah nama kategori. */
-const useLabel = (n) => (n > 0 ? `${n} transaksi` : 'Belum dipakai')
+/* Keterangan pemakaian di bawah nama kategori: "12 transaksi · terakhir 2 bulan lalu". */
+const pakaiLabel = (u, today) => {
+  if (!u?.count) return 'Belum dipakai'
+  const t = terakhirLabel(u.last, today)
+  return t ? `${u.count} transaksi · terakhir ${t}` : `${u.count} transaksi`
+}
 
 /* Satu bagian per jenis: kategori buatan pengguna (ketuk baris = lembar opsi),
    baris "Tambah kategori", lalu "Kategori bawaan" yang membuka daftar baca-saja
    ke bawah di tempat (tanpa pindah layar). */
-function Section({ kind, label, categories, counts, onOpen, onAdd, flush = false }) {
+function Section({ kind, label, categories, usage, today, onOpen, onAdd, flush = false }) {
   const [open, setOpen] = useState(false)
   const ofKind = kategoriPilihan(categories, kind)
   /* Yang paling sering dipakai di atas; seri menurut abjad. */
-  const use = (c) => counts.get(String(c.id)) ?? 0
-  const byUse = (a, b) => use(b) - use(a) || a.name.localeCompare(b.name, 'id')
+  const jumlah = (c) => usage.get(String(c.id))?.count ?? 0
+  const byUse = (a, b) => jumlah(b) - jumlah(a) || a.name.localeCompare(b.name, 'id')
   const mine = ofKind.filter((c) => c.user_id && !c.archived_at).sort(byUse)
   const builtin = ofKind.filter((c) => !c.user_id && !c.archived_at).sort(byUse)
   const panel = `kategori-bawaan-${kind}`
@@ -65,7 +70,7 @@ function Section({ kind, label, categories, counts, onOpen, onAdd, flush = false
             <CatMark name={c.name} icon={c.icon} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[17px] font-bold leading-tight">{c.name}</span>
-              <span className="block text-[13.5px] text-muted">{useLabel(use(c))}</span>
+              <span className="block truncate text-[13.5px] text-muted">{pakaiLabel(usage.get(String(c.id)), today)}</span>
             </span>
           </button>
         ))}
@@ -95,7 +100,7 @@ function Section({ kind, label, categories, counts, onOpen, onAdd, flush = false
                   <CatMark name={c.name} icon={c.icon} size={34} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[16px] font-semibold leading-tight">{c.name}</span>
-                    <span className="block text-[13px] text-muted">{useLabel(use(c))}</span>
+                    <span className="block truncate text-[13px] text-muted">{pakaiLabel(usage.get(String(c.id)), today)}</span>
                   </span>
                   <Icon name="chevron-right" size={14} className="shrink-0 text-muted opacity-70" />
                 </button>
@@ -112,14 +117,19 @@ function Section({ kind, label, categories, counts, onOpen, onAdd, flush = false
    tanpa pemilih jenis. `onAdd(kind)` membuka lembar tambah dengan jenis sudah terkunci.
    Kategori yang diarsipkan dipisah dari setiap bagian dan dijumlah di bawah, dengan
    baris "Diarsipkan" yang membuka `ArchivedCategories`. */
-export default function CategoryList({ categories, txs = [], onOpen, onAdd, onOpenArchived }) {
+export default function CategoryList({ categories, txs = [], onOpen, onAdd, onOpenArchived, onOpenRules }) {
   const isDesktop = useIsDesktop()
-  /* Jumlah transaksi per kategori sepanjang riwayat yang sudah dimuat. */
-  const counts = useMemo(() => {
-    const m = new Map()
-    for (const t of txs) if (t.category_id != null) m.set(String(t.category_id), (m.get(String(t.category_id)) ?? 0) + 1)
-    return m
-  }, [txs])
+  /* Jumlah transaksi dan tanggal terakhir per kategori, dari riwayat yang sudah dimuat. */
+  const usage = useMemo(() => pemakaian(txs), [txs])
+  const today = useMemo(() => hariIni(), [])
+  const idle = useMemo(() => menganggur(categories, usage, today), [categories, usage, today])
+  const idleNote = idle.length > 0 && (
+    <p className="m-0 mb-1 mt-2 rounded-[18px] bg-[var(--chip)] px-4 py-3 text-[14px] leading-snug text-muted">
+      <b className="text-ink">{idle.length} kategori buatanmu</b> tidak dipakai 3 bulan terakhir:{' '}
+      {idle.slice(0, 3).map((c) => c.name).join(', ')}{idle.length > 3 ? ` dan ${idle.length - 3} lainnya` : ''}.
+      {' '}Ketuk salah satunya lalu pilih Arsipkan kalau sudah tidak perlu.
+    </p>
+  )
   const archivedCats = categories.filter((c) => c.archived_at && !c.sistem)
   const archRow = archivedCats.length > 0 && (
     <button type="button" onClick={onOpenArchived}
@@ -132,21 +142,35 @@ export default function CategoryList({ categories, txs = [], onOpen, onAdd, onOp
       <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
     </button>
   )
+  const rulesRow = onOpenRules && (
+    <button type="button" onClick={onOpenRules}
+            className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
+      <IconTile icon="tag" tint="slate" size={44} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-bold leading-tight">Aturan kategori</span>
+        <span className="block text-[13.5px] text-muted">Kata di catatan → kategori otomatis</span>
+      </span>
+      <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+    </button>
+  )
   if (isDesktop) {
     return (
       <div className="mt-4 grid grid-cols-2 items-start gap-5">
+        {idleNote && <div className="col-span-2 -mb-2">{idleNote}</div>}
         {KINDS.map((k) => (
-          <Section key={k.key} kind={k.key} label={k.label} categories={categories} counts={counts} onOpen={onOpen} onAdd={onAdd} flush />
+          <Section key={k.key} kind={k.key} label={k.label} categories={categories} usage={usage} today={today} onOpen={onOpen} onAdd={onAdd} flush />
         ))}
-        <div className="col-span-2">{archRow}</div>
+        <div className="col-span-2">{rulesRow}{archRow}</div>
       </div>
     )
   }
   return (
     <div className="-mt-2">
+      {idleNote}
       {KINDS.map((k) => (
-        <Section key={k.key} kind={k.key} label={k.label} categories={categories} counts={counts} onOpen={onOpen} onAdd={onAdd} />
+        <Section key={k.key} kind={k.key} label={k.label} categories={categories} usage={usage} today={today} onOpen={onOpen} onAdd={onAdd} />
       ))}
+      {rulesRow}
       {archRow}
     </div>
   )

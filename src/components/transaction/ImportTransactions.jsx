@@ -7,6 +7,7 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { downloadCsv } from '../../lib/impor/csv'
 import { rulesFromTransactions, suggestCategory } from '../../lib/finance/rules'
+import { aturanSendiri } from '../../lib/finance/kategoriAturan'
 import {
   readImportFile, finalizeRows, markDuplicates, dedupeKey,
   findTransferPairs, planSaldo, matchName,
@@ -55,7 +56,7 @@ import {
 } from './ImportSheets'
 
 export default function ImportTransactions({
-  accounts = [], categories = [], txs = [], trades = [], investments = [], openings = [], takenNames = [],
+  accounts = [], categories = [], txs = [], rules = null, trades = [], investments = [], openings = [], takenNames = [],
   userId = null, online = true, initialFile = null, askAi, onDone, onClose,
 }) {
   const [stage, setStage] = useState(initialFile ? 'busy' : 'pick')
@@ -321,7 +322,7 @@ export default function ImportTransactions({
       /* Aturan merchant dari riwayat hanya MENGISI baris yang masih kosong.
          Kolom "kategori" di berkas dan nama kategori di keterangan tetap
          menang; baris hasil tebakan ditandai supaya bisa diperiksa. */
-      const learned = rulesFromTransactions(txs)
+      const learned = [...aturanSendiri(rules), ...rulesFromTransactions(txs)]
       const catById = new Map(kategoriPilihan(categories).map((c) => [c.id, c]))
       const withCat = fin.map((r) => {
         if (r.category_id || !r.note || r.kind === 'transfer') return r

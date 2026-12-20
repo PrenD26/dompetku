@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "5.3.7",
+  "version": "5.3.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,6 +17,8 @@
     "test:impor": "node tests/test-impor.mjs",
     "test:panah": "node tests/test-panah.mjs",
     "test:pref": "node tests/test-kategori-pref.mjs",
+    "test:pakai": "node tests/test-kategori-pakai.mjs",
+    "test:aturan": "node tests/test-kategori-aturan.mjs",
     "test:penyesuaian": "node tests/test-penyesuaian.mjs",
     "test:anggaran-arsip": "node tests/test-anggaran-arsip.mjs",
     "test:rekonsiliasi": "node tests/test-rekonsiliasi.mjs",

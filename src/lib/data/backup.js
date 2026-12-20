@@ -63,7 +63,7 @@ async function buildBackup(user) {
   const own = (q) => q.eq('user_id', user.id)
   const [
     accounts, categories, investments, trades, budgets, recurring, goals, goalEntries, debts, debtPayments,
-    statementImports, statementLines, categoryPrefs, profile,
+    statementImports, statementLines, categoryPrefs, categoryRules, profile,
   ] = await Promise.all([
     fetchAll('accounts'),
     fetchAll('categories', 'id', (q) => q.not('user_id', 'is', null)),
@@ -78,6 +78,7 @@ async function buildBackup(user) {
     fetchAllOptional('statement_imports', 'id', own),
     fetchAllOptional('statement_lines', 'id', own),
     fetchAllOptional('category_prefs', 'category_id', own),
+    fetchAllOptional('category_rules', 'id', own),
     supabase.from('profiles').select('payday_day').eq('id', user.id).maybeSingle(),
   ])
   if (profile.error) throw profile.error
@@ -101,6 +102,7 @@ async function buildBackup(user) {
       statement_imports: statementImports,
       statement_lines: statementLines,
       category_prefs: categoryPrefs,
+      category_rules: categoryRules,
       profile: { payday_day: profile.data?.payday_day ?? null },
     },
   }
@@ -150,6 +152,7 @@ export function parseBackup(text) {
 export async function restoreBackup(payload) {
   const p = await restoreRpc(payload)
   await restorePrefs(p.data?.category_prefs)
+  await restoreRules(p.data?.category_rules)
 }
 
 /* Kategori bawaan yang disembunyikan/diganti ikonnya (`category_prefs`) tidak ikut RPC pemulihan. Dipulihkan
@@ -168,6 +171,24 @@ async function restorePrefs(rows) {
   try {
     await supabase.from('category_prefs').upsert([...by.values()], { onConflict: 'user_id,category_id' })
   } catch { /* tabel belum ada atau jaringan putus: pengaturan kategori bawaan kembali ke standar */ }
+}
+
+/* Aturan kategori buatan sendiri juga tidak ikut RPC pemulihan. Pemulihan = mengganti: aturan yang ada dihapus
+   lalu diisi dari cadangan (cadangan lama tanpa kunci ini tidak menyentuh aturan sama sekali). Id kategori sudah
+   dipetakan `mergeDuplicates`; baris yang kategorinya tidak ada dilewati. Gagal tidak membatalkan pemulihan. */
+async function restoreRules(rows) {
+  if (!Array.isArray(rows)) return
+  try {
+    const cats = await supabase.from('categories').select('id')
+    const ada = new Set((cats.data ?? []).map((c) => String(c.id)))
+    const by = new Map()
+    for (const r of rows) {
+      if (!r?.category_id || !r.keyword || !ada.has(String(r.category_id))) continue
+      by.set(`${r.kind}|${r.keyword}`, { kind: r.kind, keyword: r.keyword, category_id: r.category_id })
+    }
+    await supabase.from('category_rules').delete().not('id', 'is', null)
+    if (by.size) await supabase.from('category_rules').insert([...by.values()])
+  } catch { /* tabel belum ada atau jaringan putus: aturan buatan sendiri kosong */ }
 }
 
 async function restoreRpc(payload) {

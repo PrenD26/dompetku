@@ -46,10 +46,13 @@ export function useDashboardLoad({ userId, syncing, setSyncing, setBase, setCach
       supabase.from('savings_goals').select('*').order('created_at'),
       supabase.from('savings_goal_entries').select('id, goal_id, account_id, amount, entry_date, note, created_at'),
       supabase.from('category_prefs').select('category_id, icon, hidden, updated_at'),
+      supabase.from('category_rules').select('id, kind, keyword, category_id, created_at'),
     ])
     /* Preferensi kategori bawaan: tabel opsional (migrasi belum dijalankan = kosong, bukan galat). */
+    /* Aturan kategori buatan sendiri: tabel opsional juga. */
+    const rulesRes = results.pop()
     const prefsRes = results.pop()
-    if (isNetworkError(prefsRes.error)) return fromCache()
+    if (isNetworkError(prefsRes.error) || isNetworkError(rulesRes.error)) return fromCache()
     if (results.some((r) => isNetworkError(r.error))) return fromCache()
 
    const [a, o, c, i, tr, b, s, rc, pf, gt, db, gl, ge] = results
@@ -60,6 +63,7 @@ export function useDashboardLoad({ userId, syncing, setSyncing, setBase, setCach
       openings: o.data ?? [],
       txs,
       categories: applyPrefs(withBuiltinIcons(c.data ?? []), prefsRes.error ? [] : prefsRes.data),
+      categoryRules: rulesRes.error ? [] : (rulesRes.data ?? []),
       investments: i.data ?? [],
       trades: tr.data ?? [],
       budgets: b.data ?? [],

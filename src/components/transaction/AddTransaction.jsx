@@ -24,6 +24,7 @@ import { EMPTY, press, valueOf } from '../../lib/util/kalkulator'
 import { clock, timeLabel } from '../../lib/util/dates'
 import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 import { rulesFromTransactions, suggestCategory } from '../../lib/finance/rules'
+import { aturanSendiri } from '../../lib/finance/kategoriAturan'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 /* Label chip tanggal di bawah nominal: "Hari ini" atau "12 Nov". */
@@ -42,7 +43,7 @@ const KINDS = [
   { key: 'transfer', label: 'Transfer' },
 ]
 
-export default function AddTransaction({ userId, accounts, categories, txs = [], prefill = null, tx = null, reload, onSaved, onClose, onDelete, onLearn }) {
+export default function AddTransaction({ userId, accounts, categories, txs = [], rules = null, prefill = null, tx = null, reload, onSaved, onClose, onDelete, onLearn }) {
   const edit = Boolean(tx)
   const [view, setView] = useState('form')
   /* Arah masuk panel yang baru dipasang: 1 = dari kanan (buka kategori / jenis
@@ -170,10 +171,14 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     (counts[b.id] ?? 0) - (counts[a.id] ?? 0) || a.name.localeCompare(b.name, 'id'))
   const openAll = () => { setQ(''); setPicked(null); setPanelDir(1); setView('categories') }
 
-  /* Saran kategori dari catatan. Aturannya dipelajari dari riwayat sendiri (mesin yang sama dengan impor):
-     merchant yang sudah ≥2 kali dikategorikan sama. Hanya tampil selagi kategori masih kosong dan tidak
-     pernah mengisi sendiri; mengetuknya baru memakai. Kategori arsip/sistem tidak pernah disarankan. */
-  const learned = useMemo(() => rulesFromTransactions(txs.slice(0, 1500)), [txs])
+  /* Saran kategori dari catatan. Pertama aturan buatan sendiri (Kekayaan > Kategori > Aturan kategori), lalu
+     yang dipelajari dari riwayat (mesin yang sama dengan impor): merchant yang sudah ≥2 kali dikategorikan sama.
+     Hanya tampil selagi kategori masih kosong dan tidak pernah mengisi sendiri; mengetuknya baru memakai.
+     Kategori arsip/sistem tidak pernah disarankan. */
+  const learned = useMemo(
+    () => [...aturanSendiri(rules), ...rulesFromTransactions(txs.slice(0, 1500))],
+    [rules, txs],
+  )
   const suggested = (() => {
     if (categoryId || kind === 'transfer' || !note.trim()) return null
     const id = suggestCategory(note, kind, learned)

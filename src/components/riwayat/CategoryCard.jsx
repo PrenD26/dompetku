@@ -38,6 +38,8 @@ export default function CategoryCard({ kind, lines, month, total, prev, prevMap 
   const good = kind === 'pengeluaran' ? delta < 0 : delta > 0
   const noun = kind === 'pengeluaran' ? 'keluar' : 'masuk'
   const sumRows = rows.reduce((t, r) => t + r.total, 0)
+  const restRow = rows.find((r) => r.rest)
+  const restPct = restRow && total > 0 ? Math.round((restRow.total / total) * 100) : 0
   const slices = rows.filter((r) => r.total > 0).map((r) => ({ key: r.key, color: r.style.color, value: r.total }))
   return (
     <section className={card}>
@@ -91,6 +93,12 @@ export default function CategoryCard({ kind, lines, month, total, prev, prevMap 
                 )
             })}
           </div>
+          {restRow && restPct >= 25 && restRow.count >= 3 && (
+            <p className="m-0 mt-1.5 border-t border-line pt-3 text-[12px] leading-snug text-muted">
+              <b className="text-ink">Lainnya</b> sudah {restPct}% dari {noun}, gabungan {restRow.count} kategori kecil.
+              Merapikan atau menggabung kategori yang mirip di Kekayaan membuat grafik ini lebih jelas.
+            </p>
+          )}
           {mover && (
             <p className="m-0 mt-1.5 border-t border-line pt-3 text-[12px] leading-snug text-muted">
               {mover.change.type === 'new'

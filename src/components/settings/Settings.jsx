@@ -409,6 +409,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
     }
     /* Preferensi kategori bawaan (sembunyi/ikon) juga dibersihkan; abaikan hasilnya bila tabelnya belum ada. */
     await supabase.from('category_prefs').delete().not('category_id', 'is', null)
+    await supabase.from('category_rules').delete().not('id', 'is', null)
     /* Data akun sudah bersih; kembalikan juga pengaturan di perangkat ini ke
        bawaan, lalu muat ulang supaya tema, huruf, tata letak, dan sakelar lain
        langsung memakai nilai awal. Identitas akun dan cadangan Drive tetap. */

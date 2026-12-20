@@ -78,7 +78,7 @@ export default function DashboardPanels({
                      onDuplicate={duplicateFromSearch} />
       )}
                         {panel === 'edit' && editTx && (
-        <AddTransaction userId={userId} accounts={accounts} categories={base.categories}
+        <AddTransaction userId={userId} accounts={accounts} categories={base.categories} rules={rules}
                         budgets={budgetMap} txs={sortedTxs} tx={editTx} reload={load} onSaved={saved} onClose={goBack}
                         onDelete={() => remove(editTx)} />
       )}
@@ -162,7 +162,7 @@ export default function DashboardPanels({
           }} />
       )}
       {panel === 'transaksi' && (
-        <AddTransaction userId={userId} accounts={accounts} categories={base.categories}
+        <AddTransaction userId={userId} accounts={accounts} categories={base.categories} rules={rules}
                         budgets={budgetMap} txs={sortedTxs} prefill={scanPrefill} reload={load} onSaved={saved} onClose={leaveTransfer}
                         onLearn={(learn, payload) => {
                           saveLesson(userId, learn.key, payload)
@@ -179,7 +179,7 @@ export default function DashboardPanels({
                      onSaved={saved} onClose={close} />
       )}
       {panel === 'impor' && (
-        <ImportTransactions accounts={accounts} categories={base.categories} txs={sortedTxs}
+        <ImportTransactions accounts={accounts} categories={base.categories} rules={rules} txs={sortedTxs}
                             trades={base.trades} investments={base.investments} openings={base.openings}
                             userId={userId} online={online}
                             takenNames={everyWallet.map((w) => w.name)}

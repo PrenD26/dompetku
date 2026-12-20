@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.3.8] — 2026-12-21
+
+### Baru
+
+- Daftar kategori di Kekayaan menampilkan kapan terakhir dipakai dan menyarankan mengarsipkan yang 3 bulan menganggur.
+- Kartu Per kategori di Statistik memberi catatan saat "Lainnya" sudah mencapai 25% atau lebih.
+- Aturan kategori buatan sendiri (kata di catatan → kategori), didahulukan dari yang dipelajari otomatis.
+
 ## [5.3.7] — 2026-12-20
 
 ### Diperbaiki

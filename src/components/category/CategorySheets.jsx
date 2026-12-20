@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
+import { pindahAturan } from '../../lib/data/kategoriAturanDb'
 import { pillBtn, pillBtn2, pillDanger, input } from '../../lib/view/ui'
 import { useToastFrom } from '../../lib/view/toast'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
@@ -112,10 +113,13 @@ export function MergeCategory({ category, categories, count = null, onDone }) {
   const run = async () => {
     if (!sel || busy) return
     setBusy(true)
+    /* Aturan kategori buatan sendiri ikut pindah ke kategori tujuan; dibatalkan bila penghapusan gagal. */
+    const undo = await pindahAturan(category.id, sel)
     const { error: err } = await supabase.rpc('delete_category', {
       p_old: category.id,
       p_new: sel,
     })
+    if (err) await undo()
     setBusy(false)
     if (err) return setError(err.message)
     onDone()
@@ -186,10 +190,12 @@ export function RemoveCategory({ category, categories, count, onDone, onClose, c
   const run = async () => {
     if (used && !to) return setError('Pilih kategori pengganti')
     setBusy(true)
+    const undo = await pindahAturan(category.id, used ? to : null)
     const { error } = await supabase.rpc('delete_category', {
       p_old: category.id,
       p_new: used ? to : null,
     })
+    if (error) await undo()
     setBusy(false)
     if (error) return setError(error.message)
     onDone()
