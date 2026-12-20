@@ -258,3 +258,25 @@
    di mode gelap. Jangan pakai `bg-ink text-white`: di tema gelap `--ink` terang
    sehingga teks putih tenggelam di atas latar terang. */
 .pill-on { background-color: var(--ink); color: var(--surface); }
+
+/* ===== Pudar bawah panel tanpa dock (APK) =====
+   Panel layar penuh tidak punya dock, jadi isi yang digulir berakhir tepat di belakang bilah navigasi Android
+   (tiga tombol atau garis gestur) dan saling tumpang tindih. Sama seperti pita dan pudar di atas: sepanjang
+   tinggi inset bawah warnanya solid `--base`, lalu memudar naik sedikit. Hanya panel bergaya Kelola/Pengaturan
+   (`[data-flat]`); panel dengan tombol di dasar (Catat, Impor, dst.) tidak diberi supaya tombolnya tak tertutup.
+   Menu utama berdock tidak terkena. Dilepas selama keyboard terbuka (dasar panel ada di atas keyboard). */
+html.native [data-panel-full]:has([data-flat])::after {
+  --nav-in: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--nav-in) + 28px);
+  background: linear-gradient(to top,
+    var(--base) 0,
+    var(--base) var(--nav-in),
+    color-mix(in srgb, var(--base) 55%, transparent) calc(var(--nav-in) + 14px),
+    transparent 100%);
+  pointer-events: none;
+  z-index: 5;
+}
+html.native.kb-open [data-panel-full]::after { display: none; }

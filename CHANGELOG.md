@@ -16,6 +16,21 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.1.8] — 2026-12-20
+
+### Baru
+
+- Bagian bawah Pengaturan kini memudar, tidak menabrak tombol navigasi Android.
+- Keterangan di Catat dari notifikasi dibuat lebih singkat.
+
+### Diperbaiki
+
+- Judul yang mengecil dan membesar saat digulir tidak lagi patah-patah.
+
+### Dihapus
+
+- Usulan dari ShopeePay tidak lagi mengisi deskripsi transaksi.
+
 ## [5.1.7] — 2026-12-20
 
 ### Diperbaiki

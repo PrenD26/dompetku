@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import { SCROLL_UNLOCKED, isScrollLocked } from '../../lib/view/scrolllock'
 import { reduced } from '../../lib/view/smooth'
-import { EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
+import { ANIM_TINGGI, EXPAND_AT, EXPAND_MS, SETTLE_MS, SNAP_EASE, SNAP_EASE_OUT, SNAP_MS, bezier, collapsedHeight, fadeLevels, fadeRange, keptScroll, nextCollapsed, planMode, spacerFor } from '../../lib/view/headerSnap'
 
 /* Kepala halaman gaya One UI untuk SEMUA panel layar penuh (Kelola dan
    sub-halamannya, Profil, Pencarian, Arus kas, Tambah investasi, dst.).
@@ -341,7 +341,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       if (!c) pinned = false
       paint(c, animate)
       const hTo = c ? collH : full
-      if (animate && !reduce) runAnim(hTo, keep && c, c ? ease : easeOut)
+      if (ANIM_TINGGI && animate && !reduce) runAnim(hTo, keep && c, c ? ease : easeOut)
       else {
         stopAnim()
         const y0 = sc.scrollTop
@@ -363,7 +363,7 @@ export default function OneHeader({ viewKey = null, title, subtitle = null, onBa
       const c = nextCollapsed(collapsed, sc.scrollTop, true, pinned && !pulled)
       if (c !== collapsed) toggle(c, true, true)
       /* Gerak sempat dihentikan sentuhan di tengah jalan: lanjutkan ke tinggi tujuan. */
-      else if (Math.abs(curH - (collapsed ? collH : full)) > 1) runAnim(collapsed ? collH : full, collapsed, collapsed ? ease : easeOut)
+      else if (ANIM_TINGGI && Math.abs(curH - (collapsed ? collH : full)) > 1) runAnim(collapsed ? collH : full, collapsed, collapsed ? ease : easeOut)
     }
 
     const update = () => {

@@ -36,6 +36,8 @@ function measure() {
   const root = document.documentElement
   root.style.setProperty('--vv-top', `${top}px`)
   root.style.setProperty('--vv-bottom', `${bottom}px`)
+  /* Penanda keyboard terbuka untuk CSS (mis. pudar bawah panel di navigasi.css dilepas, karena dasar panel ada di atas keyboard). */
+  root.classList.toggle('kb-open', bottom > 0)
 }
 
 const schedule = () => { if (!raf) raf = requestAnimationFrame(measure) }

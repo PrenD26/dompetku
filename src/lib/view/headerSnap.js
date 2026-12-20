@@ -16,6 +16,11 @@ export const EXPAND_AT = 1
 /** Lama animasi tinggi area judul (ms) dan jeda kunci setelahnya agar gulir susulan diabaikan. */
 export const SNAP_MS = 450
 export const SNAP_LOCK_MS = 490
+/** Animasi tinggi area judul saat snap. MATI: animasi itu menulis tinggi (`--hh`) dan `scrollTop` di setiap frame,
+ *  memaksa layout seluruh halaman dari JS, dan di HP terasa patah-patah padahal gulir manual mulus. Dimatikan,
+ *  tinggi dan gulir langsung ke keadaan akhir (judul tetap memudar lewat transisi opasitas). Nyalakan lagi bila
+ *  animasinya sudah dipindah ke transform. */
+export const ANIM_TINGGI = false
 /** Lama animasi MEMBESAR (kecil → besar), lebih singkat dari menutup. */
 export const EXPAND_MS = 300
 /** Kurva animasi snap (cubic-bezier x1, y1, x2, y2): mulai landai lalu mengendap panjang, tanpa sentakan di awal. */

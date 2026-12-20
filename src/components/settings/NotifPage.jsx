@@ -18,6 +18,8 @@ const TOMBOL = 'rounded-full px-3 py-1.5 text-[13px] font-semibold'
    Halaman ini juga memuat saklar "Catat cepat" (notifikasi tetap dengan kolom balas): teks yang diketik di sana
    muncul di daftar usulan yang sama dan diperiksa dulu sebelum tersimpan. */
 const LABEL_JENIS = { pengeluaran: 'Keluar', pemasukan: 'Masuk', transfer: 'Pindah' }
+/* Catatan ketikan bisa panjang; di daftar cukup awalnya (isi lengkap tetap ada di form Catat). */
+const pendek = (s, n = 28) => (String(s).length > n ? String(s).slice(0, n - 1).trimEnd() + '…' : String(s))
 
 export default function NotifPage({ accounts = [], categories = [], rules, lastAccountId, userId, closing, onCatat }) {
   const [status, setStatus] = useState(undefined) // undefined = memeriksa, null = plugin tidak ada
@@ -69,7 +71,7 @@ export default function NotifPage({ accounts = [], categories = [], rules, lastA
   if (status === null) {
     return (
       <Section>
-        <Row icon="bell" tint="amber" title="Perlu APK terbaru" desc="Fitur ini belum ada di APK yang terpasang. Perbarui Avara dulu." />
+        <Row icon="bell" tint="amber" title="Perlu APK terbaru" desc="Perbarui Avara dulu." />
       </Section>
     )
   }
@@ -79,41 +81,41 @@ export default function NotifPage({ accounts = [], categories = [], rules, lastA
     <>
       <Section label="Catat cepat">
         <Row icon="bell" tint="green" title="Balas dari notifikasi"
-             desc={'Notifikasi tetap untuk mencatat cepat. Ketik bebas, misalnya kemarin beli kopi 2rb tunai. Hasilnya diperiksa dulu.'}
+             desc="Ketik di notifikasi, mis. kopi 2rb tunai."
              trailing={<Switch checked={Boolean(status.catatCepat)} label="Catat cepat lewat notifikasi" onChange={ubahCepat} />} />
         {(ditolak || izinMati) && (
           <Row icon="bell" tint="amber" title="Izin notifikasi mati"
-               desc="Nyalakan izin notifikasi Avara di pengaturan HP agar notifikasinya muncul."
+               desc="Nyalakan di pengaturan HP."
                onClick={() => notifBukaIzin()} />
         )}
       </Section>
 
       <Section>
         <Row icon="bell" tint="amber" title="Akses notifikasi"
-             desc="Avara membaca notifikasi ShopeePay di HP ini saja dan hanya mengusulkan. Tidak ada yang tersimpan sebelum kamu periksa."
+             desc="Baca notifikasi ShopeePay. Tidak tersimpan sebelum kamu cek."
              value={status.akses ? (status.terhubung ? 'Aktif' : 'Menyambung…') : 'Mati'}
              onClick={() => notifBukaAkses()} />
         <Row icon="bolt" tint="purple" title="Mulai otomatis"
-             desc={status.xiaomi ? 'Nyalakan Avara di daftar, agar tidak dimatikan sistem saat di latar belakang.' : 'Buka pengaturan aplikasi dan izinkan berjalan di latar belakang.'}
+             desc={status.xiaomi ? 'Nyalakan Avara di daftar.' : 'Izinkan jalan di latar belakang.'}
              onClick={() => notifBukaMulaiOtomatis()} />
         <Row icon="bolt" tint="green" title="Tanpa pembatasan baterai"
-             desc="Pilih Izinkan, atau Tanpa pembatasan di pengaturan baterai aplikasi."
+             desc="Pilih Tanpa pembatasan."
              value={status.baterai ? 'Aktif' : 'Dibatasi'}
              onClick={() => notifBukaBaterai()} />
       </Section>
 
       <Section label="Usulan transaksi">
         {!status.akses && !usulan.length && (
-          <Row title="Belum ada usulan" desc="Nyalakan akses notifikasi untuk transaksi ShopeePay, atau ketik lewat Catat cepat di atas." />
+          <Row title="Belum ada usulan" desc="Nyalakan akses notifikasi atau pakai Catat cepat." />
         )}
         {status.akses && !usulan.length && (
-          <Row title="Belum ada usulan" desc="Pembayaran ShopeePay yang berhasil dan balasan Catat cepat akan muncul di sini." />
+          <Row title="Belum ada usulan" desc="Pembayaran ShopeePay dan Catat cepat muncul di sini." />
         )}
         {usulan.map((u) => (
           <Row key={u.key} title={u.gagal ? 'Tidak terbaca' : rupiah(u.amount)}
                desc={u.gagal
-                 ? `${u.gagal} · "${u.catatan}"`
-                 : `${LABEL_JENIS[u.kind] ?? 'Masuk'} · ${u.sumber} · ${u.date.slice(8)}/${u.date.slice(5, 7)}${u.bedaHari ? ' (beda hari)' : ` ${u.time}`}${u.catatan ? ` · ${u.catatan}` : ''}`}
+                 ? `${u.gagal} · "${pendek(u.catatan)}"`
+                 : `${LABEL_JENIS[u.kind] ?? 'Masuk'} · ${u.sumber} · ${u.date.slice(8)}/${u.date.slice(5, 7)}${u.bedaHari ? ' (beda hari)' : ` ${u.time}`}${u.catatan ? ` · ${pendek(u.catatan)}` : ''}`}
                trailing={(
                  <span className="flex shrink-0 items-center gap-2">
                    <button type="button" className={TOMBOL + ' bg-[var(--inset)] text-muted'} onClick={() => selesai(u)}>Abaikan</button>
