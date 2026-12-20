@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Logo from '../ui/Logo'
 import { playSfx } from '../../lib/view/sfx'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
@@ -26,12 +26,19 @@ const MAX_MS = 6000          // jaringan menggantung: aplikasi tetap dibuka
 const SWAP_MS = 2200         // pergantian insight
 const CLOSE_MS = 700         // fase `done` (cincin menutup + denyut + centang)
 const FADE_MS = 480          // sama dengan durasi .boot-leave
+const STABLE_FRAMES = 6      // tata letak harus sama sekian frame berturut-turut sebelum intro mulai
+const HOLD_MAX_MS = 450      // batas tahan; setelah ini intro mulai apa pun keadaannya
 
 /* StrictMode me-mount efek dua kali di dev — suara pembuka tidak boleh dobel. */
 let chimed = false
 
 export default function BootScreen({ ready, userId, onLeave, onGone }) {
-  const [t0] = useState(() => performance.now())
+  const rootRef = useRef(null)
+  /* Intro ditahan (`held`) sampai ukuran layar dan posisi isinya diam. Di APK jendela WebView masih
+     menyesuaikan ukuran sesaat setelah dilukis pertama; tanpa tahanan, logo sudah muncul di tengah
+     kotak yang lama lalu tergeser ±25 dp ke bawah. `t0` baru ada saat intro benar-benar mulai. */
+  const [held, setHeld] = useState(true)
+  const [t0, setT0] = useState(null)
   /* Penutup boot (cincin, pudar) adalah hiasan sekali jalan: dimatikan hanya di Mati
      (lewat CSS), jadi jeda JS-nya juga nol. Di Halus ia jalan dengan durasi dipangkas. */
   const [calm] = useState(() => effectiveGerak() === 'mati')
@@ -52,15 +59,45 @@ export default function BootScreen({ ready, userId, onLeave, onGone }) {
      aplikasi terpasang di home screen; kalau diblokir, tetap senyap — tidak
      ada permintaan izin, tidak ada galat. */
   useEffect(() => {
-    if (chimed) return
+    const el = rootRef.current
+    if (!el) return undefined
+    let raf = 0
+    let done = false
+    let last = ''
+    let same = 0
+    const release = () => {
+      if (done) return
+      done = true
+      cancelAnimationFrame(raf)
+      clearTimeout(cap)
+      setT0(performance.now())
+      setHeld(false)
+    }
+    /* Cadangan terpisah dari rAF: rAF berhenti bila halaman sedang tersembunyi. */
+    const cap = setTimeout(release, HOLD_MAX_MS)
+    const tick = () => {
+      const r = el.getBoundingClientRect()
+      const inner = el.querySelector('.boot-inner')?.getBoundingClientRect()
+      const key = `${Math.round(r.top)}|${Math.round(r.height)}|${Math.round(inner?.top ?? 0)}|${window.innerHeight}`
+      same = key === last ? same + 1 : 0
+      last = key
+      if (same >= STABLE_FRAMES) release()
+      else raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => { done = true; cancelAnimationFrame(raf); clearTimeout(cap) }
+  }, [])
+
+  useEffect(() => {
+    if (held || chimed) return
     chimed = true
     /* Suara tidak ikut pilihan Animasi: tetap berbunyi di Mati dan Halus. */
     playSfx('boot')
-  }, [])
+  }, [held])
 
   /* `ready` datang lebih awal dari `min` → tunggu sisanya; tidak pernah datang → MAX_MS. */
   useEffect(() => {
-    if (done) return
+    if (done || t0 == null) return
     const wait = ready ? Math.max(0, min - (performance.now() - t0)) : MAX_MS
     const id = setTimeout(() => setDone(true), wait)
     return () => clearTimeout(id)
@@ -118,8 +155,8 @@ export default function BootScreen({ ready, userId, onLeave, onGone }) {
   const shown = insights.length ? idx % insights.length : 0
 
   return (
-    <div role="status" aria-label="Membuka Avara" data-boot
-         className={`boot-root fixed inset-0 z-[80] grid place-items-center overflow-hidden ${insights.length ? 'boot-has-ins' : ''} ${done ? 'boot-done' : ''} ${leaving ? 'boot-leave' : ''}`}
+    <div ref={rootRef} role="status" aria-label="Membuka Avara" data-boot
+         className={`${held ? 'boot-hold ' : ''}boot-root fixed inset-0 z-[80] grid place-items-center overflow-hidden ${insights.length ? 'boot-has-ins' : ''} ${done ? 'boot-done' : ''} ${leaving ? 'boot-leave' : ''}`}
          style={{ background: 'var(--base)' }}>
       {/* Pendar aksen yang tenang di belakang logo. */}
       <span aria-hidden="true" className="boot-glow" />

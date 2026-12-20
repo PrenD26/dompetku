@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.3.0] — 2026-12-20
+
+### Diperbaiki
+
+- Logo di layar pembuka tidak lagi bergeser turun sesaat setelah muncul.
+
 ## [5.2.9] — 2026-12-20
 
 ### Baru
