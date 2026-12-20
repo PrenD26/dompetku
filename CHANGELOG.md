@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.2.5] — 2026-12-20
+
+### Baru
+
+- Buka Avara AI dengan suara dari ubin pengaturan cepat, ikon aplikasi, atau notifikasi.
+
 ## [5.2.4] — 2026-12-20
 
 ### Diperbaiki

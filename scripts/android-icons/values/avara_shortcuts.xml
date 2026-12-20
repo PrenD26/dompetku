@@ -4,4 +4,6 @@
     <string name="avara_sc_keluar_long">Catat pengeluaran baru</string>
     <string name="avara_sc_masuk">Catat pemasukan</string>
     <string name="avara_sc_masuk_long">Catat pemasukan baru</string>
+    <string name="avara_sc_ai">Tanya Avara AI</string>
+    <string name="avara_sc_ai_long">Tanya Avara AI dengan suara</string>
 </resources>

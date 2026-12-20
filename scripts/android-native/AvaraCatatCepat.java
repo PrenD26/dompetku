@@ -77,6 +77,15 @@ final class AvaraCatatCepat {
                         .build())
                 .addAction(aksi);
 
+        /* Tombol mik: membuka halaman Avara AI dan langsung mendengar (id.avara.app://ai?mic=1). Mik tidak bisa merekam
+           di dalam notifikasi, jadi tombol ini membuka aplikasi. Peluncuran lewat PendingIntent.getActivity diizinkan
+           Android 12+ (yang dilarang hanya penerima siaran yang membuka layar). */
+        Intent tanya = new Intent(Intent.ACTION_VIEW, Uri.parse("id.avara.app://ai?mic=1&t=" + System.currentTimeMillis()));
+        tanya.setClass(c, MainActivity.class);
+        tanya.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        b.addAction(new NotificationCompat.Action.Builder(R.drawable.ic_tile_ai, "Tanya AI",
+                PendingIntent.getActivity(c, 2, tanya, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+
         /* Gaya notifikasi Klasik (Xiaomi) menyembunyikan tombol aksi, jadi mengetuk notifikasinya sendiri membuka form Catat. */
         Intent buka = new Intent(Intent.ACTION_VIEW, Uri.parse("id.avara.app://catat?jenis=keluar&t=" + System.currentTimeMillis()));
         buka.setClass(c, MainActivity.class);

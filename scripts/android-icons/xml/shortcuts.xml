@@ -24,4 +24,16 @@
             android:targetPackage="id.avara.app"
             android:targetClass="id.avara.app.MainActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="tanya_ai"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_ai"
+        android:shortcutShortLabel="@string/avara_sc_ai"
+        android:shortcutLongLabel="@string/avara_sc_ai_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="id.avara.app://ai?mic=1"
+            android:targetPackage="id.avara.app"
+            android:targetClass="id.avara.app.MainActivity" />
+    </shortcut>
 </shortcuts>

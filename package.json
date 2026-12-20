@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "5.2.4",
+  "version": "5.2.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -28,6 +28,7 @@
     "test:analisis": "node tests/test-kantong-analisis.mjs",
     "test:statement": "node tests/test-statement-ai.mjs",
     "test:catat": "node tests/test-catat-link.mjs",
+    "test:ai-link": "node tests/test-ai-link.mjs",
     "test:balas": "node tests/test-notif-balas.mjs",
     "test:balas-ai": "node tests/test-notif-balas-ai.mjs",
     "test:gold": "node tests/test-gold.mjs",

@@ -72,6 +72,21 @@ if (!xml.includes('AvaraCatatTile')) {
         </service>
     </application>`)
 }
+/* Ubin "Tanya Avara AI" di panel pengaturan cepat (AvaraAiTile.java): membuka id.avara.app://ai?mic=1. */
+if (!xml.includes('AvaraAiTile')) {
+  if (!xml.includes('</application>')) throw new Error('Tag application tidak ditemukan')
+  xml = xml.replace('</application>', `    <service
+            android:name=".AvaraAiTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_ai"
+            android:label="Tanya Avara AI"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+    </application>`)
+}
 /* Notifikasi tetap "Catat cepat" dengan kolom balas: penerima balasan dan penerima boot (AvaraBalasReceiver.java, AvaraBootReceiver.java). */
 if (!xml.includes('AvaraBalasReceiver')) {
   if (!xml.includes('</application>')) throw new Error('Tag application tidak ditemukan')

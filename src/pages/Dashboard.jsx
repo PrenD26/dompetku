@@ -25,6 +25,7 @@ import { useHeldPanel } from '../lib/view/panel'
 import { gerakMs, reduced } from '../lib/view/gerak'
 import { ENTER_TOTAL_MS, useEnterRise } from '../lib/view/enterRise'
 import { takeCatat, useCatatRequest } from '../lib/view/catatLink'
+import { takeAi, useAiRequest } from '../lib/view/aiLink'
 import { useBalasanNotif } from './dashboard/useBalasanNotif'
 import VoicePill from '../components/ui/VoicePill'
 import AvaraAiPage from '../components/ui/AvaraAiPage'
@@ -483,6 +484,18 @@ export default function Dashboard({ session, onReady, booted = false }) {
   onVoiceRef.current = thread.ask
   /* Percakapan yang sudah lama didiamkan dimulai ulang saat halaman dibuka lagi. */
   const openAi = (originEl) => { if (!aiPage && thread.stale()) thread.newChat(); openAsk(originEl) }
+  /* Ubin "Tanya Avara AI", pintasan ikon, dan tombol mik di notifikasi Catat cepat (APK): buka halaman AI setelah data
+     siap; `mic` langsung mulai mendikte (setelah halaman selesai terbuka). Dikte tetap hanya mengisi kolom,
+     mengirimnya perlu mengetuk batang berhenti. Bila PIN aktif, halaman terbuka di bawah layar kunci. */
+  const aiReq = useAiRequest()
+  useEffect(() => {
+    if (!aiReq || !loaded) return
+    takeAi()
+    if (!aiPage) openAi()
+    /* Tanpa pembersihan timer: `takeAi` mengosongkan permintaan sehingga efek ini langsung berjalan ulang, dan
+       pembersihan akan membatalkan dikte sebelum sempat mulai. */
+    if (aiReq.mic && voice.supported) setTimeout(() => startDictation('lanjut'), gerakMs(380))
+  }, [aiReq, loaded]) // eslint-disable-line react-hooks/exhaustive-deps
   const newAiChat = () => {
     thread.newChat(); setVoiceAnswer(null); setAskText('')
     lastTurn.current = null; turns.current = []

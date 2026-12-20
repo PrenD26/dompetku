@@ -42,6 +42,8 @@ v4.5.5: suara di APK memakai pengenal suara bawaan HP (`@capacitor-community/spe
 
 v4.5.6: build Vercel gagal karena bundel utama > 2 MiB (batas workbox), diperbaiki dengan `maximumFileSizeToCacheInBytes` di `vite.config.js` (build APK tidak kena karena service worker dimatikan). Halaman rilis GitHub kini berisi catatan versi terbaru (`scripts/release-notes.mjs`, dipanggil `apk.yml`); data untuk pembaruan APK disimpan di komentar HTML di akhir isi rilis, dibaca `readReleaseBody` (`src/lib/util/changelog.js`).
 
+v5.2.5: buka Avara AI dari luar aplikasi (khusus APK): ubin "Tanya Avara AI" (`AvaraAiTile.java`), pintasan ikon `tanya_ai` (`shortcuts.xml`), dan tombol mik di notifikasi Catat cepat (`AvaraCatatCepat.java`), semuanya membuka `id.avara.app://ai?mic=1`. Tautan dibaca `src/lib/view/aiLink.js` (dipasang `native.js`; tes `npm run test:ai-link`); Dashboard membuka halaman AI lalu memulai dikte (`startDictation('lanjut')`). Kata pemicu "OK Avara" sengaja TIDAK dibuat: aplikasi biasa tak boleh memakai API hotword sistem. **Menunggu uji di HP** (ubin harus ditambahkan sendiri lewat panel pengaturan cepat → ikon pensil).
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.
