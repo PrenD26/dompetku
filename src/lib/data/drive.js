@@ -6,10 +6,10 @@ import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import { driveAuthUrl, parseDriveReturn, NATIVE_RETURN } from './driveReturn'
+import { pilihSimpan } from './cadanganAman'
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.file'
 const FOLDER = 'AvaraId'
-const KEEP = 14
 
 let gis
 const loadGis = () =>
@@ -216,10 +216,13 @@ export async function uploadBackup(tk, folderId, name, text) {
 export const downloadBackup = (tk, id) =>
   api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`, tk, { raw: true })
 
-// Simpan 14 cadangan terbaru, hapus yang lebih lama
+/* Retensi bertingkat (`pilihSimpan`): 7 terbaru, satu per minggu selama 5 minggu, satu per bulan selama 6 bulan.
+   Dulu hanya 14 terbaru, jadi cadangan rusak yang terbuat beberapa hari berturut-turut bisa menghabiskan semua
+   salinan yang sehat. */
 export async function pruneBackups(tk, folderId) {
   const files = await listBackups(tk, folderId)
-  for (const f of files.slice(KEEP)) {
+  const simpan = pilihSimpan(files)
+  for (const f of files.filter((x) => !simpan.has(x.id))) {
     await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${tk}` },

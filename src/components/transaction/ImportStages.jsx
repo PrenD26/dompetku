@@ -1,6 +1,7 @@
 /* Layar tahap impor: pilih berkas, membaca, menyimpan, selesai. */
+import { useState } from 'react'
 import { rupiah } from '../../lib/util/format'
-import { btn, pillBtn, pillBtn2 } from '../../lib/view/ui'
+import { btn, input, pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { isMulti, remaining, summary as batchSummary } from '../../lib/impor/antrean'
 import { aiOn } from '../../lib/view/avaraAi'
 import Icon from '../ui/Icon'
@@ -67,6 +68,43 @@ export function ImportPickStage({
       <button className="mx-auto mt-5 block min-h-11 cursor-pointer text-[15px] font-bold text-brand-600 underline" onClick={onTemplate}>
         Unduh contoh CSV
       </button>
+    </div>
+  )
+}
+
+/* PDF berpassword (umum di e-statement bank). Password hanya dipakai membuka berkas ini dan tidak disimpan. */
+export function ImportPasswordStage({ name, wrong, batch, onSubmit, onSkip }) {
+  const [text, setText] = useState('')
+  const [show, setShow] = useState(false)
+  const go = () => { if (text) onSubmit(text) }
+  return (
+    <div data-import-stage="password" className="mx-auto w-full max-w-md">
+      <KelolaHead title="PDF berpassword" onBack={onSkip} />
+      {isMulti(batch) && <BatchChip i={batch.i} n={batch.files.length} />}
+      <section className={stepCard + ' mt-4 p-4'} aria-label="Password PDF">
+        <div className="flex items-center gap-3">
+          <IconTile icon="lock" tint="accent" size={44} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-bold">{name || 'berkas'}</div>
+            <div className="text-[12.5px] text-muted">Berkas ini dikunci oleh bank.</div>
+          </div>
+        </div>
+        <label className="mt-4 block text-[12px] text-muted" htmlFor="impor-pw">Password PDF</label>
+        <input id="impor-pw" className={input + ' mt-1.5'} type={show ? 'text' : 'password'} value={text}
+               autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} autoFocus
+               onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') go() }} />
+        {wrong && <p className="mb-0 mt-2 text-[13px] font-semibold text-neg">Password salah. Coba lagi.</p>}
+        <p className="mb-0 mt-2 text-[12.5px] leading-snug text-muted">
+          Biasanya tanggal lahir atau nomor tertentu, tergantung bank. Password tidak disimpan.
+        </p>
+        <button type="button" className="mt-1 min-h-11 cursor-pointer text-[13px] font-bold text-brand-600" onClick={() => setShow((v) => !v)}>
+          {show ? 'Sembunyikan password' : 'Tampilkan password'}
+        </button>
+        <div className="mt-3 flex gap-2">
+          <button className={btn + ' flex-1'} disabled={!text} onClick={go}>Buka berkas</button>
+          <button className={pillBtn2} onClick={onSkip}>{isMulti(batch) ? 'Lewati' : 'Batal'}</button>
+        </div>
+      </section>
     </div>
   )
 }

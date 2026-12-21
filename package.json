@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "5.4.7",
+  "version": "5.4.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -25,6 +25,7 @@
     "test:penyesuaian": "node tests/test-penyesuaian.mjs",
     "test:anggaran-arsip": "node tests/test-anggaran-arsip.mjs",
     "test:rekonsiliasi": "node tests/test-rekonsiliasi.mjs",
+    "test:cadangan": "node tests/test-cadangan-aman.mjs",
     "test:antrean": "node tests/test-offline-antrean.mjs",
     "test:kantong": "node tests/test-impor-kantong.mjs",
     "test:induk": "node tests/test-wallet-induk.mjs",

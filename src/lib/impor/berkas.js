@@ -32,12 +32,17 @@ export function headFromMatrix(matrix, header = 0) {
 }
 /* Berkas → dokumen mentah ({ src: 'pdf', pages } atau { src: 'tabel', matrix, delimiter }). Dipisah dari
    pembacaan baris supaya dokumen yang sama bisa dibaca ulang dengan susunan tersimpan atau Avara AI. */
-export async function readImportFile(file) {
+export const MAX_BERKAS = 25 * 1024 * 1024
+export async function readImportFile(file, opts = {}) {
   const name = (file?.name || '').toLowerCase()
   const type = file?.type || ''
 
+  if (file?.size > MAX_BERKAS) {
+    throw new Error('Berkas terlalu besar (maks. 25 MB). Pecah per periode lalu impor satu per satu.')
+  }
+
   if (name.endsWith('.pdf') || type === 'application/pdf') {
-    return { src: 'pdf', pages: await extractPdfPages(file) }
+    return { src: 'pdf', pages: await extractPdfPages(file, { password: opts.password }) }
   }
 
   if (name.endsWith('.xlsx') || name.endsWith('.xlsm') || type.includes('spreadsheetml')) {
@@ -67,5 +72,5 @@ export function parseDoc(doc, opts = {}) {
   return { ...res, head: headFromMatrix(doc.matrix, res.header) }
 }
 export async function parseImportFile(file, opts = {}) {
-  return parseDoc(await readImportFile(file), opts)
+  return parseDoc(await readImportFile(file, { password: opts.password }), opts)
 }

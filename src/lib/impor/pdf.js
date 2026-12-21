@@ -334,14 +334,35 @@ export function rowsFromPdfPages(pages, opts = {}) {
     meta,
   }
 }
-/* Mengambil potongan teks tiap halaman PDF memakai pdf.js (dimuat saat dibutuhkan). */
-export async function extractPdfPages(file) {
+/* Batas halaman: statement yang lebih tebal dari ini hampir pasti gabungan banyak periode, dan membacanya
+   sekaligus membuat layar macet. */
+export const MAX_HALAMAN = 250
+
+/* Mengambil potongan teks tiap halaman PDF memakai pdf.js (dimuat saat dibutuhkan).
+   PDF berpassword (umum di e-statement bank): tanpa `opts.password` galatnya berkode `PDF_PASSWORD`, dengan
+   password yang salah `PDF_PASSWORD_SALAH`. Password hanya dipakai membuka berkas, tidak disimpan. */
+export async function extractPdfPages(file, opts = {}) {
   const pdfjs = await import('pdfjs-dist')
   const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
   const data = new Uint8Array(await file.arrayBuffer())
-  const doc = await pdfjs.getDocument({ data, isEvalSupported: false, useSystemFonts: true }).promise
+  let doc
+  try {
+    doc = await pdfjs.getDocument({
+      data, isEvalSupported: false, useSystemFonts: true, password: opts.password || undefined,
+    }).promise
+  } catch (e) {
+    if (e?.name !== 'PasswordException') throw e
+    const salah = e.code === (pdfjs.PasswordResponses?.INCORRECT_PASSWORD ?? 2)
+    const err = new Error(salah ? 'Password PDF salah.' : 'PDF ini dikunci dengan password.')
+    err.code = salah ? 'PDF_PASSWORD_SALAH' : 'PDF_PASSWORD'
+    throw err
+  }
+  if (doc.numPages > MAX_HALAMAN) {
+    doc.destroy()
+    throw new Error(`PDF ini ${doc.numPages} halaman (maks. ${MAX_HALAMAN}). Pecah per periode lalu impor satu per satu.`)
+  }
   const pages = []
   try {
     for (let p = 1; p <= doc.numPages; p++) {

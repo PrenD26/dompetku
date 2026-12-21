@@ -5,17 +5,28 @@ import { norm } from './nilai.js'
 
 /* ---------------- Penyatuan ---------------- */
 
+/* Menebak kategori dari isi keterangan hanya bila nama kategorinya cukup panjang. */
+const GUESS_MIN = 4
+
 /* Kunci nama wallet untuk pencocokan persis (sama dengan `walletKey`): "Krom · Tumbas Rokok" bukan wallet "Krom". */
 export const exactKey = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
-export const matchName = (list, name) => {
+/* `minLen`: panjang minimal sisi yang lebih pendek pada pencocokan sebagian (bukan persis). Nama pendek seperti
+   "Kas" atau "Lain" mudah ikut tercocok dengan kata di keterangan mana pun. Bila beberapa nama cocok
+   sebagian, yang terpanjang (paling spesifik) dipilih. */
+export const matchName = (list, name, minLen = 0) => {
   if (!name) return null
   const n = norm(name)
   if (!n) return null
-  return (
-    list.find((x) => norm(x.name) === n) ||
-    list.find((x) => n.includes(norm(x.name)) || norm(x.name).includes(n)) ||
-    null
-  )
+  const exact = list.find((x) => norm(x.name) === n)
+  if (exact) return exact
+  let best = null
+  let bestLen = 0
+  for (const x of list) {
+    const k = norm(x.name)
+    if (!k || Math.min(k.length, n.length) < minLen) continue
+    if ((n.includes(k) || k.includes(n)) && k.length > bestLen) { best = x; bestLen = k.length }
+  }
+  return best
 }
 /* Mengubah hasil parsing menjadi baris siap simpan (id wallet & kategori sudah dicocokkan). */
 export function finalizeRows(raw, { accounts = [], categories = [], fallbackAccount = '', fallbackCategory = '' } = {}) {
@@ -28,7 +39,7 @@ export function finalizeRows(raw, { accounts = [], categories = [], fallbackAcco
     const wallet = byName || accounts.find((a) => a.id === fallbackAccount) || null
     const byKind = kategoriPilihan(categories, r.kind)
     const catByName = matchName(byKind, r.category_name)
-    const guessed = r.note ? matchName(byKind, r.note) : null
+    const guessed = r.note ? matchName(byKind, r.note, GUESS_MIN) : null
     const category = catByName || guessed
     return {
       ...r,
@@ -54,13 +65,22 @@ export function dedupeKey(t) {
   const acc = t?.account_id || t?.accountId || ''
   return `${acc}|${t?.occurred_on || t?.date}|${Math.round(Number(t?.amount))}|${norm(t?.note || '')}`
 }
+/* Dihitung per kunci: tiap catatan lama hanya "menghabiskan" satu baris berkas. Dua baris kembar di berkas
+   (parkir Rp2.000 dua kali sehari) dengan satu catatan lama berarti satu duplikat dan satu transaksi baru;
+   tanpa catatan lama keduanya baru. Dulu baris kembar dalam satu berkas ikut ditandai duplikat. */
 export function markDuplicates(rows, existing) {
-  const seen = new Set((existing || []).map(dedupeKey))
+  const left = new Map()
+  for (const t of existing || []) {
+    const k = dedupeKey(t)
+    left.set(k, (left.get(k) || 0) + 1)
+  }
   return rows.map((r) => {
     if (r.pairedInto != null) return r
-    const dup = seen.has(dedupeKey(r))
-    if (!dup) seen.add(dedupeKey(r))
-    return dup ? { ...r, duplicate: true, include: false } : r
+    const k = dedupeKey(r)
+    const n = left.get(k) || 0
+    if (!n) return r
+    left.set(k, n - 1)
+    return { ...r, duplicate: true, include: false }
   })
 }
 /* Impor ulang: transfer dari berkas yang sudah tercatat (wallet asal, wallet tujuan, nominal, dan tanggal sama)

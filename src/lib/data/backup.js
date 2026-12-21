@@ -2,9 +2,11 @@ import { mergeDuplicates } from '../finance/kategoriMirip.js'
 import { supabase } from './supabase'
 import { fetchAllTransactions } from '../impor/csv'
 import { getToken, hasGrant, canGoSilent, ensureFolder, uploadBackup, pruneBackups } from './drive'
+import { tandaiCadangan, periksaCadangan, turunDrastis } from './cadanganAman'
 
 const lastKey = (uid) => `avara:backup:last:${uid}`
 const autoKey = (uid) => `avara:backup:auto:${uid}`
+const countKey = (uid) => `avara:backup:count:${uid}`
 
 export const lastBackupAt = (uid) => localStorage.getItem(lastKey(uid))
 export const autoEnabled = (uid) => localStorage.getItem(autoKey(uid)) !== 'off'
@@ -63,7 +65,7 @@ async function buildBackup(user) {
   const own = (q) => q.eq('user_id', user.id)
   const [
     accounts, categories, investments, trades, budgets, recurring, goals, goalEntries, debts, debtPayments,
-    statementImports, statementLines, categoryPrefs, categoryRules, profile,
+    statementImports, statementLines, categoryPrefs, categoryRules, watchlist, profile,
   ] = await Promise.all([
     fetchAll('accounts'),
     fetchAll('categories', 'id', (q) => q.not('user_id', 'is', null)),
@@ -79,10 +81,11 @@ async function buildBackup(user) {
     fetchAllOptional('statement_lines', 'id', own),
     fetchAllOptional('category_prefs', 'category_id', own),
     fetchAllOptional('category_rules', 'id', own),
+    fetchAllOptional('watchlist_items', 'code', own),
     supabase.from('profiles').select('payday_day').eq('id', user.id).maybeSingle(),
   ])
   if (profile.error) throw profile.error
-  return {
+  return tandaiCadangan({
     app: 'avara',
     version: 1,
     createdAt: new Date().toISOString(),
@@ -103,9 +106,10 @@ async function buildBackup(user) {
       statement_lines: statementLines,
       category_prefs: categoryPrefs,
       category_rules: categoryRules,
+      watchlist_items: watchlist,
       profile: { payday_day: profile.data?.payday_day ?? null },
     },
-  }
+  })
 }
 
 const stamp = () => {
@@ -132,33 +136,46 @@ export async function backupNow(user, { interactive }) {
   if (!navigator.onLine) throw new Error('Cadangan butuh internet.')
   const tk = await getToken({ interactive, hint: user.email })
   const payload = await buildBackup(user)
+  /* Cadangan otomatis tidak boleh menggantikan salinan sehat dengan data yang tiba-tiba jauh lebih sedikit
+     (mis. akun baru dipulihkan setengah jalan). Cadangan manual tetap jalan: pengguna yang menekan tombolnya. */
+  const total = payload.data.transactions.length
+  if (!interactive && turunDrastis(Number(localStorage.getItem(countKey(user.id)) || 0), total)) {
+    throw new Error('Cadangan otomatis dilewati: jumlah transaksi turun drastis dibanding cadangan sebelumnya. Periksa datamu, lalu cadangkan manual.')
+  }
   const folder = await ensureFolder(tk)
   await uploadBackup(tk, folder, `avara-${stamp()}.json`, JSON.stringify(payload))
   await pruneBackups(tk, folder).catch(() => {})
   const at = new Date().toISOString()
   localStorage.setItem(lastKey(user.id), at)
+  localStorage.setItem(countKey(user.id), String(total))
   return { at, counts: { transaksi: payload.data.transactions.length } }
 }
 
-export function parseBackup(text) {
+/* Async karena checksum dihitung dengan WebCrypto. Berkas yang terpotong, berubah, atau rusak ditolak di sini,
+   sebelum ada data yang diganti. */
+export async function parseBackup(text) {
   let j
   try { j = JSON.parse(text) } catch { throw new Error('Berkas bukan cadangan Avara yang valid.') }
   if (!['dompetku', 'avara'].includes(j?.app) || j?.version !== 1 || !j?.data) throw new Error('Berkas bukan cadangan Avara yang valid.')
-  return j
+  return periksaCadangan(j)
 }
 
 /* Seluruh pemulihan berjalan di satu RPC (satu transaksi database): gagal di tengah berarti tidak ada
    data yang berubah. */
 export async function restoreBackup(payload) {
   const p = await restoreRpc(payload)
-  await restorePrefs(p.data?.category_prefs)
-  await restoreRules(p.data?.category_rules)
+  /* Bagian di luar RPC dipulihkan satu per satu; yang gagal dilaporkan ke pengguna, bukan dibuang diam-diam. */
+  const gagal = []
+  if (!(await restorePrefs(p.data?.category_prefs))) gagal.push('pengaturan kategori bawaan')
+  if (!(await restoreRules(p.data?.category_rules))) gagal.push('aturan kategori')
+  if (!(await restoreWatchlist(p.data?.watchlist_items))) gagal.push('daftar pantauan')
+  return { gagal }
 }
 
 /* Kategori bawaan yang disembunyikan/diganti ikonnya (`category_prefs`) tidak ikut RPC pemulihan. Dipulihkan
    di sini lewat upsert biasa (RLS menjaga hanya milik sendiri). Gagal tidak membatalkan pemulihan data. */
 async function restorePrefs(rows) {
-  if (!Array.isArray(rows) || !rows.length) return
+  if (!Array.isArray(rows) || !rows.length) return true
   const by = new Map()
   for (const r of rows) {
     if (!r?.category_id) continue
@@ -167,28 +184,53 @@ async function restorePrefs(rows) {
       updated_at: r.updated_at ?? new Date().toISOString(),
     })
   }
-  if (!by.size) return
+  if (!by.size) return true
   try {
-    await supabase.from('category_prefs').upsert([...by.values()], { onConflict: 'user_id,category_id' })
-  } catch { /* tabel belum ada atau jaringan putus: pengaturan kategori bawaan kembali ke standar */ }
+    const r = await supabase.from('category_prefs').upsert([...by.values()], { onConflict: 'user_id,category_id' })
+    return !r.error || missingTable(r.error)
+  } catch { return false /* jaringan putus: pengaturan kategori bawaan kembali ke standar */ }
 }
 
 /* Aturan kategori buatan sendiri juga tidak ikut RPC pemulihan. Pemulihan = mengganti: aturan yang ada dihapus
    lalu diisi dari cadangan (cadangan lama tanpa kunci ini tidak menyentuh aturan sama sekali). Id kategori sudah
    dipetakan `mergeDuplicates`; baris yang kategorinya tidak ada dilewati. Gagal tidak membatalkan pemulihan. */
 async function restoreRules(rows) {
-  if (!Array.isArray(rows)) return
+  if (!Array.isArray(rows)) return true
   try {
     const cats = await supabase.from('categories').select('id')
+    if (cats.error) return false
     const ada = new Set((cats.data ?? []).map((c) => String(c.id)))
     const by = new Map()
     for (const r of rows) {
       if (!r?.category_id || !r.keyword || !ada.has(String(r.category_id))) continue
       by.set(`${r.kind}|${r.keyword}`, { kind: r.kind, keyword: r.keyword, category_id: r.category_id })
     }
-    await supabase.from('category_rules').delete().not('id', 'is', null)
-    if (by.size) await supabase.from('category_rules').insert([...by.values()])
-  } catch { /* tabel belum ada atau jaringan putus: aturan buatan sendiri kosong */ }
+    /* Aturan lama disimpan dulu: bila mengisi dari cadangan gagal, aturan lama dikembalikan, bukan dibiarkan kosong. */
+    const lama = await supabase.from('category_rules').select('kind,keyword,category_id')
+    if (lama.error) return missingTable(lama.error)
+    const del = await supabase.from('category_rules').delete().not('id', 'is', null)
+    if (del.error) return missingTable(del.error)
+    if (by.size) {
+      const ins = await supabase.from('category_rules').insert([...by.values()])
+      if (ins.error) {
+        if (lama.data?.length) await supabase.from('category_rules').insert(lama.data)
+        return false
+      }
+    }
+    return true
+  } catch { return false /* jaringan putus: aturan buatan sendiri bisa kosong */ }
+}
+
+/* Daftar pantauan saham hanya ditambahkan (kode yang sudah ada dibiarkan), tidak menghapus pantauan baru yang
+   dibuat sesudah cadangan. */
+async function restoreWatchlist(rows) {
+  if (!Array.isArray(rows) || !rows.length) return true
+  const kode = [...new Set(rows.map((r) => String(r?.code ?? '').trim()).filter(Boolean))].map((code) => ({ code }))
+  if (!kode.length) return true
+  try {
+    const r = await supabase.from('watchlist_items').upsert(kode, { onConflict: 'user_id,code', ignoreDuplicates: true })
+    return !r.error || missingTable(r.error)
+  } catch { return false }
 }
 
 async function restoreRpc(payload) {

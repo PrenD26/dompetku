@@ -47,7 +47,7 @@ import {
   releasePair, remapRow, rpcMissing, reconRpcMissing,
 } from './importHelpers'
 import { BatchChip, ImportSteps } from './ImportChrome'
-import { ImportDoneStage, ImportSavingStage, ImportBusyStage, ImportPickStage } from './ImportStages'
+import { ImportDoneStage, ImportSavingStage, ImportBusyStage, ImportPickStage, ImportPasswordStage } from './ImportStages'
 import {
   tagSoft, tagWarn, actPri, actSec, actGhost, confText, reconTag, tileFor,
 } from './ImportReviewBits'
@@ -76,6 +76,8 @@ export default function ImportTransactions({
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   useToastFrom(error, setError)
+  /* PDF berpassword yang menunggu password: { file, wrong }. Password tidak disimpan di state ini. */
+  const [pw, setPw] = useState(null)
   const [extra, setExtra] = useState([])        // wallet baru (belum/sudah dibuat) di luar `accounts`
   const [detected, setDetected] = useState(null) // wallet yang dikenali dari berkas: { id, name, kind, existing }
   const [pockets, setPockets] = useState(null)  // statement berkantong (Krom): daftar kantong, tiap kantong satu wallet
@@ -224,7 +226,7 @@ export default function ImportTransactions({
     })
   }
 
-  const parse = async (file) => {
+  const parse = async (file, password) => {
     const run = ++parseId.current
     const stale = () => run !== parseId.current
     stopAi()
@@ -236,7 +238,7 @@ export default function ImportTransactions({
       const ai = aiOn() && online && typeof askAi === 'function'
       /* Pembaca lokal dulu; bila susunan berkas belum dikenal: susunan bank yang pernah dipelajari, lalu
          Avara AI (hasilnya dicocokkan dengan saldo/ringkasan bank sebelum dipakai). */
-      const doc = await readImportFile(file)
+      const doc = await readImportFile(file, { password })
       if (stale()) return
       const res = await smartParse(doc, {
         opts: { fallbackKind: unsigned },
@@ -388,6 +390,13 @@ export default function ImportTransactions({
       if (stale()) return
       setProgress('')
       const msg = e?.message || 'Gagal membaca berkas.'
+      if (e?.code === 'PDF_PASSWORD' || e?.code === 'PDF_PASSWORD_SALAH') {
+        /* Antrean berhenti di berkas ini sampai password diisi atau berkas dilewati. */
+        setReading(null)
+        setPw({ file, wrong: e.code === 'PDF_PASSWORD_SALAH' })
+        setStage('password')
+        return
+      }
       if (isMulti(batchRef.current)) {
         /* Berkas yang gagal dibaca tidak menghentikan antrean: dicatat, lalu lanjut ke berikutnya. */
         setError(`${file.name || 'Berkas'}: ${msg}`)
@@ -450,6 +459,17 @@ export default function ImportTransactions({
     else { setBatch(emptyBatch()); setStage('pick') }
   }
   const skipFile = () => { stopAi(); nextFile({ name: fileName, status: 'lewati' }) }
+  const skipLocked = () => {
+    const name = pw?.file?.name || 'berkas'
+    setPw(null)
+    if (isMulti(batchRef.current)) nextFile({ name, status: 'lewati', reason: 'PDF berpassword' })
+    else { setBatch(emptyBatch()); setStage('pick') }
+  }
+  const openLocked = (password) => {
+    const file = pw?.file
+    setPw(null)
+    if (file) parse(file, password)
+  }
 
   const patch = (i, p) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)))
 
@@ -1100,6 +1120,17 @@ export default function ImportTransactions({
   }
   if (stage === 'saving') {
     return <ImportSavingStage progress={progress} picked={picked} wallet={wallet} />
+  }
+  if (stage === 'password' && pw) {
+    return (
+      <ImportPasswordStage
+        name={pw.file?.name}
+        wrong={pw.wrong}
+        batch={batch}
+        onSubmit={openLocked}
+        onSkip={skipLocked}
+      />
+    )
   }
   if (stage === 'busy') {
     return (

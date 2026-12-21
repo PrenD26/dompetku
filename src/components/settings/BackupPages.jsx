@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { when } from '../../lib/data/groups'
 import { toast } from '../../lib/view/toast'
 import { backupNow, lastBackupAt, parseBackup, restoreBackup, saveBackupFile } from '../../lib/data/backup'
+import { supabase } from '../../lib/data/supabase'
+import { peringatanCadangan, cadanganJauhLebihSedikit } from '../../lib/data/cadanganAman'
 import { isGuest } from '../../lib/auth/guest'
 import { getToken, ensureFolder, listBackups, downloadBackup } from '../../lib/data/drive'
 import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
@@ -41,6 +43,20 @@ function useRun() {
   return [busy, run]
 }
 
+/* Pemulihan bersama untuk Drive dan file. Salinan data saat ini diunduh dulu bila dipilih: gagal menyalin berarti
+   pemulihan dibatalkan, supaya data lama tidak hilang tanpa jalan kembali. Bagian di luar transaksi database
+   (aturan kategori, pantauan) yang gagal dilaporkan, bukan dianggap sukses. */
+async function pulihkan(user, payload, opt) {
+  if (opt?.snapshot) {
+    try { await saveBackupFile(user) } catch {
+      throw new Error('Salinan data saat ini gagal disimpan, jadi pemulihan dibatalkan. Matikan pilihan salinan bila tetap ingin memulihkan.')
+    }
+  }
+  const r = await restoreBackup(payload)
+  if (r?.gagal?.length) toast.error(`Data utama sudah pulih, tetapi ${r.gagal.join(' dan ')} belum berhasil dipulihkan.`)
+  else toast.success('Data berhasil dipulihkan.')
+}
+
 /* Konfirmasi pemulihan (lembar bawah): sengaja harus mengetik, karena menimpa seluruh
    data. Sebelum itu transaksi cadangan bisa diperiksa, diubah, atau dikeluarkan lewat
    lembar ubah yang sama polanya dengan menu impor. Dipakai bersama oleh pemulihan dari
@@ -52,6 +68,8 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
   const [edit, setEdit] = useState(-1)
   const [showCount, setShowCount] = useState(5)
   const [showTime, setShowTime] = useState(false)
+  const [snap, setSnap] = useState(true)
+  const [now, setNow] = useState(null)
   const heldEdit = useHeldPanel(edit >= 0 ? { i: edit } : null)
   useViewLayer(!!payload, onCancel, 'restore')
   useViewLayer(!!payload && edit >= 0, () => setEdit(-1), 'sheet')
@@ -61,7 +79,22 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
     setEdit(-1)
     setShowCount(5)
     setShowTime(false)
+    setSnap(true)
+    setNow(null)
     setTxs((payload.data?.transactions ?? []).map((t) => ({ ...t, _excluded: false })))
+  }, [payload])
+  /* Jumlah data sekarang, untuk dibandingkan dengan isi cadangan sebelum ditimpa. Gagal = perbandingan tidak tampil. */
+  useEffect(() => {
+    if (!payload) return undefined
+    let alive = true
+    const count = async (t) => {
+      const r = await supabase.from(t).select('id', { count: 'exact', head: true })
+      return r.error ? null : r.count
+    }
+    Promise.all([count('transactions'), count('accounts')])
+      .then(([tx, ac]) => { if (alive && tx != null) setNow({ tx, ac: ac ?? 0 }) })
+      .catch(() => {})
+    return () => { alive = false }
   }, [payload])
   useEffect(() => { setShowTime(false) }, [edit])
   if (!held.mounted) return null
@@ -130,6 +163,19 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
         <span className={chip}>{n(Array.isArray(d.recurring) ? d.recurring.length : 0)} jadwal berulang</span>
         <span className={chip}>{Array.isArray(d.debts) ? `${n(d.debts.length)} hutang piutang` : 'Hutang piutang tidak diubah'}</span>
       </div>
+      {now && (
+        <p className="mb-0 mt-2.5 text-[12.5px] leading-relaxed text-muted" data-restore-compare>
+          Datamu sekarang: {n(now.tx)} transaksi, {n(now.ac)} wallet. Setelah dipulihkan: {n(kept)} transaksi, {n(wallets.length)} wallet.
+        </p>
+      )}
+      {now && cadanganJauhLebihSedikit(now.tx, kept) && (
+        <p className="mb-0 mt-1.5 text-[12.5px] font-semibold leading-relaxed text-neg">
+          Cadangan ini jauh lebih sedikit daripada datamu sekarang. Pastikan ini cadangan yang benar.
+        </p>
+      )}
+      {peringatanCadangan(d, txs.filter((x) => !x._excluded)).map((w) => (
+        <p key={w} className="mb-0 mt-1.5 text-[12.5px] leading-relaxed text-neg">{w}</p>
+      ))}
 
       {(wallets.length > 0 || txs.length > 0 || goals.length > 0) && (
         <div className="mt-3 overflow-hidden rounded-box border border-line" data-restore-preview>
@@ -220,10 +266,14 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
         Semua data keuanganmu saat ini akan <b>diganti</b>. Tabungan bersama tidak berubah, dan catatan offline yang
         belum terkirim akan dibuang.
       </p>
+      <label className="mt-3.5 flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug">
+        <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>Unduh salinan data saat ini ke file dulu, supaya bisa dikembalikan bila salah memilih cadangan.</span>
+      </label>
       <label className="mt-3.5 block text-[12px] text-muted">Ketik PULIHKAN untuk melanjutkan</label>
       <input className={input + ' mt-1.5'} value={text} placeholder="PULIHKAN" onChange={(e) => setText(e.target.value)} />
       <div className="mt-4 flex gap-2">
-        <button className={btn + ' flex-1'} disabled={text !== 'PULIHKAN' || !!busy} onClick={() => onConfirm(restorePayload())}>
+        <button className={btn + ' flex-1'} disabled={text !== 'PULIHKAN' || !!busy} onClick={() => onConfirm(restorePayload(), { snapshot: snap })}>
           {busy === 'restore' ? 'Memulihkan...' : 'Pulihkan'}
         </button>
         <button className={btn2} onClick={onCancel}>Batal</button>
@@ -428,13 +478,12 @@ export function CadanganSection({ user, online, auto = true, onAuto, onOpenDrive
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    run('import', async () => setPreview(parseBackup(await f.text())))
+    run('import', async () => setPreview(await parseBackup(await f.text())))
   }
 
-  const doRestore = (p) => run('restore', async () => {
-    await restoreBackup(p ?? preview)
+  const doRestore = (p, opt) => run('restore', async () => {
+    await pulihkan(user, p ?? preview, opt)
     setPreview(null)
-    toast.success('Data berhasil dipulihkan.')
     onRestored()
   })
 
@@ -531,13 +580,12 @@ export function DriveList({ user, online, onRestored }) {
 
   const pick = (f) => run('read', async () => {
     const tk = await getToken({ interactive: true, hint: user.email })
-    setPreview(parseBackup(await downloadBackup(tk, f.id)))
+    setPreview(await parseBackup(await downloadBackup(tk, f.id)))
   })
 
-  const doRestore = (p) => run('restore', async () => {
-    await restoreBackup(p ?? preview)
+  const doRestore = (p, opt) => run('restore', async () => {
+    await pulihkan(user, p ?? preview, opt)
     setPreview(null)
-    toast.success('Data berhasil dipulihkan.')
     onRestored()
   })
 

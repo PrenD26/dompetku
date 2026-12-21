@@ -16,6 +16,26 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.4.8] — 2026-12-21
+
+### Baru
+
+- PDF e-statement yang dikunci password kini bisa dibuka lewat kolom password.
+- Sebelum memulihkan cadangan, jumlah datamu sekarang dibandingkan dengan isi cadangan.
+- Salinan data saat ini bisa diunduh dulu sebelum cadangan dipulihkan.
+- Berkas cadangan yang rusak atau sudah berubah ditolak sebelum menimpa datamu.
+- Daftar pantauan saham ikut tercadang dan ikut dipulihkan.
+- Cadangan Google Drive disimpan lebih lama: harian, lalu mingguan, lalu bulanan.
+- Cadangan otomatis dilewati bila jumlah transaksi tiba-tiba turun jauh.
+- Impor menolak berkas lebih dari 25 MB atau PDF lebih dari 250 halaman, dengan pesan jelas.
+
+### Diperbaiki
+
+- Dua transaksi kembar dalam satu e-statement tidak lagi dianggap duplikat.
+- Kategori yang ditebak dari keterangan tidak lagi salah untuk nama kategori yang sangat pendek.
+- Bagian pemulihan yang gagal, seperti aturan kategori, kini diberitahukan, tidak dibiarkan diam.
+- Aturan kategori lama dikembalikan bila pemulihan aturan dari cadangan gagal.
+
 ## [5.4.7] — 2026-12-21
 
 ### Diperbaiki
