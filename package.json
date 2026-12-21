@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "5.4.2",
+  "version": "5.4.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -35,6 +35,7 @@
     "test:balas-ai": "node tests/test-notif-balas-ai.mjs",
     "test:gold": "node tests/test-gold.mjs",
     "test:investasi-harga": "node tests/test-investasi-harga.mjs",
+    "test:pantauan": "node tests/test-pantauan.mjs",
     "test:chart": "node tests/test-chart.mjs",
     "test:saham": "node tests/test-saham.mjs",
     "test:pasar": "node tests/test-pasar.mjs",

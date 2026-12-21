@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.4.3] — 2026-12-21
+
+### Baru
+
+- Daftar pantauan kini tersimpan di akunmu dan ikut muncul di HP lain.
+- Bintang yang diketuk saat offline tetap tersimpan dan dikirim saat internet kembali.
+
 ## [5.4.2] — 2026-12-21
 
 ### Baru

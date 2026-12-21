@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { SAHAM_LIST, cachedSaham, loadSaham, sahamName } from './saham.js'
 import { GOLD_SOURCES, cachedGold, loadGold } from './gold.js'
 import { cachedCrypto, cryptoCoins, loadCoins, loadCrypto, searchCrypto, subscribeCoins } from './crypto.js'
@@ -243,33 +243,6 @@ export function searchPasar(query, limit = 10) {
     else if (name.toUpperCase().includes(q)) named.push([code, name])
   }
   return { indeks, emas, saham: [...saham, ...prefix, ...named].slice(0, limit), crypto: searchCrypto(raw, Math.max(limit, 30)) }
-}
-
-/* ---------- Pantauan (watchlist) ---------- */
-
-const WATCH_KEY = 'avara:pantau:v1'
-
-export function readWatch() {
-  try {
-    const v = JSON.parse(localStorage.getItem(WATCH_KEY))
-    return Array.isArray(v) ? v.filter((c) => /^[A-Z0-9]{4}$/.test(c)) : []
-  } catch {
-    return []
-  }
-}
-
-/* Disimpan di perangkat saja (localStorage), bukan di Supabase: daftar pantau
-   tidak mengubah angka apa pun dan tidak perlu migrasi tabel. */
-export function useWatchlist() {
-  const [list, setList] = useState(readWatch)
-  const toggle = useCallback((code) => {
-    setList((prev) => {
-      const next = prev.includes(code) ? prev.filter((c) => c !== code) : [code, ...prev]
-      try { localStorage.setItem(WATCH_KEY, JSON.stringify(next)) } catch { /* penyimpanan penuh */ }
-      return next
-    })
-  }, [])
-  return [list, toggle]
 }
 
 /* ---------- Posisi yang sudah dimiliki ---------- */
