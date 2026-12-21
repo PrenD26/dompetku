@@ -24,6 +24,9 @@ const clampDuration = (ms) => {
    `icon`: nama ikon (Icon.jsx) untuk ilustrasi kejadian, mis. `{ icon: 'trash' }`. Tanpa `icon`,
    Toaster menebaknya dari isi pesan; `icon: false` mematikan tebakan dan memakai ikon bawaan jenisnya.
 
+   `sfx`: nama suara (lihat `SFX_KINDS` di sfx.js) yang dipakai menggantikan suara bawaan jenis toast, mis.
+   `{ sfx: 'budget_over' }`; `sfx: false` membuat toast senyap.
+
    `id` sengaja TIDAK dibuat acak di sini: `Toaster` memakai `opts.id` (bila
    pemanggil memberinya) atau `jenis|pesan` sebagai kunci dedupe. Id acak dulu
    membuat pesan yang sama selalu tampil sebagai kartu baru. */

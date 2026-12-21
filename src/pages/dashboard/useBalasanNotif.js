@@ -30,6 +30,7 @@ export function useBalasanNotif({ aktif, lihat, ctx }) {
       toast(`${n} catatan cepat menunggu dicek`, {
         id: 'balas-notif',
         duration: 8000,
+        sfx: 'auto_logged',
         action: { label: 'Lihat', run: () => lihatRef.current?.() },
       })
     }

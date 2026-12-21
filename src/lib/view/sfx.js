@@ -4,14 +4,25 @@ export const sfxOn = () => localStorage.getItem(KEY) !== 'off'
 export const setSfx = (on) => localStorage.setItem(KEY, on ? 'on' : 'off')
 
 /* Berkas suara ada di public/sounds/<nama>.mp3. Semuanya sudah diseragamkan:
-   keheningan di ujung dipotong, notifikasi dan dialog sama keras (sekitar -20 dBFS
-   RMS, puncak di bawah -1,5 dBFS), sedangkan suara pembuka sengaja lebih pelan
-   (-24 dBFS) karena tidak ada yang memintanya. Kalau mengganti berkas, samakan
-   lagi volumenya supaya tidak ada suara yang tiba-tiba menyalak.
-   - success, info, warning, error → jenis notifikasi (Toaster)
+   keheningan di ujung dipotong, notifikasi dan dialog sama keras (rata-rata sekitar -22 dB
+   menurut ffmpeg volumedetect, puncak di bawah -1,5 dBFS), sedangkan suara pembuka sengaja
+   lebih pelan (sekitar -26 dB) karena tidak ada yang memintanya. Pasangan voice_start dan
+   voice_stop sedikit lebih pelan (sekitar -25 dB) karena sering terdengar. Kalau mengganti
+   berkas, samakan lagi volumenya supaya tidak ada suara yang tiba-tiba menyalak. Semuanya
+   satu keluarga bel kaca lembut dalam nada D mayor, supaya terdengar satu set dengan boot.
+   - success, info, warning, error → jenis notifikasi (Toaster); toast boleh memilih suara
+                                     lain lewat `{ sfx: 'nama' }`, atau `{ sfx: false }` untuk senyap
    - confirm, confirm_danger       → dialog konfirmasi biasa / hapus (ConfirmHost)
-   - boot                          → pembuka aplikasi (BootScreen) */
-export const SFX_KINDS = ['success', 'info', 'warning', 'error', 'confirm', 'confirm_danger', 'boot']
+   - boot                          → pembuka aplikasi (BootScreen)
+   - unlock, pin_wrong             → layar kunci: PIN benar / salah (LockScreen)
+   - goal_done                     → dana yang disimpan membuat tujuan tabungan tercapai (SavingsGoals)
+   - voice_start, voice_stop       → mikrofon mulai / selesai mendengar (useVoice)
+   - auto_logged                   → catatan cepat dari notifikasi masuk (useBalasanNotif)
+   - budget_over                   → anggaran melewati batas (anggaranNotif) */
+export const SFX_KINDS = [
+  'success', 'info', 'warning', 'error', 'confirm', 'confirm_danger', 'boot',
+  'unlock', 'pin_wrong', 'goal_done', 'voice_start', 'voice_stop', 'auto_logged', 'budget_over',
+]
 
 const BASE = import.meta.env?.BASE_URL ?? '/'
 const urlOf = (kind) => `${BASE}sounds/${kind}.mp3`.replace(/\/{2,}/g, '/')

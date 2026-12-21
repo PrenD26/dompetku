@@ -24,6 +24,7 @@ import { SavingsHome } from './PlanHome'
 import GoalSheet from './GoalSheet'
 import FundSheet from './FundSheet'
 import { orderGoals } from '../../lib/finance/rencana'
+import { playSfx } from '../../lib/view/sfx'
 
 /* Isi panel Kelola → Tujuan tabungan. Panel dibungkus Modal oleh pemanggil.
    Uang sebuah tujuan adalah jumlah alokasinya: "Tambah dana" menyisihkan
@@ -180,6 +181,10 @@ export default function SavingsGoals({
     setError('')
     try {
       const value = Number(funding.amount)
+      /* Tujuan baru tercapai oleh setoran ini (bukan sudah tercapai sebelumnya, bukan penarikan). */
+      const goalTarget = Number(goal.target_amount) || 0
+      const before = goal.saved ?? 0
+      const reached = funding.mode !== 'tarik' && goalTarget > 0 && before < goalTarget && before + value >= goalTarget
       const { error: err } = await supabase.from('savings_goal_entries').insert({
         user_id: userId,
         goal_id: goal.id,
@@ -190,6 +195,7 @@ export default function SavingsGoals({
       })
       if (err) throw err
       await onChanged?.()
+      if (reached) playSfx('goal_done')
       closeForm()
     } catch (err) {
       setError(err.message || 'Gagal menyimpan dana')

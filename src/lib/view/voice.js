@@ -34,6 +34,7 @@ import { Capacitor } from '@capacitor/core'
 import { SpeechRecognition } from '@capacitor-community/speech-recognition'
 import { fixHear } from './voiceHear'
 import { VOICE_FLUSH_MS, VOICE_SILENCE_MS } from './voicePill'
+import { playSfx } from './sfx'
 
 const getSpeech = () => (typeof window === 'undefined' ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null)
 const isNative = () => Capacitor.isNativePlatform()
@@ -57,6 +58,15 @@ export function useVoice(onText) {
   const fx = useRef(null)
   const cb = useRef(onText)
   cb.current = onText
+
+  /* Bunyi kecil saat sesi mendengar dibuka dan ditutup. Mengikuti `on` (bukan pengenalnya), jadi mulai
+     ulang otomatis saat diam tidak berbunyi lagi. */
+  const wasOn = useRef(false)
+  useEffect(() => {
+    if (on === wasOn.current) return
+    wasOn.current = on
+    playSfx(on ? 'voice_start' : 'voice_stop')
+  }, [on])
 
   /* Sesi: `active` tetap true walau pengenal suara sedang istirahat; `keep` membuat sesi
      dimulai ulang saat diam; `auto` menentukan hasil akhir langsung diproses atau ditahan. */

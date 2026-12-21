@@ -15,7 +15,7 @@ export function notifyAnggaran(alerts) {
   const text = alertText(alerts)
   if (!text) return
   const urgent = alerts.some((a) => a.level >= 100)
-  toast.warn(text, { id: 'anggaran-alert', duration: 7000 })
+  toast.warn(text, { id: 'anggaran-alert', duration: 7000, ...(urgent ? { sfx: 'budget_over' } : {}) })
   if (notifState() !== 'granted') return
   const title = urgent ? 'Anggaran melewati batas' : 'Anggaran hampir habis'
   const opts = { body: text, icon: '/pwa-192.png', tag: 'avara-anggaran' }

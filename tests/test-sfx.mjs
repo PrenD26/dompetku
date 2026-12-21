@@ -54,10 +54,28 @@ setSfx(true)
 
 /* pemasangan di UI */
 const src = (p) => readFileSync(p, 'utf8')
-ok(/playSfx\(type\)/.test(src('src/components/ui/Toaster.jsx')), 'Toaster memutar suara sesuai jenis')
+ok(/playSfx\(d\.sfx \|\| type\)/.test(src('src/components/ui/Toaster.jsx')), 'Toaster memutar suara sesuai jenis, atau pilihan toast')
+ok(/d\.sfx !== false/.test(src('src/components/ui/Toaster.jsx')), 'toast boleh senyap lewat sfx: false')
 ok(/playSfx\('boot'\)/.test(src('src/components/layout/BootScreen.jsx')), 'BootScreen memutar boot')
 ok(/playSfx\(cur\.danger \? 'confirm_danger' : 'confirm'\)/.test(src('src/components/ui/ConfirmHost.jsx')), 'dialog konfirmasi: biasa vs berbahaya')
 ok(!/createOscillator/.test(src('src/lib/view/sfx.js')), 'tidak ada lagi suara sintetis')
+
+/* suara tambahan: tiap jenis punya pemasangan */
+const lock = src('src/components/auth/LockScreen.jsx')
+ok(/playSfx\('unlock'\)/.test(lock), 'layar kunci: bunyi buka')
+ok((lock.match(/playSfx\('pin_wrong'\)/g) || []).length === 2, 'layar kunci: PIN salah dan PIN ulang tidak sama')
+const voice = src('src/lib/view/voice.js')
+ok(/playSfx\(on \? 'voice_start' : 'voice_stop'\)/.test(voice) && /\[on\]\)/.test(voice), 'mikrofon: bunyi mengikuti sesi `on`')
+ok(/playSfx\('goal_done'\)/.test(src('src/components/budget/SavingsGoals.jsx')), 'tujuan tercapai')
+ok(/before < goalTarget && before \+ value >= goalTarget/.test(src('src/components/budget/SavingsGoals.jsx')), 'bunyi hanya saat setoran menuntaskan tujuan')
+ok(/sfx: 'budget_over'/.test(src('src/lib/view/anggaranNotif.js')), 'anggaran melewati batas')
+ok(/sfx: 'auto_logged'/.test(src('src/pages/dashboard/useBalasanNotif.js')), 'catatan cepat masuk')
+ok(/sfx/.test(src('src/lib/view/toast.js')), 'toast.js menjelaskan pilihan sfx')
+
+/* Jenis baru terdaftar dan bisa diputar. */
+started.length = 0
+playSfx('budget_over'); await flush()
+ok(fetched.at(-1) === '/sounds/budget_over.mp3' && started.length === 1, 'jenis baru bisa diputar')
 ok(/mp3/.test(src('vite.config.js')), 'MP3 ikut cache offline')
 
 console.log(`test-sfx: ${n} pengecekan lolos`)

@@ -11,6 +11,7 @@ import { Gembok } from '../settings/Ilustrasi'
 import Logo from '../ui/Logo'
 import Icon from '../ui/Icon'
 import { gerakMs } from '../../lib/view/gerak'
+import { playSfx } from '../../lib/view/sfx'
 
 function maskEmail(email = '') {
   const [local = '', domain = ''] = String(email).split('@')
@@ -58,6 +59,7 @@ export default function LockScreen({ user, onUnlock }) {
   const unlock = () => {
     clearRecoveryIntent()
     setError('')
+    playSfx('unlock')
     /* Beri sekejap supaya gembok sempat terlihat terbuka (0 bila animasi dimatikan). */
     setTerbuka(true)
     setBusy(true)
@@ -114,6 +116,7 @@ export default function LockScreen({ user, onUnlock }) {
         return
       }
       setReset((r) => r + 1)
+      playSfx('pin_wrong')
       if (res.waitS > 0) {
         setWait(res.waitS)
         setError(`PIN salah. Coba lagi dalam ${waitText(res.waitS)}.`)
@@ -136,6 +139,7 @@ export default function LockScreen({ user, onUnlock }) {
 
     // confirm
     if (pin !== draft) {
+      playSfx('pin_wrong')
       setError('PIN belum sama. Ulangi dari awal.')
       setDraft('')
       setStage('create')

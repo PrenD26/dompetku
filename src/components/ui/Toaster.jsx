@@ -218,7 +218,7 @@ export default function Toaster() {
         pending.current = null
         show(next)
       }
-      playSfx(type)
+      if (d.sfx !== false) playSfx(d.sfx || type)
     }
     window.addEventListener(EVENT, on)
     return () => window.removeEventListener(EVENT, on)

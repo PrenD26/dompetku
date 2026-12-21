@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.4.4] — 2026-12-21
+
+### Baru
+
+- Bunyi notifikasi dan konfirmasi diganti dengan nada lembut yang lebih senada.
+- Layar kunci kini berbunyi saat PIN benar dan saat PIN salah.
+- Mikrofon berbunyi kecil saat mulai dan selesai mendengarkan.
+- Tujuan tabungan yang tercapai kini dirayakan dengan bunyi khusus.
+- Anggaran yang melewati batas dan catatan cepat yang masuk kini punya bunyi sendiri.
+
 ## [5.4.3] — 2026-12-21
 
 ### Baru
