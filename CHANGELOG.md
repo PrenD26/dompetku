@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.5.7] — 2026-12-22
+
+### Baru
+
+- Grup kategori (Kebutuhan, Keinginan, dst.) di Kekayaan; kategori bawaan terisi otomatis, bisa diubah.
+- Kartu Per kategori di Statistik bisa beralih ke tampilan Per grup.
+
 ## [5.5.6] — 2026-12-22
 
 ### Baru

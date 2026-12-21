@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "5.5.6",
+  "version": "5.5.7",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,6 +21,7 @@
     "test:pref": "node tests/test-kategori-pref.mjs",
     "test:pakai": "node tests/test-kategori-pakai.mjs",
     "test:aturan": "node tests/test-kategori-aturan.mjs",
+    "test:grup": "node tests/test-kategori-grup.mjs",
     "test:massal": "node tests/test-voice-kategori-massal.mjs",
     "test:penyesuaian": "node tests/test-penyesuaian.mjs",
     "test:anggaran-arsip": "node tests/test-anggaran-arsip.mjs",

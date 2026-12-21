@@ -65,7 +65,7 @@ async function buildBackup(user) {
   const own = (q) => q.eq('user_id', user.id)
   const [
     accounts, categories, investments, trades, budgets, recurring, goals, goalEntries, debts, debtPayments,
-    statementImports, statementLines, categoryPrefs, categoryRules, watchlist, profile,
+    statementImports, statementLines, categoryPrefs, categoryRules, categoryGroups, categoryGroupMap, watchlist, profile,
   ] = await Promise.all([
     fetchAll('accounts'),
     fetchAll('categories', 'id', (q) => q.not('user_id', 'is', null)),
@@ -81,6 +81,8 @@ async function buildBackup(user) {
     fetchAllOptional('statement_lines', 'id', own),
     fetchAllOptional('category_prefs', 'category_id', own),
     fetchAllOptional('category_rules', 'id', own),
+    fetchAllOptional('category_groups', 'id', own),
+    fetchAllOptional('category_group_map', 'category_id', own),
     fetchAllOptional('watchlist_items', 'code', own),
     supabase.from('profiles').select('payday_day').eq('id', user.id).maybeSingle(),
   ])
@@ -106,6 +108,8 @@ async function buildBackup(user) {
       statement_lines: statementLines,
       category_prefs: categoryPrefs,
       category_rules: categoryRules,
+      category_groups: categoryGroups,
+      category_group_map: categoryGroupMap,
       watchlist_items: watchlist,
       profile: { payday_day: profile.data?.payday_day ?? null },
     },
@@ -168,6 +172,7 @@ export async function restoreBackup(payload) {
   const gagal = []
   if (!(await restorePrefs(p.data?.category_prefs))) gagal.push('pengaturan kategori bawaan')
   if (!(await restoreRules(p.data?.category_rules))) gagal.push('aturan kategori')
+  if (!(await restoreGrup(p.data?.category_groups, p.data?.category_group_map))) gagal.push('grup kategori')
   if (!(await restoreWatchlist(p.data?.watchlist_items))) gagal.push('daftar pantauan')
   return { gagal }
 }
@@ -219,6 +224,44 @@ async function restoreRules(rows) {
     }
     return true
   } catch { return false /* jaringan putus: aturan buatan sendiri bisa kosong */ }
+}
+
+/* Grup kategori juga di luar RPC. Pemulihan = mengganti (cadangan lama tanpa kunci ini tidak menyentuh apa pun):
+   grup dan petanya dihapus lalu diisi dari cadangan dengan id yang sama; kategori yang sudah tidak ada dilewati.
+   Gagal di tengah mengembalikan grup yang lama. */
+async function restoreGrup(groups, map) {
+  if (!Array.isArray(groups)) return true
+  try {
+    const cats = await supabase.from('categories').select('id')
+    if (cats.error) return false
+    const ada = new Set((cats.data ?? []).map((c) => String(c.id)))
+    const oldG = await supabase.from('category_groups').select('id,kind,name,position')
+    if (oldG.error) return missingTable(oldG.error)
+    const oldM = await supabase.from('category_group_map').select('category_id,group_id')
+    const del = await supabase.from('category_groups').delete().not('id', 'is', null)
+    if (del.error) return missingTable(del.error)
+    const kembalikan = async () => {
+      if (oldG.data?.length) await supabase.from('category_groups').insert(oldG.data)
+      if (oldM.data?.length) await supabase.from('category_group_map').insert(oldM.data)
+    }
+    const gs = groups
+      .filter((g) => g?.id && g.name && (g.kind === 'pengeluaran' || g.kind === 'pemasukan'))
+      .map((g) => ({ id: g.id, kind: g.kind, name: g.name, position: g.position ?? 0 }))
+    const idGrup = new Set(gs.map((g) => g.id))
+    const by = new Map()
+    for (const m of Array.isArray(map) ? map : []) {
+      if (m?.category_id && idGrup.has(m.group_id) && ada.has(String(m.category_id))) by.set(String(m.category_id), { category_id: m.category_id, group_id: m.group_id })
+    }
+    if (gs.length) {
+      const a = await supabase.from('category_groups').insert(gs)
+      if (a.error) { await kembalikan(); return false }
+    }
+    if (by.size) {
+      const b = await supabase.from('category_group_map').insert([...by.values()])
+      if (b.error) { await supabase.from('category_groups').delete().not('id', 'is', null); await kembalikan(); return false }
+    }
+    return true
+  } catch { return false /* jaringan putus: grup bisa kosong */ }
 }
 
 /* Daftar pantauan saham hanya ditambahkan (kode yang sudah ada dibiarkan), tidak menghapus pantauan baru yang

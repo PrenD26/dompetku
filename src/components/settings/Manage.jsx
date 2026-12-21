@@ -10,6 +10,9 @@ import { ArchiveWallet, BottomSheet, DesainSheet, JenisSheet, KartuSheet, Rename
 import AddCategory from '../category/AddCategory'
 import CategoryList, { ArchivedCategories } from '../category/CategoryList'
 import { AturanDipelajari, AturanKategori, RuleForm } from '../category/RuleScreens'
+import { GrupKelola, GroupForm, GroupPick } from '../category/GroupScreens'
+import { rencanaBenih } from '../../lib/finance/kategoriGrup'
+import { benihGrup, fetchGroupMap, fetchGroups, grupError, setCategoryGroup } from '../../lib/data/kategoriGrupDb'
 import { aturanDipelajari } from '../../lib/finance/kategoriAturan'
 import { aturanError, aturanTabelHilang, fetchRules } from '../../lib/data/kategoriAturanDb'
 import { ArchiveCategory, CategoryOptions, MergeCategory, RemoveCategory, countCategoryUse } from '../category/CategorySheets'
@@ -49,6 +52,8 @@ const sheetLabel = (s) => ({
   'cat-merge': 'Gabungkan kategori',
   'cat-archive': `Arsipkan ${s.item?.name}`,
   'rule-form': s.rule ? 'Ubah aturan kategori' : 'Tambah aturan kategori',
+  'group-pick': 'Grup kategori',
+  'group-form': s.group ? 'Ubah grup' : 'Grup baru',
 })[s.type]
 
 /* Lembar induk: lembar yang dibuka DARI lembar lain punya induk, dan back (gestur,
@@ -63,6 +68,9 @@ const parentOf = (s) => {
   /* Ganti nama kategori dari daftar Diarsipkan tanpa lewat Opsi tidak punya induk. */
   if (s.type === 'cat-rename' && s.from === 'archived') return null
   if (s.type === 'cat-icon' || s.type === 'cat-rename' || s.type === 'cat-remove' || s.type === 'cat-merge' || s.type === 'cat-archive') return { type: 'cat-options', item: s.item }
+  /* Memilih grup dibuka dari Opsi kategori; membuat grup dari lembar memilih grup kembali ke sana. */
+  if (s.type === 'group-pick') return { type: 'cat-options', item: s.item }
+  if (s.type === 'group-form' && s.assign) return { type: 'group-pick', item: s.assign }
   return null
 }
 const isDialog = (s) => s?.type === 'archive' || s?.type === 'cat-archive' || s?.type === 'cat-remove'
@@ -111,6 +119,37 @@ export default function Manage({ accounts, archived, categories, userId, reload,
   /* Aturan kategori buatan sendiri: daftar dimuat saat layarnya dibuka dan sehabis tiap perubahan. Sehabis
      disimpan, data Dashboard dimuat ulang juga supaya saran di form Catat langsung memakai aturan barunya. */
   const [rules, setRules] = useState(null)
+  /* Grup kategori: dimuat sendiri (tabel opsional) dan diisi otomatis SEKALI untuk kategori bawaan pengeluaran
+     (Kebutuhan, Keinginan, Tabungan & investasi) bila pengguna belum punya grup. Penanda sekali-isi disimpan di
+     perangkat supaya grup yang sengaja dihapus semua tidak muncul lagi. */
+  const [grup, setGrup] = useState({ groups: [], map: [], ok: false })
+  const loadGrup = async () => {
+    const [g, m] = await Promise.all([fetchGroups(), fetchGroupMap()])
+    if (g.error || m.error) { setGrup({ groups: [], map: [], ok: false }); return null }
+    const next = { groups: g.data ?? [], map: m.data ?? [], ok: true }
+    setGrup(next)
+    return next
+  }
+  const adaKategori = categories.length > 0
+  useEffect(() => {
+    let batal = false
+    ;(async () => {
+      const cur = await loadGrup()
+      if (batal || !cur || cur.groups.length > 0 || !adaKategori) return
+      const kunci = `avara:grup-benih:${userId}`
+      try { if (localStorage.getItem(kunci)) return; localStorage.setItem(kunci, '1') } catch { /* penyimpanan dibatasi: lanjut */ }
+      const res = await benihGrup(rencanaBenih(categories))
+      if (!res.error && !batal) { await loadGrup(); await reload() }
+    })()
+    return () => { batal = true }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- sekali per pengguna; `categories` hanya dibaca saat pengisian
+  }, [userId, adaKategori])
+  const grupDone = async () => { await loadGrup(); await reload(); setSheet(null); toast.success('Tersimpan', { id: 'saved', duration: 2500 }) }
+  const pilihGrup = async (item, groupId) => {
+    const { error: err } = await setCategoryGroup(item.id, groupId)
+    if (err) return setError(grupError(err))
+    await grupDone()
+  }
   const loadRules = async () => {
     const { data, error: err } = await fetchRules()
     if (err) {
@@ -262,6 +301,12 @@ export default function Manage({ accounts, archived, categories, userId, reload,
       <ArchivedWallets archived={archived} onBack={back}
                        onRename={(w) => setSheet({ type: 'rename', item: w, from: 'archived' })} onRestore={restore} />
     )
+  } else if (view?.type === 'groups') {
+    screen = (
+      <GrupKelola groups={grup.groups} map={grup.map} onBack={back}
+                  onAdd={() => setSheet({ type: 'group-form', group: null, kind: 'pengeluaran' })}
+                  onOpen={(g) => setSheet({ type: 'group-form', group: g, kind: g.kind })} />
+    )
   } else if (view?.type === 'rules') {
     screen = (
       <AturanKategori rules={rules} categories={categories} onBack={back} nDipelajari={dipelajari.length}
@@ -309,7 +354,8 @@ export default function Manage({ accounts, archived, categories, userId, reload,
         ))}
 
         {tab === 'kategori' && (
-          <CategoryList categories={categories} txs={txs}
+          <CategoryList categories={categories} txs={txs} grup={grup}
+                        onOpenGroups={() => swap({ type: 'groups' })}
                         onOpen={(c) => setSheet({ type: 'cat-options', item: c })}
                         onAdd={(k) => setSheet({ type: 'add-cat', kind: k })}
                         onOpenArchived={() => swap({ type: 'archived-cats' })}
@@ -384,11 +430,25 @@ export default function Manage({ accounts, archived, categories, userId, reload,
           {shown.type === 'add-cat' && (
             <AddCategory categories={categories} defaultKind={shown.kind ?? 'pengeluaran'} lockKind={!!shown.kind} onSaved={sheetDone} onClose={closeSheet} />
           )}
+          {shown.type === 'group-pick' && (
+            <GroupPick category={liveCat(shown.item)} groups={grup.groups} map={grup.map}
+                       onPick={(gid) => pilihGrup(shown.item, gid)}
+                       onNew={() => setSheet({ type: 'group-form', group: null, kind: shown.item.kind, assign: shown.item })} />
+          )}
+          {shown.type === 'group-form' && (
+            <GroupForm group={shown.group} kind={shown.kind} groups={grup.groups} assign={shown.assign ?? null}
+                       count={shown.group ? grup.map.filter((m) => String(m.group_id) === String(shown.group.id)).length : 0}
+                       onSaved={grupDone} />
+          )}
           {shown.type === 'rule-form' && (
             <RuleForm rule={shown.rule} initial={shown.initial} rules={rules ?? []} categories={categories} txs={txs} onSaved={ruleDone} />
           )}
           {shown.type === 'cat-options' && (
             <CategoryOptions category={liveCat(shown.item)} count={count} monthTotal={monthTotal}
+                             {...(grup.ok && grup.groups.some((g) => g.kind === shown.item.kind) ? {
+                               grupNama: grup.groups.find((g) => String(g.id) === String(grup.map.find((m) => String(m.category_id) === String(shown.item.id))?.group_id))?.name,
+                               onGrup: () => setSheet({ type: 'group-pick', item: shown.item }),
+                             } : {})}
                              onIcon={() => setSheet({ type: 'cat-icon', item: shown.item })}
                              onRename={() => setSheet({ type: 'cat-rename', item: shown.item })}
                              onMerge={() => setSheet({ type: 'cat-merge', item: shown.item })}

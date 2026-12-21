@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { hariIni, menganggur, pemakaian, terakhirLabel } from '../../lib/finance/kategoriPakai'
+import { kelompokkan, totalBulan } from '../../lib/finance/kategoriGrup'
+import { rupiah } from '../../lib/util/format'
 import Collapse from '../ui/Collapse'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
@@ -37,10 +39,81 @@ const pakaiLabel = (u, today) => {
   return t ? `${u.count} transaksi · terakhir ${t}` : `${u.count} transaksi`
 }
 
+/* Bagian per jenis bila jenis itu punya grup: satu kartu per grup (bisa dilipat) berisi kategori bawaan dan
+   buatan sendiri bersama, lalu "Tanpa grup". Tambah kategori tetap di atas. */
+function GroupedSection({ kind, label, categories, usage, today, grup, totals, onOpen, onAdd, flush = false }) {
+  const [shut, setShut] = useState(() => new Set())
+  const jumlah = (c) => usage.get(String(c.id))?.count ?? 0
+  const list = kategoriPilihan(categories, kind).filter((c) => !c.archived_at)
+    .sort((a, b) => jumlah(b) - jumlah(a) || a.name.localeCompare(b.name, 'id'))
+  const blocks = kelompokkan({ categories: list, groups: grup.groups, map: grup.map, kind })
+  const toggle = (k) => setShut((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
+  return (
+    <section>
+      <div className={'mb-2 flex items-baseline justify-between gap-3 px-2' + (flush ? ' lg:mt-0' : ' mt-6')}>
+        <h4 className="m-0 text-[15px] font-semibold text-muted">{label}</h4>
+        <span className="text-[14px] text-muted">{list.length} kategori</span>
+      </div>
+      <div className={KCARD}>
+        <button type="button" data-guide="kategori-tambah" onClick={() => onAdd(kind)}
+                className="relative flex min-h-[61px] w-full cursor-pointer items-center gap-3.5 px-4 py-2.5 text-left">
+          <IconTile icon="plus" tint="accent" soft size={40} />
+          <span className="min-w-0 flex-1 truncate text-[17px] font-bold leading-tight text-brand-600">Tambah kategori</span>
+        </button>
+      </div>
+      {blocks.map(({ group, items }) => {
+        const key = group ? String(group.id) : 'none'
+        const closed = shut.has(key)
+        const sum = items.reduce((t, c) => t + (totals.get(String(c.id)) ?? 0), 0)
+        const panel = `grup-${kind}-${key}`
+        return (
+          <div key={key} className={KCARD + ' mt-3'}>
+            <button type="button" aria-expanded={!closed} aria-controls={panel} onClick={() => toggle(key)}
+                    className="relative flex min-h-[64px] w-full cursor-pointer items-center gap-3.5 px-4 py-2.5 text-left">
+              <IconTile icon="tag" tint={group ? 'accent' : 'slate'} soft={Boolean(group)} size={40} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[17px] font-bold leading-tight">{group ? group.name : 'Tanpa grup'}</span>
+                <span className="block truncate text-[13.5px] text-muted">
+                  {items.length} kategori{sum > 0 ? ` · ${rupiah(sum)} bulan ini` : ''}
+                </span>
+              </span>
+              <Icon name="chevron-down" size={16}
+                    className={'shrink-0 text-muted opacity-70 transition-transform duration-300 motion-reduce:transition-none ' + (closed ? '' : 'rotate-180')} />
+            </button>
+            <Collapse open={!closed} id={panel}>
+              {items.length === 0 && (
+                <p className={'relative m-0 px-4 py-3 text-[14px] leading-snug text-muted ' + SEP_ALL}>
+                  Belum ada kategori. Buka Opsi sebuah kategori lalu pilih Grup.
+                </p>
+              )}
+              {!group && items.length > 0 && (
+                <p className={'relative m-0 px-4 py-3 text-[13.5px] leading-snug text-muted ' + SEP_ALL}>
+                  Ketuk kategori lalu pilih Grup untuk memasukkannya ke grup.
+                </p>
+              )}
+              {items.map((c) => (
+                <button key={c.id} type="button" onClick={() => onOpen(c)} aria-label={`Opsi ${c.name}`}
+                        className={'relative flex min-h-[58px] w-full cursor-pointer items-center gap-3.5 px-4 py-2 text-left ' + SEP_ALL}>
+                  <CatMark name={c.name} icon={c.icon} size={36} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[16px] font-bold leading-tight">{c.name}</span>
+                    <span className="block truncate text-[13px] text-muted">{pakaiLabel(usage.get(String(c.id)), today)}{c.user_id ? '' : ' · bawaan'}</span>
+                  </span>
+                  <Icon name="chevron-right" size={14} className="shrink-0 text-muted opacity-70" />
+                </button>
+              ))}
+            </Collapse>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
 /* Satu bagian per jenis: kategori buatan pengguna (ketuk baris = lembar opsi),
    baris "Tambah kategori", lalu "Kategori bawaan" yang membuka daftar baca-saja
    ke bawah di tempat (tanpa pindah layar). */
-function Section({ kind, label, categories, usage, today, onOpen, onAdd, flush = false }) {
+function Section({ kind, label, categories, usage, today, grup, totals, onOpen, onAdd, flush = false }) {
   const [open, setOpen] = useState(false)
   const ofKind = kategoriPilihan(categories, kind)
   /* Yang paling sering dipakai di atas; seri menurut abjad. */
@@ -49,6 +122,11 @@ function Section({ kind, label, categories, usage, today, onOpen, onAdd, flush =
   const mine = ofKind.filter((c) => c.user_id && !c.archived_at).sort(byUse)
   const builtin = ofKind.filter((c) => !c.user_id && !c.archived_at).sort(byUse)
   const panel = `kategori-bawaan-${kind}`
+
+  if (grup?.ok && grup.groups.some((g) => g.kind === kind)) {
+    return <GroupedSection kind={kind} label={label} categories={categories} usage={usage} today={today} grup={grup}
+                           totals={totals} onOpen={onOpen} onAdd={onAdd} flush={flush} />
+  }
 
   return (
     <section>
@@ -117,11 +195,12 @@ function Section({ kind, label, categories, usage, today, onOpen, onAdd, flush =
    tanpa pemilih jenis. `onAdd(kind)` membuka lembar tambah dengan jenis sudah terkunci.
    Kategori yang diarsipkan dipisah dari setiap bagian dan dijumlah di bawah, dengan
    baris "Diarsipkan" yang membuka `ArchivedCategories`. */
-export default function CategoryList({ categories, txs = [], onOpen, onAdd, onOpenArchived, onOpenRules }) {
+export default function CategoryList({ categories, txs = [], grup = null, onOpen, onAdd, onOpenArchived, onOpenRules, onOpenGroups }) {
   const isDesktop = useIsDesktop()
   /* Jumlah transaksi dan tanggal terakhir per kategori, dari riwayat yang sudah dimuat. */
   const usage = useMemo(() => pemakaian(txs), [txs])
   const today = useMemo(() => hariIni(), [])
+  const totals = useMemo(() => totalBulan(txs, today.slice(0, 7)), [txs, today])
   const idle = useMemo(() => menganggur(categories, usage, today), [categories, usage, today])
   const idleNote = idle.length > 0 && (
     <p className="m-0 mb-1 mt-2 rounded-[18px] bg-[var(--chip)] px-4 py-3 text-[14px] leading-snug text-muted">
@@ -142,6 +221,17 @@ export default function CategoryList({ categories, txs = [], onOpen, onAdd, onOp
       <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
     </button>
   )
+  const groupsRow = onOpenGroups && grup?.ok && (
+    <button type="button" onClick={onOpenGroups}
+            className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
+      <IconTile icon="tag" tint="accent" soft size={44} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-bold leading-tight">Grup kategori</span>
+        <span className="block text-[13.5px] text-muted">{grup.groups.length > 0 ? `${grup.groups.length} grup · kelompokkan kategori` : 'Kelompokkan kategori, mis. Kebutuhan dan Keinginan'}</span>
+      </span>
+      <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
+    </button>
+  )
   const rulesRow = onOpenRules && (
     <button type="button" onClick={onOpenRules}
             className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
@@ -158,9 +248,9 @@ export default function CategoryList({ categories, txs = [], onOpen, onAdd, onOp
       <div className="mt-4 grid grid-cols-2 items-start gap-5">
         {idleNote && <div className="col-span-2 -mb-2">{idleNote}</div>}
         {KINDS.map((k) => (
-          <Section key={k.key} kind={k.key} label={k.label} categories={categories} usage={usage} today={today} onOpen={onOpen} onAdd={onAdd} flush />
+          <Section key={k.key} kind={k.key} label={k.label} categories={categories} usage={usage} today={today} grup={grup} totals={totals} onOpen={onOpen} onAdd={onAdd} flush />
         ))}
-        <div className="col-span-2">{rulesRow}{archRow}</div>
+        <div className="col-span-2">{groupsRow}{rulesRow}{archRow}</div>
       </div>
     )
   }
@@ -168,8 +258,9 @@ export default function CategoryList({ categories, txs = [], onOpen, onAdd, onOp
     <div className="-mt-2">
       {idleNote}
       {KINDS.map((k) => (
-        <Section key={k.key} kind={k.key} label={k.label} categories={categories} usage={usage} today={today} onOpen={onOpen} onAdd={onAdd} />
+        <Section key={k.key} kind={k.key} label={k.label} categories={categories} usage={usage} today={today} grup={grup} totals={totals} onOpen={onOpen} onAdd={onAdd} />
       ))}
+      {groupsRow}
       {rulesRow}
       {archRow}
     </div>

@@ -17,13 +17,14 @@ import ChangeChip from './ChangeChip'
 /* Daftar item SegTabs dibuat sekali di scope modul: kalau dibuat di dalam render, identitas
    array-nya berubah tiap render dan efek pengukuran pil (ResizeObserver) ikut dibongkar-pasang. */
 const CAT_KIND_ITEMS = [{ key: 'pengeluaran', label: 'Keluar' }, { key: 'pemasukan', label: 'Masuk' }]
-export default function CategoryCard({ kind, lines, month, total, prev, prevMap = {}, catName = {}, onKind, onPick, onAll }) {
+const MODE_ITEMS = [{ key: 'kategori', label: 'Kategori' }, { key: 'grup', label: 'Grup' }]
+export default function CategoryCard({ kind, lines, month, total, prev, prevMap = {}, catName = {}, grup = false, canGrup = false, onGrup, onKind, onPick, onAll }) {
   const { months, series } = lines
   const sel = months.indexOf(month)
   const at = sel >= 0 ? sel : months.length - 1
   const styled = series.map((sr, i) => ({
     ...sr,
-    name: sr.rest ? 'Lainnya' : (catName[sr.key] ?? 'Tanpa kategori'),
+    name: sr.rest ? 'Lainnya' : (catName[sr.key] ?? (grup ? 'Tanpa grup' : 'Tanpa kategori')),
     style: sr.rest ? LINE_REST : LINE_STYLES[i % LINE_STYLES.length],
   }))
   const cur = styled.map((sr) => ({ ...sr, total: sr.values[at] ?? 0 }))
@@ -44,10 +45,14 @@ export default function CategoryCard({ kind, lines, month, total, prev, prevMap 
   return (
     <section className={card}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="m-0 text-[22px] font-extrabold leading-tight">Per kategori</h2>
+        <h2 className="m-0 text-[22px] font-extrabold leading-tight">{grup ? 'Per grup' : 'Per kategori'}</h2>
         <SegTabs fill={false} className="shrink-0" role="group" label="Jenis statistik" value={kind} onChange={onKind}
                  itemClass="h-8 text-[13px]" items={CAT_KIND_ITEMS} />
       </div>
+      {canGrup && (
+        <SegTabs className="mt-3" role="group" label="Tampilan kartu" value={grup ? 'grup' : 'kategori'}
+                 onChange={(k) => onGrup(k === 'grup')} itemClass="h-8 text-[13px]" items={MODE_ITEMS} />
+      )}
       {series.length === 0 || sumRows === 0 ? (
         <p className="m-0 mt-4 text-sm text-muted">Belum ada data untuk ditampilkan.</p>
       ) : (
@@ -83,7 +88,7 @@ export default function CategoryCard({ kind, lines, month, total, prev, prevMap 
               )
               const cls = 'flex w-full items-center gap-3.5 py-3.5 text-left ' + (i > 0 ? 'border-t border-line' : '')
               /* Baris kategori sungguhan membuka rincian transaksinya; "Lainnya" gabungan, jadi tidak. */
-              return r.rest
+              return r.rest || grup
                 ? <div key={r.key} className={cls}>{body}</div>
                 : (
                   <button key={r.key} type="button" className={cls + ' cursor-pointer'}
@@ -93,7 +98,7 @@ export default function CategoryCard({ kind, lines, month, total, prev, prevMap 
                 )
             })}
           </div>
-          {restRow && restPct >= 25 && restRow.count >= 3 && (
+          {!grup && restRow && restPct >= 25 && restRow.count >= 3 && (
             <p className="m-0 mt-1.5 border-t border-line pt-3 text-[12px] leading-snug text-muted">
               <b className="text-ink">Lainnya</b> sudah {restPct}% dari {noun}, gabungan {restRow.count} kategori kecil.
               Merapikan atau menggabung kategori yang mirip di Kekayaan membuat grafik ini lebih jelas.

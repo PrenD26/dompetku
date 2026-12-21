@@ -33,13 +33,14 @@ import {
 import {
   FILTER_TITLE, KIND_LABEL, KINDS, NOM_PRESETS, RANGES, roundBtn, segBtn, sheetIcon, sheetRow,
 } from '../components/riwayat/gaya'
+import { namaGrup, petakanKeGrup } from '../lib/finance/kategoriGrup'
 import CategoryCard from '../components/riwayat/CategoryCard'
 import FlowChart from '../components/riwayat/FlowChart'
 import SheetHead from '../components/riwayat/SheetHead'
 import FilterOption from '../components/riwayat/FilterOption'
 
 export default function Riwayat({
- onEdit, onBulkDelete, onBulkCategory, onDuplicate, onSelecting, liveGroup = 0,categories, wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail, focusTxs = null,
+ onEdit, onBulkDelete, onBulkCategory, onDuplicate, onSelecting, liveGroup = 0, categories, grupGroups = [], grupMap = [], wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail, focusTxs = null,
 }) {
   const current = monthOf(new Date())
   const [range, setRange] = useState('6')
@@ -101,9 +102,15 @@ const [pdfBusy, setPdfBusy] = useState(false)
      diperlebar bila bulan terpilih lebih lama darinya, supaya penandanya
      selalu ada dan angka di daftar sama dengan yang digambar. */
   const lineN = Math.min(60, Math.max(n, monthsBetween(month, current) + 1))
+  /* Mode "Per grup" di kartu kategori: kategori tiap transaksi diganti kunci grupnya, lalu kartu yang sama
+     menggambar grup, bukan kategori. Hanya bila jenis itu punya grup. */
+  const [modeGrup, setModeGrup] = useState(false)
+  const adaGrup = grupGroups.some((g) => g.kind === akind)
+  const grupAktif = modeGrup && adaGrup
+  const txsKat = useMemo(() => (grupAktif ? petakanKeGrup(txs, grupMap) : txs), [grupAktif, txs, grupMap])
   const lines = useMemo(
-    () => categoryLines({ txs, trades, kind: akind, endMonth: current, n: lineN, includeInv: countInv }),
-    [txs, trades, akind, current, lineN, countInv]
+    () => categoryLines({ txs: txsKat, trades, kind: akind, endMonth: current, n: lineN, includeInv: countInv }),
+    [txsKat, trades, akind, current, lineN, countInv]
   )
   const monthEnd = shift(month, 1)
   const monthTxs = useMemo(
@@ -135,8 +142,12 @@ const [pdfBusy, setPdfBusy] = useState(false)
   )
   const prevSum = (k) => prevCats.filter((c) => c.kind === k).reduce((s, c) => s + Number(c.total), 0)
   /* Bulan lalu per kategori ({ id: total }) untuk penanda naik/turun di tiap baris. */
+  const prevCatsKat = useMemo(
+    () => (grupAktif ? categorySummary(txsKat, shift(month, -1), trades, countInv) : prevCats),
+    [grupAktif, txsKat, month, trades, countInv, prevCats]
+  )
   const prevMap = (k) =>
-    Object.fromEntries(prevCats.filter((c) => c.kind === k).map((c) => [String(c.category_id ?? ''), Number(c.total)]))
+    Object.fromEntries(prevCatsKat.filter((c) => c.kind === k).map((c) => [String(c.category_id ?? ''), Number(c.total)]))
 
   // Grafik pemasukan/pengeluaran
   const colFmt = range === '6' ? { month: 'short' } : { month: 'short', year: '2-digit' }
@@ -328,7 +339,9 @@ const [pdfBusy, setPdfBusy] = useState(false)
           <div className="flex flex-col gap-4">
             <CategoryCard kind={akind} lines={lines} month={month}
                           total={akind === 'pengeluaran' ? expense : income}
-                          prev={prevSum(akind)} prevMap={prevMap(akind)} catName={catName}
+                          prev={prevSum(akind)} prevMap={prevMap(akind)}
+                          catName={grupAktif ? { ...catName, ...namaGrup(grupGroups) } : catName}
+                          grup={grupAktif} canGrup={adaGrup} onGrup={setModeGrup}
                           onKind={setAkind} onPick={setCatDetail} onAll={() => setSec('transaksi')} />
             <section className={card}>
               <div className="flex items-center justify-between gap-3">

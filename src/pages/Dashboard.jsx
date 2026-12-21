@@ -754,7 +754,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
             `position: sticky` di dalam tab tetap bekerja. */}
         {mounted.includes('riwayat') && (
           <div hidden={tab !== 'riwayat'} className={tab === 'riwayat' ? (tabAnim ? tabAnim + ' ' : '') + 'rise-stagger' : undefined}>
-            <Riwayat liveGroup={groupNow} onSelecting={setRiwayatPilih} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} wallets={everyWallet} investments={view.investments}
+            <Riwayat liveGroup={groupNow} onSelecting={setRiwayatPilih} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} grupGroups={base.categoryGroups ?? []} grupMap={base.categoryGroupMap ?? []} wallets={everyWallet} investments={view.investments}
                      trades={view.trades} txs={sortedTxs} openings={base.openings}
                      focusTxs={riwayatFocus}
                      liveSaldo={total} liveInvest={investTotal} />

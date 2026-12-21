@@ -40,7 +40,7 @@ export async function countCategoryUse(id) {
    sembunyikan (namanya tetap). "Lihat transaksi" membuka Riwayat terfilter kategori ini; Hapus membuka dialog
    `RemoveCategory`. `count` = jumlah transaksi sepanjang masa, `monthTotal` = total nominal bulan berjalan
    (keduanya null selagi dimuat) supaya tombol Hapus dan baris statistik sudah memberi tahu dampaknya. */
-export function CategoryOptions({ category, count = null, monthTotal = null, onIcon, onRename, onMerge, onRemove, onArchive, onHide, onResetIcon, onOpenTransactions }) {
+export function CategoryOptions({ category, count = null, monthTotal = null, grupNama = undefined, onGrup, onIcon, onRename, onMerge, onRemove, onArchive, onHide, onResetIcon, onOpenTransactions }) {
   const loading = count == null
   /* Kategori bawaan: nama dan keberadaannya tetap, tetapi ikon boleh diganti dan boleh disembunyikan. */
   const builtin = !category.user_id
@@ -61,6 +61,7 @@ export function CategoryOptions({ category, count = null, monthTotal = null, onI
       </div>
 
       <div className="mt-3 overflow-hidden rounded-card bg-[var(--inset)]">
+        {onGrup && <Item icon="tag" title="Grup" desc={grupNama ?? 'Tanpa grup'} onClick={onGrup} />}
         <Item icon="palette" title="Ubah ikon" onClick={onIcon} />
         {builtin && category.icon_kustom && (
           <Item icon="rotate" title="Kembalikan ikon asli" onClick={onResetIcon} />

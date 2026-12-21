@@ -47,9 +47,14 @@ export function useDashboardLoad({ userId, syncing, setSyncing, setBase, setCach
       supabase.from('savings_goal_entries').select('id, goal_id, account_id, amount, entry_date, note, created_at'),
       supabase.from('category_prefs').select('category_id, icon, hidden, updated_at'),
       supabase.from('category_rules').select('id, kind, keyword, category_id, created_at'),
+      supabase.from('category_groups').select('id, kind, name, position'),
+      supabase.from('category_group_map').select('category_id, group_id'),
     ])
     /* Preferensi kategori bawaan: tabel opsional (migrasi belum dijalankan = kosong, bukan galat). */
     /* Aturan kategori buatan sendiri: tabel opsional juga. */
+    /* Grup kategori: tabel opsional juga. Diambil dari belakang, jadi urutannya terbalik. */
+    const mapRes = results.pop()
+    const groupsRes = results.pop()
     const rulesRes = results.pop()
     const prefsRes = results.pop()
     if (isNetworkError(prefsRes.error) || isNetworkError(rulesRes.error)) return fromCache()
@@ -64,6 +69,8 @@ export function useDashboardLoad({ userId, syncing, setSyncing, setBase, setCach
       txs,
       categories: applyPrefs(withBuiltinIcons(c.data ?? []), prefsRes.error ? [] : prefsRes.data),
       categoryRules: rulesRes.error ? [] : (rulesRes.data ?? []),
+      categoryGroups: groupsRes.error || mapRes.error ? [] : (groupsRes.data ?? []),
+      categoryGroupMap: groupsRes.error || mapRes.error ? [] : (mapRes.data ?? []),
       investments: i.data ?? [],
       trades: tr.data ?? [],
       budgets: b.data ?? [],
