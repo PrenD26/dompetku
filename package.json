@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "5.4.5",
+  "version": "5.4.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,6 +14,7 @@
     "test:update": "node tests/test-update.mjs",
     "test:rilis": "node tests/test-release-notes.mjs",
     "test:drive": "node tests/test-drive-return.mjs",
+    "test:rpc": "node tests/test-rpc.mjs",
     "test:impor": "node tests/test-impor.mjs",
     "test:panah": "node tests/test-panah.mjs",
     "test:pref": "node tests/test-kategori-pref.mjs",

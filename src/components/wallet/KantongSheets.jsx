@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
+import { rpcHilang } from '../../lib/data/rpc'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { clock } from '../../lib/util/dates'
 import { indukName, newKantong, planPindahSaldo } from '../../lib/finance/walletInduk'
@@ -14,7 +15,9 @@ import WalletMark from './WalletMark'
 
    - `AddKantong`: kantong baru di bawah satu wallet induk. Jenisnya sama dengan induk (tunai tetap tunai).
      Saldo awal selalu 0; saldo hanya bisa datang dari induk lewat transfer biasa, jadi total tidak berubah
-     dan rantai saldo tetap utuh. Bila transfernya gagal, kantong yang baru dibuat dibatalkan.
+     dan rantai saldo tetap utuh. Kantong + transfernya dibuat lewat satu fungsi database (`buat_kantong`),
+     jadi gagal sebagian tidak mungkin terjadi. Bila fungsinya belum ada (migrasi belum jalan), dipakai jalur
+     lama: dua langkah, dengan kantong yang baru dibuat dibatalkan bila transfernya gagal.
    - `PilihWallet`: memilih satu wallet dari daftar (induk bagi wallet yang dijadikan kantong, atau wallet
      utama bagi kelompok lama). */
 
@@ -37,6 +40,17 @@ export function AddKantong({ induk, accounts, onDone }) {
     const plan = planPindahSaldo(induk, move)
     if (plan.error) return setError(plan.error)
     setBusy(true)
+    const atomik = await supabase.rpc('buat_kantong', {
+      p_induk: induk.id,
+      p_name: made.row.name,
+      p_move: plan.amount,
+      p_note: `Pindah ke ${name.trim()}`,
+      p_on: today(),
+      p_time: clock(),
+    })
+    if (!atomik.error) { setBusy(false); return onDone() }
+    if (!rpcHilang(atomik.error)) { setBusy(false); return setError(atomik.error.message) }
+    /* Jalur lama (migrasi kantong_atomik belum dijalankan). */
     const id = crypto.randomUUID()
     const { error: err } = await supabase.from('accounts').insert({ id, ...made.row })
     if (err) { setBusy(false); return setError(err.message) }

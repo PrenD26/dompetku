@@ -1,6 +1,7 @@
 import { findSimilar } from '../../lib/finance/kategoriMirip'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
+import { rpcHilang } from '../../lib/data/rpc'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { pillBtn, pillBtn2, pillDanger, input } from '../../lib/view/ui'
 import { useToastFrom } from '../../lib/view/toast'
@@ -539,10 +540,17 @@ export function RenameSheet({ title = 'Ganti nama', current, taken, table, id, o
       }
     }
     setBusy(true)
+    const kids = cascade ? cascade(stored) : []
+    /* Induk + kantongnya diganti sekaligus lewat satu fungsi database (atomik). Belum ada (migrasi belum jalan) = jalur lama. */
+    if (table === 'accounts' && kids.length) {
+      const atomik = await supabase.rpc('ganti_nama_induk', { p_id: id, p_name: stored, p_kantong: kids.map((k) => ({ id: k.id, name: k.name })) })
+      if (!atomik.error) { setBusy(false); return onDone(true) }
+      if (!rpcHilang(atomik.error)) { setBusy(false); return setError(atomik.error.message) }
+    }
     const { error } = await supabase.from(table).update({ name: stored }).eq('id', id)
     if (error) { setBusy(false); return setError(error.message) }
     /* Induk diganti nama: kantongnya ikut supaya awalan namanya tetap sama ("BCA Utama · Liburan"). */
-    for (const k of cascade ? cascade(stored) : []) {
+    for (const k of kids) {
       const r = await supabase.from('accounts').update({ name: k.name }).eq('id', k.id)
       if (r.error) { setBusy(false); return setError(`Nama diganti, tetapi kantong ${k.name} gagal diperbarui: ${r.error.message}`) }
     }

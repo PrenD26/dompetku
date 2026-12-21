@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.4.6] — 2026-12-21
+
+### Baru
+
+- Membuat kantong dan mengganti nama wallet beserta kantongnya kini selesai sekaligus, atau batal semuanya.
+
+### Diperbaiki
+
+- Dividen, kupon, dan bunga yang dicairkan ke wallet kini menambah saldo wallet itu.
+- Mencatat atau mengubah pengeluaran di wallet Paylater tidak lagi ditolak dengan pesan saldo tidak mencukupi.
+
 ## [5.4.5] — 2026-12-21
 
 ### Baru
