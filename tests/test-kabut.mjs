@@ -25,14 +25,16 @@ ok(mist.includes("Math.pow(lvl, 0.78)") && mist.includes("v?.phase === 'wait'"),
   'kekuatan kabut mengikuti level suara dan tetap hidup saat menunggu mikrofon')
 ok(mist.includes('running = true') && mist.includes('cancelAnimationFrame') && mist.includes('reduced()'),
   'loop berhenti saat halaman tersembunyi dan gerak Mati tidak beranimasi')
-ok(mist.includes('useGerak()') && mist.includes('[running, gerak]'), 'pilihan gerak yang diganti ikut menghentikan loop')
+ok(mist.includes('useGerak()') && mist.includes('[running, ready, gerak]'), 'pilihan gerak yang diganti ikut menghentikan loop')
 ok(mist.includes("'--mist-lv'"), 'level kabut tetap dibagikan ke halaman untuk pendar tepi')
 
 const ai = read('src/components/ui/AvaraAiPage.jsx')
 ok(!/\{dictating && <VoiceMist/.test(ai), 'kabut tidak boleh hanya muncul saat dikte')
 ok(/<VoiceMist voice=\{voice\} active=\{dictating\} busy=\{/.test(ai), 'halaman AI mengirim status dikte dan menunggu jawaban')
 ok(ai.includes('running={!hidden && !closing}'), 'halaman tersembunyi menghentikan kabut')
-ok(ai.includes('{settled && (') && ai.includes('onAnimationEnd={(e) =>'), 'kabut baru dipasang setelah halaman selesai naik')
+ok(ai.includes('ready={settled}') && ai.includes('onAnimationEnd={(e) =>'), 'kabut berat menunggu halaman selesai naik')
+ok(mist.includes('ready = true') && mist.includes('if (!running || !ready) return clear') && mist.includes('{ready && ('),
+  'pita tepi langsung tampil; kabut dan loop baru hidup saat ready')
 ok(mist.includes('el.style.setProperty(\'--mist-lv\', v)') && mist.includes('forceHost || ar.current'), 'level kabut ditulis ke elemen kabut, induk hanya selama dikte')
 ok(!/\.ai-mist::after \{[^}]*calc\(28px/.test(readCss()), 'bayangan tepi kabut berukuran tetap (tidak mencat ulang tiap frame)')
 
@@ -43,11 +45,9 @@ for (const k of ['.ai-wave {', 'ai-wave-slide', '.ai-mist-swell {', '.ai-mist::a
 ok(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.ai-wave, \.ai-wave-track, \.ai-mist-swell-track \{ animation: none; \}/.test(css),
   'gerak dikurangi mematikan gelombang tepi dan gelombang kabut')
 ok(!/\.ai-mist \{[^}]*animation: ai-mist-in/.test(css)
-  && ['.ai-wave.is-top', '.ai-wave.is-right', '.ai-wave.is-bottom', '.ai-wave.is-left']
-    .every((s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^}]*animation-name: ai-wave-in-').test(css))
-  && ['ai-wave-in-top', 'ai-wave-in-right', 'ai-wave-in-bottom', 'ai-wave-in-left']
-    .every((k) => css.includes('@keyframes ' + k)),
-  'gelombang tepi masuk bergeser dari tepinya masing-masing, bukan memudar di tempat')
+  && !css.includes('ai-wave-in-')
+  && !/\.ai-wave \{[^}]*animation:/.test(css),
+  'gelombang tepi langsung tampil bersama gerak halaman, bukan masuk dari tepi')
 ok(/\.ai-mist-swell \{[^}]*var\(--mist-lv/.test(css), 'gelombang kabut ikut level suara')
 
 /* ── Status bar APK ikut tertutup overlay & header AI tidak terpotong ── */
@@ -76,7 +76,9 @@ ok(voiceUi.includes('useHeldPanel(aiPage || null, () => (reduced() ? 0 : 320))')
 ok(voiceUi.includes("if (to === 'lanjut')") && voiceUi.includes('const full = joinDraft(askText, t)')
   && voiceUi.includes('if (full) sendAsk(full)'),
   'dikte di halaman Avara AI langsung mengirim setelah diam')
-ok(ai.includes('Diam sebentar untuk mengirim'), 'petunjuk dikte menyebut diam langsung mengirim')
+ok(ai.includes('Diam sebentar untuk mengirim') && ai.includes('h-5 pb-2 text-center')
+  && /\{dictating \? 'Diam sebentar untuk mengirim' : ''\}/.test(ai),
+  'petunjuk dikte punya slot tinggi tetap sehingga isi tidak naik saat muncul')
 const askBar = read('src/components/ui/AskBar.jsx')
 ok(askBar.includes('<Icon name="send" size={22} />') && !askBar.includes('arrow-up'),
   'tombol kirim memakai ikon pesawat kertas')

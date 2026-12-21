@@ -280,7 +280,7 @@ html.native [data-panel-full]:has([data-flat])::after {
   z-index: 5;
 }
 html.native.kb-open [data-panel-full]::after { display: none; }
-/* Pudar buka/tutupnya digerakkan `liteAnim` (Modal.jsx, WAAPI pada `::after`) satu jam dengan cakram Profil. */
+/* Pudar bawah mengikuti `clip-path` panel; tidak ada lagi jam khusus cakram APK. */
 /* Ruang kosong di dasar isi panel setinggi pudar di atas (inset bawah + 28 px) ditambah napas, supaya menu paling
    bawah tidak tertutup latar gelap bilah navigasi Android saat digulir mentok. */
 html.native [data-panel-full] [data-flat] {

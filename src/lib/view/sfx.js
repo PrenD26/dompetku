@@ -35,7 +35,8 @@ export const setSfxVolume = (v) => localStorage.setItem(VOL_KEY, String(v))
    keheningan di ujung dipotong, notifikasi dan dialog sama keras (rata-rata sekitar -22 dB
    menurut ffmpeg volumedetect, puncak di bawah -1,5 dBFS), sedangkan suara pembuka sengaja
    lebih pelan (sekitar -26 dB) karena tidak ada yang memintanya. Pasangan voice_start dan
-   voice_stop sedikit lebih pelan (sekitar -25 dB) karena sering terdengar. Kalau mengganti
+   voice_stop sedikit lebih pelan (sekitar -25 dB) karena sering terdengar, tetapi voice_stop
+   dinaikkan lagi 1,4x saat diputar (BOOST) agar bunyi menutup mikrofon terasa setara. Kalau mengganti
    berkas, samakan lagi volumenya supaya tidak ada suara yang tiba-tiba menyalak. Semuanya
    satu keluarga bel kaca lembut dalam nada D mayor, supaya terdengar satu set dengan boot.
    - success, info, warning, error → jenis notifikasi (Toaster); toast boleh memilih suara
@@ -55,6 +56,8 @@ export const SFX_KINDS = [
 const BASE = import.meta.env?.BASE_URL ?? '/'
 const urlOf = (kind) => `${BASE}sounds/${kind}.mp3`.replace(/\/{2,}/g, '/')
 const buffers = new Map()
+/* Penguatan tambahan per jenis untuk suara yang di berkasnya lebih pelan (kali). */
+const BOOST = { voice_stop: 1.4 }
 
 const context = () => {
   ctx ??= new (window.AudioContext || window.webkitAudioContext)()
@@ -89,12 +92,13 @@ export function playSfx(kind) {
   try {
     const c = context()
     if (c.state === 'suspended') c.resume()
-    load(SFX_KINDS.includes(kind) ? kind : 'info').then((buf) => {
+    const played = SFX_KINDS.includes(kind) ? kind : 'info'
+    load(played).then((buf) => {
       const src = c.createBufferSource()
       src.buffer = buf
       const gain = c.createGain()
-      /* Penguatan dan pembatasan puncak dilakukan di `output`. */
-      gain.gain.value = sfxVolume() / 100
+      /* Penguatan dan pembatasan puncak dilakukan di `output`; BOOST menambah untuk jenis tertentu. */
+      gain.gain.value = sfxVolume() / 100 * (BOOST[played] ?? 1)
       src.connect(gain).connect(output(c))
       src.start()
     }).catch(() => {})

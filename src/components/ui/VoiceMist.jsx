@@ -11,6 +11,8 @@
    `--mist-lv` pada elemen induk dipakai pendar tepi kolom dikte (`.mist-glow` di asisten.css) dan
    kekuatan lapisan hiasan. Saat halaman tampil tanpa suara, kabut tetap bernapas pelan; saat AI
    berjalan (menunggu jawaban) ia berdenyut lebih terasa; saat dikte ia mengikuti suara.
+   Pita tepi langsung tampil bersama gerak naik halaman; kabut dan loop rAF baru hidup setelah
+   `ready` (slide selesai), supaya tidak berebut GPU dengan gerak naik.
    `running=false` menghentikan loop (halaman tertutup/tersembunyi). Gerak Mati / kurangi gerakan:
    satu bingkai diam, tanpa loop. Induknya harus `position` bukan static. */
 import { useEffect, useRef } from 'react'
@@ -76,7 +78,7 @@ function paintBlob(el, i, b, ax, t) {
   el.style.opacity = Math.min(1, 0.38 + ax * 0.62).toFixed(2)
 }
 
-export default function VoiceMist({ voice, active = false, busy = false, running = true }) {
+export default function VoiceMist({ voice, active = false, busy = false, running = true, ready = true }) {
   const root = useRef(null)
   const bed = useRef(null)
   const blobs = useRef([])
@@ -104,7 +106,7 @@ export default function VoiceMist({ voice, active = false, busy = false, running
       else if (hostOn) { host?.style.removeProperty('--mist-lv'); hostOn = false }
     }
     const clear = () => { el.style.removeProperty('--mist-lv'); host?.style.removeProperty('--mist-lv') }
-    if (!running) return clear
+    if (!running || !ready) return clear
     if (reduced()) {
       BLOBS.forEach((b, i) => {
         const node = blobs.current[i]
@@ -152,18 +154,22 @@ export default function VoiceMist({ voice, active = false, busy = false, running
     }
     raf = requestAnimationFrame(frame)
     return () => { cancelAnimationFrame(raf); clear() }
-  }, [running, gerak])
+  }, [running, ready, gerak])
 
   return (
     <div ref={root} aria-hidden="true" className="ai-mist">
       {EDGES.map((side) => <EdgeWave key={side} side={side} />)}
-      <div ref={bed} className="ai-mist-bed">
-        {BLOBS.map((b, i) => (
-          <i key={i} ref={(n) => { blobs.current[i] = n }} className={'ai-mist-blob ' + b.cls}
-             style={{ left: b.left, bottom: Math.round(-28 + i * 5) + 'px', width: b.size + 'px', height: b.size + 'px' }} />
-        ))}
-      </div>
-      <MistSwell />
+      {ready && (
+        <>
+          <div ref={bed} className="ai-mist-bed">
+            {BLOBS.map((b, i) => (
+              <i key={i} ref={(n) => { blobs.current[i] = n }} className={'ai-mist-blob ' + b.cls}
+                 style={{ left: b.left, bottom: Math.round(-28 + i * 5) + 'px', width: b.size + 'px', height: b.size + 'px' }} />
+            ))}
+          </div>
+          <MistSwell />
+        </>
+      )}
     </div>
   )
 }

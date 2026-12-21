@@ -186,8 +186,6 @@ const DUR_FADE = gerakMs(340) // isi memudar — hanya saat MENUTUP, hampir sela
    asalnya hilang sebelum sempat terbaca dan animasinya terasa "pop". Kurva ini
    mulai pelan (kemiringan 0,34x) lalu mengejar, jadi asal tombol tetap terlihat
    di frame-frame pertama. */
-const DUR_LITE_IN = gerakMs(360) // APK: cakram membesar
-const DUR_LITE_OUT = gerakMs(300)
 const EASE_OPEN = 'cubic-bezier(.35,.12,.2,1)'
 const EASE_CLOSE = 'cubic-bezier(.4,0,.2,1)' // melambat halus, tanpa overshoot
 
@@ -242,10 +240,6 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
   const oRef = useRef(origin)
   const elRef = useRef(originEl)
   const [willing, setWilling] = useState(false)
-  /* APK: `clip-path` seluas layar diraster ulang tiap frame di WebView dan patah-patah. Gantinya
-     cakram warna latar yang diperbesar dengan `transform` (dikerjakan GPU), isinya memudar masuk. */
-  const [lite] = useState(() => mode === 'circle' && document.documentElement.classList.contains('native'))
-  const diskRef = useRef(null)
   /* Klon foto untuk animasi TUTUP (lihat makeGhost). */
   const [ghost, setGhost] = useState(null)
   const ghostRef = useRef(null)
@@ -470,61 +464,6 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
       .catch(() => { /* dibatalkan */ })
   }
 
-  /* Versi APK dari `startOpen`/`closeAnim`: bentuk geraknya sama, hanya `transform` dan `opacity`. */
-  const liteAnim = (panel, inner, out) => {
-    const disk = diskRef.current
-    if (!disk) return
-    const o = oRef.current
-    const r = radiusFull(panel)
-    const dur = out ? DUR_LITE_OUT : DUR_LITE_IN
-    const easing = out ? EASE_CLOSE : EASE_OPEN
-    Object.assign(disk.style, {
-      display: 'block', left: `${o.x - r}px`, top: `${o.y - r}px`, width: `${r * 2}px`, height: `${r * 2}px`,
-    })
-    panel.style.backgroundColor = 'transparent'
-    setWilling(true)
-    const small = `scale(${o.r / r})`
-    const grow = disk.animate(
-      out ? [{ transform: 'none' }, { transform: small }] : [{ transform: small }, { transform: 'none' }],
-      { duration: dur, easing, fill: out ? 'forwards' : 'backwards' },
-    )
-    const fade = inner.animate(
-      out
-        ? [{ opacity: 1, offset: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 0, offset: 1 }]
-        : [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.15 }, { opacity: 1, offset: 0.6 }, { opacity: 1, offset: 1 }],
-      { duration: dur, easing: 'linear', fill: out ? 'forwards' : 'backwards' },
-    )
-    const dim = out
-      ? panel.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.8 }, { opacity: 0, offset: 1 }],
-        { duration: dur, easing: 'ease-in', fill: 'forwards' })
-      : null
-    /* Pita pudar di atas bilah navigasi Android (`::after` panel Kelola/Pengaturan, lihat navigasi.css) memakai
-       jam yang sama: tutup memudar sepanjang cakram menyusut, buka muncul bersama isi. Pseudo-elemen tak ada di
-       panel tanpa `[data-flat]` (animasinya tak berefek) dan di WebView lama yang tak mendukungnya dilewati. */
-    let band = null
-    try {
-      band = panel.animate(
-        out
-          ? [{ opacity: 1 }, { opacity: 0 }]
-          : [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.15 }, { opacity: 1, offset: 0.6 }, { opacity: 1, offset: 1 }],
-        { duration: dur, easing: out ? 'ease-in-out' : 'linear', fill: out ? 'forwards' : 'backwards', pseudoElement: '::after' },
-      )
-    } catch { /* tanpa dukungan pseudoElement */ }
-    const g = makeGhost(panel, inner)
-    if (g) setGhost({ ...g, open: !out, dur, easing })
-    animsRef.current = [grow, fade, dim, band].filter(Boolean)
-    grow.finished
-      .then(() => {
-        setWilling(false)
-        setGhost(null)
-        if (out) return
-        disk.style.display = 'none'
-        panel.style.backgroundColor = ''
-        unhidePhoto(inner)
-      })
-      .catch(() => { /* dibatalkan */ })
-  }
-
   /* Buka saat mount, tutup saat `closing` jadi true. Mount ganda di dev
      (StrictMode) aman: cleanup membatalkan animasi, run berikutnya
      menjalankan ulang dari awal sebelum ada frame tergambar. */
@@ -540,8 +479,7 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
        adalah layout lama. */
     lockScroll()
     measureOrigin(panel)
-    if (lite) liteAnim(panel, inner, closing)
-    else if (closing) closeAnim(panel, inner)
+    if (closing) closeAnim(panel, inner)
     else startOpen(panel, inner)
     return () => { cancelAnims(); setGhost(null); unhidePhoto(inner); unlockScroll() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -584,9 +522,8 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
             menutup), dan BUKAN `transform` (itu akan menjadikan panel
             containing block dan merusak `position: fixed` di dalamnya). */}
         <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-             data-panel-full="" data-no-swipe="" className={'fixed inset-x-0 z-50 bg-[var(--base)] outline-none' + (lite ? ' overflow-hidden' : '')}
-             style={{ willChange: lite ? undefined : 'clip-path', top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
-          {lite && <div ref={diskRef} aria-hidden="true" className="pointer-events-none absolute hidden rounded-full bg-[var(--base)] will-change-transform" />}
+             data-panel-full="" data-no-swipe="" className="fixed inset-x-0 z-50 bg-[var(--base)] outline-none"
+             style={{ willChange: 'clip-path', top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
           <div ref={innerRef} className="hide-scroll relative h-full overflow-y-auto overscroll-contain">
             {children}
           </div>

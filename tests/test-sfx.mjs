@@ -21,6 +21,7 @@ class FakeCtx {
   resume() {}
   decodeAudioData = async () => ({ fake: true })
   createGain() { const g = { gain: { value: 1 }, connect() {} }; gains.push(g); return g }
+  createWaveShaper() { return { connect() {}, curve: null } }
   createBufferSource() { const s = { connect: (next) => next, start: () => started.push(s) }; return s }
 }
 globalThis.window = { AudioContext: FakeCtx, addEventListener() {} }
@@ -51,6 +52,8 @@ ok(fetched.at(-1) === '/sounds/info.mp3', 'jenis tak dikenal memakai info')
 store.set('avara:sfx-vol', '40')
 playSfx('success'); await flush()
 ok(gains.at(-1).gain.value === 0.4, 'volume pilihan dipakai')
+playSfx('voice_stop'); await flush()
+ok(Math.abs(gains.at(-1).gain.value - 0.56) < 1e-9, 'suara matikan mikrofon sedikit lebih keras')
 
 /* sakelar */
 setSfx(false)

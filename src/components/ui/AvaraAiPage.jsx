@@ -238,8 +238,9 @@ export default function AvaraAiPage({
   const first = String(name ?? '').trim().split(/\s+/)[0]
   const greetText = `${first ? `Halo, ${first}.` : 'Halo.'}\nMau tahu apa hari ini?`
   /* Halaman sudah selesai naik. Kabut (blur besar + loop per frame) dan ketikan sapaan baru dimulai sesudahnya:
-     keduanya berebut utas utama dan GPU dengan gerak naik 360 ms, yang terasa sebagai patah-patah. Tampil lagi
-     dari tersembunyi (pil menutupi) mengulang gerak naik, jadi `settled` direset. */
+     keduanya berebut utas utama dan GPU dengan gerak naik 360 ms, yang terasa sebagai patah-patah. Pita tepi
+     sudah ikut naik bersama halaman sejak awal. Tampil lagi dari tersembunyi (pil menutupi) mengulang gerak naik,
+     jadi `settled` direset. */
   const [settled, setSettled] = useState(false)
   useEffect(() => {
     if (hidden) { setSettled(false); return undefined }
@@ -285,10 +286,8 @@ export default function AvaraAiPage({
          className={'ai-page fixed inset-x-0 top-0 z-[46] mx-auto flex flex-col bg-[var(--base)] text-ink lg:inset-x-auto lg:right-5 lg:top-5 lg:mx-0 lg:w-[480px] lg:rounded-3xl lg:border lg:border-line '
            + (closing ? 'ai-page-out pointer-events-none' : 'ai-page-in') + (hidden ? ' hidden' : '') + (dictating ? ' overflow-hidden' : '')}
          onAnimationEnd={(e) => { if (e.target === e.currentTarget && !closing && !hidden) setSettled(true) }}>
-      {settled && (
-        <VoiceMist voice={voice} active={dictating} busy={busy || !!answer?.loading}
-                   running={!hidden && !closing} />
-      )}
+      <VoiceMist voice={voice} active={dictating} busy={busy || !!answer?.loading}
+                 running={!hidden && !closing} ready={settled} />
       <header className="ai-safe-top flex shrink-0 items-center gap-1 px-2 pb-1">
         <button type="button" onClick={onClose} aria-label="Tutup Avara AI" className={HEAD_BTN}>
           <Icon name="chevron-left" size={24} />
@@ -312,10 +311,10 @@ export default function AvaraAiPage({
           {empty ? (
             <div className="my-auto pb-2">
               <div className="mb-7 flex flex-col items-center gap-1.5 text-center">
-                <span className="relative mb-2.5 grid h-[80px] w-[80px] place-items-center">
-                  <span aria-hidden="true" className="absolute -inset-3 rounded-full"
-                        style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--a500) 38%, transparent), transparent 68%)' }} />
-                  <Logo size={92} className="relative" />
+                <span className="relative mb-2.5 grid h-[92px] w-[92px] place-items-center">
+                  <span aria-hidden="true" className="pointer-events-none absolute -inset-4 rounded-full"
+                        style={{ background: 'radial-gradient(circle closest-side at 50% 50%, color-mix(in srgb, var(--a500) 34%, transparent), transparent)' }} />
+                  <Logo size={92} className="ai-logo relative" />
                 </span>
                 <Greeting greetText={greetText} active={!hidden} ready={settled} />
                 <p className="m-0 max-w-[290px] text-[14px] leading-snug text-muted">
@@ -377,25 +376,26 @@ export default function AvaraAiPage({
           </div>
         )}
         <div className="px-3 pt-1">
+          {/* Slot petunjuk selalu ada setinggi 20 px: saat dikte mulai, teks muncul tanpa menggeser isi. */}
+          <div className="h-5 pb-2 text-center text-[12px] font-bold leading-none text-muted">
+            {dictating ? 'Diam sebentar untuk mengirim' : ''}
+          </div>
           {dictating ? (
-            <>
-              <div className="pb-2 text-center text-[12px] font-bold text-muted">Diam sebentar untuk mengirim</div>
-              <div className="voice-pill mist-glow is-live relative block w-full rounded-[28px]">
-                <span aria-hidden="true" className="voice-pill-glow" />
-                <div className="relative flex min-h-14 items-center gap-2 rounded-[28px] bg-white py-1.5 pl-[18px] pr-1.5">
-                  <span className="ai-icon-in flex shrink-0"><LogoMark size={22} /></span>
-                  <span role="status" className="min-w-0 flex-1 truncate text-[15px] font-bold">Mendengarkan…</span>
-                  <button type="button" onClick={onCancelMic} aria-label="Batalkan"
-                          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--chip)] text-brand-600">
-                    <Icon name="x" size={20} />
-                  </button>
-                  <button type="button" onClick={onStopMic} aria-label="Berhenti dan kirim"
-                          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-500">
-                    <span aria-hidden="true" className="block h-3.5 w-3.5 rounded-[4px] bg-white" />
-                  </button>
-                </div>
+            <div className="voice-pill mist-glow is-live relative block w-full rounded-[28px]">
+              <span aria-hidden="true" className="voice-pill-glow" />
+              <div className="relative flex min-h-14 items-center gap-2 rounded-[28px] bg-white py-1.5 pl-[18px] pr-1.5">
+                <span className="ai-icon-in flex shrink-0"><LogoMark size={22} /></span>
+                <span role="status" className="min-w-0 flex-1 truncate text-[15px] font-bold">Mendengarkan…</span>
+                <button type="button" onClick={onCancelMic} aria-label="Batalkan"
+                        className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--chip)] text-brand-600">
+                  <Icon name="x" size={20} />
+                </button>
+                <button type="button" onClick={onStopMic} aria-label="Berhenti dan kirim"
+                        className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-500">
+                  <span aria-hidden="true" className="block h-3.5 w-3.5 rounded-[4px] bg-white" />
+                </button>
               </div>
-            </>
+            </div>
           ) : (
             <AskBar follow={!empty} voice={voice} draft={text} onDraft={onText} onSend={onSend}
                     onMic={canVoice ? onMic : undefined} />

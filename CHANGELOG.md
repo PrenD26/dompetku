@@ -16,6 +16,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.5.3] — 2026-12-21
+
+### Baru
+
+- Animasi buka Pengaturan di APK kini sama dengan versi web.
+- Gelombang tepi Avara AI langsung muncul bersama animasi halaman.
+
+### Diperbaiki
+
+- Cahaya di belakang logo Avara AI kini tidak lagi terlihat bergeser.
+- Tampilan Avara AI tidak bergeser saat petunjuk diam untuk mengirim muncul.
+- Suara saat mematikan mikrofon sekarang terdengar sedikit lebih keras.
+
 ## [5.5.2] — 2026-12-21
 
 ### Baru

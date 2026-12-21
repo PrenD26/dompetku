@@ -191,6 +191,12 @@ check('Modal memakai motion.div, bukan m.div (m tanpa LazyMotion tidak pernah me
   assert.ok(/<motion\.div/.test(src))
 })
 
+check('Panel penuh memakai animasi lingkaran yang sama di PWA dan APK', () => {
+  const src = readFileSync(new URL('../src/components/ui/Modal.jsx', import.meta.url), 'utf8')
+  assert.ok(!/liteAnim|DUR_LITE|diskRef|classList\.contains\('native'\)/.test(src), 'cabang cakram APK sudah dilepas')
+  assert.ok(src.includes('if (closing) closeAnim(panel, inner)') && src.includes("willChange: 'clip-path'"))
+})
+
 check('Kelompok rincian dan saran memakai buka-tutup yang halus', () => {
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
   assert.ok(COLLAPSE.duration > 0 && COLLAPSE.duration <= 0.3)
