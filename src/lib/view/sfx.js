@@ -3,7 +3,27 @@ let ctx
 export const sfxOn = () => localStorage.getItem(KEY) !== 'off'
 export const setSfx = (on) => localStorage.setItem(KEY, on ? 'on' : 'off')
 
-/* Volume 10-100 persen. 100 = keras asli berkas; mematikan suara lewat saklar "Suara sistem". */
+/* Volume 10-100 persen. 100 = keras berkas dikali PENGUAT supaya tetap terdengar saat volume media HP
+   sedang; mematikan suara lewat saklar "Suara sistem". */
+const PENGUAT = 2.2
+const AMBANG = 0.7
+
+/* Pembatas lunak: sinyal di bawah AMBANG tidak berubah, puncak di atasnya ditekuk halus agar tidak pecah.
+   WaveShaper hanya menerima masukan -1..1, jadi sinyal dikecilkan PENGUAT dulu dan kurva mengembalikannya. */
+let limiter
+const output = (c) => {
+  if (limiter) return limiter
+  const curve = new Float32Array(2049)
+  for (let i = 0; i < curve.length; i++) {
+    const x = (i / 1024 - 1) * PENGUAT
+    const a = Math.abs(x)
+    curve[i] = a <= AMBANG ? x : Math.sign(x) * (AMBANG + (1 - AMBANG) * Math.tanh((a - AMBANG) / (1 - AMBANG)))
+  }
+  limiter = c.createWaveShaper()
+  limiter.curve = curve
+  limiter.connect(c.destination)
+  return limiter
+}
 const VOL_KEY = 'avara:sfx-vol'
 export const sfxVolume = () => {
   const v = Number(localStorage.getItem(VOL_KEY) ?? 100)
@@ -73,8 +93,9 @@ export function playSfx(kind) {
       const src = c.createBufferSource()
       src.buffer = buf
       const gain = c.createGain()
+      /* Penguatan dan pembatasan puncak dilakukan di `output`. */
       gain.gain.value = sfxVolume() / 100
-      src.connect(gain).connect(c.destination)
+      src.connect(gain).connect(output(c))
       src.start()
     }).catch(() => {})
   } catch { /* perangkat tidak mendukung audio */ }

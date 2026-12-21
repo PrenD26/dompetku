@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.5.2] — 2026-12-21
+
+### Baru
+
+- Catat otomatis kini punya menu sendiri di Pengaturan.
+- Panduan dan Pembaruan bisa dibuka langsung dari Pengaturan.
+- Font kini dipilih dari lembar bawah dengan semua pilihan terlihat.
+- Efek suara lebih kencang, terutama saat volume HP tidak penuh.
+
 ## [5.5.1] — 2026-12-21
 
 ### Diperbaiki

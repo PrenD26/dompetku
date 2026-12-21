@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { SliderRow } from '../ui/Controls'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
@@ -72,14 +72,35 @@ function FontSelect({ font, onPickFont }) {
   )
 }
 
-export default function FontPanel({ font, onPickFont, fontSize, fontWeight, onSize, onSizeCommit, onWeight, onWeightCommit }) {
+/* Lembar Font di HP: semua pilihan terlihat sekaligus dalam dua kolom. */
+function FontGrid({ font, onPickFont }) {
+  const cur = fontOf(font).key
+  const firstScript = FONTS.findIndex((f) => f.script)
+  return (
+    <div role="radiogroup" aria-label="Font aplikasi" className="grid grid-cols-2 gap-2 px-4 py-3">
+      {FONTS.map((f, i) => (
+        <Fragment key={f.key}>
+          {i === firstScript && <div className="col-span-2 mx-1 mt-2 text-[12px] font-semibold text-muted">Tulisan tangan</div>}
+          <button type="button" role="radio" aria-checked={cur === f.key} onClick={() => onPickFont(f.key)}
+                  style={{ fontFamily: f.stack }}
+                  className={'min-h-12 min-w-0 cursor-pointer truncate rounded-2xl px-2 text-[15px] '
+                    + (cur === f.key ? 'bg-[var(--chip)] font-bold text-brand-600' : 'bg-[var(--base)] font-semibold')}>
+            {f.label}
+          </button>
+        </Fragment>
+      ))}
+    </div>
+  )
+}
+
+export default function FontPanel({ grid = false, font, onPickFont, fontSize, fontWeight, onSize, onSizeCommit, onWeight, onWeightCommit }) {
   return (
     <>
       <div className="mx-4 mt-4 mb-1 rounded-2xl bg-[var(--base)] p-4">
         <div className="text-[22px] font-bold leading-tight">Belanja bulan ini</div>
         <div className="mt-1 text-[14px] leading-snug text-muted">Rp1.250.000 tersisa dari anggaran</div>
       </div>
-      <FontSelect font={font} onPickFont={onPickFont} />
+      {grid ? <FontGrid font={font} onPickFont={onPickFont} /> : <FontSelect font={font} onPickFont={onPickFont} />}
       <SliderRow icon="text-size" tint="slate" title="Ukuran font" value={fontSizeLabel(fontSize)}
                  current={fontSize} min={FS_MIN} max={FS_MAX} step={FS_STEP} minLabel="A" maxLabel="A"
                  onChange={onSize} onCommit={onSizeCommit} />

@@ -26,6 +26,7 @@ import ColorPicker from '../ui/ColorPicker'
 import Collapse from '../ui/Collapse'
 import FontPanel from './FontPanel'
 import ChoiceSheet from './ChoiceSheet'
+import { BottomSheet } from '../wallet/WalletSheets'
 import Modal from '../ui/Modal'
 import { NavDockPreview, NavClassicPreview, GerakMatiPreview, GerakHalusPreview, GerakPenuhPreview } from './OptionPreviews'
 import ThemeCards from './ThemeCards'
@@ -78,9 +79,7 @@ function Choices({ label, options, value, onPick }) {
 
 const TITLES = {
   profile: 'Profil',
-  bantuan: 'Bantuan & pembaruan',
   prefs: 'Preferensi',
-  font: 'Font',
   avara: 'Avara AI',
   memori: 'Kebiasaan suara',
   data: 'Data & Cadangan',
@@ -113,7 +112,7 @@ const PARENT = { memori: 'avara', drive: 'data', wipe: 'data', privasi: 'lock' }
 
 /* Nama sub-halaman sebelum digabung → halaman penggantinya. Entri riwayat peramban
    yang dipulihkan setelah pembaruan aplikasi bisa masih membawa nama lama. */
-const PAGE_ALIAS = { look: 'prefs', gajian: 'main', file: 'data', edit: 'profile' }
+const PAGE_ALIAS = { look: 'prefs', font: 'prefs', bantuan: 'main', gajian: 'main', file: 'data', edit: 'profile' }
 
 /* Panel Pengaturan: gabungan Profil dan menu Kelola, dibuka dari foto profil di bilah bawah
    (Dock) atau baris profil di Rail. Halaman utamanya (`main`) berisi kartu akun, menu Kelola
@@ -176,7 +175,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
      di sini. Laptop memakai tata letak dua panel (DesktopSettings), tanpa baris ini. */
   const isDesktop = useIsDesktop()
   const kelolaOut = !isDesktop
-  /* Lembar pilihan Animasi / Navigasi / Gaya widget: 'gerak' | 'nav' | 'widget' | null. */
+  /* Lembar Font / Animasi / Navigasi / Gaya widget: 'font' | 'gerak' | 'nav' | 'widget' | null. */
   const [choice, setChoice] = useState(null)
   const widgetStyle = useWidgetStyle()
   const heldChoice = useHeldPanel(choice)
@@ -440,8 +439,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
 
   const nums = (n) => Number(n).toLocaleString('id-ID')
   /* Laptop tidak punya halaman menu: `main` langsung menampilkan Preferensi di panel kanan. */
-  /* Halaman Font hanya ada di HP; di laptop isinya sudah tampil langsung di Preferensi. */
-  const view = isDesktop && (page === 'main' || page === 'font') ? 'prefs' : page
+  const view = isDesktop && page === 'main' ? 'prefs' : page
 
   const guestCard = isGuest(user) && (
             <section className="mt-4 rounded-card border border-line bg-white p-4 xl:[column-span:all]">
@@ -506,33 +504,27 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             </>
           )}
 
-          <Section>
-            <Row icon={<LogoMark size={20} className="avara-mark-mono" />} tint="blue" title={notifTersedia() ? 'Avara AI & catat otomatis' : 'Avara AI'}
-                 desc={notifTersedia() ? 'Suara, memori, dan notifikasi' : 'Suara dan memori'} onClick={() => go('avara')} />
-            <Row icon="sliders" tint="pink" title="Preferensi" desc="Tampilan, navigasi, dan suara" onClick={() => go('prefs')} />
-            <Row icon="cloud" tint="blue" title="Data & Cadangan" desc="Impor, cadangan, dan pulihkan" onClick={() => go('data')} />
-            <Row icon="lock" tint="green" title="Keamanan & Privasi" desc="Kunci aplikasi dan privasi" onClick={() => go('lock')} />
+          <Section label="Asisten">
+            <Row icon={<LogoMark size={20} className="avara-mark-mono" />} tint="blue" title="Avara AI"
+                 desc="Suara dan memori" onClick={() => go('avara')} />
+            {notifTersedia() && (
+              <Row icon="bell" tint="amber" title="Catat otomatis" desc="Dari notifikasi bank dan e-wallet" onClick={() => go('notif')} />
+            )}
           </Section>
 
-          <Section>
-            <Row icon="book" tint="amber" title="Bantuan & pembaruan" desc={`Panduan dan catatan versi ${__APP_VERSION__}`}
-                 badge={upReady
-                   ? <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2 py-[3px] text-[10px] font-bold text-pos">Siap</span>
-                   : readGuide(user.id).opened ? null : <span className="shrink-0 rounded-full bg-brand-100 px-2 py-[3px] text-[10px] font-bold text-brand-600">Baru</span>}
-                 onClick={() => go('bantuan')} />
+          <Section label="Aplikasi">
+            <Row icon="sliders" tint="pink" title="Preferensi" desc="Tema, warna, font, navigasi, suara" onClick={() => go('prefs')} />
+            <Row icon="cloud" tint="blue" title="Data & Cadangan" desc="Impor, cadangan, pulihkan" onClick={() => go('data')} />
+            <Row icon="lock" tint="green" title="Keamanan & Privasi" desc="Kunci aplikasi, privasi" onClick={() => go('lock')} />
           </Section>
-        </>
-      )}
 
-      {view === 'bantuan' && (
-        <>
-          <Section>
-            <Row icon="book" tint="amber" title="Guide" desc="Panduan pemakaian Avara"
+          <Section label="Lainnya">
+            <Row icon="book" tint="amber" title="Panduan"
                  badge={readGuide(user.id).opened ? null : <span className="shrink-0 rounded-full bg-brand-100 px-2 py-[3px] text-[10px] font-bold text-brand-600">Baru</span>}
                  onClick={() => go('guide')} />
             {/* Pembaruan dan catatan perubahan satu pintu: lembarnya memuat status pembaruan di atas catatan. */}
-            <Row icon="rotate" tint="slate" title={upReady ? 'Pembaruan tersedia' : 'Pembaruan & catatan'}
-                 value={`Build v${__APP_VERSION__}`}
+            <Row icon="rotate" tint="slate" title={upReady ? 'Pembaruan tersedia' : 'Pembaruan'}
+                 value={`v${__APP_VERSION__}`}
                  badge={upReady
                    ? <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2 py-[3px] text-[10px] font-bold text-pos">Siap</span>
                    : null}
@@ -598,7 +590,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
 
       {view === 'avara' && (
         <>
-          {!isDesktop && notifTersedia() && (
+          {isDesktop && !isDesktop && notifTersedia() && (
             <Section>
               <Row icon="bell" tint="amber" title="Catat dari notifikasi" onClick={() => go('notif')} />
             </Section>
@@ -623,20 +615,6 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                                    onChange={(v) => { setShareState(v); setShare(v) }} />} />
           </Section>
         </>
-      )}
-
-      {view === 'font' && (
-        /* Tinggi minimum satu layar: tanpa ini halaman pendek, header memendek mengikuti tinggi isi
-           (mode `short` di OneHeader), jadi membuka daftar font atau memilih font yang berbeda tinggi
-           menaik-turunkan tombol kembali. Dengan isi selalu lebih tinggi dari layar, header memakai
-           mode `snap` yang tingginya tetap. */
-        <div className="min-h-[100dvh]">
-          <Section>
-            <FontPanel font={font} onPickFont={pickFont} fontSize={fontSize} fontWeight={fontWeight}
-                       onSize={changeFontSize} onSizeCommit={commitFontSize}
-                       onWeight={changeFontWeight} onWeightCommit={commitFontWeight} />
-          </Section>
-        </div>
       )}
 
       {view === 'memori' && (
@@ -706,7 +684,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                          onSize={changeFontSize} onSizeCommit={commitFontSize}
                          onWeight={changeFontWeight} onWeightCommit={commitFontWeight} />
             ) : (
-              <Row icon="font" tint="slate" title="Font" value={fontOf(font).label} onClick={() => go('font')} />
+              <Row icon="font" tint="slate" title="Font" value={fontOf(font).label} onClick={() => setChoice('font')} />
             )}
           </Section>
 
@@ -780,7 +758,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       {view === 'lock' && (
         <>
           <LockSettings user={user} />
-          <Section>
+          <Section label="Privasi">
             <Row icon="file" tint="slate" title="Kebijakan privasi" onClick={() => go('privasi')} />
           </Section>
         </>
@@ -810,6 +788,17 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       )}
 
       {heldLog.mounted && <ChangelogSheet withUpdate closing={heldLog.closing} onClose={() => setLogOpen(false)} />}
+      {heldChoice.mounted && heldChoice.data === 'font' && (
+        <BottomSheet label="Font" closing={heldChoice.closing} onClose={() => setChoice(null)}>
+          <h2 className="m-0 mb-1 text-center text-[18px] font-bold tracking-tight">Font</h2>
+          <div className="-mx-4">
+            <FontPanel grid font={font} onPickFont={pickFont} fontSize={fontSize} fontWeight={fontWeight}
+                       onSize={changeFontSize} onSizeCommit={commitFontSize}
+                       onWeight={changeFontWeight} onWeightCommit={commitFontWeight} />
+          </div>
+          <button type="button" className={btn + ' mt-3 w-full'} onClick={() => setChoice(null)}>Selesai</button>
+        </BottomSheet>
+      )}
       {heldChoice.mounted && heldChoice.data === 'gerak' && (
         <ChoiceSheet title="Animasi" closing={heldChoice.closing} options={GERAK} value={gerak}
                      cards={{ previews: GERAK_PREVIEWS, cols: 3, descIn: 'below' }}

@@ -111,7 +111,7 @@ export default function LockSettings({ user }) {
     <div className="anim-fade">
       {/* Satu saklar menggantikan kartu status + "Buat PIN" + "Matikan kunci":
           menyalakan membuka pembuatan PIN, mematikan meminta konfirmasi. */}
-      <Section>
+      <Section label="Kunci">
         <Row icon="lock" tint="green" title="Kunci aplikasi"
              trailing={<Switch checked={info.enabled} label="Kunci aplikasi"
                                onChange={(v) => (v ? open('create') : turnOff())} />} />
