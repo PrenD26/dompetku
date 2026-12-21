@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.5.4] — 2026-12-21
+
+### Diperbaiki
+
+- Animasi buka Pengaturan di APK kembali lancar.
+- Animasi buka Total Kekayaan kini naik dari bawah.
+
 ## [5.5.3] — 2026-12-21
 
 ### Baru

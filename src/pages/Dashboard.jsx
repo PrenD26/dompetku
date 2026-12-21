@@ -560,10 +560,11 @@ export default function Dashboard({ session, onReady, booted = false }) {
   /* Asal animasi lingkaran: ukur elemen yang diketuk (foto profil, kartu Ringkasan) sekali
      saat panel dibuka. Pengukuran gagal → origin null → panel naik dari bawah, jadi panel
      tetap selalu muncul. Elemennya disimpan untuk animasi menutup, karena posisinya bisa
-     bergeser sejak dibuka (halaman menggulir). */
+     bergeser sejak dibuka (halaman menggulir). Total Kekayaan sengaja tanpa lingkaran:
+     rinciannya panjang dan masuk dengan geser naik seperti panel Catat. */
   const openPanelFrom = (el, key) => {
     const r = el?.getBoundingClientRect?.()
-    const ok = r && r.width > 0
+    const ok = key !== 'kekayaan' && r && r.width > 0
     setPanelOrigin(ok
       ? { x: r.left + r.width / 2, y: r.top + r.height / 2, r: Math.min(r.width, r.height) / 2 }
       : null)

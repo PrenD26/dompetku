@@ -191,10 +191,23 @@ check('Modal memakai motion.div, bukan m.div (m tanpa LazyMotion tidak pernah me
   assert.ok(/<motion\.div/.test(src))
 })
 
-check('Panel penuh memakai animasi lingkaran yang sama di PWA dan APK', () => {
+check('Panel penuh: PWA lingkaran clip-path, APK cakram transform + fade', () => {
   const src = readFileSync(new URL('../src/components/ui/Modal.jsx', import.meta.url), 'utf8')
-  assert.ok(!/liteAnim|DUR_LITE|diskRef|classList\.contains\('native'\)/.test(src), 'cabang cakram APK sudah dilepas')
-  assert.ok(src.includes('if (closing) closeAnim(panel, inner)') && src.includes("willChange: 'clip-path'"))
+  assert.ok(src.includes("classList.contains('native')"), 'APK harus memakai jalur cakram')
+  assert.ok(/const liteAnim = \(panel, inner, out\)/.test(src) && src.includes('disk.animate('))
+  assert.ok(src.includes('if (lite) liteAnim(panel, inner, closing)'), 'cabang animasi APK belum dipanggil')
+  assert.ok(src.includes('if (closing) closeAnim(panel, inner)') && src.includes("willChange: lite ? undefined : 'clip-path'"),
+    'PWA harus tetap memakai clip-path')
+  assert.ok(!/clipPath/.test(src.slice(src.indexOf('const liteAnim'), src.indexOf('/* Buka saat mount'))),
+    'jalur APK tidak boleh memakai clip-path')
+  /* Tempo APK disamakan dengan PWA, bukan angka sendiri. */
+  assert.ok(!/DUR_LITE/.test(src) && /const dur = out \? DUR_OUT : DUR_CLIP/.test(src))
+})
+
+check('Total Kekayaan masuk dengan geser naik, bukan lingkaran dari kartu', () => {
+  const src = readFileSync(new URL('../src/pages/Dashboard.jsx', import.meta.url), 'utf8')
+  assert.ok(/const ok = key !== 'kekayaan' && r && r\.width > 0/.test(src),
+    'kekayaan harus mengosongkan origin supaya FullModal memilih mode swipe')
 })
 
 check('Kelompok rincian dan saran memakai buka-tutup yang halus', () => {
