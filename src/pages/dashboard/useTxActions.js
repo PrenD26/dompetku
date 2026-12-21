@@ -8,7 +8,7 @@ import { ask } from '../../lib/view/confirm'
 import { toast } from '../../lib/view/toast'
 import { isGuest } from '../../lib/auth/guest'
 import { deleteEffects } from '../../lib/finance/riwayat'
-import { buatMassal } from '../../lib/data/txMassal'
+import { anakBiaya, buatMassal } from '../../lib/data/txMassal'
 import { feeId } from '../../lib/data/antreanTransfer'
 
 /* Aksi massal berjalan lewat fungsi database (satu transaksi: semua berhasil atau tidak satu pun). */
@@ -16,7 +16,7 @@ const massal = buatMassal(supabase)
 
 export function useTxActions({
   userId, session, everyWallet, archived, queue, load, close,
-  setError, setEditTx, setPanel, setScanPrefill, fromSearch,
+  setError, setEditTx, setPanel, setScanPrefill, fromSearch, txs = [],
 }) {
   const balanceOf = (id) => Number(everyWallet.find((a) => a.id === id)?.balance ?? 0)
   const usesArchived = (t) => archived.some((w) => w.id === t.account_id || w.id === t.to_account_id)
@@ -38,6 +38,7 @@ export function useTxActions({
     /* Hapus tanpa dialog, lalu tawarkan undo. Dialog konfirmasi untuk satu baris
        yang bisa dikembalikan hanya menambah gesekan; yang tidak bisa diurungkan
        (hapus semua data, keluar grup, arsip wallet) tetap memakai `ask()`. */
+    const anak = anakBiaya(txs, [t])
     const res = await deleteTransaction(userId, t)
     if (res.error) return setError(res.error.message)
     close()
@@ -53,28 +54,16 @@ export function useTxActions({
     toast('Transaksi dihapus', {
       id: `hapus:${t.id}`,
       duration: 6000,
-      action: { label: 'Urungkan', run: () => undoRemove(t) },
+      action: { label: 'Urungkan', run: () => undoRemove([t, ...anak]) },
     })
   }
 
-  /* Urungkan hapus: baris yang sama disisipkan lagi lewat jalur insert biasa.
-     `id` dan `created_at` dipertahankan supaya urutan daftar dan tautan yang
-     menunjuk baris ini tidak berubah. Kalau gagal, pesannya ditampilkan — data
-     memang sudah terhapus, jadi tidak ada status "setengah" yang menyamar. */
-  const undoRemove = async (t) => {
-    const payload = {
-      id: t.id,
-      kind: t.kind,
-      account_id: t.account_id,
-      to_account_id: t.to_account_id ?? null,
-      category_id: t.category_id ?? null,
-      amount: t.amount,
-      note: t.note ?? null,
-      occurred_on: t.occurred_on,
-      occurred_time: t.occurred_time ?? null,
-    }
-    if (t.created_at) payload.created_at = t.created_at
-    const { error } = await supabase.from('transactions').insert(payload)
+  /* Urungkan hapus: baris yang sama disisipkan lagi dalam satu transaksi database, berurutan menurut `created_at`.
+     `id` dan `created_at` dipertahankan supaya urutan daftar dan tautan yang menunjuk baris ini tidak berubah.
+     Biaya admin yang ikut terhapus bersama transfernya (cascade) ikut dipulihkan, beserta kurs asingnya.
+     Kalau gagal, pesannya ditampilkan — data memang sudah terhapus, jadi tidak ada status "setengah". */
+  const undoRemove = async (rows) => {
+    const { error } = await massal.pulihkan(rows)
     if (error) setError(`Gagal mengurungkan: ${error.message}`)
     load()
   }
@@ -98,13 +87,14 @@ export function useTxActions({
         return false
       }
     }
-    const { error } = await massal.hapus(rows.map((t) => t.id))
+    const anak = anakBiaya(txs, rows)
+    const { error, hilang = 0 } = await massal.hapus(rows.map((t) => t.id))
     if (error) { setError(error.message); load(); return false }
     load()
-    toast(`${rows.length} transaksi dihapus`, {
+    toast(`${rows.length - hilang} transaksi dihapus${hilang ? `, ${hilang} sudah tidak ada` : ''}`, {
       id: 'hapus:massal',
       duration: 6000,
-      action: { label: 'Urungkan', run: () => undoRemoveMany(rows) },
+      action: { label: 'Urungkan', run: () => undoRemoveMany([...rows, ...anak]) },
     })
     return true
   }
@@ -124,10 +114,10 @@ export function useTxActions({
     if (!rows.length) return false
     if (!navigator.onLine) { setError('Mengubah transaksi butuh internet.'); return false }
     const next = categoryId || null
-    const { error: err } = await massal.kategori(rows.map((t) => ({ id: t.id, category_id: next })))
+    const { error: err, hilang = 0 } = await massal.kategori(rows.map((t) => ({ id: t.id, category_id: next })))
     if (err) { setError(err.message); load(); return false }
     load()
-    toast(`Kategori ${rows.length} transaksi diubah`, {
+    toast(`Kategori ${rows.length - hilang} transaksi diubah${hilang ? `, ${hilang} sudah tidak ada` : ''}`, {
       id: 'kategori:massal',
       duration: 6000,
       action: {

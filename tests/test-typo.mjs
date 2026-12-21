@@ -113,22 +113,20 @@ check('theme.js memanggil applyTypo di applyTheme', () => {
   assert.match(theme, /applyTypo\(root\)/)
 })
 
-check('Settings: font = lembar (bukan halaman), dua geseran, Suara sistem/Suara AI, tanpa Getar, tanpa kalender gajian (pindah ke Anggaran)', () => {
+check('Settings: font lewat FontPanel (dua geseran di sana), Suara sistem/Suara AI, tanpa Getar, tanpa kalender gajian (pindah ke Anggaran)', () => {
   const s = read('../src/components/settings/Settings.jsx')
-  assert.ok(!s.includes("go('font')") && !s.includes('FontPage') && !s.includes("page === 'font'"))
+  const f = read('../src/components/settings/FontPanel.jsx')
+  /* Desain sekarang: desktop memuat FontPanel langsung; HP punya baris "Font" yang membuka halaman 'font' berisi FontPanel. */
+  assert.ok(s.includes('<FontPanel') && s.includes("go('font')") && s.includes("page === 'font'"), 'font = FontPanel + halaman font')
+  assert.ok(!s.includes('<FontSheet') && !s.includes('FontPage'), 'tidak ada sisa lembar/halaman font lama')
   assert.ok(!s.includes('Suara notifikasi') && !s.includes('Suara jawaban'))
   assert.ok(!s.includes('[1, 5, 10, 15, 20, 25, 30]'), 'deretan tombol tanggal harus hilang')
-  for (const needle of ['<FontSheet', 'Ukuran font', 'Ketebalan font', 'title="Suara sistem"', 'title="Suara AI"']) {
-    assert.ok(s.includes(needle), needle)
-  }
+  for (const needle of ['title="Suara sistem"', 'title="Suara AI"', 'title="Font"']) assert.ok(s.includes(needle), needle)
+  /* Dua geseran ada di FontPanel: Ukuran di atas Ketebalan. */
+  for (const needle of ['title="Ukuran font"', 'title="Ketebalan font"']) assert.ok(f.includes(needle), needle)
+  assert.ok(f.indexOf('title="Ukuran font"') < f.indexOf('title="Ketebalan font"'))
   assert.ok(!s.includes('title="Getar"'), 'sakelar Getar sudah dihapus')
   assert.ok(!s.includes('PaydayField') && !s.includes('savePayday'), 'tanggal gajian sudah pindah ke panel Anggaran')
-  assert.match(s, /PAGE_ALIAS = \{[^}]*font: 'prefs'/)
-  /* Ukuran di atas Ketebalan, keduanya SETELAH tombol Font dan SEBELUM baris Suara sistem. */
-  const at = (t) => s.indexOf(t)
-  assert.ok(at('title="Font"') < at('title="Ukuran font"'))
-  assert.ok(at('title="Ukuran font"') < at('title="Ketebalan font"'))
-  assert.ok(at('title="Ketebalan font"') < at('title="Suara sistem"'))
 })
 
 check('Anggaran memuat kartu tanggal gajian, Berulang jadi tab Siklus', () => {

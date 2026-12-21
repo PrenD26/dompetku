@@ -10,6 +10,17 @@ const hilang = (e) =>
   e?.code === 'PGRST202' || e?.code === '42883'
   || (/tx_bulk_|tx_set_category/.test(e?.message || '') && /could not find|does not exist/i.test(e?.message || ''))
 
+/* Fungsi database mengembalikan jumlah baris yang benar-benar diubah. Bila kurang dari yang diminta, sebagian
+   baris sudah tidak ada (mis. dihapus dari perangkat lain). `hilang` memberi tahu pengguna, bukan melapor "berhasil" begitu saja. */
+const hitung = (data, total) => (typeof data === 'number' ? { count: data, hilang: Math.max(0, total - data) } : {})
+
+/** Biaya admin yang ikut terhapus (cascade) bersama transfer terpilih, tetapi tidak ikut terpilih sendiri. Perlu
+    disimpan sebelum hapus supaya Urungkan memulihkannya juga. Baris yang masih menunggu kirim tidak ada di server. */
+export const anakBiaya = (txs, rows) => {
+  const ids = new Set(rows.map((t) => t.id))
+  return (txs ?? []).filter((x) => x.fee_of && ids.has(x.fee_of) && !ids.has(x.id) && !x.pending)
+}
+
 const byCreated = (a, b) => String(a.created_at).localeCompare(String(b.created_at))
 
 /** Baris transaksi → payload sisip ulang. id dan created_at dipertahankan supaya urutan dan tautan tidak berubah. */
@@ -30,8 +41,8 @@ export const snapTx = (t) => ({
 
 export function buatMassal(db) {
   const hapus = async (ids) => {
-    const { error } = await db.rpc('tx_bulk_delete', { p_ids: ids })
-    if (!error) return {}
+    const { data, error } = await db.rpc('tx_bulk_delete', { p_ids: ids })
+    if (!error) return hitung(data, ids.length)
     if (!hilang(error)) return { error }
     for (const part of chunks(ids)) {
       const { error: e } = await db.from('transactions').delete().in('id', part)
@@ -54,8 +65,8 @@ export function buatMassal(db) {
 
   /* pairs: [{ id, category_id }] (category_id null = tanpa kategori). */
   const kategori = async (pairs) => {
-    const { error } = await db.rpc('tx_set_category', { p_rows: pairs })
-    if (!error) return {}
+    const { data, error } = await db.rpc('tx_set_category', { p_rows: pairs })
+    if (!error) return hitung(data, pairs.length)
     if (!hilang(error)) return { error }
     const byCat = new Map()
     for (const p of pairs) byCat.set(p.category_id ?? '', [...(byCat.get(p.category_id ?? '') ?? []), p.id])

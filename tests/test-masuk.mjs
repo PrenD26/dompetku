@@ -79,8 +79,10 @@ ok((one.match(/enter \? ' app-rise'/g) ?? []).length >= 3, 'kepala, baris aksi, 
 const rail = read('src/components/layout/Rail.jsx')
 const dock = read('src/components/layout/Dock.jsx')
 const fabs = read('src/components/layout/DesktopFabs.jsx')
-for (const [name, src] of [['Rail', rail], ['Dock', dock], ['DesktopFabs', fabs]]) {
-  ok(src.includes('enter = false') && src.includes("' app-rise app-rise-late'"), `${name}: navigasi ikut naik setelah isi`)
+/* Dock punya kelas sendiri (`app-rise-dock`): naik hanya dengan transform tanpa opacity, supaya kaca (backdrop-filter) tidak putih
+   selama animasi (lihat enterRise.js). Rail dan FAB desktop tetap `app-rise-late`. */
+for (const [name, src, kelas] of [['Rail', rail, 'app-rise-late'], ['Dock', dock, 'app-rise-dock'], ['DesktopFabs', fabs, 'app-rise-late']]) {
+  ok(src.includes('enter = false') && src.includes(`' app-rise ${kelas}'`), `${name}: navigasi ikut naik setelah isi`)
 }
 ok(dash.includes("DesktopHeader") && dash.includes('<DataStatus') && (dash.match(/enter \? 'app-rise' : undefined/g) ?? []).length >= 2,
   'kepala desktop dan bilah status ikut naik')

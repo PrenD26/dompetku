@@ -168,7 +168,7 @@ ok(/fold = null/.test(src) && /ref=\{foldRef\}/.test(src) && /ref=\{foldInnerRef
 ok(/--ph/.test(src) && /setP\(/.test(src) && /foldOf\(\)/.test(src), 'tinggi fold digerakkan JS bersama tinggi judul')
 ok(/\(foldFull - curFold\)/.test(src) && /spacerFor\(natural, full, collH, foldFull\)/.test(src), 'fold diukur penuh di natural dan spacer: melipat tidak mengubah mode')
 ok(/keptScroll\(y0, \(hFrom - hTo\) \+ \(pFrom - pTo\)\)/.test(src) && /sc\.scrollTop = y0 \+ \(yEnd - y0\) \* k/.test(src), 'gulir menempuh ke posisi akhir dengan kurva yang sama dengan tinggi (tanpa patahan), fold ikut dihitung')
-ok(/--pr/.test(src) && /--pf/.test(src) && /translateY\(calc\(var\(--ph, var\(--pf, 0px\)\) - var\(--pf, 0px\)\)\)/.test(src), 'fold meluncur naik/turun mengikuti tingginya')
+ok(/--pr/.test(src) && /--pf/.test(src) && /translateY\(calc\(var\(--ph, var\(--pf, 0px\)\) - var\(--pf, var\(--ph, 0px\)\)\)\)/.test(src), 'fold meluncur naik/turun mengikuti tingginya; tanpa `--pf` tidak bergeser (fallback ke `--ph`, bukan 0)')
 ok(!/opacity: 'var\(--bt, 1\)'[^]{0,80}\{fold\}/.test(src) && !/ref=\{foldRef\}[^]{0,200}--bt/.test(src), 'fold tidak dipudarkan oleh --bt (tak lenyap di tempat saat jari menempel)')
 ok(/root\.dataset\.mini/.test(src) && /foldRef\.current\.inert = c/.test(src), 'akar diberi data-mini; fold inert saat kecil')
 ok(/opacity 210ms cubic-bezier\(\.05,\.7,\.1,1\) 90ms/.test(src) && /opacity 90ms cubic-bezier\(\.3,0,1,1\)/.test(src), 'membesar: kecil keluar 90 ms, besar masuk setelah jeda 90 ms')

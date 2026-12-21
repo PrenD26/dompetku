@@ -383,7 +383,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
      `useTxActions` (pages/dashboard/useTxActions.js). */
   const { remove, bulkDelete, bulkCategory, duplicateTx, duplicateFromSearch, onEdit, skipDue, signOut } = useTxActions({
     userId, session, everyWallet, archived, queue, load, close,
-    setError, setEditTx, setPanel, setScanPrefill, fromSearch,
+    setError, setEditTx, setPanel, setScanPrefill, fromSearch, txs: view.txs,
   })
 
 

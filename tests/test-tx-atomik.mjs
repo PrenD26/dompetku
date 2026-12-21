@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { project } from '../src/lib/data/project.js'
 import { buildFeeTx, feeId, hapusMenunggu, ubahMenunggu } from '../src/lib/data/antreanTransfer.js'
-import { buatMassal, snapTx } from '../src/lib/data/txMassal.js'
+import { anakBiaya, buatMassal, snapTx } from '../src/lib/data/txMassal.js'
 
 let n = 0
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); n += 1 }
@@ -53,14 +53,14 @@ eq(ubahMenunggu(q, 'asing', { amount: 9 }), null, 'id asing = null')
 eq(ubahMenunggu([item('q1', 'transfer_fee', { transfer, fee: 5 }, 'failed')], 'q1', { amount: 1 })[0].status, 'pending', 'ubah menghidupkan lagi yang gagal')
 
 /* ---------- aksi massal ---------- */
-const palsu = ({ rpcError = null } = {}) => {
+const palsu = ({ rpcError = null, rpcData } = {}) => {
   const calls = []
   const builder = (table, op, payload) => ({
     in: async (col, ids) => { calls.push({ via: 'tabel', table, op, payload, ids }); return { error: null } },
   })
   return {
     calls,
-    rpc: async (fn, args) => { calls.push({ via: 'rpc', fn, args }); return { error: rpcError } },
+    rpc: async (fn, args) => { calls.push({ via: 'rpc', fn, args }); return rpcData === undefined ? { error: rpcError } : { data: rpcData, error: rpcError } },
     from: (table) => ({
       delete: () => builder(table, 'delete'),
       insert: async (payload) => { calls.push({ via: 'tabel', table, op: 'insert', payload }); return { error: null } },
@@ -105,6 +105,33 @@ eq(d.calls.filter((c) => c.via === 'tabel').map((c) => [c.payload.category_id, c
 d = palsu({ rpcError: { code: 'PGRST202', message: 'x' } })
 await buatMassal(d).pulihkan(rows)
 eq(d.calls.find((c) => c.op === 'insert').payload.map((r) => r.id), ['a', 'b'], 'pulihkan cara lama tetap berurutan')
+
+/* ---------- jumlah baris yang benar-benar terkena ---------- */
+d = palsu({ rpcData: 3 })
+eq(await buatMassal(d).hapus(['a', 'b', 'c', 'd', 'e']), { count: 3, hilang: 2 }, 'hapus: 2 dari 5 sudah tidak ada -> dilaporkan')
+d = palsu({ rpcData: 2 })
+eq(await buatMassal(d).kategori([{ id: 'a', category_id: 'k' }, { id: 'b', category_id: 'k' }]), { count: 2, hilang: 0 }, 'kategori: semua kena -> hilang 0')
+d = palsu({ rpcData: 9 })
+eq((await buatMassal(d).hapus(['a'])).hilang, 0, 'jumlah lebih besar dari yang diminta tidak jadi minus')
+d = palsu()
+eq(await buatMassal(d).hapus(['a']), {}, 'fungsi lama tanpa angka: tetap {} (tanpa laporan)')
+
+/* ---------- Urungkan: biaya admin yang ikut terhapus (cascade) dipulihkan ---------- */
+const semua = [
+  { id: 't', kind: 'transfer', amount: 100 },
+  { id: 'f', kind: 'pengeluaran', amount: 5, fee_of: 't' },
+  { id: 'f2', kind: 'pengeluaran', amount: 5, fee_of: 't', pending: true },
+  { id: 'x', kind: 'pengeluaran', amount: 9 },
+]
+eq(anakBiaya(semua, [semua[0]]).map((t) => t.id), ['f'], 'biaya tersimpan ikut dipulihkan; yang masih menunggu kirim tidak (belum ada di server)')
+eq(anakBiaya(semua, [semua[0], semua[1]]), [], 'biaya yang sudah terpilih sendiri tidak dobel')
+eq(anakBiaya(semua, [semua[3]]), [], 'baris biasa tidak punya anak')
+eq(anakBiaya(undefined, [semua[0]]), [], 'daftar kosong aman')
+const ua = readFileSync(new URL('../src/pages/dashboard/useTxActions.js', import.meta.url), 'utf8')
+ok(/const anak = anakBiaya\(txs, \[t\]\)/.test(ua) && /undoRemove\(\[t, \.\.\.anak\]\)/.test(ua), 'hapus satu baris: Urungkan membawa biaya adminnya')
+ok(/massal\.pulihkan\(rows\)/.test(ua) && !/from\('transactions'\)\.insert\(payload\)/.test(ua), 'Urungkan satu baris memakai jalur atomik (bukan insert lama)')
+ok(/hilang/.test(ua), 'pesan hapus/ubah massal menyebut baris yang sudah tidak ada')
+ok(readFileSync(new URL('../src/pages/Dashboard.jsx', import.meta.url), 'utf8').includes('txs: view.txs'), 'Dashboard mengoper daftar transaksi ke useTxActions')
 
 /* ---------- migrasi ---------- */
 const sql = readFileSync(new URL('../supabase/migrations/20261224120000_transaksi_atomik.sql', import.meta.url), 'utf8')

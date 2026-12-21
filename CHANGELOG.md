@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.5.1] — 2026-12-21
+
+### Diperbaiki
+
+- Urungkan hapus kini ikut mengembalikan biaya admin transfer.
+- Hapus dan ubah kategori banyak transaksi memberi tahu bila sebagian sudah tidak ada.
+
 ## [5.5.0] — 2026-12-21
 
 ### Baru
