@@ -206,11 +206,17 @@ export function isTetap(a, accounts = []) {
 }
 
 /** Induk dengan kantong aktif tidak boleh diarsipkan atau dihapus. `{ ok, reason }`. */
-export function bisaArsip(a, accounts = []) {
+export function bisaArsip(a, accounts = [], fmt = (n) => `Rp ${Math.round(n).toLocaleString('id-ID')}`) {
   const { role, kids } = kantongInfo(a, accounts)
-  if (role !== 'induk') return { ok: true, reason: '' }
-  const n = kids.length
-  return { ok: false, reason: `Masih punya ${n} kantong. Arsipkan atau lepas kantongnya dulu.` }
+  if (role === 'induk') {
+    const n = kids.length
+    return { ok: false, reason: `Masih punya ${n} kantong. Arsipkan atau lepas kantongnya dulu.` }
+  }
+  /* Wallet diarsipkan = keluar dari total. Tagihan paylater yang belum lunas tidak boleh ikut hilang dari hitungan,
+     dan `archive_wallet` hanya memindahkan saldo positif. */
+  const tagihan = a?.kind === 'paylater' ? Math.max(0, -(Number(a.balance) || 0)) : 0
+  if (tagihan > 0) return { ok: false, reason: `Tagihan ${fmt(tagihan)} belum lunas. Bayar dulu sebelum diarsipkan.` }
+  return { ok: true, reason: '' }
 }
 
 /** Wallet tujuan sisa saldo saat `a` diarsipkan: induknya lebih dulu (kantong), lalu wallet lain berurutan. */

@@ -233,6 +233,18 @@ check('induk dengan kantong aktif tidak bisa diarsip atau dihapus; kantong dan w
   assert.equal(bisaArsip(f4[4], f4).ok, true)
 })
 
+check('paylater yang tagihannya belum lunas tidak bisa diarsipkan; lunas atau wallet biasa bisa', () => {
+  const pl = (balance, kind = 'paylater') => [{ id: 'p', name: 'SPayLater', kind, balance }]
+  const minus = pl(-250000)
+  const r = bisaArsip(minus[0], minus)
+  assert.equal(r.ok, false)
+  assert.match(r.reason, /Tagihan Rp.*250\.000 belum lunas/)
+  assert.match(bisaArsip(minus[0], minus, (n) => `#${n}`).reason, /Tagihan #250000/)
+  assert.equal(bisaArsip(pl(0)[0], pl(0)).ok, true)
+  assert.equal(bisaArsip(pl(120000)[0], pl(120000)).ok, true)
+  assert.equal(bisaArsip(pl(-250000, 'bank')[0], pl(-250000, 'bank')).ok, true)
+})
+
 check('wallet tunai bawaan tetap, kantong tunai tidak', () => {
   const l = [...f4, { id: 'ub', name: 'Dompet · Uang belanja', kind: 'tunai', balance: 0, induk_id: 'dom' }]
   assert.equal(isTetap(l[3], l), true)

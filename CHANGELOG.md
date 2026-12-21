@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.4.7] — 2026-12-21
+
+### Diperbaiki
+
+- Wallet Paylater yang tagihannya belum lunas tidak bisa diarsipkan, supaya tagihan tidak hilang dari total.
+- Wallet yang masih bersaldo positif tidak bisa dijadikan Paylater sebelum saldonya dipindahkan.
+
 ## [5.4.6] — 2026-12-21
 
 ### Baru

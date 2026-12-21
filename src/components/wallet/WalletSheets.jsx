@@ -16,7 +16,7 @@ import WalletDecor from './WalletDecor'
 import AnimatedHeight from '../ui/AnimatedHeight'
 import AkhirField from './AkhirField'
 import MoneyInput from '../ui/MoneyInput'
-import { dayOk, limitOf } from '../../lib/finance/paylater'
+import { bisaJadiPaylater, dayOk, limitOf } from '../../lib/finance/paylater'
 
 /* Lembar dari bawah untuk halaman Kelola (gaya One UI): pegangan, sudut 32 px,
    latar gelap tipis yang menutup saat diketuk. Dipasang di DALAM panel Kelola
@@ -344,6 +344,10 @@ export function JenisSheet({ wallet, onDone }) {
   const pick = async (key) => {
     if (busy) return
     if (key === wallet.kind) return onDone(false)
+    if (key === 'paylater') {
+      const cek = bisaJadiPaylater(wallet)
+      if (!cek.ok) return setError(cek.reason)
+    }
     setBusy(true)
     const { error } = await supabase.from('accounts').update({ kind: key }).eq('id', wallet.id)
     setBusy(false)

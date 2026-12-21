@@ -331,7 +331,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
             const info = infoOf(w)
             return (
               <WalletOptions wallet={w} count={count} info={info} fixed={isTetap(w, accounts)}
-                             arsip={bisaArsip(w, accounts)} canMakeKantong={indukCandidates(w, accounts).length > 0}
+                             arsip={bisaArsip(w, accounts, rupiah)} canMakeKantong={indukCandidates(w, accounts).length > 0}
                              onAdjust={() => setSheet({ type: 'adjust', item: shown.item })}
                              onRename={() => setSheet({ type: 'rename', item: shown.item })}
                              onKartu={() => setSheet({ type: 'kartu', item: shown.item })}

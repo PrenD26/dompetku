@@ -57,6 +57,15 @@ export const isBayarTagihan = (from, to) => Boolean(to) && isPaylater(to) && !is
 
 /** Ketukan di label jenis (form Tambah wallet): bank → e-wallet → paylater → bank. Tunai jadi e-wallet, seperti dulu. */
 const NEXT = { bank: 'ewallet', ewallet: PAYLATER, [PAYLATER]: 'bank', tunai: 'ewallet' }
+/** Wallet yang masih berisi uang (saldo positif) tidak cocok dijadikan Paylater: saldonya akan terbaca sebagai tagihan minus. */
+export function bisaJadiPaylater(wallet, fmt = rupiah) {
+  const saldo = num(wallet?.balance)
+  if (saldo > 0) {
+    return { ok: false, reason: `Saldo ${wallet?.name ?? 'wallet'} masih ${fmt(saldo)}. Pindahkan dulu; Paylater untuk wallet yang saldonya nol atau minus.` }
+  }
+  return { ok: true, reason: '' }
+}
+
 export const nextKind = (kind) => NEXT[kind] ?? 'ewallet'
 
 /* ---- Tanggal tagihan dan limit (fase 2) ----

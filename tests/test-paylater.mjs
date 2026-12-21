@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   PAYLATER, isPaylater, tagihanOf, paylaterBill, cashTotal, cashAccounts, shownAmount, amountLabel,
   kurangSaldo, openingOf, isBayarTagihan, nextKind, paylaterRows, isPaylaterName,
-  dayOk, limitOf, sisaLimit, paylaterDue,
+  dayOk, limitOf, sisaLimit, paylaterDue, bisaJadiPaylater,
 } from '../src/lib/finance/paylater.js'
 import { walletKind } from '../src/lib/util/walletLogo.js'
 import { kartuGaya } from '../src/lib/finance/walletKartu.js'
@@ -249,6 +249,15 @@ check('semua utang terjadi sesudah cetak: tidak ada tagihan di jatuh tempo ini',
 check('urutan jadwal: paling dekat dulu', () => {
   const a = [pl('A', -100_000, { tagihan_tempo: 25 }), pl('B', -200_000, { tagihan_tempo: 12 })]
   assert.deepEqual(paylaterDue(a, [], '2026-12-10').map((d) => d.id), ['B', 'A'])
+})
+
+check('wallet bersaldo positif tidak bisa dijadikan Paylater; nol atau minus bisa', () => {
+  const r = bisaJadiPaylater({ name: 'GoPay', balance: 75000 })
+  assert.equal(r.ok, false)
+  assert.match(r.reason, /GoPay masih Rp.*75\.000/)
+  assert.equal(bisaJadiPaylater({ name: 'GoPay', balance: 0 }).ok, true)
+  assert.equal(bisaJadiPaylater({ name: 'GoPay', balance: -300000 }).ok, true)
+  assert.equal(bisaJadiPaylater(null).ok, true)
 })
 
 console.log(`\n${n} tes lulus`)
