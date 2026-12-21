@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.4.2] — 2026-12-21
+
+### Baru
+
+- Tiap aset kini menampilkan porsinya dari seluruh portofolio.
+- Emas digital dan batangan menampilkan nilainya bila dijual hari ini.
+
+### Diperbaiki
+
+- Harga otomatis yang berhenti bergerak lebih dari 10 hari kini diberi tanda Cek harga.
+
 ## [5.4.1] — 2026-12-21
 
 ### Diperbaiki

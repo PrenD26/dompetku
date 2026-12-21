@@ -32,6 +32,16 @@ export const coinInput = (n) => {
 export const cryptoCode = (h) => String(h?.name ?? '').trim().toUpperCase()
 export const today = () => new Date().toLocaleDateString('en-CA')
 export const daysSince = (d) => Math.floor((Date.now() - new Date(d + 'T00:00:00').getTime()) / 86400000)
+
+/* Harga dianggap basi: manual/transaksi setelah 30 hari. Harga otomatis seharusnya bergerak
+   tiap hari bursa (akhir pekan dan libur panjang masih di bawah 10 hari); kalau diam lebih
+   lama, sumbernya kemungkinan berhenti dan nilainya tampak normal padahal sudah beku. */
+export const STALE_DAYS = 30
+export const AUTO_STALE_DAYS = 10
+export function priceStale(h, age = daysSince(h.price_updated_at)) {
+  if (h.jewelry || h.dep) return false
+  return age > (h.price_source === 'auto' ? AUTO_STALE_DAYS : STALE_DAYS)
+}
 export const fmtNum = (n, max = 4) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: max }).format(Number(n))
 export const unitLabel = (type) =>
   type === 'saham' ? 'Harga per lembar'

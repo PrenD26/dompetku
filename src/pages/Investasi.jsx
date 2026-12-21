@@ -4,7 +4,7 @@ import { supabase } from '../lib/data/supabase'
 import { rupiah, useMasked } from '../lib/util/format'
 import { btn, btn2, card } from '../lib/view/ui'
 import {
-  TYPE_LABEL, SUBTYPE_LABEL, LOT, COIN_DECIMALS, hasQty, incomeLabel, qtyText, fmtNum, daysSince, gainPct, totalOf, marketKey, allSales, cryptoCode,
+  TYPE_LABEL, SUBTYPE_LABEL, LOT, COIN_DECIMALS, hasQty, incomeLabel, qtyText, fmtNum, daysSince, gainPct, totalOf, marketKey, allSales, cryptoCode, priceStale,
 } from '../lib/finance/investasi'
 import { dayLabel, groupByDay, timeLabel } from '../lib/util/dates'
 import { toast, useToastFrom } from '../lib/view/toast'
@@ -23,7 +23,7 @@ import MarketTab from '../components/invest/MarketTab'
 import MarketDetail from '../components/invest/MarketDetail'
 import { buyPreset, heldSets, positionOf, useWatchlist } from '../lib/pasar/pasar'
 import { monthSeries, daySeries } from '../lib/pasar/chart'
-import { hasGoldChart } from '../lib/pasar/gold'
+import { cachedGold, hasGoldChart, loadGold } from '../lib/pasar/gold'
 import { cryptoSymbol } from '../lib/pasar/crypto'
 import { syncCryptoPrices } from '../lib/pasar/cryptoSync'
 import { syncReksadanaPrices } from '../lib/pasar/reksadanaSync'
@@ -217,6 +217,17 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     return () => { alive = false }
   }, [reksaKey, online]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* Harga buyback emas dimuat untuk merek yang dimiliki, supaya rincian aset bisa menunjukkan
+     nilai bila dijual hari ini. Hanya dibaca untuk tampilan; nilai portofolio tidak berubah. */
+  const goldKey = [...new Set(holdings.filter((h) => h.type === 'emas' && !h.jewelry && h.qty > 0 && hasGoldChart(h.provider)).map((h) => h.provider))].join(',')
+  const [, setGoldTick] = useState(0)
+  useEffect(() => {
+    if (!goldKey || !online) return undefined
+    let alive = true
+    Promise.all(goldKey.split(',').map((p) => loadGold(p).catch(() => null))).then(() => { if (alive) setGoldTick((n) => n + 1) })
+    return () => { alive = false }
+  }, [goldKey, online])
+
   const close = () => setPanel(null)
   /* `flag === 'again'` = "Simpan cepat" di panel investasi: panel TETAP terbuka
      (isinya sudah dikosongkan di sana) dan hanya data yang dimuat ulang. Panel
@@ -403,7 +414,13 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
      Dipakai akordeon Ringkasan dan halaman satu jenis aset. */
   const renderAsset = (h, logo = false) => {
     const age = daysSince(h.price_updated_at)
-    const stale = !h.jewelry && !h.dep && h.price_source !== 'auto' && age > 30
+    const stale = priceStale(h, age)
+    const share = totalValue > 0 && h.value > 0 ? (h.value / totalValue) * 100 : 0
+    const goldRows = h.type === 'emas' && !h.jewelry && hasGoldChart(h.provider) ? cachedGold(h.provider)?.rows : null
+    const sellback = goldRows?.length ? goldRows[goldRows.length - 1].sellback : 0
+    const sellValue = sellback > 0 ? Math.round(h.qty * sellback) : 0
+    /* Hanya tampil bila beda berarti dari nilai di portofolio (selisih beli-buyback emas). */
+    const showSell = sellValue > 0 && Math.abs(sellValue - h.value) / Math.max(h.value, 1) > 0.005
     const notFound = missed.includes(marketKey(h))
     const isOpen = !!exp[h.id]
     const meta = [h.subtype && SUBTYPE_LABEL[h.subtype], h.venue, qtyText(h)].filter(Boolean).join(' · ')
@@ -444,13 +461,24 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
           <div className="grid grid-cols-2 gap-x-4 gap-y-3">
               <Tile label="Modal" value={rupiah(h.cost)} />
               {hasQty(h.type) && <Tile label="Rata-rata" value={rupiah(Math.round(h.avg))} />}
+              {share > 0 && <Tile label="Porsi portofolio" value={pct(share)} />}
+              {showSell && (
+                <Tile label="Nilai jika dijual" value={rupiah(sellValue)}
+                      sub={`buyback · ${signed(sellValue - h.cost)} dari modal`} />
+              )}
               {hasQty(h.type) && !h.jewelry && (
                 <Tile label="Harga sekarang" value={rupiah(h.price)}
                       sub={`${SRC[h.price_source] ?? 'harga'} · ${shortDate(h.price_updated_at)}`} />
               )}
             </div>
             {h.jewelry && <div className="mt-2 text-xs text-muted">Nilai dicatat sebesar harga beli</div>}
-            {stale && <div className="mt-2 text-xs text-[#9A6700]">Harga {age} hari belum diperbarui.</div>}
+            {stale && (
+              <div className="mt-2 text-xs text-[#9A6700]">
+                {h.price_source === 'auto'
+                  ? `Harga otomatis tidak bergerak ${age} hari. Sumber harganya mungkin bermasalah, cek atau isi harga manual.`
+                  : `Harga ${age} hari belum diperbarui.`}
+              </div>
+            )}
             {notFound && (
               <div className="mt-2 text-xs text-[#9A6700]">
                 Kode tidak ditemukan di sumber harga. Periksa ejaannya atau isi harga manual.
@@ -646,8 +674,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
       .map((k, i) => ({ k, i, rows: active.filter((h) => h.type === k), value: totalOf(holdings, k) }))
       .sort((a, b) => (b.value - a.value) || (a.i - b.i))
     const attention = active.filter((h) => {
-      const age = daysSince(h.price_updated_at)
-      return (!h.jewelry && !h.dep && h.price_source !== 'auto' && age > 30) || missed.includes(marketKey(h))
+      return priceStale(h) || missed.includes(marketKey(h))
     })
     const trend = (investSeries.daily.length >= 2 ? investSeries.daily : investSeries.monthly).map((r) => r.val)
     /* Warna bilah dan titik: aksen dengan keburaman menurun, jadi ikut tema dan mode gelap. */
