@@ -26,7 +26,6 @@ const TOP = [
 const VIEW_TITLES = {
   tujuan: 'Semua tujuan',
   'arus-kas': 'Arus kas',
-  bersama: 'Tabungan bersama',
 }
 
 /* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
@@ -35,7 +34,10 @@ const VIEW_TITLES = {
    "Lainnya" untuk yang jarang dibuka.
    Semua yang lain membuka layar sendiri (`view`) dengan tombol kembali:
    - 'tujuan'   daftar lengkap tujuan tabungan (buat, ubah, tambah/tarik dana),
-   - 'arus-kas', 'bersama'  halaman Kelola yang sama dengan panel di laptop.
+   - 'arus-kas'  halaman Kelola yang sama dengan panel di laptop.
+   Tabungan bersama bukan layar kedua: daftarnya tampil di halaman Tabungan, di bawah Tujuan; detail satu
+   tabungan bersama menggantikan isi halaman itu (Tujuan disembunyikan, bukan dilepas, supaya daftarnya
+   tidak dimuat ulang) dan tombol + di atas halaman membuka pilihan tujuan pribadi / bersama / gabung kode.
    Transaksi berulang, "Semua kategori", dan Saran bukan layar kedua: ketiganya terbuka sebagai modal
    (`recurOpen`, `allOpen`, `saranOpen`) di atas halaman utama.
    Layar itu punya satu entri riwayat (kunci `sub`), jadi back sistem kembali ke halaman utama; form dan
@@ -66,12 +68,16 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
   useViewLayer(saranOpen, closeSaran, 'sheet')
   /* Detail satu tabungan bersama yang sedang terbuka: `{ name, back }` atau `false` (dilaporkan Bersama). */
   const [bersamaDetail, setBersamaDetail] = useState(false)
+  /* Permintaan buka lembar Buat/Gabung di Tabungan bersama (dari tombol + halaman Tabungan). */
+  const [request, setRequest] = useState(null)
+  /* Jumlah tabunganmu di Tabungan bersama (null selagi dimuat): menentukan kartu kosong gabungan. */
+  const [groupCount, setGroupCount] = useState(null)
 
   /* Detail tabungan bersama bisa berganti tanpa pindah layar; nama grupnya
      menjadi judul header. Halaman dilepas (pindah menu) mengembalikan judul ke
      Dashboard supaya menu lain tidak mewarisi judul submenu. */
   useEffect(() => {
-    if (view === 'bersama') onTitle?.(bersamaDetail ? bersamaDetail.name : 'Tabungan bersama')
+    if (!view) onTitle?.(bersamaDetail ? bersamaDetail.name : null)
   }, [view, bersamaDetail, onTitle])
   useEffect(() => () => onTitle?.(null), [onTitle])
 
@@ -102,9 +108,11 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
     onDismiss: d.dismissInsight,
     onSeeAll: () => setSaranOpen(true),
   }
-  const savingsMore = (
-    <MoreList items={[{ key: 'bersama', label: 'Tabungan bersama', icon: 'users', tint: 'pink', count: 0, onClick: () => go('bersama') }]} />
-  )
+  /* Daftar tabungan bersama tampil langsung di halaman Tabungan (butuh internet). */
+  const savingsMore = d.online
+    ? <Bersama embed request={request} userId={d.userId} wallets={cashAccounts(d.accounts)} categories={d.base.categories}
+               onDetail={setBersamaDetail} onCount={setGroupCount} />
+    : <OfflineNote />
 
   let body
   if (view === 'tujuan') {
@@ -114,14 +122,6 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
     )
   } else if (view === 'arus-kas') {
     body = <CashflowPanel forecast={d.cashflow} onClose={back} />
-  } else if (view === 'bersama') {
-    body = (
-      <div>
-        <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan bersama'}
-                    onBack={bersamaDetail ? bersamaDetail.back : back} />
-        {d.online ? <Bersama userId={d.userId} wallets={cashAccounts(d.accounts)} onDetail={setBersamaDetail} /> : <OfflineNote />}
-      </div>
-    )
   } else if (sub === 'anggaran') {
     body = (
       <BudgetForm home userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
@@ -131,15 +131,21 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
     )
   } else {
     body = (
-      <SavingsGoals home userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
-                    balances={d.balances} more={savingsMore} onSeeAll={() => go('tujuan')} onChanged={d.load} />
+      <>
+        {bersamaDetail && <KelolaHead title={bersamaDetail.name} onBack={bersamaDetail.back} />}
+        <SavingsGoals home userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
+                      balances={d.balances} more={savingsMore} focusMore={!!bersamaDetail}
+                      sharedCount={d.online ? groupCount : 0}
+                      onAddShared={d.online ? (type) => setRequest({ type, n: Date.now() }) : undefined}
+                      onSeeAll={() => go('tujuan')} onChanged={d.load} />
+      </>
     )
   }
 
   return (
     <EmbedContext.Provider value>
       <div data-flat="">
-        {!view && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
+        {!view && !bersamaDetail && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
         {body}
       </div>
       {recur.mounted && (

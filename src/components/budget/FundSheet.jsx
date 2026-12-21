@@ -2,6 +2,7 @@ import { rupiah } from '../../lib/util/format'
 import { pillBtn } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
+import GoalTile from './GoalTile'
 import Modal from '../ui/Modal'
 import MoneyInput from '../ui/MoneyInput'
 import SegTabs from '../ui/SegTabs'
@@ -45,7 +46,7 @@ export default function FundSheet({
         </div>
 
         <div className="mt-1.5 flex items-center gap-3.5 px-2">
-          <IconTile icon={look.icon} tint={look.color} size={48} />
+          <GoalTile icon={look.icon} tint={look.color} size={48} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-[17px] font-bold">{goal.name}</div>
             <div className="truncate text-[13px] tabular-nums text-muted">{rupiah(saved)} dari {rupiah(target)}</div>

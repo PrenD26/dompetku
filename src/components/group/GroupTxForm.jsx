@@ -9,6 +9,7 @@ import TimeWheel from '../ui/TimeWheel'
 import WalletPick from '../wallet/WalletPick'
 import SegTabs from '../ui/SegTabs'
 import Icon from '../ui/Icon'
+import { CatTile } from '../layout/KelolaHead'
 import { clock, timeLabel } from '../../lib/util/dates'
 
 /* Form catatan tabungan bersama (redesain "clean"): nominal besar di atas, chip nominal cepat,
@@ -17,7 +18,7 @@ const QUICK = [100000, 250000, 500000, 1000000]
 const quickLabel = (n) => (n >= 1000000 ? `+${n / 1000000}jt` : `+${n / 1000}rb`)
 const chip = 'min-h-9 cursor-pointer rounded-full bg-[var(--chip)] px-3.5 text-[13px] font-bold text-brand-600 hover:brightness-95'
 
-export default function GroupTxForm({ group, balance, wallets = [], item, onSaved, onClose, onDelete }) {
+export default function GroupTxForm({ group, balance, wallets = [], categories = [], item, onSaved, onClose, onDelete }) {
   const [kind, setKind] = useState(item?.kind ?? 'pemasukan')
   const [category, setCategory] = useState(item?.category ?? '')
   const [amount, setAmount] = useState(item ? String(item.amount) : '')
@@ -37,6 +38,9 @@ export default function GroupTxForm({ group, balance, wallets = [], item, onSave
   const wallet = wallets.find((w) => w.id === walletId)
   const short = (kind === 'pengeluaran' && nominal > available) || (isNewDeposit && !!wallet && nominal > Number(wallet.balance))
   const isIn = kind === 'pemasukan'
+  /* Kategori pengeluaran = kategori bawaan aplikasi (sama dengan menu lain). Nama kategori catatan lama yang
+     tak ada di daftar tetap tampil sebagai pilihan, supaya tidak hilang diam-diam saat catatan diubah. */
+  const options = [...categories, ...(category && !categories.some((c) => c.name === category) ? [{ id: '__lama', name: category, icon: null }] : [])]
 
   const submit = async (e) => {
     e.preventDefault()
@@ -109,6 +113,24 @@ export default function GroupTxForm({ group, balance, wallets = [], item, onSave
       )}
       {item?.ref_tx && (
         <p className="mb-0 mt-3 text-xs text-muted">Setoran ini terhubung ke walletmu. Mengubah nominal ikut menyesuaikan saldo wallet.</p>
+      )}
+
+      {kind === 'pengeluaran' && options.length > 0 && (
+        <div className="mt-5">
+          <div className="px-1 text-[13px] font-semibold text-muted">Kategori</div>
+          <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Kategori pengeluaran">
+            {options.map((c) => {
+              const on = category === c.name
+              return (
+                <button key={c.id} type="button" role="radio" aria-checked={on} onClick={() => setCategory(on ? '' : c.name)}
+                        className={'flex min-h-11 cursor-pointer items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[13px] font-bold '
+                          + (on ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-ink')}>
+                  <CatTile icon={c.icon} name={c.name} size={30} />{c.name}
+                </button>
+              )
+            })}
+          </div>
+        </div>
       )}
 
       <div className="mt-4 overflow-hidden rounded-card bg-[var(--chip2)]">

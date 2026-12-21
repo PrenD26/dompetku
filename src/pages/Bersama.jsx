@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/data/supabase'
 import { rupiah } from '../lib/util/format'
-import { DEFAULT_CATS, share, when, targetInfo } from '../lib/data/groups'
+import { share, when, targetInfo } from '../lib/data/groups'
+import { kategoriPilihan } from '../lib/finance/kategoriSistem'
 import { shareSplit } from '../lib/finance/tile'
 import { btn2, card, pillBtn, pillBtn2 } from '../lib/view/ui'
 import { useToastFrom } from '../lib/view/toast'
 import Modal from '../components/ui/Modal'
 import GroupStart from '../components/group/GroupStart'
-import SegTabs from '../components/ui/SegTabs'
 import GroupTxForm from '../components/group/GroupTxForm'
 import GroupSettings from '../components/group/GroupSettings'
 import GroupLeave from '../components/group/GroupLeave'
@@ -27,7 +27,7 @@ import { motion } from 'motion/react'
 import { SPRING_LIST } from '../lib/view/motion'
 import { ListSkeleton, TxSkeleton } from '../components/group/BersamaSkeleton'
 import { DESK_COL, DESK_SPLIT } from '../components/layout/Desktop'
-const EMPTY = { groups: [], members: [], invites: [], cats: [], profiles: {}, stats: {} }
+const EMPTY = { groups: [], members: [], invites: [], profiles: {}, stats: {} }
 
 /* Kerangka muat ditahan sebentar supaya tidak berkedip saat jaringan cepat: tanpa ini
    kerangka bisa muncul 80 ms lalu lenyap, dan itu justru terbaca sebagai kedipan.
@@ -36,7 +36,12 @@ const MIN_LOAD_MS = 320
 const MIN_TX_MS = 240
 const wait = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)))
 
-export default function Bersama({ userId, wallets, onDetail }) {
+/* `embed` = dipasang di halaman Tabungan (menu Rencana): daftar jadi bagian "Tabungan bersama" tanpa kartu
+   ringkasan dan tanpa tombol +, karena tombol + ada di atas halaman Tabungan. `request` = `{ type, n }` dari
+   luar untuk membuka lembar Buat atau Gabung kode. `onCount` = jumlah tabunganmu (null selagi dimuat), supaya
+   halaman Tabungan tahu kapan harus menampilkan kartu kosong gabungan. `categories` = kategori aplikasi,
+   dipakai untuk kategori pengeluaran. */
+export default function Bersama({ userId, wallets, categories = [], onDetail, onCount, embed = false, request = null }) {
   const [data, setData] = useState(EMPTY)
   const [loaded, setLoaded] = useState(false)
   const [selected, setSelected] = useState(null)
@@ -47,8 +52,9 @@ export default function Bersama({ userId, wallets, onDetail }) {
      selama nilainya belum sama dengan grup yang dibuka, kerangka riwayat yang tampil. */
   const [txFor, setTxFor] = useState(null)
   const [panel, setPanel] = useState(null)
-  /* Bagian yang tampil di detail tabungan: riwayat atau anggota. */
-  const [tab, setTab] = useState('riwayat')
+  /* Setor dari kartu daftar: detail hanya jadi latar lembar, jadi sesudah lembar ditutup kembali ke
+     daftar, bukan berhenti di detail. */
+  const [quick, setQuick] = useState(false)
   const [error, setError] = useState('')
   /* Galat muat dipisah dari `error` (toast aksi): kalau `load()` gagal dulu halaman
      menampilkan "Belum ada tabungan bersama", padahal tabungannya ada dan cuma jaringan
@@ -63,7 +69,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
      Kunci dipisah supaya back menutup modal dulu, lalu kembali ke daftar tabungan. */
   /* Buka/tutup detail tabungan: silang-pudar. Geser horizontal (`push`/`back`) sengaja tidak
      dipakai karena dock masih terlihat di halaman ini (lihat catatan di lib/vt.js). */
-  const goBack = () => navTransition('fade', () => setSelected(null))
+  const goBack = () => navTransition('fade', () => { setQuick(false); setSelected(null) })
 
   /* Saat detail terbuka, OneHeader milik Dashboard memakai nama tabungan sebagai judul
      dan `back` sebagai panah kembali (satu kepala saja, tidak ada kepala kedua di sini).
@@ -75,17 +81,22 @@ export default function Bersama({ userId, wallets, onDetail }) {
   }, [selected, detailName, onDetail])
 
   useViewLayer(!!selected, goBack, 'grup')
-  useViewLayer(!!panel, () => setPanel(null), 'view')
+  /* Permintaan dari luar (tombol + di halaman Tabungan): buka lembar Buat atau Gabung kode. Dibaca saat
+     render (bukan di efek): permintaan yang sudah ada waktu dipasang tidak dianggap baru. */
+  const [seenRequest, setSeenRequest] = useState(request)
+  if (request !== seenRequest) {
+    setSeenRequest(request)
+    if (request?.type) setPanel({ type: request.type })
+  }
 
   const load = useCallback(async () => {
     const started = Date.now()
-    const [g, m, inv, cc] = await Promise.all([
+    const [g, m, inv] = await Promise.all([
       supabase.from('groups').select('*').order('created_at'),
       supabase.from('group_members').select('*'),
       supabase.from('group_invites').select('*'),
-      supabase.from('group_categories').select('*').order('name'),
     ])
-    const err = g.error || m.error || inv.error || cc.error
+    const err = g.error || m.error || inv.error
     if (err) {
       /* Kerangka ditahan dulu baru diganti kartu galat, supaya urutannya tidak berkedip. */
       await wait(MIN_LOAD_MS - (Date.now() - started))
@@ -105,7 +116,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
       stats[x.id] = Object.fromEntries((st[i].data ?? []).map((r) => [r.user_id, r]))
     })
     setData({
-      groups, members, invites: inv.data ?? [], cats: cc.data ?? [],
+      groups, members, invites: inv.data ?? [],
       profiles: Object.fromEntries((p.data ?? []).map((x) => [x.id, x])), stats,
     })
     setLoadError('')
@@ -145,13 +156,26 @@ export default function Bersama({ userId, wallets, onDetail }) {
   }, [])
 
   useEffect(() => { load() }, [load])
+  const myCount = data.groups.filter((g) => data.members.some((m) => m.group_id === g.id && m.user_id === userId && !m.left_at)).length
+  const countKnown = loaded && !(loadError && data.groups.length === 0)
+  useEffect(() => {
+    if (!embed) return undefined
+    onCount?.(countKnown ? myCount : null)
+    return () => onCount?.(null)
+  }, [embed, countKnown, myCount, onCount])
   useEffect(() => { loadTxs(selected) }, [selected, loadTxs])
 
   const reloadAll = async () => { await load(); await loadTxs(selected) }
-  const close = () => setPanel(null)
-  const open = (id) => navTransition('fade', () => { setTab('riwayat'); setSelected(id) })
+  /* Setor dari daftar: lembarnya ditutup dulu, sebentar kemudian detail yang jadi latar dilepas. */
+  const close = () => {
+    setPanel(null)
+    if (quick) setTimeout(() => { setQuick(false); setSelected(null) }, 260)
+  }
+  const open = (id) => navTransition('fade', () => setSelected(id))
+  const openSetor = (id) => navTransition('fade', () => { setQuick(true); setSelected(id); setPanel({ type: 'tx', item: null }) })
   /* Ditahan sebentar saat ditutup supaya `anim-swipe-out` sempat tergambar. */
   const sheet = useHeldPanel(panel)
+  useViewLayer(!!panel, close, 'view')
 
   const nameOf = (id) => data.profiles[id]?.full_name ?? 'Anggota'
   const balanceOf = (gid) =>
@@ -200,10 +224,13 @@ export default function Bersama({ userId, wallets, onDetail }) {
     const myShare = share(data.stats[group.id]?.[userId])
     const ti = targetInfo(group, balance)
     const pct = group.target_amount ? Math.min(100, Math.round((balance / group.target_amount) * 100)) : 0
-    const custom = data.cats.filter((c) => c.group_id === group.id)
-    const cats = {
-      pemasukan: [...DEFAULT_CATS.pemasukan, ...custom.filter((c) => c.kind === 'pemasukan').map((c) => c.name)],
-      pengeluaran: [...DEFAULT_CATS.pengeluaran, ...custom.filter((c) => c.kind === 'pengeluaran').map((c) => c.name)],
+    /* Kategori pengeluaran = kategori aplikasi: formulir hanya menawarkan yang bawaan (anggota lain tidak punya
+       kategori buatanmu); baris riwayat mencocokkan nama dengan kategori mana pun yang kamu punya. */
+    const pilihan = kategoriPilihan(categories, 'pengeluaran')
+    const stdCats = pilihan.filter((c) => !c.user_id)
+    const catOf = (name) => {
+      const n = (name ?? '').trim().toLowerCase()
+      return n ? pilihan.find((c) => c.name.toLowerCase() === n) ?? null : null
     }
 
     const removeTx = async (t) => {
@@ -238,15 +265,18 @@ export default function Bersama({ userId, wallets, onDetail }) {
                    <span className="shrink-0">{ti.label}</span>
                  </div>
                ) : null}
-               <div className="mt-4 flex items-center gap-2.5 border-t border-line pt-3.5">
+               <button type="button" onClick={() => setPanel({ type: 'members' })}
+                       aria-label={`Anggota tabungan, ${active.length} dari 5`}
+                       className="mt-4 flex min-h-11 w-full cursor-pointer items-center gap-2.5 border-t border-line pt-3.5 text-left">
                  <AvatarStack profiles={data.profiles} ids={active.map((m) => m.user_id)} size={28} />
-                 <div className="min-w-0 flex-1 text-xs text-muted">
+                 <span className="min-w-0 flex-1 text-xs text-muted">
                    Bagianmu <b className="text-[13px] tabular-nums text-ink">{rupiah(myShare)}</b>
-                 </div>
+                 </span>
                  {group.target_amount && ti && ti.perMonth > 0 && (
-                   <div className="shrink-0 text-xs tabular-nums text-muted">± {rupiah(ti.perMonth)}/bln</div>
+                   <span className="shrink-0 text-xs tabular-nums text-muted">± {rupiah(ti.perMonth)}/bln</span>
                  )}
-               </div>
+                 <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
+               </button>
              </section>
 
              <Pending gid={group.id} />
@@ -271,11 +301,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
         </div>
 
         <div className={DESK_COL}>
-             {/* Mobile: riwayat dulu, lalu anggota. Desktop: ringkasan di kiri, riwayat/anggota di kanan. */}
-             <SegTabs label="Bagian tabungan" role="tablist" value={tab} onChange={setTab} className="mb-3"
-                        items={[{ key: 'riwayat', label: 'Riwayat' }, { key: 'anggota', label: `Anggota ${active.length}/5` }]} />
              <div className="grid gap-4">
-               {tab === 'riwayat' && (
                <section className={card + ' !py-2'}>
                  {txPending ? (
                    <TxSkeleton />
@@ -292,7 +318,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
                          <div className="text-[12px] font-bold text-muted">{dayLabel(g.date)}</div>
                          <div className="[&>*:first-child]:border-t-0">
                            {g.rows.map((t) => (
-                             <GroupTxRow key={t.id} t={t} who={data.profiles[t.user_id]}
+                             <GroupTxRow key={t.id} t={t} who={data.profiles[t.user_id]} cat={catOf(t.category)}
                                          onOpen={t.kind !== 'penarikan' && (t.user_id === userId || isLeader)
                                            ? (x) => setPanel({ type: 'tx', item: x }) : undefined} />
                            ))}
@@ -301,44 +327,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
                      ))}
                    </div>
                  )}
-               </section>)}
-
-               {tab === 'anggota' && (
-               <section className={card}>
-                 <div className="flex items-baseline justify-between">
-                   <h2 className="m-0 text-[13px] font-bold">Anggota</h2>
-                   <span className="text-xs text-muted">{active.length}/5</span>
-                 </div>
-                 {active.sort((a, b) => {
-                   if (a.role === 'leader') return -1
-                   if (b.role === 'leader') return 1
-                   if (a.user_id === userId) return -1
-                   if (b.user_id === userId) return 1
-                   return (nameOf(a.user_id) || '').localeCompare(nameOf(b.user_id) || '')
-                 }).map((m) => (
-                   <motion.div key={m.user_id} layout transition={SPRING_LIST}
-                               className="flex items-center justify-between gap-3 border-t border-line py-3">
-                     <div className="flex min-w-0 items-center gap-3">
-                       <Avatar p={data.profiles[m.user_id]} size={32} />
-                       <div className="min-w-0">
-                         <div className="truncate text-[13px] font-bold">{nameOf(m.user_id)}{m.user_id === userId && ' (kamu)'}</div>
-                         <div className="flex items-center gap-1.5">
-                           {m.role === 'leader' && <span className="rounded-full bg-brand-100 px-1.5 text-[10px] font-bold leading-4 text-brand-600">Leader</span>}
-                         </div>
-                       </div>
-                     </div>
-                     <b className="shrink-0 whitespace-nowrap text-[13px] tabular-nums">{rupiah(share(data.stats[group.id]?.[m.user_id]))}</b>
-                   </motion.div>
-                 ))}
-                 {/* Non-leader: tombol Keluar di kaki kartu Anggota */}
-                 {!isLeader && (
-                   <button type="button" onClick={() => setPanel({ type: 'leave' })}
-                           className="flex w-full cursor-pointer items-center justify-center gap-1.5 border-t border-line pt-3 pb-1 text-[13px] font-medium text-neg hover:brightness-105">
-                     <Icon name="logout" size={16} />
-                     Keluar dari tabungan
-                   </button>
-                 )}
-               </section>)}
+               </section>
              </div>
         </div>
         </div>
@@ -346,7 +335,7 @@ export default function Bersama({ userId, wallets, onDetail }) {
         {sheet.data && (
           <Modal closing={sheet.closing} onClose={close}>
             {sheet.data.type === 'tx' && (
-              <GroupTxForm wallets={wallets} onDelete={sheet.data.item ? () => removeTx(sheet.data.item) : undefined} group={group} cats={cats} balance={balance} item={sheet.data.item}
+              <GroupTxForm wallets={wallets} categories={stdCats} onDelete={sheet.data.item ? () => removeTx(sheet.data.item) : undefined} group={group} balance={balance} item={sheet.data.item}
                            onSaved={() => { close(); reloadAll() }} onClose={close} />
             )}
                         {sheet.data.type === 'withdraw' && (
@@ -354,10 +343,48 @@ export default function Bersama({ userId, wallets, onDetail }) {
                                  onSaved={() => { close(); reloadAll(); toast.success('Penarikan dicatat', { id: 'saved', duration: 2500 }) }}
                                  onClose={close} />
             )}
+            {sheet.data.type === 'members' && (
+              <div>
+                <div className="flex items-baseline justify-between">
+                  <h2 className="m-0 text-[17px] font-bold">Anggota</h2>
+                  <span className="text-xs text-muted">{active.length}/5</span>
+                </div>
+                {[...active].sort((a, b) => {
+                  if (a.role === 'leader') return -1
+                  if (b.role === 'leader') return 1
+                  if (a.user_id === userId) return -1
+                  if (b.user_id === userId) return 1
+                  return (nameOf(a.user_id) || '').localeCompare(nameOf(b.user_id) || '')
+                }).map((m) => (
+                  <motion.div key={m.user_id} layout transition={SPRING_LIST}
+                              className="flex items-center justify-between gap-3 border-t border-line py-3 first:border-t-0">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar p={data.profiles[m.user_id]} size={32} />
+                      <div className="min-w-0">
+                        <div className="truncate text-[13px] font-bold">{nameOf(m.user_id)}{m.user_id === userId && ' (kamu)'}</div>
+                        {m.role === 'leader' && <span className="rounded-full bg-brand-100 px-1.5 text-[10px] font-bold leading-4 text-brand-600">Leader</span>}
+                      </div>
+                    </div>
+                    <b className="shrink-0 whitespace-nowrap text-[13px] tabular-nums">{rupiah(share(data.stats[group.id]?.[m.user_id]))}</b>
+                  </motion.div>
+                ))}
+                {isLeader ? (
+                  <button type="button" className={pillBtn2 + ' mt-3 w-full'} onClick={() => setPanel({ type: 'settings' })}>
+                    <Icon name="sliders" size={16} />Atur tabungan dan kode undangan
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setPanel({ type: 'leave' })}
+                          className="flex w-full cursor-pointer items-center justify-center gap-1.5 border-t border-line pt-3 pb-1 text-[13px] font-medium text-neg hover:brightness-105">
+                    <Icon name="logout" size={16} />
+                    Keluar dari tabungan
+                  </button>
+                )}
+              </div>
+            )}
             {sheet.data.type === 'settings' && (
               <GroupSettings group={group} members={active} profiles={data.profiles}
                              invite={data.invites.find((i) => i.group_id === group.id)}
-                             customCats={custom} balance={balance} userId={userId}
+                             balance={balance} userId={userId}
                              reload={reloadAll} onClose={close}
                              onDeleted={() => { close(); setSelected(null); load(); toast.success('Tabungan dihapus', { id: 'saved', duration: 3000 }) }} />
             )}
@@ -395,8 +422,8 @@ export default function Bersama({ userId, wallets, onDetail }) {
   )
 
   return (
-    <div className="mt-5">
-      {mine.length === 0 ? (
+    <div className={embed ? 'mt-1' : 'mt-5'}>
+      {mine.length === 0 ? (embed ? null : (
         <section className="rounded-card border border-line bg-white px-4 py-8 text-center">
           <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-100 text-brand-600">
             <Icon name="users" size={22} />
@@ -408,8 +435,15 @@ export default function Bersama({ userId, wallets, onDetail }) {
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">{actions()}</div>
         </section>
-      ) : (
+      )) : (
         <>
+          {embed ? (
+            <div className="mb-2 mt-5 flex items-baseline justify-between gap-2 px-2">
+              <h2 className="m-0 text-[13px] font-semibold text-muted">Tabungan bersama</h2>
+              <span className="text-[13px] tabular-nums text-muted">Bagianmu {rupiah(bagianku)}</span>
+            </div>
+          ) : (
+            <>
                     <section className="rounded-card border border-line bg-white p-5">
             {/* Bagianmu jadi angka utama; tombol + membuka lembar Buat baru / Gabung kode. */}
             <div className="flex items-start justify-between gap-3">
@@ -438,6 +472,8 @@ export default function Bersama({ userId, wallets, onDetail }) {
             <h2 className="m-0 text-[13px] font-bold">Tabunganmu</h2>
             <span className="text-xs text-muted">{mine.length} tabungan</span>
           </div>
+            </>
+          )}
 
           {/* grid-cols-1 wajib: tanpa itu kolom mobile memakai lebar `auto` dan bisa melebar
               melewati layar 320 px gara-gara isi kartu yang tidak bisa dipotong. */}
@@ -449,8 +485,9 @@ export default function Bersama({ userId, wallets, onDetail }) {
               const pct = g.target_amount ? Math.max(0, Math.round((balance / g.target_amount) * 100)) : 0
               const ti = targetInfo(g, balance)
               return (
-                <button key={g.id} onClick={() => open(g.id)}
-                        className="min-w-0 cursor-pointer rounded-card border border-line bg-white p-4 text-left transition-colors hover:border-brand-300">
+                <motion.div key={g.id} layout transition={SPRING_LIST}
+                            className="min-w-0 rounded-card border border-line bg-white p-4 transition-colors hover:border-brand-300">
+                <button type="button" onClick={() => open(g.id)} className="block w-full min-w-0 cursor-pointer text-left">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-tile bg-brand-100 text-[17px] font-extrabold text-brand-600">
                       {(g.name ?? '').trim()[0]?.toUpperCase() ?? '?'}
@@ -489,6 +526,15 @@ export default function Bersama({ userId, wallets, onDetail }) {
                     </div>
                   )}
                 </button>
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+                  <span className="min-w-0 truncate text-xs text-muted">
+                    Bagianmu <b className="tabular-nums text-ink">{rupiah(share(data.stats[g.id]?.[userId]))}</b>
+                  </span>
+                  <button type="button" onClick={() => openSetor(g.id)} aria-label={`Setor ke ${g.name}`} className={pillBtn2 + ' shrink-0'}>
+                    Setor
+                  </button>
+                </div>
+                </motion.div>
               )
             })}
           </div>

@@ -229,7 +229,7 @@ export default function DashboardPanels({
           <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan bersama'}
                       onBack={bersamaDetail ? bersamaDetail.back : goBack} />
           {!bersamaDetail && tabunganTabs}
-          {online ? <Bersama userId={userId} wallets={accounts} onDetail={setBersamaDetail} /> : <OfflineNote />}
+          {online ? <Bersama userId={userId} wallets={accounts} categories={base.categories} onDetail={setBersamaDetail} /> : <OfflineNote />}
         </div>
       )}
       {panel === 'berulang' && (

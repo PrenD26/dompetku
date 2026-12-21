@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
-import { DEFAULT_CATS } from '../../lib/data/groups'
 import { toast } from '../../lib/view/toast'
 import { pillBtn, pillBtn2, input, label } from '../../lib/view/ui'
 import MoneyInput from '../ui/MoneyInput'
@@ -16,11 +15,9 @@ const box = 'rounded-card bg-[var(--inset)] p-4'
 const pill = 'cursor-pointer rounded-full bg-[var(--chip)] px-3 py-1.5 text-[12.5px] font-bold text-brand-600'
 const head = 'mb-2 mt-5 px-1 text-xs font-bold text-muted'
 
-export default function GroupSettings({ group, members, profiles, invite, customCats, balance, userId, reload, onClose, onDeleted }) {
+export default function GroupSettings({ group, members, profiles, invite, balance, userId, reload, onClose, onDeleted }) {
   const [name, setName] = useState(group.name)
   const [target, setTarget] = useState(group.target_amount ? String(group.target_amount) : '')
-  const catKind = 'pengeluaran'
-  const [catName, setCatName] = useState('')
   const pname = (id) => profiles[id]?.full_name ?? 'Anggota'
   const [tdate, setTdate] = useState(group.target_date ?? '')
   const run = async (fn, ok) => {
@@ -33,16 +30,6 @@ export default function GroupSettings({ group, members, profiles, invite, custom
   const copy = async () => {
     try { await navigator.clipboard.writeText(invite?.code ?? ''); toast.success('Kode disalin') }
     catch { toast.error('Tidak bisa menyalin, salin manual.') }
-  }
-
-  const addCat = async () => {
-    const n = catName.trim()
-    if (!n) return toast.error('Nama kategori wajib diisi')
-    const exists = [...DEFAULT_CATS[catKind], ...customCats.filter((c) => c.kind === catKind).map((c) => c.name)]
-      .some((c) => c.toLowerCase() === n.toLowerCase())
-    if (exists) return toast.error('Kategori itu sudah ada')
-    setCatName('')
-    await run(() => supabase.from('group_categories').insert({ group_id: group.id, kind: catKind, name: n }))
   }
 
   return (
@@ -81,27 +68,6 @@ export default function GroupSettings({ group, members, profiles, invite, custom
           if (!name.trim()) return toast.error('Nama wajib diisi')
           run(() => supabase.from('groups').update({ target_date: tdate || null, name: name.trim(), target_amount: Number(target) || null }).eq('id', group.id), 'Tersimpan')
         }}>Simpan</button>
-      </section>
-
-      <h4 className={head}>Kategori pengeluaran</h4>
-      <section className={box}>
-        {customCats.length > 0 && (
-          <div className="mb-3 flex flex-wrap gap-2">
-            {customCats.map((c) => (
-              <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full bg-brand-100 py-1 pl-3 pr-1.5 text-[13px] font-bold text-brand-600">
-                {c.name}
-                <button aria-label={`Hapus ${c.name}`} className="cursor-pointer rounded-full p-1"
-                        onClick={() => run(() => supabase.from('group_categories').delete().eq('id', c.id))}>
-                  <Icon name="x" size={13} />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="flex gap-2">
-          <input className={input} aria-label="Nama kategori" value={catName} onChange={(e) => setCatName(e.target.value)} placeholder="misal: Hotel" />
-          <button className={pillBtn + ' shrink-0'} onClick={addCat}>Tambah</button>
-        </div>
       </section>
 
       <h4 className={head}>Anggota · {members.length} dari 5</h4>

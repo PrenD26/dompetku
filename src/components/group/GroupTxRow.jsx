@@ -1,9 +1,11 @@
 import IconTile from '../ui/IconTile'
+import { CatTile } from '../layout/KelolaHead'
 import { rupiah } from '../../lib/util/format'
 import { timeLabel } from '../../lib/util/dates'
 
 /* Baris riwayat tabungan bersama: rata tanpa garis pemisah (redesain "clean"). */
-export default function GroupTxRow({ t, who, onOpen }) {
+/* `cat` = kategori aplikasi yang namanya cocok dengan kategori catatan ini (ikon emoji); tanpa itu, ikon arah. */
+export default function GroupTxRow({ t, who, cat = null, onOpen }) {
   const isIn = t.kind === 'pemasukan'
   const wd = t.kind === 'penarikan'
   const nm = who?.full_name ?? 'Anggota'
@@ -13,7 +15,9 @@ export default function GroupTxRow({ t, who, onOpen }) {
   const inner = (
     <>
       <div className="flex min-w-0 items-center gap-3">
-        <IconTile soft icon={isIn ? 'flow-in' : 'flow-out'} tint={isIn ? 'green' : 'red'} size={40} />
+        {cat && !isIn && !wd
+          ? <CatTile icon={cat.icon} name={cat.name} size={40} />
+          : <IconTile soft icon={isIn ? 'flow-in' : 'flow-out'} tint={isIn ? 'green' : 'red'} size={40} />}
         <div className="min-w-0">
           <div className="truncate text-sm font-bold">{title}</div>
           <div className="truncate text-xs text-muted">{sub}</div>

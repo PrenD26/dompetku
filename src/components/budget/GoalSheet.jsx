@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { targetInfo } from '../../lib/data/groups'
 import { addMonths } from '../../lib/util/dates'
 import { rupiah } from '../../lib/util/format'
-import { GOAL_COLORS, GOAL_ICONS } from '../../lib/finance/goalLook'
+import { GOAL_COLORS, GOAL_EMOJIS, goalEmoji } from '../../lib/finance/goalLook'
 import { TINTS } from '../../lib/view/tints'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import DateField from '../ui/DateField'
 import Icon from '../ui/Icon'
-import IconTile from '../ui/IconTile'
+import GoalTile from './GoalTile'
 import Modal from '../ui/Modal'
 import Collapse from '../ui/Collapse'
 import MoneyInput from '../ui/MoneyInput'
@@ -56,7 +56,7 @@ export default function GoalSheet({ editing, patch, error, busy, canSave, closin
 
         {look ? (
           <div className="mt-2 flex items-center gap-3.5 px-2">
-            <IconTile icon={editing.icon} tint={editing.color} size={56} />
+            <GoalTile icon={editing.icon} tint={editing.color} size={56} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[18px] font-bold">{editing.name.trim() || 'Nama tujuan'}</div>
               <div className="truncate text-[13px] tabular-nums text-muted">{rupiah(saved)} dari {rupiah(target)}</div>
@@ -70,7 +70,7 @@ export default function GoalSheet({ editing, patch, error, busy, canSave, closin
           <button type="button" data-guide="tujuan-ikon" onClick={() => setLook(true)} aria-expanded={false}
                   className="mx-auto mt-3 flex cursor-pointer flex-col items-center gap-3 bg-transparent p-0">
             <span className="relative">
-              <IconTile icon={editing.icon} tint={editing.color} size={64} />
+              <GoalTile icon={editing.icon} tint={editing.color} size={64} />
               <span aria-hidden="true" className="absolute -bottom-1.5 -right-1.5 grid h-[26px] w-[26px] place-items-center rounded-full border border-line bg-[var(--surface)] text-brand-600">
                 <Icon name="pencil" size={12} />
               </span>
@@ -81,15 +81,15 @@ export default function GoalSheet({ editing, patch, error, busy, canSave, closin
 
         <Collapse open={look}>
           <div className={KCARD + ' mt-3.5 p-4'}>
-            <div className="grid grid-cols-5 justify-items-center gap-y-2.5" role="group" aria-label="Ikon tujuan">
-              {GOAL_ICONS.map((i) => {
-                const on = editing.icon === i.key
+            <div className="grid grid-cols-6 justify-items-center gap-y-1.5" role="group" aria-label="Ikon tujuan">
+              {GOAL_EMOJIS.map((e) => {
+                const on = goalEmoji(editing.icon) === e
                 return (
-                  <button key={i.key} type="button" aria-label={i.label} aria-pressed={on} onClick={() => patch({ icon: i.key })}
+                  <button key={e} type="button" aria-label={e} aria-pressed={on} onClick={() => patch({ icon: e })}
                           data-on={on ? '' : undefined}
-                          className="oui-slot -m-[5px] h-[58px] w-[58px] cursor-pointer">
-                    <IconTile icon={i.key} tint={on ? editing.color : null} size={46}
-                              className={on ? '' : 'bg-[var(--chip)] text-brand-600'} />
+                          className="oui-slot -m-[3px] h-[52px] w-[52px] cursor-pointer">
+                    <GoalTile icon={e} tint={on ? editing.color : null} size={42}
+                              className={on ? '' : 'bg-[var(--chip)]'} />
                   </button>
                 )
               })}

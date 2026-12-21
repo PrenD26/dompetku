@@ -15,9 +15,11 @@ import { DEFAULT_LOOK, goalLook } from '../../lib/finance/goalLook'
 import { SPRING_LIST } from '../../lib/view/motion'
 import { btn } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
-import IconTile from '../ui/IconTile'
+import GoalTile from './GoalTile'
+import SavingsOptions from './SavingsOptions'
 import ProgressBar from '../ui/ProgressBar'
 import Collapse from '../ui/Collapse'
+import Modal from '../ui/Modal'
 import KelolaHead from '../layout/KelolaHead'
 import { walletLabel } from '../../lib/finance/walletInduk'
 import { SavingsHome } from './PlanHome'
@@ -42,12 +44,21 @@ const today = () => new Date().toLocaleDateString('en-CA')
 export default function SavingsGoals({
   userId, goals = [], entries = [], wallets = [], balances = {}, tabs = null,
   focusGoalId = null, home = false, more = null, listTitle = 'Tabungan', onSeeAll, onFocusHandled, onChanged, onClose,
+  focusMore = false, sharedCount = 0, onAddShared,
 }) {
   const [editing, setEditing] = useState(null)
   const [funding, setFunding] = useState(null)
   const [showLog, setShowLog] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  /* Tombol + di atas halaman Tabungan: lembar pilihan Tujuan pribadi, Tabungan bersama, atau Gabung kode.
+     Dua pilihan terakhir hanya ada bila `onAddShared` diberikan (butuh internet). Lembar pilihan ditutup
+     dulu, baru pilihannya dibuka, supaya dua lapisan riwayat tidak berebut. */
+  const [chooseOpen, setChooseOpen] = useState(false)
+  const choose = useHeldPanel(chooseOpen || null)
+  const closeChoose = () => setChooseOpen(false)
+  useViewLayer(chooseOpen, closeChoose, 'sheet')
+  const pick = (act) => { closeChoose(); setTimeout(act, 320) }
 
   /* Form Buat/Ubah tujuan (`GoalSheet`) dan form dana (`FundSheet`) adalah lembar: muncul dan tutup lewat animasi
      `Modal`, ditahan `useHeldPanel` selama menutup. */
@@ -255,6 +266,7 @@ export default function SavingsGoals({
   return (
     <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
       {!home && <KelolaHead title={listTitle} onBack={onClose} onAdd={startCreate} addLabel="Buat tujuan" />}
+      {home && !focusMore && <KelolaHead onAdd={() => setChooseOpen(true)} addLabel="Tabungan baru" />}
       {tabs}
 
       {home ? (
@@ -265,7 +277,10 @@ export default function SavingsGoals({
                        : ''}
                      lookOf={(goal) => goalLook(goal, goals.indexOf(goal))}
                      onOpenGoal={(goal) => (isAllocGoal(goal) ? startFund(goal) : onSeeAll?.())}
-                     onSeeAll={onSeeAll} onCreate={startCreate} more={more} />
+                     onSeeAll={onSeeAll} onCreate={startCreate} more={more} focusMore={focusMore}
+                     sharedCount={sharedCount}
+                     onShared={onAddShared && (() => onAddShared('create'))}
+                     onJoin={onAddShared && (() => onAddShared('join'))} />
       ) : goals.length === 0 ? (
         <div className="mt-3 rounded-card border border-dashed border-line bg-white px-4 py-8 text-center">
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-brand-100 text-brand-600">
@@ -304,7 +319,7 @@ export default function SavingsGoals({
               return (
                 <motion.div key={goal.id} layout transition={SPRING_LIST} className="rounded-card border border-line bg-white p-4">
                   <div className="flex items-center gap-3">
-                    <IconTile icon={icon} tint={color} size={48} />
+                    <GoalTile icon={icon} tint={color} size={48} />
                     <button type="button" disabled={busy} onClick={() => startEdit(goal)}
                             aria-label={`Ubah tujuan ${goal.name}`}
                             className="min-w-0 flex-1 cursor-pointer text-left">
@@ -389,6 +404,16 @@ export default function SavingsGoals({
         </>
       )}
 
+      {choose.mounted && (
+        <Modal closing={choose.closing} label="Tabungan baru" onClose={closeChoose}>
+          <h2 className="m-0 text-[20px] font-bold">Tabungan baru</h2>
+          <div className="mt-4">
+            <SavingsOptions onPersonal={() => pick(startCreate)}
+                            onShared={onAddShared && (() => pick(() => onAddShared('create')))}
+                            onJoin={onAddShared && (() => pick(() => onAddShared('join')))} />
+          </div>
+        </Modal>
+      )}
       {sheet.mounted && createPortal(
         <GoalSheet editing={sheet.data} patch={patchEdit} closing={sheet.closing}
                    error={error} busy={busy} canSave={canSave} onSubmit={save} onClose={closeForm}

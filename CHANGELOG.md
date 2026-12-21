@@ -16,6 +16,20 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.5.6] — 2026-12-22
+
+### Baru
+- Tabungan bersama kini tampil langsung di halaman Tabungan, di bawah Tujuan.
+- Tombol + di atas halaman Tabungan untuk membuat tujuan, tabungan bersama, atau gabung kode.
+- Setiap tabungan bersama punya tombol Setor langsung di daftar.
+- Detail tabungan bersama langsung menampilkan riwayat; anggota dibuka dengan mengetuk deretan avatar.
+- Halaman Tabungan yang kosong kini satu kartu dengan pilihan tujuan pribadi, tabungan bersama, atau gabung.
+- Pengeluaran tabungan bersama kini memakai kategori bawaan aplikasi, lengkap dengan ikon emoji.
+- Ikon tujuan kini emoji di wadah berwarna, dengan pilihan lebih banyak.
+
+### Dihapus
+- Menu Lainnya di halaman Tabungan, tab Riwayat | Anggota, dan kategori buatan sendiri di tabungan bersama.
+
 ## [5.5.5] — 2026-12-21
 
 ### Diperbaiki

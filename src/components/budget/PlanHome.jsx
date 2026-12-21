@@ -6,6 +6,8 @@ import { targetInfo } from '../../lib/data/groups'
 import { pillBtn } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
+import GoalTile from './GoalTile'
+import SavingsOptions from './SavingsOptions'
 import ProgressBar from '../ui/ProgressBar'
 import Ring from './BudgetRing'
 import { shortDate } from './CashflowCard'
@@ -280,31 +282,35 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
    `perMonth` = perkiraan sisihan per bulan dari tujuan bertanggal (0 = tidak ditampilkan),
    `warning` = teks peringatan alokasi melebihi saldo (atau ''), `lookOf(goal)` = ikon dan warna tujuan
    (sama dengan daftar lengkap). */
-export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => goalLook(g, 0), onOpenGoal, onSeeAll, onCreate, more }) {
+export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => goalLook(g, 0), onOpenGoal, onSeeAll, onCreate, more, focusMore = false, sharedCount = 0, onShared, onJoin }) {
   const isDesktop = useIsDesktop()
   const shown = goals.slice(0, 3)
   const amount = rupiah(total)
 
   if (goals.length === 0) {
-    const emptyNode = (
-      <Empty art="tujuan" title="Belum ada tujuan" hint="Sisihkan saldo wallet untuk tujuanmu. Satu wallet bisa dipakai untuk beberapa tujuan."
-             className="lg:mt-0 lg:max-w-[560px]">
-        <button type="button" data-guide="tujuan-tambah" className={pillBtn + ' mt-4 w-full'} onClick={onCreate}>
-          <Icon name="plus" size={13} />Buat tujuan
-        </button>
-      </Empty>
-    )
+    /* Kartu kosong hanya bila tabungan bersama juga kosong (`sharedCount` 0). Sedang dimuat (null) atau sudah
+       ada tabungan bersama: tanpa kartu kosong, hanya daftar tabungan bersama. Tanpa ilustrasi: tiga pilihan
+       yang sama dengan lembar tombol +. */
+    const emptyNode = sharedCount === 0 ? (
+      <section className={KCARD + ' p-5 lg:max-w-[560px]'}>
+        <h2 className="m-0 text-[17px] font-bold">Belum ada tujuan atau tabungan bersama</h2>
+        <p className="mb-0 mt-1 text-[13px] leading-relaxed text-muted">Mulai dari tujuan pribadi, atau menabung bareng orang lain.</p>
+        <div className="mt-4"><SavingsOptions guide onPersonal={onCreate} onShared={onShared} onJoin={onJoin} /></div>
+      </section>
+    ) : null
     if (isDesktop) {
-      return (
+      return emptyNode ? (
         <div className={DESK_SPLIT + ' mt-4'}>
-          <div className={DESK_COL}>{emptyNode}</div>
+          <div className={DESK_COL + (focusMore ? ' hidden' : '')}>{emptyNode}</div>
           {more && <div className={DESK_COL}>{more}</div>}
         </div>
+      ) : (
+        <div className={DESK_COL + ' mt-4'}>{more}</div>
       )
     }
     return (
       <div>
-        {emptyNode}
+        <div className={focusMore ? 'hidden' : undefined}>{emptyNode}</div>
         {more}
       </div>
     )
@@ -336,7 +342,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
           return (
             <button key={g.id} type="button" onClick={() => onOpenGoal(g)} className={KROW + ' cursor-pointer'}
                     aria-label={`${g.name}, terkumpul ${rupiah(saved)} dari ${rupiah(target)}`}>
-              <IconTile soft icon={look.icon} tint={look.color} size={44} />
+              <GoalTile icon={look.icon} tint={look.color} size={44} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 flex-1 truncate text-[17px] font-bold">{g.name}</span>
@@ -360,7 +366,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
   if (isDesktop) {
     return (
       <div className={DESK_SPLIT + ' mt-4'}>
-        <div className={DESK_COL}>
+        <div className={DESK_COL + (focusMore ? ' hidden' : '')}>
           {totalCard}
           {warningNode}
           {goalsBlock}
@@ -372,7 +378,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
 
   return (
     <div>
-      <div className="mt-4">
+      <div className={focusMore ? 'hidden' : 'mt-4'}>
         {totalCard}
         {warningNode}
         {goalsBlock}
