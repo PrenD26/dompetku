@@ -98,7 +98,7 @@ Rencana dan keputusan redesign gaya widget ada di `redesign-ringkasan.md`. Gerak
 ### Yang sudah TIDAK ada (jangan dipakai di mockup)
 
 - Dock dengan empat menu (tanpa Investasi), atau dock dengan **label teks** di bawah ikon.
-- Kapsul tiga tombol di header (cari, kamera, kelola) dan tombol **Kelola** di header. Kelola kini ada di Pengaturan, lewat foto profil.
+- Kapsul tiga tombol di header (cari, kamera, kelola) dan tombol **Kelola** di header.
 - Tombol Pengaturan sebagai item bilah bawah.
 - Investasi sebagai bagian dari Kekayaan. Ia menu sendiri.
 - Kartu Total Saldo dan Total Investasi terpisah di Ringkasan (sudah masuk Total Kekayaan).

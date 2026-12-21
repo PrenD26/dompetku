@@ -6,7 +6,7 @@ export default function ProfileButton({ avatar, name, onOpen, disabled = false }
   const disc = useRef(null)
   return (
     <button type="button" disabled={disabled} onClick={() => onOpen(disc.current)} aria-haspopup="dialog" aria-label="Pengaturan"
-            className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60">
+            className="-mr-0.5 grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-60">
       {avatar ? (
         <img ref={disc} src={avatar} alt="" referrerPolicy="no-referrer" className="h-[42px] w-[42px] rounded-full object-cover" />
       ) : (

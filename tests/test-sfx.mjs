@@ -13,13 +13,15 @@ Object.defineProperty(globalThis, 'localStorage', {
 })
 const fetched = []
 const started = []
+const gains = []
 globalThis.fetch = async (u) => { fetched.push(u); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) } }
 class FakeCtx {
   state = 'running'
   destination = {}
   resume() {}
   decodeAudioData = async () => ({ fake: true })
-  createBufferSource() { const s = { connect() {}, start: () => started.push(s) }; return s }
+  createGain() { const g = { gain: { value: 1 }, connect() {} }; gains.push(g); return g }
+  createBufferSource() { const s = { connect: (next) => next, start: () => started.push(s) }; return s }
 }
 globalThis.window = { AudioContext: FakeCtx, addEventListener() {} }
 
@@ -44,6 +46,11 @@ playSfx('confirm_danger'); await flush()
 ok(fetched.length === 1 && started.length === 2, 'berkas hanya diunduh sekali, diputar tiap kali')
 playSfx('tidak-dikenal'); await flush()
 ok(fetched.at(-1) === '/sounds/info.mp3', 'jenis tak dikenal memakai info')
+
+/* volume */
+store.set('avara:sfx-vol', '40')
+playSfx('success'); await flush()
+ok(gains.at(-1).gain.value === 0.4, 'volume pilihan dipakai')
 
 /* sakelar */
 setSfx(false)

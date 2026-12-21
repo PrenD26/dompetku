@@ -4,7 +4,7 @@ import { supabase } from '../../lib/data/supabase'
 import { useToastFrom } from '../../lib/view/toast'
 import { saveProfile } from '../../lib/data/offline'
 import { clearLocalSettings } from '../../lib/data/reset'
-import { sfxOn, setSfx, playSfx } from '../../lib/view/sfx'
+import { sfxOn, setSfx, playSfx, sfxVolume, setSfxVolume } from '../../lib/view/sfx'
 import { ttsOn, setTts, speak } from '../../lib/view/speak'
 import { aiOn, setAi, shareOn, setShare } from '../../lib/view/avaraAi'
 import { lessonStats, readLessons } from '../../lib/chat/voiceLearn'
@@ -15,7 +15,7 @@ import { btn, btn2, input, label, pillBtn } from '../../lib/view/ui'
 import { isGuest, linkGoogle, guestErrorMessage } from '../../lib/auth/guest'
 import PhotoCrop from '../ui/PhotoCrop'
 import PhotoViewer from '../ui/PhotoViewer'
-import { Section, Row, Switch } from '../ui/Controls'
+import { Section, Row, Switch, SliderRow } from '../ui/Controls'
 import { CadanganSection, DriveList, ImportSection } from './BackupPages'
 import NotifPage from './NotifPage'
 import { notifTersedia } from '../../lib/view/notifNative'
@@ -26,6 +26,7 @@ import ColorPicker from '../ui/ColorPicker'
 import Collapse from '../ui/Collapse'
 import FontPanel from './FontPanel'
 import ChoiceSheet from './ChoiceSheet'
+import Modal from '../ui/Modal'
 import { NavDockPreview, NavClassicPreview, GerakMatiPreview, GerakHalusPreview, GerakPenuhPreview } from './OptionPreviews'
 import ThemeCards from './ThemeCards'
 import { WidgetBersihPreview, WidgetIlustrasiPreview } from './WidgetStyleCards'
@@ -77,7 +78,7 @@ function Choices({ label, options, value, onPick }) {
 
 const TITLES = {
   profile: 'Profil',
-  edit: 'Nama',
+  bantuan: 'Bantuan & pembaruan',
   prefs: 'Preferensi',
   font: 'Font',
   avara: 'Avara AI',
@@ -108,11 +109,11 @@ const KELOLA = [
 ]
 
 /* Laptop: halaman anak → kategori induknya. Halaman selain ini adalah kategori di panel kiri. */
-const PARENT = { edit: 'profile', memori: 'avara', drive: 'data', wipe: 'data', privasi: 'lock' }
+const PARENT = { memori: 'avara', drive: 'data', wipe: 'data', privasi: 'lock' }
 
 /* Nama sub-halaman sebelum digabung → halaman penggantinya. Entri riwayat peramban
    yang dipulihkan setelah pembaruan aplikasi bisa masih membawa nama lama. */
-const PAGE_ALIAS = { look: 'prefs', gajian: 'main', file: 'data' }
+const PAGE_ALIAS = { look: 'prefs', gajian: 'main', file: 'data', edit: 'profile' }
 
 /* Panel Pengaturan: gabungan Profil dan menu Kelola, dibuka dari foto profil di bilah bawah
    (Dock) atau baris profil di Rail. Halaman utamanya (`main`) berisi kartu akun, menu Kelola
@@ -133,10 +134,14 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const [cropFile, setCropFile] = useState(null)
   const [photoOpen, setPhotoOpen] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const heldEdit = useHeldPanel(editOpen || null)
   /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
   const heldLog = useHeldPanel(logOpen || null)
   const photoBtnRef = useRef(null)
   const [sound, setSound] = useState(sfxOn())
+  const [volume, setVolume] = useState(sfxVolume)
+  const heardVolume = useRef(volume)
   const [tts, setTtsState] = useState(ttsOn())
   const [ai, setAiState] = useState(aiOn())
   const [share, setShareState] = useState(shareOn())
@@ -370,7 +375,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
     saveProfile(user.id, { full_name: n })
     setMsg('Nama diperbarui.')
     onChanged()
-    goBack()
+    setEditOpen(false)
   }
 
   const pickPhoto = (e) => {
@@ -486,10 +491,6 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           {/* Di bawah foto profil, di atas Kelola: pintu masuk pengaturan Avara AI
               (sebelumnya tersembunyi di Preferensi). Ikon sama dengan tombol AI di beranda.
               Tanpa status/deskripsi di kanan — hanya judul, seperti baris menu lain. */}
-          <Section>
-            <Row icon={<LogoMark size={20} className="avara-mark-mono" />} tint="blue" title="Avara AI" onClick={() => go('avara')} />
-          </Section>
-
           {!kelolaOut && (
             <>
               <Section label="Kelola keuangan">
@@ -506,12 +507,25 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           )}
 
           <Section>
-            <Row icon="sliders" tint="pink" title="Preferensi" onClick={() => go('prefs')} />
-            <Row icon="cloud" tint="blue" title="Data & Cadangan" onClick={() => go('data')} />
-            {notifTersedia() && <Row icon="bell" tint="amber" title="Catat dari notifikasi" onClick={() => go('notif')} />}
-            <Row icon="lock" tint="green" title="Keamanan & Privasi" onClick={() => go('lock')} />
+            <Row icon={<LogoMark size={20} className="avara-mark-mono" />} tint="blue" title={notifTersedia() ? 'Avara AI & catat otomatis' : 'Avara AI'}
+                 desc={notifTersedia() ? 'Suara, memori, dan notifikasi' : 'Suara dan memori'} onClick={() => go('avara')} />
+            <Row icon="sliders" tint="pink" title="Preferensi" desc="Tampilan, navigasi, dan suara" onClick={() => go('prefs')} />
+            <Row icon="cloud" tint="blue" title="Data & Cadangan" desc="Impor, cadangan, dan pulihkan" onClick={() => go('data')} />
+            <Row icon="lock" tint="green" title="Keamanan & Privasi" desc="Kunci aplikasi dan privasi" onClick={() => go('lock')} />
           </Section>
 
+          <Section>
+            <Row icon="book" tint="amber" title="Bantuan & pembaruan" desc={`Panduan dan catatan versi ${__APP_VERSION__}`}
+                 badge={upReady
+                   ? <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2 py-[3px] text-[10px] font-bold text-pos">Siap</span>
+                   : readGuide(user.id).opened ? null : <span className="shrink-0 rounded-full bg-brand-100 px-2 py-[3px] text-[10px] font-bold text-brand-600">Baru</span>}
+                 onClick={() => go('bantuan')} />
+          </Section>
+        </>
+      )}
+
+      {view === 'bantuan' && (
+        <>
           <Section>
             <Row icon="book" tint="amber" title="Guide" desc="Panduan pemakaian Avara"
                  badge={readGuide(user.id).opened ? null : <span className="shrink-0 rounded-full bg-brand-100 px-2 py-[3px] text-[10px] font-bold text-brand-600">Baru</span>}
@@ -529,37 +543,50 @@ export default function Settings({ user, name, avatar, online, summary, onChange
 
       {view === 'profile' && (
         <>
-          <div className="mt-2 flex flex-col items-center">
-            <div className="relative">
+          <div className="mt-3 flex items-center gap-4 rounded-card border border-line bg-white p-4">
+            <div className="relative shrink-0">
               {avatar ? (
                 <button type="button" ref={photoBtnRef} onClick={() => setPhotoOpen(true)} aria-label="Perbesar foto"
                         className="block cursor-pointer rounded-full">
-                  {avatarBox('h-24 w-24 text-[36px]')}
+                  {avatarBox('h-[76px] w-[76px] text-[30px]')}
                 </button>
-              ) : avatarBox('h-24 w-24 text-[36px]')}
+              ) : avatarBox('h-[76px] w-[76px] text-[30px]')}
               <label aria-label="Ganti foto"
-                     className={'absolute -bottom-1 -right-1 grid h-9 w-9 cursor-pointer place-items-center rounded-[12px] bg-brand-500 text-white ring-4 ring-[var(--base)] ' + (photoOff ? 'opacity-50' : '')}>
-                <Icon name="camera" size={18} />
+                     className={'absolute -bottom-1 -right-1 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-brand-500 text-white ring-[3px] ring-[var(--base)] ' + (photoOff ? 'opacity-50' : '')}>
+                <Icon name="camera" size={15} />
                 <input type="file" accept="image/*" className="hidden" disabled={photoOff} onChange={pickPhoto} />
               </label>
             </div>
-            <label className={'mt-4 flex h-10 cursor-pointer items-center rounded-full bg-[var(--chip)] px-6 text-[14px] font-bold text-brand-600 ' + (photoOff ? 'opacity-50' : '')}>
-              {busy === 'photo' ? 'Mengunggah...' : 'Ganti foto'}
-              <input type="file" accept="image/*" className="hidden" disabled={photoOff} onChange={pickPhoto} />
-            </label>
-            {!online && <p className="mb-0 mt-2 px-2 text-center text-[12px] text-muted">Mengubah nama dan foto butuh internet.</p>}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1">
+                <span className="truncate text-[19px] font-extrabold tracking-tight">{name}</span>
+                <button type="button" aria-label="Ubah nama" onClick={() => { setNewName(name); setEditOpen(true) }}
+                        className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center text-brand-600">
+                  <Icon name="pencil" size={17} />
+                </button>
+              </div>
+              <span className="block truncate text-[13px] text-muted">{busy === 'photo' ? 'Mengunggah foto...' : user.email || 'Akun tamu'}</span>
+            </div>
           </div>
+          {!online && <p className="mb-0 mt-2 px-2 text-[12px] text-muted">Mengubah nama dan foto butuh internet.</p>}
 
-          <Section>
-            <Row title="Nama" value={clip(name)} onClick={() => go('edit')} />
-            <Row title="Email" value={clip(user.email || 'Akun tamu')} />
-          </Section>
+          {!isDesktop && guestCard}
 
           {summary && (
+            <div className="mt-3 grid grid-flow-col auto-cols-fr rounded-card border border-line bg-white py-3.5 text-center">
+              {[['Transaksi', nums(summary.txs)], ['Wallet', nums(summary.wallets)], ...(summary.since ? [['Sejak', summary.since]] : [])].map(([label, value]) => (
+                <div key={label} className="min-w-0 px-1">
+                  <div className="truncate text-[18px] font-extrabold">{value}</div>
+                  <div className="text-[12px] text-muted">{label}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!isDesktop && (
             <Section>
-              <Row title="Transaksi" value={nums(summary.txs)} />
-              <Row title="Wallet" value={nums(summary.wallets)} />
-              {summary.since && <Row title="Sejak" value={summary.since} />}
+              {!isGuest(user) && <Row icon="cloud" tint="blue" title="Data & Cadangan" onClick={() => go('data')} />}
+              <Row icon="lock" tint="green" title="Keamanan & Privasi" onClick={() => go('lock')} />
             </Section>
           )}
 
@@ -569,22 +596,13 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         </>
       )}
 
-      {view === 'edit' && (
-        <>
-          <div className="mt-2 flex items-center gap-3 rounded-card border border-line bg-white px-4 focus-within:border-brand-500">
-            <label htmlFor="display-name" className="shrink-0 text-[15px] font-semibold">Nama</label>
-            <input id="display-name" className="min-h-14 min-w-0 flex-1 bg-transparent text-right text-[15px] text-muted outline-none focus:text-ink"
-                   value={newName} onChange={(e) => setNewName(e.target.value)} />
-          </div>
-          <button className={btn + ' mt-5 w-full'} disabled={!online || !!busy || newName.trim() === name} onClick={saveName}>
-            {busy === 'name' ? 'Menyimpan...' : 'Simpan nama'}
-          </button>
-          {!online && <p className="mb-0 mt-2 px-2 text-[12px] text-muted">Mengubah nama dan foto butuh internet.</p>}
-        </>
-      )}
-
       {view === 'avara' && (
         <>
+          {!isDesktop && notifTersedia() && (
+            <Section>
+              <Row icon="bell" tint="amber" title="Catat dari notifikasi" onClick={() => go('notif')} />
+            </Section>
+          )}
           <Section>
             <Row icon={<LogoMark size={20} className="avara-mark-mono" />} tint="blue" title="Avara AI"
                  desc="Merapikan ucapan/ketikan dan membaca struk lebih akurat. Foto dikirim saat scan; kalau mati, struk dibaca di HP."
@@ -725,6 +743,16 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             <Row icon="bell" tint="pink" title="Suara sistem"
                  trailing={<Switch checked={sound} label="Suara sistem"
                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />
+            {sound && (
+              <SliderRow title="Volume suara" value={`${volume}%`} current={volume} min={10} max={100} step={5}
+                         onChange={(v) => { setVolume(v); setSfxVolume(v) }}
+                         onCommit={() => {
+                           /* Contoh bunyi sekali per perubahan: onCommit juga terpanggil saat fokus lepas. */
+                           if (heardVolume.current === sfxVolume()) return
+                           heardVolume.current = sfxVolume()
+                           playSfx('success')
+                         }} />
+            )}
           </Section>
 
         </>
@@ -809,6 +837,17 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             </div>
           )}
         </ChoiceSheet>
+      )}
+
+      {heldEdit.mounted && (
+        <Modal closing={heldEdit.closing} label="Ubah nama" onClose={() => setEditOpen(false)}>
+          <label htmlFor="display-name" className="block text-[17px] font-extrabold">Ubah nama</label>
+          <input id="display-name" maxLength={60} autoComplete="name" value={newName} onChange={(e) => setNewName(e.target.value)}
+                 className="mt-3 min-h-13 w-full rounded-card border border-line bg-[var(--inset)] px-4 text-[16px] outline-none focus:border-brand-500" />
+          <button type="button" className={btn + ' mt-4 w-full'} disabled={!online || !!busy || !newName.trim() || newName.trim() === name} onClick={saveName}>
+            {busy === 'name' ? 'Menyimpan...' : 'Simpan nama'}
+          </button>
+        </Modal>
       )}
 
       {avatar && (

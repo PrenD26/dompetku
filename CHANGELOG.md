@@ -16,6 +16,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.4.9] — 2026-12-21
+
+### Baru
+
+- Volume suara sistem kini bisa diatur di Preferensi.
+- Tampilan Pengaturan dan Profil dirancang ulang agar lebih ringkas.
+- Ubah nama kini lewat lembar kecil di halaman Profil.
+
+### Diperbaiki
+
+- Foto profil kini sejajar dengan tombol kamera.
+
 ## [5.4.8] — 2026-12-21
 
 ### Baru

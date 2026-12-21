@@ -3,6 +3,14 @@ let ctx
 export const sfxOn = () => localStorage.getItem(KEY) !== 'off'
 export const setSfx = (on) => localStorage.setItem(KEY, on ? 'on' : 'off')
 
+/* Volume 10-100 persen. 100 = keras asli berkas; mematikan suara lewat saklar "Suara sistem". */
+const VOL_KEY = 'avara:sfx-vol'
+export const sfxVolume = () => {
+  const v = Number(localStorage.getItem(VOL_KEY) ?? 100)
+  return Number.isFinite(v) ? Math.min(100, Math.max(10, v)) : 100
+}
+export const setSfxVolume = (v) => localStorage.setItem(VOL_KEY, String(v))
+
 /* Berkas suara ada di public/sounds/<nama>.mp3. Semuanya sudah diseragamkan:
    keheningan di ujung dipotong, notifikasi dan dialog sama keras (rata-rata sekitar -22 dB
    menurut ffmpeg volumedetect, puncak di bawah -1,5 dBFS), sedangkan suara pembuka sengaja
@@ -64,7 +72,9 @@ export function playSfx(kind) {
     load(SFX_KINDS.includes(kind) ? kind : 'info').then((buf) => {
       const src = c.createBufferSource()
       src.buffer = buf
-      src.connect(c.destination)
+      const gain = c.createGain()
+      gain.gain.value = sfxVolume() / 100
+      src.connect(gain).connect(c.destination)
       src.start()
     }).catch(() => {})
   } catch { /* perangkat tidak mendukung audio */ }
