@@ -203,6 +203,11 @@ check('tombol AI memakai bahan dock (klasik solid, kaca frosted) dan tanda Avara
   assert.match(asisten, /\.avara-mark \{ --mark-deep: var\(--a600\)/)
   assert.match(read('src/components/layout/Dock.jsx'), /<LogoMark size=\{24\} \/>/)
   assert.doesNotMatch(read('src/components/ui/AvaraAiPage.jsx'), /name="ai"/)
+  /* Transform/opacity/will-change di leluhur menjadi backdrop root: wadah FAB tidak boleh
+     memasangnya secara permanen, hanya saat .is-hidden, supaya kaca tombol AI mengaburkan halaman. */
+  const fabs = asisten.slice(asisten.indexOf('.dock-fabs {'), asisten.indexOf('@media (prefers-reduced-motion', asisten.indexOf('.dock-fabs {')))
+  assert.doesNotMatch(fabs.slice(0, fabs.indexOf('.dock-fabs.is-hidden')), /transform:|opacity:|will-change:/)
+  assert.match(fabs, /\.dock-fabs\.is-hidden \{[^}]*transform: translate3d\(0, 5\.5rem, 0\)/)
 })
 
 check('Avara AI di Pengaturan memakai tanda Avara; deskripsi ShopeePay di menu notifikasi dihapus', () => {

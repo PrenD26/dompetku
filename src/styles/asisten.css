@@ -39,16 +39,13 @@
   to { opacity: 1; transform: none; }
 }
 
-/* FAB AI + Catat: sembunyi ke bawah saat gulir turun, muncul saat naik.
-   Transform + opacity (bukan display) supaya motion halus; pointer-events
-   dimatikan saat tersembunyi agar tidak menghalangi konten di bawahnya. */
+/* FAB AI + Catat: sembunyi ke bawah saat gulir turun, muncul saat naik. Transform +
+   opacity hanya saat .is-hidden, bukan permanen di wadah: transform/opacity/will-change
+   di leluhur menjadi backdrop root sehingga kaca tombol AI tidak bisa mengaburkan halaman. */
 .dock-fabs {
-  transform: translate3d(0, 0, 0);
-  opacity: 1;
   transition:
     transform .22s cubic-bezier(.4, 0, .2, 1),
     opacity .18s cubic-bezier(.4, 0, .2, 1);
-  will-change: transform, opacity;
 }
 .dock-fabs.is-hidden {
   /* Geser cukup jauh agar keluar di belakang nav-bar. */

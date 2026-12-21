@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.5.5] — 2026-12-21
+
+### Diperbaiki
+
+- Tombol Periksa pembaruan di APK tidak lagi keliru bilang perlu internet.
+- Tombol AI di samping Catat kini ikut berkaca buram seperti dock.
+
 ## [5.5.4] — 2026-12-21
 
 ### Diperbaiki
