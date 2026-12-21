@@ -1,0 +1,26 @@
+[
+  {
+    "policyname": "avatar: lihat sendiri",
+    "cmd": "SELECT",
+    "qual": "((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
+    "with_check": null
+  },
+  {
+    "policyname": "avatar: unggah sendiri",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))"
+  },
+  {
+    "policyname": "avatar: ganti sendiri",
+    "cmd": "UPDATE",
+    "qual": "((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
+    "with_check": "((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))"
+  },
+  {
+    "policyname": "avatar: hapus sendiri",
+    "cmd": "DELETE",
+    "qual": "((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
+    "with_check": null
+  }
+]

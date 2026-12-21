@@ -11,6 +11,8 @@ const rel = (p) => new URL(p, import.meta.url)
 const policies = JSON.parse(readFileSync(rel('../supabase/snapshot/kebijakan-rls.json'), 'utf8'))
 const constraints = JSON.parse(readFileSync(rel('../supabase/snapshot/constraint.json'), 'utf8'))
 const fungsi = readFileSync(rel('../supabase/snapshot/fungsi-saldo.sql'), 'utf8')
+const rlsStatus = JSON.parse(readFileSync(rel('../supabase/snapshot/rls-status.json'), 'utf8'))
+const storage = JSON.parse(readFileSync(rel('../supabase/snapshot/kebijakan-storage.json'), 'utf8'))
 const conOf = (tabel, nama) => constraints.find((c) => c.tabel === tabel && c.conname === nama)?.definisi
 
 /* 1. Setiap tabel yang disentuh klien punya kebijakan RLS (tanpa kebijakan = ditolak semua, atau RLS mati). */
@@ -25,8 +27,28 @@ for (const f of walk(new URL('../src/', import.meta.url).pathname)) {
 /* `avatars` = bucket Storage; `account_balances` = view (mengikuti tabel accounts/transactions). */
 for (const t of ['avatars', 'account_balances']) dipakai.delete(t)
 ok(dipakai.size > 15, 'tabel yang dipakai klien terbaca')
-const bertabel = new Set(policies.map((p) => p.tablename))
-for (const t of dipakai) ok(bertabel.has(t), `tabel "${t}" punya kebijakan RLS`)
+/* Tabel yang dibuat sesudah snapshot diambil: kebijakan dan RLS-nya harus ada di migrasinya sendiri. */
+const migDir = new URL('../supabase/migrations/', import.meta.url)
+const migSql = readdirSync(migDir).filter((f) => f.endsWith('.sql')).map((f) => readFileSync(new URL(f, migDir), 'utf8')).join('\n')
+const dariMigrasi = new Set([...migSql.matchAll(/create policy\s+"?[^\s"]+"?\s+on\s+public\.([a-z_]+)/gi)].map((m) => m[1]))
+const rlsMigrasi = new Set([...migSql.matchAll(/alter table\s+public\.([a-z_]+)\s+enable row level security/gi)].map((m) => m[1]))
+const bertabel = new Set([...policies.map((p) => p.tablename), ...dariMigrasi])
+for (const t of dipakai) ok(bertabel.has(t), `tabel "${t}" punya kebijakan RLS (snapshot atau migrasi)`)
+for (const t of dariMigrasi) {
+  ok(rlsMigrasi.has(t) || rlsStatus.some((r) => r.relname === t && r.relrowsecurity), `tabel "${t}": RLS menyala`)
+}
+
+/* RLS menyala di semua tabel snapshot, dan setiap tabel berkebijakan ada di sana. */
+ok(rlsStatus.length >= 27, 'status RLS terbaca')
+for (const r of rlsStatus) ok(r.relrowsecurity === true, `RLS menyala di ${r.relname}`)
+for (const t of new Set(policies.map((p) => p.tablename))) ok(rlsStatus.some((r) => r.relname === t), `tabel ${t} ada di status RLS`)
+
+/* Bucket avatar: tiap kebijakan terikat ke folder milik pengguna. */
+ok(storage.length === 4, 'empat kebijakan avatar (lihat, unggah, ganti, hapus)')
+for (const p of storage) {
+  const teks = `${p.qual ?? ''} ${p.with_check ?? ''}`
+  ok(/bucket_id = 'avatars'/.test(teks) && /foldername\(name\)\)\[1\] = /.test(teks) && /auth\.uid\(\)/.test(teks), `${p.policyname}: terikat ke folder pengguna`)
+}
 
 /* 2. Kebijakan terbuka hanya yang disengaja; sisanya terikat ke pemilik atau anggota grup. */
 const TERBUKA = new Set(['harga pasar terbaca', 'impor_profil_baca'])

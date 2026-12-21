@@ -9,14 +9,18 @@ Perbarui ketiga berkas itu setiap skema berubah.
 - Definisi **pemicu** (kapan tepatnya fungsi di bawah berjalan: sebelum atau sesudah, sisip, ubah, hapus).
 - **Daftar kolom** tiap tabel (tipe dan nilai bawaan), sehingga `schema.sql` utuh belum bisa dibuat.
 - ~~Definisi view `account_balances`~~ dan pemicu `accounts`/`transactions`: sudah ada di `supabase/snapshot/saldo-live.sql`.
-- Apakah RLS **menyala** di setiap tabel (`pg_class.relrowsecurity`), dan kebijakan bucket Storage `avatars`.
+- ~~RLS menyala di setiap tabel dan kebijakan bucket Storage `avatars`~~: sudah terjawab, lihat `rls-status.json` (RLS menyala di
+  semua 27 tabel `public` saat itu) dan `kebijakan-storage.json` (empat kebijakan, semuanya terikat ke folder `auth.uid()`).
+  Tabel yang dibuat sesudahnya (mis. `watchlist_items`) diperiksa `test:skema` lewat migrasinya sendiri.
+- Daftar kolom hanya diterima untuk 100 baris pertama (sampai `group_transactions`); kolom `transactions`, `investment_trades`,
+  `investments`, dan tabel sesudahnya belum diekspor, jadi `schema.sql` utuh belum bisa dibuat.
 
 ## Aturan saldo (dari definisi fungsi)
 
 | Fungsi | Aturan |
 | --- | --- |
 | `check_balance` | Untuk transaksi baru: wallet asal dan tujuan tidak boleh diarsipkan. Untuk `pengeluaran` dan `transfer` (selain setoran grup `group_dir = 'in'`), saldo wallet asal di `account_balances` harus ≥ nominal. |
-| `check_tx_update` | Sesudah ubah atau hapus: setoran tabungan bersama hanya boleh diubah dari halaman tabungan bersama; wallet lama/baru tidak boleh diarsipkan; **tidak boleh ada wallet terlibat (lama atau baru, asal atau tujuan) yang saldonya minus**. |
+| `check_tx_update` | Sesudah ubah (pemicunya `AFTER UPDATE` saja, **tidak ada pemicu saldo untuk hapus**): setoran tabungan bersama hanya boleh diubah dari halaman tabungan bersama; wallet lama/baru tidak boleh diarsipkan; **tidak boleh ada wallet terlibat (lama atau baru, asal atau tujuan) yang saldonya minus**. |
 | `check_group_balance` | Saldo tabungan bersama tidak boleh minus, kecuali selama operasi massal internal (`dompetku.bulk`). |
 
 Impor e-statement (`dompetku.impor = '1'`) melewati `check_balance` dan `check_tx_update`, jadi boleh membuat saldo minus.
@@ -25,8 +29,10 @@ Impor e-statement (`dompetku.impor = '1'`) melewati `check_balance` dan `check_t
 1. **Transfer + biaya admin** (`transfer_with_fee`): transfer hanya diperiksa terhadap nominalnya. Biayanya diperiksa terhadap saldo
    sisa setelah transfer (di dalam transaksi yang sama). Bila sisa kurang, **seluruh** operasi dibatalkan. Dulu transfernya sudah
    tersimpan sementara biayanya ditolak.
-2. **Hapus massal** (`tx_bulk_delete`): satu pernyataan, jadi saldo diperiksa pada akhirnya, tidak per baris. Biaya admin yang ikut
-   terhapus lewat cascade (`transactions_fee_of_fkey ... ON DELETE CASCADE`) ikut dihitung.
+2. **Hapus massal** (`tx_bulk_delete`): satu pernyataan, tetapi **server tidak memeriksa saldo sama sekali** saat hapus (tidak ada pemicu
+   hapus selain `transactions_block_archived`). Satu-satunya penjaga adalah klien (`deleteEffects` di `useTxActions`), jadi hapus yang
+   diantre offline atau dikirim dari klien lain bisa membuat saldo minus. Biaya admin ikut terhapus lewat cascade
+   (`transactions_fee_of_fkey ... ON DELETE CASCADE`).
 3. **Urungkan hapus** (`tx_bulk_restore`) menyisipkan baris satu per satu menurut `created_at`, sehingga `check_balance` melihat
    urutan yang sama seperti saat dicatat dulu.
 4. **Perlu diuji: wallet yang sedang minus.** Karena `check_tx_update` menolak setiap ubah/hapus yang menyentuh wallet minus

@@ -1,0 +1,110 @@
+[
+  {
+    "relname": "accounts",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "budgets",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "categories",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "category_prefs",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "category_rules",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "debt_payments",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "debts",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "group_categories",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "group_invites",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "group_members",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "group_payout_error",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "group_transactions",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "groups",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "impor_profil",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "investment_trades",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "investments",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "join_attempts",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "market_prices",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "profiles",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "recurring",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "savings_goal_entries",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "savings_goals",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "statement_imports",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "statement_lines",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "transactions",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "voice_votes",
+    "relrowsecurity": true
+  },
+  {
+    "relname": "wealth_snapshots",
+    "relrowsecurity": true
+  }
+]
