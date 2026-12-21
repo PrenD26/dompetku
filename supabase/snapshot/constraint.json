@@ -1,0 +1,692 @@
+[
+  {
+    "tabel": "profiles",
+    "conname": "profiles_id_fkey",
+    "definisi": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "profiles",
+    "conname": "profiles_payday_day_check",
+    "definisi": "CHECK (((payday_day IS NULL) OR ((payday_day >= 1) AND (payday_day <= 31))))"
+  },
+  {
+    "tabel": "profiles",
+    "conname": "profiles_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "accounts",
+    "conname": "accounts_desain_kunci",
+    "definisi": "CHECK (((desain IS NULL) OR (desain ~ '^[a-z]{1,12}$'::text)))"
+  },
+  {
+    "tabel": "accounts",
+    "conname": "accounts_induk_bukan_diri",
+    "definisi": "CHECK (((induk_id IS NULL) OR (induk_id <> id)))"
+  },
+  {
+    "tabel": "accounts",
+    "conname": "accounts_induk_id_fkey",
+    "definisi": "FOREIGN KEY (induk_id) REFERENCES accounts(id) ON DELETE SET NULL"
+  },
+  {
+    "tabel": "accounts",
+    "conname": "accounts_kartu_akhir_4digit",
+    "definisi": "CHECK (((kartu_akhir IS NULL) OR (kartu_akhir ~ '^[0-9]{4}$'::text)))"
+  },
+  {
+    "tabel": "accounts",
+    "conname": "accounts_kind_check",
+    "definisi": "CHECK ((kind = ANY (ARRAY['bank'::text, 'ewallet'::text, 'tunai'::text, 'paylater'::text])))"
+  },
+  {
+    "tabel": "accounts",
+    "conname": "accounts_limit_kredit_positif",
+    "definisi": "CHECK (((limit_kredit IS NULL) OR (limit_kredit >= (0)::numeric)))"
+  },
+  {
+    "tabel": "accounts",
+    "conname": "accounts_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "accounts",
+    "conname": "accounts_tagihan_cetak_hari",
+    "definisi": "CHECK (((tagihan_cetak IS NULL) OR ((tagihan_cetak >= 1) AND (tagihan_cetak <= 31))))"
+  },
+  {
+    "tabel": "accounts",
+    "conname": "accounts_tagihan_tempo_hari",
+    "definisi": "CHECK (((tagihan_tempo IS NULL) OR ((tagihan_tempo >= 1) AND (tagihan_tempo <= 31))))"
+  },
+  {
+    "tabel": "accounts",
+    "conname": "accounts_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "accounts",
+    "conname": "accounts_warna_kunci",
+    "definisi": "CHECK (((warna IS NULL) OR (warna ~ '^[a-z0-9-]{1,20}$'::text)))"
+  },
+  {
+    "tabel": "investments",
+    "conname": "investments_pajak_bunga_valid",
+    "definisi": "CHECK (((interest_tax >= (0)::numeric) AND (interest_tax <= (100)::numeric)))"
+  },
+  {
+    "tabel": "investments",
+    "conname": "investments_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "investments",
+    "conname": "investments_price_source_check",
+    "definisi": "CHECK ((price_source = ANY (ARRAY['manual'::text, 'transaksi'::text, 'auto'::text])))"
+  },
+  {
+    "tabel": "investments",
+    "conname": "investments_rate_pa_check",
+    "definisi": "CHECK (((rate_pa IS NULL) OR ((rate_pa > (0)::numeric) AND (rate_pa <= (100)::numeric))))"
+  },
+  {
+    "tabel": "investments",
+    "conname": "investments_tenor_months_check",
+    "definisi": "CHECK (((tenor_months IS NULL) OR ((tenor_months >= 1) AND (tenor_months <= 360))))"
+  },
+  {
+    "tabel": "investments",
+    "conname": "investments_type_check",
+    "definisi": "CHECK ((type = ANY (ARRAY['emas'::text, 'saham'::text, 'deposito'::text, 'reksadana'::text, 'crypto'::text, 'lainnya'::text]))) NOT VALID"
+  },
+  {
+    "tabel": "investments",
+    "conname": "investments_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "categories",
+    "conname": "categories_kind_check",
+    "definisi": "CHECK ((kind = ANY (ARRAY['pemasukan'::text, 'pengeluaran'::text])))"
+  },
+  {
+    "tabel": "categories",
+    "conname": "categories_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "categories",
+    "conname": "categories_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "transactions",
+    "conname": "transactions_account_id_fkey",
+    "definisi": "FOREIGN KEY (account_id) REFERENCES accounts(id)"
+  },
+  {
+    "tabel": "transactions",
+    "conname": "transactions_amount_check",
+    "definisi": "CHECK ((amount > 0))"
+  },
+  {
+    "tabel": "transactions",
+    "conname": "transactions_category_id_fkey",
+    "definisi": "FOREIGN KEY (category_id) REFERENCES categories(id)"
+  },
+  {
+    "tabel": "transactions",
+    "conname": "transactions_fee_of_fkey",
+    "definisi": "FOREIGN KEY (fee_of) REFERENCES transactions(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "transactions",
+    "conname": "transactions_group_dir_check",
+    "definisi": "CHECK (((group_dir IS NULL) OR (group_dir = ANY (ARRAY['in'::text, 'out'::text]))))"
+  },
+  {
+    "tabel": "transactions",
+    "conname": "transactions_kind_check",
+    "definisi": "CHECK ((kind = ANY (ARRAY['pemasukan'::text, 'pengeluaran'::text, 'transfer'::text])))"
+  },
+  {
+    "tabel": "transactions",
+    "conname": "transactions_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "transactions",
+    "conname": "transactions_to_account_id_fkey",
+    "definisi": "FOREIGN KEY (to_account_id) REFERENCES accounts(id)"
+  },
+  {
+    "tabel": "transactions",
+    "conname": "transactions_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "transactions",
+    "conname": "transfer_ok",
+    "definisi": "CHECK ((((kind = 'transfer'::text) AND ((to_account_id IS NULL) OR (to_account_id <> account_id))) OR ((kind <> 'transfer'::text) AND (to_account_id IS NULL) AND (group_id IS NULL))))"
+  },
+  {
+    "tabel": "investment_trades",
+    "conname": "investment_trades_account_id_fkey",
+    "definisi": "FOREIGN KEY (account_id) REFERENCES accounts(id)"
+  },
+  {
+    "tabel": "investment_trades",
+    "conname": "investment_trades_amount_check",
+    "definisi": "CHECK ((amount > 0))"
+  },
+  {
+    "tabel": "investment_trades",
+    "conname": "investment_trades_fee_check",
+    "definisi": "CHECK ((fee >= 0))"
+  },
+  {
+    "tabel": "investment_trades",
+    "conname": "investment_trades_investment_id_fkey",
+    "definisi": "FOREIGN KEY (investment_id) REFERENCES investments(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "investment_trades",
+    "conname": "investment_trades_kind_valid",
+    "definisi": "CHECK ((kind = ANY (ARRAY['beli'::text, 'jual'::text, 'dividen'::text])))"
+  },
+  {
+    "tabel": "investment_trades",
+    "conname": "investment_trades_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "investment_trades",
+    "conname": "investment_trades_qty_valid",
+    "definisi": "CHECK (((quantity >= (0)::numeric) AND ((kind = 'dividen'::text) OR (quantity > (0)::numeric))))"
+  },
+  {
+    "tabel": "investment_trades",
+    "conname": "investment_trades_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "market_prices",
+    "conname": "market_prices_pkey",
+    "definisi": "PRIMARY KEY (key)"
+  },
+  {
+    "tabel": "wealth_snapshots",
+    "conname": "wealth_snapshots_pkey",
+    "definisi": "PRIMARY KEY (user_id, day)"
+  },
+  {
+    "tabel": "wealth_snapshots",
+    "conname": "wealth_snapshots_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "budgets",
+    "conname": "budgets_amount_check",
+    "definisi": "CHECK ((amount > 0))"
+  },
+  {
+    "tabel": "budgets",
+    "conname": "budgets_category_id_fkey",
+    "definisi": "FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "budgets",
+    "conname": "budgets_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "budgets",
+    "conname": "budgets_user_id_category_id_key",
+    "definisi": "UNIQUE (user_id, category_id)"
+  },
+  {
+    "tabel": "budgets",
+    "conname": "budgets_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "recurring",
+    "conname": "recurring_account_id_fkey",
+    "definisi": "FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "recurring",
+    "conname": "recurring_amount_check",
+    "definisi": "CHECK ((amount > 0))"
+  },
+  {
+    "tabel": "recurring",
+    "conname": "recurring_category_id_fkey",
+    "definisi": "FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL"
+  },
+  {
+    "tabel": "recurring",
+    "conname": "recurring_day_of_month_check",
+    "definisi": "CHECK (((day_of_month >= 1) AND (day_of_month <= 31)))"
+  },
+  {
+    "tabel": "recurring",
+    "conname": "recurring_freq_valid",
+    "definisi": "CHECK ((freq = ANY (ARRAY['mingguan'::text, 'dua_mingguan'::text, 'bulanan'::text, 'kuartalan'::text, 'tahunan'::text])))"
+  },
+  {
+    "tabel": "recurring",
+    "conname": "recurring_interval_rentang",
+    "definisi": "CHECK (((\"interval\" >= 1) AND (\"interval\" <= 12)))"
+  },
+  {
+    "tabel": "recurring",
+    "conname": "recurring_kind_check",
+    "definisi": "CHECK ((kind = ANY (ARRAY['pemasukan'::text, 'pengeluaran'::text])))"
+  },
+  {
+    "tabel": "recurring",
+    "conname": "recurring_mode_check",
+    "definisi": "CHECK ((mode = ANY (ARRAY['ingatkan'::text, 'otomatis'::text])))"
+  },
+  {
+    "tabel": "recurring",
+    "conname": "recurring_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "recurring",
+    "conname": "recurring_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "groups",
+    "conname": "groups_name_check",
+    "definisi": "CHECK (((char_length(TRIM(BOTH FROM name)) >= 1) AND (char_length(TRIM(BOTH FROM name)) <= 60)))"
+  },
+  {
+    "tabel": "groups",
+    "conname": "groups_owner_id_fkey",
+    "definisi": "FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "groups",
+    "conname": "groups_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "groups",
+    "conname": "groups_target_amount_check",
+    "definisi": "CHECK (((target_amount IS NULL) OR (target_amount > 0)))"
+  },
+  {
+    "tabel": "group_members",
+    "conname": "group_members_group_id_fkey",
+    "definisi": "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "group_members",
+    "conname": "group_members_payout_account_id_fkey",
+    "definisi": "FOREIGN KEY (payout_account_id) REFERENCES accounts(id) ON DELETE SET NULL"
+  },
+  {
+    "tabel": "group_members",
+    "conname": "group_members_pkey",
+    "definisi": "PRIMARY KEY (group_id, user_id)"
+  },
+  {
+    "tabel": "group_members",
+    "conname": "group_members_role_check",
+    "definisi": "CHECK ((role = ANY (ARRAY['leader'::text, 'member'::text])))"
+  },
+  {
+    "tabel": "group_members",
+    "conname": "group_members_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "group_invites",
+    "conname": "group_invites_code_key",
+    "definisi": "UNIQUE (code)"
+  },
+  {
+    "tabel": "group_invites",
+    "conname": "group_invites_group_id_fkey",
+    "definisi": "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "group_invites",
+    "conname": "group_invites_pkey",
+    "definisi": "PRIMARY KEY (group_id)"
+  },
+  {
+    "tabel": "group_categories",
+    "conname": "group_categories_group_id_fkey",
+    "definisi": "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "group_categories",
+    "conname": "group_categories_group_id_kind_name_key",
+    "definisi": "UNIQUE (group_id, kind, name)"
+  },
+  {
+    "tabel": "group_categories",
+    "conname": "group_categories_kind_check",
+    "definisi": "CHECK ((kind = ANY (ARRAY['pemasukan'::text, 'pengeluaran'::text])))"
+  },
+  {
+    "tabel": "group_categories",
+    "conname": "group_categories_name_check",
+    "definisi": "CHECK (((char_length(TRIM(BOTH FROM name)) >= 1) AND (char_length(TRIM(BOTH FROM name)) <= 40)))"
+  },
+  {
+    "tabel": "group_categories",
+    "conname": "group_categories_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "group_transactions",
+    "conname": "group_transactions_amount_check",
+    "definisi": "CHECK ((amount > 0))"
+  },
+  {
+    "tabel": "group_transactions",
+    "conname": "group_transactions_group_id_fkey",
+    "definisi": "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "group_transactions",
+    "conname": "group_transactions_kind_check",
+    "definisi": "CHECK ((kind = ANY (ARRAY['pemasukan'::text, 'pengeluaran'::text, 'penarikan'::text])))"
+  },
+  {
+    "tabel": "group_transactions",
+    "conname": "group_transactions_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "group_transactions",
+    "conname": "group_transactions_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id)"
+  },
+  {
+    "tabel": "debts",
+    "conname": "debts_amount_check",
+    "definisi": "CHECK ((amount > (0)::numeric))"
+  },
+  {
+    "tabel": "debts",
+    "conname": "debts_bunga_valid",
+    "definisi": "CHECK ((((interest_rate IS NULL) OR ((interest_rate >= (0)::numeric) AND (interest_rate <= (100)::numeric))) AND (interest_booked >= 0)))"
+  },
+  {
+    "tabel": "debts",
+    "conname": "debts_cicilan_valid",
+    "definisi": "CHECK (((installment_amount IS NULL) OR (installment_amount > 0)))"
+  },
+  {
+    "tabel": "debts",
+    "conname": "debts_hari_cicilan_valid",
+    "definisi": "CHECK (((installment_day IS NULL) OR ((installment_day >= 1) AND (installment_day <= 31))))"
+  },
+  {
+    "tabel": "debts",
+    "conname": "debts_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "debts",
+    "conname": "debts_remaining_check",
+    "definisi": "CHECK ((remaining >= (0)::numeric))"
+  },
+  {
+    "tabel": "debts",
+    "conname": "debts_status_check",
+    "definisi": "CHECK ((status = ANY (ARRAY['active'::text, 'partial'::text, 'paid'::text])))"
+  },
+  {
+    "tabel": "debts",
+    "conname": "debts_type_check",
+    "definisi": "CHECK ((type = ANY (ARRAY['hutang'::text, 'piutang'::text])))"
+  },
+  {
+    "tabel": "debts",
+    "conname": "debts_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "debts",
+    "conname": "debts_wallet_id_fkey",
+    "definisi": "FOREIGN KEY (wallet_id) REFERENCES accounts(id) ON DELETE SET NULL"
+  },
+  {
+    "tabel": "debt_payments",
+    "conname": "debt_payments_amount_check",
+    "definisi": "CHECK ((amount > (0)::numeric))"
+  },
+  {
+    "tabel": "debt_payments",
+    "conname": "debt_payments_debt_id_fkey",
+    "definisi": "FOREIGN KEY (debt_id) REFERENCES debts(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "debt_payments",
+    "conname": "debt_payments_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "debt_payments",
+    "conname": "debt_payments_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "debt_payments",
+    "conname": "debt_payments_wallet_id_fkey",
+    "definisi": "FOREIGN KEY (wallet_id) REFERENCES accounts(id) ON DELETE SET NULL"
+  },
+  {
+    "tabel": "savings_goals",
+    "conname": "savings_goals_account_id_fkey",
+    "definisi": "FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "savings_goals",
+    "conname": "savings_goals_color_check",
+    "definisi": "CHECK (((color IS NULL) OR (color = ANY (ARRAY['blue'::text, 'green'::text, 'purple'::text, 'orange'::text, 'red'::text, 'teal'::text]))))"
+  },
+  {
+    "tabel": "savings_goals",
+    "conname": "savings_goals_icon_check",
+    "definisi": "CHECK (((icon IS NULL) OR ((length(icon) >= 1) AND (length(icon) <= 40))))"
+  },
+  {
+    "tabel": "savings_goals",
+    "conname": "savings_goals_name_check",
+    "definisi": "CHECK (((length(btrim(name)) >= 1) AND (length(btrim(name)) <= 80)))"
+  },
+  {
+    "tabel": "savings_goals",
+    "conname": "savings_goals_note_check",
+    "definisi": "CHECK (((note IS NULL) OR (length(note) <= 200)))"
+  },
+  {
+    "tabel": "savings_goals",
+    "conname": "savings_goals_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "savings_goals",
+    "conname": "savings_goals_target_amount_check",
+    "definisi": "CHECK ((target_amount > (0)::numeric))"
+  },
+  {
+    "tabel": "savings_goals",
+    "conname": "savings_goals_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "voice_votes",
+    "conname": "voice_votes_category_check",
+    "definisi": "CHECK (((category ~ '^[a-z]+( [a-z]+)*$'::text) AND (length(category) <= 40)))"
+  },
+  {
+    "tabel": "voice_votes",
+    "conname": "voice_votes_kind_check",
+    "definisi": "CHECK ((kind = ANY (ARRAY['pengeluaran'::text, 'pemasukan'::text])))"
+  },
+  {
+    "tabel": "voice_votes",
+    "conname": "voice_votes_pkey",
+    "definisi": "PRIMARY KEY (user_id, term, kind)"
+  },
+  {
+    "tabel": "voice_votes",
+    "conname": "voice_votes_term_check",
+    "definisi": "CHECK ((term ~ '^[a-z]{3,20}$'::text))"
+  },
+  {
+    "tabel": "voice_votes",
+    "conname": "voice_votes_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "savings_goal_entries",
+    "conname": "savings_goal_entries_account_id_fkey",
+    "definisi": "FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE SET NULL"
+  },
+  {
+    "tabel": "savings_goal_entries",
+    "conname": "savings_goal_entries_amount_check",
+    "definisi": "CHECK ((amount <> (0)::numeric))"
+  },
+  {
+    "tabel": "savings_goal_entries",
+    "conname": "savings_goal_entries_goal_id_fkey",
+    "definisi": "FOREIGN KEY (goal_id) REFERENCES savings_goals(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "savings_goal_entries",
+    "conname": "savings_goal_entries_note_check",
+    "definisi": "CHECK (((note IS NULL) OR (length(note) <= 120)))"
+  },
+  {
+    "tabel": "savings_goal_entries",
+    "conname": "savings_goal_entries_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "savings_goal_entries",
+    "conname": "savings_goal_entries_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "impor_profil",
+    "conname": "impor_profil_dibuat_oleh_fkey",
+    "definisi": "FOREIGN KEY (dibuat_oleh) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "impor_profil",
+    "conname": "impor_profil_fp_check",
+    "definisi": "CHECK ((fp ~ '^[a-z]{8,400}$'::text))"
+  },
+  {
+    "tabel": "impor_profil",
+    "conname": "impor_profil_fp_dibuat_oleh_key",
+    "definisi": "UNIQUE (fp, dibuat_oleh)"
+  },
+  {
+    "tabel": "impor_profil",
+    "conname": "impor_profil_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "impor_profil",
+    "conname": "impor_profil_profil_check",
+    "definisi": "CHECK ((pg_column_size(profil) < 8000))"
+  },
+  {
+    "tabel": "statement_imports",
+    "conname": "statement_imports_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "statement_imports",
+    "conname": "statement_imports_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "statement_lines",
+    "conname": "statement_lines_import_id_fkey",
+    "definisi": "FOREIGN KEY (import_id) REFERENCES statement_imports(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "statement_lines",
+    "conname": "statement_lines_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "statement_lines",
+    "conname": "statement_lines_trade_id_fkey",
+    "definisi": "FOREIGN KEY (trade_id) REFERENCES investment_trades(id) ON DELETE SET NULL"
+  },
+  {
+    "tabel": "statement_lines",
+    "conname": "statement_lines_tx_id_fkey",
+    "definisi": "FOREIGN KEY (tx_id) REFERENCES transactions(id) ON DELETE SET NULL"
+  },
+  {
+    "tabel": "statement_lines",
+    "conname": "statement_lines_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "category_prefs",
+    "conname": "category_prefs_category_id_fkey",
+    "definisi": "FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "category_prefs",
+    "conname": "category_prefs_pkey",
+    "definisi": "PRIMARY KEY (user_id, category_id)"
+  },
+  {
+    "tabel": "category_prefs",
+    "conname": "category_prefs_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "group_payout_error",
+    "conname": "group_payout_error_pkey",
+    "definisi": "PRIMARY KEY (group_id, user_id)"
+  },
+  {
+    "tabel": "category_rules",
+    "conname": "category_rules_category_id_fkey",
+    "definisi": "FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "category_rules",
+    "conname": "category_rules_keyword_check",
+    "definisi": "CHECK (((char_length(keyword) >= 1) AND (char_length(keyword) <= 40)))"
+  },
+  {
+    "tabel": "category_rules",
+    "conname": "category_rules_kind_check",
+    "definisi": "CHECK ((kind = ANY (ARRAY['pengeluaran'::text, 'pemasukan'::text])))"
+  },
+  {
+    "tabel": "category_rules",
+    "conname": "category_rules_pkey",
+    "definisi": "PRIMARY KEY (id)"
+  },
+  {
+    "tabel": "category_rules",
+    "conname": "category_rules_user_id_fkey",
+    "definisi": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "tabel": "category_rules",
+    "conname": "category_rules_user_id_kind_keyword_key",
+    "definisi": "UNIQUE (user_id, kind, keyword)"
+  }
+]

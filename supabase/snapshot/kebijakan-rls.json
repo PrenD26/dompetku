@@ -1,0 +1,338 @@
+[
+  {
+    "tablename": "accounts",
+    "policyname": "akun: hapus",
+    "cmd": "DELETE",
+    "qual": "((user_id = ( SELECT auth.uid() AS uid)) AND (kind <> 'tunai'::text))",
+    "with_check": null
+  },
+  {
+    "tablename": "accounts",
+    "policyname": "akun: lihat",
+    "cmd": "SELECT",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": null
+  },
+  {
+    "tablename": "accounts",
+    "policyname": "akun: tambah",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+  },
+  {
+    "tablename": "accounts",
+    "policyname": "akun: ubah",
+    "cmd": "UPDATE",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+  },
+  {
+    "tablename": "budgets",
+    "policyname": "anggaran sendiri",
+    "cmd": "ALL",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM categories c\n  WHERE ((c.id = budgets.category_id) AND (c.kind = 'pengeluaran'::text)))))"
+  },
+  {
+    "tablename": "categories",
+    "policyname": "kategori sendiri",
+    "cmd": "ALL",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+  },
+  {
+    "tablename": "categories",
+    "policyname": "lihat kategori",
+    "cmd": "SELECT",
+    "qual": "((user_id IS NULL) OR (user_id = ( SELECT auth.uid() AS uid)))",
+    "with_check": null
+  },
+  {
+    "tablename": "category_prefs",
+    "policyname": "category_prefs_own",
+    "cmd": "ALL",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+  },
+  {
+    "tablename": "category_rules",
+    "policyname": "category_rules_own",
+    "cmd": "ALL",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+  },
+  {
+    "tablename": "debt_payments",
+    "policyname": "Users can delete their own debt payments",
+    "cmd": "DELETE",
+    "qual": "(auth.uid() = user_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "debt_payments",
+    "policyname": "Users can insert their own debt payments",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(auth.uid() = user_id)"
+  },
+  {
+    "tablename": "debt_payments",
+    "policyname": "Users can update their own debt payments",
+    "cmd": "UPDATE",
+    "qual": "(auth.uid() = user_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "debt_payments",
+    "policyname": "Users can view their own debt payments",
+    "cmd": "SELECT",
+    "qual": "(auth.uid() = user_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "debts",
+    "policyname": "Users can delete their own debts",
+    "cmd": "DELETE",
+    "qual": "(auth.uid() = user_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "debts",
+    "policyname": "Users can insert their own debts",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(auth.uid() = user_id)"
+  },
+  {
+    "tablename": "debts",
+    "policyname": "Users can update their own debts",
+    "cmd": "UPDATE",
+    "qual": "(auth.uid() = user_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "debts",
+    "policyname": "Users can view their own debts",
+    "cmd": "SELECT",
+    "qual": "(auth.uid() = user_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "group_categories",
+    "policyname": "kategori tabungan: leader",
+    "cmd": "ALL",
+    "qual": "is_group_leader(group_id)",
+    "with_check": "is_group_leader(group_id)"
+  },
+  {
+    "tablename": "group_categories",
+    "policyname": "kategori tabungan: lihat",
+    "cmd": "SELECT",
+    "qual": "is_group_member(group_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "group_invites",
+    "policyname": "kode undangan: leader",
+    "cmd": "SELECT",
+    "qual": "is_group_leader(group_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "group_members",
+    "policyname": "anggota: lihat",
+    "cmd": "SELECT",
+    "qual": "is_group_member(group_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "group_transactions",
+    "policyname": "catatan tabungan: hapus",
+    "cmd": "DELETE",
+    "qual": "(is_group_member(group_id) AND (kind <> 'penarikan'::text) AND ((user_id = ( SELECT auth.uid() AS uid)) OR is_group_leader(group_id)))",
+    "with_check": null
+  },
+  {
+    "tablename": "group_transactions",
+    "policyname": "catatan tabungan: lihat",
+    "cmd": "SELECT",
+    "qual": "is_group_member(group_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "group_transactions",
+    "policyname": "catatan tabungan: tambah",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND is_group_member(group_id) AND (kind = ANY (ARRAY['pemasukan'::text, 'pengeluaran'::text])))"
+  },
+  {
+    "tablename": "group_transactions",
+    "policyname": "catatan tabungan: ubah",
+    "cmd": "UPDATE",
+    "qual": "(is_group_member(group_id) AND (kind <> 'penarikan'::text) AND ((user_id = ( SELECT auth.uid() AS uid)) OR is_group_leader(group_id)))",
+    "with_check": "(is_group_member(group_id) AND (kind = ANY (ARRAY['pemasukan'::text, 'pengeluaran'::text])) AND ((user_id = ( SELECT auth.uid() AS uid)) OR is_group_leader(group_id)))"
+  },
+  {
+    "tablename": "groups",
+    "policyname": "tabungan: lihat",
+    "cmd": "SELECT",
+    "qual": "is_group_member(id)",
+    "with_check": null
+  },
+  {
+    "tablename": "groups",
+    "policyname": "tabungan: ubah",
+    "cmd": "UPDATE",
+    "qual": "(owner_id = ( SELECT auth.uid() AS uid))",
+    "with_check": "(owner_id = ( SELECT auth.uid() AS uid))"
+  },
+  {
+    "tablename": "impor_profil",
+    "policyname": "impor_profil_baca",
+    "cmd": "SELECT",
+    "qual": "true",
+    "with_check": null
+  },
+  {
+    "tablename": "impor_profil",
+    "policyname": "impor_profil_tulis",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(dibuat_oleh = auth.uid())"
+  },
+  {
+    "tablename": "impor_profil",
+    "policyname": "impor_profil_ubah",
+    "cmd": "UPDATE",
+    "qual": "(dibuat_oleh = auth.uid())",
+    "with_check": "(dibuat_oleh = auth.uid())"
+  },
+  {
+    "tablename": "investment_trades",
+    "policyname": "riwayat investasi sendiri",
+    "cmd": "ALL",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM investments i\n  WHERE ((i.id = investment_trades.investment_id) AND (i.user_id = ( SELECT auth.uid() AS uid))))) AND ((account_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM accounts a\n  WHERE ((a.id = investment_trades.account_id) AND (a.user_id = ( SELECT auth.uid() AS uid)))))))"
+  },
+  {
+    "tablename": "investments",
+    "policyname": "investasi sendiri",
+    "cmd": "ALL",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+  },
+  {
+    "tablename": "market_prices",
+    "policyname": "harga pasar terbaca",
+    "cmd": "SELECT",
+    "qual": "true",
+    "with_check": null
+  },
+  {
+    "tablename": "profiles",
+    "policyname": "profil sendiri",
+    "cmd": "SELECT",
+    "qual": "(id = ( SELECT auth.uid() AS uid))",
+    "with_check": null
+  },
+  {
+    "tablename": "profiles",
+    "policyname": "profil sesama anggota",
+    "cmd": "SELECT",
+    "qual": "shares_group(id)",
+    "with_check": null
+  },
+  {
+    "tablename": "profiles",
+    "policyname": "profil: ubah sendiri",
+    "cmd": "UPDATE",
+    "qual": "(id = ( SELECT auth.uid() AS uid))",
+    "with_check": "(id = ( SELECT auth.uid() AS uid))"
+  },
+  {
+    "tablename": "recurring",
+    "policyname": "berulang sendiri",
+    "cmd": "ALL",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM accounts a\n  WHERE ((a.id = recurring.account_id) AND (a.user_id = ( SELECT auth.uid() AS uid))))) AND ((category_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM categories c\n  WHERE (c.id = recurring.category_id)))))"
+  },
+  {
+    "tablename": "savings_goal_entries",
+    "policyname": "savings_goal_entries_delete_own",
+    "cmd": "DELETE",
+    "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "savings_goal_entries",
+    "policyname": "savings_goal_entries_insert_own",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((( SELECT auth.uid() AS uid) = user_id) AND (EXISTS ( SELECT 1\n   FROM savings_goals g\n  WHERE ((g.id = savings_goal_entries.goal_id) AND (g.user_id = ( SELECT auth.uid() AS uid))))) AND ((account_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM accounts a\n  WHERE ((a.id = savings_goal_entries.account_id) AND (a.user_id = ( SELECT auth.uid() AS uid)))))))"
+  },
+  {
+    "tablename": "savings_goal_entries",
+    "policyname": "savings_goal_entries_select_own",
+    "cmd": "SELECT",
+    "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "savings_goals",
+    "policyname": "savings_goals_delete_own",
+    "cmd": "DELETE",
+    "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "savings_goals",
+    "policyname": "savings_goals_insert_own",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+    "tablename": "savings_goals",
+    "policyname": "savings_goals_select_own",
+    "cmd": "SELECT",
+    "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+    "with_check": null
+  },
+  {
+    "tablename": "savings_goals",
+    "policyname": "savings_goals_update_own",
+    "cmd": "UPDATE",
+    "qual": "(( SELECT auth.uid() AS uid) = user_id)",
+    "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+    "tablename": "statement_imports",
+    "policyname": "statement_imports_owner",
+    "cmd": "ALL",
+    "qual": "(auth.uid() = user_id)",
+    "with_check": "(auth.uid() = user_id)"
+  },
+  {
+    "tablename": "statement_lines",
+    "policyname": "statement_lines_owner",
+    "cmd": "ALL",
+    "qual": "(auth.uid() = user_id)",
+    "with_check": "(auth.uid() = user_id)"
+  },
+  {
+    "tablename": "transactions",
+    "policyname": "transaksi sendiri",
+    "cmd": "ALL",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM accounts a\n  WHERE ((a.id = transactions.account_id) AND (a.user_id = ( SELECT auth.uid() AS uid))))) AND ((to_account_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM accounts a\n  WHERE ((a.id = transactions.to_account_id) AND (a.user_id = ( SELECT auth.uid() AS uid)))))))"
+  },
+  {
+    "tablename": "wealth_snapshots",
+    "policyname": "foto kekayaan sendiri",
+    "cmd": "SELECT",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": null
+  }
+]

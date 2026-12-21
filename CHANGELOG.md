@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.4.1] — 2026-12-21
+
+### Diperbaiki
+
+- Pengamanan fungsi di server diperketat agar tidak bisa dipanggil tanpa masuk akun.
+
 ## [5.4.0] — 2026-12-21
 
 ### Baru
