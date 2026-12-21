@@ -476,7 +476,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     userId, accounts, base, view, goals, balances, sortedTxs, rules, catName, accName,
     voiceAnswer, setVoiceAnswer, setCategoryPrefill, setWalletPrefill, setBudgetPrefill,
     setDebtVoice, setError, setScanPrefill, setSearchQuery, setPanel,
-    niatSeq, lastTurn, turns, openVoiceMenu, onEdit, remove, startVoice, tapVoice,
+    niatSeq, lastTurn, turns, openVoiceMenu, onEdit, remove, bulkCategory, startVoice, tapVoice,
     setBatch, setFocusDebt,
   })
   /* Riwayat percakapan halaman Avara AI. Ucapan dan ketikan lewat `thread.ask`, pembungkus `onVoice`. */

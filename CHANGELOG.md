@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.4.5] — 2026-12-21
+
+### Baru
+
+- Aturan kategori bisa diterapkan ke transaksi lama yang cocok, dengan tombol Urungkan.
+- Avara AI bisa memindah kategori banyak transaksi sekaligus: "pindahkan semua gojek ke transportasi".
+- Layar Dipelajari otomatis menampilkan aturan hasil belajar Avara; bisa dijadikan aturan tetap atau dikoreksi.
+
 ## [5.4.4] — 2026-12-21
 
 ### Baru

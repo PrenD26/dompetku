@@ -9,7 +9,8 @@ import { AddKantong, PilihWallet } from '../wallet/KantongSheets'
 import { ArchiveWallet, BottomSheet, DesainSheet, JenisSheet, KartuSheet, RenameSheet, TagihanSheet, WalletOptions, WarnaSheet, countWalletUse } from '../wallet/WalletSheets'
 import AddCategory from '../category/AddCategory'
 import CategoryList, { ArchivedCategories } from '../category/CategoryList'
-import { AturanKategori, RuleForm } from '../category/RuleScreens'
+import { AturanDipelajari, AturanKategori, RuleForm } from '../category/RuleScreens'
+import { aturanDipelajari } from '../../lib/finance/kategoriAturan'
 import { aturanError, aturanTabelHilang, fetchRules } from '../../lib/data/kategoriAturanDb'
 import { ArchiveCategory, CategoryOptions, MergeCategory, RemoveCategory, countCategoryUse } from '../category/CategorySheets'
 import { savePref, prefError } from '../../lib/data/kategoriPrefDb'
@@ -120,7 +121,25 @@ export default function Manage({ accounts, archived, categories, userId, reload,
     setRules(data ?? [])
   }
   const openRules = () => { setRules(null); loadRules(); swap({ type: 'rules' }) }
-  const ruleDone = async () => { await loadRules(); await reload(); setSheet(null); toast.success('Tersimpan', { id: 'saved', duration: 2500 }) }
+  /* Yang dipelajari Avara dari riwayat (dasar saran di Catat), tanpa yang sudah diganti aturan buatan sendiri. */
+  const dipelajari = useMemo(() => aturanDipelajari(txs, rules ?? [], categories), [txs, rules, categories])
+  const ruleDone = async (info) => {
+    await loadRules(); await reload(); setSheet(null)
+    if (info?.gagal) return toast.error(`Aturan tersimpan, tapi transaksi lama gagal diubah: ${info.gagal}`)
+    if (!info?.count) return toast.success('Tersimpan', { id: 'saved', duration: 2500 })
+    toast(`Aturan tersimpan. Kategori ${info.count} transaksi diubah`, {
+      id: 'kategori:aturan',
+      duration: 6000,
+      action: {
+        label: 'Urungkan',
+        run: async () => {
+          const e = await info.undo()
+          await reload()
+          if (e) toast.error(`Gagal mengurungkan: ${e.message}`)
+        },
+      },
+    })
+  }
   /* Ubah ikon kategori langsung dari lembar pemilih; tak ada perubahan = tutup saja. */
   const saveIcon = async (cat, icon) => {
     if ((icon ?? null) === (cat.icon ?? null)) return closeSheet()
@@ -149,7 +168,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
      Lembar dan layar kedua boleh terbuka bersamaan hanya untuk Ganti nama di
      daftar Diarsipkan; keduanya berbagi satu entri riwayat (kunci `view`) dan
      lembar ditutup lebih dulu. */
-  const layerBack = () => { if (sheet) setSheet(null); else swap(null) }
+  const layerBack = () => { if (sheet) setSheet(null); else if (view?.type === 'rules-learned') swap({ type: 'rules' }); else swap(null) }
   useViewLayer(!!view || !!sheet || swapping, layerBack)
   /* Lembar yang punya induk (Sesuaikan saldo/Ganti nama/Arsipkan dari Opsi wallet,
      Ubah ikon/Ganti nama/Hapus dari Opsi kategori) dapat entri sendiri (kunci
@@ -245,9 +264,15 @@ export default function Manage({ accounts, archived, categories, userId, reload,
     )
   } else if (view?.type === 'rules') {
     screen = (
-      <AturanKategori rules={rules} categories={categories} onBack={back}
+      <AturanKategori rules={rules} categories={categories} onBack={back} nDipelajari={dipelajari.length}
                       onAdd={() => setSheet({ type: 'rule-form', rule: null })}
-                      onOpen={(r) => setSheet({ type: 'rule-form', rule: r })} />
+                      onOpen={(r) => setSheet({ type: 'rule-form', rule: r })}
+                      onOpenLearned={() => swap({ type: 'rules-learned' })} />
+    )
+  } else if (view?.type === 'rules-learned') {
+    screen = (
+      <AturanDipelajari learned={dipelajari} categories={categories} onBack={() => swap({ type: 'rules' })}
+                        onOpen={(r) => setSheet({ type: 'rule-form', rule: null, initial: { kind: r.kind, keyword: r.key, categoryId: r.categoryId } })} />
     )
   } else if (view?.type === 'archived-cats') {
     screen = (
@@ -360,7 +385,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
             <AddCategory categories={categories} defaultKind={shown.kind ?? 'pengeluaran'} lockKind={!!shown.kind} onSaved={sheetDone} onClose={closeSheet} />
           )}
           {shown.type === 'rule-form' && (
-            <RuleForm rule={shown.rule} rules={rules ?? []} categories={categories} onSaved={ruleDone} />
+            <RuleForm rule={shown.rule} initial={shown.initial} rules={rules ?? []} categories={categories} txs={txs} onSaved={ruleDone} />
           )}
           {shown.type === 'cat-options' && (
             <CategoryOptions category={liveCat(shown.item)} count={count} monthTotal={monthTotal}

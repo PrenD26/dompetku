@@ -25,6 +25,35 @@ export const aturanError = (error) => {
   return String(error?.message ?? 'Gagal menyimpan')
 }
 
+/* Pasang kategori ke sekumpulan transaksi lama (aturan "terapkan ke transaksi lama"). Jalur yang sama dengan
+   ubah kategori massal di Riwayat. Hasil: { error } atau { count, undo }; `undo()` mengembalikan kategori lama
+   per kelompok (kategori lamanya bisa berbeda-beda) dan memberi galat atau null. */
+export async function terapkanKategori(rows, categoryId) {
+  const ubah = async (ids, value) => {
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await supabase.from('transactions')
+        .update({ category_id: value, updated_at: new Date().toISOString() }).in('id', ids.slice(i, i + 200))
+      if (error) return error
+    }
+    return null
+  }
+  const before = new Map()
+  for (const t of rows) {
+    const k = t.category_id ?? ''
+    before.set(k, [...(before.get(k) ?? []), t.id])
+  }
+  const error = await ubah(rows.map((t) => t.id), categoryId)
+  if (error) return { error }
+  const undo = async () => {
+    for (const [k, ids] of before) {
+      const e = await ubah(ids, k === '' ? null : k)
+      if (e) return e
+    }
+    return null
+  }
+  return { count: rows.length, undo }
+}
+
 /* Saat kategori digabung/dihapus dengan pengganti, aturannya ikut pindah ke kategori tujuan (kalau tidak, ikut
    terhapus bersama kategori asal). Mengembalikan fungsi pembatal untuk dipanggil bila penghapusan gagal. */
 export async function pindahAturan(dari, ke) {

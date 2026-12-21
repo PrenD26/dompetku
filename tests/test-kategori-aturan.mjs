@@ -1,7 +1,7 @@
 /* Aturan kategori buatan pengguna. Jalankan: `node tests/test-kategori-aturan.mjs` */
 import assert from 'node:assert/strict'
 import {
-  ATURAN_MAKS, aturanKeRules, aturanSendiri, gabungAturan, kataCocok, rapikanKata, validasiAturan,
+  ATURAN_MAKS, aturanDipelajari, aturanKeRules, aturanSendiri, cocokAturan, gabungAturan, hitungTerapan, kataCocok, rapikanKata, validasiAturan,
 } from '../src/lib/finance/kategoriAturan.js'
 import { learnRules, suggestCategory } from '../src/lib/finance/rules.js'
 
@@ -104,4 +104,51 @@ check('aturanSendiri memisahkan bagian buatan sendiri', () => {
   assert.equal(all.length, 2)
   assert.equal(aturanSendiri(all).length, 1)
   assert.deepEqual(aturanSendiri(null), [])
+})
+
+check('cocokAturan: semua kata harus ada, urutan dan huruf besar bebas, angka diabaikan', () => {
+  assert.equal(cocokAturan('GOJEK 1234 JAKARTA', 'gojek'), true)
+  assert.equal(cocokAturan('kenangan kopi mall', 'kopi kenangan'), true)
+  assert.equal(cocokAturan('kopi senja', 'kopi kenangan'), false)
+  assert.equal(cocokAturan('apa saja', 'ab'), false)
+  assert.equal(cocokAturan('', 'gojek'), false)
+})
+
+check('hitungTerapan: memilah belum berkategori, kategori lain, dan yang sudah benar', () => {
+  const txs = [
+    { id: 1, kind: 'pengeluaran', note: 'Gojek 1', category_id: null },
+    { id: 2, kind: 'pengeluaran', note: 'gojek 2', category_id: '' },
+    { id: 3, kind: 'pengeluaran', note: 'gojek 3', category_id: 2 },
+    { id: 4, kind: 'pengeluaran', note: 'gojek 4', category_id: 1 },
+    { id: 5, kind: 'pengeluaran', note: 'gojek 5', category_id: 5 },
+    { id: 6, kind: 'pemasukan', note: 'gojek 6', category_id: null },
+    { id: 7, kind: 'transfer', note: 'gojek 7', category_id: null },
+    { id: 8, kind: 'pengeluaran', note: '', category_id: null },
+    { id: 9, kind: 'pengeluaran', note: 'grab', category_id: null },
+  ]
+  const h = hitungTerapan({ kind: 'pengeluaran', keyword: 'gojek', categoryId: 1 }, txs, cats)
+  assert.deepEqual(h.kosong.map((t) => t.id), [1, 2])
+  assert.deepEqual(h.lain.map((t) => t.id), [3])
+  assert.equal(h.sudah, 1)
+})
+
+check('hitungTerapan: tanpa kategori tujuan atau tanpa data tidak menghasilkan apa pun', () => {
+  assert.deepEqual(hitungTerapan({ kind: 'pengeluaran', keyword: 'gojek', categoryId: '' }, [{ kind: 'pengeluaran', note: 'gojek' }], cats), { kosong: [], lain: [], sudah: 0 })
+  assert.deepEqual(hitungTerapan({ kind: 'pengeluaran', keyword: 'gojek', categoryId: 1 }, null, cats), { kosong: [], lain: [], sudah: 0 })
+})
+
+check('aturanDipelajari: tampil yang dipelajari, kecuali yang sudah punya aturan sendiri atau kategorinya tak valid', () => {
+  const note = (n, c, kind = 'pengeluaran') => ({ kind, note: n, category_id: c })
+  const txs = [
+    note('indomaret 1', 2), note('indomaret 2', 2), note('indomaret 3', 2),
+    note('gojek a', 1), note('gojek b', 1),
+    note('lama x', 4), note('lama y', 4),
+    note('saldo x', 5), note('saldo y', 5),
+    note('grab a', 1),
+  ]
+  const semua = aturanDipelajari(txs, [], cats)
+  assert.deepEqual(semua.map((r) => `${r.key}:${r.categoryId}:${r.count}`), ['indomaret:2:3', 'gojek:1:2'])
+  const tanpaGojek = aturanDipelajari(txs, [{ kind: 'pengeluaran', keyword: 'Gojek', category_id: 2 }], cats)
+  assert.deepEqual(tanpaGojek.map((r) => r.key), ['indomaret'])
+  assert.deepEqual(aturanDipelajari(null, null, cats), [])
 })

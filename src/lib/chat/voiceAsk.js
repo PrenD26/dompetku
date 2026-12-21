@@ -38,6 +38,7 @@ import {
 import { balanceAnswer, WALLET_KIND } from './voiceSaldo.js'
 import { followSpec, followText } from './voiceLanjut.js'
 import { txCommand } from './voiceTxUbah.js'
+import { kategoriMassal, kategoriMassalSpec } from './voiceKategoriMassal.js'
 import {
   categoryBreakdown, compareAnswer, expenseAnswer, flowAnswer, largestAnswer, trendAnswer,
   walletBreakdown,
@@ -124,6 +125,19 @@ function answerVoice(raw, ctx, now, prev) {
         amount: parsed.amount,
       }
     }
+  }
+
+  /* "pindahkan semua gojek ke transportasi" diawali kata perintah, jadi harus dikenali SEBELUM `COMMAND`. */
+  const massal = kategoriMassalSpec(raw)
+  if (massal) {
+    const hari = now instanceof Date && !Number.isNaN(now.getTime())
+      ? now.toLocaleDateString('en-CA')
+      : new Date().toLocaleDateString('en-CA')
+    return kategoriMassal(massal, {
+      accounts: (ctx.accounts ?? []).filter((a) => !a.archived_at),
+      categories: ctx.categories ?? [],
+      txs: ctx.txs ?? [],
+    }, hari)
   }
 
   if (COMMAND.test(low)) return null

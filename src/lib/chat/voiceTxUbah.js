@@ -66,7 +66,7 @@ function txDesc(t, data) {
 }
 /* Transaksi yang cocok dengan kata kunci/frasa tanggal perintah. Pencocokan
    memakai `searchTxs` yang sama dengan panel Cari. */
-function txMatches(spec, data, today) {
+export function txMatches(spec, data, today) {
   const rows = [...data.txs].sort(txNewest)
   if (!spec.target) return rows
   const res = searchTxs(searchWithAmounts(spec.target), {

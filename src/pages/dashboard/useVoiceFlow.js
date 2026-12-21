@@ -3,6 +3,8 @@
    semua state, data, dan navigasi tetap milik Dashboard dan masuk lewat parameter. */
 import { supabase } from '../../lib/data/supabase'
 import { toast } from '../../lib/view/toast'
+import { aturanError, aturanTabelHilang, insertRule } from '../../lib/data/kategoriAturanDb'
+import { rapikanKata } from '../../lib/finance/kategoriAturan'
 import { aiOn } from '../../lib/view/avaraAi'
 import { splitWake, aiRoute, VOICE_EXAMPLE } from '../../lib/chat/voiceWake'
 import { applyAliases, readAliases, saveAlias } from '../../lib/chat/voiceAlias'
@@ -22,7 +24,7 @@ export function useVoiceFlow({
   userId, accounts, base, view, goals, balances, sortedTxs, rules, catName, accName,
   voiceAnswer, setVoiceAnswer, setCategoryPrefill, setWalletPrefill, setBudgetPrefill,
   setDebtVoice, setError, setScanPrefill, setSearchQuery, setPanel,
-  niatSeq, lastTurn, turns, openVoiceMenu, onEdit, remove, startVoice, tapVoice,
+  niatSeq, lastTurn, turns, openVoiceMenu, onEdit, remove, bulkCategory, startVoice, tapVoice,
   setBatch, setFocusDebt,
 }) {
   /* Hasil mikrofon. Pertanyaan yang dikenal dijawab dengan kartu kecil, perintah catat membuka
@@ -277,6 +279,17 @@ export function useVoiceFlow({
     showCari(r.query, spoken)
   }
 
+  /* Pindah kategori massal dari suara: opsional membuat aturan kategori dulu (supaya transaksi berikutnya ikut),
+     lalu memakai jalur ubah-kategori-massal Riwayat (online saja, ada Urungkan). */
+  const pindahMassal = async (a, denganAturan) => {
+    if (denganAturan) {
+      const { error } = await insertRule({ kind: a.catKind, keyword: rapikanKata(a.keyword), categoryId: a.categoryId })
+      if (error?.code === '23505') toast.info('Aturan untuk kata ini sudah ada', { id: 'aturan:ada', duration: 3000 })
+      else if (error && !aturanTabelHilang(error)) setError(aturanError(error))
+    }
+    await bulkCategory(a.rows, a.categoryId)
+  }
+
   /* Ketukan chip klarifikasi: koreksi diingat untuk ucapan berikutnya, lalu pilihan
      itu langsung dipakai (jawabannya sudah dihitung / prefill-nya sudah siap).
      "Tetap catat" pada klarifikasi catat membuka form apa adanya. */
@@ -286,6 +299,10 @@ export function useVoiceFlow({
     if (!a) return
     if (a.kind === 'deleteTx') {
       if (opt?.id === 'hapus') remove(a.tx)
+      return
+    }
+    if (a.kind === 'bulkCategory') {
+      if (opt?.id === 'pindah' || opt?.id === 'pindah_aturan') pindahMassal(a, opt.id === 'pindah_aturan')
       return
     }
     if (a.kind === 'txPick') {

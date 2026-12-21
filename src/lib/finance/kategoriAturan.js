@@ -9,7 +9,8 @@
 
    Pencocokan memakai token yang sama dengan mesin (`noteTokens`): huruf kecil, angka dan kata umum
    ("transfer", "pembayaran", dst.) dibuang, dan SEMUA kata dari aturan harus ada di catatan, urutan bebas. */
-import { merchantKey, noteTokens } from './rules.js'
+import { learnRules, merchantKey, noteTokens } from './rules.js'
+import { idSistem } from './kategoriSistem.js'
 
 export const ATURAN_MAKS = 200
 export const KATA_MAKS = 40
@@ -48,6 +49,48 @@ export function aturanKeRules(rows = [], categories = []) {
     out.push({ kind: r.kind, key, categoryId: r.category_id, count: BOBOT_ATURAN, custom: true })
   }
   return out
+}
+
+/** Apakah catatan memuat semua kata aturan (token sama dengan mesin saran; urutan bebas). */
+export function cocokAturan(note, keyword) {
+  const parts = kataCocok(keyword)
+  if (!parts.length) return false
+  const have = new Set(noteTokens(note))
+  return parts.every((p) => have.has(p))
+}
+
+/** Transaksi lama yang cocok dengan sebuah aturan, dipilah:
+ *  - `kosong`: belum berkategori (aman diisi),
+ *  - `lain`: sudah di kategori lain yang bukan sistem (hanya dipindah atas pilihan pengguna),
+ *  - `sudah`: jumlah yang sudah di kategori tujuan.
+ *  Hanya transaksi sejenis (`kind`) yang punya catatan; transfer dan kategori sistem (penyesuaian saldo) tidak disentuh. */
+export function hitungTerapan({ kind, keyword, categoryId } = {}, txs = [], categories = []) {
+  const kosong = []
+  const lain = []
+  let sudah = 0
+  if (categoryId == null || categoryId === '') return { kosong, lain, sudah }
+  const sistem = idSistem(categories)
+  for (const t of txs ?? []) {
+    if (!t || t.kind !== kind || !t.note || !cocokAturan(t.note, keyword)) continue
+    if (t.category_id == null || t.category_id === '') kosong.push(t)
+    else if (String(t.category_id) === String(categoryId)) sudah += 1
+    else if (!sistem.has(String(t.category_id))) lain.push(t)
+  }
+  return { kosong, lain, sudah }
+}
+
+/** Aturan yang DIPELAJARI mesin dari riwayat (sumber yang sama dengan saran di Catat: 300 transaksi terbaru), untuk
+ *  ditampilkan agar bisa dilihat dan dijadikan aturan tetap. Yang kategorinya hilang/arsip/sistem dan yang sudah
+ *  diganti aturan buatan sendiri (jenis dan kata sama) tidak ditampilkan. Urut dari yang paling sering. */
+export function aturanDipelajari(txs = [], rows = [], categories = [], { limit = 300 } = {}) {
+  const byId = new Map((categories ?? []).map((c) => [c.id, c]))
+  const dimiliki = new Set((rows ?? []).map((r) => `${r.kind}|${merchantKey(r.keyword)}`))
+  return learnRules((txs ?? []).slice(0, limit))
+    .filter((r) => {
+      const cat = byId.get(r.categoryId)
+      return cat && !cat.archived_at && !cat.sistem && cat.kind === r.kind && !dimiliki.has(`${r.kind}|${r.key}`)
+    })
+    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key, 'id'))
 }
 
 /** Aturan buatan sendiri di depan, aturan yang dipelajari di belakang. */
