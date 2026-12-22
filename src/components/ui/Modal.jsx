@@ -151,7 +151,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
      `y` tanpa ikut memudarkan lembar. Lembar diberi `relative`: tanpa transform (saat diam Motion
      menulis `transform: none`) elemen tak berposisi tergambar DI BAWAH latar yang berposisi. */
   return (
-    <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain sm:items-center '
+    <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain px-3 sm:items-center '
       + (closing ? 'pointer-events-none' : '')}
          style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
       {/* APK: blur ada di lapisan sendiri yang diam (`.sheet-blur`), jadi langsung tampil tanpa dihitung ulang
@@ -160,7 +160,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
       <motion.div aria-hidden="true" className="scrim-sheet scrim-split absolute inset-0" style={{ opacity: dim }}
                   onClick={() => { if (onClose && !closingRef.current) onClose() }} />
       <motion.div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-             className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-white p-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:pb-5 overlay-flat sm:max-w-md sm:rounded-card focus:outline-none' + (wide ? ' lg:max-w-2xl' : '')}
+             className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[32px] border border-line bg-white p-5 sm:mb-0 overlay-flat sm:max-w-md focus:outline-none' + (wide ? ' lg:max-w-2xl' : '')}
              style={{ y, maxHeight: '92%' }}>
         {/* Pegangan sheet (iOS/One UI); hanya HP, di desktop sheet jadi kartu tengah. Area sentuhnya
             selebar lembar dan ±38 px tinggi (jauh lebih besar dari batang 6 px); tata letak isi
@@ -168,7 +168,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
             gulir browser. */}
         <div aria-hidden="true" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} onPointerCancel={onGrabUp}
              className={'-mx-5 -mt-5 mb-[-0.5rem] flex touch-none justify-center pb-5 pt-3 sm:hidden ' + (onClose ? 'cursor-grab' : '')}>
-          <span className="h-1.5 w-10 rounded-full bg-muted/30" />
+          <span className="h-1.5 w-12 rounded-full bg-muted/40" />
         </div>
         {children}
       </motion.div>

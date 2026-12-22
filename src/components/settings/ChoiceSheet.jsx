@@ -15,10 +15,15 @@ const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:
   + '[&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 '
   + '[&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
 
-export default function ChoiceSheet({ title, options, value, onPick, onClose, closing, note, action, cards, children }) {
+export default function ChoiceSheet({ title, options, value, onPick, onClose, closing, note, action, cards, children, icon = 'bolt' }) {
   return (
     <BottomSheet label={title} onClose={onClose} closing={closing}>
-      <h2 className="m-0 mb-3 text-center text-[18px] font-bold tracking-tight">{title}</h2>
+      <div className="mb-4 flex items-center gap-3 rounded-3xl bg-brand-500/10 p-4">
+        <span aria-hidden="true" className="surface grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-brand-600">
+          <Icon name={icon} size={24} />
+        </span>
+        <h2 className="m-0 text-[19px] font-bold tracking-tight">{title}</h2>
+      </div>
       {cards ? (
         <OptionCards label={title} options={options} value={value} onPick={onPick} {...cards} />
       ) : (

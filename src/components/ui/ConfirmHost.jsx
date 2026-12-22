@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Icon from './Icon'
 import { EVENT } from '../../lib/view/confirm'
 import { btn2 } from '../../lib/view/ui'
 import { lockInput } from '../../lib/view/inputlock'
@@ -43,7 +44,10 @@ export default function ConfirmHost() {
     <div role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-m"
          onClick={(e) => { if (e.target === e.currentTarget && !closing) finish(false) }}
          className={'fixed inset-0 z-[70] flex items-center justify-center scrim-dialog p-5 ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
-      <div className={'surface w-full max-w-sm rounded-card border border-line bg-white p-5 overlay-flat ' + (closing ? 'anim-sheet-out' : 'anim-sheet')}>
+      <div className={'surface w-full max-w-sm rounded-[32px] border border-line bg-white p-5 text-center overlay-flat ' + (closing ? 'anim-sheet-out' : 'anim-sheet')}>
+        <div aria-hidden="true" className={'mx-auto mb-4 mt-2 grid h-[72px] w-[72px] place-items-center rounded-[26px] ' + (cur.danger ? 'bg-neg/10 text-neg' : 'bg-brand-500/10 text-brand-600')}>
+          <Icon name={cur.danger ? 'trash' : 'info'} size={32} />
+        </div>
         <h3 id="cf-t" className="m-0 text-lg font-extrabold">{cur.title}</h3>
         <p id="cf-m" className="mb-0 mt-2 text-sm text-muted">{cur.message}</p>
         <div className="mt-5 flex gap-2">

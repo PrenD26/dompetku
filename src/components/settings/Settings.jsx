@@ -812,13 +812,13 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                      action={{ label: 'Terapkan', disabled: gerak === gerakAwal, onClick: () => { setGerak(gerak); window.location.reload() } }} />
       )}
       {heldChoice.mounted && heldChoice.data === 'widget' && (
-        <ChoiceSheet title="Gaya widget" closing={heldChoice.closing} options={WIDGET_STYLES} value={widgetStyle}
+        <ChoiceSheet title="Gaya widget" icon="grid" closing={heldChoice.closing} options={WIDGET_STYLES} value={widgetStyle}
                      cards={{ previews: WIDGET_PREVIEWS }}
                      onPick={setWidgetStyle} onClose={() => setChoice(null)}
                      action={{ label: 'Selesai', onClick: () => setChoice(null) }} />
       )}
       {heldChoice.mounted && heldChoice.data === 'nav' && (
-        <ChoiceSheet title="Navigasi" closing={heldChoice.closing} value={navStyle}
+        <ChoiceSheet title="Navigasi" icon="sliders" closing={heldChoice.closing} value={navStyle}
                      options={NAV_STYLES} cards={{ previews: NAV_PREVIEWS }}
                      onPick={setNavStyle} onClose={() => setChoice(null)}
                      action={{ label: 'Selesai', onClick: () => setChoice(null) }}>

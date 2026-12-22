@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.5.9] — 2026-12-22
+
+### Baru
+- Lembar dan dialog konfirmasi tampil dengan gaya baru.
+- Garis di atas lembar pilihan kini bisa ditarik untuk menutup.
+
 ## [5.5.8] — 2026-12-22
 
 ### Baru

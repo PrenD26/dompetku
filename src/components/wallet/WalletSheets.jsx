@@ -6,6 +6,7 @@ import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { pillBtn, pillBtn2, pillDanger, input } from '../../lib/view/ui'
 import { useToastFrom } from '../../lib/view/toast'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+import { useSheetDrag } from '../../lib/view/useSheetDrag'
 import { useEdgeBounce } from '../../lib/view/edgeBounce'
 import { useEscape } from '../../lib/util/escape'
 import { indukName, kantongShort } from '../../lib/finance/walletInduk'
@@ -40,6 +41,7 @@ export function BottomSheet({ label, onClose, children, closing = false, content
   }, [])
   useEscape(onClose, { active: !!onClose && !closing, priority: 10 })
   useEdgeBounce(panel)
+  const drag = useSheetDrag(panel, closing ? undefined : onClose)
   const prev = useRef({ key: contentKey, depth })
   const anim = useRef('')
   if (prev.current.key !== contentKey) {
@@ -49,16 +51,16 @@ export function BottomSheet({ label, onClose, children, closing = false, content
 
   return (
     <div role="dialog" aria-modal="true" aria-label={label} data-no-swipe=""
-         className={'fixed inset-0 ' + layer + ' flex items-end justify-center scrim-sheet scrim-split sheet-root sm:items-center ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
+         className={'fixed inset-0 ' + layer + ' flex items-end justify-center scrim-sheet scrim-split sheet-root px-3 sm:items-center ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
       {/* APK: blur dan gelap di lapisan terpisah (lihat `.sheet-blur` / `.sheet-dim`); di web keduanya tersembunyi. */}
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-dim" />
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : onClose}
               className="absolute inset-0 touch-none cursor-default" />
-      <div ref={panel} className={'surface relative max-h-[92%] w-full touch-auto overflow-y-auto overscroll-contain rounded-t-[32px] border border-line bg-white px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] pt-3 overlay-flat sm:max-w-md sm:rounded-[32px] '
+      <div ref={panel} className={'surface relative max-h-[92%] w-full touch-auto overflow-y-auto overscroll-contain mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[32px] border border-line bg-white px-5 pb-5 pt-3 sm:mb-0 overlay-flat sm:max-w-md sm:rounded-[32px] '
                       + (closing ? 'anim-swipe-out' : 'anim-swipe')}>
-        <div aria-hidden="true" className="mb-4 flex justify-center sm:hidden">
-          <span className="h-1.5 w-10 rounded-full bg-muted/30" />
+        <div aria-hidden="true" {...drag} className="-mx-5 -mt-3 flex cursor-grab touch-none justify-center pb-5 pt-3 sm:hidden">
+          <span className="h-1.5 w-12 rounded-full bg-muted/40" />
         </div>
         <AnimatedHeight>
           <div key={contentKey} className={anim.current}>{children}</div>
@@ -81,7 +83,9 @@ export function Item({ icon, title, desc, onClick, danger = false, disabled = fa
     <button type="button" onClick={onClick} disabled={disabled}
             className={'relative flex min-h-16 w-full items-center gap-4 px-5 py-3 text-left ' + ITEM_SEP
               + (disabled ? ' cursor-default opacity-55' : ' cursor-pointer')}>
-      <Icon name={icon} size={20} className={'w-6 shrink-0 ' + (danger ? 'text-neg' : 'text-brand-600')} />
+      <span aria-hidden="true" className={'grid h-11 w-11 shrink-0 place-items-center rounded-2xl ' + (danger ? 'bg-neg/10 text-neg' : 'bg-brand-500/10 text-brand-600')}>
+        <Icon name={icon} size={20} />
+      </span>
       <span className="min-w-0 flex-1">
         <span className={'block text-[17px] font-bold leading-tight ' + (danger ? 'text-neg' : '')}>{title}</span>
         {desc && <span className="block text-[14px] text-muted">{desc}</span>}

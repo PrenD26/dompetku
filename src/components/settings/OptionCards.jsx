@@ -18,12 +18,12 @@ export default function OptionCards({ label, options, value, onPick, previews, c
           return (
             <button key={o.key} type="button" role="radio" aria-checked={on} onClick={() => onPick(o.key)}
                     className="flex min-w-0 cursor-pointer flex-col items-stretch gap-2 rounded-xl text-center">
-              <span aria-hidden="true" className="relative isolate block h-[104px] overflow-hidden rounded-2xl">
+              <span aria-hidden="true" className="relative isolate block h-[104px] overflow-hidden rounded-[20px]">
                 <Preview />
                 {/* Garis tepi digambar DI DALAM kartu dan di atas pratinjau, bukan cincin di luarnya, supaya
                     tidak terpotong di kiri/kanan oleh induk atau isi pratinjau. */}
-                <span className={'pointer-events-none absolute inset-0 z-10 rounded-2xl ring-inset transition-shadow '
-                  + (on ? 'ring-2 ring-brand-500' : 'ring-1 ring-line')} />
+                <span className={'pointer-events-none absolute inset-0 z-10 rounded-[20px] ring-inset transition-shadow '
+                  + (on ? 'ring-[3px] ring-brand-500' : 'ring-1 ring-line')} />
               </span>
               <span className={'text-[15px] ' + (on ? 'font-semibold text-brand-600' : 'text-muted')}>{o.label}</span>
               {descIn === 'card' && o.desc && (
