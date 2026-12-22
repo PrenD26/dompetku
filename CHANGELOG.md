@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.6.7] — 2026-12-22
+
+### Diperbaiki
+- Lembar Buat baru / Gabung kode kini tumbuh dan menyusut dengan halus saat berganti tab, tidak lagi melompat.
+
 ## [5.6.6] — 2026-12-22
 
 ### Baru

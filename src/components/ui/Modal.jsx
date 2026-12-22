@@ -8,6 +8,7 @@ import { useEscape } from '../../lib/util/escape'
 import { useFocusTrap } from '../../lib/view/focus'
 import { revealField } from '../../lib/view/viewport'
 import { useEdgeBounce } from '../../lib/view/edgeBounce'
+import AnimatedHeight from './AnimatedHeight'
 
 /* Kolom yang diketuk digulir ke area yang terlihat (di atas keyboard), hanya di
    dalam scroller panelnya — bukan lewat `scrollIntoView` yang menggeser visual
@@ -40,11 +41,16 @@ function useRevealFocus(ref) {
 /* Dua bentuk panel, dirender sebagai komponen berbeda supaya hook fokus dan
    Escape hanya terpasang di lapisan yang benar-benar aktif. `label` dibacakan
    pembaca layar sebagai nama dialog; `onClose` membuat Escape menutup panel
-   yang paling atas (lihat lib/escape.js). */
-export default function Modal({ children, closing = false, full = false, origin = null, originEl = null, label = 'Panel', onClose, wide = false }) {
+   yang paling atas (lihat lib/escape.js).
+
+   `smooth` (hanya lembar): tinggi lembar dianimasikan mengikuti isinya (`AnimatedHeight`), untuk lembar yang
+   isinya berganti tinggi tanpa dilepas, mis. tab Buat baru / Gabung kode. Lembar menempel di bawah, jadi
+   tumbuh ke atas dan menyusut ke bawah, bukan melompat. Jangan dipasangkan dengan `AnimatedHeight` lain di
+   dalam isinya: dua animasi tinggi bertumpuk bergetar. */
+export default function Modal({ children, closing = false, full = false, origin = null, originEl = null, label = 'Panel', onClose, wide = false, smooth = false }) {
   return full
     ? <FullModal closing={closing} origin={origin} originEl={originEl} label={label} onClose={onClose}>{children}</FullModal>
-    : <SheetModal closing={closing} label={label} onClose={onClose} wide={wide}>{children}</SheetModal>
+    : <SheetModal closing={closing} label={label} onClose={onClose} wide={wide} smooth={smooth}>{children}</SheetModal>
 }
 
 /* Pakai `motion.div`, BUKAN `m.div`: `m` tidak membawa renderer sendiri dan baru hidup di dalam
@@ -68,7 +74,7 @@ const farY = () => (typeof window === 'undefined' ? 800 : window.innerHeight)
      membuat lembar kembali sendiri. Pointer events ditulis langsung, bukan `drag` Motion, supaya
      `touch-action` dan seleksi teks di isi lembar tidak ikut berubah.
    - `prefers-reduced-motion`: lembar langsung di tempat, seperti aturan CSS lain. */
-function SheetModal({ children, closing = false, label = 'Panel', onClose, wide = false }) {
+function SheetModal({ children, closing = false, label = 'Panel', onClose, wide = false, smooth = false }) {
   const box = useRef(null)
   const y = useMotionValue(reduced() ? 0 : farY())
   const dim = useTransform(y, (v) => dimFor(v, farY()))
@@ -172,7 +178,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
              className={'-mx-5 -mt-5 mb-[-0.5rem] flex touch-none justify-center pb-5 pt-3 sm:hidden ' + (onClose ? 'cursor-grab' : '')}>
           <span className="h-1.5 w-12 rounded-full bg-muted/40" />
         </div>
-        {children}
+        {smooth ? <AnimatedHeight>{children}</AnimatedHeight> : children}
       </motion.div>
     </div>
   )

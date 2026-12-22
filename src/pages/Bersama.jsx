@@ -552,7 +552,7 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
       )}
 
       {sheet.data && (
-        <Modal closing={sheet.closing} onClose={close}>
+        <Modal closing={sheet.closing} onClose={close} smooth>
           {(sheet.data.type === 'create' || sheet.data.type === 'join') && (
             <GroupStart mode={sheet.data.type} onSaved={async (id) => { close(); await load(); open(id) }} onClose={close} />
           )}

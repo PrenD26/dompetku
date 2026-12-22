@@ -11,9 +11,13 @@ export default function GroupStart({ mode = 'create', onSaved, onClose }) {
     <div className="soft-form">
       <SegTabs label="Mulai tabungan" role="tablist" value={m} onChange={setM} className="mb-5"
                items={[{ key: 'create', label: 'Buat baru' }, { key: 'join', label: 'Gabung kode' }]} />
-      {m === 'create'
-        ? <GroupCreate onSaved={onSaved} onClose={onClose} />
-        : <GroupJoin onSaved={onSaved} onClose={onClose} />}
+      {/* Tinggi lembar dianimasikan oleh `Modal smooth` (pemanggil); di sini isi baru hanya fade-in singkat,
+          tanpa animasi keluar, supaya tak berkedip selagi lembar tumbuh atau menyusut. */}
+      <div key={m} className="anim-fade">
+        {m === 'create'
+          ? <GroupCreate onSaved={onSaved} onClose={onClose} />
+          : <GroupJoin onSaved={onSaved} onClose={onClose} />}
+      </div>
     </div>
   )
 }
