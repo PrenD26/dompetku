@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.7.9] — 2026-12-23
+
+### Baru
+
+- Kategori di Catat kini dipilih dari lembar, tanpa pindah halaman.
+- Semua lembar di Catat tampil seragam dengan gaya baru.
+
 ## [5.7.8] — 2026-12-23
 
 ### Baru

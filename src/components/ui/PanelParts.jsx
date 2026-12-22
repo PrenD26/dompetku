@@ -70,7 +70,7 @@ export function PanelHead({ title, onBack, backLabel = 'Tutup' }) {
    mulai di area gelap tidak pernah menggulir halaman, dan `lockScroll`
    (`src/lib/view/scrolllock.js`) menahan roda mouse/scrollbar, termasuk sentuhan di
    iOS yang tidak terpengaruh `overflow: hidden` saja. */
-export function Sheet({ title, onClose, children, centered = false, dialog = false, fill = false, above = false, exitRef = null }) {
+export function Sheet({ title, onClose, children, centered = false, dialog = false, fill = false, above = false, float = false, exitRef = null }) {
   useLayoutEffect(() => {
     lockScroll()
     return unlockScroll
@@ -94,6 +94,10 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
    `fill` = tinggi 94% layar (maks 680 px) + isi flex tanpa gulir. Dipakai lembar
    Tanggal & waktu supaya kalender dan tombol Selesai muat satu layar.
 
+   `float` = gaya lembar Anggaran/Tujuan: melayang dengan jarak dari tepi, semua sudut
+   32 px, latar putih, judul besar di kiri + tombol X. Tingginya mengikuti layar
+   yang terlihat (`--vv-*`) supaya tidak tertutup keyboard.
+
    `children` boleh berupa fungsi `(close) => ...`: tombol di dalam lembar memanggil
    `close()` (atau `close(fn)` untuk menjalankan `fn` SETELAH lembar selesai turun)
    supaya pilihan tidak melepas lembar seketika dan animasi tutupnya terpotong. */
@@ -104,9 +108,9 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
   return (
     <div role="dialog" aria-modal="true" aria-label={title || 'Pilihan'}
          className={'fixed inset-x-0 flex justify-center ' + (above ? 'z-[55] ' : 'z-[45] ')
-           + (dialog ? 'items-center scrim-dialog p-5' : 'inset-0 items-end scrim-sheet sm:items-center')
+           + (dialog ? 'items-center scrim-dialog p-5' : 'inset-0 items-end scrim-sheet sm:items-center') + (float ? ' px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]' : '')
            + (closing ? ' anim-fade-out pointer-events-none' : ' anim-fade')}
-         style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : { paddingTop: 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}>
+         style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : { ...(float && { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }), paddingTop: 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}>
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : () => exit()}
               className="absolute inset-0 touch-none cursor-default" />
       <div ref={panel}
@@ -117,19 +121,35 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
             + 'surface max-h-full rounded-card border border-line bg-white p-5 sm:max-w-sm'
           : (closing ? 'anim-swipe-out ' : 'anim-swipe ')
             + 'sm:max-w-md sm:rounded-card '
-            + (fill ? '' : 'max-h-[92%] ')
-            + (centered
+            + (fill ? '' : float ? 'max-h-full ' : 'max-h-[92%] ')
+            + (float
+              ? 'hide-scroll surface rounded-[32px] border border-line bg-white px-5 pb-5 pt-2.5'
+              : centered
               ? 'hide-scroll rounded-t-[32px] bg-[var(--base)] px-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.5rem))] pt-2.5'
               : 'surface rounded-t-3xl border border-line bg-white p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))]'))}>
+        {float && (
+          <>
+            <div aria-hidden="true" className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted/40" />
+            {title && (
+              <div className="flex shrink-0 items-center gap-2 pb-3 pt-2">
+                <h2 className="m-0 min-w-0 flex-1 truncate text-[22px] font-extrabold">{title}</h2>
+                <button type="button" onClick={closing ? undefined : () => exit()} aria-label="Tutup"
+                        className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-ink">
+                  <Icon name="x" size={16} />
+                </button>
+              </div>
+            )}
+          </>
+        )}
         {dialog && title && <h2 className="m-0 text-lg font-extrabold">{title}</h2>}
-        {!dialog && centered && (
+        {!dialog && !float && centered && (
           <>
             <div aria-hidden="true" className="mx-auto h-1 w-9 shrink-0 rounded-full bg-muted/30" />
             {title && <h2 className={'m-0 flex shrink-0 items-center justify-center text-[18px] font-semibold '
               + (fill ? 'h-12' : 'h-14')}>{title}</h2>}
           </>
         )}
-        {!dialog && !centered && title && (
+        {!dialog && !float && !centered && title && (
           <div className="mb-2 flex items-center justify-between">
             <span className={EYEBROW}>{title}</span>
             <button type="button" onClick={closing ? undefined : () => exit()} aria-label="Tutup"

@@ -48,6 +48,8 @@ v5.7.3: form investasi (tambah, ubah aset, beli, jual, dividen, ubah catatan) ja
 
 v5.7.8: tampilan baru geseran, kalender (mulai hari Minggu), dan roda jam; lembar Tanggal & waktu jadi satu di `components/ui/WhenSheet.jsx`. **Menunggu uji di HP.**
 
+v5.7.9: semua lembar di Catat memakai `Sheet float` (gaya lembar Anggaran/Tujuan); daftar kategori jadi lembar. **Menunggu uji di HP** (keyboard, tombol back di Kategori baru).
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

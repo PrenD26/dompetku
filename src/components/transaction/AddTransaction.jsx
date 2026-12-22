@@ -6,7 +6,7 @@ import { initialsOf, rupiah } from '../../lib/util/format'
 import { toast, useToastFrom, done } from '../../lib/view/toast'
 import AddWallet from '../wallet/AddWallet'
 import AddCategory from '../category/AddCategory'
-import AmountPad, { SaveBar } from '../ui/AmountPad'
+import AmountPad from '../ui/AmountPad'
 import WhenSheet from '../ui/WhenSheet'
 import Icon, { hasIcon } from '../ui/Icon'
 import IconTile, { glyphSize } from '../ui/IconTile'
@@ -47,7 +47,6 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   const [view, setView] = useState('form')
   /* Arah masuk panel yang baru dipasang: 1 = dari kanan (buka kategori / jenis
      berikutnya), -1 = dari kiri (kembali ke form). 0 = paint pertama, tanpa animasi. */
-  const [panelDir, setPanelDir] = useState(0)
   const [kindDir, setKindDir] = useState(0)
   /* Ubin kategori yang baru diketuk (umpan balik singkat sebelum kembali ke form). */
   const [picked, setPicked] = useState(null)
@@ -119,7 +118,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      panel transaksi. Nilai `view` sekaligus menjadi kunci lapisan. */
   const sheetExit = useRef(null)
   const backToForm = () => {
-    if (view === 'categories' || view === 'category') setPanelDir(-1)
+    setPicked(null)
     setView('form')
   }
   /* Back pada lembar bersarang memakai animasi tutup lembarnya (`exitRef`),
@@ -129,7 +128,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      back berikutnya masih menutup pemilih di bawahnya. */
   const nestedSheet = view === 'walletNew' || view === 'category'
   useViewLayer(view !== 'form', () => (sheetExit.current ? sheetExit.current() : backToForm()))
-  useViewLayer(nestedSheet, () => (sheetExit.current ? sheetExit.current() : setView(nestedSheet ? 'wallet' : 'categories')), 'sheet')
+  useViewLayer(nestedSheet, () => {
+    if (view === 'category') setView('categories')
+    else if (sheetExit.current) sheetExit.current()
+    else setView('wallet')
+  }, 'sheet')
 
   useEffect(() => () => {
     clearTimeout(okTimer.current)
@@ -142,7 +145,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      Cleanup efek membatalkan timer saat unmount atau pilihan berubah. */
   useEffect(() => {
     if (picked === null) return undefined
-    const t = setTimeout(() => { setPicked(null); setPanelDir(-1); setView('form') }, gerakMs(150))
+    const t = setTimeout(() => sheetExit.current?.(), gerakMs(150))
     return () => clearTimeout(t)
   }, [picked])
 
@@ -175,7 +178,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   }
   const byFreq = (list) => [...list].sort((a, b) =>
     (counts[b.id] ?? 0) - (counts[a.id] ?? 0) || a.name.localeCompare(b.name, 'id'))
-  const openAll = () => { setQ(''); setPicked(null); setPanelDir(1); setView('categories') }
+  const openAll = () => { setQ(''); setPicked(null); setView('categories') }
 
   /* Saran kategori dari catatan. Pertama aturan buatan sendiri (Kekayaan > Kategori > Aturan kategori), lalu
      yang dipelajari dari riwayat (mesin yang sama dengan impor): merchant yang sudah ≥2 kali dikategorikan sama.
@@ -197,15 +200,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     setCategoryId(id)
     setError('')
     const wait = gerakMs(150)
-    if (!wait) { setPanelDir(-1); setView('form'); return }
+    if (!wait) { sheetExit.current?.(); return }
     setPicked(id ?? '')
   }
 
-  /* Panel kategori ada di dalam form (bukan lembar): selama `view` 'categories'
-     (atau 'category' = lembar Tambah kategori di atasnya) numpad diganti grid
-     kategori. Memilih kategori mengembalikan ke numpad. */
   const picking = view === 'categories' || view === 'category'
-  const panelAnim = panelDir === 0 ? '' : panelDir > 0 ? 'anim-tab-right' : 'anim-tab-left'
   const kindAnim = kindDir === 0 ? '' : kindDir > 0 ? 'anim-tab-right' : 'anim-tab-left'
 
   const changeKind = (k) => {
@@ -217,7 +216,6 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     setCategoryId('')
     setError('')
     if (k === 'transfer' && toId === accountId) setToId('')
-    if (view === 'categories') { setPanelDir(-1); setView('form') }
   }
 
   /* Geser kiri/kanan di area form untuk berpindah jenis (Keluar ↔ Masuk ↔ Transfer),
@@ -417,14 +415,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     )
     return (
       <>
-        <button type="button" onClick={() => setView('form')} aria-label="Ubah nominal"
-                className="mt-3 flex h-14 shrink-0 cursor-pointer items-center gap-2.5 rounded-full bg-white px-5 text-left lg:col-start-1">
-          <span className="shrink-0 text-[20px] font-extrabold tabular-nums tracking-tight">Rp {amountText}</span>
-          <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{wallet ? walletLabel(wallet, accounts) : ''} · {dateTimeChip(date, time)}</span>
-          <Icon name="pencil" size={18} className="shrink-0 text-muted" />
-        </button>
-        <div className="mt-2 flex shrink-0 gap-2 lg:col-start-1">
-          <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white px-4">
+        <div className="flex shrink-0 gap-2">
+          <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-[var(--inset)] px-4">
             <Icon name="search" size={18} className="shrink-0 text-muted" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari kategori" aria-label="Cari kategori"
                    className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted sm:text-sm" />
@@ -436,7 +428,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             Tanpa
           </button>
         </div>
-        <div className="hide-scroll mt-2 min-h-[220px] flex-1 overflow-y-auto rounded-card bg-white px-1.5 pb-2 pt-1 lg:col-start-1">
+        <div className="hide-scroll mt-2 min-h-0 flex-1 overflow-y-auto rounded-[24px] bg-[var(--inset)] px-1.5 pb-2 pt-1">
           {top.length > 0 && (
             <>
               {head2('Sering dipakai', `${top.length} teratas`)}
@@ -504,7 +496,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      perangkat cukup menutup lembar (useViewLayer), bukan panel. */
   const sheetBtn = 'inline-flex h-12 min-w-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-[15px] disabled:opacity-60 '
   const noteSheet = (
-    <Sheet dialog title="Catatan" onClose={backToForm} exitRef={sheetExit}>
+    <Sheet float title="Catatan" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
         <>
           <textarea autoFocus value={note} aria-label="Catatan" maxLength={120} rows={4}
@@ -520,7 +512,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   )
 
   const heardSheet = (
-    <Sheet dialog title="Kamu bilang" onClose={backToForm} exitRef={sheetExit}>
+    <Sheet float title="Kamu bilang" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
         <>
           <p className="m-0 mt-3 rounded-2xl bg-[var(--inset)] px-4 py-3 text-[15px] leading-relaxed text-ink">“{prefill?.heardFull || prefill?.heard}”</p>
@@ -544,7 +536,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   )
 
   const fxSheet = (
-    <Sheet dialog title="Mata uang asing" onClose={backToForm} exitRef={sheetExit}>
+    <Sheet float title="Mata uang asing" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
         <>
           <p className="mb-0 mt-1 text-[13px] text-muted">Isi jumlah asing dan kurs; nominal rupiah dihitung otomatis. Kurs dicatat bersama transaksi ini saja.</p>
@@ -571,11 +563,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   )
 
   const feeSheet = (
-    <Sheet dialog title="Biaya admin" onClose={backToForm} exitRef={sheetExit}>
+    <Sheet float title="Biaya admin" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
         <>
           <p className="mb-0 mt-1 text-[13px] text-muted">Dicatat sebagai pengeluaran “Biaya admin” dari wallet asal, di luar nominal transfer.</p>
-          <div className="mt-3 rounded-[26px] border border-line px-[18px] py-3.5">
+          <div className="mt-3 rounded-[24px] bg-[var(--inset)] px-[18px] py-3.5">
             <label htmlFor="transfer-fee" className="text-[13px] font-semibold text-muted">Biaya</label>
             <MoneyInput id="transfer-fee" bare xl value={fee} onChange={setFee} />
           </div>
@@ -588,9 +580,6 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     </Sheet>
   )
 
-  /* Jam yang ditampilkan di pemilih: pilihan pengguna, atau jam perangkat saat
-     ini selama masih otomatis. Mengetuk "Sekarang" membuatnya eksplisit. */
-  const shownTime = time || clock()
   const dateSheet = (
     <WhenSheet date={date} time={time} onDate={setDate} onTime={setTime} onClose={backToForm} exitRef={sheetExit}
                note={edit ? 'belum diisi' : 'otomatis'} clearLabel={edit ? 'Hapus jam' : 'Pakai otomatis'} />
@@ -600,9 +589,9 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      logo wallet, baris terpilih bertanda centang beraksen. */
   const walletRow = 'relative flex min-h-16 w-full cursor-pointer items-center gap-3.5 px-4 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-[70px] [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line '
   const walletSheet = (
-    <Sheet centered title="Pilih wallet" onClose={backToForm} exitRef={sheetExit}>
+    <Sheet float title="Pilih wallet" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
-        <div className="overflow-hidden rounded-card bg-white">
+        <div className="shrink-0 overflow-hidden rounded-[24px] bg-[var(--inset)]">
           {/* Wallet sumber tidak ditawarkan sebagai tujuan — dulu muncul lalu
               ditolak validasi "Pilih wallet tujuan yang berbeda". */}
           {/* Kelompok kantong: induk sebagai baris Utama, kantongnya menjorok di bawahnya dengan nama pendek.
@@ -642,7 +631,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   /* AddWallet & AddCategory sudah punya judul sendiri, jadi lembarnya tanpa
      judul ganda. */
   const walletNewSheet = (
-    <Sheet onClose={() => setView('wallet')} exitRef={sheetExit}>
+    <Sheet float onClose={() => setView('wallet')} exitRef={sheetExit}>
       {(close) => (
         <AddWallet
           accounts={accounts}
@@ -659,23 +648,27 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     </Sheet>
   )
 
-  const categorySheet = (
-    <Sheet onClose={() => setView('categories')} exitRef={sheetExit}>
-      {(close) => (
-        <AddCategory
-          categories={categories}
-          defaultKind={kind === 'transfer' ? 'pengeluaran' : kind}
-          lockKind
-          onSaved={async (id) => {
-            await reload()
-            setCategoryId(id)
-            close(() => { setPicked(null); setPanelDir(-1); setView('form') })
-            done('Kategori ditambahkan')
-          }}
-          onUse={(id) => { setCategoryId(id); close(() => { setPicked(null); setPanelDir(-1); setView('form') }) }}
-          onClose={() => close()}
-        />
-      )}
+  /* Satu lembar untuk daftar kategori DAN "Kategori baru": isinya berganti di tempat,
+     jadi tidak ada lembar di atas lembar. */
+  const categoriesSheet = (
+    <Sheet float fill title={view === 'category' ? undefined : 'Kategori'} onClose={backToForm} exitRef={sheetExit}>
+      {(close) => (view === 'category' ? (
+        <div className="hide-scroll min-h-0 flex-1 overflow-y-auto pt-2">
+          <AddCategory
+            categories={categories}
+            defaultKind={kind === 'transfer' ? 'pengeluaran' : kind}
+            lockKind
+            onSaved={async (id) => {
+              await reload()
+              setCategoryId(id)
+              close()
+              done('Kategori ditambahkan')
+            }}
+            onUse={(id) => { setCategoryId(id); close() }}
+            onClose={() => setView('categories')}
+          />
+        </div>
+      ) : categoriesPanel())}
     </Sheet>
   )
 
@@ -695,12 +688,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           pernah terpotong. Jenis transaksi ada di header. */}
       <div onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => { swipeFrom.current = null }}
            className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 touch-pan-y flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:content-start lg:items-start lg:gap-x-6">
-        {picking ? (
-        <div className={'flex min-h-0 w-full flex-1 flex-col lg:col-start-1 lg:flex-none ' + panelAnim}>
-        {categoriesPanel()}
-        </div>
-        ) : (
-        <div className={'flex min-h-0 w-full flex-1 flex-col lg:col-start-1 lg:flex-none ' + panelAnim}>
+        <div className="flex min-h-0 w-full flex-1 flex-col lg:col-start-1 lg:flex-none">
         <div data-guide="nominal" className="flex min-h-[128px] flex-1 flex-col">
           {/* Zona nominal: mengisi sisa tinggi dan memusatkan angka di antara header dan baris kontrol,
               jadi jarak atas dan bawahnya seimbang. Ekspresi berjalan melayang di atas angka (tidak
@@ -836,19 +824,13 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           </button>
         </div>
         </div>
-        )}
 
         <div className="mt-3 shrink-0 lg:sticky lg:top-0 lg:col-start-2 lg:row-span-6 lg:row-start-1 lg:mt-0">
-          {picking ? (
-            <SaveBar busy={busy} active={busyKind} done={ok} quickLabel={edit ? 'Hapus Data' : 'Simpan cepat'} quickDanger={edit}
-                     onQuick={edit ? onDelete : () => save(true)} onSave={() => save(false)} />
-          ) : (
             <AmountPad canEqual={Boolean(pad.pending)} busy={busy} active={busyKind} done={ok} showOps={showOps}
                        onBackspace={backspace} onHoldStart={startHold} onHoldEnd={endHold}
                        quickLabel={edit ? 'Hapus Data' : 'Simpan cepat'} quickDanger={edit}
                        onQuick={edit ? onDelete : () => save(true)} onSave={() => save(false)}
                        onKey={(k) => { setPad((p) => press(p, k)); setError('') }} />
-          )}
         </div>
       </div>
       </form>
@@ -860,7 +842,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       {view === 'date' && dateSheet}
       {view === 'wallet' && walletSheet}
       {view === 'walletNew' && walletNewSheet}
-            {view === 'category' && categorySheet}
+      {picking && categoriesSheet}
     </div>
   )
 }
