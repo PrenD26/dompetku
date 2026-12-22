@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.8.1] — 2026-12-23
+
+### Diperbaiki
+- Lembar pilihan di transaksi berulang, investasi, dan harga emas kini melayang.
+- Lembar Tambah widget dan tumpukan di Ringkasan kini bergaya sama.
+
 ## [5.8.0] — 2026-12-23
 
 ### Diperbaiki

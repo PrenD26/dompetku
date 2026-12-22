@@ -195,19 +195,19 @@ export function RowField({ label, value, icon, lead = null, onClick }) {
    ditampilkan adalah saldo setelah catatan ini dibatalkan). */
 export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onClose, exitRef = null }) {
   return (
-    <Sheet title={title} onClose={onClose} exitRef={exitRef}>
+    <Sheet float title={title} onClose={onClose} exitRef={exitRef}>
       {(close) => (
-        <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+        <div className="divide-y divide-line overflow-hidden rounded-card bg-[var(--inset)]">
           {orderByInduk(wallets).map((w) => {
             const on = value === w.id
             return (
               <button type="button" key={w.id} aria-pressed={on}
                       onClick={() => { onPick(w.id); close() }}
-                      className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left">
+                      className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left">
                 <WalletMark name={w.name} kind={w.kind} size={30} />
                 <span className="min-w-0 flex-1">
-                  <span className={'block truncate text-[13px] font-bold ' + (on ? 'text-brand-600' : 'text-ink')}>{walletLabel(w, wallets)}</span>
-                  <span className="block text-[10.5px] text-muted">{rupiah(w.balance)}</span>
+                  <span className={'block truncate text-[15px] font-semibold ' + (on ? 'text-brand-600' : 'text-ink')}>{walletLabel(w, wallets)}</span>
+                  <span className="block text-[12.5px] text-muted">{rupiah(w.balance)}</span>
                 </span>
                 {on && <Icon name="check" size={14} className="shrink-0 text-brand-600" />}
               </button>
@@ -215,11 +215,11 @@ export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onCl
           })}
           <button type="button" aria-pressed={value === 'none'}
                   onClick={() => { onPick('none'); close() }}
-                  className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left">
+                  className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left">
             <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-brand-100 text-brand-600">
               <Icon name="question" size={13} />
             </span>
-            <span className="min-w-0 flex-1 text-[13px] font-bold text-ink">Tanpa wallet</span>
+            <span className="min-w-0 flex-1 text-[15px] font-semibold text-ink">Tanpa wallet</span>
             {value === 'none' && <Icon name="check" size={14} className="shrink-0 text-brand-600" />}
           </button>
         </div>
@@ -234,7 +234,7 @@ export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onCl
 export function DateSheet({ title = 'Tanggal', value, onPick, onClose, exitRef = null }) {
   const [cur, setCur] = useState((value || today()).slice(0, 7) + '-01')
   return (
-    <Sheet title={title} onClose={onClose} exitRef={exitRef}>
+    <Sheet float title={title} onClose={onClose} exitRef={exitRef}>
       {(close) => (
         <>
           <CalendarView cur={cur} setCur={setCur} selected={value} onPick={(d) => { onPick(d); close() }} />
@@ -261,7 +261,7 @@ export function DateSheet({ title = 'Tanggal', value, onPick, onClose, exitRef =
 export function TimeSheet({ title = 'Jam', value, onPick, onClose, exitRef = null }) {
   const [v, setV] = useState(value || clock())
   return (
-    <Sheet title={title} onClose={onClose} exitRef={exitRef}>
+    <Sheet float title={title} onClose={onClose} exitRef={exitRef}>
       {(close) => (
         <>
           <div className="flex justify-end">

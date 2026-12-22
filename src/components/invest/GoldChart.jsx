@@ -167,27 +167,27 @@ export default function GoldChart({ defaultProvider = DEFAULT, held = [], classN
       )}
 
       {sheet && (
-        <Sheet title="Sumber harga" onClose={() => setSheet(false)}>
+        <Sheet float title="Sumber harga" onClose={() => setSheet(false)}>
           {(close) => (
             <>
-              <p className="m-0 mb-2 text-[11px] leading-relaxed text-muted">
+              <p className="m-0 mb-3 text-[13px] leading-relaxed text-muted">
                 Harga beli dan buyback 1 gram. Emas digital umumnya bersertifikat Antam — selisih angka
                 datang dari premi dan spread platform, bukan beda kadar.
               </p>
               {GROUPS.map(([group, list]) => (
-                <div key={group} className="mb-2 last:mb-0">
-                  <p className="m-0 mb-1 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-muted">{group}</p>
-                  <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+                <div key={group} className="mb-3 last:mb-0">
+                  <p className="m-0 mb-1.5 px-4 text-[13px] text-muted">{group}</p>
+                  <div className="divide-y divide-line overflow-hidden rounded-card bg-[var(--inset)]">
                     {list.map((p) => {
                       const price = prices[p]
                       const isHeld = held.includes(p)
                       return (
                         <button key={p} type="button" aria-pressed={provider === p}
                                 onClick={() => pickBrand(p, close)}
-                                className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left">
+                                className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left">
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5">
-                              <span className={'truncate text-[13px] font-bold ' + (provider === p ? 'text-brand-600' : 'text-ink')}>
+                              <span className={'truncate text-[15px] font-semibold ' + (provider === p ? 'text-brand-600' : 'text-ink')}>
                                 {p}
                               </span>
                               {isHeld && (
@@ -196,12 +196,12 @@ export default function GoldChart({ defaultProvider = DEFAULT, held = [], classN
                                 </span>
                               )}
                             </span>
-                            <span className="block truncate text-[10.5px] tabular-nums text-muted">
+                            <span className="block truncate text-[12.5px] tabular-nums text-muted">
                               {price ? `Beli ${rupiah(price.buy)} · Buyback ${rupiah(price.sellback)}`
                                 : price === null ? 'Harga belum tersedia' : 'Memuat harga…'}
                             </span>
                           </span>
-                          {provider === p && <Icon name="check" size={14} className="shrink-0 text-brand-600" />}
+                          {provider === p && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
                         </button>
                       )
                     })}

@@ -486,10 +486,10 @@ export function StackSheet({ candidates, adding = false, onConfirm, onClose }) {
   const [picked, setPicked] = useState([])
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   return (
-    <Sheet title={adding ? 'Tambah ke tumpukan' : 'Tumpuk dengan'} centered onClose={onClose}>
+    <Sheet float title={adding ? 'Tambah ke tumpukan' : 'Tumpuk dengan'} onClose={onClose}>
       {(close) => (
         <>
-          <p className="m-0 -mt-1 mb-3 text-center text-[12.5px] leading-snug text-muted">
+          <p className="m-0 -mt-1 mb-3 text-[13px] leading-snug text-muted">
             Hanya widget seukuran yang muncul. Pilih satu atau lebih.
           </p>
           <div className="flex flex-col gap-2">
@@ -497,7 +497,7 @@ export function StackSheet({ candidates, adding = false, onConfirm, onClose }) {
               const on = picked.includes(id)
               return (
                 <button key={id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(id)}
-                        className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[18px] bg-[var(--surface)] px-3.5 text-left">
+                        className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[18px] bg-[var(--inset)] px-3.5 text-left">
                   <span aria-hidden="true"
                         className={'grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 '
                           + (on ? 'border-transparent bg-[var(--wgt-ink)] text-[var(--surface)]' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)]')}>
@@ -560,15 +560,15 @@ export function AddSheet({ ids, layout, renderItem, onAdd, onSize, onClose, fixe
     else onClose()
   }, [ids.length, onClose])
   return (
-    <Sheet title="Tambah widget" centered onClose={onClose}>
+    <Sheet float title="Tambah widget" onClose={onClose}>
       {(close) => {
         closeRef.current = close
         return (
           <>
-            <p className="m-0 -mt-1 mb-3 text-center text-[12.5px] leading-snug text-muted">
+            <p className="m-0 -mt-1 mb-3 text-[13px] leading-snug text-muted">
               {fixedSize ? 'Tampilan asli dengan datamu. Pilih widget, lalu tambahkan.' : 'Tampilan asli dengan datamu. Pilih ukuran, lalu tambahkan.'}
             </p>
-            <div className="grid grid-cols-2 gap-x-3 gap-y-5">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 rounded-card bg-[var(--base)] p-3">
               {ids.map((id) => {
                 const meta = WIDGETS[id]
                 if (!meta) return null

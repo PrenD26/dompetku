@@ -94,7 +94,7 @@ const storedName = (h) => {
 
 /* Caption dan kelompok di lembar pemilih produk. */
 const CAP = 'mx-4 mb-1.5 mt-3.5 block text-[13px] text-muted'
-const GROUP = 'overflow-hidden rounded-card bg-white'
+const GROUP = 'overflow-hidden rounded-card bg-[var(--inset)]'
 
 /* Potongan tampilan murni (tanpa state) — fungsi di tingkat modul supaya React
    tidak me-remount-nya setiap render. */
@@ -588,7 +588,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       </SheetFoot>
 
       {view === 'jenis' && (
-        <Sheet centered title="Jenis investasi" onClose={() => setView('form')} exitRef={sheetExit}>
+        <Sheet float title="Jenis investasi" onClose={() => setView('form')} exitRef={sheetExit}>
           {(close) => (
             <div className="flex flex-wrap gap-2 pb-2">
               {TYPES.map((t) => <Chip key={t.key} label={t.label} on={type === t.key} onClick={() => { if (t.key !== type) changeType(t.key); close() }} />)}
@@ -597,7 +597,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
         </Sheet>
       )}
       {view === 'venue' && (
-        <Sheet centered title={isSaham ? 'Sekuritas' : 'Tempat'} onClose={() => setView('form')} exitRef={sheetExit}>
+        <Sheet float title={isSaham ? 'Sekuritas' : 'Tempat'} onClose={() => setView('form')} exitRef={sheetExit}>
           {(close) => (
             venues ? (
               <div className="flex flex-wrap gap-2 pb-2">
@@ -614,7 +614,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
         </Sheet>
       )}
       {view === 'bunga' && (
-        <Sheet centered title="Bunga deposito" onClose={() => setView('form')} exitRef={sheetExit}>
+        <Sheet float title="Bunga deposito" onClose={() => setView('form')} exitRef={sheetExit}>
           {(close) => (
             <>
               <div className="flex min-h-14 items-center justify-between gap-3">
@@ -629,7 +629,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
         </Sheet>
       )}
       {view === 'produk' && (
-        <Sheet centered title="Produk emas" onClose={() => setView('form')} exitRef={sheetExit}>
+        <Sheet float title="Produk emas" onClose={() => setView('form')} exitRef={sheetExit}>
           {(close) => ['batangan', 'digital', 'perhiasan'].map((sub) => (
             <div key={sub}>
               <span className={CAP + ' !mt-0'}>{SUBTYPE_LABEL[sub]}</span>

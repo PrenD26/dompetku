@@ -243,7 +243,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
       </form>
 
       {sheet === 'freq' && (
-        <Sheet title="Frekuensi" above={bare} onClose={() => setSheet(null)} exitRef={pickExit}>
+        <Sheet float title="Frekuensi" above={bare} onClose={() => setSheet(null)} exitRef={pickExit}>
           {(close) => (
             <div className={'rounded-card bg-[var(--inset)] ' + SCROLL}>
               {FREQ_KEYS.map((k) => (
@@ -259,7 +259,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
       )}
 
       {sheet === 'wallet' && (
-        <Sheet title="Wallet" above={bare} onClose={() => setSheet(null)} exitRef={pickExit}>
+        <Sheet float title="Wallet" above={bare} onClose={() => setSheet(null)} exitRef={pickExit}>
           {(close) => (
             <>
               {accounts.length > 6 && <Search value={q} onChange={setQ} />}
@@ -283,7 +283,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
       )}
 
       {sheet === 'category' && (
-        <Sheet title={`Kategori ${kind}`} above={bare} onClose={() => setSheet(null)} exitRef={pickExit}>
+        <Sheet float title={`Kategori ${kind}`} above={bare} onClose={() => setSheet(null)} exitRef={pickExit}>
           {(close) => (
             <>
               {cats.length > 8 && <Search value={q} onChange={setQ} />}
