@@ -536,7 +536,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                                 onClick={() => { setDayFilter(null); setDateFrom(daysAgo(30)); setDateTo(todayYmd); setFilterOpen('') }} />
                   <FilterOption label="Rentang kustom" sel={customOpen || Boolean((dateFrom || dateTo) && !datePreset)} onClick={() => setCustomOpen(true)} />
                   {(customOpen || Boolean((dateFrom || dateTo) && !datePreset)) && (
-                    <div className="mx-3 mt-2 grid gap-2" data-date-range>
+                    <div className="anim-pilih-in mx-3 mt-2 grid gap-2" data-date-range>
                       <div className="min-w-0 text-[12px] text-muted">Dari
                         <div className="mt-1">
                           <DateField value={dateFrom} onChange={pickFrom} placeholder="Tanpa batas"

@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.6.5] — 2026-12-22
+
+### Baru
+- Kartu wallet kini memantul kenyal halus saat digeser dan kembali.
+- Pilihan filter di halaman pencarian kini meluncur dan memantul kenyal.
+- Kalender kini bergerak halus saat berpindah bulan dan tahun.
+- Menu pilih dan filter di Riwayat kini punya transisi halus.
+
+### Diperbaiki
+- Halaman pencarian ditata ulang agar jarak dan kartunya lebih rapi.
+
 ## [5.6.4] — 2026-12-22
 
 ### Baru

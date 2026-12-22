@@ -101,5 +101,14 @@ check('SearchPanel: panah kembali, mikrofon, dan pencarian terakhir ada', () => 
 check('SearchPanel: setiap chip pencarian terakhir punya tombol hapus berlabel', () => {
   assert.match(src, /aria-label=\{`Hapus “\$\{r\}” dari pencarian terakhir`\}/)
 })
+check('SearchPanel: filter jenis memakai SegTabs (pil meluncur + jelly), bukan tombol biasa', () => {
+  assert.match(src, /import SegTabs from '\.\.\/ui\/SegTabs'/)
+  assert.match(src, /<SegTabs[^>]*items=\{FILTERS\}[^>]*value=\{f\}[^>]*onChange=\{setF\}/)
+  assert.ok(!src.includes('grid h-[52px] grid-cols-5'), 'baris filter lama tidak boleh tersisa')
+})
+check('SearchPanel: isi sejajar dengan margin halaman, kepala sticky tidak melebar keluar', () => {
+  assert.match(src, /<div className="px-3 pb-6 /)
+  assert.match(src, /sticky top-0 z-20 -mx-3 bg-\[var\(--base\)\] px-3 /)
+})
 
 console.log(`\n${n} pemeriksaan lolos`)

@@ -68,7 +68,7 @@ export function BulkInfo({ bulk }) {
   if (!bulk.selecting) return null
   const { rows, selectable } = bulk
   return (
-    <div className="mb-2 px-2" data-selectbar>
+    <div className="anim-pilih-in mb-2 px-2" data-selectbar>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-extrabold" aria-live="polite">{rows.length} dipilih</span>
         <button type="button" disabled={selectable.length === 0} onClick={bulk.toggleAll}
@@ -97,7 +97,7 @@ export function BulkTop({ bulk, total, totalTone }) {
   const { rows, selectable } = bulk
   const all = rows.length > 0 && rows.length === selectable.length
   return (
-    <div className="hidden lg:static lg:mx-0 lg:block lg:bg-transparent lg:px-0 lg:pb-2 lg:pt-0" data-selectbar>
+    <div className="anim-pilih-in hidden lg:static lg:mx-0 lg:block lg:bg-transparent lg:px-0 lg:pb-2 lg:pt-0" data-selectbar>
       <div className="flex items-center gap-2">
         <button type="button" aria-label="Selesai memilih" data-select-toggle onClick={bulk.toggleMode}
                 className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-ink">
@@ -124,7 +124,7 @@ export function BulkNote({ bulk }) {
   if (bulk.rows.length > 0 && !bulk.canCategory) notes.push('Ganti kategori hanya untuk pilihan yang semuanya pemasukan atau semuanya pengeluaran.')
   if (notes.length === 0) return null
   return (
-    <div className="mt-2 flex items-start gap-2 rounded-2xl bg-[var(--chip2)] px-3 py-2 text-[12px] leading-snug text-muted">
+    <div className="anim-pilih-in mt-2 flex items-start gap-2 rounded-2xl bg-[var(--chip2)] px-3 py-2 text-[12px] leading-snug text-muted">
       <span className="mt-px shrink-0"><Icon name="info" size={16} /></span>
       <span>{notes.join(' ')}</span>
     </div>
@@ -138,7 +138,7 @@ export function BulkBar({ bulk, categories, className }) {
   return (
     <>
       {bulk.selecting && (
-        <div className={'sticky z-10 mt-4 ' + className} data-bulkbar>
+        <div className={'anim-pilih-in sticky z-10 mt-4 ' + className} data-bulkbar>
           <div className={'grid grid-cols-3 gap-1 rounded-full border p-1.5 '
             + (glass ? 'bulk-glass dock-glass relative' : 'border-line bg-white pop-shadow')}>
             <button type="button" disabled={bulk.busy || bulk.rows.length !== 1} onClick={bulk.duplicate}

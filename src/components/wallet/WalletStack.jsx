@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { reduced } from '../../lib/view/smooth'
 import { gerakMs } from '../../lib/view/gerak'
+import { jellyCard } from '../../lib/view/jelly'
 import { putarKe } from '../../lib/finance/walletKartu'
 
 /* Tumpukan kartu wallet di menu Kekayaan (HP), meniru mockup kekayaan_wallet_stack_redesign.html.
@@ -48,7 +49,7 @@ const LAND_MS = gerakMs(540) // lalu mendarat di depan
 export const CARD_H = 226 // proporsi kartu debit asli (sekitar 1,59:1) di lebar HP
 
 const EASE_OUT = 'cubic-bezier(.2,.7,.2,1)'
-const EASE_SPRING = 'cubic-bezier(.22,1.16,.36,1)'
+const EASE_SPRING = 'cubic-bezier(.22,1.24,.36,1)'
 const SPRING = `transform 480ms ${EASE_SPRING}, opacity 300ms ease`
 const T_OUT = `transform ${OUT_MS}ms ${EASE_OUT}, opacity 200ms ease`
 const T_TUCK = `transform ${TUCK_MS}ms ${EASE_SPRING}, opacity 300ms ease`
@@ -70,7 +71,7 @@ const DIP = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.44 }, { opacity:
    menginterpolasinya mulus di antara posisi mana pun. Skala berporos di tengah, jadi `slotY` mengimbangi
    penyusutan agar tepi ATAS kartu belakang tepat `STEP` px di atas kartu di depannya. */
 const slotY = (p) => -(p * STEP + (CARD_H * p * SHRINK) / 2)
-const tf = (x, y, r, s) => `translateX(${x}) translateY(${y}px) rotate(${r}deg) scale(${s})`
+const tf = (x, y, r, s, sy = s) => `translateX(${x}) translateY(${y}px) rotate(${r}deg) scale(${s}, ${sy})`
 const slot = (p, x = '0px', r = 0) => tf(x, slotY(p), r, 1 - p * SHRINK)
 const side = (dir, p, lift = 0) => tf(`${dir * SIDE * 100}%`, slotY(p) - lift, dir * 8, 1 - p * SHRINK)
 
@@ -84,6 +85,7 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
   const timers = useRef([])
   const box = useRef(null)
   const dipEls = useRef({}) // id -> pembungkus perspektif (dipudarkan sesaat di 90°)
+  const cardEls = useRef({}) // id -> akar kartu (untuk pantulan jelly saat mendarat)
   const prevFlip = useRef(null)
   const prevTop = useRef(null)
   /* Arah pergantian kartu untuk rincian di bawah tumpukan (`onTop(id, dir)`): -1 = geser kiri
@@ -146,6 +148,7 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
   const forward = () => {
     if (n < 2 || fly) return
     const id = live[0]
+    const nextId = live[1]
     topDir.current = -1
     commit([...live.slice(1), id])
     if (calm) return
@@ -153,6 +156,8 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
     /* Menyelip dimulai sebelum kartu berhenti di samping: dua gerak menyambung, bukan dua gerak terpisah. */
     later(() => setFly({ id, kind: 'out', dir: -1, phase: 'tuck' }), OUT_MS - 40)
     later(() => setFly(null), OUT_MS - 40 + TUCK_MS * 0.8)
+    /* Kartu yang baru naik ke depan berayun kenyal sedikit saat hampir sampai. */
+    later(() => jellyCard(cardEls.current[nextId]), Math.round(OUT_MS * 0.85))
   }
   /* Kartu paling belakang menyembul ke kiri, lalu mendarat di depan. `lean` = seberapa jauh ia sudah
      menyembul saat jari menyeret (0..1), supaya gerak berlanjut dari posisi itu tanpa lompat. */
@@ -165,7 +170,10 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
     setFly({ id, kind: 'in', dir: -1, phase: 'pre', lean })
     /* Dua frame: frame pertama menggambar kartu di posisi awal tanpa transisi, baru berikutnya bergerak. */
     requestAnimationFrame(() => requestAnimationFrame(() => setFly({ id, kind: 'in', dir: -1, phase: 'pull', lean })))
-    later(() => setFly({ id, kind: 'in', dir: -1, phase: 'land', lean }), PULL_MS - 40)
+    later(() => {
+      setFly({ id, kind: 'in', dir: -1, phase: 'land', lean })
+      jellyCard(cardEls.current[id])
+    }, PULL_MS - 40)
     later(() => setFly(null), PULL_MS - 40 + LAND_MS * 0.8)
   }
   const flip = () => setFlipped((f) => (f === topId ? null : topId))
@@ -199,6 +207,7 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
     if (g.lock !== 1) return
     if (dx < -SWIPE_AT || v < -FLICK_V) forward()
     else if (dx > SWIPE_AT || v > FLICK_V) backward(dx > 0 ? lean : 0)
+    else if (Math.abs(dx) > LOCK_AT) jellyCard(cardEls.current[topId], 420)
   }
   const onCancel = () => { gesture.current = null; setDrag(null) }
   const onKey = (e) => {
@@ -229,7 +238,9 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
           let z = 100 - pos
 
           if (dragging) {
-            transform = tf(`${drag.dx}px`, 0, drag.dx / (drag.dx < 0 ? 36 : 40), 1)
+            /* Sedikit tertarik searah geseran (kenyal): memanjang di sumbu gerak, menyusut di sisi lain. */
+            const stretch = Math.min(0.032, Math.abs(drag.dx) / 2600)
+            transform = tf(`${drag.dx}px`, 0, drag.dx / (drag.dx < 0 ? 36 : 40), 1 + stretch, 1 - stretch * 0.75)
             opacity = Math.max(0.55, 1 - Math.abs(drag.dx) / 380)
             transition = 'none'
           } else if (drag && drag.dx < 0 && pos > 0) {
@@ -258,7 +269,7 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
           }
           const turned = flipped === id
           return (
-            <div key={id}
+            <div key={id} ref={(el) => { cardEls.current[id] = el }}
                  {...(top ? {
                    role: 'button', tabIndex: 0,
                    'aria-label': `${c.label}. ${turned ? 'Sisi grafik. Ketuk untuk kembali ke saldo' : 'Ketuk untuk melihat grafik'}${n > 1 ? '. Geser kiri atau kanan untuk ganti wallet' : ''}`,

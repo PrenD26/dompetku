@@ -136,6 +136,21 @@ html:not([data-gerak="mati"]) .wf-swap > :nth-child(n+6) { animation-delay: 210m
   .wf-swap > * { animation: none; }
 }
 
+/* ===== Mode pilih di Riwayat =====
+   Masuknya bilah pilih (bar atas, catatan, bilah aksi bawah) dan kotak centang
+   baris terasa halus, bukan muncul mendadak. Hanya transform/opacity dengan
+   `backwards` dan kembali ke `none`; mati saat gerak dimatikan/dikurangi. */
+@keyframes pilih-in {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+html:not([data-gerak="mati"]) .anim-pilih-in {
+  animation: pilih-in .26s cubic-bezier(.22, 1.12, .36, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-pilih-in { animation: none; }
+}
+
 /* ===== Wadah tab yang boleh menggeser menu (lib/swipe.js) =====
    `touch-action: pan-y` mencabut hak browser atas pan HORIZONTAL di wadah ini,
    jadi gestur sampai ke JS sebagai `touchmove` biasa. Tanpa itu Chrome Android

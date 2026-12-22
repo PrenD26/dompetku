@@ -13,6 +13,10 @@ const cell = 'grid cursor-pointer place-items-center rounded-xl font-bold '
    barisnya mengikuti jumlah minggu (5 atau 6) dan tingginya dibatasi 48 px supaya
    tidak membengkak di layar tinggi. Di layar pendek baris mengecil otomatis. */
 const dayCell = (fill) => fill ? 'h-full min-h-0 text-[16px] leading-none ' : 'h-10 text-sm '
+/* Pindah tampilan kalender (hari → bulan → tahun dan kembali) lebih lambat sedikit
+   dari pindah bulan biasa, dengan geser + skala kecil supaya pergantian lapisan terasa. */
+const SWAP = { ...SLIDE, duration: SLIDE.duration * 1.25 }
+const DEPTH = { day: 0, month: 1, year: 2 }
 
 export default function CalendarView({ cur, setCur, selected, counts = {}, onPick, fill = false }) {
   const [level, setLevel] = useState('day')
@@ -22,7 +26,7 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
   const dec = Math.floor(y / 10) * 10
   const viewKey = level === 'day' ? cur.slice(0, 7) : level === 'month' ? String(y) : String(dec)
 
-  const toLevel = (l) => { setDir(0); setLevel(l) }
+  const toLevel = (l) => { setDir(DEPTH[l] > DEPTH[level] ? 1 : -1); setLevel(l) }
 
   const move = (n) => {
     setDir(n)
@@ -56,8 +60,8 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
       </div>
 
       <motion.div key={level + ':' + viewKey}
-                  initial={{ opacity: 0, x: dir * 18 }}
-                  animate={{ opacity: 1, x: 0 }} transition={SLIDE}
+                  initial={{ opacity: 0, x: dir * 26, scale: dir ? 0.96 : 1 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }} transition={SWAP}
                   className={fill ? 'flex min-h-0 flex-1 flex-col' : undefined}>
         {level === 'day' && (
           <>
@@ -88,7 +92,7 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
               const k = `${y}-${String(i + 1).padStart(2, '0')}`
               const sel = selected?.slice(0, 7) === k
               return (
-                <button type="button" key={n} onClick={() => { setDir(0); setCur(`${k}-01`); setLevel('day') }}
+                <button type="button" key={n} onClick={() => { setDir(-1); setCur(`${k}-01`); setLevel('day') }}
                         className={cell + 'h-12 ' + (sel ? 'bg-brand-500 text-white' : k === thisMonth ? 'border border-brand-500 text-brand-600' : 'hover:bg-brand-100')}>
                   {n}
                 </button>
@@ -103,7 +107,7 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
               const out = yr < dec || yr > dec + 9
               const sel = selected?.slice(0, 4) === String(yr)
               return (
-                <button type="button" key={yr} onClick={() => { setDir(0); setCur(`${yr}-${String(m).padStart(2, '0')}-01`); setLevel('month') }}
+                <button type="button" key={yr} onClick={() => { setDir(-1); setCur(`${yr}-${String(m).padStart(2, '0')}-01`); setLevel('month') }}
                         className={cell + 'h-12 ' + (sel ? 'bg-brand-500 text-white' : String(yr) === today.slice(0, 4) ? 'border border-brand-500 text-brand-600' : 'hover:bg-brand-100') + (out && !sel ? ' opacity-45' : '')}>
                   {yr}
                 </button>

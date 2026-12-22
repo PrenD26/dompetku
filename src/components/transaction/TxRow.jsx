@@ -76,7 +76,7 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
       <div className="flex min-w-0 items-center gap-3">
         {select && (
           <span aria-hidden="true"
-                className={'grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 '
+                className={'anim-pilih-in grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-colors duration-200 '
                   + (select.checked ? 'border-brand-500 bg-brand-500 text-white' : 'border-[color-mix(in_srgb,var(--muted)_55%,transparent)] text-transparent')}>
             <Icon name="check" size={12} />
           </span>
@@ -102,7 +102,7 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
     return (
       <button type="button" disabled={!select.can} role="checkbox" aria-checked={select.checked}
               onClick={select.toggle}
-              className={cls + (select.can ? ' cursor-pointer hover:bg-brand-100/50' : ' cursor-not-allowed opacity-45') + (select.checked ? ' bg-[var(--chip)]' : '')}>
+              className={cls + ' transition-colors duration-200 ' + (select.can ? ' cursor-pointer hover:bg-brand-100/50' : ' cursor-not-allowed opacity-45') + (select.checked ? ' bg-[var(--chip)]' : '')}>
         {inner}
       </button>
     )

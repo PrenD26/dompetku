@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import TxRow from './TxRow'
 import { BulkBar, BulkInfo, useBulkSelect } from './BulkSelect'
 import Icon from '../ui/Icon'
+import SegTabs from '../ui/SegTabs'
 import { dayLabel, groupByDay } from '../../lib/util/dates'
 import { useVoice } from '../../lib/view/voice'
 import { searchTxs } from '../../lib/finance/cariHasil'
@@ -12,10 +13,10 @@ import {
   RECENT_SHOWN, addRecent, buildVocab, complete, loadRecent, removeRecent, saveRecent, topPhrases,
 } from '../../lib/finance/cari'
 
-const DAY = 'mb-2 mt-5 px-3 text-[13px] font-bold text-muted'
+const DAY = 'mb-2 mt-5 text-[13px] font-bold text-muted'
 
 /* Kartu tanpa border di atas kanvas, seperti widget Ringkasan: permukaan `--surface`, sudut 28. */
-const SURF = 'mx-1 overflow-hidden rounded-card bg-[var(--surface)]'
+const SURF = 'overflow-hidden rounded-card bg-[var(--surface)]'
 /* Hairline antarbaris di dalam kartu, dimulai sesudah ikon. */
 const SEP = 'relative [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-12 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
 
@@ -111,12 +112,13 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
   const countText = results ? (results.list.length === 100 ? '100 hasil teratas' : `${results.list.length} hasil`) : ''
 
   return (
-    <div className="pb-6 lg:mx-auto lg:max-w-3xl">
+    <div className="px-3 pb-6 lg:mx-auto lg:max-w-3xl">
       {/* Kolom cari di atas, seperti mode pencarian One UI: panah kembali di kiri,
           lalu satu pil putih berisi ikon cari, kata kunci, dan mikrofon. Menempel di
           atas saat daftar digulir. Jarak aman atas dipegang di sini karena OneHeader
-          tidak dipakai. */}
-      <div className="sticky top-0 z-20 -mx-3 bg-[var(--base)] px-2 pt-[env(safe-area-inset-top)]">
+          tidak dipakai. Margin negatif `-mx-3` menerpa latar sampai tepi panel, lalu
+          `px-3` mengembalikan isi sejajar dengan daftar di bawahnya. */}
+      <div className="sticky top-0 z-20 -mx-3 bg-[var(--base)] px-3 pt-[env(safe-area-inset-top)]">
         <form role="search" onSubmit={submit} className="flex h-[68px] items-center gap-1">
           <button type="button" onClick={onClose} aria-label="Kembali"
                   className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink">
@@ -152,24 +154,15 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
         </form>
       </div>
 
-      {/* Filter jenis: satu bilah pil putih, pilihan aktif bertint aksen. Lima pilihan
-          dibagi rata selebar layar dan TIDAK bisa digeser horizontal. */}
-      <div role="group" aria-label="Jenis transaksi" className="mx-1 mt-2 grid h-[52px] grid-cols-5 gap-0.5 rounded-full bg-[var(--surface)] p-1">
-        {FILTERS.map((x) => {
-          const on = f === x.key
-          return (
-            <button key={x.key} type="button" aria-pressed={on} onClick={() => setF(x.key)}
-                    className={'min-w-0 cursor-pointer rounded-full text-[11px] min-[380px]:text-[12.5px] '
-                      + (on ? 'bg-brand-100 font-extrabold text-brand-600' : 'font-bold text-muted')}>
-              {x.label}
-            </button>
-          )
-        })}
-      </div>
+      {/* Filter jenis: segmen bergaya dock dengan pil aktif yang meluncur dan memantul
+          kenyal (SegTabs), sama seperti tab halaman lain. Lima pilihan dibagi rata
+          selebar layar dan TIDAK bisa digeser horizontal. */}
+      <SegTabs className="mt-2" label="Jenis transaksi" items={FILTERS} value={f} onChange={setF}
+               itemClass="text-[11px] min-[380px]:text-[12.5px]" />
 
       {/* Pelengkap kata: mengetuk mengganti kata yang sedang diketik. */}
       {!idle && lengkapi.length > 0 && (
-        <div className="mx-1 mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {lengkapi.map((s) => (
             <button key={s} type="button" onClick={() => pick(s)} className={CHIP + ' bg-brand-100 text-brand-600'}>{s}</button>
           ))}
@@ -179,7 +172,7 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
       {/* Ringkasan hasil: total besar di kiri, tombol Pilih di kanan.
           Saat mode pilih menyala, tombolnya berganti jadi Selesai. */}
       {results && results.list.length > 0 && (
-        <div className="mt-4 flex items-start justify-between gap-2 pl-3">
+        <div className="mt-4 flex items-start justify-between gap-3">
           <div role="status" className="min-w-0">
             <div className="text-[13px] font-semibold text-muted">
               {results.similar
@@ -209,7 +202,7 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
         <>
           {recent.length > 0 && (
             <>
-              <div className="mb-2 mt-5 flex items-center justify-between px-3">
+              <div className="mb-2 mt-5 flex items-center justify-between">
                 <span className="text-[13px] font-bold text-muted">Pencarian terakhir</span>
                 <button type="button" onClick={clearRecent}
                         className="-my-3 -mr-2 min-h-11 cursor-pointer px-2 text-[13px] font-bold text-brand-600">Hapus semua</button>
@@ -229,7 +222,7 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
               </div>
               {!allRecent && recent.length > RECENT_SHOWN && (
                 <button type="button" onClick={() => setAllRecent(true)} aria-label="Tampilkan semua pencarian terakhir"
-                        className="mx-1 mt-1 min-h-11 w-full cursor-pointer text-center text-[13px] font-bold text-brand-600">
+                        className="mt-1 min-h-11 w-full cursor-pointer text-center text-[13px] font-bold text-brand-600">
                   Tampilkan semua ({recent.length})
                 </button>
               )}
@@ -237,12 +230,12 @@ export default function SearchPanel({ txs, trades, investments, accName, kelompo
           )}
 
           <div className={DAY}>Saran</div>
-          <div className="mx-1 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             {saran.map((kata) => (
               <button key={kata} type="button" onClick={() => pick(kata)} className={CHIP + ' bg-[var(--surface)] text-ink'}>{kata}</button>
             ))}
           </div>
-          <p className="mb-0 mt-6 px-3 text-xs leading-relaxed text-muted">
+          <p className="mb-0 mt-6 text-xs leading-relaxed text-muted">
             Mencari di keterangan, kategori, wallet, nominal, dan catatan investasi.
           </p>
         </>

@@ -32,3 +32,22 @@ export function jelly(el, axis = 'x', ms = JELLY_MS) {
   if (!(duration > 0)) return null
   return el.animate(axis === 'y' ? JELLY_Y : JELLY_X, { duration, easing: 'ease-out' })
 }
+
+/* Pantulan ringan untuk kartu wallet setelah mendarat / kembali ke tempatnya.
+   Amplitudonya jauh lebih kecil dari pil (kartu besar), cukup terasa kenyal
+   tanpa mengubah letaknya. Sumbu X melebar sedikit, Y menyusut bergantian. */
+export const CARD_JELLY_MS = 480
+const CARD_JELLY = [
+  { scale: '1 1', offset: 0 },
+  { scale: '1.03 .975', offset: 0.22 },
+  { scale: '.986 1.012', offset: 0.5 },
+  { scale: '1.01 .996', offset: 0.76 },
+  { scale: '1 1', offset: 1 },
+]
+
+export function jellyCard(el, ms = CARD_JELLY_MS) {
+  if (!el || typeof el.animate !== 'function' || reduced()) return null
+  const duration = gerakMs(ms)
+  if (!(duration > 0)) return null
+  return el.animate(CARD_JELLY, { duration, easing: 'ease-out' })
+}
