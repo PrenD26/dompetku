@@ -360,7 +360,7 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
                   if (b.user_id === userId) return 1
                   return (nameOf(a.user_id) || '').localeCompare(nameOf(b.user_id) || '')
                 }).map((m) => (
-                  <motion.div key={m.user_id} layout transition={SPRING_LIST}
+                  <motion.div key={m.user_id} layout="position" layoutDependency={data.members.length} transition={SPRING_LIST}
                               className="flex items-center justify-between gap-3 border-t border-line py-3 first:border-t-0">
                     <div className="flex min-w-0 items-center gap-3">
                       <Avatar p={data.profiles[m.user_id]} size={32} />
@@ -489,7 +489,7 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
               const pct = g.target_amount ? Math.max(0, Math.round((balance / g.target_amount) * 100)) : 0
               const ti = targetInfo(g, balance)
               return (
-                <motion.div key={g.id} layout transition={SPRING_LIST}
+                <motion.div key={g.id} layout="position" layoutDependency={data.groups.map((x) => x.id).join()} transition={SPRING_LIST}
                             className="min-w-0 rounded-card border border-line bg-white p-4 transition-colors hover:border-brand-300">
                 <button type="button" onClick={() => open(g.id)} className="block w-full min-w-0 cursor-pointer text-left">
                   <div className="flex min-w-0 items-center gap-3">

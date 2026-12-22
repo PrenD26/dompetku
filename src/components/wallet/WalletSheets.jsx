@@ -51,6 +51,7 @@ export function BottomSheet({ label, onClose, children, closing = false, content
 
   return (
     <div role="dialog" aria-modal="true" aria-label={label} data-no-swipe=""
+         style={{ paddingTop: 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}
          className={'fixed inset-0 ' + layer + ' flex items-end justify-center scrim-sheet scrim-split sheet-root px-3 sm:items-center ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
       {/* APK: blur dan gelap di lapisan terpisah (lihat `.sheet-blur` / `.sheet-dim`); di web keduanya tersembunyi. */}
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />

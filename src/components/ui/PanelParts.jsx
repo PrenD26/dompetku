@@ -105,7 +105,7 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
          className={'fixed inset-x-0 flex justify-center ' + (above ? 'z-[55] ' : 'z-[45] ')
            + (dialog ? 'items-center scrim-dialog p-5' : 'inset-0 items-end scrim-sheet sm:items-center')
            + (closing ? ' anim-fade-out pointer-events-none' : ' anim-fade')}
-         style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : undefined}>
+         style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : { paddingTop: 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}>
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : () => exit()}
               className="absolute inset-0 touch-none cursor-default" />
       <div ref={panel}

@@ -349,7 +349,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
                 <label className="relative shrink-0">
                   <span className="sr-only">Rentang grafik</span>
                   <select value={range} onChange={(e) => setRange(e.target.value)}
-                          className="h-[34px] cursor-pointer appearance-none rounded-full border-0 bg-[var(--chip)] pl-3.5 pr-8 text-[13px] font-bold text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400">
+                          className="h-[34px] cursor-pointer appearance-none rounded-full border-0 bg-[var(--chip)] pl-3.5 pr-8 pt-1 text-[13px] font-bold text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400">
                     {RANGES.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
                   </select>
                 </label>

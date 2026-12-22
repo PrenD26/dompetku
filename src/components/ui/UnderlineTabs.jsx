@@ -17,8 +17,8 @@ export default function UnderlineTabs({ items, value, onChange, label, className
     if (!box) return
     const active = box.querySelector('[data-tab-item][aria-selected="true"]')
     if (!active) { setLine(null); return }
-    const nb = box.getBoundingClientRect()
-    const ab = active.getBoundingClientRect()
+    const nb = { left: -box.clientLeft }
+    const ab = { left: active.offsetLeft, width: active.offsetWidth, height: active.offsetHeight }
     const x = ab.left - nb.left - box.clientLeft
     const w = ab.width
     setLine((prev) => (prev && prev.x === x && prev.w === w ? prev : { x, w }))

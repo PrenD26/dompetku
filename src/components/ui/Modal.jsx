@@ -155,7 +155,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
   return (
     <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain px-3 sm:items-center '
       + (closing ? 'pointer-events-none' : '')}
-         style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
+         style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)', paddingTop: 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}>
       {/* APK: blur ada di lapisan sendiri yang diam (`.sheet-blur`), jadi langsung tampil tanpa dihitung ulang
           tiap frame; lapisan gelap di atasnya yang mengikuti gerak lembar. Di web lapisan ini tersembunyi. */}
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />

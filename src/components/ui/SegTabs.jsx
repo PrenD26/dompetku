@@ -27,10 +27,8 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
     if (!box) return
     const active = box.querySelector('[data-seg-item][aria-current="true"], [data-seg-item][aria-selected="true"], [data-seg-item][aria-pressed="true"]')
     if (!active) { setPill(null); return }
-    const nb = box.getBoundingClientRect()
-    const ab = active.getBoundingClientRect()
-    /* clientLeft = lebar border; koordinat pil dihitung dari padding box. */
-    setPill({ x: ab.left - nb.left - box.clientLeft, w: ab.width, h: ab.height })
+    /* offset*, bukan getBoundingClientRect: saat sheet masih membesar, rect ikut terskala. */
+    setPill({ x: active.offsetLeft, w: active.offsetWidth, h: active.offsetHeight })
   }, [])
 
   /* Pil diukur ulang sebelum dilukis setiap kali nilai berubah. Lebar juga
@@ -76,7 +74,7 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
           <button key={it.key} type="button" data-seg-item data-seg={it.key} onClick={() => { onChange(it.key) }}
                   {...aria}
                   aria-current={on ? 'true' : undefined}
-                  className={'relative z-10 cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-full py-2 text-center font-bold ' + slot + ' '
+                  className={'relative z-10 cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-full pb-[9px] pt-[7px] text-center font-bold ' + slot + ' '
                     + (on ? 'text-brand-600' : 'text-muted') + ' ' + itemClass}>
             {it.label}
           </button>

@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.6.2] — 2026-12-22
+
+### Diperbaiki
+- Latar tab tidak lagi meleset saat lembar dibuka.
+- Teks tab dan pilihan rentang grafik kini lebih pas di tengah.
+- Kartu tabungan bersama tidak lagi jatuh dari atas saat kembali.
+- Lembar tidak lagi naik sampai menutupi bilah status.
+
 ## [5.6.1] — 2026-12-22
 
 ### Baru
