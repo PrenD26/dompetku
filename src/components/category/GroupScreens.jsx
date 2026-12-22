@@ -120,7 +120,7 @@ export function GroupForm({ group = null, kind = 'pengeluaran', groups, assign =
     }
     setBusy(false)
     if (res.error) return setError(grupError(res.error))
-    onSaved()
+    onSaved(edit ? 'Grup diperbarui' : 'Grup ditambahkan')
   }
 
   const remove = async () => {
@@ -129,7 +129,7 @@ export function GroupForm({ group = null, kind = 'pengeluaran', groups, assign =
     const { error: dbErr } = await deleteGroup(group.id)
     setBusy(false)
     if (dbErr) return setError(grupError(dbErr))
-    onSaved()
+    onSaved('Grup dihapus')
   }
 
   return (

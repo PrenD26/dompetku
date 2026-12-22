@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
-import { useToastFrom } from '../../lib/view/toast'
+import { useToastFrom, done } from '../../lib/view/toast'
 import AddWallet from '../wallet/AddWallet'
 import WalletBalance from '../wallet/WalletBalance'
 import WalletList, { ArchivedWallets } from '../wallet/WalletList'
@@ -115,7 +115,8 @@ export default function Manage({ accounts, archived, categories, userId, reload,
   const closeSheet = () => setSheet(null)
   /* Satu langkah mundur: ke lembar induk bila ada, kalau tidak, tutup. */
   const stepBack = () => setSheet((s) => parentOf(s))
-  const sheetDone = async () => { await reload(); setSheet(null); toast.success('Tersimpan', { id: 'saved', duration: 2500 }) }
+  /* Pesan mengikuti aksinya; pemanggil yang tidak memberi teks (atau memberi id baris baru) mendapat "Tersimpan". */
+  const sheetDone = async (msg) => { await reload(); setSheet(null); done(typeof msg === 'string' && msg ? msg : 'Tersimpan') }
   /* Aturan kategori buatan sendiri: daftar dimuat saat layarnya dibuka dan sehabis tiap perubahan. Sehabis
      disimpan, data Dashboard dimuat ulang juga supaya saran di form Catat langsung memakai aturan barunya. */
   const [rules, setRules] = useState(null)
@@ -144,11 +145,11 @@ export default function Manage({ accounts, archived, categories, userId, reload,
     return () => { batal = true }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- sekali per pengguna; `categories` hanya dibaca saat pengisian
   }, [userId, adaKategori])
-  const grupDone = async () => { await loadGrup(); await reload(); setSheet(null); toast.success('Tersimpan', { id: 'saved', duration: 2500 }) }
+  const grupDone = async (msg) => { await loadGrup(); await reload(); setSheet(null); done(typeof msg === 'string' && msg ? msg : 'Tersimpan') }
   const pilihGrup = async (item, groupId) => {
     const { error: err } = await setCategoryGroup(item.id, groupId)
     if (err) return setError(grupError(err))
-    await grupDone()
+    await grupDone(groupId ? 'Grup kategori diubah' : 'Kategori dikeluarkan dari grup')
   }
   const loadRules = async () => {
     const { data, error: err } = await fetchRules()
@@ -165,7 +166,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
   const ruleDone = async (info) => {
     await loadRules(); await reload(); setSheet(null)
     if (info?.gagal) return toast.error(`Aturan tersimpan, tapi transaksi lama gagal diubah: ${info.gagal}`)
-    if (!info?.count) return toast.success('Tersimpan', { id: 'saved', duration: 2500 })
+    if (!info?.count) return done(info?.pesan ?? 'Tersimpan')
     toast(`Aturan tersimpan. Kategori ${info.count} transaksi diubah`, {
       id: 'kategori:aturan',
       duration: 6000,
@@ -175,6 +176,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
           const e = await info.undo()
           await reload()
           if (e) toast.error(`Gagal mengurungkan: ${e.message}`)
+          else done('Kategori dikembalikan')
         },
       },
     })
@@ -187,18 +189,18 @@ export default function Manage({ accounts, archived, categories, userId, reload,
       ? await supabase.from('categories').update({ icon }).eq('id', cat.id)
       : await savePref(cat.id, { icon })
     if (error) return setError(prefError(error))
-    await sheetDone()
+    await sheetDone('Ikon kategori diubah')
   }
   /* Kategori bawaan: sembunyikan, dan kembalikan ikon asli. Keduanya lewat tabel preferensi. */
   const hideBuiltin = async (cat) => {
     const { error } = await savePref(cat.id, { hidden: true })
     if (error) return setError(prefError(error))
-    await sheetDone()
+    await sheetDone('Kategori disembunyikan')
   }
   const resetIcon = async (cat) => {
     const { error } = await savePref(cat.id, { icon: null })
     if (error) return setError(prefError(error))
-    await sheetDone()
+    await sheetDone('Ikon asli dikembalikan')
   }
 
   /* Back sistem/gestur mundur SATU langkah di dalam Kelola, bukan menutup panel:
@@ -246,6 +248,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
     if (error) return setError(error.message)
     setError('')
     await reload()
+    done(`Wallet ${w.name} dipulihkan`, { act: 'restore' })
   }
 
   const liveWallet = (it) => accounts.find((a) => a.id === it.id) ?? archived.find((a) => a.id === it.id) ?? it
@@ -263,6 +266,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
     if (error) return setError(prefError(error))
     setError('')
     await reload()
+    done(`Kategori ${c.name} dipulihkan`, { act: 'restore' })
   }
 
   /* Kantong (docs/kantong.md, fase 4). Hanya wallet aktif yang dihitung sebagai anggota kelompok. */
@@ -280,15 +284,16 @@ export default function Manage({ accounts, archived, categories, userId, reload,
   const release = async (w) => {
     const { error } = await supabase.from('accounts').update({ induk_id: null }).eq('id', w.id)
     if (error) return setError(error.message)
-    await sheetDone()
+    await sheetDone('Kantong dilepas jadi wallet biasa')
   }
   const makeKantong = async (w, indukId) => {
     const { error } = await supabase.from('accounts').update({ induk_id: indukId }).eq('id', w.id)
     if (error) return error.message
-    await sheetDone()
+    await sheetDone('Wallet dijadikan kantong')
     return ''
   }
-  const renamed = (changed) => (changed ? sheetDone() : closeSheet())
+  const CHANGED = { rename: 'Nama wallet diubah', 'cat-rename': 'Nama kategori diubah', kartu: 'Angka kartu diperbarui', warna: 'Warna kartu diubah', desain: 'Desain kartu diubah', jenis: 'Jenis wallet diubah', tagihan: 'Tagihan dan limit disimpan' }
+  const renamed = (changed) => (changed ? sheetDone(CHANGED[sheet?.type]) : closeSheet())
 
   /* Dialog arsip/hapus tampil DI ATAS lembar induknya (Opsi), jadi lembar tidak
      lenyap di belakang dialog dan Batal kembali ke Opsi tanpa animasi naik ulang. */
@@ -415,7 +420,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
           {shown.type === 'jenis' && <JenisSheet wallet={liveWallet(shown.item)} onDone={renamed} />}
           {shown.type === 'tagihan' && <TagihanSheet wallet={liveWallet(shown.item)} onDone={renamed} />}
           {shown.type === 'add-kantong' && (
-            <AddKantong induk={liveWallet(shown.item)} accounts={everyWallet} onDone={sheetDone} />
+            <AddKantong induk={liveWallet(shown.item)} accounts={everyWallet} onDone={() => sheetDone('Kantong ditambahkan')} />
           )}
           {shown.type === 'to-kantong' && (
             <PilihWallet title="Jadikan kantong dari…" confirmLabel="Jadikan kantong"
@@ -425,10 +430,10 @@ export default function Manage({ accounts, archived, categories, userId, reload,
                          onConfirm={(id) => makeKantong(liveWallet(shown.item), id)} />
           )}
           {shown.type === 'add-wallet' && (
-            <AddWallet accounts={[...accounts, ...archived]} onSaved={sheetDone} onClose={closeSheet} />
+            <AddWallet accounts={[...accounts, ...archived]} onSaved={(id, ids) => sheetDone(ids?.length > 1 ? `${ids.length} wallet ditambahkan` : 'Wallet ditambahkan')} onClose={closeSheet} />
           )}
           {shown.type === 'add-cat' && (
-            <AddCategory categories={categories} defaultKind={shown.kind ?? 'pengeluaran'} lockKind={!!shown.kind} onSaved={sheetDone} onClose={closeSheet} />
+            <AddCategory categories={categories} defaultKind={shown.kind ?? 'pengeluaran'} lockKind={!!shown.kind} onSaved={() => sheetDone('Kategori ditambahkan')} onClose={closeSheet} />
           )}
           {shown.type === 'group-pick' && (
             <GroupPick category={liveCat(shown.item)} groups={grup.groups} map={grup.map}
@@ -459,7 +464,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
                              onOpenTransactions={() => onOpenTransactions?.(shown.item)} />
           )}
           {shown.type === 'cat-merge' && (
-            <MergeCategory category={liveCat(shown.item)} categories={categories} count={count} onDone={sheetDone} />
+            <MergeCategory category={liveCat(shown.item)} categories={categories} count={count} onDone={() => sheetDone('Kategori digabungkan')} />
           )}
           {shown.type === 'cat-icon' && (
             <IconPicker value={liveCat(shown.item).icon ?? null}
@@ -474,15 +479,15 @@ export default function Manage({ accounts, archived, categories, userId, reload,
       )}
       {dialog && hs.type === 'cat-remove' && (
         <RemoveCategory category={liveCat(hs.item)} categories={categories} count={hs.count ?? 0}
-                        closing={held.closing} onDone={sheetDone} onClose={stepBack} />
+                        closing={held.closing} onDone={() => sheetDone('Kategori dihapus')} onClose={stepBack} />
       )}
       {dialog && hs.type === 'cat-archive' && (
-        <ArchiveCategory category={liveCat(hs.item)} closing={held.closing} onDone={sheetDone} onClose={stepBack} />
+        <ArchiveCategory category={liveCat(hs.item)} closing={held.closing} onDone={() => sheetDone('Kategori diarsipkan')} onClose={stepBack} />
       )}
       {dialog && hs.type === 'archive' && (
         <ArchiveWallet wallet={liveWallet(hs.item)} count={hs.count ?? 0}
                        others={archiveTargets(liveWallet(hs.item), accounts)}
-                       closing={held.closing} onDone={sheetDone} onClose={stepBack} />
+                       closing={held.closing} onDone={(msg) => sheetDone(msg)} onClose={stepBack} />
       )}
     </div>
   )

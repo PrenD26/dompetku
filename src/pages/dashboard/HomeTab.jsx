@@ -8,6 +8,7 @@ import { desktopRows } from '../../lib/finance/ringkasan'
 import PendingCard from '../../components/transaction/PendingCard'
 import DueCard from '../../components/budget/DueCard'
 import { EditCanvas, EditEntry, HoldToEdit } from '../../components/budget/RingkasanEditor'
+import { done } from '../../lib/view/toast'
 
 export default function HomeTab({ d }) {
   const {
@@ -45,7 +46,7 @@ export default function HomeTab({ d }) {
           <PendingCard items={queue} accName={accName} catName={catName} invName={invName} online={online}
                        onSyncNow={() => syncQueue(userId).then(load)}
                        onRetry={(id) => { retryItem(userId, id); syncQueue(userId).then(load) }}
-                       onRemove={(id) => removeItem(userId, id)} />
+                       onRemove={async (id) => { await removeItem(userId, id); done('Catatan antrean dibuang') }} />
 
           <DueCard items={due} debts={debtDue} catName={catName} catIcon={catIcon}
                    onConfirm={(r) => needOnline(() => { setConfirmItem(r); setPanel('konfirmasi') })()}

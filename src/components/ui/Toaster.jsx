@@ -19,7 +19,12 @@ import { snapDebu } from '../../lib/view/debu'
    yang tergambar sendiri (sukses), tanda seru (galat/peringatan), huruf i (info). Ilustrasi pada
    toast sukses diberi lencana centang kecil. Gerak mikro semuanya CSS (`.snack-*`): ikon
    membal setelah pil melebar, centang tergambar, cincin sukses, kartu galat bergetar, ikon
-   peringatan bergoyang. Semuanya mati bersama `.anim-toast` saat gerak dikurangi. Setelah tetesan
+   peringatan bergoyang.
+
+   Toast sukses/info yang mengabarkan perubahan data punya JENIS AKSI (`ACT`: tambah, ubah, hapus,
+   arsip, pulihkan) dengan warna dan gerak sendiri (`data-act`), ditebak dari pesan atau diberi lewat
+   `opts.act`. Ikonnya dikelilingi percikan (`.snack-burst`) saat mendarat dan cincin tipis
+   (`.snack-timer`) yang menyusut selama sisa waktu tampil (berhenti selagi toast ditahan). Semuanya mati bersama `.anim-toast` saat gerak dikurangi. Setelah tetesan
    mendarat, pita kilau tipis menyapu pil sekali dari kiri ke kanan; saat isi ditimpa, isi baru naik
    sedikit dengan pantulan dan kilaunya ikut diulang.
 
@@ -69,13 +74,34 @@ const ILLU = [
   [/avara ai/i, 'ai'],
 ]
 
+/* Jenis aksi: urutannya penting ("Dihapus dan saldo dikembalikan" adalah hapus). Pesan berisi "belum"
+   bukan kabar aksi ("Cadangan hari ini belum dibuat"). "Tersimpan" polos sengaja tanpa jenis. */
+const ACT = [
+  ['delete', /dihapus|dibuang|anggota dikeluarkan/i, 'trash'],
+  ['restore', /dikembalikan|dipulihkan|dibatalkan/i, 'rotate'],
+  ['archive', /diarsipkan|disembunyikan/i, 'archive'],
+  ['add', /ditambahkan|dibuat|bergabung|diimpor|dicatat/i, 'plus'],
+  ['edit', /diperbarui|diubah|perubahan|dipindah|dilepas|dijadikan|digabung|dijeda|diaktifkan|dialihkan|dilewati|ditandai|dihitung lagi|disesuaikan|disimpan$/i, 'pencil'],
+]
+
+export function actOf(type, message, act) {
+  if (type !== 'success' && type !== 'info') return null
+  if (act) return ACT.find((a) => a[0] === act) ? act : null
+  if (/belum|gagal/i.test(message)) return null
+  return ACT.find(([, re]) => re.test(message))?.[0] ?? null
+}
+
 /* Ikon yang ditampilkan: `{ name, illu }`. `illu` = ilustrasi kejadian (bukan ikon bawaan jenisnya). */
-function pickIcon(type, message, icon) {
+function pickIcon(type, message, icon, act) {
   const tone = TONE[type] ?? TONE.info
   if (icon) return { name: icon, illu: true }
   if (icon !== false && (type === 'success' || type === 'info')) {
+    const actIcon = ACT.find((a) => a[0] === act)?.[2]
+    /* Hapus, arsip, dan pulihkan selalu memakai ikon aksinya; tambah dan ubah mengalah pada ilustrasi kejadian. */
+    if (actIcon && act !== 'add' && act !== 'edit') return { name: actIcon, illu: false }
     const hit = ILLU.find(([re]) => re.test(message))
     if (hit) return { name: hit[1], illu: true }
+    if (actIcon) return { name: actIcon, illu: false }
   }
   return { name: tone.icon, illu: false }
 }
@@ -202,6 +228,7 @@ export default function Toaster() {
         message,
         action: d.action,
         icon: d.icon,
+        act: actOf(type, message, d.act),
         duration: clampDuration(d.duration),
       }
       const cur = live.current
@@ -269,6 +296,7 @@ export default function Toaster() {
           aria-hidden="true"
           className="snack-halo"
           data-toast={item.type}
+          data-act={item.act || undefined}
           data-phase={item.leaving ? 'out' : 'in'}
         />
       )}
@@ -315,8 +343,10 @@ function Snack({ t, dismiss, setHold, consume }) {
   }, [t.n])
 
   const tone = TONE[t.type] ?? TONE.info
-  const pic = pickIcon(t.type, t.message, t.icon)
+  const pic = pickIcon(t.type, t.message, t.icon, t.act)
   const action = t.action ?? (wrap ? { label: 'Tutup', run: () => {} } : null)
+  const burst = Boolean(t.act) || t.type === 'success'
+  const undo = action?.label === 'Urungkan'
 
   const move = (dy) => {
     const el = card.current
@@ -377,6 +407,8 @@ function Snack({ t, dismiss, setHold, consume }) {
     <div
       ref={card}
       data-toast={t.type}
+      data-act={t.act || undefined}
+      data-paused={t.paused ? '' : undefined}
       data-toast-key={t.key}
       data-swapped={t.swapped ? '' : undefined}
       role={t.type === 'error' ? 'alert' : 'status'}
@@ -406,7 +438,16 @@ function Snack({ t, dismiss, setHold, consume }) {
     >
       <span key={`sheen-${t.v}`} className="snack-sheen" aria-hidden="true" />
       <span key={`ic-${t.v}`} aria-hidden="true" className="snack-ic">
+        <svg key={t.n} className="snack-timer" viewBox="0 0 42 42" style={{ '--snack-life': `${t.duration}ms` }}>
+          <circle cx="21" cy="21" r="19.5" pathLength="100" />
+        </svg>
+        {burst && (
+          <span className="snack-burst">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} style={{ '--a': `${i * 45 + 12}deg`, '--far': i % 2 ? '25px' : '31px' }} />)}
+          </span>
+        )}
         <span className="snack-ic-in">
+          <span className="snack-glyph">
           {pic.name === 'check' && !pic.illu
             ? (
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -414,6 +455,7 @@ function Snack({ t, dismiss, setHold, consume }) {
               </svg>
             )
             : <Icon name={pic.name} size={18} />}
+          </span>
         </span>
         {pic.illu && t.type === 'success' && (
           <span className="snack-badge">
@@ -450,9 +492,10 @@ function Snack({ t, dismiss, setHold, consume }) {
           key={`act-${t.v}`}
           type="button"
           data-toast-action=""
-          className="snack-action -my-1.5 inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full px-3 text-[14px] font-semibold"
+          className="snack-action -my-1.5 inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold"
           onClick={() => { consume(); action.run(); dismiss(t.key) }}
         >
+          {undo && <Icon name="rotate" size={14} className="snack-undo" />}
           {action.label}
         </button>
       ))}

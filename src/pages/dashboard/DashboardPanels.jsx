@@ -114,13 +114,13 @@ export default function DashboardPanels({
       )}
       {panel === 'wallet' && (
         <AddWallet accounts={everyWallet} defaultName={walletPrefill?.name || ''} defaultKind={walletPrefill?.kind || 'bank'}
-                   onSaved={saved} onClose={close} />
+                   onSaved={() => saved('wallet')} onClose={close} />
       )}
       {panel === 'kategori' && (
         <AddCategory categories={base.categories}
                      defaultName={categoryPrefill?.name || ''}
                      defaultKind={categoryPrefill?.kind || 'pengeluaran'}
-                     onSaved={saved} onClose={close} />
+                     onSaved={() => saved('kategori')} onClose={close} />
       )}
       {panel === 'scan' && (
         <ScanReceipt onClose={close} categories={base.categories} accounts={accounts}

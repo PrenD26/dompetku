@@ -13,6 +13,7 @@ import { initGerak } from './lib/view/gerak'
 import { initViewport } from './lib/view/viewport'
 import { clearLayers } from './lib/view/history'
 import { initNative } from './lib/view/native'
+import { done } from './lib/view/toast'
 
 initTheme()
 initNative()
@@ -42,6 +43,15 @@ createRoot(document.getElementById('root')).render(
     </MotionPolicy>
   </StrictMode>
 )
+
+/* Konfirmasi yang dititipkan sebelum muat ulang (mis. hapus semua data); ditampilkan setelah layar pembuka. */
+try {
+  const pesan = sessionStorage.getItem('avara:toast-sesudah-muat')
+  if (pesan) {
+    sessionStorage.removeItem('avara:toast-sesudah-muat')
+    setTimeout(() => done(pesan), 2400)
+  }
+} catch { /* penyimpanan dibatasi */ }
 
 /* Sisa fitur catat lewat notifikasi (dihapus di 2.0.8): buang data lokalnya sekali. */
 try {

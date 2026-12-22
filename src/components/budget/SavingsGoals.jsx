@@ -27,6 +27,7 @@ import GoalSheet from './GoalSheet'
 import FundSheet from './FundSheet'
 import { orderGoals } from '../../lib/finance/rencana'
 import { playSfx } from '../../lib/view/sfx'
+import { done } from '../../lib/view/toast'
 
 /* Isi panel Kelola → Tujuan tabungan. Panel dibungkus Modal oleh pemanggil.
    Uang sebuah tujuan adalah jumlah alokasinya: "Tambah dana" menyisihkan
@@ -171,6 +172,7 @@ export default function SavingsGoals({
       if (err) throw err
       await onChanged?.()
       closeForm()
+      done(editing.id ? 'Tujuan diperbarui' : 'Tujuan dibuat')
     } catch (err) {
       setError(err.message || 'Gagal menyimpan tujuan')
     } finally {
@@ -208,6 +210,9 @@ export default function SavingsGoals({
       await onChanged?.()
       if (reached) playSfx('goal_done')
       closeForm()
+      /* Saat target tuntas, bunyi perayaan sudah diputar: toastnya senyap supaya tidak bertumpuk. */
+      if (reached) done('Target tabungan tercapai!', { sfx: false, icon: 'piggy-bank' })
+      else done(funding.mode === 'tarik' ? 'Dana ditarik dari tabungan' : 'Dana ditambahkan ke tabungan')
     } catch (err) {
       setError(err.message || 'Gagal menyimpan dana')
     } finally {
@@ -224,6 +229,7 @@ export default function SavingsGoals({
     setBusy(false)
     if (err) { setError(err.message); return false }
     await onChanged?.()
+    done('Tujuan dihapus')
     return true
   }
 
@@ -252,6 +258,7 @@ export default function SavingsGoals({
       const upd = await supabase.from('savings_goals').update({ account_id: null }).eq('id', goal.id)
       if (upd.error) throw upd.error
       await onChanged?.()
+      done('Tujuan diubah ke alokasi')
     } catch (err) {
       setError(err.message || 'Gagal mengubah tujuan')
     } finally {

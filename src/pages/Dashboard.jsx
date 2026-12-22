@@ -369,7 +369,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     fromMenu.current = false
     fromSearch.current = false
     setPanel(null); setConfirmItem(null); setScanPrefill(null); setCategoryPrefill(null); setBatch(null); load()
-    toast.success(flag === 'queued' ? 'Disimpan di HP, dikirim saat internet kembali.' : 'Tersimpan', { id: 'saved', duration: 2500 })
+    toast.success(flag === 'queued' ? 'Disimpan di HP, dikirim saat internet kembali.' : flag === 'edited' ? 'Perubahan disimpan' : flag === 'wallet' ? 'Wallet ditambahkan' : flag === 'kategori' ? 'Kategori ditambahkan' : 'Tersimpan', { id: 'saved', duration: 2500 })
   }
 
   // Fitur yang butuh server

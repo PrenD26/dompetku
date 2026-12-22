@@ -45,6 +45,11 @@ toast.success = (m, o) => toast(m, { type: 'success', ...o })
 toast.warn = (m, o) => toast(m, { type: 'warning', duration: 5000, ...o })
 toast.info = (m, o) => toast(m, { type: 'info', ...o })
 
+/* Konfirmasi setelah aksi yang mengubah data (tambah, ubah, hapus, arsip, pulihkan). Satu kunci `saved`
+   supaya aksi beruntun mengganti kartu yang sama, bukan antre. Jenis aksinya (`act`) ditebak dari pesan
+   oleh Toaster; isi `opts.act` bila tebakannya tidak pas. */
+export const done = (m, o) => toast.success(m, { id: 'saved', duration: 2500, ...o })
+
 /* Terjemahkan galat teknis yang sering muncul (Supabase/jaringan) menjadi satu
    kalimat yang bisa ditindaklanjuti pengguna. Pesan asli tetap dicatat di
    console.warn oleh `useToastFrom`, jadi debugging tidak kehilangan apa pun. */

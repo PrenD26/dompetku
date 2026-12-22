@@ -12,6 +12,7 @@ import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
 import { walletLabels } from '../../lib/finance/walletInduk'
 import { cadenceLabel, perMonth } from '../../lib/finance/recurring'
+import { done } from '../../lib/view/toast'
 
 /* Gaya One UI: kepala dengan tombol bulat, kartu "Berikutnya" berisi blok
    tanggal + total per bulan, lalu daftar dalam kartu radius 28 dengan kotak
@@ -77,7 +78,11 @@ export default function RecurringList({ items, accounts, allWallets, categories,
   }, [draft])
 
   const swap = (next) => (modal ? setView(next) : navTransition(next ? 'push' : 'back', () => setView(next)))
-  const done = async () => { await reload(); swap(null) }
+  const formSaved = async () => {
+    const edited = !!view?.item
+    await reload(); swap(null)
+    done(edited ? 'Jadwal diperbarui' : 'Jadwal ditambahkan')
+  }
 
   /* Form tambah/edit jadwal punya entri riwayat sendiri: back kembali ke daftar. */
   useViewLayer(!!view, () => swap(null))
@@ -85,7 +90,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
   const toggle = async (r) => {
     const { error } = await supabase.from('recurring').update({ active: !r.active }).eq('id', r.id)
     if (error) setError(error.message)
-    else { setError(''); reload() }
+    else { setError(''); reload(); done(r.active ? 'Jadwal dijeda' : 'Jadwal diaktifkan', { icon: r.active ? 'pause' : 'play', act: 'edit' }) }
   }
 
   const remove = async (r) => {
@@ -93,6 +98,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
     const { error } = await supabase.from('recurring').delete().eq('id', r.id)
     if (error) { setError(error.message); return false }
     setError(''); reload()
+    done('Jadwal dihapus')
     return true
   }
 
@@ -101,7 +107,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
       <div className="mx-auto w-full max-w-md lg:max-w-2xl">
         {modal && <ModalHead title={view.item ? 'Edit jadwal' : 'Tambah jadwal'} onBack={() => swap(null)} onClose={onClose} />}
         <RecurringForm item={view.item} draft={view.draft ?? null} accounts={accounts} categories={categories} bare={modal}
-                       onSaved={done} onBack={() => swap(null)} onClose={onClose} />
+                       onSaved={formSaved} onBack={() => swap(null)} onClose={onClose} />
         {view.item && (
           <button type="button" onClick={async () => { if (await remove(view.item)) swap(null) }}
                   className="mt-2 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-bold text-neg">

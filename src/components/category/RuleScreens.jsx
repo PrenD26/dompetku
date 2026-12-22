@@ -169,7 +169,7 @@ export function RuleForm({ rule = null, initial = null, defaultKind = 'pengeluar
       info = res.error ? { gagal: res.error.message } : { count: res.count, undo: res.undo }
     }
     setBusy(false)
-    onSaved(info)
+    onSaved(info ?? { pesan: edit ? 'Aturan diperbarui' : 'Aturan ditambahkan' })
   }
 
   const remove = async () => {
@@ -178,7 +178,7 @@ export function RuleForm({ rule = null, initial = null, defaultKind = 'pengeluar
     const { error: dbErr } = await deleteRule(rule.id)
     setBusy(false)
     if (dbErr) return setError(aturanError(dbErr))
-    onSaved()
+    onSaved({ pesan: 'Aturan dihapus' })
   }
 
   return (

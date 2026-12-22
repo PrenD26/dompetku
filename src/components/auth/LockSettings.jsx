@@ -86,7 +86,11 @@ export default function LockSettings({ user }) {
 
   /* Menyalakan sidik jari meminta sidik jari sekali dulu, supaya terbukti jalan di HP ini sebelum dipercaya. */
   const toggleBio = async (v) => {
-    if (!v) { setBio(uid, false); setBioState((b) => ({ ...b, on: false })); return }
+    if (!v) {
+      setBio(uid, false); setBioState((b) => ({ ...b, on: false }))
+      toast.success('Sidik jari dimatikan.', { duration: 2500 })
+      return
+    }
     const hasil = await bioTanya({ judul: 'Aktifkan sidik jari', sub: 'Tempelkan jari untuk mencoba', batal: 'Batal', maks: BIO_MAX_GAGAL })
     if (hasil === 'ok') {
       setBio(uid, true)

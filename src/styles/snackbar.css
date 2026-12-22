@@ -64,7 +64,9 @@
   color: var(--snack-ink);
   /* Rona nada dari kiri yang memudar ke tengah, plus bingkai dalam sehalus rambut. `inset` tidak
      terpotong `clip-path`, jadi bingkainya ikut bentuk tetesan saat masuk dan keluar. */
-  background-image: linear-gradient(90deg, color-mix(in srgb, var(--tone) 16%, transparent), transparent 58%);
+  background-image:
+    radial-gradient(90px 70px at 28px 50%, color-mix(in srgb, var(--tone) 24%, transparent), transparent 72%),
+    linear-gradient(90deg, color-mix(in srgb, var(--tone) 16%, transparent), transparent 58%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, transparent);
 }
 /* Isi kartu di atas kilau `.snack-sheen`; lencana ikon tetap bebas keluar dari lingkaran ikon. */
@@ -138,6 +140,94 @@
   animation: snack-pop .35s cubic-bezier(.2, .9, .3, 1.5) .8s backwards;
 }
 @keyframes snack-pop { from { transform: scale(0); } }
+
+/* ── Jenis aksi: warna sendiri untuk tambah/ubah/hapus/arsip/pulihkan ── */
+.snack[data-act="add"], .snack-halo[data-toast][data-act="add"] { --tone: var(--snack-ok); }
+.snack[data-act="edit"], .snack-halo[data-toast][data-act="edit"] { --tone: #BBA8FF; }
+.snack[data-act="delete"], .snack-halo[data-toast][data-act="delete"] { --tone: #FF8FA8; }
+.snack[data-act="archive"], .snack-halo[data-toast][data-act="archive"] { --tone: #F2B56B; }
+.snack[data-act="restore"], .snack-halo[data-toast][data-act="restore"] { --tone: #6FD6EA; }
+/* Kapan ikon mulai bergerak: setelah tetesan mendarat (APK menunggu cincin kamera dulu). */
+.snack { --snack-in: .46s; }
+html.native .snack { --snack-in: .72s; }
+.snack.snack[data-swapped] { --snack-in: .06s; }
+.snack-glyph { display: grid; place-items: center; }
+.snack[data-act] .snack-glyph { animation: snack-add .7s cubic-bezier(.2, .9, .3, 1.4) backwards; animation-delay: calc(var(--snack-in) * var(--gerak-t, 1)); }
+.snack[data-act="edit"] .snack-glyph { animation-name: snack-write; animation-duration: calc(.9s * var(--gerak-t, 1)); animation-timing-function: ease-in-out; }
+.snack[data-act="delete"] .snack-glyph { animation-name: snack-trash; animation-duration: calc(.85s * var(--gerak-t, 1)); animation-timing-function: ease-in-out; transform-origin: 50% 90%; }
+.snack[data-act="archive"] .snack-glyph { animation-name: snack-stash; }
+.snack[data-act="restore"] .snack-glyph { animation-name: snack-rewind; animation-duration: calc(.85s * var(--gerak-t, 1)); animation-timing-function: cubic-bezier(.3, .8, .25, 1.15); }
+@keyframes snack-add { from { transform: rotate(-180deg) scale(0); } }
+@keyframes snack-write {
+  0% { transform: translate(-5px, 2px) rotate(-18deg); }
+  22% { transform: translate(-1px, -2px) rotate(8deg); }
+  44% { transform: translate(1px, 2px) rotate(-12deg); }
+  66% { transform: translate(4px, -2px) rotate(10deg); }
+  100% { transform: none; }
+}
+@keyframes snack-trash {
+  0% { transform: translateY(-9px) scale(.7); }
+  20% { transform: translateY(1px) scale(1.18, .78); }
+  36% { transform: translateY(-2px) rotate(-17deg); }
+  52% { transform: rotate(14deg); }
+  68% { transform: rotate(-9deg); }
+  84% { transform: rotate(4deg); }
+  100% { transform: none; }
+}
+@keyframes snack-stash { 0% { transform: translateY(-14px) scale(.8); opacity: 0; } 55% { transform: translateY(2px) scale(1.12, .84); opacity: 1; } 78% { transform: translateY(-3px); } 100% { transform: none; } }
+@keyframes snack-rewind { from { transform: rotate(360deg) scale(.4); } }
+
+/* Percikan di sekeliling ikon saat mendarat. Dasarnya tak terlihat, jadi tanpa animasi tidak ada sisa. */
+.snack-burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.snack-burst i {
+  position: absolute;
+  left: -2px;
+  top: -3px;
+  width: 4px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--tone);
+  opacity: 0;
+  animation: snack-burst .62s cubic-bezier(.15, .75, .3, 1) both;
+  animation-delay: calc((var(--snack-in) + .1s) * var(--gerak-t, 1));
+}
+.snack-burst i:nth-child(even) { width: 4px; height: 4px; top: -2px; background: color-mix(in srgb, var(--tone) 55%, #fff); }
+@keyframes snack-burst {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(-12px) scale(.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--far) * -1)) scale(.2, 1); }
+}
+/* Hapus: remah jatuh ke bawah, bukan memancar. */
+.snack[data-act="delete"] .snack-burst i { width: 4px; height: 4px; top: -2px; border-radius: 1px; animation-name: snack-crumbs; animation-duration: calc(.75s * var(--gerak-t, 1)); animation-timing-function: cubic-bezier(.3, .2, .7, 1); }
+@keyframes snack-crumbs {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(-14px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(26px) rotate(var(--a)) translateY(-18px) rotate(160deg) scale(.4); }
+}
+/* Cincin sisa waktu di sekeliling ikon; lamanya dari `--snack-life` (sama dengan timer Toaster). */
+.snack-timer {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 42px;
+  height: 42px;
+  rotate: -90deg;
+  fill: none;
+  stroke: color-mix(in srgb, var(--tone) 70%, transparent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  pointer-events: none;
+}
+.snack-timer circle { animation: snack-timer var(--snack-life, 4s) linear forwards; }
+.snack[data-paused] .snack-timer circle { animation-play-state: paused; }
+@keyframes snack-timer { to { stroke-dashoffset: 100; } }
+html[data-gerak="mati"] :is(.snack-timer, .snack-burst) { display: none; }
+.snack-ghost :is(.snack-timer, .snack-burst) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .snack-timer, .snack-burst { display: none; }
+  .snack[data-act] .snack-glyph { animation: none; }
+}
 @keyframes snack-check { from { stroke-dashoffset: 24; } }
 @keyframes snack-ring {
   from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone) 45%, transparent); }
@@ -238,10 +328,11 @@ html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.06s; }
   .snack-sheen::before { animation: none; opacity: 0; }
   html.native .snack-halo { display: none; }
 }
-.snack-action { color: var(--snack-action); }
+.snack-action { color: var(--snack-action); background-color: color-mix(in srgb, var(--snack-action) 14%, transparent); }
+.snack-undo { animation: snack-rewind .7s cubic-bezier(.3, .8, .25, 1.15) backwards; animation-delay: calc(var(--snack-in) * var(--gerak-t, 1)); }
 /* Lapisan keadaan ala Material: sentuhan/hover menebalkan latar aksi sedikit. */
-.snack-action:hover { background-color: color-mix(in srgb, var(--snack-action) 10%, transparent); }
-.snack-action:active { background-color: color-mix(in srgb, var(--snack-action) 18%, transparent); }
+.snack-action:hover { background-color: color-mix(in srgb, var(--snack-action) 22%, transparent); }
+.snack-action:active { background-color: color-mix(in srgb, var(--snack-action) 30%, transparent); }
 .snack :where(button, a):focus-visible,
 .dark .snack :where(button, a):focus-visible { outline: 2px solid var(--snack-action); outline-offset: -2px; }
 

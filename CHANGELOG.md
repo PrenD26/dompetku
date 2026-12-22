@@ -16,6 +16,20 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.5.8] — 2026-12-22
+
+### Baru
+
+- Notifikasi tampil beda untuk tambah, ubah, hapus, arsip, dan pulihkan.
+- Ikon notifikasi kini bergerak, dengan percikan dan cincin sisa waktu.
+
+### Diperbaiki
+
+- Tambah, ubah, hapus tujuan tabungan dan jadwal berulang kini memberi konfirmasi.
+- Catatan tabungan bersama, investasi, pantauan, dan pemulihan arsip juga memberi konfirmasi.
+- Urungkan, lewati jadwal, dan hapus semua data kini memberi konfirmasi.
+- Cahaya di sekitar kamera kini sewarna dengan notifikasinya.
+
 ## [5.5.7] — 2026-12-22
 
 ### Baru

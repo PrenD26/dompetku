@@ -5,7 +5,7 @@ import { share, when, targetInfo } from '../lib/data/groups'
 import { kategoriPilihan } from '../lib/finance/kategoriSistem'
 import { shareSplit } from '../lib/finance/tile'
 import { btn2, card, pillBtn, pillBtn2 } from '../lib/view/ui'
-import { useToastFrom } from '../lib/view/toast'
+import { useToastFrom, done } from '../lib/view/toast'
 import Modal from '../components/ui/Modal'
 import GroupStart from '../components/group/GroupStart'
 import GroupTxForm from '../components/group/GroupTxForm'
@@ -237,7 +237,7 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
       if (!await ask('Hapus catatan ini?')) return
       const { error } = await supabase.from('group_transactions').delete().eq('id', t.id)
       if (error) setError(error.message)
-      else { close(); reloadAll() }
+      else { close(); reloadAll(); done('Catatan dihapus') }
     }
 
     return (
@@ -336,7 +336,11 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
           <Modal closing={sheet.closing} onClose={close}>
             {sheet.data.type === 'tx' && (
               <GroupTxForm wallets={wallets} categories={stdCats} onDelete={sheet.data.item ? () => removeTx(sheet.data.item) : undefined} group={group} balance={balance} item={sheet.data.item}
-                           onSaved={() => { close(); reloadAll() }} onClose={close} />
+                           onSaved={() => {
+                             const item = sheet.data.item
+                             close(); reloadAll()
+                             done(item ? 'Catatan diperbarui' : 'Catatan ditambahkan')
+                           }} onClose={close} />
             )}
                         {sheet.data.type === 'withdraw' && (
               <GroupWithdrawForm group={group} wallets={wallets} share={myShare} balance={balance}

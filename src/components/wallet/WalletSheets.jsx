@@ -217,7 +217,7 @@ export function ArchiveWallet({ wallet, others, count, onDone, onClose, closing 
       : await supabase.from('accounts').delete().eq('id', wallet.id)
     setBusy(false)
     if (error) return setError(error.message)
-    onDone()
+    onDone(archive ? 'Wallet diarsipkan' : 'Wallet dihapus')
   }
 
   return (

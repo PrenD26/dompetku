@@ -419,6 +419,8 @@ export default function Settings({ user, name, avatar, online, summary, onChange
        bawaan, lalu muat ulang supaya tema, huruf, tata letak, dan sakelar lain
        langsung memakai nilai awal. Identitas akun dan cadangan Drive tetap. */
     await clearLocalSettings(user.id)
+    /* Halaman dimuat ulang, jadi konfirmasinya dititipkan dan ditampilkan sesudahnya (main.jsx). */
+    try { sessionStorage.setItem('avara:toast-sesudah-muat', 'Semua data dihapus') } catch { /* penyimpanan dibatasi */ }
     window.location.reload()
   }
 

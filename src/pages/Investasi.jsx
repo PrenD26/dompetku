@@ -7,7 +7,7 @@ import {
   TYPE_LABEL, SUBTYPE_LABEL, LOT, COIN_DECIMALS, hasQty, incomeLabel, qtyText, fmtNum, daysSince, gainPct, totalOf, marketKey, allSales, cryptoCode, priceStale,
 } from '../lib/finance/investasi'
 import { dayLabel, groupByDay, timeLabel } from '../lib/util/dates'
-import { toast, useToastFrom } from '../lib/view/toast'
+import { toast, useToastFrom, done } from '../lib/view/toast'
 import Modal from '../components/ui/Modal'
 import Collapse from '../components/ui/Collapse'
 import Icon from '../components/ui/Icon'
@@ -309,6 +309,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     if (error) { setError(error.message); return false }
     setMissed((m) => m.filter((k) => k !== marketKey(h)))
     reload()
+    done(`${h.name} dihapus`, { act: 'delete' })
     return true
   }
 
@@ -319,7 +320,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     if (!await ask('Hapus catatan ini?')) return
     const { error } = await supabase.from('investment_trades').delete().eq('id', t.id)
     if (error) setError(error.message)
-    else { close(); reload() }
+    else { close(); reload(); done('Catatan investasi dihapus') }
   }
 
   const openEdit = (h, t) => {
@@ -653,7 +654,11 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
         <div className="mt-4"><BackButton onClick={() => navTransition('fade', () => setView('portfolio'))}>{kelas ? LABEL[kelas] : 'Pasar'}</BackButton></div>
         <MarketDetail key={detail.kind + ':' + detail.id} kind={detail.kind} id={detail.id}
                       position={positionOf(detail.kind, detail.id, holdings)}
-                      online={online} watched={watch.includes(detail.id)} onToggleWatch={toggleWatch}
+                      online={online} watched={watch.includes(detail.id)} onToggleWatch={(code) => {
+                        const on = watch.includes(code)
+                        toggleWatch(code)
+                        done(on ? 'Dihapus dari pantauan' : 'Ditambahkan ke pantauan')
+                      }}
                       onBuy={() => setPanel({ type: 'buy', preset: buyPreset(detail.kind, detail.id) })}
                       onSell={(h) => setPanel({ type: 'jual', h })}
                       onOpenPortfolio={goPortfolio} />

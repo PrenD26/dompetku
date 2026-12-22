@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { SLIDE } from '../../lib/view/motion'
 import { gerakMs } from '../../lib/view/gerak'
 import { initialsOf, rupiah } from '../../lib/util/format'
-import { toast, useToastFrom } from '../../lib/view/toast'
+import { toast, useToastFrom, done } from '../../lib/view/toast'
 import AddWallet from '../wallet/AddWallet'
 import AddCategory from '../category/AddCategory'
 import AmountPad, { SaveBar } from '../ui/AmountPad'
@@ -277,7 +277,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       setOk(false); setBusy(false); setBusyKind(null)
       /* Mengubah transaksi selalu menutup panel — tidak ada "simpan cepat" di
          sana (tombolnya dipakai untuk Hapus Data). */
-      if (edit || !stay) return onSaved(res.queued ? 'queued' : undefined)
+      if (edit || !stay) return onSaved(res.queued ? 'queued' : edit ? 'edited' : undefined)
       /* Simpan cepat: jenis, wallet, dan tanggal dipertahankan supaya mencatat
          beberapa transaksi berturut-turut tidak perlu mengatur ulang. Jam
          dikembalikan ke otomatis: tiap transaksi baru memakai jam saat disimpan,
@@ -675,6 +675,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             if (target === 'from') setAccountId(id)
             else setToId(id)
             close(() => setView('form'))
+            done('Wallet ditambahkan')
           }}
           onClose={() => close()}
         />
@@ -693,6 +694,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             await reload()
             setCategoryId(id)
             close(() => { setPicked(null); setPanelDir(-1); setView('form') })
+            done('Kategori ditambahkan')
           }}
           onUse={(id) => { setCategoryId(id); close(() => { setPicked(null); setPanelDir(-1); setView('form') }) }}
           onClose={() => close()}

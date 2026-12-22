@@ -5,7 +5,7 @@
 import { supabase } from '../../lib/data/supabase'
 import { clearQueue, removeItem, deleteTransaction, syncQueue, queueSize } from '../../lib/data/offline'
 import { ask } from '../../lib/view/confirm'
-import { toast } from '../../lib/view/toast'
+import { toast, done } from '../../lib/view/toast'
 import { isGuest } from '../../lib/auth/guest'
 import { deleteEffects } from '../../lib/finance/riwayat'
 import { anakBiaya, buatMassal } from '../../lib/data/txMassal'
@@ -27,6 +27,7 @@ export function useTxActions({
     if (t.pending && queue.some((x) => (x.id === t.id && (x.type === 'tx' || x.type === 'transfer_fee')) || (x.type === 'transfer_fee' && feeId(x.id) === t.id))) {
       await deleteTransaction(userId, t)
       close()
+      done('Catatan yang belum terkirim dihapus')
       return
     }
     if (usesArchived(t))
@@ -46,7 +47,7 @@ export function useTxActions({
       toast('Dihapus, akan dikirim saat online', {
         id: `hapus:${t.id}`,
         duration: 6000,
-        action: { label: 'Urungkan', run: () => removeItem(userId, res.itemId) },
+        action: { label: 'Urungkan', run: async () => { await removeItem(userId, res.itemId); done('Penghapusan dibatalkan') } },
       })
       return
     }
@@ -65,6 +66,7 @@ export function useTxActions({
   const undoRemove = async (rows) => {
     const { error } = await massal.pulihkan(rows)
     if (error) setError(`Gagal mengurungkan: ${error.message}`)
+    else done('Transaksi dikembalikan')
     load()
   }
 
@@ -104,6 +106,7 @@ export function useTxActions({
   const undoRemoveMany = async (rows) => {
     const { error } = await massal.pulihkan(rows)
     if (error) setError(`Gagal mengurungkan: ${error.message}`)
+    else done(`${rows.length} transaksi dikembalikan`)
     load()
   }
 
@@ -125,6 +128,7 @@ export function useTxActions({
         run: async () => {
           const { error: e } = await massal.kategori(rows.map((t) => ({ id: t.id, category_id: t.category_id ?? null })))
           if (e) setError(`Gagal mengurungkan: ${e.message}`)
+          else done('Kategori dikembalikan')
           load()
         },
       },
@@ -166,7 +170,7 @@ export function useTxActions({
     if (!await ask('Lewati jadwal ini? Tidak ada transaksi yang dicatat.')) return
     const { error } = await supabase.rpc('skip_recurring', { p_id: r.id })
     if (error) setError(error.message)
-    else load()
+    else { load(); done('Jadwal dilewati') }
   }
 
   const signOut = async () => {
