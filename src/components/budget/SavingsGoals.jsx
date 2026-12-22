@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
+import { rayakan } from '../../lib/view/rayakan'
+import AnimatedRupiah from '../ui/AnimatedRupiah'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { supabase } from '../../lib/data/supabase'
@@ -208,7 +210,7 @@ export default function SavingsGoals({
       })
       if (err) throw err
       await onChanged?.()
-      if (reached) playSfx('goal_done')
+      if (reached) { playSfx('goal_done'); rayakan() }
       closeForm()
       /* Saat target tuntas, bunyi perayaan sudah diputar: toastnya senyap supaya tidak bertumpuk. */
       if (reached) done('Target tabungan tercapai!', { sfx: false, icon: 'piggy-bank' })
@@ -332,7 +334,7 @@ export default function SavingsGoals({
                             className="min-w-0 flex-1 cursor-pointer text-left">
                       <span className="block truncate text-[17px] font-semibold">{goal.name}</span>
                       <span className="block truncate text-[13px] tabular-nums text-muted">
-                        {rupiah(balance)} dari {rupiah(target)}
+                        <AnimatedRupiah value={balance} /> dari {rupiah(target)}
                       </span>
                     </button>
                     <span className={'shrink-0 rounded-full px-3 py-1 text-[13px] font-bold '

@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.6.1] — 2026-12-22
+
+### Baru
+- Grafik Riwayat kini tumbuh halus saat tampil.
+- Ada perayaan kecil saat tujuan tercapai atau hutang lunas.
+- Bar progres berkilau dan tab bergeser lebih kenyal.
+- Angka tujuan dan hutang berjalan saat nilainya berubah.
+
 ## [5.6.0] — 2026-12-22
 
 ### Baru

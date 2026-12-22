@@ -1,3 +1,4 @@
+import AnimatedRupiah from '../ui/AnimatedRupiah'
 import EmptyState from '../ui/EmptyState'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
@@ -311,13 +312,13 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
             <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--pos)]" />Piutang
             </div>
-            <div className="mt-0.5 break-words text-[16px] font-extrabold tabular-nums text-pos">{rupiah(totalPiutang)}</div>
+            <div className="mt-0.5 break-words text-[16px] font-extrabold tabular-nums text-pos"><AnimatedRupiah value={totalPiutang} /></div>
           </div>
           <div className="min-w-0 border-l border-line pl-4">
             <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--neg)]" />Hutang saya
             </div>
-            <div className="mt-0.5 break-words text-[16px] font-extrabold tabular-nums text-neg">{rupiah(totalHutang)}</div>
+            <div className="mt-0.5 break-words text-[16px] font-extrabold tabular-nums text-neg"><AnimatedRupiah value={totalHutang} /></div>
           </div>
         </div>
       </section>

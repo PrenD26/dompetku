@@ -202,3 +202,13 @@ html[data-gerak="penuh"] :is(.anim-mekar [data-susul] > *, [data-susul-modal] > 
 @keyframes sheet-out { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(18px) scale(.98) } }
 .anim-fade-out { animation: fade-out .16s ease-in forwards; }
 .anim-sheet-out { animation: sheet-out .16s ease-in forwards; }
+
+/* Gerak grafik, bar progres, dan tab. Mati sudah dimatikan global. */
+@keyframes donut-in { from { stroke-dasharray: 0 491 } }
+@keyframes flow-in { from { transform: scaleY(0) } }
+@keyframes kilau { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+.donut-in { animation: donut-in .7s cubic-bezier(.22, 1, .36, 1) backwards; }
+.flow-in { transform-origin: 50% 100%; animation: flow-in .6s cubic-bezier(.22, 1.2, .36, 1) backwards; }
+html[data-gerak="penuh"] .pfill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-100%); animation: kilau .9s .55s ease-out; }
+html[data-gerak="penuh"] .dock-indicator-seg { transition: transform .45s cubic-bezier(.22, 1.4, .36, 1), width .45s cubic-bezier(.22, 1.4, .36, 1), opacity .2s; }
+@media (prefers-reduced-motion: reduce) { .donut-in, .flow-in, .pfill::after { animation: none; } }

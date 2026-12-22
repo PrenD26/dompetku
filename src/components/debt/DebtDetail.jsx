@@ -1,3 +1,4 @@
+import AnimatedRupiah from '../ui/AnimatedRupiah'
 import { rupiah } from '../../lib/util/format'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { cashWalletIds, dueLabel, installmentOn, interestOf, isOverdue, isUncollectible, owed, rateOf, statusChip, typeText } from '../../lib/finance/debts'
@@ -55,7 +56,7 @@ export default function DebtDetail({ debt, accounts, payments, onBack, onPay, on
             <div className="text-[15px] text-muted">Sisa</div>
             <div className={'break-words text-[34px] font-extrabold leading-[1.1] tracking-tight tabular-nums '
               + (piutang ? 'text-pos' : 'text-neg')}>
-              {rupiah(owed(debt))}
+              <AnimatedRupiah value={owed(debt)} />
             </div>
             {interest > 0 && <div className="mt-0.5 text-[13.5px] tabular-nums text-muted">Pokok {rupiah(debt.remaining)} + bunga {rupiah(interest)}</div>}
           </div>

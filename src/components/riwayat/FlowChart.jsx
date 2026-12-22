@@ -37,7 +37,7 @@ export default function FlowChart({ rows, month, colFmt, onPick }) {
             <div aria-hidden="true" className={'absolute inset-y-0 bg-[var(--chip)] ' + (dense ? 'rounded-sm' : 'rounded-2xl')}
                  style={{ left: `${(sel / n) * 100}%`, width: `${100 / n}%` }} />
           )}
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full overflow-visible">
+          <svg key={line('income') + line('expense')} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="flow-in absolute inset-0 h-full w-full overflow-visible">
             <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={dense ? 2 : 3} vectorEffect="non-scaling-stroke">
               <polyline points={line('income')} stroke="var(--color-brand-500)" vectorEffect="non-scaling-stroke" />
               <polyline points={line('expense')} stroke="var(--neg)" vectorEffect="non-scaling-stroke" />

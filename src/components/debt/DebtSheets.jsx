@@ -1,3 +1,4 @@
+import { rayakan } from '../../lib/view/rayakan'
 import { useEffect, useState } from 'react'
 import { walletLabel } from '../../lib/finance/walletInduk'
 import { supabase } from '../../lib/data/supabase'
@@ -85,7 +86,7 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
       })
       if (out.error) throw out.error
       if (out.queued) toast.success('Dicatat, akan dikirim saat online')
-      else toast.success(res.status === 'paid' ? 'Lunas!' : 'Pelunasan berhasil dicatat')
+      else { if (res.status === 'paid') rayakan(); toast.success(res.status === 'paid' ? 'Lunas!' : 'Pelunasan berhasil dicatat') }
       onSaved()
     } catch (err) {
       setError(err?.message || 'Gagal menyimpan')

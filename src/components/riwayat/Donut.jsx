@@ -16,7 +16,7 @@ export default function Donut({ slices, total, label, ariaLabel }) {
           {sum > 0 && slices.map((x) => {
             const len = (x.value / sum) * DONUT_C
             const el = (
-              <circle key={x.key} cx="100" cy="100" r={DONUT_R} stroke={x.color}
+              <circle key={`${x.key}-${len}`} className="donut-in" cx="100" cy="100" r={DONUT_R} stroke={x.color}
                       strokeDasharray={`${Math.max(len - (slices.length > 1 ? 3 : 0), 0.01)} ${DONUT_C}`}
                       strokeDashoffset={-at} />
             )
