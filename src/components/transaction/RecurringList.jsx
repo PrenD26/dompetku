@@ -22,7 +22,7 @@ const word = (kind) => (kind === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran')
 
 /* Kepala di dalam modal: judul di kiri, tombol tutup di kanan (tombol kembali di kiri pada form). */
 const circle = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-[var(--surface)] text-ink'
-function ModalHead({ title, onBack, onClose }) {
+function ModalHead({ title, onBack, onClose, onDelete = null }) {
   return (
     <div className="flex h-12 items-center gap-2.5">
       {onBack && (
@@ -31,6 +31,11 @@ function ModalHead({ title, onBack, onClose }) {
         </button>
       )}
       <h2 className={'m-0 min-w-0 flex-1 truncate text-[20px] font-bold ' + (onBack ? '' : 'pl-2')}>{title}</h2>
+      {onDelete && (
+        <button type="button" className={circle + ' !text-neg'} onClick={onDelete} aria-label="Hapus jadwal">
+          <Icon name="trash" size={16} />
+        </button>
+      )}
       <button type="button" className={circle} onClick={onClose} aria-label="Tutup">
         <Icon name="x" size={16} />
       </button>
@@ -82,18 +87,14 @@ export default function RecurringList({ items, accounts, allWallets, categories,
     return true
   }
 
+  const onDelete = view?.item ? async () => { if (await remove(view.item)) swap(null) } : null
+
   if (view)
     return (
       <div className="mx-auto w-full max-w-md lg:max-w-2xl">
-        {modal && <ModalHead title={view.item ? 'Edit jadwal' : 'Tambah jadwal'} onBack={() => swap(null)} onClose={onClose} />}
-        <RecurringForm item={view.item} draft={view.draft ?? null} accounts={accounts} categories={categories} bare={modal}
+        {modal && <ModalHead title={view.item ? 'Edit jadwal' : 'Tambah jadwal'} onBack={() => swap(null)} onClose={onClose} onDelete={onDelete} />}
+        <RecurringForm item={view.item} draft={view.draft ?? null} accounts={accounts} categories={categories} bare={modal} onDelete={modal ? null : onDelete}
                        onSaved={formSaved} onBack={() => swap(null)} onClose={onClose} />
-        {view.item && (
-          <button type="button" onClick={async () => { if (await remove(view.item)) swap(null) }}
-                  className="mt-2 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-bold text-neg">
-            <Icon name="trash" size={14} />Hapus jadwal
-          </button>
-        )}
       </div>
     )
 

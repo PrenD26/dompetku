@@ -7,6 +7,7 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { gerakMs } from '../../lib/view/gerak'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
+import { ask } from '../../lib/view/confirm'
 import { toast, friendlyError } from '../../lib/view/toast'
 import { input as fieldCls, pillBtn, pillBtn2 } from '../../lib/view/ui'
 import Icon from '../ui/Icon'
@@ -39,7 +40,9 @@ const CHIP = 'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-f
 const CHIP_ON = 'border-brand-500 bg-[var(--chip)] text-brand-600'
 const CHIP_OFF = 'border-line bg-white text-ink'
 const BUMPS = [[100000, '+100 rb'], [500000, '+500 rb'], [1000000, '+1 jt']]
-const QCHIP = 'min-h-11 cursor-pointer rounded-full border border-line bg-white px-3.5 text-[13px] font-semibold text-ink'
+const QCHIP = 'min-h-11 cursor-pointer rounded-full bg-[var(--inset)] px-3.5 text-[13px] font-bold text-brand-600'
+const HEAD_BTN = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)]'
+const BOX = 'rounded-[24px] bg-[var(--inset)] '
 /* Ubin kategori: grid 4 kolom, paling banyak 2 baris. Lebih dari ini: 7 kategori teratas + ubin "Semua"
    yang membuka daftar lengkap (bisa dicari), jadi lembar tidak memanjang atau digeser ke samping. */
 const GRID_MAX = 8
@@ -47,7 +50,7 @@ const TILE = 'flex min-h-[88px] cursor-pointer flex-col items-center gap-1.5 rou
 
 /* Isi lembar. `mode`: 'edit' (id = kategori yang diubah) atau 'add' (id = kategori
    terpilih, boleh kosong → yang pertama belum dibatasi). */
-function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null, spent, userId, defaultAmount = null, onClose, onDone, onOpenCategories }) {
+function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null, spent, userId, defaultAmount = null, onClose, onDone, onOpenCategories, closable = true }) {
   /* Yang belum dibatasi, diurutkan dari pemakaian siklus ini yang terbesar: itu yang paling mungkin dibatasi. */
   const free = cats.filter((c) => !(limitOf[c.id] > 0)).sort((a, b) => (spent[b.id] ?? 0) - (spent[a.id] ?? 0))
   const [pick, setPick] = useState(mode === 'add' ? (id ?? free[0]?.id ?? null) : id)
@@ -108,6 +111,7 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
   }
 
   const remove = async () => {
+    if (!await ask(`Hapus batas ${cat.name}? Transaksi yang sudah tercatat tetap aman.`)) return
     setBusy(true)
     const { error: err } = await supabase.from('budgets').delete().eq('category_id', cat.id)
     setBusy(false)
@@ -134,19 +138,29 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
           <input className={fieldCls + ' pl-10'} placeholder="Cari kategori" aria-label="Cari kategori"
                  value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <div className="mt-2 max-h-[46svh] overflow-y-auto overscroll-contain">
+        <div className="mt-3 max-h-[52svh] overflow-y-auto overscroll-contain">
           {hits.length === 0 && <p className="m-0 py-6 text-center text-sm text-muted">Tidak ada kategori yang cocok.</p>}
-          {hits.map((c) => (
-            <button key={c.id} type="button" onClick={() => choose(c.id)}
-                    className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl px-1 py-2 text-left">
-              <CatTile name={c.name} icon={c.icon} size={40} />
-              <span className="min-w-0 flex-1 truncate text-[15.5px] font-semibold">{c.name}</span>
-              <span className="shrink-0 text-[12.5px] tabular-nums text-muted">
-                {(spent[c.id] ?? 0) > 0 ? `Terpakai ${rupiah(spent[c.id])}` : 'Belum terpakai'}
-              </span>
-              {c.id === pick && <Icon name="check" size={20} />}
-            </button>
-          ))}
+          {[['Sudah terpakai siklus ini', hits.filter((c) => (spent[c.id] ?? 0) > 0)],
+            ['Belum terpakai', hits.filter((c) => !((spent[c.id] ?? 0) > 0))]]
+            .filter(([, list]) => list.length > 0)
+            .map(([title, list]) => (
+              <section key={title} className="mb-3">
+                <h4 className="m-0 mb-1.5 ml-3 text-[13px] font-bold text-muted">{title}</h4>
+                <div className={BOX + 'p-1.5'}>
+                  {list.map((c) => (
+                    <button key={c.id} type="button" aria-pressed={c.id === pick} onClick={() => choose(c.id)}
+                            className={'flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[18px] px-2.5 py-2 text-left '
+                              + (c.id === pick ? 'bg-[var(--chip)]' : '')}>
+                      <CatTile name={c.name} icon={c.icon} size={40} />
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{c.name}</span>
+                      {(spent[c.id] ?? 0) > 0 && <span className="shrink-0 text-[12.5px] tabular-nums text-muted">{rupiah(spent[c.id])}</span>}
+                      {c.id === pick && <span className="shrink-0 text-brand-600"><Icon name="check" size={18} /></span>}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+          <p className="m-0 pb-1 text-center text-[12.5px] text-muted">Kategori yang sudah punya batas tidak ditampilkan.</p>
         </div>
       </div>
     )
@@ -159,18 +173,59 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
     return head.some((c) => c.id === cat.id) ? head : [cat, ...head.slice(0, GRID_MAX - 2)]
   })()
 
+  const edit = mode === 'edit'
+  const over = used > effLimit
+  const chips = (
+    <div className="mt-3 flex flex-wrap justify-center gap-2">
+      {BUMPS.map(([n, label]) => (
+        <button key={n} type="button" onClick={() => bump(n)} className={QCHIP}>{label}</button>
+      ))}
+      {used > 0 && <button type="button" onClick={same} className={QCHIP}>Pas terpakai</button>}
+    </div>
+  )
+
   return (
     <div>
-      <h3 className="m-0 text-[22px] font-extrabold">{mode === 'edit' ? `Batas ${cat.name}` : 'Tambah anggaran'}</h3>
-      <p className="mb-0 mt-0.5 text-[13px] text-muted">Batas pengeluaran per siklus</p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="m-0 truncate text-[22px] font-extrabold">{edit ? cat.name : 'Tambah anggaran'}</h3>
+          <p className="m-0 text-[13px] text-muted">{edit ? 'Ubah batas anggaran' : 'Batas pengeluaran per siklus'}</p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          {edit && (
+            <button type="button" className={HEAD_BTN + ' text-neg'} disabled={busy} onClick={remove} aria-label="Hapus batas">
+              <Icon name="trash" size={18} />
+            </button>
+          )}
+          {closable && (
+            <button type="button" className={HEAD_BTN + ' text-ink'} onClick={onClose} aria-label="Tutup">
+              <Icon name="x" size={16} />
+            </button>
+          )}
+        </div>
+      </div>
 
-      {mode === 'add' && (
-        <>
-          <p className="mb-2 mt-5 text-[12px] font-bold uppercase tracking-wide text-muted">Kategori</p>
-          <div className="grid grid-cols-4 gap-2.5" role="group" aria-label="Kategori">
+      <div data-guide="anggaran-batas" className="mt-5">
+        <label htmlFor="budget-amount" className="sr-only">Batas per siklus</label>
+        <MoneyInput id="budget-amount" bare xl big center value={val} onChange={(v) => { setVal(v); setError('') }} />
+        {!edit && (
+          <div className="mt-3 px-5 text-center">
+            <ProgressBar thin value={Math.min(100, pct)} tone={tone} />
+            <p className={'mb-0 mt-1.5 text-[12.5px] tabular-nums ' + (limit > 0 && over ? 'font-bold text-neg' : 'text-muted')}>
+              {cat.name} sudah terpakai {rupiah(used)}{limit > 0 ? ` (${Math.round(pct)}%)` : ''}
+            </p>
+          </div>
+        )}
+      </div>
+      {chips}
+
+      {!edit && (
+        <div className={BOX + 'mt-4 px-2 pb-2.5 pt-3'}>
+          <p className="m-0 mb-2 px-2 text-[14px] font-bold">Kategori</p>
+          <div className="grid grid-cols-4 gap-1" role="group" aria-label="Kategori">
             {shown.map((c) => (
               <button key={c.id} type="button" aria-pressed={pick === c.id}
-                      className={TILE + (pick === c.id ? CHIP_ON : 'border-line bg-white text-ink')}
+                      className={TILE + (pick === c.id ? CHIP_ON : 'border-transparent text-ink')}
                       onClick={() => { setPick(c.id); setError('') }}>
                 <CatTile name={c.name} icon={c.icon} size={40} />
                 <span className="w-full truncate text-center">{c.name}</span>
@@ -178,61 +233,55 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
             ))}
             {more && (
               <button type="button" aria-label={`Semua kategori, ${free.length - shown.length} lagi`}
-                      className={TILE + 'border-line bg-white text-ink'} onClick={() => setAll(true)}>
+                      className={TILE + 'border-transparent text-ink'} onClick={() => setAll(true)}>
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--chip)] text-brand-600"><Icon name="grid" size={22} /></span>
                 <span className="w-full truncate text-center">Semua</span>
               </button>
             )}
           </div>
-        </>
+        </div>
       )}
 
-      <div data-guide="anggaran-batas" className="mt-5 rounded-[26px] border border-line px-[18px] pb-4 pt-3.5">
-        <label htmlFor="budget-amount" className="text-[13px] font-semibold text-muted">Batas per siklus</label>
-        <div className="mt-1">
-          <MoneyInput id="budget-amount" bare xl value={val} onChange={(v) => { setVal(v); setError('') }} />
-        </div>
-        <div className="mt-3"><ProgressBar thin value={Math.min(100, pct)} tone={tone} /></div>
-        <div className="mt-1.5 flex items-baseline justify-between gap-2 text-[12.5px] tabular-nums">
-          <span className="min-w-0 truncate text-muted">Terpakai {rupiah(used)} siklus ini</span>
+      {edit && (
+        <div className={BOX + 'mt-4 p-4'}>
+          <div className="mb-3 flex gap-3 tabular-nums">
+            <div className="min-w-0 flex-1">
+              <span className="block text-[12.5px] text-muted">Terpakai</span>
+              <span className="block truncate text-[18px] font-extrabold">{rupiah(used)}</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-[12.5px] text-muted">{limit > 0 && over ? 'Lewat' : 'Sisa'}</span>
+              <span className={'block truncate text-[18px] font-extrabold ' + (limit > 0 && over ? 'text-neg' : 'text-brand-600')}>
+                {limit > 0 ? rupiah(Math.abs(effLimit - used)) : '-'}
+              </span>
+            </div>
+          </div>
+          <ProgressBar thin value={Math.min(100, pct)} tone={tone} />
           {limit > 0 && (
-            <span className={'shrink-0 font-bold ' + (used > effLimit ? 'text-neg' : 'text-muted')}>
-              {used > effLimit ? `Lewat ${rupiah(used - effLimit)}` : `${Math.round(pct)}% dari batas`}
-            </span>
+            <p className="mb-0 mt-2 text-[12.5px] tabular-nums text-muted">
+              {Math.round(pct)}% dari {carry !== 0 ? `batas efektif ${rupiah(effLimit)}` : 'batas'}
+            </p>
           )}
         </div>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {BUMPS.map(([n, label]) => (
-          <button key={n} type="button" onClick={() => bump(n)} className={QCHIP}>{label}</button>
-        ))}
-        {used > 0 && <button type="button" onClick={same} className={QCHIP}>Pas terpakai</button>}
-      </div>
-
-      {carry !== 0 && (
-        <p className="mb-0 mt-3 text-[12.5px] text-muted">
-          Dari siklus lalu: {carry > 0 ? `sisa ${rupiah(carry)} ditambahkan` : `kelebihan ${rupiah(-carry)} dikurangkan`} ke batas siklus ini.
-        </p>
       )}
 
-      <div className="mt-4 flex items-center gap-3 rounded-[22px] border border-line px-4 py-3">
+      <div className={BOX + 'mt-3 flex items-center gap-3 px-4 py-3'}>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold">Bawa sisa</span>
-          <span className="block text-[12.5px] text-muted">Sisa atau kelebihan siklus ini ikut ke batas siklus berikutnya.</span>
+          <span className="block text-[15px] font-bold">Bawa sisa</span>
+          <span className="block text-[12.5px] text-muted">
+            {carry > 0 ? `Sisa ${rupiah(carry)} dari siklus lalu ikut ditambahkan.`
+              : carry < 0 ? `Kelebihan ${rupiah(-carry)} dari siklus lalu dikurangkan.`
+                : 'Sisa atau kelebihan ikut ke siklus berikutnya.'}
+          </span>
         </span>
         <Switch checked={roll} onChange={setRoll} label="Bawa sisa ke siklus berikutnya" />
       </div>
 
       {error && <p role="alert" className="mb-0 mt-3 text-sm text-neg">{error}</p>}
 
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        {mode === 'edit'
-          ? <button type="button" className={pillBtn2 + ' !text-neg'} disabled={busy} onClick={remove}>Hapus batas</button>
-          : <button type="button" className={pillBtn2} disabled={busy} onClick={onClose}>Batal</button>}
-        <button type="button" data-guide="anggaran-simpan" className={pillBtn} disabled={busy} onClick={save}>
-          {busy ? 'Menyimpan...' : 'Simpan'}
-        </button>
-      </div>
+      <button type="button" data-guide="anggaran-simpan" className={pillBtn + ' mt-5 w-full !min-h-[54px] text-base'} disabled={busy} onClick={save}>
+        {busy ? 'Menyimpan...' : edit ? 'Simpan perubahan' : 'Simpan anggaran'}
+      </button>
     </div>
   )
 }
@@ -313,7 +362,7 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
           </button>
         </div>
         <div className="mt-2">
-          <BudgetSheet key={target.mode + (target.id ?? '')} mode={target.mode} id={target.id}
+          <BudgetSheet closable={false} key={target.mode + (target.id ?? '')} mode={target.mode} id={target.id}
                        cats={cats} limitOf={baseOf} budgetOf={budgetOf} cycleStart={cycleStart} spent={spent} userId={userId}
                        onClose={toList} onDone={done} onOpenCategories={toCategories} />
         </div>

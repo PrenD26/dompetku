@@ -22,16 +22,16 @@ export const useEmbedded = () => useContext(EmbedContext)
    ditampilkan supaya pengguna tahu lapisan mana yang terbuka. */
 export const HeaderTitleContext = createContext(null)
 
-export default function KelolaHead({ title, onBack, onAdd, addLabel = 'Tambah' }) {
+export default function KelolaHead({ title, onBack, onAdd, addLabel = 'Tambah', right = null }) {
   const embedded = useEmbedded()
   const headerTitle = useContext(HeaderTitleContext)
-  const add = onAdd
+  const add = right || (onAdd
     ? (
       <button type="button" className={circle} onClick={onAdd} aria-label={addLabel}>
         <Icon name="plus" size={16} />
       </button>
     )
-    : null
+    : null)
   if (embedded) {
     /* Tertanam: di halaman utama (tanpa `onBack`) judul sudah ada di header, jadi hanya tombol tambah yang
        tersisa, rata kanan. Di layar kedua (form, detail; `onBack` ada) tampil baris kecil: kembali + judul. */

@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.6.8] — 2026-12-22
+
+### Baru
+- Form anggaran tampil lebih rapi, dengan nominal besar di tengah.
+- Daftar semua kategori dipisah antara yang sudah dan belum terpakai.
+- Form transaksi berulang lebih ringkas, jenisnya dipilih lewat satu baris.
+- Tombol hapus anggaran dan jadwal kini berupa ikon di atas.
+- Menghapus batas anggaran kini meminta konfirmasi dulu.
+
 ## [5.6.7] — 2026-12-22
 
 ### Diperbaiki

@@ -16,9 +16,8 @@ import OneHeader from '../layout/OneHeader'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 
-/* Gaya One UI: tombol bulat di kepala, nominal besar di kartu sendiri, lalu
-   baris pengaturan (wallet, kategori, tanggal, keterangan) dengan kotak ikon,
-   pilihan cara mencatat sebagai radio, dan tombol simpan kapsul.
+/* Gaya One UI: nominal besar di atas, keterangan di kartu sendiri, lalu kartu baris (jenis, wallet, kategori,
+   frekuensi, tanggal), sakelar, dan tombol simpan kapsul. Tombol hapus (`onDelete`) ada di kepala.
 
    Frekuensi (fase 3): bulanan memakai "Tiap tanggal" seperti semula; mingguan, dua mingguan, kuartalan, dan tahunan
    memakai satu tanggal jatuh tempo (hari dalam pekan atau bulan dan tanggalnya ikut tanggal itu). `draft` mengisi
@@ -29,11 +28,8 @@ const val = 'flex min-w-0 max-w-[55%] items-center gap-1 text-[15px] text-muted'
 /* Baris pengaturan: ikon garis polos 20 px (tanpa ubin berwarna), tinggi 56 px, nilai di kanan. */
 const ROW = ' !min-h-[56px] !gap-3.5 !py-2'
 const ICO = 'shrink-0 text-muted'
-/* Pilihan jenis ada di atas nominal (bukan segmen lebar); yang aktif diberi warna jenisnya. */
-const KINDS = [
-  ['pengeluaran', 'Pengeluaran', 'bg-[var(--alert-bg)] text-neg'],
-  ['pemasukan', 'Pemasukan', 'bg-[var(--ok-bg)] text-pos'],
-]
+const DEL = circle + ' !text-neg'
+const CARD = KCARD + ' mt-3'
 
 const Search = ({ value, onChange }) => (
   <label className="mb-3 flex min-h-11 items-center gap-2 rounded-full bg-[var(--inset)] px-4">
@@ -45,7 +41,7 @@ const Search = ({ value, onChange }) => (
 const Empty = () => <p className="px-4 py-6 text-center text-[13px] text-muted">Tidak ada yang cocok.</p>
 const has = (name, q) => String(name ?? '').toLowerCase().includes(q.trim().toLowerCase())
 
-export default function RecurringForm({ item, draft = null, accounts, categories, onSaved, onBack, onClose, bare = false }) {
+export default function RecurringForm({ item, draft = null, accounts, categories, onSaved, onBack, onClose, onDelete = null, bare = false }) {
   const embedded = useEmbedded()
   const src = item ?? draft
   const known = (id) => accounts.some((a) => a.id === id)
@@ -118,57 +114,68 @@ export default function RecurringForm({ item, draft = null, accounts, categories
     onSaved()
   }
 
+  const hapus = onDelete && (
+    <button type="button" className={DEL} onClick={onDelete} aria-label="Hapus jadwal">
+      <Icon name="trash" size={16} />
+    </button>
+  )
+
   return (
     <>
       <form onSubmit={submit}>
         {bare ? null : embedded ? (
-          <KelolaHead title={edit ? 'Edit jadwal' : 'Tambah jadwal'} onBack={onBack} />
+          <KelolaHead title={edit ? 'Edit jadwal' : 'Tambah jadwal'} onBack={onBack} right={hapus} />
         ) : (
           <OneHeader title={edit ? 'Edit jadwal' : 'Tambah jadwal'} onBack={onBack} backLabel="Kembali ke daftar"
                      right={(
+                       <div className="flex gap-2">
+                       {hapus}
                        <button type="button" className={circle + ' !text-muted'} onClick={onClose} aria-label="Tutup">
                          <Icon name="x" size={15} />
                        </button>
+                       </div>
                      )} />
         )}
 
-        <div className="px-1 pb-5 pt-[18px] text-center">
-          <div role="group" aria-label="Jenis jadwal" className="inline-flex gap-0.5 rounded-full bg-[var(--inset)] p-[3px]">
-            {KINDS.map(([k, label, on]) => (
-              <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}
-                      className={'min-h-9 cursor-pointer rounded-full px-4 text-[13.5px] font-bold ' + (kind === k ? on : 'text-muted')}>
-                {label}
-              </button>
-            ))}
-          </div>
+        <div className="px-1 pb-2 pt-5 text-center">
           <label htmlFor="rec-amount" className="sr-only">Nominal {perLabel(spec).toLowerCase()}</label>
-          <div className="mt-3.5">
-            <MoneyInput id="rec-amount" bare xl center value={amount} tone={kind === 'pemasukan' ? 'text-pos' : 'text-neg'}
-                        onChange={(v) => { setAmount(v); setError('') }} />
-          </div>
+          <MoneyInput id="rec-amount" bare xl big center value={amount} tone={kind === 'pemasukan' ? 'text-pos' : 'text-neg'}
+                      onChange={(v) => { setAmount(v); setError('') }} />
           <p className="mb-0 mt-1 text-[12.5px] text-muted">{perLabel(spec)} · perkiraan, bisa dikoreksi saat dicatat</p>
         </div>
 
-        <div className={KCARD}>
+        <label htmlFor="rec-note" className={CARD + ' block px-4 py-3'}>
+          <span className="block text-[12.5px] text-muted">Keterangan</span>
+          <input id="rec-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Internet rumah"
+                 className="w-full bg-transparent p-0 text-[16px] font-bold text-ink placeholder:font-medium placeholder:text-muted focus:outline-none" />
+        </label>
+
+        <div className={CARD}>
+          <button type="button" className={KROW + ROW + ' cursor-pointer'} onClick={() => pickKind(kind === 'pengeluaran' ? 'pemasukan' : 'pengeluaran')}
+                  aria-label={`Jenis: ${kind}. Ketuk untuk mengganti`}>
+            <Icon name="swap" size={18} className={ICO} />
+            <span className="min-w-0 flex-1 text-[15px] font-medium">Jenis</span>
+            <span className={'text-[15px] font-bold capitalize ' + (kind === 'pemasukan' ? 'text-pos' : 'text-neg')}>{kind}</span>
+          </button>
           <button type="button" className={KROW + ROW + ' cursor-pointer'} onClick={() => openSheet('wallet')}>
-            <Icon name="wallet" size={20} className={ICO} />
-            <span className="min-w-0 flex-1 text-[16px] font-medium">Wallet</span>
+            <Icon name="wallet" size={18} className={ICO} />
+            <span className="min-w-0 flex-1 text-[15px] font-medium">Wallet</span>
             <span className={val}>
               <span className={'truncate ' + (account ? '' : 'opacity-70')}>{account ? walletLabel(account, accounts) : 'Pilih'}</span>
               <Icon name="chevron-right" size={16} className="shrink-0 opacity-70" />
             </span>
           </button>
           <button type="button" className={KROW + ROW + ' cursor-pointer'} onClick={() => openSheet('category')}>
-            <Icon name="tag" size={20} className={ICO} />
-            <span className="min-w-0 flex-1 text-[16px] font-medium">Kategori</span>
+            <Icon name="tag" size={18} className={ICO} />
+            <span className="min-w-0 flex-1 text-[15px] font-medium">Kategori</span>
             <span className={val}>
               <span className="truncate">{category?.name ?? 'Tanpa kategori'}</span>
               <Icon name="chevron-right" size={16} className="shrink-0 opacity-70" />
             </span>
           </button>
           <button type="button" className={KROW + ROW + ' cursor-pointer'} onClick={() => openSheet('freq')}>
-            <Icon name="repeat" size={20} className={ICO} />
-            <span className="min-w-0 flex-1 text-[16px] font-medium">Frekuensi</span>
+            <Icon name="repeat" size={18} className={ICO} />
+            <span className="min-w-0 flex-1 text-[15px] font-medium">Frekuensi</span>
             <span className={val}>
               <span className="truncate">{FREQS[freq].label}</span>
               <Icon name="chevron-right" size={16} className="shrink-0 opacity-70" />
@@ -176,38 +183,28 @@ export default function RecurringForm({ item, draft = null, accounts, categories
           </button>
           {monthly ? (
             <label className={KROW + ROW}>
-              <Icon name="calendar" size={20} className={ICO} />
-              <span className="min-w-0 flex-1 text-[16px] font-medium">Tiap tanggal</span>
+              <Icon name="calendar" size={18} className={ICO} />
+              <span className="min-w-0 flex-1 text-[15px] font-medium">Tiap tanggal</span>
               <input inputMode="numeric" value={day} aria-label="Tanggal tiap bulan"
                      onChange={(e) => { setDay(e.target.value.replace(/\D/g, '').slice(0, 2)); setError('') }}
                      className="w-12 rounded-xl bg-[var(--chip)] px-2 py-1.5 text-center text-[15px] font-bold text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400" />
             </label>
           ) : (
             <div className={KROW + ROW}>
-              <Icon name="calendar" size={20} className={ICO} />
+              <Icon name="calendar" size={18} className={ICO} />
               <div className="min-w-0 flex-1">
                 <DateField bare short label={edit ? 'Jatuh tempo berikutnya' : 'Jatuh tempo pertama'} title="Jatuh tempo"
                            value={start} onChange={(v) => { setStart(v); setError('') }} />
               </div>
             </div>
           )}
-          <label htmlFor="rec-note" className={KROW + ROW}>
-            <Icon name="file" size={20} className={ICO} />
-            <span className="min-w-0 flex-1 text-[16px] font-medium">Keterangan</span>
-            <input id="rec-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Internet rumah"
-                   className="min-w-0 max-w-[55%] bg-transparent text-right text-[15px] text-ink placeholder:text-muted focus:outline-none" />
-          </label>
-          {edit && (
-            <div className={KROW + ROW}>
-              <Icon name="repeat" size={20} className={ICO} />
-              <span className="min-w-0 flex-1 text-[16px] font-medium">Aktif</span>
-              <Switch checked={active} onChange={() => setActive((v) => !v)} label="Jadwal aktif" />
-            </div>
-          )}
+        </div>
+
+        <div className={CARD}>
           <div className={KROW + ' !min-h-[64px] !gap-3.5 !py-2.5'}>
-            <Icon name="bolt" size={20} className={ICO} />
+            <Icon name="bolt" size={18} className={ICO} />
             <span className="min-w-0 flex-1">
-              <span className="block text-[16px] font-medium">Catat otomatis</span>
+              <span className="block text-[15px] font-medium">Catat otomatis</span>
               <span className="block text-[12.5px] leading-snug text-muted">
                 {mode === 'otomatis' ? 'Gagal bila saldo wallet tidak cukup.' : 'Mati: kamu diingatkan dulu dan bisa koreksi nominal.'}
               </span>
@@ -216,6 +213,17 @@ export default function RecurringForm({ item, draft = null, accounts, categories
                     label="Catat otomatis" />
           </div>
         </div>
+        {edit && (
+          <div className={CARD}>
+            <div className={KROW + ' !min-h-[64px] !gap-3.5 !py-2.5'}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-medium">Aktif</span>
+                <span className="block text-[12.5px] leading-snug text-muted">Matikan untuk jeda tanpa menghapus.</span>
+              </span>
+              <Switch checked={active} onChange={() => setActive((v) => !v)} label="Jadwal aktif" />
+            </div>
+          </div>
+        )}
         {monthly && Number(day) > 28 && (
           <p className="mx-2 mt-2 text-[12.5px] text-muted">Di bulan yang lebih pendek, jadwal jatuh di tanggal terakhir bulan itu.</p>
         )}
