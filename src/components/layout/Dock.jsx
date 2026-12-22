@@ -3,7 +3,7 @@ import Icon from '../ui/Icon'
 import { LogoMark } from '../ui/Logo'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
-import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
+import { SCROLL_UNLOCKED, isScrollLocked, lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { reduced } from '../../lib/view/smooth'
 import { gerakMs } from '../../lib/view/gerak'
 import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
@@ -172,7 +172,10 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   }, [])
 
   /* Arah gulir: turun ≥ 12 px → sembunyi; naik ≥ 12 px atau y≈0 → tampil.
-     rAF supaya tidak memicu setState di setiap pixel. */
+     rAF supaya tidak memicu setState di setiap pixel.
+     Selama gulir dikunci (sheet/modal): `body` fixed membuat `scrollY` jadi 0
+     dan seolah "sampai atas", jadi event itu diabaikan supaya FAB tidak sempat
+     muncul lalu turun lagi saat kunci dilepas. */
   useEffect(() => {
     let ticking = false
     const onScroll = () => {
@@ -180,6 +183,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
       ticking = true
       requestAnimationFrame(() => {
         ticking = false
+        if (isScrollLocked()) return
         const y = window.scrollY
         const dy = y - lastY.current
         lastY.current = y
@@ -188,8 +192,13 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
         else if (dy < -12) setFabHidden(false)
       })
     }
+    const onUnlock = () => { lastY.current = window.scrollY }
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    window.addEventListener(SCROLL_UNLOCKED, onUnlock)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener(SCROLL_UNLOCKED, onUnlock)
+    }
   }, [])
   /* Ganti tab / buka menu: pastikan FAB terlihat lagi. */
   useEffect(() => { setFabHidden(false); lastY.current = window.scrollY }, [tab])

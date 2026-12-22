@@ -377,6 +377,18 @@ check('Lembar pilihan: animasi buka tidak menggerakkan border-radius dan menjeda
   assert.ok(cards.includes('art-diam'), 'pratinjau gaya widget harus diam seperti OptionPreviews')
 })
 
+check('FAB tetap tersembunyi saat gulir terkunci, dan setor/tarik daftar tidak membuka detail', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const dock = read('src/components/layout/Dock.jsx')
+  assert.ok(dock.includes('if (isScrollLocked()) return'), 'Dock harus mengabaikan scroll selama kunci')
+  assert.ok(dock.includes('SCROLL_UNLOCKED') && dock.includes('lastY.current = window.scrollY'), 'Dock harus menyinkronkan posisi gulir saat kunci dilepas')
+  const bersama = read('src/pages/Bersama.jsx')
+  assert.ok(!bersama.includes('setQuick('), 'setor/tarik dari daftar tidak boleh membuka detail lewat state quick')
+  assert.ok(bersama.includes('setPanel({ ...next, gid: id })'), 'openQuick harus menunjuk grup lewat gid di panel')
+  assert.ok(/quickGroup && sheet\.data\.type === 'tx'/.test(bersama), 'lembar setor harus dirender di daftar')
+  assert.ok(/quickGroup && sheet\.data\.type === 'withdraw'/.test(bersama), 'lembar tarik harus dirender di daftar')
+})
+
 check('Panel kategori Catat: geser arah, umpan balik ubin, dan baris kategori', () => {
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
   const add = read('src/components/transaction/AddTransaction.jsx')

@@ -52,9 +52,6 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
      selama nilainya belum sama dengan grup yang dibuka, kerangka riwayat yang tampil. */
   const [txFor, setTxFor] = useState(null)
   const [panel, setPanel] = useState(null)
-  /* Setor dari kartu daftar: detail hanya jadi latar lembar, jadi sesudah lembar ditutup kembali ke
-     daftar, bukan berhenti di detail. */
-  const [quick, setQuick] = useState(false)
   const [error, setError] = useState('')
   /* Galat muat dipisah dari `error` (toast aksi): kalau `load()` gagal dulu halaman
      menampilkan "Belum ada tabungan bersama", padahal tabungannya ada dan cuma jaringan
@@ -69,7 +66,7 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
      Kunci dipisah supaya back menutup modal dulu, lalu kembali ke daftar tabungan. */
   /* Buka/tutup detail tabungan: silang-pudar. Geser horizontal (`push`/`back`) sengaja tidak
      dipakai karena dock masih terlihat di halaman ini (lihat catatan di lib/vt.js). */
-  const goBack = () => navTransition('fade', () => { setQuick(false); setSelected(null) })
+  const goBack = () => navTransition('fade', () => setSelected(null))
 
   /* Saat detail terbuka, OneHeader milik Dashboard memakai nama tabungan sebagai judul
      dan `back` sebagai panah kembali (satu kepala saja, tidak ada kepala kedua di sini).
@@ -166,14 +163,12 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
   useEffect(() => { loadTxs(selected) }, [selected, loadTxs])
 
   const reloadAll = async () => { await load(); await loadTxs(selected) }
-  /* Setor dari daftar: lembarnya ditutup dulu, sebentar kemudian detail yang jadi latar dilepas. */
-  const close = () => {
-    setPanel(null)
-    if (quick) setTimeout(() => { setQuick(false); setSelected(null) }, 260)
-  }
+  const close = () => setPanel(null)
   const open = (id) => navTransition('fade', () => setSelected(id))
-  /* Setor/Tarik dari kartu daftar: `next` = lembar yang dibuka ({ type: 'tx' } atau { type: 'withdraw' }). */
-  const openQuick = (id, next) => navTransition('fade', () => { setQuick(true); setSelected(id); setPanel(next) })
+  /* Setor/Tarik dari kartu daftar: lembar dibuka langsung di atas daftar (tanpa masuk detail);
+     `gid` menunjuk grupnya. `next` = { type: 'tx', item: null } atau { type: 'withdraw' }. */
+  const openQuick = (id, next) => setPanel({ ...next, gid: id })
+  const stdCats = kategoriPilihan(categories, 'pengeluaran').filter((c) => !c.user_id)
   /* Ditahan sebentar saat ditutup supaya `anim-swipe-out` sempat tergambar. */
   const sheet = useHeldPanel(panel)
   useViewLayer(!!panel, close, 'view')
@@ -228,7 +223,6 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
     /* Kategori pengeluaran = kategori aplikasi: formulir hanya menawarkan yang bawaan (anggota lain tidak punya
        kategori buatanmu); baris riwayat mencocokkan nama dengan kategori mana pun yang kamu punya. */
     const pilihan = kategoriPilihan(categories, 'pengeluaran')
-    const stdCats = pilihan.filter((c) => !c.user_id)
     const catOf = (name) => {
       const n = (name ?? '').trim().toLowerCase()
       return n ? pilihan.find((c) => c.name.toLowerCase() === n) ?? null : null
@@ -426,6 +420,11 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
     </>
   )
 
+  /* Setor/Tarik cepat dari kartu daftar: grup diambil dari `gid` di panel, bukan `selected`. */
+  const quickGroup = sheet.data?.gid ? data.groups.find((g) => g.id === sheet.data.gid) : null
+  const quickBalance = quickGroup ? balanceOf(quickGroup.id) : 0
+  const quickShare = quickGroup ? share(data.stats[quickGroup.id]?.[userId]) : 0
+
   return (
     <div className={embed ? 'mt-1' : 'mt-5'}>
       {mine.length === 0 ? (embed ? null : (
@@ -555,6 +554,15 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
         <Modal closing={sheet.closing} onClose={close} smooth>
           {(sheet.data.type === 'create' || sheet.data.type === 'join') && (
             <GroupStart mode={sheet.data.type} onSaved={async (id) => { close(); await load(); open(id) }} onClose={close} />
+          )}
+          {quickGroup && sheet.data.type === 'tx' && (
+            <GroupTxForm wallets={wallets} categories={stdCats} group={quickGroup} balance={quickBalance} item={null}
+                         onSaved={() => { close(); load(); done('Catatan ditambahkan') }} onClose={close} />
+          )}
+          {quickGroup && sheet.data.type === 'withdraw' && (
+            <GroupWithdrawForm group={quickGroup} wallets={wallets} share={quickShare} balance={quickBalance}
+                               onSaved={() => { close(); load(); toast.success('Penarikan dicatat', { id: 'saved', duration: 2500 }) }}
+                               onClose={close} />
           )}
         </Modal>
       )}

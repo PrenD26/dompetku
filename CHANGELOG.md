@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.7.6] — 2026-12-22
+
+### Diperbaiki
+- Tombol cepat tetap tersembunyi setelah lembar ditutup saat halaman digulir.
+- Setor dan tarik tabungan bersama dari daftar tidak membuka detail di belakangnya.
+
 ## [5.7.5] — 2026-12-22
 
 ### Diperbaiki
