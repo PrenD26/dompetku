@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useLayoutEffect } from 'react'
+import { effectiveGerak } from '../../lib/view/gerak'
 import { createPortal } from 'react-dom'
 import { btn } from '../../lib/view/ui'
 import { WIDGETS, dropSlot, sizeOf, toRows } from '../../lib/finance/ringkasan'
@@ -112,16 +113,15 @@ function Tile({ it, selected, drag, setRef, onSelect, onHide, onGrip, onMove, ch
     <div ref={setRef} role="button" tabIndex={0} aria-pressed={selected}
          aria-label={`${stack ? 'Tumpukan ' : ''}${label}. Ketuk untuk mengatur, panah atas bawah untuk memindah`}
          onClick={() => onSelect(it.id)} onKeyDown={onKey}
-         className="relative min-w-0 cursor-pointer rounded-[28px]"
+         className="relative h-full min-w-0 cursor-pointer rounded-[28px]"
          style={{
            outline, outlineOffset: 3,
-           transform: dragging ? `translate(${drag.dx}px, ${drag.dy}px) scale(1.03)` : undefined,
            zIndex: dragging ? 30 : undefined,
            boxShadow: dragging ? '0 16px 40px rgba(0,0,0,.22)' : undefined,
            touchAction: 'pan-y',
          }}>
       <div inert className={'h-full select-none [&>*]:!mt-0 ' + (it.size === 'half' ? 'flex min-w-0 ' : '')
-        + (it.id === 'terbaru' ? 'max-h-[300px] overflow-hidden' : '')}>
+        + (it.id === 'terbaru' ? 'max-h-[300px] overflow-hidden rounded-[28px]' : '')}>
         {children}
       </div>
       {stack ? (
@@ -137,8 +137,8 @@ function Tile({ it, selected, drag, setRef, onSelect, onHide, onGrip, onMove, ch
       )}
       <button type="button" aria-label={`Seret ${label} untuk memindah`}
               onPointerDown={(e) => onGrip(it.id, e)} onClick={(e) => e.stopPropagation()}
-              className="absolute left-1/2 top-0 z-10 flex h-7 w-16 -translate-x-1/2 cursor-grab touch-none items-center justify-center active:cursor-grabbing">
-        <span aria-hidden="true" className="h-[5px] w-8 rounded-full bg-[rgba(128,128,128,.6)]" />
+              className="absolute -top-3.5 left-1/2 z-10 flex h-7 w-14 rounded-full bg-ink text-white -translate-x-1/2 cursor-grab touch-none items-center justify-center active:cursor-grabbing">
+        <span aria-hidden="true" className="text-[15px] font-extrabold leading-none tracking-[3px]">•••</span>
       </button>
     </div>
   )
@@ -152,7 +152,27 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
   const box = useRef(null)
   const run = useRef(null)
   const [drag, setDrag] = useState(null)
-  useEffect(() => () => { if (run.current) window.clearInterval(run.current.timer) }, [])
+  useEffect(() => () => { if (run.current) cancelAnimationFrame(run.current.raf) }, [])
+
+  const flip = useRef(null)
+  useLayoutEffect(() => {
+    const old = flip.current
+    if (!old || drag) return
+    flip.current = null
+    const level = effectiveGerak()
+    if (level === 'mati') return
+    for (const [id, el] of tiles.current) {
+      const a = old.get(id)
+      if (!a || !el.animate) continue
+      const b = el.getBoundingClientRect()
+      const dx = a.left - b.left
+      const dy = a.top - b.top
+      if (dx || dy) {
+        el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }],
+          { duration: level === 'penuh' ? 420 : 220, easing: 'cubic-bezier(.22, 1.18, .36, 1)' })
+      }
+    }
+  }, [items, drag])
 
   const step = () => {
     const s = run.current
@@ -168,16 +188,22 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
     const b = box.current?.getBoundingClientRect()
     const slot = b ? dropSlot(items, s.id, { x: s.cx, y: s.cy }, rects, { left: b.left, right: b.right }) : null
     s.slot = slot
+    const el = tiles.current.get(s.id)
+    if (el) { el.style.translate = `${dx}px ${dy}px`; el.style.scale = '1.03' }
     const key = slot ? [slot.to, slot.mark.left, slot.mark.top, slot.mark.width, slot.mark.height].map(Math.round).join() : ''
-    if (s.last && s.last.dx === dx && s.last.dy === dy && s.last.key === key) return
-    s.last = { dx, dy, key }
-    setDrag({ id: s.id, dx, dy, mark: slot?.mark ?? null })
+    if (s.key === key) return
+    s.key = key
+    setDrag({ id: s.id, mark: slot?.mark ?? null })
   }
   const stop = (commit) => {
     const s = run.current
     if (!s) return
-    window.clearInterval(s.timer)
+    cancelAnimationFrame(s.raf)
     run.current = null
+    /* Catat posisi sebelum pindah, lalu semua widget meluncur ke tempat barunya. */
+    flip.current = new Map([...tiles.current].map(([id, el]) => [id, el.getBoundingClientRect()]))
+    const el = tiles.current.get(s.id)
+    if (el) { el.style.translate = ''; el.style.scale = '' }
     setDrag(null)
     if (commit && s.slot) onMoveTo(s.id, s.slot.to)
   }
@@ -187,14 +213,16 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
     e.stopPropagation()
     const grip = e.currentTarget
     grip.setPointerCapture?.(e.pointerId)
-    const s = { id, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, sy: window.scrollY, slot: null, last: null, timer: 0 }
-    s.timer = window.setInterval(() => {
-      if (s.cy < 140) window.scrollBy(0, -12)
-      else if (s.cy > window.innerHeight - 200) window.scrollBy(0, 12)
+    const s = { id, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, sy: window.scrollY, slot: null, key: null, raf: 0 }
+    const tick = () => {
+      if (s.cy < 140) window.scrollBy(0, -9)
+      else if (s.cy > window.innerHeight - 200) window.scrollBy(0, 9)
       step()
-    }, 16)
+      s.raf = requestAnimationFrame(tick)
+    }
+    s.raf = requestAnimationFrame(tick)
     run.current = s
-    const move = (ev) => { s.cx = ev.clientX; s.cy = ev.clientY; step() }
+    const move = (ev) => { s.cx = ev.clientX; s.cy = ev.clientY }
     const end = (commit) => () => {
       grip.removeEventListener('pointermove', move)
       grip.removeEventListener('pointerup', up)
@@ -238,18 +266,18 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
              }} />,
         document.body,
       )}
-      {rows.map((row) => (
-        <div key={row.items.map((it) => it.id).join('+')} className={'mt-4 ' + (row.half ? 'grid grid-cols-2 gap-4' : '')}>
-          {row.items.map((it) => (
-            <Tile key={it.id} it={it} selected={selected === it.id}
+      <div className="grid grid-cols-2 gap-4 [&:not(:empty)]:mt-4">
+        {rows.flatMap((row) => row.items.map((it) => (
+          <div key={it.id} className={'min-w-0 ' + (row.half ? '' : 'col-span-2') + (row.half && it === row.items[0] ? ' col-start-1' : '')}>
+            <Tile it={it} selected={selected === it.id}
                   drag={drag?.id === it.id ? drag : null}
                   setRef={(el) => { if (el) tiles.current.set(it.id, el); else tiles.current.delete(it.id) }}
                   onSelect={onSelect} onHide={onHide} onGrip={begin} onMove={onMove}>
               {renderItem(it)}
             </Tile>
-          ))}
-        </div>
-      ))}
+          </div>
+        )))}
+      </div>
       {rows.length === 0 && (
         <p className="mt-6 px-1 text-[13.5px] text-muted">Belum ada widget di Ringkasan. Tambahkan lewat tombol di bawah.</p>
       )}

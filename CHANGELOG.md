@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.6.3] — 2026-12-22
+
+### Diperbaiki
+- Menyeret widget lebih mulus dan widget lain meluncur ke tempat barunya.
+- Tampilan mode atur widget dirapikan.
+- Layar tidak lagi hitam setelah widget dilepas.
+- Kamera scan struk kini memenuhi layar.
+
 ## [5.6.2] — 2026-12-22
 
 ### Diperbaiki

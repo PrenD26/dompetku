@@ -248,5 +248,6 @@ html.native:is(.scroll-locked, .guide-on) .pfill:not([role="dialog"] *)::after {
 html.native[data-gerak="penuh"]:not(.panel-opening, .guide-on) .gd-hero :is(.gd-ping, .gd-bar) { animation-play-state: running; }
 
 /* APK: layar kamera mulai di bawah status bar, supaya tombol atas tidak tertutup penutupnya. */
-html.native .doc-camera { top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); }
-html.native .doc-camera-body { padding-top: 12px; }
+/* Kamera struk memenuhi layar sampai belakang status bar. */
+html.native:has(.doc-camera) body::before { display: none; }
+html.native .doc-camera-body { padding-top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 12px); }
