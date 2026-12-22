@@ -159,9 +159,11 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
      hanya untuk isian total; jumlah gram tetap bebas diubah. */
   const [amountTouched, setAmountTouched] = useState(false)
 
+  const sheetExit = useRef(null)
   /* Lembar di dalam panel memakai kunci `sheet`: panel Investasi sudah memegang
-     `view`, dan dua lapisan berkunci sama tidak bisa ditutup back. */
-  useViewLayer(view !== 'form', () => setView('form'), 'sheet')
+     `view`, dan dua lapisan berkunci sama tidak bisa ditutup back. Back menutup
+     lewat animasi lembarnya; layar cari aset (`aset`) tetap lewat setView. */
+  useViewLayer(view !== 'form', () => (sheetExit.current ? sheetExit.current() : setView('form')), 'sheet')
 
   /* Memilih produk emas: pilihan langsung terlihat (centang), lembar menutup
      180 ms kemudian — bukan seketika. */
@@ -586,7 +588,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       </SheetFoot>
 
       {view === 'jenis' && (
-        <Sheet centered title="Jenis investasi" onClose={() => setView('form')}>
+        <Sheet centered title="Jenis investasi" onClose={() => setView('form')} exitRef={sheetExit}>
           {(close) => (
             <div className="flex flex-wrap gap-2 pb-2">
               {TYPES.map((t) => <Chip key={t.key} label={t.label} on={type === t.key} onClick={() => { if (t.key !== type) changeType(t.key); close() }} />)}
@@ -595,7 +597,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
         </Sheet>
       )}
       {view === 'venue' && (
-        <Sheet centered title={isSaham ? 'Sekuritas' : 'Tempat'} onClose={() => setView('form')}>
+        <Sheet centered title={isSaham ? 'Sekuritas' : 'Tempat'} onClose={() => setView('form')} exitRef={sheetExit}>
           {(close) => (
             venues ? (
               <div className="flex flex-wrap gap-2 pb-2">
@@ -612,7 +614,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
         </Sheet>
       )}
       {view === 'bunga' && (
-        <Sheet centered title="Bunga deposito" onClose={() => setView('form')}>
+        <Sheet centered title="Bunga deposito" onClose={() => setView('form')} exitRef={sheetExit}>
           {(close) => (
             <>
               <div className="flex min-h-14 items-center justify-between gap-3">
@@ -627,7 +629,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
         </Sheet>
       )}
       {view === 'produk' && (
-        <Sheet centered title="Produk emas" onClose={() => setView('form')}>
+        <Sheet centered title="Produk emas" onClose={() => setView('form')} exitRef={sheetExit}>
           {(close) => ['batangan', 'digital', 'perhiasan'].map((sub) => (
             <div key={sub}>
               <span className={CAP + ' !mt-0'}>{SUBTYPE_LABEL[sub]}</span>
@@ -652,16 +654,16 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       {view === 'wallet' && (
         <WalletSheet wallets={wallets} value={walletId}
                      onPick={(id) => setWalletId(id)}
-                     onClose={() => setView('form')} />
+                     onClose={() => setView('form')} exitRef={sheetExit} />
       )}
       {view === 'date' && (
         <DateSheet title={isDeposito ? 'Tanggal mulai' : 'Tanggal beli'} value={date}
                    onPick={(d) => setDate(d)}
-                   onClose={() => setView('form')} />
+                   onClose={() => setView('form')} exitRef={sheetExit} />
       )}
       {view === 'time' && (
         <TimeSheet value={time} onPick={(v) => setTime(v)}
-                   onClose={() => setView('form')} />
+                   onClose={() => setView('form')} exitRef={sheetExit} />
       )}
     </div>
   )

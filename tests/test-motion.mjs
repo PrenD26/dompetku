@@ -346,6 +346,37 @@ check('Sheet: pilihan menutup lewat close bersama, bukan melepas diri seketika',
   assert.ok(!/onPick=\{[^\n]*setView\('form'\)/.test(tail), 'onPick tidak boleh langsung menutup lembar')
 })
 
+check('Back pada lembar bersarang memakai animasi tutup lembarnya', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const panel = read('src/lib/view/panel.js')
+  assert.ok(panel.includes('export function useExitRef('), 'useExitRef belum ada')
+  const parts = read('src/components/ui/PanelParts.jsx')
+  assert.ok(parts.includes('exitRef = null') && parts.includes('useExitRef(exitRef, exit)'), 'Sheet belum mendaftarkan exitRef')
+  assert.ok(read('src/components/ui/DateField.jsx').includes('useExitRef(exitRef, exit)'), 'DateDialog belum mendaftarkan exitRef')
+  assert.ok(read('src/components/ui/PaydayField.jsx').includes('useExitRef(exitRef, exit)'), 'PaydayDialog belum mendaftarkan exitRef')
+  for (const [p, api] of [
+    ['src/components/transaction/AddTransaction.jsx', 'exitRef={sheetExit}'],
+    ['src/components/invest/InvestmentForm.jsx', 'exitRef={sheetExit}'],
+    ['src/components/invest/TradePanel.jsx', 'exitRef={sheetExit}'],
+    ['src/components/transaction/RecurringForm.jsx', 'exitRef={pickExit}'],
+  ]) {
+    const src = read(p)
+    assert.ok(src.includes('const ' + api.split('={')[1].replace('}', '') + ' = useRef(null)'), `${p}: ref keluar belum ada`)
+    assert.ok(src.includes(api), `${p}: lembar bersarang belum meneruskan exitRef`)
+    assert.ok(src.includes('.current ? ') && src.includes('.current()'), `${p}: back belum memakai exitRef`)
+  }
+  assert.ok(read('src/components/budget/FundSheet.jsx').includes('smooth>'), 'FundSheet harus memakai lembar smooth')
+})
+
+check('Lembar pilihan: animasi buka tidak menggerakkan border-radius dan menjeda hiasan', () => {
+  const css = readCss()
+  assert.ok(!/keyframes mekar-(in|out)[^}]*border-radius/.test(css), 'mekar tidak boleh menganimasikan border-radius (repaint)')
+  const ws = readFileSync(new URL('../src/components/wallet/WalletSheets.jsx', import.meta.url), 'utf8')
+  assert.ok(ws.includes("classList.add('panel-opening')") && ws.includes('gerakMs(480)'), 'BottomSheet belum menjeda animasi hias saat membuka')
+  const cards = readFileSync(new URL('../src/components/settings/WidgetStyleCards.jsx', import.meta.url), 'utf8')
+  assert.ok(cards.includes('art-diam'), 'pratinjau gaya widget harus diam seperti OptionPreviews')
+})
+
 check('Panel kategori Catat: geser arah, umpan balik ubin, dan baris kategori', () => {
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
   const add = read('src/components/transaction/AddTransaction.jsx')

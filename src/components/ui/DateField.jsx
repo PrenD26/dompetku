@@ -5,7 +5,7 @@ import CalendarView from './CalendarView'
 import { input } from '../../lib/view/ui'
 import { useEscape } from '../../lib/util/escape'
 import { useFocusTrap } from '../../lib/view/focus'
-import { useExitAnim } from '../../lib/view/panel'
+import { useExitAnim, useExitRef } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 
@@ -33,10 +33,11 @@ const defaultShortcuts = () => [
 export default function DateField({ value, onChange, onClear, placeholder = 'Pilih tanggal', title = 'Pilih tanggal', shortcuts, bare = false, label, short = false }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
+  const exitRef = useRef(null)
 
-  /* Entri riwayat sendiri: back menutup kalender saja. Hook-nya di sini, bukan
-     di dialog, karena pop riwayat baru dijalankan saat `open` berubah. */
-  useViewLayer(open, close, 'cal')
+  /* Entri riwayat sendiri: back menutup kalender saja lewat animasi keluar
+     dialognya (bukan melepas dialog seketika). */
+  useViewLayer(open, () => (exitRef.current ? exitRef.current() : close()), 'cal')
 
   const pick = (d) => { onChange(d); setOpen(false) }
 
@@ -72,17 +73,18 @@ export default function DateField({ value, onChange, onClear, placeholder = 'Pil
         : <div className={input + ' flex items-stretch overflow-hidden !p-0'}>{trigger}{clear}</div>}
       {open && (
         <DateDialog title={title} value={value} shortcuts={shortcuts ?? defaultShortcuts()}
-                    onPick={pick} onClose={close} />
+                    onPick={pick} onClose={close} exitRef={exitRef} />
       )}
     </div>
   )
 }
 
-function DateDialog({ title, value, shortcuts, onPick, onClose }) {
+function DateDialog({ title, value, shortcuts, onPick, onClose, exitRef = null }) {
   const box = useRef(null)
   const [cur, setCur] = useState((value || ymd(new Date())).slice(0, 7) + '-01')
   /* Pilih = tutup setelah animasi keluar, supaya kartunya tidak hilang seketika. */
   const [closing, exit] = useExitAnim(onClose, 160)
+  useExitRef(exitRef, exit)
 
   /* Prioritas 15: di atas panel biasa (10), di bawah konfirmasi (30). */
   useEscape(exit, { priority: 15 })

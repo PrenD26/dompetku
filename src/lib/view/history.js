@@ -25,10 +25,24 @@ if (typeof window !== 'undefined') {
   window.addEventListener('popstate', () => { if (backing > 0) backing -= 1 })
 }
 
+/* Beberapa lapisan bisa dilepas dalam satu commit (mis. daftar kategori + lembar
+   tambah kategori ditutup sekaligus). Dua `history.back()` berurutan diabaikan
+   peramban karena traversal masih berjalan, jadi kumpulkan dalam satu microtask
+   lalu satu `history.go(-n)`. */
+let popBatch = 0
+let popQueued = false
 function popLayer() {
-  backing += 1
-  backingAt = Date.now()
-  history.back()
+  popBatch += 1
+  if (popQueued) return
+  popQueued = true
+  queueMicrotask(() => {
+    const n = popBatch
+    popBatch = 0
+    popQueued = false
+    backing = 1
+    backingAt = Date.now()
+    history.go(-n)
+  })
 }
 
 /* Jalankan `fn` setelah back yang sedang berjalan (popstate) selesai. Dipakai bila lapisan baru

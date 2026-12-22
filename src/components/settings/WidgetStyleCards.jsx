@@ -42,7 +42,7 @@ function Clean() {
 function Scene({ name, scale, ...props }) {
   const Art = SCENES[name]
   return (
-    <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 h-0 w-0 origin-bottom-right"
+    <span aria-hidden="true" className="art-diam pointer-events-none absolute bottom-0 right-0 h-0 w-0 origin-bottom-right"
           style={{ transform: `scale(${scale})` }}>
       <Art {...props} />
     </span>

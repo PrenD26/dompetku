@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { rupiah } from '../../lib/util/format'
 import { LOT, COIN_QTY, today, coinInput, cryptoCode, fmtNum, hasQty, incomeLabel, qtyText, toCoinQty } from '../../lib/finance/investasi'
 import { goldDayLabel, useGoldLatest } from '../../lib/pasar/gold'
@@ -44,10 +44,10 @@ const Sep = () => <div aria-hidden="true" className="mx-4 h-px bg-line" />
 
 /* Lembar ketik jumlah (lot / gram / unit / koin). Isian ditahan di sini dan baru
    dikirim saat Selesai, jadi Batal tidak mengubah apa pun. */
-function QtySheet({ title, unit, value, hint, numeric, clean, onDone, onClose }) {
+function QtySheet({ title, unit, value, hint, numeric, clean, onDone, onClose, exitRef = null }) {
   const [v, setV] = useState(value)
   return (
-    <Sheet dialog title={title} onClose={onClose}>
+    <Sheet dialog title={title} onClose={onClose} exitRef={exitRef}>
       {(close) => (
         <form onSubmit={(e) => { e.preventDefault(); onDone(v); close() }}>
           {hint && <p className="mb-0 mt-1 text-[13px] text-muted">{hint}</p>}
@@ -71,10 +71,10 @@ function QtySheet({ title, unit, value, hint, numeric, clean, onDone, onClose })
 
 /* Lembar ketik nominal rupiah (harga per lembar, biaya). `alt` = jalan pintas di
    kiri yang langsung menyimpan nilai lain (harga pasar, tanpa biaya). */
-function MoneySheet({ title, hint, value, alt, onDone, onClose }) {
+function MoneySheet({ title, hint, value, alt, onDone, onClose, exitRef = null }) {
   const [v, setV] = useState(value)
   return (
-    <Sheet dialog title={title} onClose={onClose}>
+    <Sheet dialog title={title} onClose={onClose} exitRef={exitRef}>
       {(close) => (
         <form onSubmit={(e) => { e.preventDefault(); onDone(v); close() }}>
           {hint && <p className="mb-0 mt-1 text-[13px] text-muted">{hint}</p>}
@@ -96,10 +96,10 @@ function MoneySheet({ title, hint, value, alt, onDone, onClose }) {
 /* Lembar Tanggal & waktu: kalender di atas, roda jam di bawah, Selesai menempel.
    Bulan yang tampil disimpan di sini. Jam kosong (catatan lama tanpa jam) tetap
    boleh: "Hapus jam" mengosongkan, "Sekarang" mengisi dari jam perangkat. */
-function WhenSheet({ date, time, onDate, onTime, onClose }) {
+function WhenSheet({ date, time, onDate, onTime, onClose, exitRef = null }) {
   const [cur, setCur] = useState((date || today()).slice(0, 7) + '-01')
   return (
-    <Sheet centered fill title="Tanggal & waktu" onClose={onClose}>
+    <Sheet centered fill title="Tanggal & waktu" onClose={onClose} exitRef={exitRef}>
       {(close) => (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           <div className="min-h-0 flex-1 rounded-card bg-white p-2">
@@ -175,9 +175,10 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
   const [totalTouched, setTotalTouched] = useState(false)
   const [priceTouched, setPriceTouched] = useState(false)
 
+  const sheetExit = useRef(null)
   /* Lembar jumlah/harga/biaya/wallet/tanggal memakai kunci `sheet` (bukan `view`):
-     panel Investasi di luarnya sudah memegang `view`. */
-  useViewLayer(view !== 'form', () => setView('form'), 'sheet')
+     panel Investasi di luarnya sudah memegang `view`. Back menutup lewat animasi lembarnya. */
+  useViewLayer(view !== 'form', () => (sheetExit.current ? sheetExit.current() : setView('form')), 'sheet')
   const back = () => setView('form')
 
   /* Harga pasar hanya untuk transaksi baru. Beli emas memakai harga beli, jual
@@ -423,7 +424,7 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
       {view === 'qty' && (
         <QtySheet title={isSaham ? 'Jumlah lot' : `Jumlah ${qtyUnit}`} unit={qtyUnit} value={qty} hint={qtyHint}
                   numeric={isSaham} clean={cleanQty}
-                  onDone={(v) => { setQty(v); setError('') }} onClose={back} />
+                  onDone={(v) => { setQty(v); setError('') }} onClose={back} exitRef={sheetExit} />
       )}
       {view === 'price' && (
         <MoneySheet title="Harga per lembar" value={price}
@@ -433,21 +434,21 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
                       setPrice(v)
                       setPriceTouched(!sahamPrice || Number(v) !== Math.round(sahamPrice))
                       setError('')
-                    }} onClose={back} />
+                    }} onClose={back} exitRef={sheetExit} />
       )}
       {view === 'fee' && (
         <MoneySheet title="Biaya transaksi" value={fee}
                     hint={sell ? 'Dipotong dari uang yang diterima.' : 'Ditambahkan ke yang dibayar.'}
                     alt={{ label: 'Tanpa biaya', value: '' }}
-                    onDone={(v) => { setFee(v); setError('') }} onClose={back} />
+                    onDone={(v) => { setFee(v); setError('') }} onClose={back} exitRef={sheetExit} />
       )}
       {view === 'wallet' && (
         <WalletSheet title={sell ? 'Uang masuk ke wallet' : 'Dibayar dari wallet'} wallets={adj} value={walletId}
                      onPick={(id) => { setWalletId(id); setError('') }}
-                     onClose={back} />
+                     onClose={back} exitRef={sheetExit} />
       )}
       {view === 'when' && (
-        <WhenSheet date={date} time={time} onDate={setDate} onTime={setTime} onClose={back} />
+        <WhenSheet date={date} time={time} onDate={setDate} onTime={setTime} onClose={back} exitRef={sheetExit} />
       )}
     </div>
   )

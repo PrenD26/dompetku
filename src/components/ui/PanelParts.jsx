@@ -9,7 +9,7 @@ import Icon, { hasIcon } from './Icon'
 import WalletMark from '../wallet/WalletMark'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
-import { useExitAnim } from '../../lib/view/panel'
+import { useExitAnim, useExitRef } from '../../lib/view/panel'
 import { useEdgeBounce } from '../../lib/view/edgeBounce'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
@@ -70,13 +70,14 @@ export function PanelHead({ title, onBack, backLabel = 'Tutup' }) {
    mulai di area gelap tidak pernah menggulir halaman, dan `lockScroll`
    (`src/lib/view/scrolllock.js`) menahan roda mouse/scrollbar, termasuk sentuhan di
    iOS yang tidak terpengaruh `overflow: hidden` saja. */
-export function Sheet({ title, onClose, children, centered = false, dialog = false, fill = false, above = false }) {
+export function Sheet({ title, onClose, children, centered = false, dialog = false, fill = false, above = false, exitRef = null }) {
   useLayoutEffect(() => {
     lockScroll()
     return unlockScroll
   }, [])
   const panel = useRef(null)
   const [closing, exit] = useExitAnim(onClose, dialog ? 160 : 300)
+  useExitRef(exitRef, exit)
   useEdgeBounce(panel)
   /* Prioritas 10: lembar pemilih selalu di atas panel yang membukanya, jadi satu
      tekanan Escape menutup lembar ini saja.
@@ -172,9 +173,9 @@ export function RowField({ label, value, icon, lead = null, onClick }) {
 /* Lembar pemilih wallet. `wallets` boleh saldo yang sudah disesuaikan pemanggil
    (panel ubah catatan mengembalikan efek catatan lama dulu supaya saldo yang
    ditampilkan adalah saldo setelah catatan ini dibatalkan). */
-export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onClose }) {
+export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onClose, exitRef = null }) {
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet title={title} onClose={onClose} exitRef={exitRef}>
       {(close) => (
         <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
           {orderByInduk(wallets).map((w) => {
@@ -210,10 +211,10 @@ export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onCl
 /* Lembar kalender. Bulan yang ditampilkan (`cur`) disimpan DI SINI, bukan di
    form pemanggil — dulu form harus memegang state itu padahal hanya dipakai
    kalender. */
-export function DateSheet({ title = 'Tanggal', value, onPick, onClose }) {
+export function DateSheet({ title = 'Tanggal', value, onPick, onClose, exitRef = null }) {
   const [cur, setCur] = useState((value || today()).slice(0, 7) + '-01')
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet title={title} onClose={onClose} exitRef={exitRef}>
       {(close) => (
         <>
           <CalendarView cur={cur} setCur={setCur} selected={value} onPick={(d) => { onPick(d); close() }} />
@@ -237,10 +238,10 @@ export function DateSheet({ title = 'Tanggal', value, onPick, onClose }) {
    diketuk, roda jam melapor terus selama digeser. Jadi nilainya ditahan di sini
    dan baru dikirim saat "Selesai"; "Kosongkan" mengirim string kosong untuk
    catatan yang jamnya memang tidak diisi. */
-export function TimeSheet({ title = 'Jam', value, onPick, onClose }) {
+export function TimeSheet({ title = 'Jam', value, onPick, onClose, exitRef = null }) {
   const [v, setV] = useState(value || clock())
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet title={title} onClose={onClose} exitRef={exitRef}>
       {(close) => (
         <>
           <TimeWheel compact value={v} onChange={setV} />

@@ -174,8 +174,8 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 .anim-swipe-out { animation: swipe-out .3s cubic-bezier(.4, 0, .2, 1) forwards; }
 
 /* Lembar "mekar": kecil di bawah lalu membesar sambil naik. Di Penuh isinya menyusul berurutan. */
-@keyframes mekar-in { from { transform: translate3d(0, 80%, 0) scale(.72); border-radius: 56px } }
-@keyframes mekar-out { to { transform: translate3d(0, 80%, 0) scale(.72); border-radius: 56px; opacity: 0 } }
+@keyframes mekar-in { from { transform: translate3d(0, 80%, 0) scale(.72) } }
+@keyframes mekar-out { to { transform: translate3d(0, 80%, 0) scale(.72); opacity: 0 } }
 @keyframes susul-in { from { opacity: 0; transform: translateY(24px) } }
 @keyframes pop-in { from { opacity: 0; transform: scale(.8) } }
 .anim-mekar { transform-origin: 50% 100%; animation: mekar-in .52s cubic-bezier(.22, 1.22, .36, 1) backwards; }

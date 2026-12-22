@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.7.5] — 2026-12-22
+
+### Diperbaiki
+- Tombol kembali menutup lembar bertumpuk dengan animasi yang benar.
+- Lembar tambah dana tidak lagi melompat saat isinya berubah.
+- Lembar pilih gaya widget, animasi, dan navigasi tidak lagi tersendat.
+
 ## [5.7.4] — 2026-12-22
 
 ### Diperbaiki

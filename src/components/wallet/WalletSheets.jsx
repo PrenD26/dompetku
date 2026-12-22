@@ -1,5 +1,5 @@
 import { findSimilar } from '../../lib/finance/kategoriMirip'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rpcHilang } from '../../lib/data/rpc'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
@@ -9,6 +9,7 @@ import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useSheetDrag } from '../../lib/view/useSheetDrag'
 import { useEdgeBounce } from '../../lib/view/edgeBounce'
 import { useEscape } from '../../lib/util/escape'
+import { gerakMs } from '../../lib/view/gerak'
 import { indukName, kantongShort } from '../../lib/finance/walletInduk'
 import { KARTU_DESAIN, PALET, cleanAkhir, desainKunci, kartuDesain, kartuGaya, kartuWarna } from '../../lib/finance/walletKartu'
 import Icon from '../ui/Icon'
@@ -40,6 +41,14 @@ export function BottomSheet({ label, onClose, children, closing = false, content
     return unlockScroll
   }, [])
   useEscape(onClose, { active: !!onClose && !closing, priority: 10 })
+  /* Sama dengan SheetModal: selama lembar membuka, animasi hias di dalamnya
+     (mis. pratinjau widget) dijeda supaya frame buka tidak tersendat. */
+  useEffect(() => {
+    const el = document.documentElement
+    el.classList.add('panel-opening')
+    const t = setTimeout(() => el.classList.remove('panel-opening'), gerakMs(480))
+    return () => { clearTimeout(t); el.classList.remove('panel-opening') }
+  }, [])
   useEdgeBounce(panel)
   const drag = useSheetDrag(panel, closing ? undefined : onClose)
   const prev = useRef({ key: contentKey, depth })

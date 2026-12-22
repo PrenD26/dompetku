@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useViewLayer } from '../../lib/view/history'
 import { supabase } from '../../lib/data/supabase'
 import { FREQS, FREQ_KEYS, alignDue, cadenceOf, firstDue, perLabel } from '../../lib/finance/recurring'
@@ -64,8 +64,9 @@ export default function RecurringForm({ item, draft = null, accounts, categories
   const [sheet, setSheet] = useState(null)
   const [q, setQ] = useState('')
   const openSheet = (k) => { setQ(''); setSheet(k) }
-  /* Back saat pemilih terbuka menutup pemilihnya saja, bukan form. */
-  useViewLayer(!!sheet, () => setSheet(null), 'pilih')
+  const pickExit = useRef(null)
+  /* Back saat pemilih terbuka menutup pemilihnya saja lewat animasi keluarnya. */
+  useViewLayer(!!sheet, () => (pickExit.current ? pickExit.current() : setSheet(null)), 'pilih')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -242,7 +243,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
       </form>
 
       {sheet === 'freq' && (
-        <Sheet title="Frekuensi" above={bare} onClose={() => setSheet(null)}>
+        <Sheet title="Frekuensi" above={bare} onClose={() => setSheet(null)} exitRef={pickExit}>
           {(close) => (
             <div className={'rounded-card bg-[var(--inset)] ' + SCROLL}>
               {FREQ_KEYS.map((k) => (
@@ -258,7 +259,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
       )}
 
       {sheet === 'wallet' && (
-        <Sheet title="Wallet" above={bare} onClose={() => setSheet(null)}>
+        <Sheet title="Wallet" above={bare} onClose={() => setSheet(null)} exitRef={pickExit}>
           {(close) => (
             <>
               {accounts.length > 6 && <Search value={q} onChange={setQ} />}
@@ -282,7 +283,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
       )}
 
       {sheet === 'category' && (
-        <Sheet title={`Kategori ${kind}`} above={bare} onClose={() => setSheet(null)}>
+        <Sheet title={`Kategori ${kind}`} above={bare} onClose={() => setSheet(null)} exitRef={pickExit}>
           {(close) => (
             <>
               {cats.length > 8 && <Search value={q} onChange={setQ} />}

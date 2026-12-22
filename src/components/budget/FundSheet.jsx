@@ -36,7 +36,7 @@ export default function FundSheet({
   const canSave = amount > 0 && Boolean(current) && !current.disabled && !busy
 
   return (
-    <Modal closing={closing} label={tarik ? 'Tarik dana' : 'Tambah dana'} onClose={onClose}>
+    <Modal closing={closing} label={tarik ? 'Tarik dana' : 'Tambah dana'} onClose={onClose} smooth>
       <form onSubmit={onSubmit} className="mx-auto w-full max-w-md">
         <div className="flex h-12 items-center gap-2.5">
           <h2 className="m-0 min-w-0 flex-1 truncate pl-2 text-[20px] font-bold">{tarik ? 'Tarik dana' : 'Tambah dana'}</h2>

@@ -64,3 +64,13 @@ export function useExitAnim(onClose, ms = 300) {
   }, [onClose, ms, settle])
   return [closing, run]
 }
+
+/* Daftarkan `exit` dari `useExitAnim` ke ref milik induk supaya tombol back
+   perangkat bisa menutup lewat animasi yang sama dengan tombol tutup. */
+export function useExitRef(ref, exit) {
+  useEffect(() => {
+    if (!ref) return undefined
+    ref.current = exit
+    return () => { if (ref.current === exit) ref.current = null }
+  }, [ref, exit])
+}

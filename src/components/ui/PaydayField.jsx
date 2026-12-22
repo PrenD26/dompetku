@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import Icon from './Icon'
 import { useEscape } from '../../lib/util/escape'
 import { useFocusTrap } from '../../lib/view/focus'
-import { useExitAnim } from '../../lib/view/panel'
+import { useExitAnim, useExitRef } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 
@@ -28,10 +28,11 @@ const paydayHint = (day) => {
 export default function PaydayField({ value, onChange, label = 'Tanggal gajian', title = 'Tanggal gajian' }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
+  const exitRef = useRef(null)
   const day = Math.min(31, Math.max(1, Math.round(Number(value) || 1)))
 
   /* Entri riwayat sendiri: back menutup kalender saja (pola `DateField`). */
-  useViewLayer(open, close, 'payday')
+  useViewLayer(open, () => (exitRef.current ? exitRef.current() : close()), 'payday')
 
   const pick = (d) => { onChange(d); setOpen(false) }
 
@@ -45,15 +46,16 @@ export default function PaydayField({ value, onChange, label = 'Tanggal gajian',
         </span>
         <span className="grid h-11 shrink-0 place-items-center text-brand-600"><Icon name="calendar" size={18} /></span>
       </button>
-      {open && <PaydayDialog title={title} day={day} onPick={pick} onClose={close} />}
+      {open && <PaydayDialog title={title} day={day} onPick={pick} onClose={close} exitRef={exitRef} />}
     </div>
   )
 }
 
-function PaydayDialog({ title, day, onPick, onClose }) {
+function PaydayDialog({ title, day, onPick, onClose, exitRef = null }) {
   const box = useRef(null)
   /* Pilih = tutup setelah animasi keluar, sama dengan `DateDialog`. */
   const [closing, exit] = useExitAnim(onClose, 160)
+  useExitRef(exitRef, exit)
 
   /* Prioritas 15: di atas panel biasa (10), di bawah konfirmasi (30), sama dengan DateField. */
   useEscape(exit, { priority: 15 })

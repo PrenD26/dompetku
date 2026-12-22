@@ -119,11 +119,19 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
 
   /* Sub-layar punya entri riwayat sendiri: back kembali ke form, bukan menutup
      panel transaksi. Nilai `view` sekaligus menjadi kunci lapisan. */
+  const sheetExit = useRef(null)
   const backToForm = () => {
     if (view === 'categories' || view === 'category') setPanelDir(-1)
     setView('form')
   }
-  useViewLayer(view !== 'form', backToForm)
+  /* Back pada lembar bersarang memakai animasi tutup lembarnya (`exitRef`),
+     bukan melepas `view` seketika; layar daftar kategori tetap lewat `backToForm`.
+     Tambah wallet/kategori adalah lapisan KEDUA di atas pemilih wallet/daftar
+     kategori, jadi punya entri riwayat sendiri (`sheet`): setelah back menutupnya,
+     back berikutnya masih menutup pemilih di bawahnya. */
+  const nestedSheet = view === 'walletNew' || view === 'category'
+  useViewLayer(view !== 'form', () => (sheetExit.current ? sheetExit.current() : backToForm()))
+  useViewLayer(nestedSheet, () => (sheetExit.current ? sheetExit.current() : setView(nestedSheet ? 'wallet' : 'categories')), 'sheet')
 
   useEffect(() => () => {
     clearTimeout(okTimer.current)
@@ -498,7 +506,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      perangkat cukup menutup lembar (useViewLayer), bukan panel. */
   const sheetBtn = 'inline-flex h-12 min-w-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-[15px] disabled:opacity-60 '
   const noteSheet = (
-    <Sheet dialog title="Catatan" onClose={backToForm}>
+    <Sheet dialog title="Catatan" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
         <>
           <textarea autoFocus value={note} aria-label="Catatan" maxLength={120} rows={4}
@@ -514,7 +522,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   )
 
   const heardSheet = (
-    <Sheet dialog title="Kamu bilang" onClose={backToForm}>
+    <Sheet dialog title="Kamu bilang" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
         <>
           <p className="m-0 mt-3 rounded-2xl bg-[var(--inset)] px-4 py-3 text-[15px] leading-relaxed text-ink">“{prefill?.heardFull || prefill?.heard}”</p>
@@ -538,7 +546,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   )
 
   const fxSheet = (
-    <Sheet dialog title="Mata uang asing" onClose={backToForm}>
+    <Sheet dialog title="Mata uang asing" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
         <>
           <p className="mb-0 mt-1 text-[13px] text-muted">Isi jumlah asing dan kurs; nominal rupiah dihitung otomatis. Kurs dicatat bersama transaksi ini saja.</p>
@@ -565,7 +573,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   )
 
   const feeSheet = (
-    <Sheet dialog title="Biaya admin" onClose={backToForm}>
+    <Sheet dialog title="Biaya admin" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
         <>
           <p className="mb-0 mt-1 text-[13px] text-muted">Dicatat sebagai pengeluaran “Biaya admin” dari wallet asal, di luar nominal transfer.</p>
@@ -586,7 +594,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      ini selama masih otomatis. Mengetuk "Sekarang" membuatnya eksplisit. */
   const shownTime = time || clock()
   const dateSheet = (
-    <Sheet centered fill title="Tanggal & waktu" onClose={backToForm}>
+    <Sheet centered fill title="Tanggal & waktu" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
         /* Kalender mengisi sisa tinggi; kartu waktu dan Selesai tetap di bawah
            tanpa ikut mengecil, jadi tidak ada gulir dan Selesai selalu terlihat. */
@@ -624,7 +632,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      logo wallet, baris terpilih bertanda centang beraksen. */
   const walletRow = 'relative flex min-h-16 w-full cursor-pointer items-center gap-3.5 px-4 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-[70px] [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line '
   const walletSheet = (
-    <Sheet centered title="Pilih wallet" onClose={backToForm}>
+    <Sheet centered title="Pilih wallet" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
         <div className="overflow-hidden rounded-card bg-white">
           {/* Wallet sumber tidak ditawarkan sebagai tujuan — dulu muncul lalu
@@ -666,7 +674,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   /* AddWallet & AddCategory sudah punya judul sendiri, jadi lembarnya tanpa
      judul ganda. */
   const walletNewSheet = (
-    <Sheet onClose={() => setView('wallet')}>
+    <Sheet onClose={() => setView('wallet')} exitRef={sheetExit}>
       {(close) => (
         <AddWallet
           accounts={accounts}
@@ -684,7 +692,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   )
 
   const categorySheet = (
-    <Sheet onClose={() => setView('categories')}>
+    <Sheet onClose={() => setView('categories')} exitRef={sheetExit}>
       {(close) => (
         <AddCategory
           categories={categories}
