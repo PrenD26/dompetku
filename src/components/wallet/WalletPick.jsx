@@ -34,7 +34,7 @@ export const ROW = 'relative flex min-h-[68px] w-full cursor-pointer items-cente
   + '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 '
   + '[&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
 
-export default function WalletPick({ wallets, value, onChange, title, need = 0, allowNone = true }) {
+export default function WalletPick({ wallets, value, onChange, title, need = 0, allowNone = true, card = false }) {
   const [open, setOpen] = useState(false)
   /* `|| null`: useHeldPanel menganggap `false` sebagai nilai (bukan kosong). */
   const held = useHeldPanel(open || null)
@@ -47,25 +47,42 @@ export default function WalletPick({ wallets, value, onChange, title, need = 0, 
 
   return (
     <>
-      <label className={label}>{title}</label>
-      <button type="button" onClick={() => setOpen(true)} disabled={wallets.length === 0} aria-haspopup="dialog"
-              aria-label={`${title}: ${w ? walletLabel(w, wallets) : (none ? 'Tidak dari wallet' : 'belum dipilih')}`}
-              className={input + ' flex !min-h-14 cursor-pointer items-center gap-3 text-left disabled:cursor-not-allowed disabled:opacity-60'}>
-        {w ? <WalletMark name={w.name} kind={w.kind} size={34} /> : <IconTile icon="wallet" tint="slate" size={34} />}
-        <span className="min-w-0 flex-1">
-          <span className={'block truncate text-[15px] font-bold leading-tight ' + (w || none ? 'text-ink' : 'text-muted')}>
-            {w ? walletLabel(w, wallets) : (none ? 'Tidak dari wallet' : wallets.length === 0 ? 'Belum ada wallet' : 'Pilih wallet')}
+      {card ? (
+        <button type="button" onClick={() => setOpen(true)} disabled={wallets.length === 0} aria-haspopup="dialog"
+                className="mt-3 flex min-h-[68px] w-full cursor-pointer items-center gap-3 rounded-[24px] bg-[var(--inset)] px-3.5 py-3 text-left disabled:cursor-not-allowed disabled:opacity-60">
+          {w ? <WalletMark name={w.name} kind={w.kind} size={44} /> : <IconTile icon="wallet" tint="slate" size={44} />}
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12.5px] text-muted">{title}</span>
+            <span className={'block truncate text-[16px] font-bold ' + (w ? 'text-ink' : 'text-muted')}>
+              {w ? walletLabel(w, wallets) : (wallets.length === 0 ? 'Belum ada wallet' : 'Pilih wallet')}
+            </span>
+            {w && <span className="block truncate text-[12.5px] tabular-nums text-muted">{amountLabel(w)} {rupiah(shownAmount(w))}</span>}
           </span>
-          {w && <span className="block text-[12.5px] tabular-nums text-muted">{amountLabel(w)} {rupiah(shownAmount(w))}</span>}
-        </span>
-        <Icon name="chevron-down" size={14} className="shrink-0 text-muted" />
-      </button>
+          <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
+        </button>
+      ) : (
+        <>
+        <label className={label}>{title}</label>
+        <button type="button" onClick={() => setOpen(true)} disabled={wallets.length === 0} aria-haspopup="dialog"
+                aria-label={`${title}: ${w ? walletLabel(w, wallets) : (none ? 'Tidak dari wallet' : 'belum dipilih')}`}
+                className={input + ' flex !min-h-14 cursor-pointer items-center gap-3 text-left disabled:cursor-not-allowed disabled:opacity-60'}>
+          {w ? <WalletMark name={w.name} kind={w.kind} size={34} /> : <IconTile icon="wallet" tint="slate" size={34} />}
+          <span className="min-w-0 flex-1">
+            <span className={'block truncate text-[15px] font-bold leading-tight ' + (w || none ? 'text-ink' : 'text-muted')}>
+              {w ? walletLabel(w, wallets) : (none ? 'Tidak dari wallet' : wallets.length === 0 ? 'Belum ada wallet' : 'Pilih wallet')}
+            </span>
+            {w && <span className="block text-[12.5px] tabular-nums text-muted">{amountLabel(w)} {rupiah(shownAmount(w))}</span>}
+          </span>
+          <Icon name="chevron-down" size={14} className="shrink-0 text-muted" />
+        </button>
+        </>
+      )}
       {none && (
         <p className="mt-1 text-xs text-muted">
           Saldo wallet tidak berubah, jadi Total Kekayaan bisa tidak sesuai.
         </p>
       )}
-      {short && (
+      {short && !card && (
         <p role="alert" className="mt-3 rounded-xl bg-[#FBEAE8] px-3 py-2 text-sm text-neg">
           Saldo tidak mencukupi. Saldo wallet ini {rupiah(w.balance)}.
         </p>

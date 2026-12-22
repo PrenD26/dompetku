@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.7.2] — 2026-12-22
+
+### Baru
+- Form setor, pengeluaran, dan tarik dana bersama tampil lebih rapi.
+- Pengaturan tabungan bersama ditata ulang, dengan target besar di atas.
+- Keterangan di bawah nominal menunjukkan saldo setelah transaksi.
+
 ## [5.7.1] — 2026-12-22
 
 ### Baru
