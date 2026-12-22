@@ -35,15 +35,15 @@ const TARGETS = [
   /* Panel Kelola milik Dashboard. */
   { aliases: ['wallet dan kategori', 'kelola', 'kelola keuangan', 'wallet', 'dompet'], panel: 'kelola', label: 'Wallet dan kategori' },
   { aliases: ['kategori', 'daftar kategori'], panel: 'kelola', kelolaTab: 'kategori', label: 'Kategori' },
-  { aliases: ['saran'], panel: 'saran', label: 'Saran' },
-  { aliases: ['anggaran', 'budget', 'siklus', 'siklus keuangan'], panel: 'anggaran', label: 'Anggaran' },
-  { aliases: ['tujuan tabungan', 'tujuan', 'tabungan'], panel: 'tujuan', label: 'Tabungan' },
-  { aliases: ['tabungan bersama', 'bersama'], panel: 'bersama', label: 'Tabungan bersama' },
+  { aliases: ['saran'], tab: 'rencana', modal: 'saran', label: 'Saran' },
+  { aliases: ['anggaran', 'budget', 'siklus', 'siklus keuangan'], tab: 'rencana', rencSub: 'anggaran', label: 'Anggaran' },
+  { aliases: ['tujuan tabungan', 'tujuan', 'tabungan'], tab: 'rencana', rencSub: 'tabungan', label: 'Tabungan' },
+  { aliases: ['tabungan bersama', 'bersama'], tab: 'rencana', rencSub: 'tabungan', label: 'Tabungan bersama' },
   { aliases: ['hutang piutang', 'hutang', 'utang', 'piutang', 'tagihan', 'tagihan jadwal', 'tagihan dan jadwal'], panel: 'hutang-piutang', label: 'Hutang & piutang' },
-  { aliases: ['transaksi berulang', 'berulang', 'langganan'], panel: 'berulang', label: 'Transaksi berulang' },
+  { aliases: ['transaksi berulang', 'berulang', 'langganan'], tab: 'rencana', rencSub: 'anggaran', modal: 'recur', label: 'Transaksi berulang' },
   { aliases: ['impor transaksi', 'impor'], panel: 'impor', label: 'Impor transaksi' },
   { aliases: ['rincian kekayaan', 'kekayaan'], panel: 'kekayaan', label: 'Total Kekayaan' },
-  { aliases: ['arus kas'], panel: 'arus-kas', label: 'Arus kas' },
+  { aliases: ['arus kas'], tab: 'rencana', view: 'arus-kas', label: 'Arus kas' },
   { aliases: ['daftar wallet', 'pilih wallet'], panel: 'wallets', label: 'Total Saldo' },
   { aliases: ['catat transaksi', 'tambah transaksi', 'catat'], panel: 'transaksi', label: 'Catat transaksi' },
   { aliases: ['cari transaksi', 'pencarian', 'cari'], panel: 'cari', label: 'Cari transaksi' },
@@ -56,7 +56,7 @@ const LEAD = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa|silakan)\s+)*(?:buka
 const MENU_ONLY = /^(?:(?:tolong|coba|ayo|mau|saya|aku|dong|bisa|silakan)\s+)*menu\s+(.+)$/i
 const TRAILING = /(?:\s+(?:dong|ya|sih|deh|aja|saja|sekarang|please))+$/i
 
-/** Ucapan → `{ kind:'menu', tab }` atau `{ kind:'menu', panel, page?, kelolaTab?, label }`; null bila bukan perintah buka menu. */
+/** Ucapan → `{ kind:'menu', tab, rencSub?, view?, modal? }` atau `{ kind:'menu', panel, page?, kelolaTab?, label }`; null bila bukan perintah buka menu. */
 export function parseMenuVoice(text) {
   const raw = String(text ?? '').trim()
   if (!raw) return null
@@ -68,7 +68,12 @@ export function parseMenuVoice(text) {
   return {
     kind: 'menu',
     ...(target.tab
-      ? { tab: target.tab }
+      ? {
+          tab: target.tab,
+          ...(target.rencSub ? { rencSub: target.rencSub } : {}),
+          ...(target.view ? { view: target.view } : {}),
+          ...(target.modal ? { modal: target.modal } : {}),
+        }
       : {
           panel: target.panel,
           ...(target.page ? { page: target.page } : {}),

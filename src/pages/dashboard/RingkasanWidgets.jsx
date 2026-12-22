@@ -23,7 +23,7 @@ export function createWidgetRenderer({
   setPanel, base, cashflow, cycleDays, cycleTotals, cycleNext, cycleInsights, status,
   runInsight, budgetPct, budgetLimit, budgetUsed, needOnline,
   wealthSeries, wealthTotal, wealthMonth, total, investTotal, groupNow, openPanelFrom,
-  debtTile, goals, balances, layout, openGoalAlloc, groupParts, name, tagihan, openFromHub,
+  debtTile, goals, balances, layout, openGoalAlloc, groupParts, name, tagihan, openRencana,
   kategoriTop, changeTab, bulanIni, mingguIni, investTren, jatah, cepat, openQuickEntry,
   rasio, langganan, boros, rajin, openAdd, recent, accounts,
   accName, kelompok, catName, catIcon, onEdit,
@@ -39,7 +39,7 @@ export function createWidgetRenderer({
             <CycleCard
               panels={{
                 'arus-kas': (
-                  <CashflowCard embedded forecast={cashflow} onOpen={() => setPanel('arus-kas')}
+                  <CashflowCard embedded forecast={cashflow} onOpen={() => openRencana({ view: 'arus-kas' })}
                                 days={cycleDays} flow={cycleTotals} next={cycleNext}
                                 paydayDay={base.profile?.payday_day ?? null} />
                 ),
@@ -48,10 +48,10 @@ export function createWidgetRenderer({
       case 'saran':
         return (
           <SaranCard insights={cycleInsights} status={status} size={size}
-                     onAction={runInsight} onOpen={() => setPanel('saran')} />
+                     onAction={runInsight} onOpen={() => openRencana({ modal: 'saran' })} />
         )
       case 'anggaran':
-        return <BudgetChart pct={budgetPct} left={budgetLimit - budgetUsed} onOpen={needOnline(() => setPanel('anggaran'))} />
+        return <BudgetChart pct={budgetPct} left={budgetLimit - budgetUsed} onOpen={needOnline(() => openRencana({ sub: 'anggaran' }))} />
       case 'kekayaan':
         /* Tanpa judul zona: kartunya sudah menulis "Total Kekayaan" sendiri. */
         return (
@@ -64,13 +64,13 @@ export function createWidgetRenderer({
       case 'tujuan':
         return (
           <GoalCard goals={goals} balances={balances} tujuanId={layout.tujuanId} size={size}
-                    onOpen={(e) => openPanelFrom(e.currentTarget, 'tujuan')} onTransfer={openGoalAlloc} />
+                    onOpen={() => openRencana({ sub: 'tabungan' })} onTransfer={openGoalAlloc} />
         )
       case 'bersama':
         return <BersamaTile total={groupNow} parts={groupParts} name={name}
-                            onOpen={(e) => openPanelFrom(e.currentTarget, 'bersama')} />
+                            onOpen={() => openRencana({ sub: 'tabungan' })} />
       case 'tagihan':
-        return <TagihanTile bills={tagihan} onOpen={(e) => openFromHub('berulang', e.currentTarget)} />
+        return <TagihanTile bills={tagihan} onOpen={() => openRencana({ sub: 'anggaran', modal: 'recur' })} />
       case 'kategori':
         return <KategoriTile cats={kategoriTop} onOpen={() => changeTab('riwayat')} />
       case 'bulanan':
@@ -80,13 +80,13 @@ export function createWidgetRenderer({
       case 'portofolio':
         return <InvestasiTile total={investTotal} trend={investTren} onOpen={() => changeTab('investasi')} />
       case 'jatah':
-        return <JatahTile allowance={jatah} onOpen={needOnline(() => setPanel('anggaran'))} />
+        return <JatahTile allowance={jatah} onOpen={needOnline(() => openRencana({ sub: 'anggaran' }))} />
       case 'cepat':
         return <CepatTile items={cepat} onPick={openQuickEntry} />
       case 'rasio':
-        return <RasioTile rate={rasio} onOpen={() => setPanel('arus-kas')} />
+        return <RasioTile rate={rasio} onOpen={() => openRencana({ view: 'arus-kas' })} />
       case 'langganan':
-        return <LanggananTile subs={langganan} onOpen={(e) => openFromHub('berulang', e.currentTarget)} />
+        return <LanggananTile subs={langganan} onOpen={() => openRencana({ sub: 'anggaran', modal: 'recur' })} />
       case 'boros':
         return <BorosTile data={boros} onOpen={() => changeTab('riwayat')} />
       case 'catat':
@@ -127,19 +127,19 @@ export function createWidgetRenderer({
 
   /* Data dan tujuan ketuk untuk gaya Ilustrasi; widget di luar daftar ini selalu Bersih. */
   const scenes = {
-    anggaran: () => ({ data: { pct: budgetPct, left: budgetLimit - budgetUsed }, onOpen: needOnline(() => setPanel('anggaran')) }),
+    anggaran: () => ({ data: { pct: budgetPct, left: budgetLimit - budgetUsed }, onOpen: needOnline(() => openRencana({ sub: 'anggaran' })) }),
     hutang: () => ({ data: { split: debtTile }, onOpen: () => setPanel('hutang-piutang') }),
-    bersama: () => ({ data: { total: groupNow, parts: groupParts }, onOpen: (e) => openPanelFrom(e.currentTarget, 'bersama') }),
-    rasio: () => ({ data: { rate: rasio }, onOpen: () => setPanel('arus-kas') }),
-    langganan: () => ({ data: { subs: langganan }, onOpen: (e) => openFromHub('berulang', e.currentTarget) }),
+    bersama: () => ({ data: { total: groupNow, parts: groupParts }, onOpen: () => openRencana({ sub: 'tabungan' }) }),
+    rasio: () => ({ data: { rate: rasio }, onOpen: () => openRencana({ view: 'arus-kas' }) }),
+    langganan: () => ({ data: { subs: langganan }, onOpen: () => openRencana({ sub: 'anggaran', modal: 'recur' }) }),
     boros: () => ({ data: { boros }, onOpen: () => changeTab('riwayat') }),
-    jatah: () => ({ data: { jatah }, onOpen: needOnline(() => setPanel('anggaran')) }),
-    tagihan: () => ({ data: { tagihan }, onOpen: (e) => openFromHub('berulang', e.currentTarget) }),
+    jatah: () => ({ data: { jatah }, onOpen: needOnline(() => openRencana({ sub: 'anggaran' })) }),
+    tagihan: () => ({ data: { tagihan }, onOpen: () => openRencana({ sub: 'anggaran', modal: 'recur' }) }),
     kategori: () => ({ data: { kategori: kategoriTop }, onOpen: () => changeTab('riwayat') }),
     minggu: () => ({ data: { minggu: mingguIni }, onOpen: () => changeTab('riwayat') }),
     portofolio: () => ({ data: { total: investTotal, trend: investTren }, onOpen: () => changeTab('investasi') }),
     bulanan: () => ({ data: { bulan: bulanIni }, onOpen: () => changeTab('riwayat') }),
-    tujuan: () => ({ data: { goals, balances, tujuanId: layout.tujuanId }, onOpen: (e) => openPanelFrom(e.currentTarget, 'tujuan'), onTransfer: openGoalAlloc }),
+    tujuan: () => ({ data: { goals, balances, tujuanId: layout.tujuanId }, onOpen: () => openRencana({ sub: 'tabungan' }), onTransfer: openGoalAlloc }),
     catat: () => ({ data: { rajin }, onOpen: openAdd }),
   }
   const renderWidget = (id, size) => scenes[id]

@@ -12,14 +12,10 @@ import ScanReceipt from '../../components/transaction/ScanReceipt'
 import ImportTransactions from '../../components/transaction/ImportTransactions'
 import WalletBalance from '../../components/wallet/WalletBalance'
 import Manage from '../../components/settings/Manage'
-import BudgetForm from '../../components/budget/BudgetForm'
 import ConfirmRecurring from '../../components/transaction/ConfirmRecurring'
-import RecurringList from '../../components/transaction/RecurringList'
 import KelolaFrame from '../../components/layout/KelolaFrame'
 import ScrollSeed from '../../components/layout/ScrollSeed'
-import KelolaHead from '../../components/layout/KelolaHead'
 import Settings from '../../components/settings/Settings'
-import Bersama from '../Bersama'
 import SearchPanel from '../../components/transaction/SearchPanel'
 import { saveLesson } from '../../lib/chat/voiceLearn'
 import { votePayload } from '../../lib/chat/voiceKamus'
@@ -27,38 +23,24 @@ import { saveWords } from '../../lib/chat/voiceWords'
 import { shareOn } from '../../lib/view/avaraAi'
 import WealthSources from '../../components/wallet/WealthSources'
 import DebtReceivable from '../../components/debt/DebtReceivable'
-import SavingsGoals from '../../components/budget/SavingsGoals'
-import Insights from '../../components/budget/Insights'
-import CashflowPanel from '../../components/budget/CashflowPanel'
-import SiklusTabs from '../../components/budget/SiklusTabs'
-import TabunganTabs from '../../components/budget/TabunganTabs'
 import WalletDetail from '../../components/wallet/WalletDetail'
 import { navTransition } from '../../lib/view/vt'
 import { KELOLA_FULL, PANEL_LABEL } from './panelMeta'
 
 export default function DashboardPanels({
-  OfflineNote, accName, kelompok, accounts, archived, avatar, balances,
-  base, batch, bersamaDetail, budgets, budgetMap, budgetPrefill, cashflow,
-  catIcon, catName, categoryPrefill, close, closing, confirmItem, confirmTitle,
-  cycle, debtVoice, dismissInsight, editTx, everyWallet,
+  accName, kelompok, accounts, archived, avatar,
+  base, batch, budgetMap, catIcon, catName, categoryPrefill, close, closing,
+  confirmItem, confirmTitle, debtVoice, editTx, everyWallet,
   focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
-  holdings, importFile, insights, invName, investTotal, kelolaTab,
-  leaveTransfer, load, menuPage, menuY, name, needOnline, online, openCategories,
-  openFromSearch, goals, goalFocus, setGoalFocus, openImport, onOpenTransactions, panel, panelOrigin, panelOriginEl,
-  profileSummary, remove, rules, runInsight, safe, saldoWallet, saranNarasi, status,
-  saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
-  setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
-  setSearchQuery, settingsPage, signOut, sortedTxs, spent, total,
+  holdings, importFile, invName, investTotal, kelolaTab,
+  leaveTransfer, load, menuPage, menuY, name, needOnline, online,
+  openFromSearch, openImport, openRencana, onOpenTransactions, panel, panelOrigin, panelOriginEl,
+  profileSummary, remove, rules, saldoWallet, saved, scanPrefill, searchFilter, searchQuery,
+  session, setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
+  setSearchQuery, settingsPage, signOut, sortedTxs, total,
   userId, view, walletPrefill, wealthNet, wealthTotal,
-  bulkDelete, bulkCategory, duplicateFromSearch, recurDraft, setRecurDraft,
+  bulkDelete, bulkCategory, duplicateFromSearch,
 }) {
-  /* Anggaran, Berulang, Arus kas: satu pintu di Kelola, tiga tab di kepala panelnya.
-     Saran terbuka sebagai modal sendiri (bukan tab keempat). */
-  const siklusTabs = (
-    <SiklusTabs value={panel} onChange={setPanel} />
-  )
-  /* Tujuan tabungan dan Tabungan bersama: satu pintu di Kelola, dua tab. */
-  const tabunganTabs = <TabunganTabs value={panel} onChange={setPanel} />
   return (
     <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}
            closing={closing} full={panel === 'transaksi' || panel === 'edit' || KELOLA_FULL.has(panel)}
@@ -101,6 +83,11 @@ export default function DashboardPanels({
                   /* Baris Kelola membuka panel lain; kembali dari sana mendarat di Pengaturan (`fromMenu`). */
                   onOpen={(key, y = 0, from = 'main', extra = null) => {
                     const buka = () => {
+                      /* Anggaran dan Tabungan kini tinggal di halaman Rencana. */
+                      if (key === 'anggaran' || key === 'tujuan') {
+                        navTransition('push', () => openRencana({ sub: key === 'tujuan' ? 'tabungan' : 'anggaran' }))
+                        return
+                      }
                       fromMenu.current = true
                       menuPage.current = from
                       menuY.current = y
@@ -205,37 +192,6 @@ export default function DashboardPanels({
         <DebtReceivable accounts={everyWallet} debts={view.debts || []} userId={userId} focusDebt={focusDebt}
                         voice={debtVoice} reload={load}
                         onClose={() => { setFocusDebt(null); setDebtVoice(null); goBack() }} />
-      )}
-      {panel === 'anggaran' && (
-        <BudgetForm userId={userId} categories={base.categories} budgets={budgets} spent={spent}
-                    voicePrefill={budgetPrefill} tabs={siklusTabs}
-                    payday={base.profile?.payday_day ?? null} online={online}
-                    onChanged={load} onOpenCategories={openCategories} onClose={goBack} />
-      )}
-      {panel === 'saran' && (
-        <Insights insights={insights} status={status} narasi={saranNarasi} safe={safe} cycle={cycle}
-                  onAction={runInsight} onDismiss={dismissInsight} onClose={goBack} />
-      )}
-      {panel === 'arus-kas' && (
-        <CashflowPanel forecast={cashflow} tabs={siklusTabs} onClose={goBack} />
-      )}
-      {panel === 'tujuan' && (
-        <SavingsGoals userId={userId} goals={goals} entries={base.goalEntries ?? []} wallets={accounts} balances={balances}
-                      tabs={tabunganTabs} focusGoalId={goalFocus} onFocusHandled={() => setGoalFocus(null)}
-                      onChanged={load} onClose={goBack} />
-      )}
-      {panel === 'bersama' && (
-        <div>
-          <KelolaHead title={bersamaDetail ? bersamaDetail.name : 'Tabungan bersama'}
-                      onBack={bersamaDetail ? bersamaDetail.back : goBack} />
-          {!bersamaDetail && tabunganTabs}
-          {online ? <Bersama userId={userId} wallets={accounts} categories={base.categories} onDetail={setBersamaDetail} /> : <OfflineNote />}
-        </div>
-      )}
-      {panel === 'berulang' && (
-        <RecurringList items={base.recurring} accounts={accounts} allWallets={everyWallet}
-                       categories={base.categories} reload={load} tabs={siklusTabs} onClose={goBack}
-                       draft={recurDraft} onDraftUsed={() => setRecurDraft(null)} />
       )}
       {panel === 'konfirmasi' && confirmItem && (
         <ConfirmRecurring item={confirmItem}

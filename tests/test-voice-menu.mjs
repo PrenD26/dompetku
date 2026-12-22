@@ -29,10 +29,13 @@ ok('buka menu ai', panel('menu', { page: 'avara', label: 'Avara AI' }), 'alias a
 ok('buka menu wallet dan kategori', panel('kelola', { label: 'Wallet dan kategori' }), 'kelola')
 ok('buka kategori', panel('kelola', { kelolaTab: 'kategori', label: 'Kategori' }), 'tab kategori')
 ok('buka menu hutang piutang', panel('hutang-piutang', { label: 'Hutang & piutang' }), 'hutang piutang')
-ok('buka menu tabungan bersama', panel('bersama', { label: 'Tabungan bersama' }), 'tabungan bersama')
-ok('buka menu tujuan tabungan', panel('tujuan', { label: 'Tabungan' }), 'tujuan tabungan')
+ok('buka menu saran', { kind: 'menu', tab: 'rencana', modal: 'saran', label: 'Saran' }, 'saran')
+ok('buka menu anggaran', { kind: 'menu', tab: 'rencana', rencSub: 'anggaran', label: 'Anggaran' }, 'anggaran')
+ok('buka menu tabungan bersama', { kind: 'menu', tab: 'rencana', rencSub: 'tabungan', label: 'Tabungan bersama' }, 'tabungan bersama')
+ok('buka menu tujuan tabungan', { kind: 'menu', tab: 'rencana', rencSub: 'tabungan', label: 'Tabungan' }, 'tujuan tabungan')
 ok('buka impor transaksi', panel('impor', { label: 'Impor transaksi' }), 'impor')
-ok('buka menu transaksi berulang', panel('berulang', { label: 'Transaksi berulang' }), 'berulang')
+ok('buka menu transaksi berulang', { kind: 'menu', tab: 'rencana', rencSub: 'anggaran', modal: 'recur', label: 'Transaksi berulang' }, 'berulang')
+ok('buka menu arus kas', { kind: 'menu', tab: 'rencana', view: 'arus-kas', label: 'Arus kas' }, 'arus kas')
 ok('buka menu rincian kekayaan', panel('kekayaan', { label: 'Total Kekayaan' }), 'kekayaan')
 
 /* Bukan perintah buka menu → null (tetap jalur catat/cari) */

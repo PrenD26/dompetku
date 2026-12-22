@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import SegTabs from '../components/ui/SegTabs'
 import KelolaHead, { EmbedContext } from '../components/layout/KelolaHead'
 import BudgetForm, { BudgetAll } from '../components/budget/BudgetForm'
@@ -11,6 +11,7 @@ import Modal from '../components/ui/Modal'
 import { useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { navTransition } from '../lib/view/vt'
+import { gerakMs } from '../lib/view/gerak'
 import { cashAccounts } from '../lib/finance/paylater'
 import Bersama from './Bersama'
 import { DESK_SEG } from '../components/layout/Desktop'
@@ -39,40 +40,54 @@ const VIEW_TITLES = {
    tabungan bersama menggantikan isi halaman itu (Tujuan disembunyikan, bukan dilepas, supaya daftarnya
    tidak dimuat ulang) dan tombol + di atas halaman membuka pilihan tujuan pribadi / bersama / gabung kode.
    Transaksi berulang, "Semua kategori", dan Saran bukan layar kedua: ketiganya terbuka sebagai modal
-   (`recurOpen`, `allOpen`, `saranOpen`) di atas halaman utama.
+   (`modal`) di atas halaman utama.
    Layar itu punya satu entri riwayat (kunci `sub`), jadi back sistem kembali ke halaman utama; form dan
    lembar di dalamnya memakai kunci sendiri (`view`, `sheet`, `grup`) dan bersarang di atasnya. `view` sengaja
    state lokal: pindah menu dan kembali selalu mendarat di halaman utama (Dashboard menutup lapisannya dulu).
    Pilihan segmen diangkat ke Dashboard (`sub`) supaya bertahan saat pindah menu.
+   `req` = permintaan dari Dashboard (widget, suara, saran, Pengaturan, Guide) yang dibaca sekali: sub, view,
+   modal (beserta `start`/`draft`), `goalId`, dan `budgetPrefill`. `onReqDone` mengosongkannya di Dashboard.
    `EmbedContext` memberi tahu `KelolaHead` agar tidak memasang header kedua; tombol kembali hanya
    muncul di layar kedua. `d` = data dan fungsi dari Dashboard (nama sama dengan yang dipakai panel).
    Segmen atas diberi jarak `mt-6` dari baris aksi header, sama dengan isi pertama di Ringkasan: bilah header
    memudar sekitar 44-88 px di bawahnya, jadi isi yang mepet akan ikut pudar saat header kecil. */
-export default function Rencana({ sub, onSub, onTitle, d }) {
+export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone }) {
   const { OfflineNote } = d
   const [view, setView] = useState(null)
-  /* Isi: 'list' (daftar), 'add' (form baru), atau id jadwal (langsung edit). */
-  const [recurOpen, setRecurOpen] = useState(null)
-  /* `|| null`: useHeldPanel menganggap `false` sebagai "ada panel" (jendela muncul sendiri dan tak bisa ditutup). */
-  const recur = useHeldPanel(recurOpen)
-  const closeRecur = () => setRecurOpen(null)
-  useViewLayer(!!recurOpen, closeRecur, 'sheet')
-  /* Daftar lengkap kategori anggaran: modal, pola yang sama dengan Transaksi berulang. */
-  const [allOpen, setAllOpen] = useState(false)
-  const all = useHeldPanel(allOpen || null)
-  const closeAll = () => setAllOpen(false)
-  useViewLayer(allOpen, closeAll, 'sheet')
-  /* Saran: modal isi saran saja, bukan layar dengan empat tab. */
-  const [saranOpen, setSaranOpen] = useState(false)
-  const saran = useHeldPanel(saranOpen || null)
-  const closeSaran = () => setSaranOpen(false)
-  useViewLayer(saranOpen, closeSaran, 'sheet')
+  /* `{ type: 'recur' | 'all' | 'saran', start?, draft?, n? }` atau null. `|| null`: useHeldPanel
+     menganggap `false` sebagai "ada panel" (jendela muncul sendiri dan tak bisa ditutup). */
+  const [modal, setModal] = useState(null)
+  const modalHeld = useHeldPanel(modal || null)
+  const closeModal = () => setModal(null)
+  useViewLayer(!!modal, closeModal, 'sheet')
+  /* Prefill ucapan "tambah anggaran …" dan tujuan yang langsung dibuka ke form Tambah dana. */
+  const [budgetPrefill, setBudgetPrefill] = useState(null)
+  const [focusGoalId, setFocusGoalId] = useState(null)
   /* Detail satu tabungan bersama yang sedang terbuka: `{ name, back }` atau `false` (dilaporkan Bersama). */
   const [bersamaDetail, setBersamaDetail] = useState(false)
   /* Permintaan buka lembar Buat/Gabung di Tabungan bersama (dari tombol + halaman Tabungan). */
   const [request, setRequest] = useState(null)
   /* Jumlah tabunganmu di Tabungan bersama (null selagi dimuat): menentukan kartu kosong gabungan. */
   const [groupCount, setGroupCount] = useState(null)
+  /* Permintaan dari Dashboard dibaca sekali per token (`req.n`). */
+  const reqSeen = useRef(0)
+  useEffect(() => {
+    if (!req || req.n === reqSeen.current) return
+    reqSeen.current = req.n
+    if (req.sub) onSub?.(req.sub)
+    if (req.sub === 'tabungan' && !req.view && bersamaDetail?.back) bersamaDetail.back()
+    if (req.view) {
+      setView(req.view)
+      onTitle?.(VIEW_TITLES[req.view] ?? null)
+    } else {
+      setView(null)
+      onTitle?.(bersamaDetail ? bersamaDetail.name : null)
+    }
+    setModal(req.modal ? { type: req.modal, start: req.start, draft: req.draft ?? null, n: req.n } : null)
+    if (req.goalId) setFocusGoalId(req.goalId)
+    if (req.budgetPrefill) setBudgetPrefill(req.budgetPrefill)
+    onReqDone?.()
+  }, [req]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Detail tabungan bersama bisa berganti tanpa pindah layar; nama grupnya
      menjadi judul header. Halaman dilepas (pindah menu) mengembalikan judul ke
@@ -94,8 +109,15 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
 
   /* Blok Berulang di halaman Anggaran (3 terdekat jatuh tempo); ketuk membuka modal Transaksi berulang. */
   const budgetMore = (
-    <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []} onOpen={setRecurOpen} />
+    <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []}
+                   onOpen={() => setModal({ type: 'recur', start: 'list' })} />
   )
+  /* Aksi saran dari dalam modal: tutup modal dulu, baru jalankan aksinya (menghindari dua lapisan riwayat). */
+  const runInsight = (item) => {
+    if (!modal) { d.runInsight(item); return }
+    closeModal()
+    setTimeout(() => d.runInsight(item), gerakMs(320))
+  }
   /* Perkiraan akhir siklus (arus kas) dan satu saran teratas tampil langsung di halaman Anggaran; ketuk
      membuka rincian (`arus-kas`) atau daftar lengkap (`saran`). */
   const plan = {
@@ -103,13 +125,13 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
     insight: d.insights?.[0] ?? null,
     total: d.insights?.length ?? 0,
     onCash: () => go('arus-kas'),
-    onRun: d.runInsight,
+    onRun: runInsight,
     onDismiss: d.dismissInsight,
-    onSeeAll: () => setSaranOpen(true),
+    onSeeAll: () => setModal({ type: 'saran' }),
   }
   /* Daftar tabungan bersama tampil langsung di halaman Tabungan (butuh internet). */
   const savingsMore = d.online
-    ? <Bersama embed request={request} userId={d.userId} wallets={cashAccounts(d.accounts)} categories={d.base.categories}
+    ? <Bersama request={request} userId={d.userId} wallets={cashAccounts(d.accounts)} categories={d.base.categories}
                onDetail={setBersamaDetail} onCount={setGroupCount} />
     : <OfflineNote />
 
@@ -117,15 +139,17 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
   if (view === 'tujuan') {
     body = (
       <SavingsGoals userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
-                    balances={d.balances} listTitle="Semua tujuan" onChanged={d.load} onClose={back} />
+                    balances={d.balances} listTitle="Semua tujuan" focusGoalId={focusGoalId}
+                    onFocusHandled={() => setFocusGoalId(null)} onChanged={d.load} onClose={back} />
     )
   } else if (view === 'arus-kas') {
     body = <CashflowPanel forecast={d.cashflow} onClose={back} />
   } else if (sub === 'anggaran') {
     body = (
-      <BudgetForm home userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
-                  cycle={d.cycle} payday={d.base.profile?.payday_day ?? null} online={d.online}
-                  more={budgetMore} plan={plan} onSeeAll={() => setAllOpen(true)}
+      <BudgetForm userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
+                  cycle={d.cycle} payday={d.base.profile?.payday_day ?? null}
+                  voicePrefill={budgetPrefill} onPrefillUsed={() => setBudgetPrefill(null)}
+                  more={budgetMore} plan={plan} onSeeAll={() => setModal({ type: 'all' })}
                   onChanged={d.load} onOpenCategories={d.openCategories} />
     )
   } else {
@@ -134,6 +158,7 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
         {bersamaDetail && <KelolaHead title={bersamaDetail.name} onBack={bersamaDetail.back} />}
         <SavingsGoals home userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
                       balances={d.balances} more={savingsMore} focusMore={!!bersamaDetail}
+                      focusGoalId={focusGoalId} onFocusHandled={() => setFocusGoalId(null)}
                       sharedCount={d.online ? groupCount : 0}
                       onAddShared={d.online ? (type) => setRequest({ type, n: Date.now() }) : undefined}
                       onSeeAll={() => go('tujuan')} onChanged={d.load} />
@@ -147,24 +172,26 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
         {!view && !bersamaDetail && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
         {body}
       </div>
-      {recur.mounted && (
-        <Modal closing={recur.closing} label="Transaksi berulang" onClose={closeRecur} smooth>
-          <RecurringList modal key={recur.data} start={recur.data} items={d.base.recurring} accounts={d.accounts} allWallets={d.everyWallet}
-                         categories={d.base.categories} reload={d.load} onClose={closeRecur} />
-        </Modal>
-      )}
-      {all.mounted && (
-        <Modal closing={all.closing} label="Semua kategori" onClose={closeAll} smooth>
-          <BudgetAll userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
-                     payday={d.base.profile?.payday_day ?? null} online={d.online}
-                     onChanged={d.load} onOpenCategories={d.openCategories} onClose={closeAll} />
-        </Modal>
-      )}
-      {saran.mounted && (
-        <Modal closing={saran.closing} label="Saran" onClose={closeSaran}>
-          <Insights insights={d.insights} status={d.status} narasi={d.saranNarasi} safe={d.safe} cycle={d.cycle}
-                    onAction={d.runInsight} onDismiss={d.dismissInsight} onClose={closeSaran} />
-        </Modal>
+      {modalHeld.mounted && modalHeld.data && (
+        modalHeld.data.type === 'recur' ? (
+          <Modal closing={modalHeld.closing} label="Transaksi berulang" onClose={closeModal} smooth>
+            <RecurringList key={modalHeld.data.n ?? modalHeld.data.start ?? 'recur'}
+                           start={modalHeld.data.start ?? 'list'} draft={modalHeld.data.draft ?? null}
+                           items={d.base.recurring} accounts={d.accounts} allWallets={d.everyWallet}
+                           categories={d.base.categories} reload={d.load} onClose={closeModal} />
+          </Modal>
+        ) : modalHeld.data.type === 'all' ? (
+          <Modal closing={modalHeld.closing} label="Semua kategori" onClose={closeModal} smooth>
+            <BudgetAll userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
+                       payday={d.base.profile?.payday_day ?? null} online={d.online}
+                       onChanged={d.load} onOpenCategories={d.openCategories} onClose={closeModal} />
+          </Modal>
+        ) : (
+          <Modal closing={modalHeld.closing} label="Saran" onClose={closeModal}>
+            <Insights insights={d.insights} status={d.status} narasi={d.saranNarasi} safe={d.safe} cycle={d.cycle}
+                      onAction={runInsight} onDismiss={d.dismissInsight} onClose={closeModal} />
+          </Modal>
+        )
       )}
     </EmbedContext.Provider>
   )

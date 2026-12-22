@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.7.7] — 2026-12-22
+
+### Diperbaiki
+- Anggaran, transaksi berulang, arus kas, tujuan, dan tabungan bersama kini selalu terbuka di halaman Rencana.
+- Tombol cepat, perintah suara, saran, Pengaturan, dan panduan semuanya menuju tampilan Rencana yang baru.
+
 ## [5.7.6] — 2026-12-22
 
 ### Diperbaiki

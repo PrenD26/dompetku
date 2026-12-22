@@ -3,7 +3,6 @@ import { supabase } from '../lib/data/supabase'
 import { rupiah } from '../lib/util/format'
 import { share, when, targetInfo } from '../lib/data/groups'
 import { kategoriPilihan } from '../lib/finance/kategoriSistem'
-import { shareSplit } from '../lib/finance/tile'
 import { btn2, card, pillBtn, pillBtn2 } from '../lib/view/ui'
 import { useToastFrom, done } from '../lib/view/toast'
 import Modal from '../components/ui/Modal'
@@ -36,12 +35,12 @@ const MIN_LOAD_MS = 320
 const MIN_TX_MS = 240
 const wait = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)))
 
-/* `embed` = dipasang di halaman Tabungan (menu Rencana): daftar jadi bagian "Tabungan bersama" tanpa kartu
+/* Tabungan bersama di halaman Tabungan (menu Rencana): daftar jadi bagian "Tabungan bersama" tanpa kartu
    ringkasan dan tanpa tombol +, karena tombol + ada di atas halaman Tabungan. `request` = `{ type, n }` dari
    luar untuk membuka lembar Buat atau Gabung kode. `onCount` = jumlah tabunganmu (null selagi dimuat), supaya
    halaman Tabungan tahu kapan harus menampilkan kartu kosong gabungan. `categories` = kategori aplikasi,
    dipakai untuk kategori pengeluaran. */
-export default function Bersama({ userId, wallets, categories = [], onDetail, onCount, embed = false, request = null }) {
+export default function Bersama({ userId, wallets, categories = [], onDetail, onCount, request = null }) {
   const [data, setData] = useState(EMPTY)
   const [loaded, setLoaded] = useState(false)
   const [selected, setSelected] = useState(null)
@@ -156,10 +155,9 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
   const myCount = data.groups.filter((g) => data.members.some((m) => m.group_id === g.id && m.user_id === userId && !m.left_at)).length
   const countKnown = loaded && !(loadError && data.groups.length === 0)
   useEffect(() => {
-    if (!embed) return undefined
     onCount?.(countKnown ? myCount : null)
     return () => onCount?.(null)
-  }, [embed, countKnown, myCount, onCount])
+  }, [countKnown, myCount, onCount])
   useEffect(() => { loadTxs(selected) }, [selected, loadTxs])
 
   const reloadAll = async () => { await load(); await loadTxs(selected) }
@@ -402,23 +400,6 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
   // ===== Daftar =====
   const mine = data.groups.filter((g) => activeOf(g.id).some((m) => m.user_id === userId))
   const bagianku = mine.reduce((s, g) => s + share(data.stats[g.id]?.[userId]), 0)
-  const parts = mine.map((g) => share(data.stats[g.id]?.[userId])).filter((v) => v > 0)
-  const segs = parts.length >= 2 ? shareSplit(parts) : []
-
-  /* Dua tombol aksi dipakai di dua tempat: di bawah hero (mengisi lebar baris, `fill`) dan di
-     dalam kartu kosong (selebar isinya, di tengah). Ditulis sebagai fungsi biasa, bukan komponen,
-     supaya tidak dibuat ulang sebagai komponen saat render. */
-  const actions = (fill = false) => (
-    <>
-      <button className={pillBtn + (fill ? ' flex-1' : '')}
-              onClick={() => setPanel({ type: 'create' })}>
-        Buat tabungan
-      </button>
-      <button className={pillBtn2 + (fill ? ' flex-1' : '')} onClick={() => setPanel({ type: 'join' })}>
-        Gabung kode
-      </button>
-    </>
-  )
 
   /* Setor/Tarik cepat dari kartu daftar: grup diambil dari `gid` di panel, bukan `selected`. */
   const quickGroup = sheet.data?.gid ? data.groups.find((g) => g.id === sheet.data.gid) : null
@@ -426,58 +407,13 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
   const quickShare = quickGroup ? share(data.stats[quickGroup.id]?.[userId]) : 0
 
   return (
-    <div className={embed ? 'mt-1' : 'mt-5'}>
-      {mine.length === 0 ? (embed ? null : (
-        <section className="rounded-card border border-line bg-white px-4 py-8 text-center">
-          <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-100 text-brand-600">
-            <Icon name="users" size={22} />
-          </span>
-          <h2 className="mt-3 text-[15px] font-bold">Belum ada tabungan bersama</h2>
-          <p className="mx-auto mt-1 max-w-[30rem] text-sm text-muted">
-            Buat untuk menabung bareng pasangan atau teman, atau gabung lewat kode undangan.
-            Maksimal 5 anggota.
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">{actions()}</div>
-        </section>
-      )) : (
+    <div className="mt-1">
+      {mine.length > 0 && (
         <>
-          {embed ? (
-            <div className="mb-2 mt-5 flex items-baseline justify-between gap-2 px-2">
-              <h2 className="m-0 text-[13px] font-semibold text-muted">Tabungan bersama</h2>
-              <span className="text-[13px] tabular-nums text-muted">Bagianmu {rupiah(bagianku)}</span>
-            </div>
-          ) : (
-            <>
-                    <section className="rounded-card border border-line bg-white p-5">
-            {/* Bagianmu jadi angka utama; tombol + membuka lembar Buat baru / Gabung kode. */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-muted">Bagianmu di {mine.length} tabungan</div>
-                <div className="mt-1 text-[clamp(26px,8vw,34px)] font-extrabold leading-tight tracking-tight tabular-nums">
-                  {rupiah(bagianku)}
-                </div>
-              </div>
-              <button type="button" onClick={() => setPanel({ type: 'create' })} aria-label="Buat atau gabung tabungan"
-                      className="grid h-12 w-12 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-500 text-white hover:bg-brand-600">
-                <Icon name="plus" size={22} />
-              </button>
-            </div>
-            {segs.length > 0 && (
-              <div aria-hidden="true" className="mt-3.5 flex h-2 gap-[3px] overflow-hidden rounded-full">
-                {segs.map((w, i) => (
-                  <span key={i} className="rounded-full bg-brand-500"
-                        style={{ flexGrow: w, flexBasis: 0, opacity: [1, 0.55, 0.3, 0.2][i % 4], minWidth: 6 }} />
-                ))}
-              </div>
-            )}
-          </section>
-
-          <div className="mb-2 mt-5 flex items-baseline justify-between gap-2 px-1">
-            <h2 className="m-0 text-[13px] font-bold">Tabunganmu</h2>
-            <span className="text-xs text-muted">{mine.length} tabungan</span>
+          <div className="mb-2 mt-5 flex items-baseline justify-between gap-2 px-2">
+            <h2 className="m-0 text-[13px] font-semibold text-muted">Tabungan bersama</h2>
+            <span className="text-[13px] tabular-nums text-muted">Bagianmu {rupiah(bagianku)}</span>
           </div>
-            </>
-          )}
 
           {/* grid-cols-1 wajib: tanpa itu kolom mobile memakai lebar `auto` dan bisa melebar
               melewati layar 320 px gara-gara isi kartu yang tidak bisa dipotong. */}

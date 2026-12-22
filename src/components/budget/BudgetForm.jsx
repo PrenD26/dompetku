@@ -14,10 +14,8 @@ import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
 import ProgressBar from '../ui/ProgressBar'
 import MoneyInput from '../ui/MoneyInput'
-import Ring from './BudgetRing'
 import BudgetRow from './BudgetRow'
-import KelolaHead, { CatTile, KCARD, KLABEL } from '../layout/KelolaHead'
-import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
+import { CatTile, KCARD, KLABEL } from '../layout/KelolaHead'
 import PaydayCard from './PaydayCard'
 import { BudgetHome } from './PlanHome'
 import { sisaSiklus } from '../../lib/finance/rencana'
@@ -471,11 +469,11 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
   )
 }
 
-/* `home` = halaman utama menu Rencana (HP): angka sisa + tiga kategori teratas (`BudgetHome`), dengan
-   lembar ubah/tambah yang sama. Tanpa `home` = daftar lengkap per kategori (layar "Lihat semua").
-   `cycle` memberi sisa hari siklus, `more` = bagian "Lainnya", `plan` = perkiraan akhir siklus + saran teratas
-   (lihat `BudgetHome`), `onSeeAll` membuka daftar lengkap. */
-export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, tabs = null, payday = null, online = true, home = false, cycle = null, more = null, plan = null, title = 'Anggaran', onSeeAll, onChanged, onOpenCategories, onClose }) {
+/* Halaman utama menu Rencana (HP): angka sisa + tiga kategori teratas (`BudgetHome`), dengan
+   lembar ubah/tambah yang sama. `cycle` memberi sisa hari siklus, `more` = bagian "Lainnya",
+   `plan` = perkiraan akhir siklus + saran teratas (lihat `BudgetHome`), `onSeeAll` membuka
+   daftar lengkap (modal "Semua kategori" di Rencana). */
+export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, payday = null, cycle = null, more = null, plan = null, onSeeAll, onChanged, onOpenCategories, onPrefillUsed }) {
   const cats = kategoriPilihan(categories, 'pengeluaran')
   /* `budgets` membawa batas efektif (`amount`, termasuk sisa siklus lalu); lembar ubah batas memakai `base_amount`. */
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
@@ -499,6 +497,17 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
         }
       : null,
   ) // { mode: 'edit' | 'add', id, amount? }
+  /* Prefill juga bisa datang saat halaman sudah terbuka (ucapan "tambah anggaran ..."). */
+  useEffect(() => {
+    if (!voicePrefill) return
+    setTarget({
+      mode: voiceId && limitOf[voiceId] > 0 ? 'edit' : 'add',
+      id: voiceId,
+      amount: voicePrefill.amount > 0 ? voicePrefill.amount : null,
+    })
+    onPrefillUsed?.()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voicePrefill])
   const sheet = useHeldPanel(target)
   const closeSheet = () => setTarget(null)
   useViewLayer(!!target, closeSheet, 'sheet')
@@ -512,12 +521,8 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
     })
     /* Yang paling dekat atau melewati batas di atas: itu yang perlu dilihat dulu. */
     .sort((a, b) => b.pct - a.pct)
-  const free = cats.filter((c) => !(limitOf[c.id] > 0))
   const totalLimit = rows.reduce((s, r) => s + r.limit, 0)
   const totalUsed = rows.reduce((s, r) => s + r.used, 0)
-  const left = totalLimit - totalUsed
-  const totalPct = totalLimit ? (totalUsed / totalLimit) * 100 : 0
-  const hot = rows.find((r) => r.pct >= 100) ?? rows.find((r) => r.pct >= 80)
 
   /* Simpan/hapus selesai: tutup lembar, muat ulang data, panel Anggaran tetap
      terbuka (dulu menyimpan menutup seluruh panel). */
@@ -540,104 +545,13 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
     </Modal>
   )
 
-  if (home) {
-    return (
-      <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
-        <BudgetHome rows={rows} sisa={sisaSiklus(totalLimit, totalUsed, cycle?.daysLeft)}
-                    categoryCount={cats.length} monthly={!payday || payday === 1}
-                    onEdit={(id) => setTarget({ mode: 'edit', id })}
-                    onAdd={() => setTarget({ mode: 'add', id: null })}
-                    onCategories={onOpenCategories} onSeeAll={onSeeAll} more={more} plan={plan} />
-        {sheetNode}
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
-      <KelolaHead title={title} onBack={onClose} onAdd={() => setTarget({ mode: 'add', id: null })} addLabel="Tambah anggaran" />
-      {tabs}
-
-      {cats.length === 0 && (
-        <div className={KCARD + ' mt-4 p-5'}>
-          <p className="m-0 text-[17px] font-semibold">Belum ada kategori pengeluaran</p>
-          <p className="mb-0 mt-1 text-sm text-muted">Anggaran dipasang per kategori. Tambahkan kategorinya dulu.</p>
-          <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={onOpenCategories}>Buka kategori</button>
-        </div>
-      )}
-
-      {cats.length > 0 && rows.length === 0 && (
-        <div className={KCARD + ' mt-4 p-5'}>
-          <p className="m-0 text-[17px] font-semibold">Belum ada anggaran</p>
-          <p className="mb-0 mt-1 text-sm text-muted">Batasi pengeluaran per kategori supaya terpantau tiap siklus.</p>
-          <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={() => setTarget({ mode: 'add', id: null })}>
-            <Icon name="plus" size={13} />Tambah anggaran
-          </button>
-        </div>
-      )}
-
-      {rows.length > 0 ? (
-        <div className={DESK_SPLIT}>
-          <div className={DESK_COL}>
-            <div className={KCARD + ' mt-4 flex items-center gap-5 p-5'}>
-              <Ring pct={totalPct} size={112} caption="terpakai" className="max-[359px]:h-[92px] max-[359px]:w-[92px]" />
-              <div className="min-w-0 flex-1">
-                <p className="m-0 text-[14px] text-muted">Terpakai siklus ini</p>
-                <div className="mt-0.5 text-[24px] font-extrabold leading-tight tracking-tight tabular-nums">{rupiah(totalUsed)}</div>
-                <p className="m-0 mt-1 text-[13.5px] text-muted">dari {rupiah(totalLimit)}</p>
-                <span className={'plan-pill mt-2.5 ' + (left < 0 ? 'plan-pill-bad' : totalPct >= 80 ? 'plan-pill-warn' : 'plan-pill-ok')}>
-                  {left >= 0 ? `Sisa ${rupiah(left)}` : `Lewat ${rupiah(-left)}`}
-                </span>
-              </div>
-            </div>
-
-            {hot && (
-              <div role="status" className={'mt-3 flex items-start gap-2 rounded-[18px] px-4 py-3 text-[13.5px] font-semibold '
-                + (hot.pct >= 100 ? 'bg-[var(--alert-bg)] text-neg' : 'bg-[var(--warn-bg)] text-[var(--amber)]')}>
-                <svg className="mt-px shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-                  <path d="M12 9v4M12 17h.01" />
-                </svg>
-                <span>{hot.name} {hot.pct >= 100 ? 'melewati batas' : 'hampir mencapai batas'}</span>
-              </div>
-            )}
-
-            <h2 className={KLABEL}>Per kategori</h2>
-            <div className={KCARD}>
-              {rows.map((r) => (
-                <BudgetRow key={r.id} row={r} chevron onClick={() => setTarget({ mode: 'edit', id: r.id })} />
-              ))}
-            </div>
-          </div>
-
-          <div className={DESK_COL}>
-            {free.length > 0 && (
-              <>
-                <h2 className={KLABEL}>Belum dibatasi</h2>
-                <div className="flex flex-wrap gap-2">
-                  {free.map((c) => (
-                    <button key={c.id} type="button" className={CHIP + CHIP_OFF}
-                            onClick={() => setTarget({ mode: 'add', id: c.id })}>
-                      <Icon name="plus" size={11} className="text-brand-600" />{c.name}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            <AlertCard />
-
-            <PaydayCard userId={userId} payday={payday} online={online} onChanged={onChanged} />
-          </div>
-        </div>
-      ) : (
-        <>
-          <AlertCard />
-
-          <PaydayCard userId={userId} payday={payday} online={online} onChanged={onChanged} />
-        </>
-      )}
-
+      <BudgetHome rows={rows} sisa={sisaSiklus(totalLimit, totalUsed, cycle?.daysLeft)}
+                  categoryCount={cats.length} monthly={!payday || payday === 1}
+                  onEdit={(id) => setTarget({ mode: 'edit', id })}
+                  onAdd={() => setTarget({ mode: 'add', id: null })}
+                  onCategories={onOpenCategories} onSeeAll={onSeeAll} more={more} plan={plan} />
       {sheetNode}
     </div>
   )

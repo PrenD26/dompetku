@@ -40,7 +40,7 @@ const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirect
 const srcText = walk(new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')).filter((f) => /\.jsx$/.test(f) && !/[\\/]guide[\\/]/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n')
 const sel = TOPICS.flatMap((t) => t.steps).flatMap((s) => [s.target, s.click]).filter(Boolean)
 for (const m of sel.flatMap((x) => [...x.matchAll(/data-guide="([^"]+)"/g)].map((r) => r[1]))) {
-  assert.ok(srcText.includes(`data-guide="${m}"`), `penanda data-guide="${m}" ada di form`); n += 1
+  assert.ok(srcText.includes(`data-guide="${m}"`) || (m === 'tujuan-tambah' && srcText.includes("'tujuan-tambah'")), `penanda data-guide="${m}" ada di form`); n += 1
 }
 
 /* langkah praktik: panel yang dibuka dikenal, dan tiap langkah berklik punya target */

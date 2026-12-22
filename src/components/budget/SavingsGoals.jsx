@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
 import { rayakan } from '../../lib/view/rayakan'
@@ -45,7 +45,7 @@ const today = () => new Date().toLocaleDateString('en-CA')
    membuka form Tambah dana. Form Buat/Ubah/Dana tetap sama dan kembali ke halaman utama. Tanpa `home` =
    daftar lengkap berkartu (layar "Lihat semua"). `more` = bagian "Lainnya", `onSeeAll` membuka daftar lengkap. */
 export default function SavingsGoals({
-  userId, goals = [], entries = [], wallets = [], balances = {}, tabs = null,
+  userId, goals = [], entries = [], wallets = [], balances = {},
   focusGoalId = null, home = false, more = null, listTitle = 'Tabungan', onSeeAll, onFocusHandled, onChanged, onClose,
   focusMore = false, sharedCount = 0, onAddShared,
 }) {
@@ -137,11 +137,9 @@ export default function SavingsGoals({
       }
     }))
 
-  /* Dibuka dari kartu Ringkasan atau saran: langsung ke form Tambah dana. */
-  const focused = useRef(false)
+  /* Dibuka dari kartu Ringkasan, saran, atau suara: langsung ke form Tambah dana. */
   useEffect(() => {
-    if (!focusGoalId || focused.current) return
-    focused.current = true
+    if (!focusGoalId) return
     const goal = goals.find((g) => g.id === focusGoalId)
     if (goal && isAllocGoal(goal)) startFund(goal)
     onFocusHandled?.()
@@ -276,7 +274,6 @@ export default function SavingsGoals({
     <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
       {!home && <KelolaHead title={listTitle} onBack={onClose} onAdd={startCreate} addLabel="Buat tujuan" />}
       {home && !focusMore && <KelolaHead onAdd={() => setChooseOpen(true)} addLabel="Tabungan baru" />}
-      {tabs}
 
       {home ? (
         <SavingsHome goals={orderGoals(goals)} total={goals.reduce((sum, g) => sum + (g.saved ?? 0), 0)}

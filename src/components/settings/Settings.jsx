@@ -95,7 +95,7 @@ const TITLES = {
    [kunci panel Dashboard, ikon, warna kotak ikon (TINTS), judul]; ketukannya diserahkan ke
    `onOpen(kunci)` milik Dashboard, yang memegang urutan riwayat dan panelnya.
    Wallet memakai ikon `wallet`, bukan `sliders`, karena `sliders` sudah dipakai Preferensi.
-   Tabungan (tujuan pribadi + tabungan bersama) satu baris; keduanya tab di panelnya. */
+   Tabungan (tujuan pribadi + tabungan bersama) satu baris; keduanya tinggal di halaman Rencana. */
 const KELOLA = [
   [
     ['anggaran', 'chart', 'blue', 'Anggaran'],

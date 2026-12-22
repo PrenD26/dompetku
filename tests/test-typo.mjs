@@ -117,7 +117,7 @@ check('Settings: font lewat FontPanel (dua geseran di sana), Suara sistem/Suara 
   const s = read('../src/components/settings/Settings.jsx')
   const f = read('../src/components/settings/FontPanel.jsx')
   /* Desain sekarang: desktop memuat FontPanel langsung; HP punya baris "Font" yang membuka halaman 'font' berisi FontPanel. */
-  assert.ok(s.includes('<FontPanel') && s.includes("go('font')") && s.includes("page === 'font'"), 'font = FontPanel + halaman font')
+  assert.ok(s.includes('<FontPanel') && s.includes("setChoice('font')") && s.includes("heldChoice.data === 'font'"), 'font = FontPanel + lembar font')
   assert.ok(!s.includes('<FontSheet') && !s.includes('FontPage'), 'tidak ada sisa lembar/halaman font lama')
   assert.ok(!s.includes('Suara notifikasi') && !s.includes('Suara jawaban'))
   assert.ok(!s.includes('[1, 5, 10, 15, 20, 25, 30]'), 'deretan tombol tanggal harus hilang')
@@ -135,8 +135,8 @@ check('Anggaran memuat kartu tanggal gajian, Berulang jadi tab Siklus', () => {
   const c = read('../src/components/budget/PaydayCard.jsx')
   assert.match(c, /<PaydayField /)
   assert.match(c, /payday_day: day <= 1 \? null : day/)
-  const t = read('../src/components/budget/SiklusTabs.jsx')
-  assert.match(t, /SIKLUS_KEYS = \['anggaran', 'berulang', 'arus-kas'\]/)
+  assert.ok(!existsSync(new URL('../src/components/budget/SiklusTabs.jsx', import.meta.url)), 'SiklusTabs sudah dihapus')
+  assert.ok(!existsSync(new URL('../src/components/budget/TabunganTabs.jsx', import.meta.url)), 'TabunganTabs sudah dihapus')
   assert.ok(!existsSync(new URL('../src/components/budget/TagihanTabs.jsx', import.meta.url)))
 })
 

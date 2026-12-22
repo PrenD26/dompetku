@@ -177,8 +177,11 @@ check('Panel dari kartu memakai asal lingkaran yang sama dengan Pengaturan', () 
   /* Kartu Ringkasan pindah ke modul sendiri; asalnya tetap `openPanelFrom` milik Dashboard. */
   const widgets = read('src/pages/dashboard/RingkasanWidgets.jsx')
   assert.ok(src.includes('openPanelFrom'))
-  for (const k of ["'kekayaan'", "'tujuan'", "'bersama'"]) {
-    assert.ok(widgets.includes(`openPanelFrom(e.currentTarget, ${k})`), 'panel ' + k + ' belum punya asal lingkaran')
+  for (const k of ["openRencana({ sub: 'tabungan' })", "openRencana({ view: 'arus-kas' })"]) {
+    assert.ok(widgets.includes(k), 'widget harus membuka Rencana: ' + k)
+  }
+  for (const k of ["'tujuan'", "'bersama'"]) {
+    assert.ok(!widgets.includes(`openPanelFrom(e.currentTarget, ${k})`), 'panel ' + k + ' tidak lagi dibuka dari widget')
   }
   assert.ok(!src.includes('profileOrigin') && !src.includes('fromBubble'), 'nama lama harus sudah diganti')
   const panels = read('src/pages/dashboard/DashboardPanels.jsx')

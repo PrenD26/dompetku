@@ -8,9 +8,7 @@ import { NAV_ITEMS_MOBILE } from '../../components/layout/items'
 export function useDashboardTabs({ desktopNow, blockSwipeRef }) {
   const [tab, setTab] = useState('ringkasan')
   /* Tab yang sudah pernah dibuka tetap ter-mount (disembunyikan saat tidak aktif)
-     supaya daftar panjang tidak dimuat ulang dan filter tidak hilang tiap pindah.
-     Tabungan bersama bukan tab lagi, melainkan panel Kelola: ia hanya terpasang saat dibuka, jadi
-     langganan realtime-nya tidak pernah jalan di latar. */
+     supaya daftar panjang tidak dimuat ulang dan filter tidak hilang tiap pindah. */
   const [mounted, setMounted] = useState(['ringkasan'])
   /* Arah animasi pindah menu: 1 = masuk dari kanan, -1 = dari kiri, 0 = belum
      pernah pindah (paint pertama tidak dianimasikan supaya tidak menunda

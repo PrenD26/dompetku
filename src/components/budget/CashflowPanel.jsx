@@ -20,14 +20,13 @@ const closeIcon = <Icon name="x" size={18} />
 const dayNum = (day) => new Date(day + 'T00:00:00').getDate()
 const monthShort = (day) => new Date(day + 'T00:00:00').toLocaleDateString('id-ID', { month: 'short' })
 
-export default function CashflowPanel({ forecast, tabs = null, onClose }) {
+export default function CashflowPanel({ forecast, onClose }) {
   useMasked()
   const [help, setHelp] = useState(false)
   if (!forecast?.enough) {
     return (
       <div>
         <KelolaTitle title="Arus kas" onClose={onClose} closeIcon={closeIcon} />
-        {tabs}
         <p className="mt-3 rounded-card border border-dashed border-line bg-white p-5 text-[13px] text-muted">
           Belum cukup data. Perkiraan muncul setelah ada jadwal berulang (gaji/tagihan),
           anggaran kategori, atau belanja dari dua siklus.
@@ -49,7 +48,6 @@ export default function CashflowPanel({ forecast, tabs = null, onClose }) {
   return (
     <div>
       <KelolaTitle title="Arus kas" onClose={onClose} closeIcon={closeIcon} />
-      {tabs}
 
       <div className={DESK_SPLIT}>
       <div className={DESK_COL}>

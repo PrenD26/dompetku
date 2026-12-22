@@ -22,7 +22,7 @@ import { askTanya, historyFor, readTanya, runPlan, usesTanya } from '../../lib/c
 
 export function useVoiceFlow({
   userId, accounts, base, view, goals, balances, sortedTxs, rules, catName, accName,
-  voiceAnswer, setVoiceAnswer, setCategoryPrefill, setWalletPrefill, setBudgetPrefill,
+  voiceAnswer, setVoiceAnswer, setCategoryPrefill, setWalletPrefill, openRencana,
   setDebtVoice, setError, setScanPrefill, setSearchQuery, setPanel,
   niatSeq, lastTurn, turns, openVoiceMenu, onEdit, remove, bulkCategory, startVoice, tapVoice,
   setBatch, setFocusDebt,
@@ -138,9 +138,8 @@ export function useVoiceFlow({
       return
     }
     if (a?.kind === 'newBudget') {
-      setBudgetPrefill({ name: a.name, amount: a.amount })
       setVoiceAnswer(null)
-      setPanel('anggaran')
+      openRencana({ sub: 'anggaran', budgetPrefill: { name: a.name, amount: a.amount } })
       return
     }
     if (a?.kind === 'editTx') {
@@ -259,8 +258,7 @@ export function useVoiceFlow({
       return
     }
     if (n?.kind === 'newBudget') {
-      setBudgetPrefill({ name: n.name, amount: n.amount })
-      setPanel('anggaran')
+      openRencana({ sub: 'anggaran', budgetPrefill: { name: n.name, amount: n.amount } })
       return
     }
     if (n?.kind === 'error') { setError(n.error); return }

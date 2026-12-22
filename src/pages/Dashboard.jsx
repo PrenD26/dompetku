@@ -20,6 +20,7 @@ import Riwayat from './Riwayat'
 import { toast, useToastFrom } from '../lib/view/toast'
 import { groupByDay } from '../lib/util/dates'
 import { cashAccounts } from '../lib/finance/paylater'
+import { isAllocGoal } from '../lib/finance/goals'
 import { afterBack, pushLayer, strayViews, useLayerBack } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { gerakMs, reduced } from '../lib/view/gerak'
@@ -76,8 +77,6 @@ export default function Dashboard({ session, onReady, booted = false }) {
   }, [booted, enterDone])
   const [base, setBase] = useState(() => ({ ...EMPTY, profile: readProfile(userId) }))
   const [confirmItem, setConfirmItem] = useState(null)
-  /* Tawaran jadwal dari saran (gaji dari riwayat): membuka form jadwal baru yang sudah terisi. */
-  const [recurDraft, setRecurDraft] = useState(null)
   const [editTx, setEditTx] = useState(null)
   const [hiddenInsights, setHiddenInsights] = useState(() => readHiddenInsights(userId))
   /* Narasi saran dari AI untuk kondisi siklus ini; null = pakai kalimat template. */
@@ -114,16 +113,12 @@ export default function Dashboard({ session, onReady, booted = false }) {
   const [categoryPrefill, setCategoryPrefill] = useState(null) // { name, kind }
   /* Prefill wallet dari ucapan ("buat wallet BCA"). */
   const [walletPrefill, setWalletPrefill] = useState(null) // { name, kind }
-  /* Prefill anggaran dari ucapan ("tambah anggaran makan 500 ribu"). */
-  const [budgetPrefill, setBudgetPrefill] = useState(null) // { name, amount }
   /* Beberapa transaksi dari satu ucapan, menunggu ditinjau/disimpan. */
   const [batch, setBatch] = useState(null)
   /* Filter jenis panel Cari. Disimpan di sini (bersama `searchQuery`) karena
      panel Cari di-unmount saat sebuah hasil dibuka; tanpa ini kata kunci dan
      filter hilang ketika pengguna kembali dari layar ubah transaksi. */
   const [searchFilter, setSearchFilter] = useState('semua')
-  /* Panel Tabungan bersama sedang menampilkan detail satu tabungan: judul panel diganti nama tabungan. */
-  const [bersamaDetail, setBersamaDetail] = useState(false)
   /* Permintaan Riwayat dari luar ("Lihat transaksi" di lembar opsi kategori):
      { token, categoryId, kind }. Token membuat setiap ketukan baru memicu
      ulang meski kategori yang sama ditekan dua kali. */
@@ -157,10 +152,9 @@ export default function Dashboard({ session, onReady, booted = false }) {
      menutup semuanya. Memakai `menuExtra` untuk entri riwayat tambahan, sama
      seperti Kelola → sub-halaman. */
   const fromSearch = useRef(false)
-  /* Tujuan tabungan yang langsung dibuka ke form Tambah dana (dari kartu
-     Ringkasan atau saran). Form dana hidup di dalam panel Tujuan dan punya
-     entri riwayatnya sendiri, jadi tidak perlu penanganan back tambahan. */
-  const [goalFocus, setGoalFocus] = useState(null)
+  /* Permintaan ke halaman Rencana (widget, suara, saran, Pengaturan, Guide): dibaca sekali oleh Rencana. */
+  const [rencanaReq, setRencanaReq] = useState(null)
+  const rencanaSeq = useRef(0)
   /* Tab awal panel Kelola: dibuka dari Anggaran lewat "Buka kategori" → 'kategori'.
      Dikembalikan ke 'wallet' begitu panel Kelola tidak lagi aktif. */
   const kelolaTab = useRef('wallet')
@@ -346,7 +340,15 @@ export default function Dashboard({ session, onReady, booted = false }) {
   /* Tutup form Catat: dari hasil pencarian kembali ke pencarian; selain itu
      menutup panel seperti biasa. */
   const leaveTransfer = () => { if (fromSearch.current) goBack(); else close() }
-  const close = () => { fromMenu.current = false; menuPage.current = 'main'; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryPrefill(null); setWalletPrefill(null); setBudgetPrefill(null); setBatch(null); setDebtVoice(null) }
+  const close = () => { fromMenu.current = false; menuPage.current = 'main'; fromSearch.current = false; setPanel(null); setScanPrefill(null); setImportFile(null); setSaldoWallet(null); setSearchQuery(''); setCategoryPrefill(null); setWalletPrefill(null); setBatch(null); setDebtVoice(null) }
+  /* Satu pintu masuk ke halaman Rencana (segmen, layar kedua, atau modalnya). Panel yang sedang
+     terbuka ditutup dulu, lalu permintaan diberi nomor supaya Rencana membacanya sekali. */
+  const openRencana = (req = {}) => {
+    if (!loaded) return
+    if (panelNow) close()
+    setRencanaReq({ ...req, n: ++rencanaSeq.current })
+    changeTab('rencana')
+  }
   const goBack = () => {
     if (fromMenu.current && menuExtra.current) history.back() // popstate mengembalikan ke menu
     else if (fromMenu.current) navTransition('back', () => setPanel('menu'))
@@ -452,6 +454,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
   /* Perintah "buka menu …": pindah tab, buka panel Kelola, atau buka Pengaturan
      langsung di sub-halamannya. Membuka saja — tidak ada yang diubah. */
   const openVoiceMenu = (m) => {
+    if (m.tab === 'rencana') { openRencana({ sub: m.rencSub, view: m.view, modal: m.modal }); return }
     if (m.tab) { changeTab(m.tab); return }
     if (m.panel === 'menu') {
       menuY.current = 0
@@ -474,7 +477,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
   /* Perintah suara (paham ucapan, buka panel/form, jawab pertanyaan): `useVoiceFlow`. */
   const { onVoice, pickVoice, actVoice } = useVoiceFlow({
     userId, accounts, base, view, goals, balances, sortedTxs, rules, catName, accName,
-    voiceAnswer, setVoiceAnswer, setCategoryPrefill, setWalletPrefill, setBudgetPrefill,
+    voiceAnswer, setVoiceAnswer, setCategoryPrefill, setWalletPrefill, openRencana,
     setDebtVoice, setError, setScanPrefill, setSearchQuery, setPanel,
     niatSeq, lastTurn, turns, openVoiceMenu, onEdit, remove, bulkCategory, startVoice, tapVoice,
     setBatch, setFocusDebt,
@@ -509,33 +512,38 @@ export default function Dashboard({ session, onReady, booted = false }) {
     setPanel('impor')
   }
 
-  /* "Sisihkan" membuka panel Tujuan tabungan langsung di form Tambah dana
+  /* "Sisihkan" membuka halaman Rencana → Tabungan langsung di form Tambah dana
      (lihat `SavingsGoals`). Alokasi bukan transaksi, jadi tidak lewat form Catat.
      Tujuan lama yang belum diubah ke alokasi hanya membuka daftar, tempat tombol
      "Ubah ke alokasi" berada. */
   const openGoalAlloc = (goal) => {
     if (!goal) return
-    setGoalFocus(goal.id)
-    openPanelFrom(null, 'tujuan')
+    if (isAllocGoal(goal)) openRencana({ sub: 'tabungan', goalId: goal.id })
+    else openRencana({ sub: 'tabungan', view: 'tujuan' })
   }
 
-  /* Aksi saran memakai jalur yang sudah ada: panel yang sama, alur konfirmasi
+  /* Aksi saran memakai jalur yang sudah ada: halaman Rencana, alur konfirmasi
      tagihan yang sama, dan prefill transfer tujuan yang sama. Tidak ada layar
      baru yang harus dijaga sendiri. */
   const runInsight = (item) => {
     const action = item?.action
     if (!action) return
-    if (action.kind === 'panel') return setPanel(action.panel)
+    if (action.kind === 'panel') {
+      if (action.panel === 'anggaran') return openRencana({ sub: 'anggaran' })
+      if (action.panel === 'berulang') return openRencana({ sub: 'anggaran', modal: 'recur' })
+      if (action.panel === 'tujuan' || action.panel === 'bersama') return openRencana({ sub: 'tabungan' })
+      if (action.panel === 'arus-kas') return openRencana({ view: 'arus-kas' })
+      if (action.panel === 'saran') return openRencana({ modal: 'saran' })
+      return setPanel(action.panel)
+    }
     if (action.kind === 'jadwal') {
-      setRecurDraft(action.draft ?? null)
-      return setPanel('berulang')
+      return openRencana({ sub: 'anggaran', modal: 'recur', start: 'add', draft: action.draft ?? null })
     }
     if (action.kind === 'search') {
       setSearchQuery(action.query || '')
       return setPanel('cari')
     }
     if (action.kind === 'allocate') {
-      close()
       return openGoalAlloc(action.goal)
     }
     if (action.kind === 'due') {
@@ -588,12 +596,15 @@ export default function Dashboard({ session, onReady, booted = false }) {
   }
 
   /* Panduan praktik (Guide) membuka form yang sama dengan jalur biasa, tanpa isian awal. Aturan
-     online mengikuti pintu masuk aslinya (Rencana/Kekayaan lewat `openFromHub`). */
+     online mengikuti pintu masuk aslinya (Rencana/Kekayaan lewat `needOnline`/`openFromHub`). */
   const guideOpen = (key) => {
     if (!loaded) return
     if (key === 'transaksi') openAdd()
     else if (key === 'wallet') { setWalletPrefill(null); setPanel('wallet') }
     else if (key === 'kategori') { setCategoryPrefill(null); setPanel('kategori') }
+    else if (key === 'anggaran' || key === 'tujuan') {
+      needOnline(() => openRencana(key === 'tujuan' ? { sub: 'tabungan', view: 'tujuan' } : { sub: 'anggaran' }))()
+    }
     else openFromHub(key, null)
   }
   /* Tur selesai atau dilewati: tutup lembar yang dibuka tur (Tambah wallet, Tambah anggaran, Buat tujuan,
@@ -670,7 +681,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     setPanel, base, cashflow, cycleDays, cycleTotals, cycleNext, cycleInsights, status,
     runInsight, budgetPct, budgetLimit, budgetUsed, needOnline,
     wealthSeries, wealthTotal, wealthMonth, total, investTotal, groupNow, openPanelFrom,
-    debtTile, goals, balances, layout, openGoalAlloc, groupParts, name, tagihan, openFromHub,
+    debtTile, goals, balances, layout, openGoalAlloc, groupParts, name, tagihan, openRencana,
     kategoriTop, changeTab, bulanIni, mingguIni, investTren, jatah, cepat, openQuickEntry,
     rasio, langganan, boros, rajin, openAdd, recent, accounts,
     accName, kelompok, catName, catIcon, onEdit,
@@ -770,7 +781,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
         {hubNav && tab === 'rencana' && (
           <div className={(tabAnim ? tabAnim + ' ' : '') + 'rise-stagger'}>
             <HeaderTitleContext.Provider value={headerTitle}>
-              <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle}
+              <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle} req={rencanaReq} onReqDone={() => setRencanaReq(null)}
                        d={{ userId, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, runInsight, dismissInsight, openCategories, OfflineNote }} />
             </HeaderTitleContext.Provider>
           </div>
@@ -853,21 +864,19 @@ export default function Dashboard({ session, onReady, booted = false }) {
 
       {panel && loaded && (
         <DashboardPanels {...{
-          OfflineNote, accName, kelompok, accounts, archived, avatar, balances,
-          base, batch, bersamaDetail, budgets, budgetMap, budgetPrefill, cashflow,
-          catIcon, catName, categoryPrefill, close, closing, confirmItem, confirmTitle,
-          cycle, debtVoice, dismissInsight, editTx, everyWallet,
+          accName, kelompok, accounts, archived, avatar,
+          base, batch, budgetMap, catIcon, catName, categoryPrefill, close, closing,
+          confirmItem, confirmTitle, debtVoice, editTx, everyWallet,
           focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
-          holdings, importFile, insights, invName, investTotal, kelolaTab,
-          leaveTransfer, load, menuPage, menuY, name, needOnline, online, openCategories,
-          openFromSearch, goals, goalFocus, setGoalFocus, openImport, panel, panelOrigin, panelOriginEl,
-          onOpenTransactions: openCatTxs,
-          profileSummary, remove, rules, runInsight, safe, saldoWallet, saranNarasi, status,
-          saved, scanPrefill, searchFilter, searchQuery, session, setBersamaDetail,
+          holdings, importFile, invName, investTotal, kelolaTab,
+          leaveTransfer, load, menuPage, menuY, name, needOnline, online,
+          openFromSearch, openImport, openRencana, onOpenTransactions: openCatTxs,
+          panel, panelOrigin, panelOriginEl, profileSummary, remove, rules, saldoWallet,
+          saved, scanPrefill, searchFilter, searchQuery, session,
           setConfirmItem, setDebtVoice, setFocusDebt, setPanel, setScanPrefill, setSearchFilter,
-          setSearchQuery, settingsPage, signOut, sortedTxs, spent, total,
+          setSearchQuery, settingsPage, signOut, sortedTxs, total,
           userId, view, walletPrefill, wealthNet, wealthTotal,
-          bulkDelete, bulkCategory, duplicateFromSearch, recurDraft, setRecurDraft,
+          bulkDelete, bulkCategory, duplicateFromSearch,
         }} />
       )}
 

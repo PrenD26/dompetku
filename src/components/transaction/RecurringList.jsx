@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
-import Icon, { hasIcon } from '../ui/Icon'
-import KelolaHead, { CatTile, KCARD, KLABEL, KROW, KTile } from '../layout/KelolaHead'
-import { Switch } from '../ui/Controls'
+import Icon from '../ui/Icon'
+import { KCARD, KLABEL, KROW, KTile } from '../layout/KelolaHead'
 import Collapse from '../ui/Collapse'
 import RecurringForm from './RecurringForm'
 import { ask } from '../../lib/view/confirm'
 import { pillBtn } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
-import { navTransition } from '../../lib/view/vt'
 import { walletLabels } from '../../lib/finance/walletInduk'
 import { cadenceLabel, daysLeft, dueBlock, perMonth, whenLabel } from '../../lib/finance/recurring'
 import { done } from '../../lib/view/toast'
@@ -43,10 +41,10 @@ function ModalHead({ title, onBack, onClose, onDelete = null }) {
   )
 }
 
-/* `modal` = dipasang di dalam `Modal` (menu Rencana, HP): kepala dengan tombol tutup, tombol \"+ Tambah\" di
+/* Dipasang di dalam `Modal` (halaman Rencana): kepala dengan tombol tutup, tombol "+ Tambah" di
    label Aktif, daftar Dijeda dilipat, urut dari yang terdekat jatuh tempo, dan form tambah/ubah tampil di
-   modal yang sama (tanpa pindah halaman). Tanpa `modal` = halaman Kelola seperti semula (panel laptop). */
-export default function RecurringList({ items, accounts, allWallets, categories, reload, tabs = null, modal = false, onClose, draft = null, onDraftUsed, start = 'list' }) {
+   modal yang sama (tanpa pindah halaman). */
+export default function RecurringList({ items, accounts, allWallets, categories, reload, onClose, draft = null, onDraftUsed, start = 'list' }) {
   /* `direct` = dibuka langsung ke form dari halaman Rencana: kembali, simpan, dan hapus menutup modalnya. */
   const direct = start !== 'list'
   const [view, setView] = useState(() => {
@@ -61,7 +59,6 @@ export default function RecurringList({ items, accounts, allWallets, categories,
   const [error, setError] = useState('')
   const walletName = walletLabels(allWallets)
   const catName = Object.fromEntries(categories.map((c) => [c.id, c.name]))
-  const catIcon = Object.fromEntries(categories.map((c) => [c.id, c.icon]))
 
   /* Tawaran jadwal (mis. gaji dari riwayat) membuka form baru yang sudah terisi, juga bila daftar sudah terbuka. */
   useEffect(() => {
@@ -73,7 +70,6 @@ export default function RecurringList({ items, accounts, allWallets, categories,
 
   const swap = (next) => {
     if (direct && !next) return onClose()
-    if (!modal) return navTransition(next ? 'push' : 'back', () => setView(next))
     setDir(next ? 'next' : 'prev')
     setView(next)
   }
@@ -85,12 +81,6 @@ export default function RecurringList({ items, accounts, allWallets, categories,
 
   /* Form tambah/edit jadwal punya entri riwayat sendiri: back kembali ke daftar. */
   useViewLayer(!!view && !direct, () => swap(null))
-
-  const toggle = async (r) => {
-    const { error } = await supabase.from('recurring').update({ active: !r.active }).eq('id', r.id)
-    if (error) setError(error.message)
-    else { setError(''); reload(); done(r.active ? 'Jadwal dijeda' : 'Jadwal diaktifkan', { icon: r.active ? 'pause' : 'play', act: 'edit' }) }
-  }
 
   const remove = async (r) => {
     if (!await ask('Hapus jadwal ini? Transaksi yang sudah tercatat tetap aman.')) return false
@@ -107,8 +97,8 @@ export default function RecurringList({ items, accounts, allWallets, categories,
     return (
       <div key="form" className={dir ? 'wf-swap' : undefined} data-dir={dir}>
       <div className="mx-auto w-full max-w-md lg:max-w-2xl">
-        {modal && <ModalHead title={view.item ? 'Edit jadwal' : 'Tambah jadwal'} onBack={direct ? null : () => swap(null)} onClose={onClose} onDelete={onDelete} />}
-        <RecurringForm item={view.item} draft={view.draft ?? null} accounts={accounts} categories={categories} bare={modal} onDelete={modal ? null : onDelete}
+        <ModalHead title={view.item ? 'Edit jadwal' : 'Tambah jadwal'} onBack={direct ? null : () => swap(null)} onClose={onClose} onDelete={onDelete} />
+        <RecurringForm item={view.item} draft={view.draft ?? null} accounts={accounts} categories={categories} bare onDelete={null}
                        onSaved={formSaved} onBack={() => swap(null)} onClose={onClose} />
       </div>
       </div>
@@ -117,46 +107,9 @@ export default function RecurringList({ items, accounts, allWallets, categories,
   const money = (r) => (r.kind === 'pemasukan' ? '+' : '-') + rupiah(r.amount)
   const title = (r) => r.note || catName[r.category_id] || word(r.kind)
   const byDue = (x, y) => String(x.next_due ?? '9999').localeCompare(String(y.next_due ?? '9999'))
-  const active = items.filter((r) => r.active).sort(modal ? byDue : () => 0)
+  const active = items.filter((r) => r.active).sort(byDue)
   const paused = items.filter((r) => !r.active)
-  const nextUp = active.filter((r) => r.next_due)
-    .sort((x, y) => String(x.next_due).localeCompare(String(y.next_due)))[0]
   const total = (kind) => active.filter((r) => r.kind === kind).reduce((s, r) => s + perMonth(r), 0)
-
-  const renderRow = (r) => {
-    const income = r.kind === 'pemasukan'
-    const ci = catIcon[r.category_id]
-    const icon = ci && hasIcon(ci) ? ci : (income ? 'flow-in' : 'flow-out')
-    const tint = !r.active ? 'slate' : income ? 'green' : 'red'
-    return (
-      <div key={r.id} className={KROW + ' !min-h-[68px]'}>
-        <button type="button" onClick={() => swap({ item: r })}
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 text-left">
-          <CatTile name={title(r)} icon={icon} tint={tint} />
-          <span className="min-w-0 flex-1">
-            <span className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{title(r)}</span>
-              <b className={'shrink-0 text-[15px] tabular-nums ' + (income ? 'text-pos' : 'text-neg')}>{money(r)}</b>
-            </span>
-            <span className="mt-0.5 block truncate text-[13px] leading-snug text-muted">
-              {modal ? (
-                <>
-                  {r.active && r.next_due
-                    ? <b className="text-brand-600">{whenLabel(daysLeft(r.next_due))}</b>
-                    : <>{cadenceLabel(r)}</>}
-                  {' · '}{walletName[r.account_id] ?? 'Wallet'}{' · '}{r.mode === 'otomatis' ? 'Otomatis' : 'Ingatkan'}
-                </>
-              ) : (
-                <>{cadenceLabel(r)} · {walletName[r.account_id] ?? 'Wallet'}</>
-              )}
-            </span>
-          </span>
-        </button>
-        <Switch checked={!!r.active} onChange={() => toggle(r)}
-                label={(r.active ? 'Jedakan ' : 'Aktifkan ') + title(r)} />
-      </div>
-    )
-  }
 
   /* Baris di modal: blok tanggal (bukan ikon), judul, satu baris keterangan, nominal di kanan. Tanpa sakelar:
      jeda/aktif ada di form Edit. Yang jatuh hari ini atau besok diberi warna aksen. */
@@ -187,22 +140,14 @@ export default function RecurringList({ items, accounts, allWallets, categories,
     )
   }
 
-  const blk = nextUp ? dueBlock(nextUp.next_due) : null
-
   return (
     <div key="list" className={dir ? 'wf-swap' : undefined} data-dir={dir}>
     <div className="mx-auto w-full max-w-md lg:max-w-3xl">
-      {modal
-        ? <ModalHead title="Transaksi berulang" onClose={onClose} />
-        : (
-          <KelolaHead title="Transaksi berulang" onBack={onClose}
-                      onAdd={() => { setError(''); swap({ item: null }) }} addLabel="Tambah jadwal" />
-        )}
-      {tabs}
+      <ModalHead title="Transaksi berulang" onClose={onClose} />
 
       {error && <p role="alert" className="mt-3 text-sm text-neg">{error}</p>}
 
-      {modal && active.length > 0 && (
+      {active.length > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-x-7 gap-y-2 px-2">
           <div>
             <div className="text-[12.5px] text-muted">Masuk per bulan</div>
@@ -211,35 +156,6 @@ export default function RecurringList({ items, accounts, allWallets, categories,
           <div>
             <div className="text-[12.5px] text-muted">Keluar per bulan</div>
             <b className="text-[17px] tabular-nums text-neg">-{rupiah(total('pengeluaran'))}</b>
-          </div>
-        </div>
-      )}
-
-      {!modal && nextUp && (
-        <div className={KCARD + ' mt-4 p-[18px]'}>
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-[62px] w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[18px] bg-[var(--chip)] text-center text-[12px] font-extrabold leading-none text-brand-600">
-              <span className="text-[24px] tabular-nums">{blk.day}</span>
-              <span>{blk.mon}</span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted">
-                Berikutnya · {whenLabel(daysLeft(nextUp.next_due))}
-              </div>
-              <div className="mt-0.5 truncate text-[20px] font-bold leading-tight">{title(nextUp)}</div>
-              <b className={'block break-words text-[15px] leading-snug ' + (nextUp.kind === 'pemasukan' ? 'text-pos' : 'text-neg')}>{money(nextUp)}</b>
-              <div className="text-[13px] text-muted">{nextUp.mode === 'otomatis' ? 'Dicatat otomatis' : 'Ingatkan saya'}</div>
-            </div>
-          </div>
-          <div className="mt-4 flex gap-3 border-t border-line pt-3.5">
-            <div className="min-w-0 flex-1">
-              <div className="text-[13px] text-muted">Pemasukan/bulan</div>
-              <b className="block break-words text-[15px] text-pos">+{rupiah(total('pemasukan'))}</b>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[13px] text-muted">Pengeluaran/bulan</div>
-              <b className="block break-words text-[15px] text-neg">-{rupiah(total('pengeluaran'))}</b>
-            </div>
           </div>
         </div>
       )}
@@ -260,30 +176,23 @@ export default function RecurringList({ items, accounts, allWallets, categories,
       {items.length > 0 && (
         <section>
           {active.length > 0 && <h2 className={KLABEL}>Aktif · {active.length}</h2>}
-          {active.length > 0 && <div className={KCARD}>{active.map(modal ? renderModalRow : renderRow)}</div>}
+          {active.length > 0 && <div className={KCARD}>{active.map(renderModalRow)}</div>}
         </section>
       )}
       {paused.length > 0 && (
-        modal ? (
-          <section className="mt-3">
-            <div className={KCARD}>
-              <button type="button" aria-expanded={showPaused} onClick={() => setShowPaused((v) => !v)}
-                      className={KROW + ' !min-h-[56px] cursor-pointer'}>
-                <span className="min-w-0 flex-1 text-[16px] font-semibold">Dijeda · {paused.length}</span>
-                <Icon name={showPaused ? 'chevron-up' : 'chevron-down'} size={18} className="shrink-0 text-muted" />
-              </button>
-              <Collapse open={showPaused}>{paused.map(renderModalRow)}</Collapse>
-            </div>
-          </section>
-        ) : (
-          <section>
-            <h2 className={KLABEL}>Dijeda · {paused.length}</h2>
-            <div className={KCARD}>{paused.map(renderRow)}</div>
-          </section>
-        )
+        <section className="mt-3">
+          <div className={KCARD}>
+            <button type="button" aria-expanded={showPaused} onClick={() => setShowPaused((v) => !v)}
+                    className={KROW + ' !min-h-[56px] cursor-pointer'}>
+              <span className="min-w-0 flex-1 text-[16px] font-semibold">Dijeda · {paused.length}</span>
+              <Icon name={showPaused ? 'chevron-up' : 'chevron-down'} size={18} className="shrink-0 text-muted" />
+            </button>
+            <Collapse open={showPaused}>{paused.map(renderModalRow)}</Collapse>
+          </div>
+        </section>
       )}
 
-      {modal && items.length > 0 && (
+      {items.length > 0 && (
         <button type="button" className={pillBtn + ' mt-4 w-full !min-h-[54px] text-base'}
                 onClick={() => { setError(''); swap({ item: null }) }}>
           <Icon name="plus" size={14} />Tambah jadwal

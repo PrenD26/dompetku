@@ -3,7 +3,7 @@
    `scan` ikut: halaman penuh berlatar `--base` dengan kartu putih besar (gaya
    One UI / iOS), bukan lembar putih. `menu` sendiri tidak dibungkus `KelolaFrame` karena
    `Settings` memegang bingkainya sendiri (lihat `KelolaFrame on=` di render panel). */
-export const KELOLA_FULL = new Set(['menu', 'anggaran', 'tujuan', 'bersama', 'kelola', 'hutang-piutang', 'berulang', 'impor', 'kekayaan', 'wallets', 'arus-kas', 'cari', 'scan'])
+export const KELOLA_FULL = new Set(['menu', 'kelola', 'hutang-piutang', 'impor', 'kekayaan', 'wallets', 'cari', 'scan'])
 
 /* Nama dialog untuk pembaca layar. Satu peta di sini supaya `aria-label` panel
    tidak perlu ditulis ulang di setiap cabang render, dan panel baru otomatis
@@ -23,11 +23,5 @@ export const PANEL_LABEL = {
   saldo: 'Sesuaikan saldo',
   kelola: 'Wallet dan kategori',
   'hutang-piutang': 'Hutang & piutang',
-  anggaran: 'Anggaran',
-  saran: 'Saran',
-  'arus-kas': 'Arus kas',
-  tujuan: 'Tabungan',
-  bersama: 'Tabungan bersama',
-  berulang: 'Transaksi berulang',
   konfirmasi: 'Konfirmasi tagihan',
 }
