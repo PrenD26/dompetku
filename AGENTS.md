@@ -44,6 +44,8 @@ v4.5.6: build Vercel gagal karena bundel utama > 2 MiB (batas workbox), diperbai
 
 v5.2.5: buka Avara AI dari luar aplikasi (khusus APK): ubin "Tanya Avara AI" (`AvaraAiTile.java`), pintasan ikon `tanya_ai` (`shortcuts.xml`), dan tombol mik di notifikasi Catat cepat (`AvaraCatatCepat.java`), semuanya membuka `id.avara.app://ai?mic=1`. Tautan dibaca `src/lib/view/aiLink.js` (dipasang `native.js`; tes `npm run test:ai-link`); Dashboard membuka halaman AI lalu memulai dikte (`startDictation('lanjut')`). Kata pemicu "OK Avara" sengaja TIDAK dibuat: aplikasi biasa tak boleh memakai API hotword sistem. **Menunggu uji di HP** (ubin harus ditambahkan sendiri lewat panel pengaturan cepat → ikon pensil).
 
+v5.7.3: form investasi (tambah, ubah aset, beli, jual, dividen, ubah catatan) jadi lembar `Modal` biasa, bukan panel penuh, segaya dengan lembar Anggaran dan Tujuan. Potongan bersama di `components/invest/SheetParts.jsx` (`SheetHead`, `Hero`, `Chips`, `Stepper`, `SheetFoot`); logika simpan tidak berubah. Lembar pemilih (wallet, tanggal, jam, produk, dll.) dan layar cari aset dibuka di dalam lembar itu. **Menunggu uji di HP** (keyboard, tarik untuk menutup).
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

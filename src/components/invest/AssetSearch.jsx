@@ -49,14 +49,14 @@ export default function AssetSearch({ type, value, onPick, onBack }) {
   )
 
   return (
-    <div ref={top} className="mx-auto w-full max-w-md px-3 pb-[60dvh]">
-      <div className="sticky top-0 z-10 bg-[var(--base)] pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+    <div ref={top} className="mx-auto w-full max-w-md pb-[55dvh]">
+      <div className="sticky -top-5 z-10 -mx-5 bg-[var(--surface)] px-5 pb-3 pt-3">
         <div className="flex items-center gap-2">
           <button type="button" onClick={onBack} aria-label="Kembali"
                   className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full">
             <Icon name="chevron-right" size={22} className="rotate-180" />
           </button>
-          <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white px-4">
+          <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-[var(--inset)] px-4">
             <Icon name="search" size={18} className="shrink-0 text-muted" />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} aria-label={TEXT[type].title}
                    placeholder={TEXT[type].hint} autoComplete="off" spellCheck={false} enterKeyHint="search"
@@ -66,7 +66,7 @@ export default function AssetSearch({ type, value, onPick, onBack }) {
       </div>
       <p className="m-0 px-2 pb-2 text-[13px] font-semibold text-muted">{needle.length >= (type === 'reksadana' ? 2 : 1) ? 'Hasil' : TEXT[type].idle}</p>
       {(rows.length > 0 || offList) && (
-        <div className="divide-y divide-line overflow-hidden rounded-card bg-white">
+        <div className="divide-y divide-line overflow-hidden rounded-[24px] bg-[var(--inset)]">
           {rows.map(([code, name], i) => item(code, name, `${code}-${i}`))}
           {offList && item(custom, 'Tidak ada di daftar, pakai seperti ini', 'custom')}
         </div>

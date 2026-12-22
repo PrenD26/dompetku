@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.7.3] — 2026-12-22
+
+### Baru
+- Tambah, beli, jual, dan ubah investasi tampil sebagai lembar.
+- Produk emas, sekuritas, dan tenor bisa dipilih langsung.
+- Jumlah aset bisa diatur dengan tombol tambah dan kurang.
+- Nominal reksadana dan deposito bisa ditambah lewat tombol cepat.
+- Tambah deposito menampilkan perkiraan uang saat jatuh tempo.
+
 ## [5.7.2] — 2026-12-22
 
 ### Baru

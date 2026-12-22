@@ -519,12 +519,11 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   }
 
   const sheet = useHeldPanel(panel)
-  /* Panel berbentuk form (tambah aset, ubah aset, beli, jual, ubah catatan) memakai
-     kerangka panel Catat: layar penuh + geser naik/turun (`Modal full` tanpa
-     `origin`). Panel sisanya tetap lembar bawah biasa. */
+  /* Panel berbentuk form (tambah aset, ubah aset, beli, jual, ubah catatan) tampil sebagai
+     lembar bawah, sama dengan lembar Anggaran dan Tujuan. */
   const fullForm = ['add', 'buy', 'asset', 'edit', 'beli', 'jual', 'dividen'].includes(sheet.data?.type)
   const modals = sheet.data && (fullForm ? (
-    <Modal full closing={sheet.closing}>
+    <Modal closing={sheet.closing} onClose={close} label="Form investasi">
       {sheet.data.type === 'add' && (
         <InvestmentForm holdings={holdings} wallets={wallets} onSaved={saved} onClose={close} startType={sheet.data.startType} />
       )}

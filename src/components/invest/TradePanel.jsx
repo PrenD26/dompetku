@@ -10,6 +10,7 @@ import { useViewLayer } from '../../lib/view/history'
 import { clock, timeLabel } from '../../lib/util/dates'
 import MoneyInput from '../ui/MoneyInput'
 import Icon from '../ui/Icon'
+import { BOX, Chips, Hero, QTY_STEP, SheetFoot, SheetHead, Stepper, stepQty } from './SheetParts'
 import CalendarView from '../ui/CalendarView'
 import TimeWheel from '../ui/TimeWheel'
 import { Sheet, WalletSheet, dateLabel } from '../ui/PanelParts'
@@ -22,7 +23,6 @@ const whenText = (d, t) => {
   const day = d === today() ? 'Hari ini' : d === yesterday() ? 'Kemarin' : dateLabel(d)
   return t ? `${day}, ${t.replace(':', '.')}` : day
 }
-const CHIP = 'h-11 min-w-0 cursor-pointer rounded-full px-5 text-[15px] font-bold '
 const sheetBtn = 'inline-flex h-12 min-w-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-[15px] disabled:opacity-60 '
 const FIELD = 'mt-3 rounded-[26px] border border-line px-[18px] py-3.5'
 
@@ -30,7 +30,7 @@ const FIELD = 'mt-3 rounded-[26px] border border-line px-[18px] py-3.5'
 function Row({ label, value, sub, warn = false, muted = false, onClick }) {
   return (
     <button type="button" onClick={onClick} aria-label={`${label}: ${value}${sub ? `, ${sub}` : ''}`}
-            className="flex min-h-[62px] w-full cursor-pointer items-center gap-3 px-5 py-2 text-left text-[15px]">
+            className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 px-4 py-1.5 text-left text-[15px]">
       <span className="shrink-0 text-muted">{label}</span>
       <span className="flex min-w-0 flex-1 flex-col items-end">
         <span className={'max-w-full truncate font-bold ' + (muted ? 'text-muted' : 'text-ink')}>{value}</span>
@@ -40,7 +40,7 @@ function Row({ label, value, sub, warn = false, muted = false, onClick }) {
     </button>
   )
 }
-const Sep = () => <div aria-hidden="true" className="mx-5 h-px bg-line" />
+const Sep = () => <div aria-hidden="true" className="mx-4 h-px bg-line" />
 
 /* Lembar ketik jumlah (lot / gram / unit / koin). Isian ditahan di sini dan baru
    dikirim saat Selesai, jadi Batal tidak mengubah apa pun. */
@@ -126,11 +126,10 @@ function WhenSheet({ date, time, onDate, onTime, onClose }) {
   )
 }
 
-/* Satu kerangka untuk beli, jual, dan ubah catatan investasi. Urutannya sama di
+/* Satu kerangka LEMBAR untuk beli, jual, dan ubah catatan investasi. Urutannya sama di
    ketiganya: kepala (judul + posisi sekarang), pilihan Beli/Jual atau keterangan
-   catatan, angka hasil yang besar di tengah, kartu Jumlah/Harga, kartu
-   wallet/Biaya/Tanggal, lalu dua tombol di bawah. Tiap baris kartu membuka lembar
-   kecil untuk mengisinya, jadi layar tidak pernah berisi kolom ketik yang berdesakan.
+   catatan, angka hasil yang besar di tengah, kotak Jumlah (tombol − / +, ketuk angkanya
+   untuk mengetik), kotak Harga, kotak wallet/Biaya/Tanggal, lalu dua tombol di bawah.
 
    - `trade` terisi = mode ubah: angka diisi dari catatan, tanpa Beli/Jual, tanpa
      harga pasar dan perkiraan untung, ada tombol Hapus. Saldo wallet yang tampil
@@ -298,7 +297,6 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
       : qtyMode ? (priceMode ? 'Uang diterima' : 'Total diterima') : 'Nilai yang dicairkan'
   const heroNum = priceMode ? (sell ? Math.max(0, amount - feeN) : amount) : Number(total) || 0
   const heroText = heroNum ? heroNum.toLocaleString('id-ID') : ''
-  const heroSize = heroText.length > 11 ? 34 : 44
 
   const lots = Number(qty)
   const newAvg = priceMode && !sell && !edit && q > 0 ? (h.avg * h.qty + amount + feeN) / (h.qty + q) : 0
@@ -321,131 +319,106 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
   const priceSub = !live || !sahamPrice ? ''
     : `Harga pasar ${sahamDayLabel(sahamLatest.day)}${Number(price) !== Math.round(sahamPrice) ? ` · ${rupiah(Math.round(sahamPrice))}` : ''}`
 
-  const chipBtn = (f, text) => (
-    <button key={f} type="button" aria-pressed={chipOn === f}
-            className={CHIP + (chipOn === f ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}
-            onClick={() => { setQty(fillQty(f)); setError('') }}>
-      {text}
-    </button>
-  )
+  const step = QTY_STEP[h.type]
+  const onStep = step ? (d) => { setQty(stepQty(qty, d * step, sell ? (isSaham ? maxQ / LOT : maxQ) : Infinity)); setError('') } : null
 
   return (
-    <div className="relative flex min-h-full flex-col">
-      <div className="mx-auto flex w-full max-w-md items-center gap-2 px-4 pt-[max(1.25rem,env(safe-area-inset-top))]">
-        <button type="button" aria-label="Kembali" onClick={onClose}
-                className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink">
-          <Icon name="chevron-right" size={22} className="rotate-180" />
-        </button>
-        <div className="min-w-0 flex-1">
-          <h1 className="m-0 truncate text-[18px] font-bold leading-tight">{title}</h1>
-          <p className="m-0 mt-0.5 truncate text-[13px] text-muted">{subtitle}</p>
+    <div className="mx-auto w-full max-w-md">
+      <SheetHead title={title} subtitle={subtitle} onClose={onClose} />
+
+      {canSwitch && (
+        <div role="group" aria-label="Jenis transaksi" className="mt-3 flex gap-1 rounded-full bg-[var(--inset)] p-1">
+          {[{ k: 'beli', l: 'Beli' }, { k: 'jual', l: 'Jual' }].map(({ k, l }) => {
+            const on = kind === k
+            const off = k === 'jual' && !on && !(h.qty > 0)
+            return (
+              <button key={k} type="button" aria-pressed={on} disabled={off}
+                      onClick={() => { setKind(k); setError('') }}
+                      className={'h-11 min-w-0 flex-1 cursor-pointer rounded-full text-[14px] font-bold disabled:cursor-not-allowed disabled:opacity-40 '
+                        + (on ? 'bg-brand-500 text-white' : 'text-ink')}>
+                {l}
+              </button>
+            )
+          })}
         </div>
-      </div>
+      )}
+      {edit && (
+        <div className="mt-3 flex justify-center">
+          <span className="inline-flex max-w-full items-center rounded-full bg-brand-100 px-4 py-2 text-[13px] font-bold text-brand-600">
+            <span className="truncate">{h.name} · dicatat {dateLabel(notedOn)}</span>
+          </span>
+        </div>
+      )}
 
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-2">
-        {canSwitch && (
-          <div role="group" aria-label="Jenis transaksi" className="mt-3 flex gap-1 rounded-full bg-white p-1">
-            {[{ k: 'beli', l: 'Beli' }, { k: 'jual', l: 'Jual' }].map(({ k, l }) => {
-              const on = kind === k
-              const off = k === 'jual' && !on && !(h.qty > 0)
-              return (
-                <button key={k} type="button" aria-pressed={on} disabled={off}
-                        onClick={() => { setKind(k); setError('') }}
-                        className={'h-11 min-w-0 flex-1 cursor-pointer rounded-full text-[14px] font-bold disabled:cursor-not-allowed disabled:opacity-40 '
-                          + (on ? 'bg-brand-500 text-white' : 'text-ink')}>
-                  {l}
-                </button>
-              )
-            })}
-          </div>
+      <Hero id="trade-total" label={heroLabel} value={heroText}
+            onChange={priceMode ? null : (v) => { setTotal(v); setTotalTouched(true); setError('') }}>
+        {heroNote && (
+          <p className={'m-0 text-[12.5px] ' + (sell && pl !== null ? (pl >= 0 ? 'font-bold text-pos' : 'font-bold text-neg') : 'text-muted')}>{heroNote}</p>
         )}
-        {edit && (
-          <div className="mt-3 flex justify-center">
-            <span className="inline-flex max-w-full items-center rounded-full bg-brand-100 px-4 py-2 text-[15px] font-bold text-brand-600">
-              <span className="truncate">{h.name} · dicatat {dateLabel(notedOn)}</span>
-            </span>
-          </div>
+        {derived && <p className="m-0 text-[12.5px] text-muted">{derived}</p>}
+        {marketText && <p className="m-0 mt-1 text-[12.5px] font-semibold text-brand-600">{marketText}</p>}
+        {!priceMode && marketPrice && totalTouched && q > 0 && (
+          <button type="button" onClick={() => { setTotalTouched(false); setTotal(String(Math.round(q * marketPrice))) }}
+                  className="min-h-11 cursor-pointer text-[13px] font-semibold text-brand-600 underline">
+            Pakai harga terbaru
+          </button>
         )}
+        {over && <p role="alert" className="m-0 text-[13px] font-semibold text-neg">Jumlah melebihi yang kamu miliki ({qtyText(h)}).</p>}
+      </Hero>
 
-        <div className="flex min-h-[150px] flex-1 flex-col items-center justify-center gap-2 text-center">
-          <label htmlFor="trade-total" className="text-[15px] text-muted">{heroLabel}</label>
-          <div className="flex items-baseline justify-center gap-1.5 tabular-nums">
-            <span className="text-[22px] text-muted">Rp</span>
-            {priceMode ? (
-              <output id="trade-total" className={'font-bold tracking-tight ' + (heroText ? 'text-ink' : 'text-muted')}
-                      style={{ fontSize: heroSize, lineHeight: 1.1 }}>{heroText || '0'}</output>
-            ) : (
-              <span className="inline-grid font-bold tracking-tight" style={{ fontSize: heroSize, lineHeight: 1.1 }}>
-                <span aria-hidden="true" className="invisible whitespace-pre [grid-area:1/1]">{heroText || '0'}</span>
-                <input id="trade-total" inputMode="numeric" autoComplete="off" placeholder="0" size={1} value={heroText}
-                       style={{ fontSize: 'inherit' }}
-                       onChange={(e) => { setTotal(e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 13)); setTotalTouched(true); setError('') }}
-                       className="w-full min-w-0 bg-transparent p-0 text-center text-ink outline-none [grid-area:1/1] placeholder:text-muted" />
-              </span>
-            )}
-          </div>
-          {heroNote && <p className="m-0 text-[13px] text-muted">{heroNote}</p>}
-          {derived && <p className="m-0 text-[13px] text-muted">{derived}</p>}
-          {marketText && <p className="m-0 text-[13px] text-muted">{marketText}</p>}
-          {!priceMode && marketPrice && totalTouched && q > 0 && (
-            <button type="button" onClick={() => { setTotalTouched(false); setTotal(String(Math.round(q * marketPrice))) }}
-                    className="cursor-pointer text-[13px] font-semibold text-brand-600 underline">
-              Pakai harga terbaru
+      {qtyMode && (
+        <div className={BOX + 'px-4 py-3.5'}>
+          <Stepper label="Jumlah" onStep={onStep}>
+            <button type="button" onClick={() => setView('qty')} aria-label={`Jumlah: ${qtyShown}${qtySub ? `, ${qtySub}` : ''}`}
+                    className="flex min-h-9 max-w-full cursor-pointer items-baseline gap-1.5 text-left">
+              <span className={'text-[22px] font-extrabold tabular-nums ' + (qty.trim() ? 'text-ink' : 'text-muted')}>{qty.trim() || '0'}</span>
+              <span className="truncate text-[13px] font-semibold text-muted">{qtyUnit}{qtySub ? ` · ${qtySub}` : ''}</span>
             </button>
+          </Stepper>
+          {sell && maxQ > 0 && (
+            <div className="mt-2.5">
+              <Chips label="Jual sebagian" items={[[0.25, '25%'], [0.5, '50%'], [1, 'Semua']].map(([f, label]) => ({
+                key: f, label, on: chipOn === f, onClick: () => { setQty(fillQty(f)); setError('') },
+              }))} />
+            </div>
           )}
-          {over && <p role="alert" className="m-0 text-[13px] font-semibold text-neg">Jumlah melebihi yang kamu miliki ({qtyText(h)}).</p>}
         </div>
+      )}
 
+      {priceMode && (
+        <div className={BOX + 'overflow-hidden'}>
+          <Row label="Harga per lembar" value={Number(price) > 0 ? rupiah(Number(price)) : 'Isi harga'} sub={priceSub} muted={!(Number(price) > 0)}
+               onClick={() => setView('price')} />
+        </div>
+      )}
+
+      <div className={BOX + 'overflow-hidden'}>
+        <Row label={sell ? 'Uang masuk ke' : 'Dibayar dari'} value={walName} muted={!wal && walletId !== 'none'}
+             sub={wal ? `Saldo ${rupiah(wal.balance)}${short ? ' · tidak cukup' : ''}` : ''} warn={short}
+             onClick={() => setView('wallet')} />
         {qtyMode && (
-          <div className="mt-3 overflow-hidden rounded-card bg-white">
-            <Row label="Jumlah" value={qtyShown} sub={qtySub} muted={!qty.trim()} onClick={() => setView('qty')} />
-            {sell && maxQ > 0 && (
-              <div className="-mt-1.5 flex justify-end gap-2 px-5 pb-3">
-                {chipBtn(0.25, '25%')}
-                {chipBtn(0.5, '50%')}
-                {chipBtn(1, 'Semua')}
-              </div>
-            )}
-            {priceMode && (
-              <>
-                <Sep />
-                <Row label="Harga per lembar" value={Number(price) > 0 ? rupiah(Number(price)) : 'Isi harga'} sub={priceSub} muted={!(Number(price) > 0)}
-                     onClick={() => setView('price')} />
-              </>
-            )}
-          </div>
+          <>
+            <Sep />
+            <Row label="Biaya" value={feeN > 0 ? rupiah(feeN) : 'Tanpa biaya'} muted={!(feeN > 0)} onClick={() => setView('fee')} />
+          </>
         )}
-
-        <div className="mt-3 overflow-hidden rounded-card bg-white">
-          <Row label={sell ? 'Uang masuk ke' : 'Dibayar dari'} value={walName} muted={!wal && walletId !== 'none'}
-               sub={wal ? `Saldo ${rupiah(wal.balance)}${short ? ' · tidak cukup' : ''}` : ''} warn={short}
-               onClick={() => setView('wallet')} />
-          {qtyMode && (
-            <>
-              <Sep />
-              <Row label="Biaya" value={feeN > 0 ? rupiah(feeN) : 'Tanpa biaya'} muted={!(feeN > 0)} onClick={() => setView('fee')} />
-            </>
-          )}
-          <Sep />
-          <Row label="Tanggal" value={whenText(date, time)} onClick={() => setView('when')} />
-        </div>
+        <Sep />
+        <Row label="Tanggal" value={whenText(date, time)} onClick={() => setView('when')} />
       </div>
 
-      <div className="sticky bottom-0 z-10 bg-[var(--base)] px-4 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] pt-2">
-        <div className="mx-auto w-full max-w-md">
-          {error && <p role="alert" className="m-0 mb-2 px-2 text-[13px] font-semibold text-neg">{error}</p>}
-          <div className="flex gap-3">
-            <button type="button" disabled={busy} onClick={edit ? onDelete : onClose}
-                    className={pillBtn2 + ' w-36 shrink-0 !min-h-14 !text-[16px] ' + (edit ? '!text-neg' : '')}>
-              {edit ? 'Hapus catatan' : 'Batal'}
-            </button>
-            <button type="button" disabled={busy || over || short} onClick={submit}
-                    className={pillBtn + ' min-w-0 flex-1 !min-h-14 !text-[16px]'}>
-              {busy ? 'Menyimpan…' : edit ? 'Simpan' : div ? `Simpan ${lbl.toLowerCase()}` : sell ? (qtyMode ? 'Simpan penjualan' : 'Simpan pencairan') : qtyMode ? 'Simpan pembelian' : 'Simpan setoran'}
-            </button>
-          </div>
+      <SheetFoot>
+        {error && <p role="alert" className="m-0 mb-2 px-2 text-[13px] font-semibold text-neg">{error}</p>}
+        <div className="flex gap-3">
+          <button type="button" disabled={busy} onClick={edit ? onDelete : onClose}
+                  className={pillBtn2 + ' min-w-28 shrink-0 !min-h-14 !px-4 !text-[15px] ' + (edit ? '!text-neg' : '')}>
+            {edit ? 'Hapus catatan' : 'Batal'}
+          </button>
+          <button type="button" disabled={busy || over || short} onClick={submit}
+                  className={pillBtn + ' min-w-0 flex-1 !min-h-14 !px-3 !text-[15px]'}>
+            {busy ? 'Menyimpan…' : edit ? 'Simpan' : div ? `Simpan ${lbl.toLowerCase()}` : sell ? (qtyMode ? 'Simpan penjualan' : 'Simpan pencairan') : qtyMode ? 'Simpan pembelian' : 'Simpan setoran'}
+          </button>
         </div>
-      </div>
+      </SheetFoot>
 
       {view === 'qty' && (
         <QtySheet title={isSaham ? 'Jumlah lot' : `Jumlah ${qtyUnit}`} unit={qtyUnit} value={qty} hint={qtyHint}

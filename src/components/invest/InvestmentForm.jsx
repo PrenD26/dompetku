@@ -1,4 +1,5 @@
 import AssetSearch from './AssetSearch'
+import { BOX, Chips, Hero, QTY_STEP, SheetFoot, SheetHead, Stepper, stepQty } from './SheetParts'
 import Collapse from '../ui/Collapse'
 import { SaveBar } from '../ui/AmountPad'
 import { useEffect, useRef, useState } from 'react'
@@ -6,7 +7,7 @@ import { supabase } from '../../lib/data/supabase'
 import { rupiah, walletMono } from '../../lib/util/format'
 import { TYPE_LABEL, SUBTYPE_LABEL, LOT, today, investKey, qtyText, depositPreview, hasQty, toCoinQty } from '../../lib/finance/investasi'
 import { goldDayLabel, useGoldLatest } from '../../lib/pasar/gold'
-import { sahamDayLabel, useSahamLatest } from '../../lib/pasar/saham'
+import { sahamDayLabel, sahamName, useSahamLatest } from '../../lib/pasar/saham'
 import { hargaKripto, loadCoins } from '../../lib/pasar/crypto'
 import { quoteOf, useQuote } from '../../lib/pasar/pasar'
 import { input, pillBtn } from '../../lib/view/ui'
@@ -18,36 +19,16 @@ import { DateSheet, Sheet, TimeSheet, WalletSheet, dateLabel } from '../ui/Panel
 import { clock } from '../../lib/util/dates'
 import { walletLabel } from '../../lib/finance/walletInduk'
 
-/* Tambah investasi sebagai FORM biasa yang menggulir, bukan papan angka.
+/* Tambah / ubah investasi sebagai LEMBAR (`Modal` biasa), sama gayanya dengan lembar Anggaran dan Tujuan.
 
-   Riwayat bentuknya: dulu semua isian ada di lembar yang dibuka ikon pensil —
-   kode saham, bunga deposito, dan nama aset duduk di grid yang sama dengan
-   pilihan, jadi terbaca seperti pilihan dan orang tidak menyangka itu tempat
-   mengisi. Versi sesudahnya memindahkannya ke chip di layar, tapi kerangka
-   papan angka + chip + lembar tetap terasa "ribet" bagi pemilik.
+   Semua yang WAJIB tampil langsung di lembar. Pilihan yang sering dipakai (produk emas, sekuritas, tenor)
+   diketuk di tempat; daftar lengkapnya, pemilih wallet, kalender, dan jam tetap lembar di atasnya.
 
-   Aturan yang sekarang: bentuknya form. Semua yang WAJIB adalah kolom isian
-   berlabel yang terlihat begitu panel dibuka — tidak ada yang bersembunyi di
-   balik ikon atau tombol "Lainnya". Pilihan (produk emas / sekuritas / tenor)
-   juga tampil langsung sebagai ubin 44 px, bukan lembar. Yang benar-benar
-   opsional (biaya, dibeli di, nama alternatif) dilipat di baris "Detail".
-   Lembar tinggal tiga: pemilih wallet, kalender, dan jam.
+   Jumlah aset dan total beli tetap dipisah: total diisi langsung (Rp), dan harga per gram/lembar hanya
+   DITURUNKAN dari total ÷ jumlah supaya tidak ada dua angka yang bisa bertentangan.
 
-   Tampilan (gaya One UI, lega): judul besar 36 px di TENGAH, panah di bawahnya; saat digulir
-   panah naik ke bilah dengan judul kecil (lihat OneHeader.jsx) (dikaitkan ke posisi gulir lewat
-   variabel CSS `--tp`/`--bp`, tanpa render ulang). Isi = kartu bersudut
-   28 px, rapat antarkelompok di atas kanvas `--base`, tiap kelompok diberi caption kecil. Pilihan
-   berbutir banyak (produk emas) dipindah ke lembar bawah; pilihan sedikit
-   (sekuritas, tenor) jadi chip. Jumlah dan bunga = baris berlabel dengan angka
-   rata kanan; Total beli = angka besar. Logika simpan tidak berubah dari
-   versi sebelumnya — hanya bagian tampilan (`return`).
-
-   Jumlah aset dan total beli tetap dipisah: total diisi langsung (Rp), dan
-   harga per gram/lembar hanya DITURUNKAN dari total ÷ jumlah supaya tidak ada
-   dua angka yang bisa bertentangan.
-
-   Jenis aset tetap dikirim ke RPC `add_investment` (bukan insert biasa): RPC
-   itu yang membuat transaksi pasangannya sekaligus. */
+   Jenis aset tetap dikirim ke RPC `add_investment` (bukan insert biasa): RPC itu yang membuat transaksi
+   pasangannya sekaligus. */
 
 const toNum = (s) => Number(String(s).trim().replace(',', '.'))
 
@@ -69,13 +50,22 @@ const EMAS_TILES = [
 const VENUES = ['Ajaib', 'Stockbit', 'IPOT', 'Bibit', 'Mirae']
 const CRYPTO_VENUES = ['Indodax', 'Tokocrypto', 'Pintu', 'Binance']
 const TENORS = [1, 3, 6, 12]
+/* Sekuritas/tempat yang tampil sebagai pilihan langsung; sisanya lewat "Lainnya". */
+const QUICK_VENUES = { saham: ['Stockbit', 'Ajaib', 'IPOT'], reksadana: ['Bibit', 'Ajaib', 'IPOT'], crypto: ['Indodax', 'Tokocrypto', 'Pintu'] }
+const QUICK_GRAMS = ['0,5', '1', '2,5', '5']
+const QUICK_AMOUNTS = {
+  reksadana: [[100000, '+100 rb'], [500000, '+500 rb'], [1000000, '+1 jt']],
+  deposito: [[1000000, '+1 jt'], [5000000, '+5 jt'], [10000000, '+10 jt']],
+}
+/* Produk emas di kisi lembar (7 + ubin "Semua"). */
+const GRID_EMAS = ['Treasury', 'Antam', 'UBS', 'Galeri24', 'Pegadaian', 'Indogold', 'Perhiasan']
 const TYPES = Object.entries(TYPE_LABEL).map(([key, label]) => ({ key, label }))
 
 /* Baris pilihan: ketuk untuk membuka lembar pemilihnya. */
 function PickRow({ label, value, sub, warn = false, onClick }) {
   return (
     <button type="button" onClick={onClick} aria-label={`${label}: ${value}`}
-            className="flex min-h-[60px] w-full cursor-pointer items-center gap-3 px-5 text-left text-[15px]">
+            className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 px-4 py-1 text-left text-[15px]">
       <span className="shrink-0 text-muted">{label}</span>
       <span className="flex min-w-0 flex-1 flex-col items-end">
         <span className="max-w-full truncate font-semibold">{value}</span>
@@ -102,7 +92,7 @@ const storedName = (h) => {
   return h.name ?? ''
 }
 
-/* Caption di atas kelompok kartu, kelompok kartu, dan baris di dalamnya. */
+/* Caption dan kelompok di lembar pemilih produk. */
 const CAP = 'mx-4 mb-1.5 mt-3.5 block text-[13px] text-muted'
 const GROUP = 'overflow-hidden rounded-card bg-white'
 
@@ -215,6 +205,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
   const wallet = wallets.find((w) => w.id === walletId)
   const short = !!wallet && amount + feeN > Number(wallet.balance)
   const prev = isDeposito ? depositPreview(amount, toNum(rate), Number(tenor), date) : null
+  const depositNet = prev ? Math.round(prev.total * (1 - Math.min(100, Math.max(0, toNum(tax) || 0)) / 100)) : 0
 
   /* Total mengikuti harga terbaru selama belum disentuh. Mengetik total sendiri
      mematikan isian otomatis, jadi angka pengguna tidak pernah ditimpa. */
@@ -359,35 +350,57 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
      ada satu pun, baris Detail tidak dirender sama sekali. */
 
   const emasTile = EMAS_TILES.find((t) => t.subtype === subtype && t.provider === provider)
-  const emasKind = !emasTile ? ''
-    : emasTile.subtype === 'perhiasan' ? 'Perhiasan emas'
-      : `Emas ${SUBTYPE_LABEL[emasTile.subtype].toLowerCase()}`
   const pickEmas = (t, close) => {
     setSubtype(t.subtype); setProvider(t.provider)
     setVenue(''); setName(''); setSeparate(false); setError('')
     setAmountTouched(false)
     clearTimeout(closeTimer.current)
+    if (!close) return undefined /* diketuk langsung dari kisi, tidak ada lembar yang ditutup */
     const wait = gerakMs(180)
-    if (!wait) return close?.()
-    closeTimer.current = setTimeout(() => close?.(), wait)
+    if (!wait) return close()
+    closeTimer.current = setTimeout(() => close(), wait)
   }
-  const title = edit ? `Ubah ${TYPE_LABEL[type]}`
-    : preset ? `Catat pembelian ${preset.label ?? ''}`.trim()
-      : 'Tambah investasi'
+  const title = edit ? `Ubah ${TYPE_LABEL[type].toLowerCase()}`
+    : preset ? 'Catat pembelian'
+      : type === 'lainnya' ? 'Tambah investasi' : `Tambah ${TYPE_LABEL[type].toLowerCase()}`
+  const subtitle = edit ? 'Identitas aset'
+    : preset ? (preset.label ?? '')
+      : isDeposito ? 'Simpanan berjangka' : 'Catat pembelian'
 
   const amountText = amount ? amount.toLocaleString('id-ID') : ''
   const venues = isSaham ? VENUES : isCrypto ? CRYPTO_VENUES : null
   const assetLabel = isSaham ? 'Saham' : isCrypto ? 'Koin' : 'Reksa dana'
-  const card = 'mt-3 divide-y divide-line overflow-hidden rounded-card bg-white'
+  const card = BOX + 'divide-y divide-line overflow-hidden'
   /* Baris isian ketik langsung: label di kiri, isinya rata kanan. */
   const typed = (id, label, value, onChange, { unit, ...props } = {}) => (
-    <label htmlFor={id} className="flex min-h-[60px] cursor-text items-center gap-3 px-5">
+    <label htmlFor={id} className="flex min-h-[52px] cursor-text items-center gap-3 px-4">
       <span className="shrink-0 text-[15px] text-muted">{label}</span>
       <input id={id} value={value} autoComplete="off" onChange={(e) => { onChange(e.target.value); setError('') }}
              className="min-w-0 flex-1 bg-transparent p-0 text-right text-base font-semibold text-ink outline-none placeholder:font-medium placeholder:text-muted" {...props} />
       {unit && <span className="shrink-0 text-[15px] text-muted">{unit}</span>}
     </label>
   )
+  const typeAmount = (v) => { setAmountStr(v); setAmountTouched(true); setError('') }
+  const changeQty = (v) => { setQty(v.replace(isSaham ? /\D/g : /[^\d.,]/g, '').slice(0, isCrypto ? 18 : 9)); setError('') }
+  const qtyUnit = isSaham ? 'lot' : isEmas ? 'gram' : isCrypto ? (coinCode || 'koin') : 'unit'
+  const step = QTY_STEP[type]
+
+  const quick = QUICK_VENUES[type]
+  const otherVenue = quick && venue && !quick.includes(venue) ? venue : ''
+  const venueChips = quick && (
+    <>
+      <span className="mb-2 block text-[12.5px] text-muted">{isSaham ? 'Sekuritas' : 'Dibeli di'}</span>
+      <Chips label={isSaham ? 'Sekuritas' : 'Dibeli di'} items={[
+        ...quick.map((v) => ({ key: v, label: v, on: venue === v, onClick: () => { setVenue(venue === v ? '' : v); setError('') } })),
+        { key: 'lain', label: otherVenue || 'Lainnya', on: !!otherVenue, onClick: () => setView('venue') },
+      ]} />
+    </>
+  )
+
+  const gridNames = !emasTile || GRID_EMAS.includes(emasTile.label)
+    ? GRID_EMAS
+    : [emasTile.label, ...GRID_EMAS.slice(0, -1)]
+  const tileCls = 'flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[20px] border-2 px-0 pb-1.5 pt-2 text-[11.5px] font-semibold '
 
   if (view === 'aset') {
     return (
@@ -397,139 +410,180 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
   }
 
   return (
-    <div className="relative flex min-h-full flex-col">
-      <div className="mx-auto flex w-full max-w-md items-center gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <button type="button" aria-label={view === 'form' ? 'Kembali' : 'Tutup'}
-                onClick={() => (view === 'form' ? onClose() : setView('form'))}
-                className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink">
-          <Icon name="chevron-right" size={22} className="rotate-180" />
-        </button>
-        <h1 className="m-0 min-w-0 flex-1 truncate text-[18px] font-bold">{title}</h1>
+    <div className="mx-auto w-full max-w-md">
+      <SheetHead title={title} subtitle={subtitle} onClose={onClose}>
         {!edit && !preset && !startType && (
           <button type="button" onClick={() => setView('jenis')} aria-label={`Jenis investasi: ${TYPE_LABEL[type]}`}
-                  className="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 text-[14px] font-semibold text-brand-600">
+                  className="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--chip)] px-4 text-[14px] font-semibold text-brand-600">
             {TYPE_LABEL[type]}<Icon name="chevron-down" size={14} />
           </button>
         )}
-      </div>
+      </SheetHead>
 
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-3 pb-2">
-        {!edit && (
-          <div className="flex min-h-[150px] flex-1 flex-col items-center justify-center gap-2 text-center">
-            <label htmlFor="inv-total" className="text-[15px] text-muted">{isDeposito ? 'Nominal deposito' : 'Total beli'}</label>
-            <div className="flex items-baseline justify-center gap-1.5 tabular-nums">
-              <span className="text-[22px] text-muted">Rp</span>
-              <span className="inline-grid font-bold tracking-tight" style={{ fontSize: amountText.length > 11 ? 36 : 46, lineHeight: 1.1 }}>
-                <span aria-hidden="true" className="invisible whitespace-pre [grid-area:1/1]">{amountText || '0'}</span>
-                <input id="inv-total" inputMode="numeric" autoComplete="off" placeholder="0" size={1} value={amountText}
-                       style={{ fontSize: 'inherit' }}
-                       onChange={(e) => { setAmountStr(e.target.value.replace(/\D/g, '').slice(0, 13)); setAmountTouched(true); setError('') }}
-                       className="w-full min-w-0 bg-transparent p-0 text-center text-ink outline-none [grid-area:1/1] placeholder:text-muted" />
-              </span>
-            </div>
-            {derived && <p className="m-0 text-[13px] text-muted">{derived}</p>}
-            {buyPrice && (
-              <p className="m-0 text-[13px] text-muted">{priceLabel} {dayLabelOf(priceDay)} · {priceText(buyPrice)}/{priceUnit}</p>
-            )}
-            {buyPrice && amountTouched && q > 0 && (
-              <button type="button" onClick={() => { setAmountTouched(false); setAmountStr(String(Math.round(q * buyPrice))) }}
-                      className="cursor-pointer text-[13px] font-semibold text-brand-600 underline">
-                Pakai harga terbaru
-              </button>
-            )}
-            {isDeposito && prev && (
-              <p className="m-0 text-[13px] text-muted">Perkiraan bunga {rupiah(prev.total)} · jatuh tempo {dateLabel(prev.end)}</p>
-            )}
-          </div>
-        )}
+      {!edit && (
+        <Hero id="inv-total" label={isDeposito ? 'Nominal deposito' : 'Total beli'} value={amountText} onChange={typeAmount}>
+          {derived && <p className="m-0 text-[12.5px] text-muted">{derived}</p>}
+          {buyPrice && (
+            <p className="m-0 mt-1 text-[12.5px] font-semibold text-brand-600">{priceLabel} {dayLabelOf(priceDay)} · {priceText(buyPrice)}/{priceUnit}</p>
+          )}
+          {buyPrice && amountTouched && q > 0 && (
+            <button type="button" onClick={() => { setAmountTouched(false); setAmountStr(String(Math.round(q * buyPrice))) }}
+                    className="min-h-11 cursor-pointer text-[13px] font-semibold text-brand-600 underline">
+              Pakai harga terbaru
+            </button>
+          )}
+        </Hero>
+      )}
 
-        {isDeposito && (
-          <div role="group" aria-label="Tenor" className="flex gap-1 rounded-full bg-white p-1">
-            {[...TENORS, 0].map((m) => {
-              const on = m ? !customTenor && Number(tenor) === m : customTenor
+      {!edit && QUICK_AMOUNTS[type] && (
+        <Chips inBox={false} label="Tambah nominal" items={QUICK_AMOUNTS[type].map(([n, label]) => ({
+          key: n, label, on: false, onClick: () => typeAmount(String(Math.min(amount + n, 9999999999999))),
+        }))} />
+      )}
+
+      {(isSaham || isCrypto || isReksadana) && (
+        <button type="button" onClick={() => setView('aset')} aria-label={`${assetLabel}: ${name || 'Pilih'}`}
+                className={BOX + 'flex w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-left'}>
+          <span className="grid h-[52px] w-[52px] shrink-0 place-items-center overflow-hidden rounded-[18px] bg-brand-100 text-[13px] font-extrabold text-brand-600">
+            {!name ? <Icon name="search" size={20} /> : isReksadana ? walletMono(name) : name.slice(0, 4)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12.5px] text-muted">{assetLabel}</span>
+            <span className="block truncate text-[16px] font-bold">
+              {!name ? `Pilih ${assetLabel.toLowerCase()}` : isSaham ? (sahamName(name) || name) : name}
+            </span>
+          </span>
+          <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
+        </button>
+      )}
+
+      {isEmas && (
+        <div className={BOX + 'px-2 pb-2 pt-3'}>
+          <p className="m-0 mb-1.5 px-2 text-[14px] font-bold">Produk</p>
+          <div className="grid grid-cols-4 gap-1" role="group" aria-label="Produk emas">
+            {gridNames.map((label) => {
+              const t = EMAS_TILES.find((x) => x.label === label)
+              const on = emasTile?.label === label
               return (
-                <button key={m} type="button" aria-pressed={on}
-                        onClick={() => { if (m) setTenor(String(m)); setCustomTenor(!m); setError('') }}
-                        className={'h-11 min-w-0 flex-1 cursor-pointer rounded-full text-[14px] font-semibold ' + (on ? 'bg-brand-500 text-white' : 'text-ink')}>
-                  {m ? `${m} bln` : 'Lain'}
+                <button key={label} type="button" aria-pressed={on} onClick={() => pickEmas(t)}
+                        className={tileCls + (on ? 'border-brand-500 bg-[var(--chip)] text-brand-600' : 'border-transparent text-ink')}>
+                  <Mono size="h-10 w-10" on={on} text={walletMono(label)} />
+                  <span className="w-full truncate text-center">{label}</span>
                 </button>
               )
             })}
+            <button type="button" onClick={() => setView('produk')} className={tileCls + 'border-transparent text-ink'}>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--chip)] text-brand-600"><Icon name="grid" size={20} /></span>
+              <span className="w-full truncate text-center">Semua</span>
+            </button>
           </div>
-        )}
+        </div>
+      )}
 
-        <div className={card}>
-          {isEmas && <PickRow label="Produk" value={emasTile?.label ?? 'Pilih'} sub={emasKind} onClick={() => setView('produk')} />}
-          {(isSaham || isCrypto || isReksadana) && (
-            <PickRow label={assetLabel} value={name || 'Pilih'} onClick={() => setView('aset')} />
-          )}
-          {type === 'lainnya' && typed('inv-nama-aset', 'Nama aset', name, setName, { placeholder: 'misal: Obligasi' })}
-          {isDeposito && customTenor && typed('inv-tenor', 'Jumlah bulan', tenor, (v) => setTenor(v.replace(/\D/g, '').slice(0, 3)), { inputMode: 'numeric', placeholder: '9', unit: 'bulan' })}
-          {isDeposito && typed('inv-bunga', 'Bunga per tahun', rate, (v) => setRate(v.replace(/[^\d.,]/g, '').slice(0, 6)), { inputMode: 'decimal', placeholder: '4,75', unit: '%' })}
-          {isDeposito && (
+      {isDeposito && (
+        <div className={BOX + 'pt-3'}>
+          <div className="px-3">
+            <span className="mb-2 block px-1 text-[12.5px] text-muted">Tenor</span>
+            <Chips label="Tenor" items={[...TENORS, 0].map((m) => ({
+              key: m, label: m ? `${m} bln` : 'Lain', on: m ? !customTenor && Number(tenor) === m : customTenor,
+              onClick: () => { if (m) setTenor(String(m)); setCustomTenor(!m); setError('') },
+            }))} />
+          </div>
+          <div className="mt-2 divide-y divide-line">
+            {customTenor && typed('inv-tenor', 'Jumlah bulan', tenor, (v) => setTenor(v.replace(/\D/g, '').slice(0, 3)), { inputMode: 'numeric', placeholder: '9', unit: 'bulan' })}
+            {typed('inv-bunga', 'Bunga per tahun', rate, (v) => setRate(v.replace(/[^\d.,]/g, '').slice(0, 6)), { inputMode: 'decimal', placeholder: '4,75', unit: '%' })}
             <PickRow label="Hitung bunga" value={accrue ? 'Berjalan' : 'Saat jatuh tempo'}
                      sub={toNum(tax) > 0 ? `Pajak ${tax}%` : 'Tanpa pajak'} onClick={() => setView('bunga')} />
+          </div>
+        </div>
+      )}
+
+      {isDeposito && !edit && prev && (
+        <div className="mt-3 rounded-[24px] bg-brand-100 px-4 py-3.5">
+          <div className="flex justify-between gap-3 text-[12.5px] text-muted">
+            <span>Diterima saat jatuh tempo</span><span className="shrink-0">{dateLabel(prev.end)}</span>
+          </div>
+          <div className="mt-0.5 text-[24px] font-extrabold tabular-nums text-brand-600">{rupiah(amount + depositNet)}</div>
+          <div className="text-[12.5px] text-muted">Perkiraan bunga {toNum(tax) > 0 ? 'bersih ' : ''}{rupiah(depositNet)}</div>
+        </div>
+      )}
+
+      {!edit && qtyMode && (
+        <div className={BOX + 'px-4 py-3.5'}>
+          <Stepper label="Jumlah" onStep={step ? (d) => changeQty(stepQty(qty, d * step)) : null}>
+            <span className="flex items-baseline gap-1.5">
+              <input aria-label={`Jumlah ${qtyUnit}`} value={qty} autoComplete="off" inputMode={isSaham ? 'numeric' : 'decimal'} placeholder="0"
+                     onChange={(e) => changeQty(e.target.value)} style={{ fontSize: 22, width: `${Math.max(qty.length, 1) + 0.25}ch` }}
+                     className="min-w-0 max-w-[60%] bg-transparent p-0 font-extrabold tabular-nums text-ink outline-none placeholder:text-muted" />
+              <span className="truncate text-[13px] font-semibold text-muted">{qtyUnit}{isSaham && q > 0 ? ` = ${q.toLocaleString('id-ID')} lembar` : ''}</span>
+            </span>
+          </Stepper>
+          {isEmas && (
+            <div className="mt-2.5">
+              <Chips label="Jumlah cepat" items={QUICK_GRAMS.map((g) => ({ key: g, label: `${g} gr`, on: qty === g, onClick: () => changeQty(g) }))} />
+            </div>
           )}
-          {!edit && qtyMode && typed('inv-qty', 'Jumlah', qty,
-            (v) => setQty(v.replace(isSaham ? /\D/g : /[^\d.,]/g, '').slice(0, isCrypto ? 18 : 9)),
-            { inputMode: isSaham ? 'numeric' : 'decimal', placeholder: isSaham ? '3' : isEmas ? '2,5' : isCrypto ? '0,005' : '100',
-              unit: isSaham ? 'lot' : isEmas ? 'gram' : isCrypto ? (coinCode || 'koin') : 'unit' })}
-          {hasVenue && (
-            <PickRow label={isSaham ? 'Sekuritas' : isEmas ? 'Disimpan di' : 'Dibeli di'} value={venue || 'Tanpa'} onClick={() => setView('venue')} />
-          )}
+          {venueChips && <div className="mt-3 border-t border-line pt-3">{venueChips}</div>}
+        </div>
+      )}
+
+      {edit && venueChips && <div className={BOX + 'px-4 py-3.5'}>{venueChips}</div>}
+
+      {(type === 'lainnya' || isDeposito || isPerhiasan || (edit && isEmas) || (hasVenue && isEmas)) && (
+        <div className={card}>
+          {type === 'lainnya' && typed('inv-nama-aset', 'Nama aset', name, setName, { placeholder: 'misal: Obligasi' })}
+          {hasVenue && isEmas && <PickRow label="Disimpan di" value={venue || 'Tanpa'} onClick={() => setView('venue')} />}
           {(isDeposito || isPerhiasan || (edit && isEmas)) && typed('inv-name-opt', 'Nama', name, setName,
             { placeholder: isDeposito ? autoDepositName : isEmas ? emasName : 'Opsional' })}
         </div>
+      )}
 
-        {!edit && (
-          <div className={card}>
-            <PickRow label="Dari wallet" value={wallet ? walletLabel(wallet, wallets) : 'Tanpa wallet'}
-                     sub={wallet ? `Saldo ${rupiah(wallet.balance)}` : ''} warn={short} onClick={() => setView('wallet')} />
-            {qtyMode && typed('inv-fee', 'Biaya', feeN ? feeN.toLocaleString('id-ID') : '',
-              (v) => setFee(v.replace(/\D/g, '').slice(0, 12)), { inputMode: 'numeric', placeholder: 'Opsional' })}
-            <div className="flex min-h-[60px] items-center gap-3 px-5 text-[15px]">
-              <span className="flex-1 text-muted">{isDeposito ? 'Mulai' : 'Tanggal'}</span>
-              <button type="button" onClick={() => setView('date')} aria-label={`Tanggal: ${dateLabel(date)}`}
-                      className="min-h-11 cursor-pointer font-semibold">{dateLabel(date)}</button>
-              <button type="button" onClick={() => setView('time')} aria-label={`Jam: ${time || 'belum diisi'}`}
-                      className="min-h-11 cursor-pointer rounded-full bg-[var(--chip)] px-3 font-semibold text-brand-600">{time || 'Jam'}</button>
-            </div>
+      {!edit && (
+        <div className={card}>
+          <PickRow label="Dari wallet" value={wallet ? walletLabel(wallet, wallets) : 'Tanpa wallet'}
+                   sub={wallet ? `Saldo ${rupiah(wallet.balance)}` : ''} warn={short} onClick={() => setView('wallet')} />
+          {qtyMode && typed('inv-fee', 'Biaya', feeN ? feeN.toLocaleString('id-ID') : '',
+            (v) => setFee(v.replace(/\D/g, '').slice(0, 12)), { inputMode: 'numeric', placeholder: 'Opsional' })}
+          <div className="flex min-h-[52px] items-center gap-3 px-4 text-[15px]">
+            <span className="flex-1 text-muted">{isDeposito ? 'Mulai' : 'Tanggal'}</span>
+            <button type="button" onClick={() => setView('date')} aria-label={`Tanggal: ${dateLabel(date)}`}
+                    className="min-h-11 cursor-pointer font-semibold">{dateLabel(date)}</button>
+            <button type="button" onClick={() => setView('time')} aria-label={`Jam: ${time || 'belum diisi'}`}
+                    className="min-h-11 cursor-pointer rounded-full bg-[var(--chip)] px-3 font-semibold text-brand-600">{time || 'Jam'}</button>
           </div>
-        )}
-
-        {edit && (
-          <p className="m-0 mt-3 rounded-card bg-brand-100 px-5 py-4 text-[13px] leading-relaxed text-muted">
-            Di sini hanya identitas aset. Jumlah, total, biaya, wallet, dan tanggal
-            diubah lewat ikon pensil pada catatan beli/jual aset ini.
-          </p>
-        )}
-
-        {/* Posisi yang sudah ada: pilihan gabung harus terlihat. */}
-        <Collapse open={!!existing}>
-        {existing && (
-          <div className="mt-3 rounded-card bg-brand-100 px-5 py-4 text-[13px]">
-            <p className="m-0">
-              Sudah ada <b>{existing.name}</b>{existing.venue ? ` di ${existing.venue}` : ''}
-              {existing.qty > 0 ? ` (${qtyText(existing)})` : ''}.
-            </p>
-            {[[false, 'Gabungkan (harga dirata-rata)'], [true, 'Catat sebagai posisi terpisah']].map(([v, text]) => (
-              <label key={String(v)} className="mt-2 flex min-h-11 cursor-pointer items-center gap-2">
-                <input type="radio" name="merge" checked={separate === v} onChange={() => setSeparate(v)} />
-                {text}
-              </label>
-            ))}
-          </div>
-        )}
-        </Collapse>
-      </div>
-
-      <div className="sticky bottom-0 z-10 mt-auto bg-[var(--base)] px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-        <div className="mx-auto w-full max-w-md">
-          {error && <p role="alert" className="m-0 mb-2 px-1 text-[13px] font-semibold text-neg">{error}</p>}
-          <SaveBar busy={busy} quickLabel={edit ? 'Hapus aset' : 'Simpan cepat'} quickDanger={edit}
-                   onQuick={edit ? onDelete : () => save(true)} onSave={() => save(false)} />
         </div>
-      </div>
+      )}
+
+      {edit && (
+        <p className="m-0 mt-3 rounded-[24px] bg-brand-100 px-4 py-3.5 text-[13px] leading-relaxed text-muted">
+          Di sini hanya identitas aset. Jumlah, total, biaya, wallet, dan tanggal
+          diubah lewat ikon pensil pada catatan beli/jual aset ini.
+        </p>
+      )}
+
+      {/* Posisi yang sudah ada: pilihan gabung harus terlihat. */}
+      <Collapse open={!!existing}>
+      {existing && (
+        <div className="mt-3 rounded-[24px] bg-brand-100 px-4 py-3.5 text-[13px]">
+          <p className="m-0">
+            Sudah ada <b>{existing.name}</b>{existing.venue ? ` di ${existing.venue}` : ''}
+            {existing.qty > 0 ? ` (${qtyText(existing)})` : ''}.
+          </p>
+          {[[false, 'Gabungkan (harga dirata-rata)'], [true, 'Catat sebagai posisi terpisah']].map(([v, text]) => (
+            <label key={String(v)} className="mt-2 flex min-h-11 cursor-pointer items-center gap-2">
+              <input type="radio" name="merge" checked={separate === v} onChange={() => setSeparate(v)} />
+              {text}
+            </label>
+          ))}
+        </div>
+      )}
+      </Collapse>
+
+      <SheetFoot>
+        {error && <p role="alert" className="m-0 mb-2 px-1 text-[13px] font-semibold text-neg">{error}</p>}
+        <SaveBar busy={busy} quickLabel={edit ? 'Hapus aset' : 'Simpan cepat'} quickDanger={edit}
+                 onQuick={edit ? onDelete : () => save(true)} onSave={() => save(false)} />
+      </SheetFoot>
 
       {view === 'jenis' && (
         <Sheet centered title="Jenis investasi" onClose={() => setView('form')}>
