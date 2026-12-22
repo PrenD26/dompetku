@@ -79,7 +79,7 @@ const S = {
   aBatas: { target: '[data-guide="anggaran-batas"]', art: 'rencana', title: 'Tentukan batasnya', text: 'Isi jumlah maksimal per siklus. Tombol cepat di bawahnya membantu menaikkan batas; Avara memberi tahu saat hampir habis.' },
   aSimpan: { target: '[data-guide="anggaran-simpan"]', art: 'simpan', title: 'Simpan anggaran', text: 'Sisa anggaran bisa dipantau di Ringkasan dan menu Rencana.' },
   gBuka: { tab: 'rencana', via: seg('Bagian Rencana', 'tabungan'), target: ADD_GOAL, art: 'tabungan', title: 'Ketuk Buat tujuan', text: 'Tujuan memisahkan uang untuk sesuatu yang kamu inginkan. Sudah punya tujuan? Ketuk Lihat semua tujuan, lalu +.' },
-  gIkon: { via: ADD_GOAL, open: 'tujuan', target: '[data-guide="tujuan-ikon"]', art: 'tabungan', title: 'Pilih ikon dan warna', text: 'Ketuk Ubah ikon dan warna supaya tujuan ini mudah dikenali.' },
+  gIkon: { via: ADD_GOAL, open: 'tujuan', target: '[data-guide="tujuan-ikon"]', art: 'tabungan', title: 'Pilih ikon dan warna', text: 'Ketuk ikon di samping nama supaya tujuan ini mudah dikenali.' },
   gIsi: { target: '[data-guide="tujuan-isi"]', art: 'tabungan', title: 'Nama dan target', text: 'Tulis nama tujuan dan jumlah yang ingin dicapai. Tanggal target boleh diisi nanti.' },
   gSimpan: { target: '[data-guide="tujuan-simpan"]', art: 'simpan', title: 'Simpan tujuan', text: 'Setelah itu, isi dananya lewat tombol Tambah dana di kartu tujuan.' },
   dBuka: { tab: 'kekayaan', via: seg('Bagian Kekayaan', 'hutang'), target: ADD_DEBT, art: 'hutang', title: 'Ketuk Tambah di segmen Hutang', text: 'Hutang = uang yang kamu pinjam; piutang = uang yang kamu pinjamkan. Ketuk tombol tambah untuk mencatat.' },

@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.7.0] — 2026-12-22
+
+### Baru
+- Form tujuan tabungan tampil lebih rapi, dengan target besar di atas.
+- Saat mengubah tujuan, dana terkumpul langsung terlihat.
+- Tombol hapus tujuan kini berupa ikon di atas.
+
 ## [5.6.9] — 2026-12-22
 
 ### Baru
