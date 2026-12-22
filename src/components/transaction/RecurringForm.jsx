@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useViewLayer } from '../../lib/view/history'
 import { supabase } from '../../lib/data/supabase'
 import { FREQS, FREQ_KEYS, alignDue, cadenceOf, firstDue, perLabel } from '../../lib/finance/recurring'
 import { rupiah } from '../../lib/util/format'
@@ -63,6 +64,8 @@ export default function RecurringForm({ item, draft = null, accounts, categories
   const [sheet, setSheet] = useState(null)
   const [q, setQ] = useState('')
   const openSheet = (k) => { setQ(''); setSheet(k) }
+  /* Back saat pemilih terbuka menutup pemilihnya saja, bukan form. */
+  useViewLayer(!!sheet, () => setSheet(null), 'pilih')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Switch } from '../ui/Controls'
 import { cycleFor } from '../../lib/finance/budget'
 import { askNotifPermission, notifState } from '../../lib/view/anggaranNotif'
@@ -50,7 +50,7 @@ const TILE = 'flex min-h-[88px] cursor-pointer flex-col items-center gap-1.5 rou
 
 /* Isi lembar. `mode`: 'edit' (id = kategori yang diubah) atau 'add' (id = kategori
    terpilih, boleh kosong → yang pertama belum dibatasi). */
-function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null, spent, userId, defaultAmount = null, onClose, onDone, onOpenCategories, closable = true }) {
+function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null, spent, userId, defaultAmount = null, onClose, onDone, onOpenCategories, closable = true, closing = false }) {
   /* Yang belum dibatasi, diurutkan dari pemakaian siklus ini yang terbesar: itu yang paling mungkin dibatasi. */
   const free = cats.filter((c) => !(limitOf[c.id] > 0)).sort((a, b) => (spent[b.id] ?? 0) - (spent[a.id] ?? 0))
   const [pick, setPick] = useState(mode === 'add' ? (id ?? free[0]?.id ?? null) : id)
@@ -65,6 +65,12 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
   const [roll, setRoll] = useState(Boolean(mode === 'edit' && budgetOf[id]?.rollover_since))
   const [all, setAll] = useState(false) // daftar lengkap kategori (ubin "Semua")
   const [q, setQ] = useState('')
+  const [dir, setDir] = useState(null)
+  const closeAllCats = () => { setDir('prev'); setAll(false); setQ('') }
+  /* Daftar kategori punya entri riwayat sendiri: back kembali ke form, bukan menutup lembarnya. */
+  useViewLayer(all, closeAllCats, 'pilih')
+  /* Lembar ditutup (ketuk latar/tarik) saat daftar terbuka: entri riwayatnya ikut dilepas. */
+  useEffect(() => { if (closing) setAll(false) }, [closing])
   const cat = cats.find((c) => c.id === pick)
 
   if (!cat) {
@@ -123,11 +129,12 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
   if (all) {
     const needle = q.trim().toLowerCase()
     const hits = free.filter((c) => c.name.toLowerCase().includes(needle))
-    const choose = (cid) => { setPick(cid); setError(''); setAll(false); setQ('') }
+    const choose = (cid) => { setPick(cid); setError(''); closeAllCats() }
     return (
+      <div key="all" className="wf-swap" data-dir={dir}>
       <div>
         <div className="flex items-center gap-1">
-          <button type="button" aria-label="Kembali" onClick={() => { setAll(false); setQ('') }}
+          <button type="button" aria-label="Kembali" onClick={closeAllCats}
                   className="-ml-2 grid h-11 w-11 cursor-pointer place-items-center rounded-full">
             <Icon name="chevron-left" size={24} />
           </button>
@@ -163,6 +170,7 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
           <p className="m-0 pb-1 text-center text-[12.5px] text-muted">Kategori yang sudah punya batas tidak ditampilkan.</p>
         </div>
       </div>
+      </div>
     )
   }
 
@@ -185,6 +193,7 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
   )
 
   return (
+    <div key="form" className={dir ? 'wf-swap' : undefined} data-dir={dir}>
     <div>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -233,7 +242,7 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
             ))}
             {more && (
               <button type="button" aria-label={`Semua kategori, ${free.length - shown.length} lagi`}
-                      className={TILE + 'border-transparent text-ink'} onClick={() => setAll(true)}>
+                      className={TILE + 'border-transparent text-ink'} onClick={() => { setDir('next'); setAll(true) }}>
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--chip)] text-brand-600"><Icon name="grid" size={22} /></span>
                 <span className="w-full truncate text-center">Semua</span>
               </button>
@@ -283,6 +292,7 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
         {busy ? 'Menyimpan...' : edit ? 'Simpan perubahan' : 'Simpan anggaran'}
       </button>
     </div>
+    </div>
   )
 }
 
@@ -320,6 +330,8 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
   const budgetOf = Object.fromEntries(budgets.map((b) => [b.category_id, b]))
   const cycleStart = cycleFor(payday).start
   const [target, setTarget] = useState(null) // { mode: 'edit' | 'add', id }
+  const [moved, setMoved] = useState(false) // animasi isi hanya setelah berpindah
+  if (target && !moved) setMoved(true)
   const [q, setQ] = useState('')
   const toList = () => setTarget(null)
   useViewLayer(!!target, toList)
@@ -352,6 +364,7 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
 
   if (target) {
     return (
+      <div key="target" className="wf-swap" data-dir="next">
       <div>
         <div className="flex h-12 items-center justify-between gap-2.5">
           <button type="button" className={BTN_ROUND} onClick={toList} aria-label="Kembali ke daftar">
@@ -367,10 +380,12 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
                        onClose={toList} onDone={done} onOpenCategories={toCategories} />
         </div>
       </div>
+      </div>
     )
   }
 
   return (
+    <div key="list" className={moved ? 'wf-swap' : undefined} data-dir="prev">
     <div>
       <div className="flex h-12 items-center gap-2.5">
         <h2 className="m-0 min-w-0 flex-1 truncate pl-2 text-[20px] font-bold">Semua kategori</h2>
@@ -452,6 +467,7 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
 
       <PaydayCard userId={userId} payday={payday} online={online} onChanged={onChanged} />
     </div>
+    </div>
   )
 }
 
@@ -515,8 +531,8 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
   const toCategories = () => { closeSheet(); setTimeout(() => onOpenCategories?.(), gerakMs(320)) }
 
   const sheetNode = sheet.mounted && (
-    <Modal closing={sheet.closing} label={sheet.data.mode === 'edit' ? 'Ubah batas anggaran' : 'Tambah anggaran'} onClose={closeSheet}>
-      <BudgetSheet key={sheet.data.mode + (sheet.data.id ?? '') + String(sheet.data.amount ?? '')}
+    <Modal closing={sheet.closing} label={sheet.data.mode === 'edit' ? 'Ubah batas anggaran' : 'Tambah anggaran'} onClose={closeSheet} smooth>
+      <BudgetSheet closing={sheet.closing} key={sheet.data.mode + (sheet.data.id ?? '') + String(sheet.data.amount ?? '')}
                    mode={sheet.data.mode} id={sheet.data.id}
                    cats={cats} limitOf={baseOf} budgetOf={budgetOf} cycleStart={cycleStart} spent={spent} userId={userId}
                    defaultAmount={sheet.data.amount ?? null}

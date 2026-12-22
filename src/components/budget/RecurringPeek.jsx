@@ -3,7 +3,7 @@ import { cadenceLabel, daysLeft, dueBlock, whenLabel } from '../../lib/finance/r
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { KCARD, KROW } from '../layout/KelolaHead'
-import { LabelAction } from './PlanHome'
+import { LabelAction, SeeAll } from './PlanHome'
 
 /* Blok "Berulang" di halaman Anggaran: tiga transaksi berulang aktif yang paling dekat jatuh tempo (blok
    tanggal, judul, kapan, nominal), plus "Lihat semua" yang membuka modal Transaksi berulang. Bila belum ada
@@ -23,7 +23,7 @@ export default function RecurringPeek({ items = [], categories = [], onOpen }) {
       <>
         <div className="mb-2 mt-5 px-2 text-[13px] font-semibold text-muted">Berulang</div>
         <div className={KCARD}>
-          <button type="button" onClick={onOpen} className={KROW + ' cursor-pointer'}>
+          <button type="button" onClick={() => onOpen(items.length ? 'list' : 'add')} className={KROW + ' cursor-pointer'}>
             <IconTile soft tint="teal" icon="repeat" size={40} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold">Transaksi berulang</span>
@@ -38,7 +38,7 @@ export default function RecurringPeek({ items = [], categories = [], onOpen }) {
 
   return (
     <>
-      <LabelAction actionLabel={`Lihat semua ${active.length}`} onAction={onOpen}>Berulang</LabelAction>
+      <LabelAction actionLabel="Tambah jadwal" onAction={() => onOpen('add')}>Berulang</LabelAction>
       <div className={KCARD}>
         {next.map((r) => {
           const income = r.kind === 'pemasukan'
@@ -46,7 +46,7 @@ export default function RecurringPeek({ items = [], categories = [], onOpen }) {
           const soon = n != null && n <= 1
           const b = dueBlock(r.next_due)
           return (
-            <button key={r.id} type="button" onClick={onOpen} className={KROW + ' cursor-pointer !min-h-[68px] !py-3'}>
+            <button key={r.id} type="button" onClick={() => onOpen(r.id)} className={KROW + ' cursor-pointer !min-h-[68px] !py-3'}>
               <span className={'flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-[14px] leading-none '
                 + (soon ? 'bg-[var(--chip)] text-brand-600' : 'bg-[var(--inset)] text-ink')}>
                 <span className="text-[17px] font-bold tabular-nums">{b.day}</span>
@@ -64,6 +64,7 @@ export default function RecurringPeek({ items = [], categories = [], onOpen }) {
             </button>
           )
         })}
+        <SeeAll onClick={() => onOpen('list')}>Lihat semua {items.length} jadwal</SeeAll>
       </div>
     </>
   )

@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.6.9] — 2026-12-22
+
+### Baru
+- Ketuk jadwal berulang langsung membuka form ubahnya.
+- Baris Lihat semua jadwal ditambahkan di bawah kartu Berulang.
+- Isi jendela anggaran dan jadwal kini berpindah dengan halus.
+
+### Diperbaiki
+- Tombol Tambah di kartu Berulang kini langsung membuka form baru.
+- Tombol kembali saat memilih kategori tidak lagi menutup form.
+
 ## [5.6.8] — 2026-12-22
 
 ### Baru

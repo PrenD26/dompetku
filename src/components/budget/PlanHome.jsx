@@ -50,7 +50,7 @@ export function LabelAction({ children, actionLabel, onAction }) {
 }
 
 /* Ajakan "Lihat semua ..." di dasar kartu daftar. */
-function SeeAll({ onClick, children }) {
+export function SeeAll({ onClick, children }) {
   return (
     <button type="button" onClick={onClick}
             className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-3 border-t border-line px-[18px] py-3.5 text-left text-[16px] font-bold text-brand-600">

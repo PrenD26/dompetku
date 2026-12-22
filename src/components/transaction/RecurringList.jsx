@@ -46,8 +46,17 @@ function ModalHead({ title, onBack, onClose, onDelete = null }) {
 /* `modal` = dipasang di dalam `Modal` (menu Rencana, HP): kepala dengan tombol tutup, tombol \"+ Tambah\" di
    label Aktif, daftar Dijeda dilipat, urut dari yang terdekat jatuh tempo, dan form tambah/ubah tampil di
    modal yang sama (tanpa pindah halaman). Tanpa `modal` = halaman Kelola seperti semula (panel laptop). */
-export default function RecurringList({ items, accounts, allWallets, categories, reload, tabs = null, modal = false, onClose, draft = null, onDraftUsed }) {
-  const [view, setView] = useState(draft ? { item: null, draft } : null)
+export default function RecurringList({ items, accounts, allWallets, categories, reload, tabs = null, modal = false, onClose, draft = null, onDraftUsed, start = 'list' }) {
+  /* `direct` = dibuka langsung ke form dari halaman Rencana: kembali, simpan, dan hapus menutup modalnya. */
+  const direct = start !== 'list'
+  const [view, setView] = useState(() => {
+    if (draft) return { item: null, draft }
+    if (start === 'add') return { item: null }
+    const item = direct ? items.find((r) => r.id === start) : null
+    return item ? { item } : null
+  })
+  /* Animasi isi hanya setelah berpindah, supaya tidak bertabrakan dengan modal yang sedang naik. */
+  const [dir, setDir] = useState(null)
   const [showPaused, setShowPaused] = useState(false)
   const [error, setError] = useState('')
   const walletName = walletLabels(allWallets)
@@ -62,7 +71,12 @@ export default function RecurringList({ items, accounts, allWallets, categories,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft])
 
-  const swap = (next) => (modal ? setView(next) : navTransition(next ? 'push' : 'back', () => setView(next)))
+  const swap = (next) => {
+    if (direct && !next) return onClose()
+    if (!modal) return navTransition(next ? 'push' : 'back', () => setView(next))
+    setDir(next ? 'next' : 'prev')
+    setView(next)
+  }
   const formSaved = async () => {
     const edited = !!view?.item
     await reload(); swap(null)
@@ -70,7 +84,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
   }
 
   /* Form tambah/edit jadwal punya entri riwayat sendiri: back kembali ke daftar. */
-  useViewLayer(!!view, () => swap(null))
+  useViewLayer(!!view && !direct, () => swap(null))
 
   const toggle = async (r) => {
     const { error } = await supabase.from('recurring').update({ active: !r.active }).eq('id', r.id)
@@ -91,10 +105,12 @@ export default function RecurringList({ items, accounts, allWallets, categories,
 
   if (view)
     return (
+      <div key="form" className={dir ? 'wf-swap' : undefined} data-dir={dir}>
       <div className="mx-auto w-full max-w-md lg:max-w-2xl">
-        {modal && <ModalHead title={view.item ? 'Edit jadwal' : 'Tambah jadwal'} onBack={() => swap(null)} onClose={onClose} onDelete={onDelete} />}
+        {modal && <ModalHead title={view.item ? 'Edit jadwal' : 'Tambah jadwal'} onBack={direct ? null : () => swap(null)} onClose={onClose} onDelete={onDelete} />}
         <RecurringForm item={view.item} draft={view.draft ?? null} accounts={accounts} categories={categories} bare={modal} onDelete={modal ? null : onDelete}
                        onSaved={formSaved} onBack={() => swap(null)} onClose={onClose} />
+      </div>
       </div>
     )
 
@@ -174,6 +190,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
   const blk = nextUp ? dueBlock(nextUp.next_due) : null
 
   return (
+    <div key="list" className={dir ? 'wf-swap' : undefined} data-dir={dir}>
     <div className="mx-auto w-full max-w-md lg:max-w-3xl">
       {modal
         ? <ModalHead title="Transaksi berulang" onClose={onClose} />
@@ -272,6 +289,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
           <Icon name="plus" size={14} />Tambah jadwal
         </button>
       )}
+    </div>
     </div>
   )
 }

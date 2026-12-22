@@ -51,11 +51,12 @@ const VIEW_TITLES = {
 export default function Rencana({ sub, onSub, onTitle, d }) {
   const { OfflineNote } = d
   const [view, setView] = useState(null)
-  const [recurOpen, setRecurOpen] = useState(false)
+  /* Isi: 'list' (daftar), 'add' (form baru), atau id jadwal (langsung edit). */
+  const [recurOpen, setRecurOpen] = useState(null)
   /* `|| null`: useHeldPanel menganggap `false` sebagai "ada panel" (jendela muncul sendiri dan tak bisa ditutup). */
-  const recur = useHeldPanel(recurOpen || null)
-  const closeRecur = () => setRecurOpen(false)
-  useViewLayer(recurOpen, closeRecur, 'sheet')
+  const recur = useHeldPanel(recurOpen)
+  const closeRecur = () => setRecurOpen(null)
+  useViewLayer(!!recurOpen, closeRecur, 'sheet')
   /* Daftar lengkap kategori anggaran: modal, pola yang sama dengan Transaksi berulang. */
   const [allOpen, setAllOpen] = useState(false)
   const all = useHeldPanel(allOpen || null)
@@ -93,7 +94,7 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
 
   /* Blok Berulang di halaman Anggaran (3 terdekat jatuh tempo); ketuk membuka modal Transaksi berulang. */
   const budgetMore = (
-    <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []} onOpen={() => setRecurOpen(true)} />
+    <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []} onOpen={setRecurOpen} />
   )
   /* Perkiraan akhir siklus (arus kas) dan satu saran teratas tampil langsung di halaman Anggaran; ketuk
      membuka rincian (`arus-kas`) atau daftar lengkap (`saran`). */
@@ -147,13 +148,13 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
         {body}
       </div>
       {recur.mounted && (
-        <Modal closing={recur.closing} label="Transaksi berulang" onClose={closeRecur}>
-          <RecurringList modal items={d.base.recurring} accounts={d.accounts} allWallets={d.everyWallet}
+        <Modal closing={recur.closing} label="Transaksi berulang" onClose={closeRecur} smooth>
+          <RecurringList modal key={recur.data} start={recur.data} items={d.base.recurring} accounts={d.accounts} allWallets={d.everyWallet}
                          categories={d.base.categories} reload={d.load} onClose={closeRecur} />
         </Modal>
       )}
       {all.mounted && (
-        <Modal closing={all.closing} label="Semua kategori" onClose={closeAll}>
+        <Modal closing={all.closing} label="Semua kategori" onClose={closeAll} smooth>
           <BudgetAll userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
                      payday={d.base.profile?.payday_day ?? null} online={d.online}
                      onChanged={d.load} onOpenCategories={d.openCategories} onClose={closeAll} />
