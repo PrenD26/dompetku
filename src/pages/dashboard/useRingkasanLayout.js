@@ -1,7 +1,7 @@
 /* Tata letak kartu Ringkasan: urutan, sembunyi, ukuran, tumpukan, mode atur. */
 import { useEffect, useRef, useState } from 'react'
 import {
-  defaultLayout, isDefault, leaveStack, moveWidget, plan, readLayout,
+  defaultLayout, isDefault, leaveStack, moveTo, moveWidget, plan, readLayout,
   pairMap, setSize, setTujuan, sizeOf, stackCandidates, stackOf, stackWith, toRows, toggleHidden, unstack, writeLayout,
 } from '../../lib/finance/ringkasan'
 
@@ -11,9 +11,12 @@ export function useRingkasanLayout({ userId, tab, avail }) {
      supaya tidak "tertinggal" aktif saat pengguna kembali. */
   const [layout, setLayout] = useState(() => readLayout(userId))
   const [editing, setEditing] = useState(false)
+  /* Updater harus mengembalikan tata letak. Hasil lain (mis. fungsi global bernama sama yang
+     mengembalikan undefined) DITOLAK: dulu `setLayout(undefined)` membuat `plan()` melempar galat
+     dan seluruh layar jadi kosong hitam setelah widget diseret. */
   const changeLayout = (fn) => {
     const next = fn(layout)
-    if (next === layout) return
+    if (!next || typeof next !== 'object' || next === layout) return
     setLayout(next)
     writeLayout(userId, next)
   }
@@ -56,6 +59,6 @@ export function useRingkasanLayout({ userId, tab, avail }) {
     selId, setSelId, adding, setAdding, stackSheet, setStackSheet,
     lay, rows, movable, shownIds, pairs, selected, selectedItem,
     hideWidget, stackSelected, leaveSelected, splitSelected, candidates,
-    sizeOf, isDefault, defaultLayout, moveWidget, setSize, setTujuan, toggleHidden,
+    sizeOf, isDefault, defaultLayout, moveWidget, moveTo, setSize, setTujuan, toggleHidden,
   }
 }

@@ -355,4 +355,25 @@ check('gaya widget dipilih di Antarmuka: HP lewat lembar berisi kartu bergambar'
   assert.ok(cards.includes('SCENES[name]'), 'pratinjau Ilustrasi memakai adegan widget asli')
 })
 
+check('mode atur: moveTo diteruskan hook dan updater yang salah ditolak', () => {
+  const hook = readFileSync(new URL('../src/pages/dashboard/useRingkasanLayout.js', import.meta.url), 'utf8')
+  const ret = hook.slice(hook.indexOf('return {'))
+  /* Seret widget memanggil `moveTo`; dulu ia tidak dikembalikan hook, jadi pemanggilnya jatuh ke
+     `window.moveTo` yang mengembalikan undefined → tata letak jadi undefined dan layar kosong. */
+  for (const name of ['moveTo', 'moveWidget', 'setSize', 'setTujuan', 'toggleHidden']) {
+    assert.ok(new RegExp('\\b' + name + '\\b').test(ret), `hook harus mengembalikan ${name}`)
+  }
+  assert.match(hook, /typeof next !== 'object'/, 'changeLayout menolak hasil updater yang bukan tata letak')
+  const dash = readFileSync(new URL('../src/pages/Dashboard.jsx', import.meta.url), 'utf8')
+  assert.match(dash, /moveWidget, moveTo, setSize/, 'Dashboard mengambil moveTo dari hook, bukan variabel global')
+})
+
+check('mode atur: chip kontrol dan penanda seret tidak memakai text-white di atas bg-ink', () => {
+  const src = readFileSync(new URL('../src/components/budget/RingkasanEditor.jsx', import.meta.url), 'utf8')
+  assert.ok(!/bg-ink[^"'`]*text-white/.test(src), 'di mode gelap --ink terang, jadi text-white tak terbaca')
+  assert.ok(src.includes('wgt-mark') && src.includes('wgt-hole') && src.includes('wgt-ghost'), 'penanda, lubang, dan bayangan seret ada')
+  const css = readFileSync(new URL('../src/styles/widget.css', import.meta.url), 'utf8')
+  for (const cls of ['.wgt-ghost', '.wgt-hole', '.wgt-mark']) assert.ok(css.includes(cls), `${cls} punya gaya`)
+})
+
 console.log(`\n${n} pemeriksaan lulus`)

@@ -659,7 +659,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     setSelId, adding, setAdding, stackSheet, setStackSheet,
     lay, rows, movable, shownIds, pairs, selected, selectedItem,
     hideWidget, stackSelected, leaveSelected, splitSelected, candidates,
-    sizeOf, isDefault, defaultLayout, moveWidget, setSize, setTujuan, toggleHidden,
+    sizeOf, isDefault, defaultLayout, moveWidget, moveTo, setSize, setTujuan, toggleHidden,
   } = useRingkasanLayout({ userId, tab, avail })
   /* Harus sesudah useRingkasanLayout: `layout` dan `sizeOf` berasal dari sana (dipakai sebelum dideklarasikan
      = layar putih "Cannot access before initialization"). */

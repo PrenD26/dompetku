@@ -22,6 +22,8 @@ import { useGlassUi } from '../../lib/view/navStyle'
 
 const HOLD_MS = 480
 const HOLD_MOVE = 12
+/* Kecepatan gulir otomatis saat seret makin dekat tepi layar (piksel per bingkai). */
+const scrollSpeed = (d) => Math.min(18, 4 + d * 0.25)
 
 export function useLongPress(onLong, { ms = HOLD_MS, move = HOLD_MOVE, enabled = true } = {}) {
   const timer = useRef(0)
@@ -92,10 +94,9 @@ function sizeLabel(id, size) {
   return size ? String(size) : (meta?.def === 'half' ? 'Kecil' : 'Lebar')
 }
 
-function Tile({ it, selected, drag, setRef, onSelect, onHide, onGrip, onMove, children }) {
+function Tile({ it, selected, dragging, setRef, onSelect, onHide, onGrip, onMove, children }) {
   const stack = it.kind === 'stack'
   const label = stack ? it.ids.map((x) => WIDGETS[x].label).join(' + ') : WIDGETS[it.id].label
-  const dragging = !!drag
   const outline = dragging || selected
     ? '3px solid var(--wgt-ink)'
     : '2px dashed color-mix(in srgb, var(--ink) 24%, transparent)'
@@ -109,15 +110,17 @@ function Tile({ it, selected, drag, setRef, onSelect, onHide, onGrip, onMove, ch
       onSelect(it.id)
     }
   }
+  /* Chip kontrol memakai --ink sebagai latar dan --base sebagai gambar: di mode terang gelap di atas
+     terang, di mode gelap terang di atas gelap. Dulu `text-white`, jadi di mode gelap (--ink terang)
+     tombol − dan titik tiga sama-sama terang dan tampak abu-abu kosong. */
   return (
     <div ref={setRef} role="button" tabIndex={0} aria-pressed={selected}
          aria-label={`${stack ? 'Tumpukan ' : ''}${label}. Ketuk untuk mengatur, panah atas bawah untuk memindah`}
          onClick={() => onSelect(it.id)} onKeyDown={onKey}
-         className="relative h-full min-w-0 cursor-pointer rounded-[28px]"
+         className={'relative h-full min-w-0 cursor-pointer rounded-[28px]' + (dragging ? ' wgt-ghost' : '')}
          style={{
            outline, outlineOffset: 3,
            zIndex: dragging ? 30 : undefined,
-           boxShadow: dragging ? '0 16px 40px rgba(0,0,0,.22)' : undefined,
            touchAction: 'pan-y',
          }}>
       <div inert className={'h-full select-none [&>*]:!mt-0 ' + (it.size === 'half' ? 'flex min-w-0 ' : '')
@@ -125,19 +128,19 @@ function Tile({ it, selected, drag, setRef, onSelect, onHide, onGrip, onMove, ch
         {children}
       </div>
       {stack ? (
-        <span aria-hidden="true" className="absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-white">
+        <span aria-hidden="true" className="absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-[var(--base)]">
           <Icon name="copy" size={11} />{it.ids.length}
         </span>
       ) : (
         <button type="button" aria-label={`Sembunyikan ${label}`}
                 onClick={(e) => { e.stopPropagation(); onHide(it.id) }}
-                className="absolute -left-2 -top-2 z-10 grid h-9 w-9 cursor-pointer place-items-center rounded-full border-[3px] border-[var(--base)] bg-ink text-white">
+                className="absolute -left-2 -top-2 z-10 grid h-9 w-9 cursor-pointer place-items-center rounded-full border-[3px] border-[var(--base)] bg-ink text-[var(--base)]">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7h9" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
         </button>
       )}
       <button type="button" aria-label={`Seret ${label} untuk memindah`}
               onPointerDown={(e) => onGrip(it.id, e)} onClick={(e) => e.stopPropagation()}
-              className="absolute -top-3.5 left-1/2 z-10 flex h-7 w-14 rounded-full bg-ink text-white -translate-x-1/2 cursor-grab touch-none items-center justify-center active:cursor-grabbing">
+              className="absolute -top-3.5 left-1/2 z-10 flex h-7 w-14 rounded-full bg-ink text-[var(--base)] -translate-x-1/2 cursor-grab touch-none items-center justify-center active:cursor-grabbing">
         <span aria-hidden="true" className="text-[15px] font-extrabold leading-none tracking-[3px]">•••</span>
       </button>
     </div>
@@ -145,65 +148,114 @@ function Tile({ it, selected, drag, setRef, onSelect, onHide, onGrip, onMove, ch
 }
 
 /* Widget asli dalam kerangka atur. Seret dari pegangan: tempat masuknya dihitung dari posisi jari
-   (`dropSlot`) dan ditandai di layar; saat dilepas widget masuk ke sana. Gulir otomatis di dekat tepi layar. */
+   (`dropSlot`) dan ditandai di layar; saat dilepas widget masuk ke sana. Gulir otomatis di dekat tepi layar.
+
+   Gerak seret TIDAK lewat state React: posisi bayangan, kemiringan, dan penanda ditulis langsung ke DOM
+   tiap bingkai (rAF). State hanya berubah sekali saat mulai dan sekali saat lepas, jadi kartu lain
+   (grafik, ilustrasi) tidak digambar ulang di tengah seret. */
 export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMove, onMoveTo }) {
   const rows = toRows(items)
   const tiles = useRef(new Map())
   const box = useRef(null)
+  const mark = useRef(null)
   const run = useRef(null)
-  const [drag, setDrag] = useState(null)
-  useEffect(() => () => { if (run.current) cancelAnimationFrame(run.current.raf) }, [])
-
   const flip = useRef(null)
+  const [drag, setDrag] = useState(null) // { id } saja; posisi dan penanda lewat DOM
+
+  useEffect(() => () => {
+    const s = run.current
+    if (!s) return
+    cancelAnimationFrame(s.raf)
+    run.current = null
+  }, [])
+
+  /* Setelah urutan berubah (lepas seret), semua kartu meluncur dari posisi lamanya; kartu yang baru
+     dilepas mengecil kembali dari posisi bayangannya. */
   useLayoutEffect(() => {
     const old = flip.current
     if (!old || drag) return
     flip.current = null
     const level = effectiveGerak()
     if (level === 'mati') return
+    const duration = level === 'penuh' ? 420 : 220
+    const easing = 'cubic-bezier(.22, 1.18, .36, 1)'
     for (const [id, el] of tiles.current) {
-      const a = old.get(id)
-      if (!a || !el.animate) continue
+      const a = old.map.get(id)
+      if (!a || !el?.animate) continue
       const b = el.getBoundingClientRect()
       const dx = a.left - b.left
       const dy = a.top - b.top
-      if (dx || dy) {
-        el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }],
-          { duration: level === 'penuh' ? 420 : 220, easing: 'cubic-bezier(.22, 1.18, .36, 1)' })
-      }
+      const drop = old.id === id
+      if (!dx && !dy && !drop) continue
+      const frames = drop
+        ? [{ translate: `${dx}px ${dy}px`, scale: '1.035', rotate: `${old.tilt}deg` },
+           { translate: '0 0', scale: '1', rotate: '0deg' }]
+        : [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }]
+      el.animate(frames, { duration, easing })
     }
   }, [items, drag])
 
   const step = () => {
     const s = run.current
     if (!s) return
-    const dx = s.cx - s.x
-    const dy = s.cy - s.y + (window.scrollY - s.sy)
-    const rects = {}
-    for (const [id, el] of tiles.current) {
-      if (id === s.id || !el) continue
-      const r = el.getBoundingClientRect()
-      rects[id] = { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
-    }
-    const b = box.current?.getBoundingClientRect()
-    const slot = b ? dropSlot(items, s.id, { x: s.cx, y: s.cy }, rects, { left: b.left, right: b.right }) : null
-    s.slot = slot
+    const sx = window.scrollX
+    const sy = window.scrollY
+    /* Bayangan mengikuti jari dengan sedikit pegas, miring mengikuti arah gerak, dan terangkat
+       (skala) bertahap supaya tidak menyentak. */
+    s.gx += (s.tx - s.gx) * s.ease
+    s.gy += (s.ty - s.gy) * s.ease
+    if (s.mati) s.tilt = 0
+    else s.tilt += (Math.max(-3.2, Math.min(3.2, (s.gx - s.lx) * 0.55)) - s.tilt) * 0.22
+    s.lx = s.gx
+    if (!s.mati) s.sc += (1.035 - s.sc) * 0.22
     const el = tiles.current.get(s.id)
-    if (el) { el.style.translate = `${dx}px ${dy}px`; el.style.scale = '1.03' }
-    const key = slot ? [slot.to, slot.mark.left, slot.mark.top, slot.mark.width, slot.mark.height].map(Math.round).join() : ''
-    if (s.key === key) return
+    if (el) {
+      el.style.translate = `${s.gx - s.ox}px ${s.gy - s.oy + (sy - s.sy)}px`
+      el.style.scale = s.sc.toFixed(3)
+      el.style.rotate = `${s.tilt.toFixed(2)}deg`
+    }
+    /* Semua kotak diukur sekali saat mulai (koordinat dokumen), jadi tiap bingkai tidak membaca layout. */
+    const slot = s.bounds
+      ? dropSlot(items, s.id, { x: s.tx + sx, y: s.ty + sy }, s.rects, s.bounds)
+      : null
+    s.slot = slot
+    const m = mark.current
+    if (!m) return
+    /* Penanda baru muncul setelah jari benar-benar bergerak; tanpa ini ia sudah berkedip di tempat
+       asal begitu pegangan disentuh. */
+    const moved = Math.abs(s.tx - s.ox) + Math.abs(s.ty - s.oy) > 6
+    if (!slot || !moved) {
+      if (s.shown) { m.style.display = 'none'; s.shown = false; s.key = '' }
+      return
+    }
+    const k = slot.mark
+    const key = [k.box ? 1 : 0, k.left - sx, k.top - sy, k.width, k.height].map(Math.round).join()
+    if (key === s.key) return
     s.key = key
-    setDrag({ id: s.id, mark: slot?.mark ?? null })
+    /* Saat pertama muncul, posisi ditulis tanpa transisi supaya penanda tidak meluncur dari pojok. */
+    if (!s.shown) { s.shown = true; m.style.transition = 'none'; m.style.display = 'block' }
+    m.style.left = `${k.left - sx}px`
+    m.style.top = `${k.top - sy}px`
+    m.style.width = `${k.width}px`
+    m.style.height = `${k.height}px`
+    m.style.borderRadius = k.box ? '28px' : '999px'
+    if (k.box) m.setAttribute('data-box', '')
+    else m.removeAttribute('data-box')
+    if (m.style.transition === 'none') { void m.offsetWidth; m.style.transition = '' }
   }
   const stop = (commit) => {
     const s = run.current
     if (!s) return
     cancelAnimationFrame(s.raf)
     run.current = null
-    /* Catat posisi sebelum pindah, lalu semua widget meluncur ke tempat barunya. */
-    flip.current = new Map([...tiles.current].map(([id, el]) => [id, el.getBoundingClientRect()]))
+    /* Catat posisi SEBELUM pindah (termasuk posisi bayangan), lalu semua widget meluncur ke tempat barunya. */
+    flip.current = {
+      map: new Map([...tiles.current].map(([id, el]) => [id, el.getBoundingClientRect()])),
+      id: s.id, tilt: s.tilt,
+    }
     const el = tiles.current.get(s.id)
-    if (el) { el.style.translate = ''; el.style.scale = '' }
+    if (el) { el.style.translate = ''; el.style.scale = ''; el.style.rotate = '' }
+    if (mark.current) { mark.current.style.display = 'none'; mark.current.style.transition = '' }
     setDrag(null)
     if (commit && s.slot) onMoveTo(s.id, s.slot.to)
   }
@@ -211,18 +263,40 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
     if (e.pointerType === 'mouse' && e.button !== 0) return
     e.preventDefault()
     e.stopPropagation()
+    if (run.current) return
     const grip = e.currentTarget
     grip.setPointerCapture?.(e.pointerId)
-    const s = { id, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, sy: window.scrollY, slot: null, key: null, raf: 0 }
+    /* Hentikan animasi luncur yang masih berjalan supaya posisi awal bayangan dan kotak yang diukur
+       tidak setengah jalan. */
+    for (const [, el] of tiles.current) el?.getAnimations?.().forEach((a) => a.cancel())
+    const sx = window.scrollX
+    const sy = window.scrollY
+    const rects = {}
+    for (const [tid, el] of tiles.current) {
+      if (tid === id || !el) continue
+      const r = el.getBoundingClientRect()
+      rects[tid] = { left: r.left + sx, top: r.top + sy, right: r.right + sx, bottom: r.bottom + sy }
+    }
+    const b = box.current?.getBoundingClientRect()
+    const bounds = b ? { left: b.left + sx, right: b.right + sx } : null
+    const level = effectiveGerak()
+    const s = {
+      id, ox: e.clientX, oy: e.clientY, tx: e.clientX, ty: e.clientY,
+      gx: e.clientX, gy: e.clientY, lx: e.clientX, tilt: 0, sc: 1,
+      sy, rects, bounds, slot: null, raf: 0, key: '', shown: false,
+      ease: level === 'mati' ? 1 : 0.62, mati: level === 'mati',
+    }
+    run.current = s
+    setDrag({ id })
+    const move = (ev) => { s.tx = ev.clientX; s.ty = ev.clientY }
     const tick = () => {
-      if (s.cy < 140) window.scrollBy(0, -9)
-      else if (s.cy > window.innerHeight - 200) window.scrollBy(0, 9)
+      if (run.current !== s) return
+      const edge = window.innerHeight
+      if (s.ty < 140) window.scrollBy(0, -scrollSpeed(140 - s.ty))
+      else if (s.ty > edge - 180) window.scrollBy(0, scrollSpeed(s.ty - (edge - 180)))
       step()
       s.raf = requestAnimationFrame(tick)
     }
-    s.raf = requestAnimationFrame(tick)
-    run.current = s
-    const move = (ev) => { s.cx = ev.clientX; s.cy = ev.clientY }
     const end = (commit) => () => {
       grip.removeEventListener('pointermove', move)
       grip.removeEventListener('pointerup', up)
@@ -235,6 +309,7 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
     grip.addEventListener('pointerup', up)
     grip.addEventListener('pointercancel', cancel)
     step()
+    s.raf = requestAnimationFrame(tick)
   }
 
   /* Setelah dipilih, widget digulirkan ke area yang tidak tertutup panel bawah. */
@@ -252,31 +327,24 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
     return () => window.clearTimeout(t)
   }, [selected])
 
-  const m = drag?.mark
   return (
     <div ref={box}>
-      {m && createPortal(
-        <div aria-hidden="true" className="pointer-events-none fixed z-[29]"
-             style={{
-               left: m.left, top: m.top, width: m.width, height: m.height,
-               borderRadius: m.box ? 28 : 999,
-               ...(m.box
-                 ? { border: '3px dashed var(--wgt-ink)', background: 'color-mix(in srgb, var(--wgt-ink) 8%, transparent)' }
-                 : { background: 'var(--wgt-ink)' }),
-             }} />,
-        document.body,
-      )}
+      {/* Penanda tempat masuk: satu elemen tetap, posisinya ditulis `step()` langsung ke DOM. */}
+      {createPortal(<div ref={mark} aria-hidden="true" className="wgt-mark" />, document.body)}
       <div className="grid grid-cols-2 gap-4 [&:not(:empty)]:mt-4">
-        {rows.flatMap((row) => row.items.map((it) => (
-          <div key={it.id} className={'min-w-0 ' + (row.half ? '' : 'col-span-2') + (row.half && it === row.items[0] ? ' col-start-1' : '')}>
-            <Tile it={it} selected={selected === it.id}
-                  drag={drag?.id === it.id ? drag : null}
-                  setRef={(el) => { if (el) tiles.current.set(it.id, el); else tiles.current.delete(it.id) }}
-                  onSelect={onSelect} onHide={onHide} onGrip={begin} onMove={onMove}>
-              {renderItem(it)}
-            </Tile>
-          </div>
-        )))}
+        {rows.flatMap((row) => row.items.map((it) => {
+          const dragging = drag?.id === it.id
+          return (
+            <div key={it.id} className={'relative min-w-0 ' + (row.half ? '' : 'col-span-2') + (row.half && it === row.items[0] ? ' col-start-1' : '')}>
+              {dragging && <span aria-hidden="true" className="wgt-hole" />}
+              <Tile it={it} selected={selected === it.id} dragging={dragging}
+                    setRef={(el) => { if (el) tiles.current.set(it.id, el); else tiles.current.delete(it.id) }}
+                    onSelect={onSelect} onHide={onHide} onGrip={begin} onMove={onMove}>
+                {renderItem(it)}
+              </Tile>
+            </div>
+          )
+        }))}
       </div>
       {rows.length === 0 && (
         <p className="mt-6 px-1 text-[13.5px] text-muted">Belum ada widget di Ringkasan. Tambahkan lewat tombol di bawah.</p>
@@ -432,7 +500,7 @@ export function StackSheet({ candidates, adding = false, onConfirm, onClose }) {
                         className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[18px] bg-[var(--surface)] px-3.5 text-left">
                   <span aria-hidden="true"
                         className={'grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 '
-                          + (on ? 'border-transparent bg-[var(--wgt-ink)] text-white' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)]')}>
+                          + (on ? 'border-transparent bg-[var(--wgt-ink)] text-[var(--surface)]' : 'border-[color-mix(in_srgb,var(--ink)_30%,transparent)]')}>
                     {on && <Icon name="check" size={13} />}
                   </span>
                   <span className="min-w-0 flex-1">

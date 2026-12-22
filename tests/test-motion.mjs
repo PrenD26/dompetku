@@ -142,7 +142,7 @@ check('Mode atur: widget asli, seret dari pegangan, tanpa pratinjau gambar-gamba
   assert.ok(src.includes('setPointerCapture') && src.includes('touch-none'), 'seret harus dari pegangan dengan pointer capture')
   assert.ok(src.includes('inert'), 'isi widget di mode atur tidak boleh bisa diketuk')
   assert.ok(!src.includes('WidgetPreview') && !src.includes('PREVIEW_BG'), 'pratinjau ilustrasi sudah diganti widget asli')
-  assert.ok(src.includes('clearInterval'), 'gulir otomatis saat seret harus dihentikan')
+  assert.ok(src.includes('cancelAnimationFrame'), 'gulir otomatis dan bayangan seret harus dihentikan')
 })
 
 check('Angka uang memakai SPRING_COUNT yang tidak melewati nilai akhir', () => {

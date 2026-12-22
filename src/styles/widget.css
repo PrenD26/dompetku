@@ -21,6 +21,40 @@
 /* Mode gelap dan AMOLED: trek memakai --surface hampir sama dengan latar tile, jadi dibuat sedikit lebih terang. */
 .dark .gauge-track, .dark .ring-track-wgt { stroke: color-mix(in srgb, var(--ink) 16%, var(--surface)); }
 
+/* ===== Mode atur Ringkasan (RingkasanEditor) =====
+   Kartu yang sedang diseret terangkat, lubang asalnya ditandai, dan tempat masuknya ditunjuk penanda.
+   Chip kontrol (− dan titik tiga) memakai --ink sebagai latar dan --base sebagai gambar: di mode terang
+   gelap di atas terang, di mode gelap terang di atas gelap, jadi keduanya tetap terbaca. */
+.wgt-ghost {
+  box-shadow: 0 18px 44px -14px rgba(15, 23, 42, .45);
+  will-change: translate, scale, rotate;
+}
+.dark .wgt-ghost { box-shadow: 0 20px 50px -12px rgba(0, 0, 0, .78); }
+.wgt-hole {
+  position: absolute; inset: 0; pointer-events: none;
+  border: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 28px;
+  background-color: color-mix(in srgb, var(--ink) 4%, transparent);
+  animation: wgt-hole-in .16s ease-out;
+}
+@keyframes wgt-hole-in { from { opacity: 0; } }
+.wgt-mark {
+  position: fixed; z-index: 29; display: none; pointer-events: none;
+  border-radius: 999px; background-color: var(--wgt-ink);
+  transition: left .16s cubic-bezier(.2, .8, .2, 1), top .16s cubic-bezier(.2, .8, .2, 1),
+              width .16s ease, height .16s ease, border-radius .16s ease;
+}
+.wgt-mark[data-box] {
+  border: 3px dashed var(--wgt-ink);
+  background-color: color-mix(in srgb, var(--wgt-ink) 10%, transparent);
+}
+html[data-gerak="mati"] .wgt-hole { animation: none; }
+html[data-gerak="mati"] .wgt-mark { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .wgt-hole { animation: none; }
+  .wgt-mark { transition: none; }
+}
+
 /* Gerak masuk widget Ringkasan (hiasan sekali jalan): batang harian tumbuh dari bawah, cincin Anggaran
    dan pengukur Tujuan terisi dari nol. Hanya animasi saat dipasang, tidak menahan gulir. Mati di level
    gerak Mati/Halus/Sedang dan saat OS meminta gerak dikurangi. 251,3 = keliling cincin (r 40);
