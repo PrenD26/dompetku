@@ -44,7 +44,7 @@ export default function ConfirmHost() {
     <div role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-m"
          onClick={(e) => { if (e.target === e.currentTarget && !closing) finish(false) }}
          className={'fixed inset-0 z-[70] flex items-center justify-center scrim-dialog p-5 ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
-      <div className={'surface w-full max-w-sm rounded-[32px] border border-line bg-white p-5 text-center overlay-flat ' + (closing ? 'anim-sheet-out' : 'anim-sheet')}>
+      <div className={'surface w-full max-w-sm rounded-[32px] border border-line bg-white p-5 text-center overlay-flat ' + (closing ? 'anim-sheet-out' : 'anim-pop')}>
         <div aria-hidden="true" className={'mx-auto mb-4 mt-2 grid h-[72px] w-[72px] place-items-center rounded-[26px] ' + (cur.danger ? 'bg-neg/10 text-neg' : 'bg-brand-500/10 text-brand-600')}>
           <Icon name={cur.danger ? 'trash' : 'info'} size={32} />
         </div>

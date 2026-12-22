@@ -172,6 +172,20 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 @keyframes swipe-out { from { transform: none } to { transform: translate3d(0, 100%, 0) } }
 .anim-swipe { animation: swipe-in .36s cubic-bezier(.16, 1, .3, 1) backwards; }
 .anim-swipe-out { animation: swipe-out .3s cubic-bezier(.4, 0, .2, 1) forwards; }
+
+/* Lembar "mekar": kecil di bawah lalu membesar sambil naik. Di Penuh isinya menyusul berurutan. */
+@keyframes mekar-in { from { transform: translate3d(0, 80%, 0) scale(.72); border-radius: 56px } }
+@keyframes mekar-out { to { transform: translate3d(0, 80%, 0) scale(.72); border-radius: 56px; opacity: 0 } }
+@keyframes susul-in { from { opacity: 0; transform: translateY(24px) } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.8) } }
+.anim-mekar { transform-origin: 50% 100%; animation: mekar-in .52s cubic-bezier(.22, 1.22, .36, 1) backwards; }
+.anim-mekar-out { transform-origin: 50% 100%; animation: mekar-out .26s cubic-bezier(.4, 0, .8, .4) forwards; }
+.anim-pop { animation: pop-in .32s cubic-bezier(.22, 1.3, .36, 1) backwards; }
+html[data-gerak="penuh"] :is(.anim-mekar [data-susul] > *, [data-susul-modal] > :not(:first-child)) {
+  animation: susul-in .4s cubic-bezier(.22, 1.2, .36, 1) .1s backwards;
+}
+html[data-gerak="penuh"] :is(.anim-mekar [data-susul] > *, [data-susul-modal] > :not(:first-child)):nth-child(3) { animation-delay: .15s; }
+html[data-gerak="penuh"] :is(.anim-mekar [data-susul] > *, [data-susul-modal] > :not(:first-child)):nth-child(n+4) { animation-delay: .2s; }
 @keyframes fade-out { from { opacity: 1 } to { opacity: 0 } }
 /* Isi lembar Kelola berganti (Opsi → Sesuaikan saldo / Ganti nama): maju masuk
    dari bawah, mundur masuk dari atas. Tinggi lembarnya dianimasikan terpisah

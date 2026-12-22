@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { SPRING_BACK, SPRING_OPEN, TWEEN_CLOSE, dimFor, pullY, shouldDismiss, velocityOf } from '../../lib/view/motion'
 import { reduced } from '../../lib/view/smooth'
-import { gerakMs } from '../../lib/view/gerak'
+import { gerakMs, gerakT } from '../../lib/view/gerak'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { useFocusTrap } from '../../lib/view/focus'
@@ -72,6 +72,8 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
   const box = useRef(null)
   const y = useMotionValue(reduced() ? 0 : farY())
   const dim = useTransform(y, (v) => dimFor(v, farY()))
+  /* Membesar saat naik, mengecil saat turun atau ditarik: skala mengikuti `y`. */
+  const scale = useTransform(y, (v) => 1 - 0.28 * Math.min(Math.max(v / (farY() * 0.8), 0), 1))
   const grab = useRef(null)
   const closingRef = useRef(closing)
   closingRef.current = closing
@@ -95,7 +97,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
      Cleanup menghentikan animasi sebelumnya, jadi yang baru mulai dari posisi terakhir. */
   useLayoutEffect(() => {
     if (reduced()) { y.set(0); return undefined }
-    const a = closing ? animate(y, farY(), TWEEN_CLOSE) : animate(y, 0, SPRING_OPEN)
+    const a = closing ? animate(y, farY(), TWEEN_CLOSE) : animate(y, 0, gerakT() === 1 ? { type: 'spring', duration: 0.52, bounce: 0.2 } : SPRING_OPEN)
     return () => a.stop()
   }, [closing, y])
 
@@ -161,7 +163,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
                   onClick={() => { if (onClose && !closingRef.current) onClose() }} />
       <motion.div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
              className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[32px] border border-line bg-white p-5 sm:mb-0 overlay-flat sm:max-w-md focus:outline-none' + (wide ? ' lg:max-w-2xl' : '')}
-             style={{ y, maxHeight: '92%' }}>
+             data-susul-modal="" style={{ y, scale, originY: 1, maxHeight: '92%' }}>
         {/* Pegangan sheet (iOS/One UI); hanya HP, di desktop sheet jadi kartu tengah. Area sentuhnya
             selebar lembar dan ±38 px tinggi (jauh lebih besar dari batang 6 px); tata letak isi
             di bawahnya tetap sama seperti sebelumnya. `touch-none`: gestur tarik tidak diambil

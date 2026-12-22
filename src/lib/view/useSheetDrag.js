@@ -8,8 +8,10 @@ export function useSheetDrag(panel, onClose) {
   const move = (v, smooth) => {
     const el = panel.current
     if (!el) return
-    el.style.transition = smooth ? 'translate .28s cubic-bezier(.2,.9,.25,1)' : 'none'
+    el.style.transition = smooth ? 'translate .28s cubic-bezier(.2,.9,.25,1), scale .28s cubic-bezier(.2,.9,.25,1)' : 'none'
     el.style.translate = `0 ${v}px`
+    /* Sedikit mengecil mengikuti tarikan, senada dengan gerak bukanya. */
+    el.style.scale = String(1 - Math.min(Math.max(v, 0), 300) / 2500)
   }
   const end = (e) => {
     const g = grab.current

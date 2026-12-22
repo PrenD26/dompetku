@@ -58,12 +58,12 @@ export function BottomSheet({ label, onClose, children, closing = false, content
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : onClose}
               className="absolute inset-0 touch-none cursor-default" />
       <div ref={panel} className={'surface relative max-h-[92%] w-full touch-auto overflow-y-auto overscroll-contain mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[32px] border border-line bg-white px-5 pb-5 pt-3 sm:mb-0 overlay-flat sm:max-w-md sm:rounded-[32px] '
-                      + (closing ? 'anim-swipe-out' : 'anim-swipe')}>
+                      + (closing ? 'anim-mekar-out' : 'anim-mekar')}>
         <div aria-hidden="true" {...drag} className="-mx-5 -mt-3 flex cursor-grab touch-none justify-center pb-5 pt-3 sm:hidden">
           <span className="h-1.5 w-12 rounded-full bg-muted/40" />
         </div>
         <AnimatedHeight>
-          <div key={contentKey} className={anim.current}>{children}</div>
+          <div key={contentKey} data-susul="" className={anim.current}>{children}</div>
         </AnimatedHeight>
       </div>
     </div>

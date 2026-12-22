@@ -94,7 +94,7 @@ button:not(:disabled):active {
 button.scrim:not(:disabled), button.scrim:not(:disabled):active { transform: none; transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .anim-fade, .anim-sheet, .anim-toast, .anim-fade-out, .anim-sheet-out,
-  .anim-swipe, .anim-swipe-out, .anim-sheet-body, .anim-sheet-body-back, .anim-cat-pick,
+  .anim-swipe, .anim-swipe-out, .anim-mekar, .anim-mekar-out, .anim-pop, [data-susul] > *, [data-susul-modal] > *, .anim-sheet-body, .anim-sheet-body-back, .anim-cat-pick,
   .boot-glow, .boot-logo, .boot-logo .logo-draw-1, .boot-logo .logo-draw-2, .boot-halo, .boot-pulse, .boot-bar i,
   .boot-star, .boot-sweep, .boot-word span,
   .boot-tag, .boot-insight, .boot-leave, .boot-leave .boot-inner { animation: none; }
@@ -124,7 +124,7 @@ html[data-gerak="mati"] .anim-spark { stroke-dashoffset: 0; }
 /* Tanpa animasi, elemen yang sedang keluar tidak boleh tertinggal terlihat
    sampai JS melepasnya (biasanya setelah durasi animasi). */
 html[data-gerak="mati"] :is(
-  .anim-swipe-out, .anim-sheet-out, .anim-fade-out,
+  .anim-swipe-out, .anim-mekar-out, .anim-sheet-out, .anim-fade-out,
   .anim-toast-out, .anim-toast-swipe, .fab-item.is-out
 ) { opacity: 0; }
 

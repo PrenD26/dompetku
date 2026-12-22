@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.6.0] — 2026-12-22
+
+### Baru
+- Lembar kini membesar sambil naik, isinya muncul berurutan.
+- Dialog konfirmasi muncul membesar dari tengah.
+
 ## [5.5.9] — 2026-12-22
 
 ### Baru
