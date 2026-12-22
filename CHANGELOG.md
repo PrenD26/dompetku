@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.7.1] — 2026-12-22
+
+### Baru
+- Form tabungan bersama tampil lebih rapi, dengan target besar di atas.
+- Ada pilihan cepat tanggal target dan perkiraan setoran per bulan.
+
 ## [5.7.0] — 2026-12-22
 
 ### Baru
