@@ -117,7 +117,7 @@ check('preset: buka tidak melonjak, tutup 300 ms (≤ jeda tahan 320 ms useHeldP
 
 check('Modal memakai preset bersama, bukan angka sendiri', () => {
   const src = readFileSync(new URL('../src/components/ui/Modal.jsx', import.meta.url), 'utf8')
-  for (const k of ['SPRING_OPEN', 'TWEEN_CLOSE', 'SPRING_BACK', 'shouldDismiss', 'dimFor']) assert.ok(src.includes(k), k)
+  for (const k of ['TWEEN_CLOSE', 'shouldDismiss', 'dimFor']) assert.ok(src.includes(k), k)
   assert.ok(!/stiffness|damping/.test(src), 'angka spring harus di lib/view/motion.js')
 })
 
@@ -185,10 +185,11 @@ check('Panel dari kartu memakai asal lingkaran yang sama dengan Pengaturan', () 
   assert.ok(panels.includes('panelOrigin') && panels.includes('fromOrigin'))
 })
 
-check('Modal memakai motion.div, bukan m.div (m tanpa LazyMotion tidak pernah memperbarui gaya)', () => {
+check('Modal lembar dianimasikan lewat WAAPI, bukan Motion per frame', () => {
   const src = readFileSync(new URL('../src/components/ui/Modal.jsx', import.meta.url), 'utf8')
-  assert.ok(!/<m\.|\bm,\s/.test(src), 'm.div hanya boleh dipakai bila ada LazyMotion di main.jsx')
-  assert.ok(/<motion\.div/.test(src))
+  assert.ok(!/from 'motion\/react'/.test(src), 'lembar tidak boleh memakai Motion: menulis transform tiap frame menyendat di WebView')
+  assert.ok(src.includes('sheetFrame(') && src.includes('el.animate('), 'lembar harus memakai WAAPI')
+  assert.ok(src.includes("transformOrigin: '50% 100%'"), 'skala lembar harus dari bawah, sama seperti gerak lama')
 })
 
 check('Panel penuh: PWA lingkaran clip-path, APK cakram transform + fade', () => {

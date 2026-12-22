@@ -1,5 +1,5 @@
 import { findSimilar } from '../../lib/finance/kategoriMirip'
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rpcHilang } from '../../lib/data/rpc'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
@@ -35,7 +35,7 @@ import { bisaJadiPaylater, dayOk, limitOf } from '../../lib/finance/paylater'
    ter-mount (lihat `useHeldPanel`). */
 export function BottomSheet({ label, onClose, children, closing = false, contentKey = 'x', depth = 0, layer = 'z-[45]' }) {
   const panel = useRef(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     lockScroll()
     return unlockScroll
   }, [])
@@ -208,7 +208,7 @@ export function ArchiveWallet({ wallet, others, count, onDone, onClose, closing 
   const archive = walletFate(balance, count) === 'archive'
   const ready = !mustMove || !!to
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     lockScroll()
     return unlockScroll
   }, [])

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon'
 import { useEscape } from '../../lib/util/escape'
@@ -58,7 +58,7 @@ function PaydayDialog({ title, day, onPick, onClose }) {
   /* Prioritas 15: di atas panel biasa (10), di bawah konfirmasi (30), sama dengan DateField. */
   useEscape(exit, { priority: 15 })
   useFocusTrap(box)
-  useEffect(() => {
+  useLayoutEffect(() => {
     lockScroll()
     return unlockScroll
   }, [])

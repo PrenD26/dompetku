@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.7.4] — 2026-12-22
+
+### Diperbaiki
+- Lembar tambah dan ubah tidak lagi tersendat saat dibuka di HP.
+
 ## [5.7.3] — 2026-12-22
 
 ### Baru

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { initialsOf, rupiah } from '../../lib/util/format'
 import { btn2 } from '../../lib/view/ui'
 import { today } from '../../lib/finance/investasi'
@@ -71,7 +71,7 @@ export function PanelHead({ title, onBack, backLabel = 'Tutup' }) {
    (`src/lib/view/scrolllock.js`) menahan roda mouse/scrollbar, termasuk sentuhan di
    iOS yang tidak terpengaruh `overflow: hidden` saja. */
 export function Sheet({ title, onClose, children, centered = false, dialog = false, fill = false, above = false }) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     lockScroll()
     return unlockScroll
   }, [])
