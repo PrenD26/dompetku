@@ -4,6 +4,7 @@ import { rupiah } from '../../lib/util/format'
 import { pillBtn } from '../../lib/view/ui'
 import { toast, useToastFrom } from '../../lib/view/toast'
 import { useViewLayer } from '../../lib/view/history'
+import { useHeldPanel } from '../../lib/view/panel'
 import { addMonths } from '../../lib/util/dates'
 import { saveOp, isNetworkError } from '../../lib/data/offline'
 import { cashflowTx, installmentOn, parseMoney, rateOf, settleInterest, today } from '../../lib/finance/debts'
@@ -11,6 +12,8 @@ import DateField from '../ui/DateField'
 import Icon from '../ui/Icon'
 import MoneyInput from '../ui/MoneyInput'
 import WalletMark from '../wallet/WalletMark'
+import { BottomSheet } from '../wallet/WalletSheets'
+import { PickerLayer, ROW as PICK_ROW } from '../wallet/WalletPick'
 import { Switch } from '../ui/Controls'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 import { isPaylater } from '../../lib/finance/paylater'
@@ -19,8 +22,9 @@ import { isPaylater } from '../../lib/finance/paylater'
    `DebtReceivable`): jumlah besar di tengah, satu kartu baris untuk Nama,
    Jatuh tempo (dengan chip pintasan) dan Catatan, lalu kartu "Masukkan ke saldo".
 
-   Pemilih wallet bukan lembar bertumpuk: ia menggantikan isi modal yang sama
-   (entri riwayat `sheet` sendiri, jadi back pertama hanya kembali ke form). */
+   Pemilih wallet = lembar melayang (`BottomSheet` lewat `PickerLayer`, di atas modal) seperti
+   `WalletPick`: entri riwayat `wal` sendiri, Escape dan geser ke bawah hanya menutup lembar itu,
+   bukan seluruh form (dulu isi modal diganti, jadi Escape/geser menutup form). */
 
 const CARD = 'divide-y divide-line overflow-hidden rounded-box bg-[var(--inset)]'
 const ROW = 'flex min-h-14 items-center justify-between gap-3 px-4'
@@ -168,7 +172,8 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
   const [busy, setBusy] = useState(false)
 
   const [pick, setPick] = useState(false)
-  useViewLayer(pick, () => setPick(false), 'sheet')
+  const pickHeld = useHeldPanel(pick || null)
+  useViewLayer(pick, () => setPick(false), 'wal')
 
   const wallet = wallets.find((a) => a.id === walletId)
   const piutang = type === 'piutang'
@@ -242,37 +247,6 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
     }
   }
 
-  if (pick) {
-    return (
-      <div className="anim-sheet-body">
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setPick(false)} aria-label="Kembali"
-                  className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-ink">
-            <Icon name="chevron-right" size={18} className="rotate-180" />
-          </button>
-          <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Pilih wallet</h3>
-        </div>
-        <div className="mt-4 overflow-hidden rounded-card bg-[var(--inset)]">
-          {orderByInduk(wallets).map((a) => {
-            const on = a.id === walletId
-            return (
-              <button key={a.id} type="button" aria-pressed={on}
-                      onClick={() => { setWalletId(a.id); setError(''); setPick(false) }}
-                      className="relative flex min-h-[68px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line">
-                <WalletMark name={a.name} kind={a.kind} size={40} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-bold leading-tight">{walletLabel(a, wallets)}</span>
-                  <span className="block text-[13.5px] tabular-nums text-muted">{rupiah(a.balance)}</span>
-                </span>
-                {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-    )
-  }
-
   return (
     <form onSubmit={submit} noValidate>
       <Head title="Catat hutang" onClose={onBack} />
@@ -338,6 +312,31 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
       <button type="submit" data-guide="hutang-simpan" disabled={busy} className={pillBtn + ' mt-4 w-full !min-h-14 !text-[17px]'}>
         {busy ? 'Menyimpan…' : 'Simpan'}
       </button>
+
+      {pickHeld.mounted && (
+        <PickerLayer>
+          <BottomSheet label="Pilih wallet" layer="z-[55]" onClose={() => setPick(false)} closing={pickHeld.closing}>
+            <h3 className="m-0 text-[22px] font-extrabold tracking-tight">Pilih wallet</h3>
+            <div className="mt-4 overflow-hidden rounded-card bg-[var(--inset)]">
+              {orderByInduk(wallets).map((a) => {
+                const on = a.id === walletId
+                return (
+                  <button key={a.id} type="button" aria-pressed={on}
+                          onClick={() => { setWalletId(a.id); setError(''); setPick(false) }}
+                          className={PICK_ROW}>
+                    <WalletMark name={a.name} kind={a.kind} size={40} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[16px] font-bold leading-tight">{walletLabel(a, wallets)}</span>
+                      <span className="block text-[13.5px] tabular-nums text-muted">{rupiah(a.balance)}</span>
+                    </span>
+                    {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                  </button>
+                )
+              })}
+            </div>
+          </BottomSheet>
+        </PickerLayer>
+      )}
     </form>
   )
 }

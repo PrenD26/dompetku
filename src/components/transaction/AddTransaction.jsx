@@ -582,7 +582,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
 
   const dateSheet = (
     <WhenSheet date={date} time={time} onDate={setDate} onTime={setTime} onClose={backToForm} exitRef={sheetExit}
-               note={edit ? 'belum diisi' : 'otomatis'} clearLabel={edit ? 'Hapus jam' : 'Pakai otomatis'} />
+               note={edit ? 'belum diisi' : 'otomatis'} auto={!edit} />
   )
 
   /* Daftar wallet gaya One UI: satu kartu, pemisah hairline mulai setelah

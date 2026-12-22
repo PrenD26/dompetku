@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.8.0] — 2026-12-23
+
+### Diperbaiki
+- Pilih wallet di form Hutang dan Piutang kini lembar melayang; Escape atau geser hanya menutup lembar itu, bukan form.
+- Pemilih jam di transaksi baru kini punya satu tombol, Sekarang, bukan dua tombol yang artinya sama.
+
 ## [5.7.9] — 2026-12-23
 
 ### Baru

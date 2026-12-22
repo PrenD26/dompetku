@@ -11,8 +11,12 @@ const link = 'min-h-9 cursor-pointer text-[13px] font-semibold '
 /* Lembar "Tanggal & waktu" untuk form: dua kartu dalam satu lembar. Perubahan
    langsung diteruskan ke form; "Batal" mengembalikan nilai saat lembar dibuka.
    `time` kosong = belum diisi; `note` keterangannya, `clearLabel` tombol untuk
-   mengosongkannya lagi. */
-export default function WhenSheet({ date, time, onDate, onTime, note, clearLabel = 'Hapus jam', onClose, exitRef = null }) {
+   mengosongkannya lagi.
+
+   `auto` = kosong berarti OTOMATIS (jam saat disimpan), mis. transaksi baru. Mengosongkan dan
+   "Sekarang" lalu sama-sama berarti kembali ke jam saat ini, jadi hanya ada satu tombol: "Sekarang",
+   yang mengembalikan ke otomatis dan hanya tampil bila jam sudah dipilih. */
+export default function WhenSheet({ date, time, onDate, onTime, note, clearLabel = 'Hapus jam', auto = false, onClose, exitRef = null }) {
   const [cur, setCur] = useState((date || today()).slice(0, 7) + '-01')
   const [first] = useState({ date, time })
   return (
@@ -28,8 +32,14 @@ export default function WhenSheet({ date, time, onDate, onTime, note, clearLabel
               <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-muted">
                 Waktu{!time && <span className="ml-1.5 text-[12px]">{note}</span>}
               </span>
-              {time && <button type="button" onClick={() => onTime('')} className={link + 'text-muted'}>{clearLabel}</button>}
-              <button type="button" onClick={() => onTime(clock())} className={link + 'text-brand-600'}>Sekarang</button>
+              {auto ? (
+                time && <button type="button" onClick={() => onTime('')} className={link + 'text-brand-600'}>Sekarang</button>
+              ) : (
+                <>
+                  {time && <button type="button" onClick={() => onTime('')} className={link + 'text-muted'}>{clearLabel}</button>}
+                  <button type="button" onClick={() => onTime(clock())} className={link + 'text-brand-600'}>Sekarang</button>
+                </>
+              )}
             </div>
             <TimeWheel compact value={time || clock()} onChange={onTime} />
           </div>
