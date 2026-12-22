@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import Icon from '../ui/Icon'
 import Logo from '../ui/Logo'
 import { NAV_ITEMS_MOBILE } from './items'
+import { jelly } from '../../lib/view/jelly'
 
 /* Sidebar desktop (lg ke atas): kartu putih membulat yang melayang, logo di atas, lima menu
    (sama dengan menu HP: Ringkasan, Riwayat, Rencana, Kekayaan, Investasi), profil di dasar.
@@ -10,7 +11,16 @@ import { NAV_ITEMS_MOBILE } from './items'
    Kontrak prop sengaja sama dengan Sidebar lama: { tab, onTab, name, avatar, onSettings }. */
 export default function Rail({ tab, onTab, name, avatar, onSettings, enter = false }) {
   const listRef = useRef(null)
+  const pillRef = useRef(null)
+  const prevTab = useRef(tab)
   const [pill, setPill] = useState(null)
+  /* Pindah menu: pil penanda meluncur tegak sambil memantul kenyal (sumbu Y karena
+     daftar menu rail tegak). Pilihan pertama tidak dianimasikan. */
+  useEffect(() => {
+    if (prevTab.current === tab) return
+    prevTab.current = tab
+    jelly(pillRef.current, 'y')
+  }, [tab])
 
   /* Sama seperti di Dock: pil diukur dari baris aktif, hanya transform yang
      dianimasikan. */
@@ -45,7 +55,7 @@ export default function Rail({ tab, onTab, name, avatar, onSettings, enter = fal
       </div>
 
       <div ref={listRef} className="relative flex min-h-0 flex-col gap-1 overflow-y-auto">
-        <span aria-hidden="true" className="dock-indicator dock-indicator-rail left-0 top-0"
+        <span ref={pillRef} aria-hidden="true" className="dock-indicator dock-indicator-rail left-0 top-0"
               style={pill
                 ? { width: pill.w, height: pill.h, transform: `translate3d(0, ${pill.y}px, 0)`, opacity: 1 }
                 : { width: 0, height: 0, opacity: 0 }} />

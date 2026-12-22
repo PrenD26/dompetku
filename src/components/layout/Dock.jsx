@@ -7,6 +7,7 @@ import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { reduced } from '../../lib/view/smooth'
 import { gerakMs } from '../../lib/view/gerak'
 import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
+import { jelly } from '../../lib/view/jelly'
 import { useDockGlass } from '../../lib/view/navStyle'
 import { NAV_ITEMS } from './items'
 
@@ -115,7 +116,16 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
      compositor yang bekerja dan tidak ada tata letak halaman yang dihitung
      ulang. Diukur sebelum dilukis supaya frame pertama sudah di tempat benar. */
   const navRef = useRef(null)
+  const pillRef = useRef(null)
+  const prevTab = useRef(tab)
   const [pill, setPill] = useState(null)
+  /* Pindah menu: pil penanda meluncur sambil memantul kenyal (jelly), serentak dengan
+     ikon yang memantul kecil (`.nav-icon-pop`). Pilihan pertama tidak dianimasikan. */
+  useEffect(() => {
+    if (prevTab.current === tab) return
+    prevTab.current = tab
+    jelly(pillRef.current, 'x')
+  }, [tab])
   const measure = useCallback(() => {
     const nav = navRef.current
     if (!nav) return
@@ -368,7 +378,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
         <nav ref={navRef} aria-label="Menu utama"
              className={'nav-float pointer-events-auto relative z-30 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex w-[calc(100%-1.5rem)] items-center self-center px-2'
                + (glass ? ' dock-glass' : '')}>
-          <span aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-cap" style={pillStyle} />
+          <span ref={pillRef} aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-cap" style={pillStyle} />
           {items.map(([key, label, icon]) => (
             <NavCap key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
           ))}
@@ -376,7 +386,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
       ) : (
         <nav ref={navRef} aria-label="Menu utama"
              className="nav-bar pointer-events-auto relative z-30 flex w-full px-2 pb-[calc(max(1rem,env(safe-area-inset-bottom))+0.5rem)] pt-4">
-          <span aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-pill" style={pillStyle} />
+          <span ref={pillRef} aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-pill" style={pillStyle} />
           {items.map(([key, label, icon]) => (
             <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => onTab(key)} />
           ))}

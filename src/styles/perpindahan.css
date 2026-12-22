@@ -108,6 +108,34 @@ html:not([data-gerak="mati"]) .rise-stagger > :not(header):not(.fixed):nth-child
   @media (prefers-reduced-motion: reduce) { .stack-fade { animation: none; } }
 }
 
+/* ===== Rincian wallet di bawah kartu (WalletFocus) =====
+   Menggeser kartu = wallet di depan berganti, jadi rincian di bawahnya ikut berganti.
+   Supaya tidak berkedip seketika, tiap blok masuk berurutan sambil bergeser sedikit
+   searah kartu yang datang: geser kiri (wallet berikutnya) = dari kanan, geser kanan
+   = dari kiri, pilih dari grid = naik dari bawah.
+   Hanya `opacity` dan `transform` dengan `backwards` (bukan `both`): `transform` yang
+   tertinggal permanen membuat keturunan `position: fixed` menempel ke blok ini (lihat
+   catatan `.rise-stagger` di atas). */
+@keyframes wf-swap-in {
+  from { opacity: 0; transform: translate(var(--wf-x, 0px), var(--wf-y, 12px)); }
+  to { opacity: 1; transform: none; }
+}
+.wf-swap { --wf-x: 0px; --wf-y: 12px; }
+.wf-swap[data-dir="next"] { --wf-x: 26px; --wf-y: 6px; }
+.wf-swap[data-dir="prev"] { --wf-x: -26px; --wf-y: 6px; }
+html:not([data-gerak="mati"]) .wf-swap > * {
+  animation: wf-swap-in .38s cubic-bezier(.22, 1.08, .36, 1) backwards;
+  animation-delay: 60ms;
+}
+html:not([data-gerak="mati"]) .wf-swap > :nth-child(2) { animation-delay: 100ms; }
+html:not([data-gerak="mati"]) .wf-swap > :nth-child(3) { animation-delay: 135ms; }
+html:not([data-gerak="mati"]) .wf-swap > :nth-child(4) { animation-delay: 165ms; }
+html:not([data-gerak="mati"]) .wf-swap > :nth-child(5) { animation-delay: 190ms; }
+html:not([data-gerak="mati"]) .wf-swap > :nth-child(n+6) { animation-delay: 210ms; }
+@media (prefers-reduced-motion: reduce) {
+  .wf-swap > * { animation: none; }
+}
+
 /* ===== Wadah tab yang boleh menggeser menu (lib/swipe.js) =====
    `touch-action: pan-y` mencabut hak browser atas pan HORIZONTAL di wadah ini,
    jadi gestur sampai ke JS sebagai `touchmove` biasa. Tanpa itu Chrome Android

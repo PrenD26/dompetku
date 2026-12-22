@@ -86,6 +86,10 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
   const dipEls = useRef({}) // id -> pembungkus perspektif (dipudarkan sesaat di 90°)
   const prevFlip = useRef(null)
   const prevTop = useRef(null)
+  /* Arah pergantian kartu untuk rincian di bawah tumpukan (`onTop(id, dir)`): -1 = geser kiri
+     (wallet berikutnya, rincian datang dari kanan), 1 = geser kanan (sebelumnya), 0 = pilihan
+     dari grid / pertama kali. Dipakai sekali oleh effect di bawah lalu dikembalikan ke 0. */
+  const topDir = useRef(0)
 
   const ids = cards.map((c) => c.id)
   const byId = new Map(cards.map((c) => [c.id, c]))
@@ -93,7 +97,10 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
   const live = [...order.filter((id) => byId.has(id)), ...ids.filter((id) => !order.includes(id))]
   const topId = live[0] ?? null
   /* Layout effect: rincian di bawah kartu sudah milik wallet baru sebelum layar digambar (tanpa kedip). */
-  useLayoutEffect(() => { onTop?.(topId) }, [topId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    onTop?.(topId, topDir.current) // eslint-disable-line react-hooks/exhaustive-deps
+    topDir.current = 0
+  }, [topId])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
   const n = live.length
@@ -132,13 +139,14 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
   if (jumpTo && jumpTo !== seenJump) {
     setSeenJump(jumpTo)
     const next = putarKe(live, jumpTo.id)
-    if (next.some((id, i) => id !== live[i])) commit(next)
+    if (next.some((id, i) => id !== live[i])) { topDir.current = 0; commit(next) }
   }
   useEffect(() => { if (jumpTo) onJumped?.() }, [jumpTo]) // eslint-disable-line react-hooks/exhaustive-deps
   /* Kartu depan melayang ke kiri (dir -1), lalu menyelip ke belakang. */
   const forward = () => {
     if (n < 2 || fly) return
     const id = live[0]
+    topDir.current = -1
     commit([...live.slice(1), id])
     if (calm) return
     setFly({ id, kind: 'out', dir: -1, phase: 'off' })
@@ -151,6 +159,7 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
   const backward = (lean = 0) => {
     if (n < 2 || fly) return
     const id = live[n - 1]
+    topDir.current = 1
     commit([id, ...live.slice(0, n - 1)])
     if (calm) return
     setFly({ id, kind: 'in', dir: -1, phase: 'pre', lean })

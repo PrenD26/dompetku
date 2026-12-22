@@ -37,6 +37,9 @@ const HIST_DAYS = 30
 
 export default function WalletCards({ accounts, archived, txs = [], ctx = {}, onOpen, onAdjust, onOpenArchived, onAdd, children }) {
   const [topId, setTopId] = useState(null)
+  /* Arah kartu datang (dari WalletStack) untuk gerak rincian di bawahnya: -1 = berikutnya,
+     +1 = sebelumnya, 0 = pilihan dari grid/desktop. */
+  const [topDir, setTopDir] = useState(0)
   const [openAll, setOpenAll] = useState(false)
   const [jump, setJump] = useState(null) // { id }: kartu pilihan dari grid, diterapkan WalletStack lalu dikosongkan
   const [flipped, setFlipped] = useState(null) // desktop: kartu terpilih yang sedang menampilkan grafik
@@ -45,6 +48,10 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
   const masked = useMasked()
   const isDesktop = useIsDesktop()
   const entries = useMemo(() => groupByInduk(accounts), [accounts])
+  const onTop = (id, dir = 0) => {
+    setTopId(id)
+    setTopDir(dir)
+  }
 
   const cards = useMemo(() => entries.map((e) => {
     const wallets = entryWallets(e)
@@ -120,7 +127,7 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
                             : 'Ketuk untuk memilih wallet'}`}
                           onClick={() => {
                             if (picked) setFlipped((f) => (f === c.id ? null : c.id))
-                            else { setTopId(c.id); setFlipped(null) }
+                            else { onTop(c.id, 0); setFlipped(null) }
                           }}
                           className={'relative flex aspect-[1.59/1] w-full min-w-0 cursor-pointer select-none flex-col overflow-hidden rounded-card p-5 text-left text-white outline-none ring-offset-2 transition-transform active:scale-[.99] focus-visible:ring-2 focus-visible:ring-brand-500 '
                             + (picked ? 'ring-2 ring-brand-500' : '')}
@@ -132,7 +139,7 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
             </div>
             <div className={DESK_SPLIT + ' mt-5'}>
               <div className={DESK_COL}>
-                {top && <WalletFocus entry={top} txs={txs} ctx={ctx} onOpen={onOpen} onAdjust={onAdjust} />}
+                {top && <WalletFocus entry={top} dir={topDir} txs={txs} ctx={ctx} onOpen={onOpen} onAdjust={onAdjust} />}
               </div>
               <div className={DESK_COL}>
                 {children}
@@ -165,7 +172,7 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
               </button>
             )}
           </div>
-          <WalletStack cards={cards} onTop={setTopId} jumpTo={jump} onJumped={() => setJump(null)} />
+          <WalletStack cards={cards} onTop={onTop} jumpTo={jump} onJumped={() => setJump(null)} />
           {semua && (
             <div className="mt-1 flex justify-center">
               <button ref={trigger} type="button" onClick={() => setOpenAll(true)} aria-haspopup="dialog"
@@ -176,7 +183,7 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
               </button>
             </div>
           )}
-          {top && <WalletFocus entry={top} txs={txs} ctx={ctx} onOpen={onOpen} onAdjust={onAdjust} />}
+          {top && <WalletFocus entry={top} dir={topDir} txs={txs} ctx={ctx} onOpen={onOpen} onAdjust={onAdjust} />}
         </>
       )}
 

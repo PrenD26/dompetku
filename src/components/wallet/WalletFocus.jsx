@@ -22,9 +22,12 @@ const ACTIONS = [
   ['more', 'Opsi'],
 ]
 
-export default function WalletFocus({ entry, txs, ctx, onOpen, onAdjust }) {
+export default function WalletFocus({ entry, dir = 0, txs, ctx, onOpen, onAdjust }) {
   const wallets = entryWallets(entry)
   const main = entryMain(entry)
+  /* Identitas kartu/galeri induk: rincian dipasang ulang tiap wallet berganti supaya bloknya
+     beranimasi masuk (`.wf-swap`); `dir` menentukan arah datangnya mengikuti arah geser kartu. */
+  const key = entry.type === 'induk' ? 'i-' + entry.key : 'w-' + entry.wallet.id
   const ids = useMemo(() => new Set(wallets.map((w) => w.id)), [wallets])
   /* Bulan berjalan dipatok saat rincian dipasang (rincian tetap terpasang saat wallet berganti, tanpa animasi masuk supaya tidak berkedip). */
   const [month] = useState(() => new Date().toLocaleDateString('en-CA').slice(0, 7))
@@ -43,7 +46,7 @@ export default function WalletFocus({ entry, txs, ctx, onOpen, onAdjust }) {
     (label === 'Catat' || label === 'Transfer' ? typeof ctx.onCatat === 'function' : true))
 
   return (
-    <div className="mt-4">
+    <div key={key} data-dir={dir < 0 ? 'next' : dir > 0 ? 'prev' : 'none'} className="wf-swap mt-4">
       <div className="flex gap-2">
         {actions.map(([icon, label]) => (
           <button key={label} type="button" onClick={run[label]}

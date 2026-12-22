@@ -374,4 +374,37 @@ check('Menu ⋯ dan pergantian jenis Catat memakai gerak yang sama', () => {
   assert.ok(/\.anim-cat-pick\s*\{\s*animation:\s*none/.test(css), 'anim-cat-pick harus mati saat gerak dikurangi')
 })
 
+check('Rincian wallet berganti dengan animasi searah kartu yang datang', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const stack = read('src/components/wallet/WalletStack.jsx')
+  assert.ok(stack.includes('onTop?.(topId, topDir.current)'), 'WalletStack harus memberi tahu arah pergantian kartu')
+  assert.ok(/forward[\s\S]*?topDir\.current = -1/.test(stack) && /backward[\s\S]*?topDir\.current = 1/.test(stack), 'arah geser kiri/kanan harus dibedakan')
+  const cards = read('src/components/wallet/WalletCards.jsx')
+  assert.ok(cards.includes('dir={topDir}') && (cards.match(/dir=\{topDir\}/g) ?? []).length === 2, 'rincian HP & laptop harus menerima arah')
+  const focus = read('src/components/wallet/WalletFocus.jsx')
+  assert.ok(/key=\{key\}/.test(focus) && focus.includes("data-dir={dir < 0 ? 'next' : dir > 0 ? 'prev' : 'none'}"), 'rincian dipasang ulang per wallet dengan arah')
+  assert.ok(focus.includes('className="wf-swap mt-4"'), 'wadah rincian harus berkelas wf-swap')
+  const css = readCss()
+  for (const k of ['@keyframes wf-swap-in', '.wf-swap[data-dir="next"]', '.wf-swap[data-dir="prev"]']) assert.ok(css.includes(k), `CSS ${k} belum ada`)
+  assert.ok(/html:not\(\[data-gerak="mati"\]\) \.wf-swap > \*[\s\S]*?animation:\s*wf-swap-in[^;]*backwards/.test(css), 'wf-swap harus jalan dan tidak menahan transform permanen')
+  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.wf-swap > \* \{ animation: none; \}/, 'wf-swap harus mati saat gerak dikurangi')
+})
+
+check('Pil SegTabs, Dock, dan Rail memantul kenyal (jelly) saat pilihan berganti', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const jelly = read('src/lib/view/jelly.js')
+  assert.ok(jelly.includes('export function jelly') && jelly.includes("scale:") && jelly.includes('gerakMs(') && jelly.includes('reduced()'), 'jelly harus lewat WAAPI skala, ikut tingkat gerak, dan mati saat Mati')
+  assert.ok(jelly.includes("axis === 'y'") && jelly.includes('el.animate('), 'jelly butuh sumbu X/Y dan WAAPI')
+  for (const p of ['src/components/ui/SegTabs.jsx', 'src/components/layout/Dock.jsx', 'src/components/layout/Rail.jsx']) {
+    const src = read(p)
+    assert.ok(src.includes("from '../../lib/view/jelly'"), p + ' belum memakai jelly')
+    assert.ok(src.includes('jelly(pillRef.current'), p + ' belum memicu jelly pada pil penanda')
+    assert.ok(/prev(Value|Tab)\.current === (value|tab)/.test(src), p + ' tidak boleh beranimasi saat pertama dipasang')
+    assert.ok(src.includes('ref={pillRef}'), p + ' pil penanda belum diberi ref')
+  }
+  const seg = read('src/components/ui/SegTabs.jsx')
+  assert.ok(seg.includes("jelly(pillRef.current, 'x')"), 'SegTabs memakai sumbu X')
+  assert.ok(read('src/components/layout/Rail.jsx').includes("jelly(pillRef.current, 'y')"), 'Rail memakai sumbu Y')
+})
+
 console.log(`OK — ${n} pemeriksaan`)

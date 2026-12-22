@@ -16,10 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
-### Diperbaiki
-- Melepas widget yang diseret tidak lagi membuat layar menjadi hitam.
-- Tombol sembunyikan dan pegangan seret widget kini terbaca di mode gelap.
-- Seret widget mengikuti jari dengan lebih lembut dan miring pelan.
+## [5.6.4] — 2026-12-22
+
+### Baru
+- Rincian di bawah kartu wallet kini berganti halus saat kartu digeser.
+- Pil tab dan menu navigasi memantul kenyal saat pilihan diganti.
 
 ## [5.6.3] — 2026-12-22
 

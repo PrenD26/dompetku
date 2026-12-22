@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { jelly } from '../../lib/view/jelly'
 
 /* Segmen pilihan bergaya dock: pil aktif adalah SATU elemen absolut yang
    diukur dari tombol aktif (bukan latar per tombol), lalu digeser dengan
@@ -20,7 +21,17 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
      "Investasi" terpotong walau fontnya dikecilkan. */
 export default function SegTabs({ items, value, onChange, role = 'group', label, className = '', itemClass = 'text-[13px]', fill = true }) {
   const boxRef = useRef(null)
+  const pillRef = useRef(null)
+  const prevValue = useRef(value)
   const [pill, setPill] = useState(null)
+  /* Setiap pilihan berganti, pil penanda memantul kenyal (efek jelly) sambil meluncur.
+     Dipasang lewat effect, bukan di `onChange`, supaya tetap jalan saat pilihan diganti
+     dari luar (mis. tombol panah atau urungkan). Pilihan pertama tidak dianimasikan. */
+  useEffect(() => {
+    if (prevValue.current === value) return
+    prevValue.current = value
+    jelly(pillRef.current, 'x')
+  }, [value])
 
   const measure = useCallback(() => {
     const box = boxRef.current
@@ -61,7 +72,7 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
   return (
     <div ref={boxRef} role={role} aria-label={label}
          className={'dock-seg relative flex p-1 ' + (fill ? '' : 'justify-between ') + className}>
-      <span aria-hidden="true" className="dock-indicator dock-indicator-seg left-0"
+      <span ref={pillRef} aria-hidden="true" className="dock-indicator dock-indicator-seg left-0"
             style={pill
               ? { width: pill.w, height: pill.h, transform: `translate3d(${pill.x}px, 0, 0)`, opacity: 1 }
               : { width: 0, opacity: 0 }} />
