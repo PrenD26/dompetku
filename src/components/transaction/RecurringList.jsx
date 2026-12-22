@@ -11,7 +11,7 @@ import { pillBtn } from '../../lib/view/ui'
 import { useViewLayer } from '../../lib/view/history'
 import { navTransition } from '../../lib/view/vt'
 import { walletLabels } from '../../lib/finance/walletInduk'
-import { cadenceLabel, perMonth } from '../../lib/finance/recurring'
+import { cadenceLabel, daysLeft, dueBlock, perMonth, whenLabel } from '../../lib/finance/recurring'
 import { done } from '../../lib/view/toast'
 
 /* Gaya One UI: kepala dengan tombol bulat, kartu "Berikutnya" berisi blok
@@ -19,26 +19,6 @@ import { done } from '../../lib/view/toast'
    ikon 42 px dan sakelar di kanan. Perilaku (ubah, jeda, hapus) tidak berubah. */
 
 const word = (kind) => (kind === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran')
-
-/* "2026-11-05" → ["5", "NOV"]. String ISO dari database dipecah manual —
-   `new Date('2026-11-05')` dibaca UTC dan bisa mundur sehari di Indonesia. */
-const parts = (iso) => {
-  const [y, m, d] = String(iso ?? '').split('-').map(Number)
-  if (!y || !m || !d) return null
-  return { y, m, d, date: new Date(y, m - 1, d) }
-}
-const dueBlock = (iso) => {
-  const p = parts(iso)
-  if (!p) return { day: '', mon: '' }
-  return { day: String(p.d), mon: p.date.toLocaleDateString('id-ID', { month: 'short' }).toUpperCase() }
-}
-const daysLeft = (iso) => {
-  const p = parts(iso)
-  if (!p) return null
-  const t = new Date(); t.setHours(0, 0, 0, 0)
-  return Math.round((p.date - t) / 86400000)
-}
-const whenLabel = (n) => (n == null ? '' : n < 0 ? 'Terlewat' : n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : `${n} hari lagi`)
 
 /* Kepala di dalam modal: judul di kiri, tombol tutup di kanan (tombol kembali di kiri pada form). */
 const circle = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-[var(--surface)] text-ink'

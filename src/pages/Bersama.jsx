@@ -172,7 +172,8 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
     if (quick) setTimeout(() => { setQuick(false); setSelected(null) }, 260)
   }
   const open = (id) => navTransition('fade', () => setSelected(id))
-  const openSetor = (id) => navTransition('fade', () => { setQuick(true); setSelected(id); setPanel({ type: 'tx', item: null }) })
+  /* Setor/Tarik dari kartu daftar: `next` = lembar yang dibuka ({ type: 'tx' } atau { type: 'withdraw' }). */
+  const openQuick = (id, next) => navTransition('fade', () => { setQuick(true); setSelected(id); setPanel(next) })
   /* Ditahan sebentar saat ditutup supaya `anim-swipe-out` sempat tergambar. */
   const sheet = useHeldPanel(panel)
   useViewLayer(!!panel, close, 'view')
@@ -534,9 +535,14 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
                   <span className="min-w-0 truncate text-xs text-muted">
                     Bagianmu <b className="tabular-nums text-ink">{rupiah(share(data.stats[g.id]?.[userId]))}</b>
                   </span>
-                  <button type="button" onClick={() => openSetor(g.id)} aria-label={`Setor ke ${g.name}`} className={pillBtn2 + ' shrink-0'}>
-                    Setor
-                  </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button type="button" onClick={() => openQuick(g.id, { type: 'tx', item: null })} aria-label={`Setor ke ${g.name}`} className={pillBtn2}>
+                      Setor
+                    </button>
+                    <button type="button" onClick={() => openQuick(g.id, { type: 'withdraw' })} aria-label={`Tarik dari ${g.name}`} className={pillBtn2}>
+                      Tarik
+                    </button>
+                  </div>
                 </div>
                 </motion.div>
               )

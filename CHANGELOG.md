@@ -16,6 +16,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.6.6] — 2026-12-22
+
+### Baru
+- Halaman Anggaran kini menampilkan tiga transaksi berulang terdekat, lengkap dengan tanggal dan nominalnya.
+- Kartu tabungan bersama kini punya tombol Tarik di samping Setor.
+
+### Diperbaiki
+- Tombol + di halaman Tabungan yang kosong tidak lagi mepet dengan kartu di bawahnya.
+
+### Dihapus
+- Baris Lainnya di halaman Anggaran, diganti blok Berulang.
+
 ## [5.6.5] — 2026-12-22
 
 ### Baru

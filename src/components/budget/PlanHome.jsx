@@ -310,7 +310,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
     }
     return (
       <div>
-        <div className={focusMore ? 'hidden' : undefined}>{emptyNode}</div>
+        {emptyNode && <div className={focusMore ? 'hidden' : 'mt-4'}>{emptyNode}</div>}
         {more}
       </div>
     )

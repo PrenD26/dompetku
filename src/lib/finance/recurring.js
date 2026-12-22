@@ -124,3 +124,23 @@ export function cadenceLabel(item) {
   if (freq === 'bulanan' && n === 1) return `Tiap tgl ${day}`
   return `Tiap ${n} bulan · tgl ${day}`
 }
+
+/* "2026-11-05" → ["5", "NOV"]. String ISO dari database dipecah manual —
+   `new Date('2026-11-05')` dibaca UTC dan bisa mundur sehari di Indonesia. */
+const parts = (iso) => {
+  const [y, m, d] = String(iso ?? '').split('-').map(Number)
+  if (!y || !m || !d) return null
+  return { y, m, d, date: new Date(y, m - 1, d) }
+}
+export const dueBlock = (iso) => {
+  const p = parts(iso)
+  if (!p) return { day: '', mon: '' }
+  return { day: String(p.d), mon: p.date.toLocaleDateString('id-ID', { month: 'short' }).toUpperCase() }
+}
+export const daysLeft = (iso) => {
+  const p = parts(iso)
+  if (!p) return null
+  const t = new Date(); t.setHours(0, 0, 0, 0)
+  return Math.round((p.date - t) / 86400000)
+}
+export const whenLabel = (n) => (n == null ? '' : n < 0 ? 'Terlewat' : n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : `${n} hari lagi`)

@@ -5,7 +5,7 @@ import BudgetForm, { BudgetAll } from '../components/budget/BudgetForm'
 import CashflowPanel from '../components/budget/CashflowPanel'
 import Insights from '../components/budget/Insights'
 import SavingsGoals from '../components/budget/SavingsGoals'
-import { MoreList } from '../components/budget/PlanHome'
+import RecurringPeek from '../components/budget/RecurringPeek'
 import RecurringList from '../components/transaction/RecurringList'
 import Modal from '../components/ui/Modal'
 import { useViewLayer } from '../lib/view/history'
@@ -91,11 +91,9 @@ export default function Rencana({ sub, onSub, onTitle, d }) {
   const back = () => go(null)
   useViewLayer(!!view, back, 'sub')
 
-  const activeRecurring = (d.base.recurring ?? []).filter((r) => r.active).length
+  /* Blok Berulang di halaman Anggaran (3 terdekat jatuh tempo); ketuk membuka modal Transaksi berulang. */
   const budgetMore = (
-    <MoreList items={[
-      { key: 'berulang', label: 'Transaksi berulang', icon: 'repeat', tint: 'teal', count: activeRecurring, onClick: () => setRecurOpen(true) },
-    ]} />
+    <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []} onOpen={() => setRecurOpen(true)} />
   )
   /* Perkiraan akhir siklus (arus kas) dan satu saran teratas tampil langsung di halaman Anggaran; ketuk
      membuka rincian (`arus-kas`) atau daftar lengkap (`saran`). */
