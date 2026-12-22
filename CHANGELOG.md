@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.7.8] — 2026-12-23
+
+### Baru
+
+- Geseran volume dan font kini bertombol bergaris warna aksen.
+- Kalender tampil lebih bersih, hari Minggu berwarna merah.
+- Roda jam menampilkan angka terpilih lebih besar.
+- Pilihan tanggal baru tersimpan setelah menekan Selesai.
+- Lembar tanggal dan waktu kini punya tombol Batal.
+- Tombol Sekarang selalu ada di bagian Waktu.
+
 ## [5.7.7] — 2026-12-22
 
 ### Diperbaiki

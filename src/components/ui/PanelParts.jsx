@@ -244,6 +244,9 @@ export function TimeSheet({ title = 'Jam', value, onPick, onClose, exitRef = nul
     <Sheet title={title} onClose={onClose} exitRef={exitRef}>
       {(close) => (
         <>
+          <div className="flex justify-end">
+            <button type="button" onClick={() => setV(clock())} className="min-h-9 cursor-pointer text-[13px] font-semibold text-brand-600">Sekarang</button>
+          </div>
           <TimeWheel compact value={v} onChange={setV} />
           <div className="mt-2 flex gap-2">
             <button type="button" className={btn2 + ' min-w-0 flex-1 !text-[13px]'}

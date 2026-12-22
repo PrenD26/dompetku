@@ -726,6 +726,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                                    onChange={(v) => { setSound(v); setSfx(v); if (v) playSfx('success') }} />} />
             {sound && (
               <SliderRow title="Volume suara" value={`${volume}%`} current={volume} min={10} max={100} step={5}
+                         minLabel={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6M19 6a8 8 0 010 12" /></svg>}
                          onChange={(v) => { setVolume(v); setSfxVolume(v) }}
                          onCommit={() => {
                            /* Contoh bunyi sekali per perubahan: onCommit juga terpanggil saat fokus lepas. */

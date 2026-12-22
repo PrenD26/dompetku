@@ -65,7 +65,7 @@ export function Row({ icon, tint = 'slate', title, desc, value, badge, onClick, 
 const SLIDER_SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 '
   + '[&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line [&:not(:first-child)]:before:left-4'
 
-export function SliderRow({ icon, tint = 'slate', title, value, current, min, max, step = 1, onChange, onCommit, minLabel, maxLabel }) {
+export function SliderRow({ icon, tint = 'slate', title, value, current, min, max, step = 1, onChange, onCommit, minLabel, maxLabel, dots = 0 }) {
   const pct = ((current - min) / (max - min)) * 100
   return (
     <div className={'relative px-4 py-3 ' + SLIDER_SEP}>
@@ -76,6 +76,7 @@ export function SliderRow({ icon, tint = 'slate', title, value, current, min, ma
       </div>
       <div className="mt-2 flex items-center gap-3">
         <span aria-hidden="true" className="w-5 shrink-0 text-center text-[12px] font-bold leading-none text-muted">{minLabel}</span>
+        <span className="relative flex min-w-0 flex-1">
         <input type="range" aria-label={title} aria-valuetext={String(value)} min={min} max={max} step={step} value={current}
                onChange={(e) => {
                  const v = Number(e.target.value)
@@ -85,7 +86,13 @@ export function SliderRow({ icon, tint = 'slate', title, value, current, min, ma
                onPointerCancel={onCommit}
                onKeyUp={onCommit}
                onBlur={onCommit}
-               className="range-oneui min-w-0 flex-1" style={{ '--p': pct + '%' }} />
+               className="range-oneui w-full min-w-0" style={{ '--p': pct + '%' }} />
+        {/* Titik langkah; yang tertutup tombol geser disembunyikan. Pusat tombol bergerak dari 11px sampai lebar-11px. */}
+        {Array.from({ length: dots }, (_, i) => i / (dots - 1)).filter((f) => Math.abs(pct / 100 - f) > 0.06).map((f) => (
+          <span key={f} aria-hidden="true" className="pointer-events-none absolute top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-1 ring-brand-300"
+                style={{ left: `calc(11px + (100% - 22px) * ${f})` }} />
+        ))}
+        </span>
         <span aria-hidden="true" className="w-5 shrink-0 text-center text-[20px] font-bold leading-none text-muted">{maxLabel}</span>
       </div>
     </div>

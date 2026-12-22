@@ -46,6 +46,8 @@ v5.2.5: buka Avara AI dari luar aplikasi (khusus APK): ubin "Tanya Avara AI" (`A
 
 v5.7.3: form investasi (tambah, ubah aset, beli, jual, dividen, ubah catatan) jadi lembar `Modal` biasa, bukan panel penuh, segaya dengan lembar Anggaran dan Tujuan. Potongan bersama di `components/invest/SheetParts.jsx` (`SheetHead`, `Hero`, `Chips`, `Stepper`, `SheetFoot`); logika simpan tidak berubah. Lembar pemilih (wallet, tanggal, jam, produk, dll.) dan layar cari aset dibuka di dalam lembar itu. **Menunggu uji di HP** (keyboard, tarik untuk menutup).
 
+v5.7.8: tampilan baru geseran, kalender (mulai hari Minggu), dan roda jam; lembar Tanggal & waktu jadi satu di `components/ui/WhenSheet.jsx`. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

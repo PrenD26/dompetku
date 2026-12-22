@@ -74,20 +74,22 @@ html { font-weight: clamp(400, calc(400 + var(--fw, 0)), 800); }
   width: 22px;
   height: 22px;
   margin-top: -8px;
-  border: 0;
+  box-sizing: border-box;
+  border: 3px solid var(--a500);
   border-radius: 9999px;
   background: #fff;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, .32);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .22);
 }
 .range-oneui::-moz-range-track { height: 6px; border-radius: 9999px; background: var(--a100); }
 .range-oneui::-moz-range-progress { height: 6px; border-radius: 9999px; background: var(--a500); }
 .range-oneui::-moz-range-thumb {
   width: 22px;
   height: 22px;
-  border: 0;
+  box-sizing: border-box;
+  border: 3px solid var(--a500);
   border-radius: 9999px;
   background: #fff;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, .32);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .22);
 }
 @theme inline {
   --color-brand-100: var(--a100);

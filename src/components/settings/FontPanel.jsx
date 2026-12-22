@@ -102,10 +102,10 @@ export default function FontPanel({ grid = false, font, onPickFont, fontSize, fo
       </div>
       {grid ? <FontGrid font={font} onPickFont={onPickFont} /> : <FontSelect font={font} onPickFont={onPickFont} />}
       <SliderRow icon="text-size" tint="slate" title="Ukuran font" value={fontSizeLabel(fontSize)}
-                 current={fontSize} min={FS_MIN} max={FS_MAX} step={FS_STEP} minLabel="A" maxLabel="A"
+                 current={fontSize} min={FS_MIN} max={FS_MAX} step={FS_STEP} dots={5} minLabel="A" maxLabel="A"
                  onChange={onSize} onCommit={onSizeCommit} />
       <SliderRow icon="text-bold" tint="slate" title="Ketebalan font" value={fontWeightLabel(fontWeight)}
-                 current={fontWeight} min={FW_MIN} max={FW_MAX} step={FW_STEP} minLabel="A" maxLabel="A"
+                 current={fontWeight} min={FW_MIN} max={FW_MAX} step={FW_STEP} dots={5} minLabel="A" maxLabel="A"
                  onChange={onWeight} onCommit={onWeightCommit} />
     </>
   )

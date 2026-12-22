@@ -7,14 +7,13 @@ import { toast, useToastFrom, done } from '../../lib/view/toast'
 import AddWallet from '../wallet/AddWallet'
 import AddCategory from '../category/AddCategory'
 import AmountPad, { SaveBar } from '../ui/AmountPad'
-import CalendarView from '../ui/CalendarView'
+import WhenSheet from '../ui/WhenSheet'
 import Icon, { hasIcon } from '../ui/Icon'
 import IconTile, { glyphSize } from '../ui/IconTile'
 import { emojiOf } from '../../lib/finance/kategoriEmoji'
 import { Monogram, Sheet } from '../ui/PanelParts'
 import WalletMark from '../wallet/WalletMark'
 import SegTabs from '../ui/SegTabs'
-import TimeWheel from '../ui/TimeWheel'
 import MoneyInput from '../ui/MoneyInput'
 import { editTransaction, saveTransaction, saveTransfer } from '../../lib/data/offline'
 import { useViewLayer } from '../../lib/view/history'
@@ -78,7 +77,6 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   /* Jam "HH:MM"; kosong = otomatis. Transaksi baru tanpa pilihan jam memakai
      jam perangkat saat disimpan; transaksi lama tanpa jam tetap kosong. */
   const [time, setTime] = useState(timeLabel(tx?.occurred_time) || (tx ? '' : prefill?.time || ''))
-  const [cur, setCur] = useState((tx?.occurred_on || prefill?.date || today()).slice(0, 7) + '-01')
   const [error, setError] = useState('')
   useToastFrom(error, setError)
   const [busy, setBusy] = useState(false)
@@ -594,38 +592,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      ini selama masih otomatis. Mengetuk "Sekarang" membuatnya eksplisit. */
   const shownTime = time || clock()
   const dateSheet = (
-    <Sheet centered fill title="Tanggal & waktu" onClose={backToForm} exitRef={sheetExit}>
-      {(close) => (
-        /* Kalender mengisi sisa tinggi; kartu waktu dan Selesai tetap di bawah
-           tanpa ikut mengecil, jadi tidak ada gulir dan Selesai selalu terlihat. */
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <div className="min-h-0 flex-1 rounded-card bg-white p-2">
-            <CalendarView fill cur={cur} setCur={setCur} selected={date} onPick={setDate} />
-          </div>
-          <div className="shrink-0 rounded-card bg-white px-2 pb-1.5 pt-2">
-            <div className="flex items-center justify-between px-3">
-              <span className={LABEL}>
-                Waktu
-                {!time && (
-                  <span className="ml-1.5 text-[12px] font-medium text-muted">
-                    {edit ? 'belum diisi' : 'otomatis'}
-                  </span>
-                )}
-              </span>
-              <button type="button" onClick={() => setTime(time ? '' : clock())}
-                      className="cursor-pointer text-[13px] font-semibold text-brand-600">
-                {time ? (edit ? 'Hapus jam' : 'Pakai otomatis') : 'Sekarang'}
-              </button>
-            </div>
-            <TimeWheel compact value={shownTime} onChange={setTime} />
-          </div>
-          <button type="button" className={sheetBtn + 'w-full shrink-0 bg-brand-500 font-semibold text-white'}
-                  onClick={() => close()}>
-            Selesai
-          </button>
-        </div>
-      )}
-    </Sheet>
+    <WhenSheet date={date} time={time} onDate={setDate} onTime={setTime} onClose={backToForm} exitRef={sheetExit}
+               note={edit ? 'belum diisi' : 'otomatis'} clearLabel={edit ? 'Hapus jam' : 'Pakai otomatis'} />
   )
 
   /* Daftar wallet gaya One UI: satu kartu, pemisah hairline mulai setelah

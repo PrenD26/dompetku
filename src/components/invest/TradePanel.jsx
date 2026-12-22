@@ -11,8 +11,7 @@ import { clock, timeLabel } from '../../lib/util/dates'
 import MoneyInput from '../ui/MoneyInput'
 import Icon from '../ui/Icon'
 import { BOX, Chips, Hero, QTY_STEP, SheetFoot, SheetHead, Stepper, stepQty } from './SheetParts'
-import CalendarView from '../ui/CalendarView'
-import TimeWheel from '../ui/TimeWheel'
+import WhenSheet from '../ui/WhenSheet'
 import { Sheet, WalletSheet, dateLabel } from '../ui/PanelParts'
 
 const toNum = (s) => Number(String(s).trim().replace(',', '.'))
@@ -96,36 +95,6 @@ function MoneySheet({ title, hint, value, alt, onDone, onClose, exitRef = null }
 /* Lembar Tanggal & waktu: kalender di atas, roda jam di bawah, Selesai menempel.
    Bulan yang tampil disimpan di sini. Jam kosong (catatan lama tanpa jam) tetap
    boleh: "Hapus jam" mengosongkan, "Sekarang" mengisi dari jam perangkat. */
-function WhenSheet({ date, time, onDate, onTime, onClose, exitRef = null }) {
-  const [cur, setCur] = useState((date || today()).slice(0, 7) + '-01')
-  return (
-    <Sheet centered fill title="Tanggal & waktu" onClose={onClose} exitRef={exitRef}>
-      {(close) => (
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <div className="min-h-0 flex-1 rounded-card bg-white p-2">
-            <CalendarView fill cur={cur} setCur={setCur} selected={date} onPick={onDate} />
-          </div>
-          <div className="shrink-0 rounded-card bg-white px-2 pb-1.5 pt-2">
-            <div className="flex items-center justify-between px-3">
-              <span className="text-[13px] font-medium text-muted">
-                Waktu{!time && <span className="ml-1.5 text-[12px]">belum diisi</span>}
-              </span>
-              <button type="button" onClick={() => onTime(time ? '' : clock())}
-                      className="cursor-pointer text-[13px] font-semibold text-brand-600">
-                {time ? 'Hapus jam' : 'Sekarang'}
-              </button>
-            </div>
-            <TimeWheel compact value={time || clock()} onChange={onTime} />
-          </div>
-          <button type="button" className={sheetBtn + 'w-full shrink-0 bg-brand-500 font-semibold text-white'} onClick={() => close()}>
-            Selesai
-          </button>
-        </div>
-      )}
-    </Sheet>
-  )
-}
-
 /* Satu kerangka LEMBAR untuk beli, jual, dan ubah catatan investasi. Urutannya sama di
    ketiganya: kepala (judul + posisi sekarang), pilihan Beli/Jual atau keterangan
    catatan, angka hasil yang besar di tengah, kotak Jumlah (tombol − / +, ketuk angkanya
@@ -448,7 +417,7 @@ export default function TradePanel({ holding: h, mode, trade: t = null, wallets 
                      onClose={back} exitRef={sheetExit} />
       )}
       {view === 'when' && (
-        <WhenSheet date={date} time={time} onDate={setDate} onTime={setTime} onClose={back} exitRef={sheetExit} />
+        <WhenSheet note="belum diisi" date={date} time={time} onDate={setDate} onTime={setTime} onClose={back} exitRef={sheetExit} />
       )}
     </div>
   )

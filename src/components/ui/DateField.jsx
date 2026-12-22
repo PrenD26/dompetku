@@ -14,20 +14,20 @@ const pretty = (v) =>
   new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
 const compactDate = (v) =>
   new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-const headline = (v) =>
-  new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const chip = 'min-h-11 cursor-pointer rounded-full bg-[var(--chip)] px-4 text-[13px] font-bold text-brand-600 hover:brightness-95'
 const chipOn = 'min-h-11 cursor-pointer rounded-full bg-brand-500 px-4 text-[13px] font-bold text-white'
+
+const foot = 'h-12 flex-1 cursor-pointer rounded-full text-[15px] font-bold'
 
 const defaultShortcuts = () => [
   { label: 'Hari ini', date: ymd(new Date()) },
   { label: 'Kemarin', date: ymd(new Date(Date.now() - 86400000)) },
 ]
 
-/* Kalender mengambang di tengah layar (portal ke <body>), bukan membuka di
-   bawah kolom sehingga halaman tidak ikut turun. Tidak ada tombol Simpan/Batal:
-   mengetuk tanggal atau chip langsung memilih dan menutup; ketuk latar,
-   Escape, atau tombol back perangkat = batal.
+/* Kalender berupa lembar bawah (portal ke <body>), bukan membuka di bawah
+   kolom sehingga halaman tidak ikut turun. Ketuk tanggal atau chip hanya
+   menyorot; baru tersimpan setelah "Selesai". "Batal", ketuk latar, Escape,
+   atau tombol back perangkat = batal.
    `shortcuts` = [{ label, date }]; bawaannya Hari ini / Kemarin.
    `bare` + `label` memakai tampilan baris ala One UI (tanpa kotak border). */
 export default function DateField({ value, onChange, onClear, placeholder = 'Pilih tanggal', title = 'Pilih tanggal', shortcuts, bare = false, label, short = false }) {
@@ -81,8 +81,9 @@ export default function DateField({ value, onChange, onClear, placeholder = 'Pil
 
 function DateDialog({ title, value, shortcuts, onPick, onClose, exitRef = null }) {
   const box = useRef(null)
+  const [draft, setDraft] = useState(value)
   const [cur, setCur] = useState((value || ymd(new Date())).slice(0, 7) + '-01')
-  /* Pilih = tutup setelah animasi keluar, supaya kartunya tidak hilang seketika. */
+  /* Selesai = tutup setelah animasi keluar, supaya kartunya tidak hilang seketika. */
   const [closing, exit] = useExitAnim(onClose, 160)
   useExitRef(exitRef, exit)
 
@@ -96,27 +97,27 @@ function DateDialog({ title, value, shortcuts, onPick, onClose, exitRef = null }
 
   return createPortal(
     <div data-no-swipe="" onClick={(e) => { if (e.target === e.currentTarget) exit() }}
-         className={'fixed inset-0 z-[55] grid place-items-center overscroll-contain scrim-dialog p-4 '
+         className={'fixed inset-0 z-[55] flex items-end justify-center overscroll-contain scrim-dialog p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] '
            + (closing ? 'anim-fade-out pointer-events-none' : 'anim-fade')}>
       <div ref={box} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-           className={'surface w-full max-w-sm rounded-[32px] border border-line bg-white p-4 overlay-flat focus:outline-none '
+           className={'surface max-h-full w-full max-w-sm overflow-y-auto rounded-[32px] border border-line bg-white p-4 overlay-flat focus:outline-none '
              + (closing ? 'anim-sheet-out' : 'anim-sheet')}>
-        <div className="px-2 pt-1">
-          <p className="m-0 text-[13px] font-semibold text-muted">{title}</p>
-          <p className="m-0 mt-1 text-[26px] font-extrabold leading-tight tracking-tight">
-            {value ? headline(value) : 'Belum dipilih'}
-          </p>
-        </div>
-        <div className="mt-3"><CalendarView cur={cur} setCur={setCur} selected={value} onPick={(d) => exit(() => onPick(d))} /></div>
+        <CalendarView cur={cur} setCur={setCur} selected={draft} onPick={setDraft} />
         {shortcuts.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2 px-1">
+          <div className="mt-3 flex flex-wrap justify-center gap-2 px-1">
             {shortcuts.map((s) => (
-              <button key={s.label} type="button" className={s.date === value ? chipOn : chip} onClick={() => exit(() => onPick(s.date))}>
+              <button key={s.label} type="button" className={s.date === draft ? chipOn : chip}
+                      onClick={() => { setDraft(s.date); setCur(s.date.slice(0, 7) + '-01') }}>
                 {s.label}
               </button>
             ))}
           </div>
         )}
+        <div className="mt-3 flex gap-2">
+          <button type="button" className={foot + ' bg-[var(--chip)] text-brand-600'} onClick={() => exit()}>Batal</button>
+          <button type="button" className={foot + ' bg-brand-500 text-white'}
+                  onClick={() => exit(draft ? () => onPick(draft) : undefined)}>Selesai</button>
+        </div>
       </div>
     </div>,
     document.body,
