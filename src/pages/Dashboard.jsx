@@ -700,7 +700,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     <div ref={rootRef}>
       <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onSettings={openSettings} enter={enter} />
 
-      <div className={'mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[248px] lg:w-auto lg:px-6 lg:pb-28 lg:pt-5 xl:ml-[272px] xl:px-8 ' + (tab === 'ringkasan' ? 'lg:max-w-[1640px]' : 'lg:max-w-[1360px]')}>
+      <div className={'mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[248px] lg:w-auto lg:px-6 lg:pb-28 lg:pt-5 xl:ml-[272px] xl:px-8 ' + (tab === 'ringkasan' ? 'lg:max-w-none xl:!pb-0' : 'lg:max-w-[1360px]')}>
         {/* HP: header menempel di atas saat gulir (latar --base opak, z-30 di bawah dock z-40 dan
             Modal z-50). Laptop tetap statis. Foto profil: di HP ia di kanan baris aksi (`ProfileButton`, buka
             Pengaturan) untuk kedua gaya bilah; di laptop ia tombol Pengaturan di Rail. Kolom Cari (`fold`) ikut terlipat saat header
@@ -745,6 +745,8 @@ export default function Dashboard({ session, onReady, booted = false }) {
           />
         </>
         ) : (
+        // Ringkasan: judul, Cari, dan "Atur widget" menempel di atas saat konten digulir.
+        <div className={tab === 'ringkasan' ? 'sticky top-0 z-30 -mt-5 bg-[var(--base)] pt-5' : undefined}>
         <div className={enter ? 'app-rise' : undefined}>
           <DesktopHeader title={headerTitle}
             side={tab !== 'ringkasan' ? null : (
@@ -763,6 +765,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
               onCamera: openScanCamera,
               onSubmit: (q, f) => { if (voice.on) voice.cancel(); setSearchQuery(q); setSearchFilter(f); setPanel('cari') },
             }} />
+        </div>
         </div>
         )}
 

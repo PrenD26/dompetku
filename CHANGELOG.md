@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.9.0] — 2026-12-23
+
+### Baru
+- Kolom widget di PC bisa digulir sendiri.
+- Judul, kotak cari, dan tombol Atur widget tetap di atas.
+
+### Diperbaiki
+- Ringkasan di PC kini mengisi seluruh lebar layar.
+
 ## [5.8.9] — 2026-12-23
 
 ### Baru

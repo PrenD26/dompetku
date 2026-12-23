@@ -8,7 +8,7 @@ export default function DesktopHeader({ title, search, side }) {
   /* Ringkasan: judul + Cari selebar konten utama; mulai xl judul kolom widget duduk di kanan atas. */
   if (side) {
     return (
-      <header className="relative z-30 hidden items-center gap-x-5 pb-5 lg:grid lg:grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_360px]">
+      <header className="relative z-30 hidden items-center gap-x-5 pb-5 lg:grid lg:grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 items-center gap-8">
           <h1 className="m-0 shrink-0 text-[32px] font-extrabold leading-tight tracking-tight text-ink">{title}</h1>
           <div className="min-w-0 flex-1"><DesktopSearch {...search} /></div>

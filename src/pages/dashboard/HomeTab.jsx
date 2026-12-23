@@ -108,13 +108,16 @@ export default function HomeTab({ d }) {
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="flex min-w-0 flex-col gap-4 [&>*]:!mt-0">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="flex min-w-0 flex-col gap-4 xl:pb-28 [&>*]:!mt-0">
         {today}
         {renderWidget('kekayaan', 'full')}
         {renderWidget('terbaru', '5')}
       </div>
-      <aside aria-label="Widget" className="min-w-0">
+      {/* Mulai xl kolom widget menempel dan punya gulir sendiri. Saat diatur ia ikut gulir halaman lagi,
+          supaya gulir otomatis waktu menyeret widget tetap jalan dan tombol di tepi kartu tidak terpotong. */}
+      <aside aria-label="Widget"
+             className={'min-w-0 xl:pb-28 ' + (editing ? '' : 'xl:sticky xl:top-24 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:overscroll-contain xl:[scrollbar-width:thin]')}>
         {/* Di bawah xl kolom widget turun ke bawah konten utama, jadi judul dan tombolnya ada di sini. */}
         <div className="flex items-center justify-between xl:hidden">
           <h2 className="m-0 text-[20px] font-extrabold text-ink">Widget</h2>
