@@ -20,8 +20,8 @@ import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 /* Gaya One UI: nominal besar di atas, keterangan di kartu sendiri, lalu kartu baris (jenis, wallet, kategori,
    frekuensi, tanggal), sakelar, dan tombol simpan kapsul. Tombol hapus (`onDelete`) ada di kepala.
 
-   Frekuensi (fase 3): bulanan memakai "Tiap tanggal" seperti semula; mingguan, dua mingguan, kuartalan, dan tahunan
-   memakai satu tanggal jatuh tempo (hari dalam pekan atau bulan dan tanggalnya ikut tanggal itu). `draft` mengisi
+   Frekuensi (fase 3): semua frekuensi memakai satu tanggal jatuh tempo dari kalender (tanggal tiap bulan, hari dalam
+   pekan, atau bulan dan tanggalnya ikut tanggal itu). `draft` mengisi
    jadwal BARU dari tawaran (mis. gaji dari riwayat) tanpa menjadikannya "edit". */
 const circle = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-[var(--surface)] text-ink'
 const SCROLL = 'max-h-[min(55vh,24rem)] overflow-y-auto overscroll-contain'
@@ -54,11 +54,13 @@ export default function RecurringForm({ item, draft = null, accounts, categories
   const [categoryId, setCategoryId] = useState(src?.category_id ?? '')
   const [amount, setAmount] = useState(src ? String(src.amount) : '')
   const [note, setNote] = useState(src?.note ?? '')
-  const [day, setDay] = useState(String(src?.day_of_month ?? new Date().getDate()))
   const [freq, setFreq] = useState(cadenceOf(src ?? {}).freq)
   /* Kelipatan tidak punya isian di form; jadwal yang sudah punya kelipatan tidak diubah diam-diam. */
   const interval = cadenceOf(src ?? {}).interval
-  const [start, setStart] = useState(() => src?.next_due ?? new Date().toLocaleDateString('en-CA'))
+  const [start, setStart] = useState(() => src?.next_due
+    ?? (src?.day_of_month ? firstDue(src.day_of_month) : new Date().toLocaleDateString('en-CA')))
+  /* Jadwal tanggal 31 yang jatuh temponya sedang 28 Feb tetap tanggal 31 selama tanggalnya tidak diganti. */
+  const day = src?.day_of_month && start === src.next_due ? Number(src.day_of_month) : Number(String(start).slice(8, 10))
   const [mode, setMode] = useState(src?.mode ?? 'ingatkan')
   const [active, setActive] = useState(item?.active ?? true)
   const [sheet, setSheet] = useState(null)
@@ -74,7 +76,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
   const account = accounts.find((a) => a.id === accountId)
   const category = categories.find((c) => c.id === categoryId)
   const edit = !!item
-  const monthly = freq === 'bulanan'
+  const weekly = Boolean(FREQS[freq].days)
   const spec = { freq, interval }
   const pickKind = (k) => { if (k === kind) return; setKind(k); setCategoryId(''); setError('') }
 
@@ -82,24 +84,20 @@ export default function RecurringForm({ item, draft = null, accounts, categories
     e.preventDefault()
     if (!Number(amount)) return setError('Nominal harus lebih dari 0')
     if (!accountId) return setError('Pilih wallet')
-    const d = monthly ? Number(day) : Number(String(start).slice(8, 10))
-    if (monthly && !(d >= 1 && d <= 31)) return setError('Tanggal harus 1 sampai 31')
-    if (!monthly && !start) return setError('Pilih tanggal jatuh tempo')
+    if (!start) return setError('Pilih tanggal jatuh tempo')
     /* Jatuh tempo dihitung ulang hanya bila jadwalnya berubah; menyunting nominal atau wallet tidak menggeser
        jadwal yang sedang berjalan (termasuk yang terlambat dan menunggu dikonfirmasi). */
     const unchanged = item
       && cadenceOf(item).freq === freq && cadenceOf(item).interval === interval
-      && (monthly ? item.day_of_month === d : item.next_due === start)
-    const nextDue = unchanged
-      ? item.next_due
-      : monthly ? firstDue(d) : alignDue(start, { ...spec, day_of_month: d })
+      && item.next_due === start
+    const nextDue = unchanged ? item.next_due : alignDue(start, { ...spec, day_of_month: day })
     const payload = {
       kind,
       account_id: accountId,
       category_id: categoryId || null,
       amount: Number(amount),
       note: note.trim() || null,
-      day_of_month: d,
+      day_of_month: day,
       /* Klien lama / migrasi belum jalan: bulanan tidak mengirim kolom baru, jadi tetap bisa disimpan. */
       ...(freq === 'bulanan' && interval === 1 && !(item && 'freq' in item) ? {} : { freq, interval }),
       mode,
@@ -185,23 +183,13 @@ export default function RecurringForm({ item, draft = null, accounts, categories
               <Icon name="chevron-right" size={16} className="shrink-0 opacity-70" />
             </span>
           </button>
-          {monthly ? (
-            <label className={KROW + ROW}>
-              <Icon name="calendar" size={18} className={ICO} />
-              <span className="min-w-0 flex-1 text-[15px] font-medium">Tiap tanggal</span>
-              <input inputMode="numeric" value={day} aria-label="Tanggal tiap bulan"
-                     onChange={(e) => { setDay(e.target.value.replace(/\D/g, '').slice(0, 2)); setError('') }}
-                     className="w-12 rounded-xl bg-[var(--chip)] px-2 py-1.5 text-center text-[15px] font-bold text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400" />
-            </label>
-          ) : (
-            <div className={KROW + ROW}>
-              <Icon name="calendar" size={18} className={ICO} />
-              <div className="min-w-0 flex-1">
-                <DateField bare short label={edit ? 'Jatuh tempo berikutnya' : 'Jatuh tempo pertama'} title="Jatuh tempo"
-                           value={start} onChange={(v) => { setStart(v); setError('') }} />
-              </div>
+          <div className={KROW + ROW}>
+            <Icon name="calendar" size={18} className={ICO} />
+            <div className="min-w-0 flex-1">
+              <DateField bare short label={edit ? 'Jatuh tempo berikutnya' : 'Jatuh tempo pertama'} title="Jatuh tempo"
+                         value={start} shortcuts={[]} onChange={(v) => { setStart(v); setError('') }} />
             </div>
-          )}
+          </div>
         </div>
 
         <div className={CARD}>
@@ -228,10 +216,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
             </div>
           </div>
         )}
-        {monthly && Number(day) > 28 && (
-          <p className="mx-2 mt-2 text-[12.5px] text-muted">Di bulan yang lebih pendek, jadwal jatuh di tanggal terakhir bulan itu.</p>
-        )}
-        {!monthly && Number(String(start).slice(8, 10)) > 28 && (freq === 'kuartalan' || freq === 'tahunan') && (
+        {!weekly && day > 28 && (
           <p className="mx-2 mt-2 text-[12.5px] text-muted">Di bulan yang lebih pendek, jadwal jatuh di tanggal terakhir bulan itu.</p>
         )}
 

@@ -28,7 +28,7 @@ import { newestFirst } from '../lib/util/dates'
 import { kelompokMap, walletLabels } from '../lib/finance/walletInduk'
 import { DESK_COL, DESK_SPLIT } from '../components/layout/Desktop'
 import {
-  compact, dayLabel, label, monthOf, monthsBetween, shift, short, signed, tone, ymd,
+  compact, dayLabel, fullDate, label, monthOf, monthsBetween, shift, short, signed, tone, ymd,
 } from '../components/riwayat/format'
 import {
   FILTER_TITLE, KIND_LABEL, KINDS, NOM_PRESETS, RANGES, roundBtn, segBtn, sheetIcon, sheetRow,
@@ -291,6 +291,9 @@ const [pdfBusy, setPdfBusy] = useState(false)
   const chipSheet = (on) => 'shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold '
     + (on ? 'bg-[var(--chip)] text-brand-600' : 'bg-[var(--chip2)] text-muted')
 
+  const monthTitle = dayFilter ? fullDate(dayFilter) : label(month)
+  const clearRange = () => { setDateFrom(''); setDateTo('') }
+
   /* Navigator bulan di bilah konteks. Tombolnya h-10 + p-1 = 48 px, sama
      dengan tinggi slot h-12 supaya bilah tidak melompat. */
   const monthBar = (
@@ -300,7 +303,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
       </button>
       <button type="button" onClick={() => setCalOpen(true)} aria-haspopup="dialog"
               className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-[15px] font-bold">
-        {label(month)}<Icon name="calendar" size={16} />
+        {monthTitle}
       </button>
       <button className={segBtn} aria-label="Bulan berikutnya" disabled={month >= current}
               onClick={() => { setMonth(shift(month, 1)); setDayFilter(null) }}>
@@ -396,7 +399,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
               <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-wrap lg:overflow-visible" data-filter-chips data-no-swipe="">
                 {bulk.selecting && (
                   <button type="button" aria-haspopup="dialog" onClick={() => setCalOpen(true)} className={chipTop(false) + ' shrink-0'}>
-                    <Icon name="calendar" size={14} />{label(month)}
+                    {monthTitle}
                   </button>
                 )}
                 {filterChips.map((c) => (
@@ -459,8 +462,8 @@ const [pdfBusy, setPdfBusy] = useState(false)
             {sheet.data?.type === 'cal' && (
         <Modal closing={sheet.closing} onClose={closeOverlay}>
           <CalendarPicker month={month} counts={dayCount} selected={dayFilter}
-                          onPick={(d) => { setMonth(d.slice(0, 7) + '-01'); setDayFilter(d); setSec('transaksi'); setCalOpen(false) }}
-                          onMonth={(m) => { setMonth(m); setDayFilter(null); setCalOpen(false) }}
+                          onPick={(d) => { setMonth(d.slice(0, 7) + '-01'); setDayFilter(d); clearRange(); setSec('transaksi'); setCalOpen(false) }}
+                          onMonth={(m) => { setMonth(m); setDayFilter(null); clearRange(); setCalOpen(false) }}
                           onClose={() => setCalOpen(false)} />
         </Modal>
       )}

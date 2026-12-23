@@ -11,6 +11,7 @@ import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { useExitAnim, useExitRef } from '../../lib/view/panel'
 import { useEdgeBounce } from '../../lib/view/edgeBounce'
+import { useSheetDrag } from '../../lib/view/useSheetDrag'
 import { APP_HEIGHT, liftStyle, useLembarKeyboard } from '../../lib/view/lembarKeyboard'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
@@ -80,6 +81,8 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
   const [closing, exit] = useExitAnim(onClose, dialog ? 160 : 300)
   useExitRef(exitRef, exit)
   useEdgeBounce(panel)
+  /* Lembar `float`: pegangannya bisa ditarik ke bawah untuk menutup, sama dengan lembar lain. */
+  const drag = useSheetDrag(panel, onClose && !closing ? () => exit() : undefined)
   /* `dialog` kartu kecil di tengah: tetap mengikuti area di atas keyboard (`--vv-*`), tidak memakai aturan lembar. */
   const still = useRef(null)
   const room = useRef(null)
@@ -99,7 +102,7 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
    `fill` = tinggi 94% layar (maks 680 px) + isi flex tanpa gulir. Dipakai lembar
    Tanggal & waktu supaya kalender dan tombol Selesai muat satu layar.
 
-   `float` = gaya lembar Anggaran/Tujuan: melayang dengan jarak dari tepi, semua sudut
+   `float` = gaya lembar Anggaran/Tujuan (termasuk gerak buka-tutup dan tarik untuk menutup): melayang dengan jarak dari tepi, semua sudut
    32 px, latar putih, judul besar di kiri + tombol X. Tingginya tetap saat keyboard
    naik (lihat `lib/view/lembarKeyboard.js`).
 
@@ -113,18 +116,25 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
   return (
     <div role="dialog" aria-modal="true" aria-label={title || 'Pilihan'}
          className={'fixed inset-x-0 flex justify-center ' + (above ? 'z-[55] ' : 'z-[45] ')
-           + (dialog ? 'items-center scrim-dialog p-5' : 'inset-0 items-end scrim-sheet sm:items-center') + (float ? ' px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]' : '')
-           + (closing ? ' anim-fade-out pointer-events-none' : ' anim-fade')}
+           + (dialog ? 'items-center scrim-dialog p-5' : 'inset-0 items-end sm:items-center' + (float ? '' : ' scrim-sheet')) + (float ? ' px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]' : '')
+           + (closing ? ' pointer-events-none' : '') + (float ? '' : closing ? ' anim-fade-out' : ' anim-fade')}
          style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : { ...APP_HEIGHT, paddingTop: pin?.paddingTop ?? 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)', ...(pin && { paddingBottom: pin.paddingBottom }) }}>
+      {/* Latar gelap lembar `float` memudar di lapisannya sendiri, jadi lembarnya tetap utuh selagi turun. */}
+      {float && (
+        <>
+          <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />
+          <div aria-hidden="true" className={'scrim-sheet scrim-split absolute inset-0 ' + (closing ? 'anim-redup-out' : 'anim-redup')} />
+        </>
+      )}
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : () => exit()}
               className="absolute inset-0 touch-none cursor-default" />
-      <div ref={panel} style={dialog ? undefined : liftStyle(pin)}
+      <div ref={panel} style={dialog ? undefined : liftStyle(pin)} data-susul-modal={float && !dialog ? '' : undefined}
            className={'relative w-full touch-auto overscroll-contain overlay-flat '
         + (fill ? 'flex h-[94%] max-h-[680px] min-h-0 flex-col overflow-hidden ' : 'overflow-y-auto ')
         + (dialog
           ? (closing ? 'anim-sheet-out ' : 'anim-sheet ')
             + 'surface max-h-full rounded-card border border-line bg-white p-5 sm:max-w-sm'
-          : (closing ? 'anim-swipe-out ' : 'anim-swipe ')
+          : (float ? (closing ? 'anim-lembar-out ' : 'anim-lembar ') : (closing ? 'anim-swipe-out ' : 'anim-swipe '))
             + 'sm:max-w-md sm:rounded-card '
             + (fill ? '' : float ? 'max-h-full ' : 'max-h-[92%] ')
             + (float
@@ -134,7 +144,10 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
               : 'surface rounded-t-3xl border border-line bg-white p-4 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))]'))}>
         {float && (
           <>
-            <div aria-hidden="true" className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted/40" />
+            <div aria-hidden="true" {...drag}
+                 className="relative z-10 -mx-5 -mb-3 -mt-2.5 flex shrink-0 cursor-grab touch-none justify-center pb-3 pt-2.5">
+              <span className="h-1.5 w-12 rounded-full bg-muted/40" />
+            </div>
             {title && (
               <div className="flex shrink-0 items-center gap-2 pb-3 pt-2">
                 <h2 className="m-0 min-w-0 flex-1 truncate text-[22px] font-extrabold">{title}</h2>

@@ -106,7 +106,7 @@ function DateDialog({ title, value, shortcuts, onPick, onClose, exitRef = null }
         {shortcuts.length > 0 && (
           <div className="mt-3 flex flex-wrap justify-center gap-2 px-1">
             {shortcuts.map((s) => (
-              <button key={s.label} type="button" className={s.date === draft ? chipOn : chip}
+              <button key={s.label} type="button" className={(s.date === draft ? chipOn : chip) + ' flex-auto'}
                       onClick={() => { setDraft(s.date); setCur(s.date.slice(0, 7) + '-01') }}>
                 {s.label}
               </button>

@@ -173,6 +173,15 @@ button.bg-white, a.bg-white { box-shadow: inset 0 1px 0 var(--edge); }
 .anim-swipe { animation: swipe-in .36s cubic-bezier(.16, 1, .3, 1) backwards; }
 .anim-swipe-out { animation: swipe-out .3s cubic-bezier(.4, 0, .2, 1) forwards; }
 
+/* Lembar melayang (`Sheet float`): gerak yang sama dengan lembar Anggaran/Tujuan di `Modal.jsx`
+   (naik dari luar layar sambil membesar, latar memudar di lapisan terpisah). */
+@keyframes lembar-in { from { transform: translate3d(0, 100vh, 0) scale(.72) } to { transform: none } }
+@keyframes lembar-out { from { transform: none } to { transform: translate3d(0, 100vh, 0) scale(.72) } }
+.anim-lembar { transform-origin: 50% 100%; animation: lembar-in .52s cubic-bezier(.22, 1, .36, 1) backwards; }
+.anim-lembar-out { transform-origin: 50% 100%; animation: lembar-out .3s cubic-bezier(.4, 0, .2, 1) forwards; }
+.anim-redup { animation: fade-in .4s ease-out; }
+.anim-redup-out { animation: fade-out .3s linear forwards; }
+
 /* Lembar "mekar": kecil di bawah lalu membesar sambil naik. Di Penuh isinya menyusul berurutan. */
 @keyframes mekar-in { from { transform: translate3d(0, 80%, 0) scale(.72) } }
 @keyframes mekar-out { to { transform: translate3d(0, 80%, 0) scale(.72); opacity: 0 } }

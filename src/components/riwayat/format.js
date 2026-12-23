@@ -15,6 +15,11 @@ export const label = (m, opts = { month: 'long', year: 'numeric' }) => {
   const [y, mo] = m.split('-').map(Number)
   return new Date(y, mo - 1, 1).toLocaleDateString('id-ID', opts)
 }
+/* "21 Desember 2026": judul bulan di Riwayat saat satu tanggal dipilih. */
+export const fullDate = (d) => {
+  const [y, m, x] = d.split('-').map(Number)
+  return new Date(y, m - 1, x).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+}
 export const signed = (n) => (n > 0 ? '+ ' : n < 0 ? '- ' : '') + rupiah(Math.abs(n))
 export const tone = (n) => (n > 0 ? 'text-pos' : n < 0 ? 'text-neg' : 'text-muted')
 export const short = (n) => {

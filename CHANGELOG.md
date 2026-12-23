@@ -16,6 +16,23 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.8.8] — 2026-12-23
+
+### Baru
+- Transaksi berulang bulanan kini memilih tanggal lewat kalender.
+- Kalender bisa digeser kiri atau kanan untuk ganti bulan.
+- Kalender jatuh tempo hutang punya pilihan sampai 1 tahun.
+- Judul Riwayat kini menampilkan tanggal yang kamu pilih.
+- Gerak buka tutup lembar di Catat kini sama dengan Anggaran.
+
+### Diperbaiki
+- Teks Simpan cepat tidak lagi keluar dari tombolnya.
+- Lembar di Catat kini bisa ditarik ke bawah untuk menutup.
+
+### Dihapus
+- Tombol pilihan jatuh tempo di form hutang dan piutang.
+- Ikon kalender di judul bulan Riwayat.
+
 ## [5.8.7] — 2026-12-23
 
 ### Baru

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import Icon from './Icon'
 import { SLIDE } from '../../lib/view/motion'
@@ -17,6 +17,8 @@ const dayCell = (fill) => fill ? 'aspect-square h-[min(100%,9vw,40px)] min-h-0 s
    dari pindah bulan biasa, dengan geser + skala kecil supaya pergantian lapisan terasa. */
 const SWAP = { ...SLIDE, duration: SLIDE.duration * 1.25 }
 const DEPTH = { day: 0, month: 1, year: 2 }
+/* Geser mendatar sejauh ini (px) pindah bulan; gerak yang lebih tegak dibiarkan untuk gulir. */
+const SWIPE_MIN = 40
 
 export default function CalendarView({ cur, setCur, selected, counts = {}, onPick, fill = false }) {
   const [level, setLevel] = useState('day')
@@ -33,6 +35,29 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
     if (level === 'day') setCur(ymd(new Date(y, m - 1 + n, 1)))
     else if (level === 'month') setCur(ymd(new Date(y + n, m - 1, 1)))
     else setCur(ymd(new Date(y + n * 10, m - 1, 1)))
+  }
+
+  /* Geser kiri = berikutnya, kanan = sebelumnya. Klik sisa geseran ditelan supaya tanggal tidak ikut terpilih. */
+  const drag = useRef(null)
+  const swiped = useRef(false)
+  const swipe = {
+    onPointerDown: (e) => { swiped.current = false; drag.current = e.isPrimary ? { x: e.clientX, y: e.clientY } : null },
+    onPointerUp: (e) => {
+      const from = drag.current
+      drag.current = null
+      if (!from) return
+      const dx = e.clientX - from.x
+      if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(e.clientY - from.y) * 1.5) return
+      swiped.current = true
+      move(dx < 0 ? 1 : -1)
+    },
+    onPointerCancel: () => { drag.current = null },
+    onClickCapture: (e) => {
+      if (!swiped.current || !e.detail) return
+      swiped.current = false
+      e.preventDefault()
+      e.stopPropagation()
+    },
   }
 
   const offset = new Date(y, m - 1, 1).getDay()
@@ -59,6 +84,7 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
         <button type="button" aria-label="Berikutnya" onClick={() => move(1)} className={nav}><Icon name="chevron-right" size={18} /></button>
       </div>
 
+      <div {...swipe} data-no-swipe="" className={'touch-pan-y select-none ' + (fill ? 'flex min-h-0 flex-1 flex-col' : '')}>
       <motion.div key={level + ':' + viewKey}
                   initial={{ opacity: 0, x: dir * 26, scale: dir ? 0.96 : 1 }}
                   animate={{ opacity: 1, x: 0, scale: 1 }} transition={SWAP}
@@ -116,6 +142,7 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
           </div>
         )}
       </motion.div>
+      </div>
     </div>
   )
 }

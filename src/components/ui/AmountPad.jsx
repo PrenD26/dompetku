@@ -93,7 +93,8 @@ export default function AmountPad({
 /* Baris tombol simpan (Simpan cepat / Hapus Data + Simpan). Dipakai papan angka
    dan panel kategori. Jarak atas dipegang pemanggil. `active` = tombol yang
    sedang menyimpan ('quick' | 'save'), `done` = berhasil (centang singkat).
-   Penanda hanya muncul di tombol yang ditekan; tombol lain cukup redup. */
+   Penanda hanya muncul di tombol yang ditekan; tombol lain cukup redup.
+   Tombol kiri `min-w-max`: tidak pernah lebih sempit dari teksnya (huruf besar, layar sempit). */
 export function SaveBar({ busy, active = null, done = false, quickLabel = 'Simpan cepat', quickDanger = false, onQuick, onSave }) {
   const mark = (k) => (active !== k
     ? null
@@ -104,7 +105,7 @@ export function SaveBar({ busy, active = null, done = false, quickLabel = 'Simpa
     <div data-guide="simpan" className="flex gap-3">
       <button type="button" onClick={(e) => { onQuick?.(e) }} disabled={busy}
               aria-busy={active === 'quick' ? 'true' : undefined}
-              className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
+              className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-max flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
                 + (quickDanger ? 'text-neg' : 'text-brand-600')}>
         {mark('quick')}{quickLabel}
       </button>

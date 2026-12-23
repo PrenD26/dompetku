@@ -60,27 +60,19 @@ function InRow({ id, label, children }) {
   )
 }
 
-function DueRow({ value, onChange, chips = true }) {
+/* Pilihan cepat jatuh tempo hanya ada DI DALAM kalender, bukan di form. */
+function DueRow({ value, onChange }) {
   const shortcuts = [
     { label: 'Minggu depan', date: new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-CA') },
     { label: '1 bulan', date: addMonths(1) },
     { label: '3 bulan', date: addMonths(3) },
+    { label: '6 bulan', date: addMonths(6) },
+    { label: '1 tahun', date: addMonths(12) },
   ]
   return (
     <div className="px-4 py-0.5">
       <DateField bare label="Jatuh tempo (opsional)" title="Jatuh tempo" placeholder="Belum diatur" short
                  value={value} shortcuts={shortcuts} onChange={onChange} onClear={() => onChange('')} />
-      {chips && (
-        <div className="flex flex-wrap gap-2 pb-3">
-          {shortcuts.map((c) => (
-            <button key={c.label} type="button" onClick={() => onChange(c.date)}
-                    className={'min-h-10 cursor-pointer rounded-full px-3.5 text-[13px] font-bold '
-                      + (value === c.date ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}>
-              {c.label}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   )
 }
@@ -478,7 +470,7 @@ export function DebtEdit({ debt, accounts = [], locked = false, onSaved, onBack 
           <input id="debt-name" className={TXT} value={contactName} maxLength={60} autoComplete="off"
                  onChange={(e) => setContactName(e.target.value)} />
         </InRow>
-        <DueRow value={dueDate} onChange={setDueDate} chips={false} />
+        <DueRow value={dueDate} onChange={setDueDate} />
         <InRow id="debt-note" label="Catatan">
           <input id="debt-note" className={TXT} value={description} maxLength={120} autoComplete="off"
                  placeholder="Opsional" onChange={(e) => setDescription(e.target.value)} />
