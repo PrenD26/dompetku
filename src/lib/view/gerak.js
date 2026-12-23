@@ -6,9 +6,8 @@
    - `mati`: semua transisi/animasi CSS dimatikan; Motion berhenti memindahkan
      transform/layout; angka dan grafik langsung ke nilai akhir. Suara tetap.
      Latar di belakang lembar/dialog/menu tahan Catat berupa layar semi gelap tanpa blur.
-   - `halus`: animasi dan gerak yang sama dengan Penuh, tetapi durasinya dipangkas
-     (lihat `GERAK_T`). Suara tetap. Tanpa blur: latar berupa layar semi gelap seperti
-     versi lama.
+   - `halus`: animasi, gerak, dan blur yang sama dengan Penuh, durasinya sedikit
+     dipangkas (lihat `GERAK_T`). Suara tetap.
    - `penuh`: semua animasi, suara, dan efek blur di belakang lembar/dialog.
 
    Pilihan disimpan per perangkat di localStorage. `prefers-reduced-motion` dari
@@ -21,13 +20,13 @@ export const GERAK_KEY = 'avara:gerak'
 
 export const GERAK = [
   { key: 'mati', label: 'Mati', desc: 'Tanpa animasi. Paling ringan untuk HP lama.' },
-  { key: 'halus', label: 'Halus', desc: 'Animasi lebih cepat, tanpa blur.' },
+  { key: 'halus', label: 'Halus', desc: 'Animasi sedikit lebih cepat, dengan blur.' },
   { key: 'penuh', label: 'Penuh', desc: 'Animasi penuh dan efek blur.' },
 ]
 
-/* Pengali durasi tiap level. 0 = tanpa animasi; 0,5 = setengah durasi penuh. Dipakai CSS
+/* Pengali durasi tiap level. 0 = tanpa animasi; 0,75 = tiga perempat durasi penuh. Dipakai CSS
    (`--gerak-t`, lewat scripts/postcss-gerak-scale.mjs) dan kode Motion/JS (`gerakT`, `gerakMs`). */
-export const GERAK_T = { mati: 0, halus: 0.5, penuh: 1 }
+export const GERAK_T = { mati: 0, halus: 0.75, penuh: 1 }
 
 export const DEFAULT_GERAK = 'penuh'
 
@@ -70,14 +69,14 @@ export function effectiveGerak(level = getGerak(), os = osReduce()) {
    Hanya `mati`; `halus` tetap bergerak, hanya lebih cepat. */
 export const reduced = () => effectiveGerak() === 'mati'
 
-/* Pengali durasi level efektif: 0 (mati), 0,5 (halus), 1 (penuh). */
+/* Pengali durasi level efektif: 0 (mati), 0,75 (halus), 1 (penuh). */
 export const gerakT = (level = effectiveGerak()) => GERAK_T[normalizeGerak(level)]
 
 /* Durasi (ms) setelah dikalikan `gerakT`. Dipakai jeda JS yang menunggu animasi CSS/Motion selesai. */
 export const gerakMs = (ms, level) => Math.round(ms * gerakT(level))
 
-/* Efek blur di belakang lembar, dialog, dan menu tahan Catat: hanya Penuh. */
-export const gerakBlur = (level = effectiveGerak()) => normalizeGerak(level) === 'penuh'
+/* Efek blur di belakang lembar, dialog, dan menu tahan Catat: semua level kecuali Mati. */
+export const gerakBlur = (level = effectiveGerak()) => normalizeGerak(level) !== 'mati'
 
 /* Hanya Penuh. Tidak lagi dipakai untuk menahan animasi; dipertahankan untuk pemeriksaan level. */
 export const gerakPenuh = () => effectiveGerak() === 'penuh'

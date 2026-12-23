@@ -106,12 +106,12 @@ function pickIcon(type, message, icon, act) {
   return { name: tone.icon, illu: false }
 }
 
-/* Selaras dengan `toast-drip-out` (.44 s) lalu `snack-halo-out` (mulai .34 s, lama .46 s) di snackbar.css. */
-const EXIT_MS = 820
+/* Selaras dengan `toast-drip-out` (.65 s) lalu `snack-halo-out` (mulai .5 s, lama .46 s) di snackbar.css. */
+const EXIT_MS = 980
 /* Kartu dianggap sudah mendarat sesudah ini; sebelumnya isi diganti tanpa animasi ulang. */
-const LANDED_MS = 950
+const LANDED_MS = 1200
 /* Lama minimal sebuah pesan terlihat sebelum boleh ditimpa pesan lain. */
-const MIN_SHOW_MS = 1200
+const MIN_SHOW_MS = 1500
 /* Geser tutup: jarak (px) sebelum jari dianggap menyeret, jarak minimal untuk menutup, dan
    kecepatan (px/ms) yang menutup walau jaraknya pendek. */
 const SWIPE_START = 6
@@ -332,12 +332,12 @@ function Snack({ t, dismiss, setHold, consume }) {
     if (t.dust === t.n) {
       card.current?.animate?.(
         [{ opacity: 0, scale: '.9' }, { opacity: 0, scale: '.9', offset: 0.4 }, { opacity: 1, scale: '1.03', offset: 0.8 }, { opacity: 1, scale: '1' }],
-        { duration: fast ? 320 : 560, easing: 'ease-out' },
+        { duration: fast ? 420 : 560, easing: 'ease-out' },
       )
     } else {
       card.current?.animate?.(
         [{ scale: '1' }, { scale: '.9 .86', offset: 0.25 }, { scale: '1.04 1.03', offset: 0.65 }, { scale: '1' }],
-        { duration: fast ? 160 : 300, easing: 'ease-out' },
+        { duration: fast ? 225 : 300, easing: 'ease-out' },
       )
     }
   }, [t.n])

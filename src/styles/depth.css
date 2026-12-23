@@ -43,15 +43,15 @@
   -webkit-backdrop-filter: blur(var(--scrim-blur));
   backdrop-filter: blur(var(--scrim-blur));
 }
-/* Halus dan Mati: tanpa blur, dim diganti yang lebih tebal. Menu tahan Catat (`button.scrim` di Dock, kelas
+/* Mati: tanpa blur, dim diganti yang lebih tebal. Menu tahan Catat (`button.scrim` di Dock, kelas
    `bg-black/25`) dan foto (`.scrim` + warna inline) memakai warnanya sendiri. */
-html:not([data-gerak="penuh"]) :is(.scrim, .scrim-sheet, .scrim-dialog) {
+html[data-gerak="mati"] :is(.scrim, .scrim-sheet, .scrim-dialog) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-html:not([data-gerak="penuh"]) .scrim-sheet { background-color: var(--dim-sheet-flat); }
-html:not([data-gerak="penuh"]) .scrim-dialog { background-color: var(--dim-dialog-flat); }
-html:not([data-gerak="penuh"]) button.scrim.bg-black\/25 { background-color: var(--dim-menu-flat); }
+html[data-gerak="mati"] .scrim-sheet { background-color: var(--dim-sheet-flat); }
+html[data-gerak="mati"] .scrim-dialog { background-color: var(--dim-dialog-flat); }
+html[data-gerak="mati"] button.scrim.bg-black\/25 { background-color: var(--dim-menu-flat); }
 @media (prefers-reduced-transparency: reduce) {
   .scrim, .scrim-sheet, .scrim-dialog {
     -webkit-backdrop-filter: none;

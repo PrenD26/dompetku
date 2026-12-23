@@ -66,19 +66,19 @@ export function NavClassicPreview() {
 
 /* Lembar naik dari bawah. Tanda tiap tingkat:
    - Mati : lembar diam di tempatnya, latar semi gelap, tanpa jejak.
-   - Halus: jejak lembar singkat (gerak cepat), latar semi gelap tanpa blur.
+   - Halus: jejak lembar singkat (gerak lebih cepat), latar dikaburkan (blur).
    - Penuh: jejak panjang (gerak penuh), latar dikaburkan (blur), bar durasi penuh. */
 const TRAIL = { mati: [], halus: [60], penuh: [56, 70] }
-const DURATION = { mati: 0, halus: 50, penuh: 100 }
+const DURATION = { mati: 0, halus: 75, penuh: 100 }
 
 function GerakPreview({ level }) {
-  const full = level === 'penuh'
+  const blur = level !== 'mati'
   return (
     <span className="relative block h-full w-full overflow-hidden bg-[var(--base)]">
-      <span className="absolute inset-0" style={full ? { filter: 'blur(1.4px)' } : undefined}>
+      <span className="absolute inset-0" style={blur ? { filter: 'blur(1.4px)' } : undefined}>
         <Page />
       </span>
-      <span className="absolute inset-0 bg-black" style={{ opacity: full ? 0.14 : 0.24 }} />
+      <span className="absolute inset-0 bg-black" style={{ opacity: blur ? 0.14 : 0.24 }} />
       {/* Lembar di posisi akhirnya. */}
       <span className="absolute inset-x-2.5 bottom-0 top-[30%] rounded-t-xl bg-[var(--surface)] ring-1 ring-line">
         <span className={LINE + 'mx-auto mt-1.5 block h-[3px] w-6 bg-muted opacity-40'} />

@@ -3,7 +3,7 @@
    Kenapa di build, bukan di kode: ada ratusan `animation`/`transition` di CSS dan kelas Tailwind
    (`duration-300`, `transition-transform`). Pilihan Animasi "Halus" tidak boleh menghapus
    animasi, hanya mempercepatnya, jadi satu variabel `--gerak-t` (lib/view/gerak.js: 1 = Penuh,
-   0,5 = Halus) menskalakan semuanya sekaligus. Pola yang sama dengan `postcss-font-scale.mjs`.
+   0,75 = Halus) menskalakan semuanya sekaligus. Pola yang sama dengan `postcss-font-scale.mjs`.
 
    Yang diskalakan: dua waktu pertama tiap segmen `animation`/`transition` (durasi lalu jeda),
    `*-duration`, `*-delay`, serta `--tw-duration` dan `--default-transition-duration` milik Tailwind.

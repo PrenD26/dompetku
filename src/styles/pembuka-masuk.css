@@ -108,11 +108,11 @@ button.scrim:not(:disabled), button.scrim:not(:disabled):active { transform: non
    pilihan Mati bekerja walau HP tidak menyalakan setelan OS.
 
    Mati : semua diam (suara tidak terpengaruh).
-   Halus: animasi SAMA dengan Penuh, durasinya dipangkas lewat `--gerak-t` (0,5) yang
+   Halus: animasi SAMA dengan Penuh, durasinya dipangkas lewat `--gerak-t` (0,75) yang
           dipasang di <html> dan dikalikan ke tiap durasi/jeda saat build
           (scripts/postcss-gerak-scale.mjs). Tidak ada aturan khusus di sini.
    Penuh: bawaan, `--gerak-t` = 1.
-   Blur di belakang lembar/dialog hanya di Penuh: lihat depth.css. */
+   Blur di belakang lembar/dialog mati hanya di Mati: lihat depth.css. */
 html[data-gerak="mati"] *,
 html[data-gerak="mati"] *::before,
 html[data-gerak="mati"] *::after {

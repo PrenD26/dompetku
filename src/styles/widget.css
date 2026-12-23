@@ -250,12 +250,12 @@ html.native {
    (`.scrim-split` di Modal, `.sheet-dim` di BottomSheet) tidak punya blur. Di web semuanya tidak berubah. */
 .sheet-blur, .sheet-dim { display: none; }
 html.native .scrim-split { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html.native[data-gerak="penuh"] .sheet-blur {
+html.native:not([data-gerak="mati"]) .sheet-blur {
   display: block; position: absolute; inset: 0; pointer-events: none;
   -webkit-backdrop-filter: blur(var(--scrim-blur)); backdrop-filter: blur(var(--scrim-blur));
   animation: fade-in .12s ease-out;
 }
-html.native[data-gerak="penuh"] .sheet-blur[data-out] { opacity: 0; transition: opacity .16s ease-in; }
+html.native:not([data-gerak="mati"]) .sheet-blur[data-out] { opacity: 0; transition: opacity .16s ease-in; }
 @media (prefers-reduced-transparency: reduce) { html.native .sheet-blur { display: none !important; } }
 /* BottomSheet: pembungkusnya tidak boleh memudar (akan jadi akar latar dan mematikan blur anaknya),
    jadi pudar dan gelapnya dipindah ke `.sheet-dim`. */
@@ -264,7 +264,7 @@ html.native .sheet-dim {
   display: block; position: absolute; inset: 0; pointer-events: none;
   background-color: var(--dim-sheet); animation: fade-in .14s ease-out;
 }
-html.native:not([data-gerak="penuh"]) .sheet-dim { background-color: var(--dim-sheet-flat); }
+html.native[data-gerak="mati"] .sheet-dim { background-color: var(--dim-sheet-flat); }
 html.native .sheet-dim[data-out] { animation: fade-out .16s ease-in forwards; }
 @media (prefers-reduced-motion: reduce) { html.native .sheet-blur, html.native .sheet-dim { animation: none !important; transition: none !important; } }
 

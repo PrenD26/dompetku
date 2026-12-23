@@ -52,7 +52,7 @@ export function snapDebu(card) {
   document.body.append(ghost, canvas)
   const ctx = canvas.getContext('2d')
   ctx.scale(dpr, dpr)
-  const dur = root.dataset.gerak === 'halus' ? 520 : 900
+  const dur = root.dataset.gerak === 'halus' ? 675 : 900
   let start = 0
   const frame = (now) => {
     start ||= now

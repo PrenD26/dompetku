@@ -177,7 +177,7 @@ export function EditCanvas({ items, renderItem, selected, onSelect, onHide, onMo
     flip.current = null
     const level = effectiveGerak()
     if (level === 'mati') return
-    const duration = level === 'penuh' ? 420 : 220
+    const duration = level === 'penuh' ? 420 : 315
     const easing = 'cubic-bezier(.22, 1.18, .36, 1)'
     for (const [id, el] of tiles.current) {
       const a = old.map.get(id)

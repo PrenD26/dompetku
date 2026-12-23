@@ -25,7 +25,7 @@ eq(gerakLabel('halus'), 'Halus')
 eq(gerakLabel('sedang'), 'Halus', 'label pilihan lama mengikuti Halus')
 eq(gerakLabel('rusak'), 'Penuh', 'label nilai rusak = label bawaan')
 assert.ok(gerakDesc('mati').includes('Tanpa animasi'), 'Mati: keterangan menyebut tanpa animasi'); n += 1
-assert.ok(gerakDesc('halus').includes('tanpa blur'), 'Halus: tanpa blur'); n += 1
+assert.ok(gerakDesc('halus').includes('dengan blur'), 'Halus: dengan blur'); n += 1
 assert.ok(gerakDesc('penuh').includes('blur'), 'Penuh: efek blur'); n += 1
 assert.ok(['mati', 'halus', 'penuh'].every((k) => !gerakDesc(k).includes('suara tetap')), 'keterangan tak lagi menyebut suara tetap'); n += 1
 eq(gerakDesc('rusak'), gerakDesc('penuh'), 'keterangan nilai rusak = keterangan bawaan')
@@ -37,22 +37,22 @@ eq(effectiveGerak('halus', true), 'halus')
 eq(effectiveGerak('mati', true), 'mati', 'OS reduce tidak menaikkan Mati')
 
 /* Skala durasi: Mati 0, Halus separuh, Penuh utuh. */
-eq(GERAK_T, { mati: 0, halus: 0.5, penuh: 1 })
-eq(gerakT('penuh'), 1); eq(gerakT('halus'), 0.5); eq(gerakT('mati'), 0)
-eq(gerakMs(400, 'penuh'), 400); eq(gerakMs(400, 'halus'), 200); eq(gerakMs(400, 'mati'), 0)
-eq(gerakMs(240, 'sedang'), 120, 'pilihan lama mengikuti Halus')
+eq(GERAK_T, { mati: 0, halus: 0.75, penuh: 1 })
+eq(gerakT('penuh'), 1); eq(gerakT('halus'), 0.75); eq(gerakT('mati'), 0)
+eq(gerakMs(400, 'penuh'), 400); eq(gerakMs(400, 'halus'), 300); eq(gerakMs(400, 'mati'), 0)
+eq(gerakMs(240, 'sedang'), 180, 'pilihan lama mengikuti Halus')
 
-/* Blur hanya di Penuh. */
-eq(gerakBlur('penuh'), true); eq(gerakBlur('halus'), false); eq(gerakBlur('mati'), false)
+/* Blur di Penuh dan Halus. */
+eq(gerakBlur('penuh'), true); eq(gerakBlur('halus'), true); eq(gerakBlur('mati'), false)
 
 /* `reduced()`/`gerakT()` membaca pilihan tersimpan; di Node cukup tiruan. */
 const store = { value: 'penuh', getItem() { return this.value }, setItem() {} }
 globalThis.localStorage = store
 eq(reduced(), false, 'Penuh: bergerak'); eq(gerakT(), 1)
 store.value = 'halus'
-eq(reduced(), false, 'Halus tetap bergerak, hanya lebih singkat'); eq(gerakT(), 0.5)
+eq(reduced(), false, 'Halus tetap bergerak, hanya lebih singkat'); eq(gerakT(), 0.75)
 store.value = 'sedang'
-eq(reduced(), false, 'pilihan lama Sedang = Halus'); eq(gerakT(), 0.5)
+eq(reduced(), false, 'pilihan lama Sedang = Halus'); eq(gerakT(), 0.75)
 store.value = 'mati'
 eq(reduced(), true, 'Mati: diam'); eq(gerakT(), 0)
 delete globalThis.localStorage
@@ -96,7 +96,7 @@ assert.ok(css.includes('[data-gerak="mati"]'), 'CSS belum punya aturan mati'); n
 assert.ok(!css.includes('[data-gerak="sedang"]'), 'sisa aturan Sedang di CSS'); n += 1
 assert.ok(!css.includes('[data-gerak="halus"]'), 'Halus tidak punya aturan CSS sendiri: ia hanya memangkas durasi'); n += 1
 const depth = read('src/styles/depth.css')
-assert.ok(/html:not\(\[data-gerak="penuh"\]\)[^{]*\.scrim-sheet[^{]*\{[^}]*backdrop-filter: none/.test(depth), 'blur harus mati di luar Penuh'); n += 1
+assert.ok(/html\[data-gerak="mati"\][^{]*\.scrim-sheet[^{]*\{[^}]*backdrop-filter: none/.test(depth), 'blur harus mati di Mati'); n += 1
 assert.ok(depth.includes('--dim-sheet-flat') && depth.includes('--dim-dialog-flat'), 'layar semi gelap tanpa blur belum ada'); n += 1
 const vite = read('vite.config.js')
 assert.ok(vite.includes('gerakScale()'), 'plugin skala durasi belum dipasang di build'); n += 1

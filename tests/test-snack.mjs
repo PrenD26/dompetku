@@ -38,14 +38,14 @@ check('masuk: mulai dari titik di lubang, jatuh, lalu melebar jadi pil penuh', (
   const k = keyframes('toast-drip-in')
   assert.match(k, /0%\s*\{[^}]*translateY\(var\(--snack-hole\)\)[^}]*clip-path: inset\(calc\(50% - 2px\)/)
   assert.match(k, /100%\s*\{[^}]*transform: none[^}]*clip-path: inset\(0 round 28px\)/)
-  assert.match(css0, /\.anim-toast \{ animation: toast-drip-in \.64s/)
+  assert.match(css0, /\.anim-toast \{ animation: toast-drip-in \.9s/)
 })
 
 check('keluar: pil menyusut jadi tetesan lalu tertarik kembali ke lubang dan memudar', () => {
   const k = keyframes('toast-drip-out')
   assert.match(k, /0%\s*\{[^}]*clip-path: inset\(0 round 28px\)/)
   assert.match(k, /100%\s*\{[^}]*translateY\(var\(--snack-hole\)\)[^}]*opacity: 0/)
-  assert.match(css0, /\.anim-toast-out \{ animation: toast-drip-out \.44s[^}]*forwards/)
+  assert.match(css0, /\.anim-toast-out \{ animation: toast-drip-out \.65s[^}]*forwards/)
 })
 
 check('isi kartu disembunyikan selama fase tetesan (tidak ada huruf nyasar di tetesan)', () => {
@@ -53,14 +53,14 @@ check('isi kartu disembunyikan selama fase tetesan (tidak ada huruf nyasar di te
   assert.match(inK, /0%, 70% \{[^}]*opacity: 0;/, 'isi harus tersembunyi sampai tetesan mendarat')
   assert.match(inK, /100%\s*\{[^}]*opacity: 1;/)
   assert.match(keyframes('toast-kids-out'), /28%, 100% \{[^}]*opacity: 0;/)
-  assert.match(css0, /\.anim-toast > :not\(\.snack-sheen\) \{ animation: toast-kids-in \.64s/)
-  assert.match(css0, /\.anim-toast-out > :not\(\.snack-sheen\), \.anim-toast-swipe > :not\(\.snack-sheen\) \{ animation: toast-kids-out \.44s[^}]*forwards/)
+  assert.match(css0, /\.anim-toast > :not\(\.snack-sheen\) \{ animation: toast-kids-in \.9s/)
+  assert.match(css0, /\.anim-toast-out > :not\(\.snack-sheen\), \.anim-toast-swipe > :not\(\.snack-sheen\) \{ animation: toast-kids-out \.65s[^}]*forwards/)
   assert.match(css0, /\.anim-toast, \.anim-toast > :not\(\.snack-sheen\), \.anim-toast-out > :not\(\.snack-sheen\), \.anim-toast-swipe > :not\(\.snack-sheen\) \{ animation: none; \}/, 'gerak dikurangi')
 })
 
-check('Toaster menahan kartu sampai animasi keluar selesai (EXIT_MS >= 440 ms)', () => {
+check('Toaster menahan kartu sampai animasi keluar selesai (EXIT_MS >= 650 ms)', () => {
   const m = read('src/components/ui/Toaster.jsx').match(/const EXIT_MS = (\d+)/)
-  assert.ok(m && Number(m[1]) >= 440, 'EXIT_MS terlalu pendek')
+  assert.ok(m && Number(m[1]) >= 650, 'EXIT_MS terlalu pendek')
 })
 
 check('bayangan lewat filter di host (box-shadow dipotong clip-path)', () => {
@@ -182,7 +182,7 @@ check('keluar dengan geseran: memakai tetesan yang sama dari posisi jari, isi ik
   const k = keyframes('toast-drip-out')
   assert.match(k, /0%\s*\{[^}]*translateY\(var\(--sw, 0px\)\)/)
   assert.match(k, /100% \{[^}]*opacity: 0/)
-  assert.match(css0, /\.anim-toast-swipe \{ animation: toast-drip-out \.44s[^}]*forwards/)
+  assert.match(css0, /\.anim-toast-swipe \{ animation: toast-drip-out \.65s[^}]*forwards/)
   assert.doesNotMatch(css0, /@keyframes toast-swipe-out/)
   assert.match(css0, /\.anim-toast-swipe > :not\(\.snack-sheen\) \{ animation: toast-kids-out/)
 })

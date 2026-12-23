@@ -41,6 +41,9 @@
   --snack-cam: -14px;
   --snack-hole: calc(var(--snack-cam) - var(--snack-top) - 28px);
 }
+/* Halus tidak mempercepat toast: tetesan, cincin kamera, dan isi kartunya selalu setempo Penuh. */
+.snack-host, .snack-halo { --gerak-t: 1; }
+
 .snack-host {
   position: fixed;
   top: var(--snack-top);
@@ -96,7 +99,7 @@
     color-mix(in srgb, var(--tone) 22%, transparent) 65%, transparent 88%);
   transform: translateX(-150%) skewX(-16deg);
   will-change: transform, opacity;
-  animation: snack-sheen .95s cubic-bezier(.22, .68, .28, 1) .56s both;
+  animation: snack-sheen .95s cubic-bezier(.22, .68, .28, 1) .74s both;
 }
 @keyframes snack-sheen {
   0%   { transform: translateX(-150%) skewX(-16deg); opacity: 0; animation-timing-function: ease-out; }
@@ -119,11 +122,11 @@
   border-radius: 50%;
   background-color: color-mix(in srgb, var(--tone) 20%, transparent);
   color: var(--tone);
-  animation: snack-pop .5s cubic-bezier(.2, .9, .3, 1.35) .42s backwards;
+  animation: snack-pop .5s cubic-bezier(.2, .9, .3, 1.35) .6s backwards;
 }
-.snack[data-toast="success"] .snack-ic-in { animation: snack-pop .5s cubic-bezier(.2, .9, .3, 1.35) .42s backwards, snack-ring .7s ease-out .86s; }
-.snack[data-toast="warning"] .snack-ic-in { animation: snack-pop .5s cubic-bezier(.2, .9, .3, 1.35) .42s backwards, snack-wiggle .55s ease-in-out .96s; }
-.snack-check { stroke-dasharray: 24; animation: snack-check .3s ease-out .68s backwards; }
+.snack[data-toast="success"] .snack-ic-in { animation: snack-pop .5s cubic-bezier(.2, .9, .3, 1.35) .6s backwards, snack-ring .7s ease-out 1.04s; }
+.snack[data-toast="warning"] .snack-ic-in { animation: snack-pop .5s cubic-bezier(.2, .9, .3, 1.35) .6s backwards, snack-wiggle .55s ease-in-out 1.14s; }
+.snack-check { stroke-dasharray: 24; animation: snack-check .3s ease-out .86s backwards; }
 /* Lencana centang kecil di pojok ilustrasi sukses; warna cincinnya = latar kartu agar tampak terpotong. */
 .snack-badge {
   position: absolute;
@@ -137,7 +140,7 @@
   background-color: var(--tone);
   color: var(--snack-bg);
   box-shadow: 0 0 0 2px var(--snack-bg);
-  animation: snack-pop .35s cubic-bezier(.2, .9, .3, 1.5) .8s backwards;
+  animation: snack-pop .35s cubic-bezier(.2, .9, .3, 1.5) .98s backwards;
 }
 @keyframes snack-pop { from { transform: scale(0); } }
 
@@ -148,8 +151,8 @@
 .snack[data-act="archive"], .snack-halo[data-toast][data-act="archive"] { --tone: #F2B56B; }
 .snack[data-act="restore"], .snack-halo[data-toast][data-act="restore"] { --tone: #6FD6EA; }
 /* Kapan ikon mulai bergerak: setelah tetesan mendarat (APK menunggu cincin kamera dulu). */
-.snack { --snack-in: .46s; }
-html.native .snack { --snack-in: .72s; }
+.snack { --snack-in: .64s; }
+html.native .snack { --snack-in: .9s; }
 .snack.snack[data-swapped] { --snack-in: .06s; }
 .snack-glyph { display: grid; place-items: center; }
 .snack[data-act] .snack-glyph { animation: snack-add .7s cubic-bezier(.2, .9, .3, 1.4) backwards; animation-delay: calc(var(--snack-in) * var(--gerak-t, 1)); }
@@ -237,23 +240,23 @@ html[data-gerak="mati"] :is(.snack-timer, .snack-burst) { display: none; }
 /* Getar kartu galat memakai properti `translate` (terpisah dari `transform` milik tetesan), jadi
    boleh berjalan bersama `toast-drip-in` tanpa saling menimpa. */
 @keyframes snack-shake { 0%, 100% { translate: 0 0; } 20% { translate: -5px 0; } 45% { translate: 4px 0; } 70% { translate: -2px 0; } }
-.snack[data-toast="error"].anim-toast { animation: toast-drip-in .64s linear, snack-shake .38s ease-in-out .7s; }
+.snack[data-toast="error"].anim-toast { animation: toast-drip-in .9s linear, snack-shake .38s ease-in-out .96s; }
 /* Mode gelap: kaca buram. `filter` di host dimatikan (--snack-drop: none) karena filter pada induk
    membuat `backdrop-filter` anak tidak melihat halaman di belakangnya; bayangan pindah ke kartu.
-   Blur hanya di animasi Penuh (sama dengan blur lembar); selain itu latarnya nyaris pekat. */
+   Blur di animasi Penuh dan Halus (sama dengan blur lembar); di Mati latarnya nyaris pekat. */
 .dark .snack-host { filter: none; }
 .dark .snack {
   background-color: color-mix(in srgb, var(--snack-bg) 96%, transparent);
   background-image: linear-gradient(90deg, color-mix(in srgb, var(--tone) 24%, transparent), transparent 65%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 1px color-mix(in srgb, var(--tone) 34%, transparent), 0 10px 24px -6px rgba(0, 0, 0, .65);
 }
-html.dark[data-gerak="penuh"] .snack {
+html.dark:not([data-gerak="mati"]) .snack {
   background-color: color-mix(in srgb, var(--snack-bg) 68%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.7);
   backdrop-filter: blur(18px) saturate(1.7);
 }
 @media (prefers-reduced-transparency: reduce) {
-  html.dark[data-gerak="penuh"] .snack { background-color: var(--snack-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.dark:not([data-gerak="mati"]) .snack { background-color: var(--snack-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 /* Salinan kartu lama dan butiran debunya (lib/view/debu.js). */
 .snack-ghost { position: fixed; z-index: 202; margin: 0; max-width: none; pointer-events: none; }
@@ -311,18 +314,18 @@ html.native .snack-halo::after {
     transparent 76%);
 }
 html.native .snack-halo[data-phase="in"] { animation: snack-halo .52s ease-out; }
-html.native .snack-halo[data-phase="out"] { animation: snack-halo .46s ease-in-out .34s; }
+html.native .snack-halo[data-phase="out"] { animation: snack-halo .46s ease-in-out .5s; }
 html.native .snack-halo::before { animation: snack-orbit .52s cubic-bezier(.4, 0, .3, 1) both; }
-html.native .snack-halo[data-phase="out"]::before { animation: snack-orbit .46s cubic-bezier(.4, 0, .3, 1) .34s both; }
+html.native .snack-halo[data-phase="out"]::before { animation: snack-orbit .46s cubic-bezier(.4, 0, .3, 1) .5s both; }
 @keyframes snack-halo { 0% { opacity: 0; transform: scale(.7); } 20%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.25); } }
 @keyframes snack-orbit { to { rotate: 540deg; } }
 /* Tetesan menunggu cincin berputar dulu, baru jatuh. */
 html.native .anim-toast:not([data-swapped]), html.native .anim-toast:not([data-swapped]) > :not(.snack-sheen) { animation-delay: .26s; animation-fill-mode: backwards; }
-html.native .snack-sheen::before { animation-delay: .82s; }
-html.native .snack[data-toast="error"].anim-toast:not([data-swapped]) { animation-delay: .26s, .96s; }
-html.native .snack[data-toast]:not([data-swapped]) .snack-ic-in { animation-delay: .68s, 1.12s; }
-html.native .snack:not([data-swapped]) .snack-check { animation-delay: .94s; }
-html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.06s; }
+html.native .snack-sheen::before { animation-delay: 1s; }
+html.native .snack[data-toast="error"].anim-toast:not([data-swapped]) { animation-delay: .26s, 1.22s; }
+html.native .snack[data-toast]:not([data-swapped]) .snack-ic-in { animation-delay: .86s, 1.3s; }
+html.native .snack:not([data-swapped]) .snack-check { animation-delay: 1.12s; }
+html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.24s; }
 @media (prefers-reduced-motion: reduce) {
   .anim-toast[data-swapped] > :not(.snack-sheen) { animation: none; }
   .snack-sheen::before { animation: none; opacity: 0; }
@@ -336,7 +339,7 @@ html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.06s; }
 .snack :where(button, a):focus-visible,
 .dark .snack :where(button, a):focus-visible { outline: 2px solid var(--snack-action); outline-offset: -2px; }
 
-/* Masuk (.64 s): 0-14% titik membesar di lubang; 14-30% menggantung dan memanjang; 30-62% jatuh
+/* Masuk (.9 s): 0-14% titik membesar di lubang; 14-30% menggantung dan memanjang; 30-62% jatuh
    (percepatan); 62-70% memipih saat mendarat; 70-100% melebar jadi pil lalu melambung sedikit
    dan mengendap seperti cairan. */
 @keyframes toast-drip-in {
@@ -349,7 +352,7 @@ html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.06s; }
   92%  { transform: scale(.991, 1.012); animation-timing-function: ease-out; }
   100% { transform: none; clip-path: inset(0 round 28px); }
 }
-/* Keluar (.44 s): 0-34% pil menyusut jadi tetesan; 34-84% tetesan naik sampai lubang dalam keadaan
+/* Keluar (.65 s): 0-34% pil menyusut jadi tetesan; 34-84% tetesan naik sampai lubang dalam keadaan
    masih pekat; 84-100% baru mengecil dan memudar di dalam lubang. `forwards` menahan keadaan akhir sampai kartu dilepas Toaster (EXIT_MS).
    Ditutup dengan geseran: `--sw` (px, negatif) dan `--so` adalah posisi dan kepekatan kartu saat jari
    dilepas, jadi animasi lanjut dari situ (tanpa variabel itu: 0px dan 1, yaitu tutup otomatis). Geseran
@@ -361,7 +364,7 @@ html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.06s; }
   100% { transform: translateY(var(--snack-hole)); clip-path: inset(calc(50% - 2px) calc(50% - 2px) round 999px); opacity: 0; }
 }
 @keyframes toast-fade-out { to { opacity: 0; } }
-.anim-toast-swipe { animation: toast-drip-out .44s linear forwards; }
+.anim-toast-swipe { animation: toast-drip-out .65s linear forwards; }
 /* Isi kartu (titik, teks, aksi) disembunyikan selama fase tetesan. Titik tetesan selalu di TENGAH kartu,
    tempat huruf teks berada, jadi tanpa ini satu huruf ikut terlihat di dalam tetesan. Masuk: isi baru
    muncul setelah tetesan mendarat dan mulai melebar (70%). Keluar: isi sudah hilang sebelum pil
@@ -372,10 +375,10 @@ html.native .snack:not([data-swapped]) .snack-badge { animation-delay: 1.06s; }
   100%    { opacity: 1; translate: 0 0; }
 }
 @keyframes toast-kids-out { 0% { opacity: 1; translate: 0 0; } 28%, 100% { opacity: 0; translate: 0 -4px; } }
-.anim-toast { animation: toast-drip-in .64s linear; }
-.anim-toast-out { animation: toast-drip-out .44s linear forwards; }
-.anim-toast > :not(.snack-sheen) { animation: toast-kids-in .64s linear; }
-.anim-toast-out > :not(.snack-sheen), .anim-toast-swipe > :not(.snack-sheen) { animation: toast-kids-out .44s linear forwards; }
+.anim-toast { animation: toast-drip-in .9s linear; }
+.anim-toast-out { animation: toast-drip-out .65s linear forwards; }
+.anim-toast > :not(.snack-sheen) { animation: toast-kids-in .9s linear; }
+.anim-toast-out > :not(.snack-sheen), .anim-toast-swipe > :not(.snack-sheen) { animation: toast-kids-out .65s linear forwards; }
 @media (prefers-reduced-motion: reduce) {
   .snack-ic-in, .snack[data-toast] .snack-ic-in, .snack-badge, .snack-check, .snack[data-toast].anim-toast { animation: none; }
   .pfill { transition: none; }

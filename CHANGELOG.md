@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.8.6] — 2026-12-23
+
+### Baru
+- Animasi Halus kini sedikit lebih cepat saja dan memakai blur.
+
+### Diperbaiki
+- Notifikasi tetesan air kini jatuh dan naik lebih pelan.
+- Di animasi Halus, notifikasi tetesan bergerak sama seperti mode Penuh.
+
 ## [5.8.5] — 2026-12-23
 
 ### Diperbaiki
