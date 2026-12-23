@@ -56,6 +56,8 @@ v5.8.3: di lembar `penuh` kaki lembar sengaja tertutup keyboard (ruang gulir lew
 
 v5.8.4: lembar `Modal tetap` membekukan `marginBottom` dan `paddingTop` saat dibuka (safe-area bawah berubah saat keyboard naik di HP, lembar turun beberapa piksel). **Menunggu uji di HP.**
 
+v5.8.5: semua lembar (`Modal`, `Sheet` selain `dialog`, `BottomSheet`) memakai satu aturan keyboard di `lib/view/lembarKeyboard.js`: tinggi `--app-h` (kartu tidak mengecil, Simpan tidak ikut naik), jarak safe-area dibekukan, kolom yang diketik digulir atau kartunya digeser seperlunya (`--lift`). Prop `tetap` dihapus. Panel Catat/ubah memakai `Modal still` (tidak ikut keyboard); kartu digeser lebih dulu memakai perkiraan tinggi keyboard (`avara:kb-h`) supaya peramban tidak menggeser halaman; `AmountPad` bertinggi tetap sehingga baris operator hanya mengecilkan tombol angka. Kaki lembar yang menempel diberi `data-sheet-foot`. Lembar baru cukup memakai salah satu komponen itu. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

@@ -20,8 +20,8 @@ import Collapse from './Collapse'
 
    Tinggi tombol angka 56 px; di layar ≥ 780 px 60 px, di layar ≤ 700 px 48 px
    (tombol simpan 56 → 48 px). Saat baris operator terbuka, tombol angka
-   mengecil (44 / 48 / 38 px) sebesar tinggi baris itu, jadi membuka kalkulator
-   TIDAK menambah tinggi layar dan papan tetap muat tanpa menggulir. Kategori tidak lagi berebut tinggi dengan papan
+   mengecil sebesar tinggi baris itu (lihat `PAD_H`), jadi hanya papan angka yang
+   berubah dan layar tetap muat tanpa menggulir. Kategori tidak lagi berebut tinggi dengan papan
    ini: ia hanya satu baris chip di bawah kartu nominal, dan daftar lengkapnya
    menggantikan papan angka di tempat yang sama (lihat AddTransaction). Baris
    tombol simpan diekspor terpisah sebagai `SaveBar` supaya panel kategori
@@ -32,9 +32,12 @@ const ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
    56×4 = 44×4 + 48, 60×4 = 48×4 + 48. Di layar pendek (≤ 700 px) operator
    36 px + 6 px jarak dan tombol 38 px (152 + 42 ≈ 192). Tinggi dianimasikan
    searah dengan baris operator (200 ms) supaya tidak ada lompatan. */
-const keyBase = 'grid cursor-pointer place-items-center rounded-[20px] font-medium tabular-nums transition-[height,transform] duration-200 active:scale-[0.96] disabled:cursor-not-allowed '
-const keyFull = 'h-14 text-[26px] [@media(max-height:700px)]:h-12 [@media(min-height:780px)]:h-[60px] '
-const keyCompact = 'h-11 text-[22px] [@media(max-height:700px)]:h-[38px] [@media(min-height:780px)]:h-12 '
+const keyBase = 'grid cursor-pointer place-items-center rounded-[20px] font-medium tabular-nums h-full min-h-0 active:scale-[0.96] disabled:cursor-not-allowed '
+/* Tinggi papan TETAP (4 baris tombol + 3 jarak). Baris operator mengambil ruang dari dalamnya dan 4 baris
+   angka mengisi sisanya, jadi membuka kalkulator tidak menggeser apa pun di atas atau di bawah papan. Dulu
+   tinggi tombol diganti lewat kelas sementara baris operator masih tumbuh pelan, sehingga isi di atasnya
+   bergerak bolak-balik. */
+const PAD_H = 'h-[248px] [@media(max-height:700px)]:h-[216px] [@media(min-height:780px)]:h-[264px] '
 const opCls = 'grid h-10 cursor-pointer place-items-center rounded-full bg-brand-100 text-[22px] font-medium text-brand-600 transition-transform duration-100 active:scale-[0.96] [@media(max-height:700px)]:h-9 '
 
 export default function AmountPad({
@@ -44,10 +47,11 @@ export default function AmountPad({
   quickLabel = 'Simpan cepat', quickDanger = false,
   active = null, done = false,
 }) {
-  const keyCls = keyBase + (showOps ? keyCompact : keyFull)
+  const keyCls = keyBase + (showOps ? 'text-[22px] ' : 'text-[26px] ')
   const digitCls = keyCls + 'bg-transparent text-ink active:bg-[var(--chip2)]'
   return (
     <div>
+      <div className={'flex flex-col ' + PAD_H}>
       {/* Baris operator: tinggi 0 → auto lewat `Collapse`, sama dengan daftar lipat lain. */}
       <Collapse open={showOps}>
         <div className="grid grid-cols-5 gap-2 pb-2 [@media(max-height:700px)]:pb-1.5">
@@ -63,7 +67,7 @@ export default function AmountPad({
         </div>
       </Collapse>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-4 gap-2">
         {ROWS.flat().map((k) => (
           <button key={k} type="button" className={digitCls} onClick={() => { onKey(k) }} aria-label={k}>{k}</button>
         ))}
@@ -76,6 +80,7 @@ export default function AmountPad({
                 className={keyCls + 'bg-transparent text-brand-600 active:bg-[var(--chip2)]'}>
           <Icon name="backspace" size={22} />
         </button>
+      </div>
       </div>
 
       <div className="mt-3">

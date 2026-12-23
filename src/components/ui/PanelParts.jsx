@@ -11,6 +11,7 @@ import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { useExitAnim, useExitRef } from '../../lib/view/panel'
 import { useEdgeBounce } from '../../lib/view/edgeBounce'
+import { APP_HEIGHT, liftStyle, useLembarKeyboard } from '../../lib/view/lembarKeyboard'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
 /* Potongan panel layar-penuh yang dipakai lebih dari satu tempat:
@@ -79,6 +80,10 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
   const [closing, exit] = useExitAnim(onClose, dialog ? 160 : 300)
   useExitRef(exitRef, exit)
   useEdgeBounce(panel)
+  /* `dialog` kartu kecil di tengah: tetap mengikuti area di atas keyboard (`--vv-*`), tidak memakai aturan lembar. */
+  const still = useRef(null)
+  const room = useRef(null)
+  const pin = useLembarKeyboard(dialog ? still : panel, room)
   /* Prioritas 10: lembar pemilih selalu di atas panel yang membukanya, jadi satu
      tekanan Escape menutup lembar ini saja.
 
@@ -95,8 +100,8 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
    Tanggal & waktu supaya kalender dan tombol Selesai muat satu layar.
 
    `float` = gaya lembar Anggaran/Tujuan: melayang dengan jarak dari tepi, semua sudut
-   32 px, latar putih, judul besar di kiri + tombol X. Tingginya mengikuti layar
-   yang terlihat (`--vv-*`) supaya tidak tertutup keyboard.
+   32 px, latar putih, judul besar di kiri + tombol X. Tingginya tetap saat keyboard
+   naik (lihat `lib/view/lembarKeyboard.js`).
 
    `children` boleh berupa fungsi `(close) => ...`: tombol di dalam lembar memanggil
    `close()` (atau `close(fn)` untuk menjalankan `fn` SETELAH lembar selesai turun)
@@ -110,10 +115,10 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
          className={'fixed inset-x-0 flex justify-center ' + (above ? 'z-[55] ' : 'z-[45] ')
            + (dialog ? 'items-center scrim-dialog p-5' : 'inset-0 items-end scrim-sheet sm:items-center') + (float ? ' px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]' : '')
            + (closing ? ' anim-fade-out pointer-events-none' : ' anim-fade')}
-         style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : { ...(float && { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }), paddingTop: 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}>
+         style={dialog ? { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' } : { ...APP_HEIGHT, paddingTop: pin?.paddingTop ?? 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)', ...(pin && { paddingBottom: pin.paddingBottom }) }}>
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : () => exit()}
               className="absolute inset-0 touch-none cursor-default" />
-      <div ref={panel}
+      <div ref={panel} style={dialog ? undefined : liftStyle(pin)}
            className={'relative w-full touch-auto overscroll-contain overlay-flat '
         + (fill ? 'flex h-[94%] max-h-[680px] min-h-0 flex-col overflow-hidden ' : 'overflow-y-auto ')
         + (dialog
@@ -159,6 +164,7 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
           </div>
         )}
         {typeof children === 'function' ? children(exit) : children}
+        {!dialog && !fill && <div ref={room} aria-hidden="true" />}
       </div>
     </div>
   )

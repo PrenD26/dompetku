@@ -44,6 +44,7 @@ export default function DashboardPanels({
   return (
     <Modal key={panel === 'cari' || panel === 'scan' ? panel : 'panel'}
            closing={closing} full={panel === 'transaksi' || panel === 'edit' || KELOLA_FULL.has(panel)}
+           still={panel === 'transaksi' || panel === 'edit'}
            label={PANEL_LABEL[panel] || 'Panel'} onClose={panel === 'edit' ? goBack : panel === 'transaksi' ? leaveTransfer : close}
            origin={fromOrigin ? panelOrigin : null}
            originEl={fromOrigin ? panelOriginEl : null}>

@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.8.5] — 2026-12-23
+
+### Diperbaiki
+- Semua form berbentuk kartu tidak lagi berubah ukuran saat keyboard muncul.
+- Tombol Simpan di form tersebut tidak lagi ikut naik di atas keyboard.
+- Halaman Catat tidak lagi ikut bergeser saat menulis catatan.
+- Membuka tombol + − di Catat hanya mengecilkan papan angka.
+
 ## [5.8.4] — 2026-12-23
 
 ### Diperbaiki

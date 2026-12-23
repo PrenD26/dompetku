@@ -8,6 +8,7 @@ import { useFocusTrap } from '../../lib/view/focus'
 import { revealField } from '../../lib/view/viewport'
 import { useEdgeBounce } from '../../lib/view/edgeBounce'
 import AnimatedHeight from './AnimatedHeight'
+import { APP_HEIGHT, liftStyle, useLembarKeyboard } from '../../lib/view/lembarKeyboard'
 
 /* Kolom yang diketuk digulir ke area yang terlihat (di atas keyboard), hanya di
    dalam scroller panelnya — bukan lewat `scrollIntoView` yang menggeser visual
@@ -22,11 +23,10 @@ function useRevealFocus(ref) {
     const run = () => {
       const a = document.activeElement
       if (!a || !el.contains(a) || !FIELD.test(a.tagName)) return
+      /* Kolom di lembar yang menumpang di atas panel diurus lembar itu sendiri. */
+      if (a.closest('[role="dialog"]') !== el.closest('[role="dialog"]')) return
       /* Kaki lembar yang menempel menutupi dasar area gulir; kolom harus muncul di atasnya. */
-      /* Di lembar `penuh` dengan keyboard terbuka, kaki lembar ada di balik keyboard, jadi tak perlu ruang. */
-      const hidden = el.dataset.penuh != null && parseInt(document.documentElement.style.getPropertyValue('--kb-h'), 10) > 0
-      const foot = !hidden && a.closest('[role="dialog"]') === el ? el.querySelector('[data-sheet-foot]') : null
-      revealField(a, 16, foot ? foot.offsetHeight + 8 : 16)
+      revealField(a, 16, 16)
     }
     const later = (ms) => { clearTimeout(t); t = setTimeout(run, ms) }
     const onFocus = (e) => { if (FIELD.test(e.target.tagName)) later(280) }
@@ -42,30 +42,6 @@ function useRevealFocus(ref) {
   }, [ref])
 }
 
-/* Lembar `tetap`: jarak atas dan bawahnya dibekukan sejak lembar dibuka. Keduanya memakai safe-area, dan di
-   sebagian HP safe-area bawah (bar navigasi) jadi 0 saat keyboard naik, sehingga lembar turun beberapa piksel.
-   Dibaca ulang hanya bila lebar layar berubah (diputar). */
-function usePinnedInsets(ref, active) {
-  const [pin, setPin] = useState(null)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!active || pin || !el) return
-    setPin({ marginBottom: getComputedStyle(el).marginBottom, paddingTop: getComputedStyle(el.parentElement).paddingTop })
-  }, [ref, active, pin])
-  useEffect(() => {
-    if (!active) return undefined
-    let width = window.innerWidth
-    const onResize = () => {
-      if (window.innerWidth === width) return
-      width = window.innerWidth
-      setPin(null)
-    }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [active])
-  return pin
-}
-
 /* Dua bentuk panel, dirender sebagai komponen berbeda supaya hook fokus dan
    Escape hanya terpasang di lapisan yang benar-benar aktif. `label` dibacakan
    pembaca layar sebagai nama dialog; `onClose` membuat Escape menutup panel
@@ -76,13 +52,12 @@ function usePinnedInsets(ref, active) {
    tumbuh ke atas dan menyusut ke bawah, bukan melompat. Jangan dipasangkan dengan `AnimatedHeight` lain di
    dalam isinya: dua animasi tinggi bertumpuk bergetar.
 
-   `tetap` (hanya lembar): lembar tidak ikut mengecil saat keyboard naik; keyboard hanya menutupi bagian
-   bawahnya (termasuk tombol simpan, yang tidak ikut naik), jadi tidak berkedip. `penuh` (bersama `tetap`):
-   di HP tingginya selalu sama apa pun isinya, dan di bawah isinya diberi ruang gulir setinggi keyboard. */
-export default function Modal({ children, closing = false, full = false, origin = null, originEl = null, label = 'Panel', onClose, wide = false, smooth = false, tetap = false, penuh = false }) {
+   Semua lembar tidak ikut mengecil saat keyboard naik (lihat `lib/view/lembarKeyboard.js`). `penuh` (hanya
+   lembar): di HP tingginya selalu sama apa pun isinya. `still` (hanya panel penuh): tidak mengikuti keyboard. */
+export default function Modal({ children, closing = false, full = false, origin = null, originEl = null, label = 'Panel', onClose, wide = false, smooth = false, penuh = false, still = false }) {
   return full
-    ? <FullModal closing={closing} origin={origin} originEl={originEl} label={label} onClose={onClose}>{children}</FullModal>
-    : <SheetModal closing={closing} label={label} onClose={onClose} wide={wide} smooth={smooth} tetap={tetap} penuh={penuh}>{children}</SheetModal>
+    ? <FullModal closing={closing} origin={origin} originEl={originEl} label={label} onClose={onClose} still={still}>{children}</FullModal>
+    : <SheetModal closing={closing} label={label} onClose={onClose} wide={wide} smooth={smooth} penuh={penuh}>{children}</SheetModal>
 }
 
 /* Posisi awal/akhir sembunyi untuk gerak naik/turun: setinggi layar, jadi sheet (juga kartu di
@@ -116,7 +91,8 @@ const EASE_SHEET_CLOSE = `cubic-bezier(${TWEEN_CLOSE.ease.join(',')})`
      `closing`) membuat lembar kembali sendiri. Pointer events ditulis langsung, bukan `drag` Motion,
      supaya `touch-action` dan seleksi teks di isi lembar tidak ikut berubah.
    - `prefers-reduced-motion`: lembar langsung di tempat, seperti aturan CSS lain. */
-function SheetModal({ children, closing = false, label = 'Panel', onClose, wide = false, smooth = false, tetap = false, penuh = false }) {
+function SheetModal({ children, closing = false, label = 'Panel', onClose, wide = false, smooth = false, penuh = false }) {
+  const room = useRef(null)
   const box = useRef(null)
   const scrim = useRef(null)
   const anims = useRef([])
@@ -128,9 +104,8 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
 
   useEscape(onClose, { active: !!onClose })
   useFocusTrap(box)
-  useRevealFocus(box)
   useEdgeBounce(box)
-  const pin = usePinnedInsets(box, tetap)
+  const pin = useLembarKeyboard(box, room)
 
   /* Sebelum paint, bukan effect pasif: `lockScroll` memindahkan body ke
      `position: fixed` dan menghilangkan scrollbar, yang merelayout seluruh
@@ -252,10 +227,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
     }
   }
 
-  /* Tinggi dan posisi lembar mengikuti area yang terlihat di atas keyboard lewat
-     --vv-top/--vv-bottom (lihat lib/viewport.js). Dulu: `height` dari
-     visualViewport.height di `top: 0`, yang meleset begitu visual viewport
-     tergeser — lembar turun ke bawah keyboard dan tombol Simpan terpotong.
+  /* Tinggi dan posisi lembar terhadap keyboard: lihat `lib/view/lembarKeyboard.js`.
 
      Latar gelap adalah anak tersendiri (bukan latar pembungkus) supaya opasitasnya bisa mengikuti
      posisi lembar tanpa ikut memudarkan lembar. Lembar diberi `relative`: tanpa transform (saat diam,
@@ -263,7 +235,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
   return (
     <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain px-3 sm:items-center '
       + (closing ? 'pointer-events-none' : '')}
-         style={{ ...(tetap ? { top: 0, height: 'var(--app-h, 100%)' } : { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }), paddingTop: pin?.paddingTop ?? 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}>
+         style={{ ...APP_HEIGHT, paddingTop: pin?.paddingTop ?? 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}>
       {/* APK: blur ada di lapisan sendiri yang diam (`.sheet-blur`), jadi langsung tampil tanpa dihitung ulang
           tiap frame; lapisan gelap di atasnya yang mengikuti gerak lembar. Di web lapisan ini tersembunyi. */}
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />
@@ -271,7 +243,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
            onClick={() => { if (onClose && !closingRef.current) onClose() }} />
       <div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
              className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[32px] border border-line bg-white p-5 sm:mb-0 overlay-flat sm:max-w-md focus:outline-none' + (wide ? ' lg:max-w-2xl' : '') + (penuh ? ' max-sm:h-[92%]' : '')}
-             data-susul-modal="" data-penuh={penuh ? '' : undefined} style={{ maxHeight: '92%', transformOrigin: '50% 100%', ...(pin && { marginBottom: pin.marginBottom }) }}>
+             data-susul-modal="" data-penuh={penuh ? '' : undefined} style={{ maxHeight: '92%', transformOrigin: '50% 100%', ...liftStyle(pin) }}>
         {/* Pegangan sheet (iOS/One UI); hanya HP, di desktop sheet jadi kartu tengah. Area sentuhnya
             selebar lembar dan ±38 px tinggi (jauh lebih besar dari batang 6 px); tata letak isi
             di bawahnya tetap sama seperti sebelumnya. `touch-none`: gestur tarik tidak diambil
@@ -282,7 +254,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
         </div>
         {smooth ? <AnimatedHeight>{children}</AnimatedHeight> : children}
         {/* Ruang gulir, bukan padding: padding ikut mendorong kaki lembar yang menempel ke atas keyboard. */}
-        {penuh && <div aria-hidden="true" style={{ height: 'var(--kb-h, 0px)' }} />}
+        <div ref={room} aria-hidden="true" />
       </div>
     </div>
   )
@@ -315,7 +287,9 @@ const EASE_CLOSE = 'cubic-bezier(.4,0,.2,1)' // melambat halus, tanpa overshoot
    origin = { x, y, r } relatif terhadap sudut kiri-atas panel (0,0 = viewport).
    originEl = elemen DOM lingkaran avatar; diukur ULANG di dalam layout effect —
    lihat measureOrigin. */
-function FullModal({ children, closing, origin, originEl, label = 'Panel', onClose }) {
+function FullModal({ children, closing, origin, originEl, label = 'Panel', onClose, still = false }) {
+  /* `still` (Catat): panel tidak ikut mengecil saat keyboard naik; kolom ketiknya ada di lembar tersendiri. */
+  const area = still ? APP_HEIGHT : { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }
   const panelRef = useRef(null)
   const innerRef = useRef(null)
   const animsRef = useRef([])
@@ -698,7 +672,7 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
             containing block dan merusak `position: fixed` di dalamnya). */}
         <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
              data-panel-full="" data-no-swipe="" className={'fixed inset-x-0 z-50 bg-[var(--base)] outline-none' + (lite ? ' overflow-hidden' : '')}
-             style={{ willChange: lite ? undefined : 'clip-path', top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
+             style={{ willChange: lite ? undefined : 'clip-path', ...area }}>
           {lite && <div ref={diskRef} aria-hidden="true" className="pointer-events-none absolute hidden rounded-full bg-[var(--base)] will-change-transform" />}
           <div ref={innerRef} className="hide-scroll relative h-full overflow-y-auto overscroll-contain">
             {children}
@@ -723,7 +697,7 @@ function FullModal({ children, closing, origin, originEl, label = 'Panel', onClo
          data-panel-full="" data-no-swipe=""
          className={'fixed inset-x-0 z-50 bg-[var(--base)] outline-none '
            + (closing ? 'anim-swipe-out' : 'anim-swipe')}
-         style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }}>
+         style={area}>
       <div ref={innerRef} className="hide-scroll h-full overflow-y-auto overscroll-contain">{children}</div>
     </div>
   )

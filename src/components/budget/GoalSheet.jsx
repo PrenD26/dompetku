@@ -144,7 +144,7 @@ export default function GoalSheet({ editing, patch, error, busy, canSave, closin
 
         {error && <p role="alert" className="mb-0 mt-4 px-2 text-sm text-neg">{error}</p>}
 
-        <div className="sticky bottom-0 -mx-5 mt-4 px-5 pb-1 pt-3"
+        <div data-sheet-foot="" className="sticky bottom-0 -mx-5 mt-4 px-5 pb-1 pt-3"
              style={{ background: 'linear-gradient(to top, var(--surface) 70%, transparent)' }}>
           <button type="submit" data-guide="tujuan-simpan" className={pillBtn + ' !min-h-14 w-full !text-base'} disabled={!canSave}>
             {busy ? 'Menyimpan...' : editing.id ? 'Simpan perubahan' : 'Simpan tujuan'}

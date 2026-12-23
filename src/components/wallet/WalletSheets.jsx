@@ -1,4 +1,5 @@
 import { findSimilar } from '../../lib/finance/kategoriMirip'
+import { APP_HEIGHT, liftStyle, useLembarKeyboard } from '../../lib/view/lembarKeyboard'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rpcHilang } from '../../lib/data/rpc'
@@ -50,6 +51,8 @@ export function BottomSheet({ label, onClose, children, closing = false, content
     return () => { clearTimeout(t); el.classList.remove('panel-opening') }
   }, [])
   useEdgeBounce(panel)
+  const room = useRef(null)
+  const pin = useLembarKeyboard(panel, room)
   const drag = useSheetDrag(panel, closing ? undefined : onClose)
   const prev = useRef({ key: contentKey, depth })
   const anim = useRef('')
@@ -60,14 +63,14 @@ export function BottomSheet({ label, onClose, children, closing = false, content
 
   return (
     <div role="dialog" aria-modal="true" aria-label={label} data-no-swipe=""
-         style={{ paddingTop: 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}
+         style={{ ...APP_HEIGHT, paddingTop: pin?.paddingTop ?? 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}
          className={'fixed inset-0 ' + layer + ' flex items-end justify-center scrim-sheet scrim-split sheet-root px-3 sm:items-center ' + (closing ? 'anim-fade-out' : 'anim-fade')}>
       {/* APK: blur dan gelap di lapisan terpisah (lihat `.sheet-blur` / `.sheet-dim`); di web keduanya tersembunyi. */}
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-dim" />
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : onClose}
               className="absolute inset-0 touch-none cursor-default" />
-      <div ref={panel} className={'surface relative max-h-[92%] w-full touch-auto overflow-y-auto overscroll-contain mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[32px] border border-line bg-white px-5 pb-5 pt-3 sm:mb-0 overlay-flat sm:max-w-md sm:rounded-[32px] '
+      <div ref={panel} style={liftStyle(pin)} className={'surface relative max-h-[92%] w-full touch-auto overflow-y-auto overscroll-contain mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[32px] border border-line bg-white px-5 pb-5 pt-3 sm:mb-0 overlay-flat sm:max-w-md sm:rounded-[32px] '
                       + (closing ? 'anim-mekar-out' : 'anim-mekar')}>
         <div aria-hidden="true" {...drag} className="-mx-5 -mt-3 flex cursor-grab touch-none justify-center pb-5 pt-3 sm:hidden">
           <span className="h-1.5 w-12 rounded-full bg-muted/40" />
@@ -75,6 +78,7 @@ export function BottomSheet({ label, onClose, children, closing = false, content
         <AnimatedHeight>
           <div key={contentKey} data-susul="" className={anim.current}>{children}</div>
         </AnimatedHeight>
+        <div ref={room} aria-hidden="true" />
       </div>
     </div>
   )
