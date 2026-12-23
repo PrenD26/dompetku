@@ -82,7 +82,7 @@ function NavButton({ icon, label, active = false, onClick, itemKey }) {
     <button type="button" onClick={onClick} data-nav-item={itemKey}
             aria-label={label} aria-current={active ? 'page' : undefined}
             className="relative z-10 flex min-w-0 flex-1 cursor-pointer items-center justify-center">
-      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} outline={!active} /></span>
+      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} outline={!active} nav /></span>
     </button>
   )
 }
@@ -95,7 +95,7 @@ function NavCap({ icon, label, active = false, onClick, itemKey }) {
             aria-label={label} aria-current={active ? 'page' : undefined}
             className={'nav-cap relative z-10 flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center '
               + (active ? 'is-on text-brand-600' : 'text-muted')}>
-      <Icon name={icon} size={24} outline={!active} />
+      <Icon name={icon} size={24} outline={!active} nav />
     </button>
   )
 }

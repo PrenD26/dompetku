@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.9.2] — 2026-12-24
+
+### Baru
+- Ikon menu utama dan Cari punya desain baru khas Avara.
+
 ## [5.9.1] — 2026-12-23
 
 ### Baru
