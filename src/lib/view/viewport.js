@@ -22,7 +22,7 @@ const KEYBOARD_MIN = 80
 
 let raf = 0
 let started = false
-/* Tinggi layar penuh yang pernah terlihat pada lebar ini (lihat `--app-h`). */
+/* Tinggi layar terakhir sebelum keyboard naik, pada lebar ini (lihat `--app-h`). */
 let fullH = 0
 let fullW = 0
 
@@ -50,9 +50,13 @@ function measure() {
      jendela desktop yang diperkecil langsung diikuti. */
   const layar = window.innerHeight
   if (window.innerWidth !== fullW) { fullW = window.innerWidth; fullH = layar }
-  fullH = Math.max(fullH, layar)
   const touch = !!window.matchMedia?.('(pointer: coarse)').matches
-  const appH = touch && fullH - layar >= KEYBOARD_MIN ? fullH : layar
+  const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')
+  /* Bukan tinggi terbesar yang pernah ada: selisih kecil (bilah navigasi, bilah alamat) akan membuat lembar
+     bergeser begitu keyboard naik. */
+  const hold = touch && fullH > layar && (typing || fullH - layar >= KEYBOARD_MIN)
+  if (!hold) fullH = layar
+  const appH = hold ? fullH : layar
   let kb = 0
   if (!vv || vv.scale <= 1.01) kb = Math.max(0, Math.round(appH - (vv ? vv.offsetTop + vv.height : layar)))
   root.style.setProperty('--app-h', `${appH}px`)

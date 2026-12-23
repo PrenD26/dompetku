@@ -31,6 +31,27 @@ export const APP_HEIGHT = { top: 0, height: 'var(--app-h, 100%)' }
 /* Dipasang di kartu. `--lift` ditulis langsung ke DOM; nilai awal di sini juga memutus warisan dari lembar di luarnya. */
 export const liftStyle = (pin) => ({ '--lift': '0px', ...(pin && { marginBottom: `calc(${pin.marginBottom} + var(--lift))` }) })
 
+/* Ukuran yang dibaca sekali saat tampil (keyboard tertutup) lalu dibekukan; dibaca ulang hanya bila lebar layar
+   berubah. Hanya layar sentuh, supaya jendela desktop tetap bebas diubah ukurannya. `read` harus fungsi tetap. */
+export function useBeku(ref, read, active = true) {
+  const [value, setValue] = useState(null)
+  useLayoutEffect(() => {
+    if (!active || value !== null || !ref.current || !window.matchMedia?.('(pointer: coarse)').matches) return
+    setValue(read(ref.current))
+  }, [ref, read, active, value])
+  useEffect(() => {
+    let width = window.innerWidth
+    const onResize = () => {
+      if (window.innerWidth === width) return
+      width = window.innerWidth
+      setValue(null)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  return value
+}
+
 function usePinnedInsets(card) {
   const [pin, setPin] = useState(null)
   useLayoutEffect(() => {

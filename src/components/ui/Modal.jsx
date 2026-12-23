@@ -8,7 +8,7 @@ import { useFocusTrap } from '../../lib/view/focus'
 import { revealField } from '../../lib/view/viewport'
 import { useEdgeBounce } from '../../lib/view/edgeBounce'
 import AnimatedHeight from './AnimatedHeight'
-import { APP_HEIGHT, liftStyle, useLembarKeyboard } from '../../lib/view/lembarKeyboard'
+import { APP_HEIGHT, liftStyle, useBeku, useLembarKeyboard } from '../../lib/view/lembarKeyboard'
 
 /* Kolom yang diketuk digulir ke area yang terlihat (di atas keyboard), hanya di
    dalam scroller panelnya — bukan lewat `scrollIntoView` yang menggeser visual
@@ -41,6 +41,8 @@ function useRevealFocus(ref) {
     }
   }, [ref])
 }
+
+const readHeight = (el) => el.offsetHeight
 
 /* Dua bentuk panel, dirender sebagai komponen berbeda supaya hook fokus dan
    Escape hanya terpasang di lapisan yang benar-benar aktif. `label` dibacakan
@@ -289,8 +291,10 @@ const EASE_CLOSE = 'cubic-bezier(.4,0,.2,1)' // melambat halus, tanpa overshoot
    lihat measureOrigin. */
 function FullModal({ children, closing, origin, originEl, label = 'Panel', onClose, still = false }) {
   /* `still` (Catat): panel tidak ikut mengecil saat keyboard naik; kolom ketiknya ada di lembar tersendiri. */
-  const area = still ? APP_HEIGHT : { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }
   const panelRef = useRef(null)
+  /* Tingginya dibekukan dalam piksel, supaya isi yang dipusatkan (nominal Catat) tidak bergeser sama sekali. */
+  const height = useBeku(panelRef, readHeight, still)
+  const area = still ? { top: 0, height: height ?? APP_HEIGHT.height } : { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }
   const innerRef = useRef(null)
   const animsRef = useRef([])
 

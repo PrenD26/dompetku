@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { InStack, reduced } from '../../lib/view/smooth'
 import { gerakMs } from '../../lib/view/gerak'
+import { jellyCard } from '../../lib/view/jelly'
 
 /* Widget bertumpuk di Ringkasan: semua kartu menempati satu slot, berlapis seperti tumpukan wallet.
    Tepi atas dua kartu di belakang mengintip di atas kartu depan.
@@ -10,6 +11,7 @@ import { gerakMs } from '../../lib/view/gerak'
    - Arah dikunci di `LOCK_AT`: sentuhan menegak tetap menggulir halaman; ketukan tetap sampai ke widget.
      `data-no-swipe` mencegah geseran ini ikut memindah menu.
    - Tinggi wadah mengikuti tinggi asli kartu depan; kartu belakang dipotong setinggi itu.
+   - Kenyal seperti geseran wallet: kartu memanjang saat ditarik dan memantul saat mendarat.
    - Gerak dikurangi (`reduced()`): kartu langsung berganti.
    - `slides`: [{ id, label, node }]. */
 
@@ -36,6 +38,7 @@ export default function CardStack({ slides, label = 'Tumpukan kartu' }) {
   const [height, setH] = useState(0)
   const box = useRef(null)
   const inner = useRef({})
+  const cards = useRef({}) // id -> akar kartu (untuk pantulan jelly saat mendarat)
   const gesture = useRef(null)
   const swiped = useRef(false)
   const timers = useRef([])
@@ -80,6 +83,9 @@ export default function CardStack({ slides, label = 'Tumpukan kartu' }) {
     setFly({ id, kind, phase: 1 })
     later(() => { setOrder(next); setFly({ id, kind, phase: 2 }) }, OUT_MS)
     later(() => setFly(null), OUT_MS + BACK_MS)
+    /* Kartu yang naik ke depan memantul saat hampir sampai. */
+    const front = next[0]
+    later(() => jellyCard(cards.current[front]), OUT_MS + Math.round(BACK_MS * (kind === 'out' ? 0.3 : 0.5)))
   }
 
   const onDown = (e) => {
@@ -108,6 +114,7 @@ export default function CardStack({ slides, label = 'Tumpukan kartu' }) {
     const v = dx / Math.max(1, e.timeStamp - g.t)
     if (dx < -SWIPE_AT || v < -FLICK_V) turn(1)
     else if (dx > SWIPE_AT || v > FLICK_V) turn(-1)
+    else jellyCard(cards.current[topId], 420)
   }
   const onKey = (e) => {
     if (e.key === 'ArrowLeft') { e.preventDefault(); turn(1) }
@@ -134,7 +141,8 @@ export default function CardStack({ slides, label = 'Tumpukan kartu' }) {
           let transition = reduced() ? 'none' : MOVE
           let z = 100 - pos
           if (drag && top) {
-            transform = `translateX(${drag < 0 ? drag : drag * 0.2}px) translateY(0px) rotate(${drag < 0 ? drag / 40 : 0}deg) scale(1)`
+            const stretch = Math.min(0.032, Math.abs(drag) / 2600)
+            transform = `translateX(${drag < 0 ? drag : drag * 0.2}px) translateY(0px) rotate(${drag < 0 ? drag / 40 : 0}deg) scale(${1 + stretch}, ${1 - stretch * 0.75})`
             transition = 'none'
           } else if (drag < 0 && pos > 0) {
             transform = slot(Math.min(2, Math.max(0, pos - pull))) // kartu belakang ikut maju
@@ -153,7 +161,7 @@ export default function CardStack({ slides, label = 'Tumpukan kartu' }) {
             z = mine.kind === 'out' ? 1 : 200
           }
           return (
-            <div key={id} role="group" aria-roledescription="slide" aria-label={`${ids.indexOf(id) + 1} dari ${n}: ${byId.get(id).label}`}
+            <div key={id} ref={(el) => { cards.current[id] = el }} role="group" aria-roledescription="slide" aria-label={`${ids.indexOf(id) + 1} dari ${n}: ${byId.get(id).label}`}
                  aria-hidden={!top || undefined} inert={!top || undefined}
                  className="absolute inset-x-0 top-0 overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface)]"
                  style={{

@@ -60,6 +60,8 @@ v5.8.5: semua lembar (`Modal`, `Sheet` selain `dialog`, `BottomSheet`) memakai s
 
 v5.8.6: Halus = 0,75 dan memakai blur (blur mati hanya di Mati); tetesan toast masuk .9 s, keluar .65 s, dan `--gerak-t` toast dikunci 1 (Halus sama dengan Penuh). **Menunggu uji di HP.**
 
+v5.8.7: panel Catat tingginya dibekukan dalam piksel dan jarak bawah isinya dibekukan (`useBeku`); `--app-h` memakai tinggi terakhir sebelum keyboard, bukan tinggi terbesar. `CardStack` memakai `jellyCard` + regangan saat ditarik seperti `WalletStack`. **Menunggu uji di HP** (posisi nominal saat Catatan dibuka).
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

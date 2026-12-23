@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { SLIDE } from '../../lib/view/motion'
+import { useBeku } from '../../lib/view/lembarKeyboard'
 import { gerakMs } from '../../lib/view/gerak'
 import { initialsOf, rupiah } from '../../lib/util/format'
 import { toast, useToastFrom, done } from '../../lib/view/toast'
@@ -41,6 +42,8 @@ const KINDS = [
   { key: 'pemasukan', label: 'Masuk' },
   { key: 'transfer', label: 'Transfer' },
 ]
+
+const readPadBottom = (el) => getComputedStyle(el).paddingBottom
 
 export default function AddTransaction({ userId, accounts, categories, txs = [], rules = null, prefill = null, tx = null, reload, onSaved, onClose, onDelete, onLearn }) {
   const edit = Boolean(tx)
@@ -117,6 +120,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   /* Sub-layar punya entri riwayat sendiri: back kembali ke form, bukan menutup
      panel transaksi. Nilai `view` sekaligus menjadi kunci lapisan. */
   const sheetExit = useRef(null)
+  const body = useRef(null)
+  const bottomPad = useBeku(body, readPadBottom)
   const backToForm = () => {
     setPicked(null)
     setView('form')
@@ -686,7 +691,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           kategori kembali ke papan angka. Area nominal menyerap sisa tinggi; di
           layar sangat pendek seluruh isi boleh digulir, supaya papan angka tidak
           pernah terpotong. Jenis transaksi ada di header. */}
-      <div onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => { swipeFrom.current = null }}
+      {/* Jarak bawah dibekukan: safe-area bawah bisa jadi 0 saat keyboard naik dan nominal ikut turun. */}
+      <div ref={body} style={bottomPad === null ? undefined : { paddingBottom: bottomPad }} onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => { swipeFrom.current = null }}
            className="hide-scroll mx-auto flex min-h-0 w-full max-w-md flex-1 touch-pan-y flex-col overflow-y-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:content-start lg:items-start lg:gap-x-6">
         <div className="flex min-h-0 w-full flex-1 flex-col lg:col-start-1 lg:flex-none">
         <div data-guide="nominal" className="flex min-h-[128px] flex-1 flex-col">

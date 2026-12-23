@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.8.7] — 2026-12-23
+
+### Baru
+- Widget bertumpuk kini kenyal saat digeser, seperti kartu wallet.
+
+### Diperbaiki
+- Nominal di Catat tidak lagi turun saat menulis catatan.
+
 ## [5.8.6] — 2026-12-23
 
 ### Baru
