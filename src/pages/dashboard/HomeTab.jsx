@@ -1,10 +1,9 @@
 /* Isi tab Ringkasan: zona "Hari ini", kartu yang bisa diatur, dan pintu masuk mode atur.
    Dipindah dari `Dashboard.jsx` tanpa mengubah perilaku; semua state, data, dan
    navigasi tetap milik Dashboard dan masuk lewat satu objek `d`. */
-import { useMemo } from 'react'
 import Icon from '../../components/ui/Icon'
 import { useIsDesktop } from '../../components/layout/OneHeader'
-import { desktopRows } from '../../lib/finance/ringkasan'
+import { desktopItems, toRows } from '../../lib/finance/ringkasan'
 import PendingCard from '../../components/transaction/PendingCard'
 import DueCard from '../../components/budget/DueCard'
 import { EditCanvas, EditEntry, HoldToEdit } from '../../components/budget/RingkasanEditor'
@@ -16,17 +15,16 @@ export default function HomeTab({ d }) {
     queue, due, debtDue, urgentInsights, runInsight, accName, catName, invName,
     online, syncQueue, userId, load, retryItem, removeItem, setConfirmItem, setPanel, catIcon,
     needOnline, skipDue, setFocusDebt, lay, renderItem, selected, setSelId, hideWidget,
-    moveWidget, moveTo, movable, rows,
+    moveWidget, moveTo, movable, rows, renderWidget,
   } = d
 
-  /* Desktop: widget dipasang ke grid 12 kolom (lihat `desktopRows`); HP tetap memakai `rows`. */
+  /* Desktop: konten utama (Total Kekayaan, Transaksi terbaru) di tengah, widget di kolom kanan.
+     HP hanya punya daftar widget. */
   const isDesktop = useIsDesktop()
-  const deskRows = useMemo(() => (isDesktop && !editing ? desktopRows(lay.shown) : []), [isDesktop, editing, lay.shown])
-  const keyOf = (it) => (it.kind === 'stack' ? 'stack:' + it.ids.join('+') : it.id)
-
-  return (
+  const items = isDesktop ? desktopItems(lay.shown) : lay.shown
+  const shownRows = isDesktop && !editing ? toRows(items) : rows
+  const today = (
     <>
-
       {!editing && (queue.length > 0 || due.length > 0 || debtDue.length > 0 || urgentInsights.length > 0) && (
         <section aria-label="Hari ini" className="rise-stagger mt-4 flex flex-col gap-2 [&>*]:!mt-0">
           {urgentInsights.map((item) => (
@@ -55,38 +53,22 @@ export default function HomeTab({ d }) {
         </section>
       )}
 
+    </>
+  )
+  const widgets = (
+    <>
       {/* Kartu yang bisa diatur. Judul zona ("Siklus ini") ikut kartunya,
           jadi tetap masuk akal setelah urutan diubah. Di mode atur widget asli tetap
           tampil dengan kerangka atur (seret, sembunyikan, ketuk untuk ukuran). */}
       {editing && (
-        <EditCanvas items={lay.shown} renderItem={renderItem} selected={selected}
+        <EditCanvas items={items} renderItem={renderItem} selected={selected}
                     onSelect={(id) => setSelId((cur) => (cur === id ? null : id))}
                     onHide={hideWidget}
                     onMove={(id, dir) => changeLayout((l) => moveWidget(l, id, dir, movable))}
                     onMoveTo={(id, to) => changeLayout((l) => moveTo(l, id, to, movable))} />
       )}
 
-      {isDesktop && deskRows.map((row) => (
-        <div key={row.items.map((x) => keyOf(x.it)).join('+')} className="mt-4 grid grid-cols-12 gap-4">
-          {row.items.map(({ it, span }) => (
-            <HoldToEdit key={keyOf(it)} onEdit={() => setEditing(true)}
-                        className="flex min-w-0 [&>*]:!mt-0 [&>*]:w-full [&>*]:min-w-0" style={{ gridColumn: `span ${span}` }}>
-              {renderItem(it)}
-            </HoldToEdit>
-          ))}
-          {row.side.length > 0 && (
-            <div className="flex min-w-0 flex-col gap-4" style={{ gridColumn: 'span 4' }}>
-              {row.side.map((it) => (
-                <HoldToEdit key={keyOf(it)} onEdit={() => setEditing(true)} className="flex min-w-0 flex-1 [&>*]:!mt-0 [&>*]:w-full [&>*]:min-w-0">
-                  {renderItem(it)}
-                </HoldToEdit>
-              ))}
-            </div>
-          )}
-        </div>
-      ))}
-
-      {!isDesktop && rows.map((row) => {
+      {shownRows.map((row) => {
         const lead = row.items[0]
         const key = row.items.map((it) => (it.kind === 'stack' ? 'stack' : it.id)).join('+')
         const gap = 'mt-3'
@@ -97,7 +79,7 @@ export default function HomeTab({ d }) {
               {row.items.map((it) => (
                 <HoldToEdit key={it.kind === 'stack' ? 'stack:' + it.ids.join('+') : it.id}
                             onEdit={() => setEditing(true)}
-                            className="flex min-w-0 [&>*]:!mt-0">
+                            className={'flex min-w-0 [&>*]:!mt-0' + (isDesktop ? ' [&>*]:w-full [&>*]:min-w-0' + (row.items.length === 1 ? ' col-span-2' : '') : '')}>
                   {renderItem(it)}
                 </HoldToEdit>
               ))}
@@ -112,7 +94,34 @@ export default function HomeTab({ d }) {
         )
       })}
 
-      {!editing && <EditEntry onClick={() => setEditing(true)} />}
     </>
+  )
+
+  if (!isDesktop) {
+    return (
+      <>
+        {today}
+        {widgets}
+        {!editing && <EditEntry onClick={() => setEditing(true)} />}
+      </>
+    )
+  }
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="flex min-w-0 flex-col gap-4 [&>*]:!mt-0">
+        {today}
+        {renderWidget('kekayaan', 'full')}
+        {renderWidget('terbaru', '5')}
+      </div>
+      <aside aria-label="Widget" className="min-w-0">
+        {/* Di bawah xl kolom widget turun ke bawah konten utama, jadi judul dan tombolnya ada di sini. */}
+        <div className="flex items-center justify-between xl:hidden">
+          <h2 className="m-0 text-[20px] font-extrabold text-ink">Widget</h2>
+          {!editing && <EditEntry onClick={() => setEditing(true)} />}
+        </div>
+        <div className="xl:[&>*:first-child]:!mt-0">{widgets}</div>
+      </aside>
+    </div>
   )
 }

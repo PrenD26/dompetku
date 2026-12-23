@@ -20,7 +20,7 @@ import { newestFirst } from '../../lib/util/dates'
 import { idSistem } from '../../lib/finance/kategoriSistem'
 import { computeBootFacts, saveBootInsight } from '../../lib/view/bootInsight'
 import { aiOn } from '../../lib/view/avaraAi'
-import { buildInsights, buildStatus } from '../../lib/finance/insights'
+import { buildInsights, buildStatus, urgentToday } from '../../lib/finance/insights'
 import { askSaran } from '../../lib/finance/statusAi'
 import { withGoalProgress } from '../../lib/finance/goals'
 import { forecast } from '../../lib/finance/cashflow'
@@ -288,7 +288,7 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   /* Pembagian tiga zona Ringkasan. Saran `urgent` naik ke zona "Hari ini"
      karena itu yang perlu ditindak sekarang; sisanya masuk widget "Saran".
      Dengan begitu tidak ada saran yang tampil dua kali. */
-  const urgentInsights = insights.filter((i) => i.tone === 'urgent').slice(0, 2)
+  const urgentInsights = urgentToday(insights, due)
   const cycleInsights = insights.filter((i) => i.tone !== 'urgent')
   /* Anggaran dan Saran punya kartu sendiri, jadi "Siklus ini" hanya ada bila arus kas punya isi. */
   const hasCycle = cashflow.enough

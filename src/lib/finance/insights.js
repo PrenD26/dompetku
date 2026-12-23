@@ -522,3 +522,12 @@ export function buildStatus(input = {}, now = new Date(), opts = {}) {
     },
   }
 }
+
+/* Saran mendesak untuk zona "Hari ini". Tagihan berulang yang sudah punya pita Catat/Lewati (`DueCard`)
+   tidak ditampilkan lagi sebagai saran, supaya satu tagihan tidak muncul dua kali. */
+export function urgentToday(insights, due = [], max = 2) {
+  const shown = new Set(due.map((r) => r.id))
+  return insights
+    .filter((i) => i.tone === 'urgent' && !(i.action?.kind === 'due' && shown.has(i.action.item?.id)))
+    .slice(0, max)
+}

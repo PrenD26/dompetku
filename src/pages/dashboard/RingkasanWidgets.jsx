@@ -20,6 +20,7 @@ import CardStack from '../../components/wallet/CardStack'
 import TxRow from '../../components/transaction/TxRow'
 
 export function createWidgetRenderer({
+  isDesktop,
   setPanel, base, cashflow, cycleDays, cycleTotals, cycleNext, cycleInsights, status,
   runInsight, budgetPct, budgetLimit, budgetUsed, needOnline,
   wealthSeries, wealthTotal, wealthMonth, total, investTotal, groupNow, openPanelFrom,
@@ -93,11 +94,11 @@ export function createWidgetRenderer({
         return <CatatTile streak={rajin} onOpen={openAdd} />
       case 'terbaru':
         return (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-            <section className={card + ' hidden md:block'}>
+          <div className={'grid grid-cols-[minmax(0,1fr)] gap-4' + (isDesktop ? '' : ' md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]')}>
+            {!isDesktop && <section className={card + ' hidden md:block'}>
               <h2 className="m-0 mb-1 font-bold">Wallet</h2>
               <DashWallets accounts={accounts} />
-            </section>
+            </section>}
 
             <section className="wgt wgt-wide !pb-2.5">
               <div className="flex items-center justify-between">

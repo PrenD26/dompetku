@@ -123,7 +123,7 @@ function Tile({ it, selected, dragging, setRef, onSelect, onHide, onGrip, onMove
            zIndex: dragging ? 30 : undefined,
            touchAction: 'pan-y',
          }}>
-      <div inert className={'h-full select-none [&>*]:!mt-0 ' + (it.size === 'half' ? 'flex min-w-0 ' : '')
+      <div inert className={'h-full select-none [&>*]:!mt-0 ' + (it.size === 'half' ? 'flex min-w-0 [&>*]:w-full [&>*]:min-w-0 ' : '')
         + (it.id === 'terbaru' ? 'max-h-[300px] overflow-hidden rounded-[28px]' : '')}>
         {children}
       </div>

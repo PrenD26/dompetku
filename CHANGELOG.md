@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.8.9] — 2026-12-23
+
+### Baru
+- Ringkasan di PC kini punya konten utama dan kolom widget.
+- Total kekayaan dan transaksi terbaru di PC selalu tampil di tengah.
+- Kotak cari di PC kini lebih lebar.
+
+### Diperbaiki
+- Tagihan berulang yang jatuh tempo tidak lagi muncul dua kali.
+
 ## [5.8.8] — 2026-12-23
 
 ### Baru

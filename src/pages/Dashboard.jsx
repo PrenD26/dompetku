@@ -39,6 +39,7 @@ import { useTxActions } from './dashboard/useTxActions'
 import { useVoiceFlow } from './dashboard/useVoiceFlow'
 import { useVoiceUi } from './dashboard/useVoiceUi'
 import { useDashboardTabs } from './dashboard/useDashboardTabs'
+import { desktopAvail } from '../lib/finance/ringkasan'
 import { useRingkasanLayout } from './dashboard/useRingkasanLayout'
 import { DashboardSearchFold, DashboardSearchIcon } from './dashboard/DashboardSearch'
 import { useDashboardLoad } from './dashboard/useDashboardLoad'
@@ -671,13 +672,14 @@ export default function Dashboard({ session, onReady, booted = false }) {
     lay, rows, movable, shownIds, pairs, selected, selectedItem,
     hideWidget, stackSelected, leaveSelected, splitSelected, candidates,
     sizeOf, isDefault, defaultLayout, moveWidget, moveTo, setSize, setTujuan, toggleHidden,
-  } = useRingkasanLayout({ userId, tab, avail })
+  } = useRingkasanLayout({ userId, tab, avail: isDesktop ? desktopAvail(avail) : avail })
   /* Harus sesudah useRingkasanLayout: `layout` dan `sizeOf` berasal dari sana (dipakai sebelum dideklarasikan
      = layar putih "Cannot access before initialization"). */
   const recent = groupByDay(sortedTxs.slice(0, Number(sizeOf(layout, 'terbaru')) || 5))
 
   /* Kartu Ringkasan yang bisa diatur: `createWidgetRenderer` (pages/dashboard/RingkasanWidgets.jsx). */
-  const { renderItem } = createWidgetRenderer({
+  const { renderItem, renderWidget } = createWidgetRenderer({
+    isDesktop,
     setPanel, base, cashflow, cycleDays, cycleTotals, cycleNext, cycleInsights, status,
     runInsight, budgetPct, budgetLimit, budgetUsed, needOnline,
     wealthSeries, wealthTotal, wealthMonth, total, investTotal, groupNow, openPanelFrom,
@@ -698,7 +700,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     <div ref={rootRef}>
       <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onSettings={openSettings} enter={enter} />
 
-      <div className="mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[248px] lg:w-auto lg:max-w-[1360px] lg:px-6 lg:pb-28 lg:pt-5 xl:ml-[272px] xl:px-8">
+      <div className={'mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[248px] lg:w-auto lg:px-6 lg:pb-28 lg:pt-5 xl:ml-[272px] xl:px-8 ' + (tab === 'ringkasan' ? 'lg:max-w-[1640px]' : 'lg:max-w-[1360px]')}>
         {/* HP: header menempel di atas saat gulir (latar --base opak, z-30 di bawah dock z-40 dan
             Modal z-50). Laptop tetap statis. Foto profil: di HP ia di kanan baris aksi (`ProfileButton`, buka
             Pengaturan) untuk kedua gaya bilah; di laptop ia tombol Pengaturan di Rail. Kolom Cari (`fold`) ikut terlipat saat header
@@ -745,6 +747,17 @@ export default function Dashboard({ session, onReady, booted = false }) {
         ) : (
         <div className={enter ? 'app-rise' : undefined}>
           <DesktopHeader title={headerTitle}
+            side={tab !== 'ringkasan' ? null : (
+              <>
+                <h2 className="m-0 text-[20px] font-extrabold text-ink">Widget</h2>
+                {!editing && (
+                  <button type="button" disabled={!loaded} onClick={() => setEditing(true)}
+                          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[var(--surface)] px-4 text-[13.5px] font-bold text-ink disabled:opacity-60">
+                    <Icon name="sliders" size={16} />Atur widget
+                  </button>
+                )}
+              </>
+            )}
             search={{
               txs: sortedTxs, catName, accName, investments: view.investments, userId, disabled: !loaded,
               onCamera: openScanCamera,
@@ -802,7 +815,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
               editing, setEditing, layout, changeLayout, isDefault, defaultLayout,
               queue, due, debtDue, urgentInsights, runInsight, accName, catName, invName,
               online, syncQueue, userId, load, retryItem, removeItem, setConfirmItem, setPanel, catIcon,
-              needOnline, skipDue, setFocusDebt, lay, renderItem, selected, setSelId, hideWidget,
+              needOnline, skipDue, setFocusDebt, lay, renderItem, renderWidget, selected, setSelId, hideWidget,
               moveWidget, moveTo, movable, rows,
             }} />
           </div>

@@ -288,71 +288,15 @@ export function toRows(items) {
   return rows
 }
 
-/* ---- Tata letak desktop (lg ke atas): grid 12 kolom ---- */
+/* ---- Tata letak desktop (lg ke atas) ---- */
 
-/* Lebar tiap kartu di grid desktop. Ukuran di desktop tetap (pilihan ukuran pengguna di HP diabaikan) dan
-   mengikuti ukuran bawaan widget: Kecil = 3 kolom (empat sebaris), Siklus ini = 8, Transaksi terbaru = 12
-   (memuat daftar Wallet dan transaksi berdampingan), Total Kekayaan dan kartu lebar bawaan = 4. */
-export function spanOf(it) {
-  const ids = it.kind === 'stack' ? it.ids : [it.id]
-  if (ids.includes('siklus')) return 8
-  if (ids.includes('terbaru')) return 12
-  if (ids.includes('kekayaan')) return 4
-  return WIDGETS[ids[0]]?.def === 'half' ? 3 : 4
-}
+/* Di desktop dua widget ini jadi konten utama: selalu tampil dan tidak ikut diatur. Sisanya masuk kolom widget. */
+export const DESKTOP_MAIN = ['kekayaan', 'terbaru']
+export const desktopAvail = (avail) => new Set([...avail].filter((id) => !DESKTOP_MAIN.includes(id)))
 
-/* Himpunan indeks (urut, paling awal lebih dulu, maksimal 4) dari `spans` yang jumlahnya pas `cap`; null bila tak ada. */
-function exactFill(spans, cap, from = 0, depth = 4) {
-  if (cap === 0) return []
-  if (depth === 0) return null
-  for (let i = from; i < spans.length; i++) {
-    if (spans[i] > cap) continue
-    const rest = exactFill(spans, cap - spans[i], i + 1, depth - 1)
-    if (rest) return [i, ...rest]
-  }
-  return null
-}
-
-/* Susun item (urutan layar) menjadi baris grid 12 kolom untuk desktop. Urutan pengguna tetap jadi acuan:
-   tiap baris dimulai dari item berikutnya, lalu diisi item dalam `look` berikutnya yang pas menutup sisa kolom.
-   - Siklus ini selalu disandingkan dengan Total Kekayaan bila keduanya tampil.
-   - Item 8 kolom yang bersisa 4 kolom: sisanya jadi kolom samping, sampai dua kartu 4 kolom bertumpuk.
-   - Item 8 kolom yang sendirian melebar jadi 12 kolom. Kartu kecil yang tersisa tidak ditarik melebar.
-   Hasil: [{ items: [{ it, span }], side: [it] }] — `side` selalu 4 kolom, di kanan `items`. */
-export function desktopRows(items, cols = 12, look = 8) {
-  const left = items.map((it) => ({ it, span: spanOf(it) }))
-  const rows = []
-  while (left.length) {
-    const first = left.shift()
-    const row = { items: [first], side: [] }
-    let cap = cols - first.span
-    if (first.it.id === 'siklus') {
-      const k = left.findIndex((x) => x.it.id === 'kekayaan')
-      if (k >= 0 && left[k].span <= cap) { row.items.push(left.splice(k, 1)[0]); cap -= row.items[1].span }
-    }
-    if (cap === 4 && first.span === 8) {
-      for (let k = 0; k < Math.min(look, left.length) && row.side.length < 2;) {
-        if (left[k].span === 4 && left[k].it.id !== 'kekayaan') row.side.push(left.splice(k, 1)[0].it)
-        else k += 1
-      }
-      if (row.side.length) cap = 0
-    } else if (cap > 0) {
-      const win = left.slice(0, look)
-      const pick = exactFill(win.map((x) => x.span), cap)
-      if (pick) {
-        for (const i of [...pick].reverse()) row.items.splice(1, 0, left.splice(i, 1)[0])
-        cap = 0
-      } else {
-        for (let k = 0; k < Math.min(look, left.length) && cap > 0;) {
-          if (left[k].span <= cap) { cap -= left[k].span; row.items.push(left.splice(k, 1)[0]) } else k += 1
-        }
-      }
-    }
-    if (row.items.length === 1 && !row.side.length && first.span === 8) first.span = cols
-    rows.push(row)
-  }
-  return rows
-}
+/* Ukuran di desktop tetap mengikuti ukuran bawaan widget (pilihan ukuran di HP diabaikan):
+   Kecil = setengah kolom widget, sisanya selebar kolom. */
+export const desktopItems = (items) => items.map((it) => ({ ...it, size: it.id === 'siklus' ? 'full' : WIDGETS[it.id].def ?? 'full' }))
 
 /* Titik sisip untuk seret-lepas di mode atur. Dihitung dari POSISI JARI, bukan dari widget yang
    tertimpa, jadi ruang kosong di samping kartu Kecil yang sendirian juga jadi tujuan yang sah.
