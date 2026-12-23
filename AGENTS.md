@@ -54,6 +54,8 @@ v5.8.2: lembar investasi memakai `Modal tetap` (tidak mengikuti keyboard) dan fo
 
 v5.8.3: di lembar `penuh` kaki lembar sengaja tertutup keyboard (ruang gulir lewat elemen pengganjal, bukan padding); `TimeWheel` dan `WhenSheet` tanpa kotak abu, baris judul "Waktu" tingginya tetap. **Menunggu uji di HP.**
 
+v5.8.4: lembar `Modal tetap` membekukan `marginBottom` dan `paddingTop` saat dibuka (safe-area bawah berubah saat keyboard naik di HP, lembar turun beberapa piksel). **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

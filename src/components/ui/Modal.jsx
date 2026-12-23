@@ -42,6 +42,30 @@ function useRevealFocus(ref) {
   }, [ref])
 }
 
+/* Lembar `tetap`: jarak atas dan bawahnya dibekukan sejak lembar dibuka. Keduanya memakai safe-area, dan di
+   sebagian HP safe-area bawah (bar navigasi) jadi 0 saat keyboard naik, sehingga lembar turun beberapa piksel.
+   Dibaca ulang hanya bila lebar layar berubah (diputar). */
+function usePinnedInsets(ref, active) {
+  const [pin, setPin] = useState(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!active || pin || !el) return
+    setPin({ marginBottom: getComputedStyle(el).marginBottom, paddingTop: getComputedStyle(el.parentElement).paddingTop })
+  }, [ref, active, pin])
+  useEffect(() => {
+    if (!active) return undefined
+    let width = window.innerWidth
+    const onResize = () => {
+      if (window.innerWidth === width) return
+      width = window.innerWidth
+      setPin(null)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [active])
+  return pin
+}
+
 /* Dua bentuk panel, dirender sebagai komponen berbeda supaya hook fokus dan
    Escape hanya terpasang di lapisan yang benar-benar aktif. `label` dibacakan
    pembaca layar sebagai nama dialog; `onClose` membuat Escape menutup panel
@@ -106,6 +130,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
   useFocusTrap(box)
   useRevealFocus(box)
   useEdgeBounce(box)
+  const pin = usePinnedInsets(box, tetap)
 
   /* Sebelum paint, bukan effect pasif: `lockScroll` memindahkan body ke
      `position: fixed` dan menghilangkan scrollbar, yang merelayout seluruh
@@ -238,7 +263,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
   return (
     <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain px-3 sm:items-center '
       + (closing ? 'pointer-events-none' : '')}
-         style={{ ...(tetap ? { top: 0, height: 'var(--app-h, 100%)' } : { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }), paddingTop: 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}>
+         style={{ ...(tetap ? { top: 0, height: 'var(--app-h, 100%)' } : { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }), paddingTop: pin?.paddingTop ?? 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}>
       {/* APK: blur ada di lapisan sendiri yang diam (`.sheet-blur`), jadi langsung tampil tanpa dihitung ulang
           tiap frame; lapisan gelap di atasnya yang mengikuti gerak lembar. Di web lapisan ini tersembunyi. */}
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />
@@ -246,7 +271,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
            onClick={() => { if (onClose && !closingRef.current) onClose() }} />
       <div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
              className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[32px] border border-line bg-white p-5 sm:mb-0 overlay-flat sm:max-w-md focus:outline-none' + (wide ? ' lg:max-w-2xl' : '') + (penuh ? ' max-sm:h-[92%]' : '')}
-             data-susul-modal="" data-penuh={penuh ? '' : undefined} style={{ maxHeight: '92%', transformOrigin: '50% 100%' }}>
+             data-susul-modal="" data-penuh={penuh ? '' : undefined} style={{ maxHeight: '92%', transformOrigin: '50% 100%', ...(pin && { marginBottom: pin.marginBottom }) }}>
         {/* Pegangan sheet (iOS/One UI); hanya HP, di desktop sheet jadi kartu tengah. Area sentuhnya
             selebar lembar dan ±38 px tinggi (jauh lebih besar dari batang 6 px); tata letak isi
             di bawahnya tetap sama seperti sebelumnya. `touch-none`: gestur tarik tidak diambil

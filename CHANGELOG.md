@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.8.4] — 2026-12-23
+
+### Diperbaiki
+- Form investasi tidak lagi turun sedikit saat keyboard muncul.
+
 ## [5.8.3] — 2026-12-23
 
 ### Diperbaiki
