@@ -323,7 +323,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
           {monthBar}
           <button className={roundBtn} aria-label="Unduh laporan" aria-haspopup="dialog" aria-expanded={pdfOpen}
                   onClick={() => setPdfOpen(true)}>
-            <Icon name="download" size={18} />
+            <Icon name="report" size={20} />
           </button>
         </div>
       </div>
@@ -594,7 +594,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
             <div className="px-4 pb-4">
               <button className={sheetRow} disabled={pdfBusy}
                       onClick={() => { setPdfOpen(false); exportPdf(false) }}>
-                <span className={sheetIcon}><Icon name="download" size={18} /></span>
+                <span className={sheetIcon}><Icon name="report" size={20} /></span>
                 <span className="min-w-0">
                   <span className="block text-[15px] font-bold">Laporan {label(month)}</span>
               
@@ -602,7 +602,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
               </button>
               <button className={sheetRow} disabled={pdfBusy}
                       onClick={() => { setPdfOpen(false); exportPdf(true) }}>
-                <span className={sheetIcon}><Icon name="download" size={18} /></span>
+                <span className={sheetIcon}><Icon name="report" size={20} /></span>
                 <span className="min-w-0">
                   <span className="block text-[15px] font-bold">Laporan semua transaksi</span>
 

@@ -11,6 +11,7 @@ import { toast, useToastFrom, done } from '../lib/view/toast'
 import Modal from '../components/ui/Modal'
 import Collapse from '../components/ui/Collapse'
 import Icon from '../components/ui/Icon'
+import AssetIcon from '../components/invest/AssetIcon'
 import AnimatedRupiah from '../components/ui/AnimatedRupiah'
 import BackButton from '../components/ui/BackButton'
 import InvestmentForm from '../components/invest/InvestmentForm'
@@ -344,9 +345,9 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     return (
       <div className="flex items-center justify-between gap-2 border-t border-line py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
-                  <span className={'grid h-9 w-9 shrink-0 place-items-center rounded-xl ' + (buy ? 'bg-[#FBEAE8] text-neg' : 'bg-[#E3F4EC] text-pos')}>
-            <Icon name={buy ? 'flow-out' : 'flow-in'} size={16} />
-          </span>
+                  {t.kind === 'dividen'
+            ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#E3F4EC] text-pos"><Icon name="flow-in" size={16} /></span>
+            : <AssetIcon type={h.type} arah={buy ? 'beli' : 'jual'} size={18} className="h-9 w-9 rounded-xl" fallback={<Icon name={buy ? 'flow-out' : 'flow-in'} size={16} />} />}
           <div className="min-w-0">
             <div className="truncate text-[13px] font-bold">{title}</div>
             <div className="truncate text-[11.5px] text-muted">{sub}</div>
@@ -553,7 +554,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
           {['saham', 'emas', 'reksadana', 'crypto', 'deposito', 'lainnya'].map((k) => (
             <button key={k} type="button" onClick={() => setPanel({ type: 'add', startType: k })}
                     className="flex min-h-14 w-full cursor-pointer items-center gap-3 border-t border-line py-2 text-left first:border-t-0">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-100 text-[11px] font-extrabold text-brand-600">{BADGE[k]}</span>
+              <AssetIcon type={k} size={22} className="h-10 w-10 rounded-xl" fallback={<b className="text-[11px]">{BADGE[k]}</b>} />
               <span className="min-w-0">
                 <b className="block text-[14px]">{LABEL[k]}</b>
                 <span className="block text-[12px] text-muted">{HINT[k]}</span>
@@ -586,9 +587,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
               return (
                 <div key={s.id} className="flex items-center justify-between gap-3 border-t border-line py-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-100 text-brand-600">
-                      <Icon name="trend" size={18} />
-                    </span>
+                    <AssetIcon type={s.type} arah="jual" fallback={<Icon name="trend" size={18} />} />
                                           <div className="min-w-0">
                       <div className="truncate text-sm font-bold">{s.type === 'deposito' ? 'Cairkan' : 'Jual'} {s.name}</div>
                                             {q && <div className="truncate text-xs"><b>{q}</b></div>}

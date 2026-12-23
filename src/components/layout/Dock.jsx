@@ -345,7 +345,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
                       className={'fab-item flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-white py-0 pl-2 pr-4 text-[14px] font-semibold text-ink pop-shadow '
                         + (menu.closing ? 'is-out pointer-events-none' : 'pointer-events-auto')}
                       style={{ animationDelay: `${gerakMs(menu.closing ? i * 22 : (QUICK.length - 1 - i) * 28)}ms` }}>
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-100 text-brand-600"><Icon name={icon} size={16} /></span>
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-100 text-brand-600"><Icon name={icon} size={16} ui /></span>
                 {label}
               </button>
             ))}

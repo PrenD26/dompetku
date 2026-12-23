@@ -207,11 +207,11 @@ function AnswerCard({ answer, active, onPick, onAction, onOpenTx, canAgain, tx }
         <div className="-mb-1 -ml-2 mt-2 flex gap-0.5">
           <button type="button" onClick={copy} aria-label={copied ? 'Jawaban tersalin' : 'Salin jawaban'}
                   className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-bold text-muted">
-            <Icon name={copied ? 'check' : 'copy'} size={16} />{copied ? 'Tersalin' : 'Salin'}
+            <Icon name={copied ? 'check' : 'copy'} size={16} ui />{copied ? 'Tersalin' : 'Salin'}
           </button>
           <button type="button" onClick={() => speak(answer.speak)} aria-label="Dengarkan jawaban"
                   className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-bold text-muted">
-            <Icon name="headphones" size={16} />Dengarkan
+            <Icon name="headphones" size={16} ui />Dengarkan
           </button>
         </div>
       )}
@@ -299,7 +299,7 @@ export default function AvaraAiPage({
         <button type="button" onClick={toggle} aria-pressed={on}
                 aria-label={on ? 'Matikan suara jawaban' : 'Nyalakan suara jawaban'}
                 className={HEAD_BTN + (on ? '' : ' opacity-45')}>
-          <Icon name="headphones" size={22} />
+          <Icon name="headphones" size={22} ui />
         </button>
         <button type="button" onClick={onNew} disabled={empty} aria-label="Percakapan baru" className={HEAD_BTN}>
           <Icon name="plus" size={22} />
@@ -328,7 +328,7 @@ export default function AvaraAiPage({
                           className="flex min-h-[60px] w-full cursor-pointer items-center gap-3 rounded-[20px] border border-line bg-white py-2 pl-2.5 pr-3 text-left text-ink"
                           style={{ boxShadow: 'var(--shadow)' }}>
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-[var(--chip)] text-brand-600">
-                      <Icon name={s.icon} size={20} />
+                      <Icon name={s.icon} size={20} ui />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-bold">{s.title}</span>

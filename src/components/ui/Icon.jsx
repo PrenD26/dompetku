@@ -13,7 +13,7 @@
      2. tambahkan `import m_nama from '@material-symbols/svg-500/rounded/<nama>-fill.svg?raw'`,
      3. daftarkan di ICONS di bawah dan jalankan `node tests/test-oneui.mjs`.
    Jangan menyalin path SVG manual.
-   Pengecualian: ikon menu utama (`<Icon nav />`) dan `search` digambar sendiri di ./navIcons.jsx.
+   Pengecualian: ikon menu utama (`<Icon nav />`), Cari, dan tombol aksi digambar sendiri di ./navIcons.jsx.
 
    Dependensi: npm i @material-symbols/svg-500   (hapus @fortawesome/*). */
 import m_account_balance from '@material-symbols/svg-500/rounded/account_balance-fill.svg?raw'
@@ -568,8 +568,8 @@ export const CATEGORY_ICONS = [
   { key: 'question', label: 'Lainnya' },
 ]
 
-export default function Icon({ name, size = 22, className = '', outline = false, nav = false }) {
-  if (isCustomIcon(name, nav)) return <CustomIcon name={name} size={size} className={className} outline={outline || name === 'search'} />
+export default function Icon({ name, size = 22, className = '', outline = false, nav = false, ui = false }) {
+  if (isCustomIcon(name, { nav, ui })) return <CustomIcon name={name} size={size} className={className} outline={outline || !nav} />
   const paths = (outline && OUTLINE[name]) || ICONS[name]
   if (!paths) return null
   return (

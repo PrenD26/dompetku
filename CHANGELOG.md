@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.9.3] — 2026-12-24
+
+### Baru
+- Ikon tombol dan Pindai struk kini senada dengan ikon menu.
+- Halaman Avara AI memakai ikon baru.
+- Unduh laporan punya ikon dokumen yang lebih jelas.
+- Saham, emas, crypto, deposito, dan reksadana punya ikon sendiri.
+
 ## [5.9.2] — 2026-12-24
 
 ### Baru

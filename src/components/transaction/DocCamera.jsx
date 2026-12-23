@@ -115,7 +115,7 @@ export default function DocCamera({ onCapture, onClose, onFallback, onGallery, n
                   aria-pressed={torch.on}
                   aria-label={torch.on ? 'Matikan senter' : 'Nyalakan senter'}
                   className={GLASS + ' pointer-events-auto h-12 w-12' + (torch.on ? ' !bg-brand-500' : '')}>
-            <Icon name="bolt" size={22} />
+            <Icon name="bolt" size={22} ui />
           </button>
         </div>
 

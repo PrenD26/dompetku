@@ -548,7 +548,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
               ) : avatarBox('h-[76px] w-[76px] text-[30px]')}
               <label aria-label="Ganti foto"
                      className={'absolute -bottom-1 -right-1 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-brand-500 text-white ring-[3px] ring-[var(--base)] ' + (photoOff ? 'opacity-50' : '')}>
-                <Icon name="camera" size={15} />
+                <Icon name="camera" size={15} ui />
                 <input type="file" accept="image/*" className="hidden" disabled={photoOff} onChange={pickPhoto} />
               </label>
             </div>

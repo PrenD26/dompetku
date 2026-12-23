@@ -26,7 +26,7 @@ export function DashboardSearchFold({ loaded, hidden, onOpenSearch, onOpenScan }
           </button>
           <button type="button" disabled={!loaded} onClick={onOpenScan} aria-label="Scan struk dengan kamera"
                   className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-100 text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
-            <Icon name="camera" size={22} />
+            <Icon name="camera" size={22} ui />
           </button>
         </div>
       </div>
