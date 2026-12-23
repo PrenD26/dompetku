@@ -523,7 +523,8 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
      lembar bawah, sama dengan lembar Anggaran dan Tujuan. */
   const fullForm = ['add', 'buy', 'asset', 'edit', 'beli', 'jual', 'dividen'].includes(sheet.data?.type)
   const modals = sheet.data && (fullForm ? (
-    <Modal closing={sheet.closing} onClose={close} label="Form investasi">
+    <Modal closing={sheet.closing} onClose={close} label="Form investasi" tetap
+           penuh={['add', 'buy', 'asset'].includes(sheet.data.type)}>
       {sheet.data.type === 'add' && (
         <InvestmentForm holdings={holdings} wallets={wallets} onSaved={saved} onClose={close} startType={sheet.data.startType} />
       )}

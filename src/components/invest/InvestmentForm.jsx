@@ -412,7 +412,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
   }
 
   return (
-    <div className="mx-auto w-full max-w-md">
+    <div className="mx-auto w-full max-w-md max-sm:flex max-sm:min-h-[calc(100%-0.625rem)] max-sm:flex-col max-sm:[&>[data-sheet-foot]]:mt-auto">
       <SheetHead title={title} subtitle={subtitle} onClose={onClose}>
         {!edit && !preset && !startType && (
           <button type="button" onClick={() => setView('jenis')} aria-label={`Jenis investasi: ${TYPE_LABEL[type]}`}

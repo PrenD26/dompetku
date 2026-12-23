@@ -22,6 +22,9 @@ const KEYBOARD_MIN = 80
 
 let raf = 0
 let started = false
+/* Tinggi layar penuh yang pernah terlihat pada lebar ini (lihat `--app-h`). */
+let fullH = 0
+let fullW = 0
 
 function measure() {
   raf = 0
@@ -38,6 +41,22 @@ function measure() {
   root.style.setProperty('--vv-bottom', `${bottom}px`)
   /* Penanda keyboard terbuka untuk CSS (mis. pudar bawah panel di navigasi.css dilepas, karena dasar panel ada di atas keyboard). */
   root.classList.toggle('kb-open', bottom > 0)
+
+  /* Untuk lembar yang TIDAK boleh ikut mengecil saat keyboard naik (`Modal tetap`):
+       --app-h  tinggi layar tanpa keyboard
+       --kb-h   bagian bawah `--app-h` yang tertutup keyboard
+     Dihitung terpisah dari `--vv-bottom` karena sebagian WebView (APK) mengecilkan layout viewport sendiri,
+     sehingga `--vv-bottom` tetap 0 padahal layar memendek. Hanya layar sentuh yang menahan tinggi lama;
+     jendela desktop yang diperkecil langsung diikuti. */
+  const layar = window.innerHeight
+  if (window.innerWidth !== fullW) { fullW = window.innerWidth; fullH = layar }
+  fullH = Math.max(fullH, layar)
+  const touch = !!window.matchMedia?.('(pointer: coarse)').matches
+  const appH = touch && fullH - layar >= KEYBOARD_MIN ? fullH : layar
+  let kb = 0
+  if (!vv || vv.scale <= 1.01) kb = Math.max(0, Math.round(appH - (vv ? vv.offsetTop + vv.height : layar)))
+  root.style.setProperty('--app-h', `${appH}px`)
+  root.style.setProperty('--kb-h', `${kb < KEYBOARD_MIN ? 0 : kb}px`)
 }
 
 const schedule = () => { if (!raf) raf = requestAnimationFrame(measure) }
@@ -58,7 +77,7 @@ export function initViewport() {
    `scrollIntoView`. `scrollIntoView` ikut menggeser visual viewport (itu yang
    membuat halaman di belakang lembar terlihat "lompat" ke atas); di sini hanya
    `scrollTop` scroller yang diubah. */
-export function revealField(el, pad = 16) {
+export function revealField(el, pad = 16, bottomPad = pad) {
   if (!el || typeof el.getBoundingClientRect !== 'function') return
   let p = el.parentElement
   while (p && p !== document.body) {
@@ -72,7 +91,7 @@ export function revealField(el, pad = 16) {
   const b = p.getBoundingClientRect()
   const visTop = Math.max(b.top, vv ? vv.offsetTop : 0)
   const visBottom = Math.min(b.bottom, vv ? vv.offsetTop + vv.height : window.innerHeight)
-  const over = r.bottom - (visBottom - pad)
+  const over = r.bottom - (visBottom - bottomPad)
   const under = (visTop + pad) - r.top
   if (over > 0) p.scrollTop += over
   else if (under > 0) p.scrollTop -= under

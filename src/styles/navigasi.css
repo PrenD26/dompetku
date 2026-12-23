@@ -240,6 +240,12 @@
   outline-color: var(--atd);
 }
 
+/* Tombol tutup, kembali, dan panah kalender tanpa cincin: lembar memfokuskan tombol pertamanya saat
+   dibuka, jadi cincinnya muncul sendiri di HP. */
+button:is([aria-label^="Tutup"], [aria-label^="Kembali"], [aria-label="Sebelumnya"], [aria-label="Berikutnya"]):focus-visible {
+  outline: none;
+}
+
 /* Garis bawah UnderlineTabs: hanya sumbu X (transform/width) yang bergerak, tidak pernah Y. */
 .tab-indicator {
   will-change: transform;

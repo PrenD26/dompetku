@@ -95,7 +95,7 @@ export function stepQty(text, delta, max = Infinity) {
 /* Kaki lembar yang menempel di dasar, menutup jarak dalam lembar (p-5) supaya isi tidak mengintip di bawahnya. */
 export function SheetFoot({ children }) {
   return (
-    <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 mt-3 px-5 pb-5 pt-3"
+    <div data-sheet-foot="" className="sticky -bottom-5 z-10 -mx-5 -mb-5 mt-3 px-5 pb-5 pt-3"
          style={{ background: 'linear-gradient(to top, var(--surface) 82%, transparent)' }}>
       {children}
     </div>

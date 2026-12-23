@@ -21,7 +21,10 @@ function useRevealFocus(ref) {
     let t = 0
     const run = () => {
       const a = document.activeElement
-      if (a && el.contains(a) && FIELD.test(a.tagName)) revealField(a)
+      if (!a || !el.contains(a) || !FIELD.test(a.tagName)) return
+      /* Kaki lembar yang menempel menutupi dasar area gulir; kolom harus muncul di atasnya. */
+      const foot = a.closest('[role="dialog"]') === el ? el.querySelector('[data-sheet-foot]') : null
+      revealField(a, 16, foot ? foot.offsetHeight + 8 : 16)
     }
     const later = (ms) => { clearTimeout(t); t = setTimeout(run, ms) }
     const onFocus = (e) => { if (FIELD.test(e.target.tagName)) later(280) }
@@ -45,11 +48,15 @@ function useRevealFocus(ref) {
    `smooth` (hanya lembar): tinggi lembar dianimasikan mengikuti isinya (`AnimatedHeight`), untuk lembar yang
    isinya berganti tinggi tanpa dilepas, mis. tab Buat baru / Gabung kode. Lembar menempel di bawah, jadi
    tumbuh ke atas dan menyusut ke bawah, bukan melompat. Jangan dipasangkan dengan `AnimatedHeight` lain di
-   dalam isinya: dua animasi tinggi bertumpuk bergetar. */
-export default function Modal({ children, closing = false, full = false, origin = null, originEl = null, label = 'Panel', onClose, wide = false, smooth = false }) {
+   dalam isinya: dua animasi tinggi bertumpuk bergetar.
+
+   `tetap` (hanya lembar): lembar tidak ikut mengecil saat keyboard naik; keyboard hanya menutupi bagian
+   bawahnya, jadi tidak berkedip. `penuh` (bersama `tetap`): di HP tingginya selalu sama apa pun isinya,
+   dan isinya diberi ruang gulir setinggi keyboard. */
+export default function Modal({ children, closing = false, full = false, origin = null, originEl = null, label = 'Panel', onClose, wide = false, smooth = false, tetap = false, penuh = false }) {
   return full
     ? <FullModal closing={closing} origin={origin} originEl={originEl} label={label} onClose={onClose}>{children}</FullModal>
-    : <SheetModal closing={closing} label={label} onClose={onClose} wide={wide} smooth={smooth}>{children}</SheetModal>
+    : <SheetModal closing={closing} label={label} onClose={onClose} wide={wide} smooth={smooth} tetap={tetap} penuh={penuh}>{children}</SheetModal>
 }
 
 /* Posisi awal/akhir sembunyi untuk gerak naik/turun: setinggi layar, jadi sheet (juga kartu di
@@ -83,7 +90,7 @@ const EASE_SHEET_CLOSE = `cubic-bezier(${TWEEN_CLOSE.ease.join(',')})`
      `closing`) membuat lembar kembali sendiri. Pointer events ditulis langsung, bukan `drag` Motion,
      supaya `touch-action` dan seleksi teks di isi lembar tidak ikut berubah.
    - `prefers-reduced-motion`: lembar langsung di tempat, seperti aturan CSS lain. */
-function SheetModal({ children, closing = false, label = 'Panel', onClose, wide = false, smooth = false }) {
+function SheetModal({ children, closing = false, label = 'Panel', onClose, wide = false, smooth = false, tetap = false, penuh = false }) {
   const box = useRef(null)
   const scrim = useRef(null)
   const anims = useRef([])
@@ -229,15 +236,15 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
   return (
     <div data-no-swipe="" className={'fixed inset-x-0 z-50 flex items-end justify-center overscroll-contain px-3 sm:items-center '
       + (closing ? 'pointer-events-none' : '')}
-         style={{ top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)', paddingTop: 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}>
+         style={{ ...(tetap ? { top: 0, height: 'var(--app-h, 100%)' } : { top: 'var(--vv-top, 0px)', bottom: 'var(--vv-bottom, 0px)' }), paddingTop: 'calc(max(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 24px) + 8px)' }}>
       {/* APK: blur ada di lapisan sendiri yang diam (`.sheet-blur`), jadi langsung tampil tanpa dihitung ulang
           tiap frame; lapisan gelap di atasnya yang mengikuti gerak lembar. Di web lapisan ini tersembunyi. */}
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />
       <div ref={scrim} aria-hidden="true" className="scrim-sheet scrim-split absolute inset-0"
            onClick={() => { if (onClose && !closingRef.current) onClose() }} />
       <div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-             className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[32px] border border-line bg-white p-5 sm:mb-0 overlay-flat sm:max-w-md focus:outline-none' + (wide ? ' lg:max-w-2xl' : '')}
-             data-susul-modal="" style={{ maxHeight: '92%', transformOrigin: '50% 100%' }}>
+             className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[32px] border border-line bg-white p-5 sm:mb-0 overlay-flat sm:max-w-md focus:outline-none' + (wide ? ' lg:max-w-2xl' : '') + (penuh ? ' max-sm:h-[92%]' : '')}
+             data-susul-modal="" style={{ maxHeight: '92%', transformOrigin: '50% 100%', ...(penuh && { paddingBottom: 'calc(1.25rem + var(--kb-h, 0px))' }) }}>
         {/* Pegangan sheet (iOS/One UI); hanya HP, di desktop sheet jadi kartu tengah. Area sentuhnya
             selebar lembar dan ±38 px tinggi (jauh lebih besar dari batang 6 px); tata letak isi
             di bawahnya tetap sama seperti sebelumnya. `touch-none`: gestur tarik tidak diambil

@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.8.2] — 2026-12-23
+
+### Diperbaiki
+- Form investasi tidak lagi berkedip saat keyboard muncul.
+- Layar cari saham dan reksa dana kini tingginya tetap.
+- Tombol tutup dan kembali tidak lagi dilingkari garis biru.
+- Angka tanggal terpilih kini lingkaran bulat, tidak lonjong.
+- Kalender di Tanggal & waktu lebih lega, tanpa kotak gelap.
+
 ## [5.8.1] — 2026-12-23
 
 ### Diperbaiki

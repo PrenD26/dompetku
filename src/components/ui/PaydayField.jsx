@@ -15,7 +15,7 @@ import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
    Mengetuk tanggal langsung memilih dan menutup; ketuk latar, Escape, atau tombol
    back perangkat = batal. Tampilan barisnya mengikuti `DateField bare`. */
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1)
-const cell = 'relative grid h-10 cursor-pointer place-items-center rounded-xl text-sm font-bold '
+const cell = 'relative mx-auto grid h-10 w-10 cursor-pointer place-items-center !rounded-full text-sm font-bold '
 
 /* Penjelasan singkat di bawah kalender: tanggal 1 = bulan kalender (perilaku
    bawaan), 29–31 menyesuaikan bulan yang lebih pendek (lihat `cycleFor`). */

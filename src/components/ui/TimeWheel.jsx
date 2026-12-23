@@ -8,14 +8,13 @@ import { useLayoutEffect, useRef } from 'react'
    `scroll-snap`; angka yang berhenti di tengah adalah nilai terpilih. Padding
    atas/bawah setengah tinggi kotak membuat angka pertama dan terakhir tetap
    bisa berhenti tepat di tengah. */
+/* Bisa diperkecil lewat prop `item` (lembar Tanggal & waktu di layar pendek). */
 const ITEM = 44
-const VIEW = 132
-const PAD = (VIEW - ITEM) / 2
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
 const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
 
-function Wheel({ label, values, value, onChange }) {
+function Wheel({ label, values, value, onChange, item }) {
   const box = useRef(null)
   /* Nilai terakhir yang sudah dilaporkan/di-scroll. Mencegah efek di bawah
      menarik kolom kembali ke atas saat pengguna sedang menggulir. */
@@ -24,22 +23,24 @@ function Wheel({ label, values, value, onChange }) {
      memancarkan beberapa peristiwa scroll di tengah jalan. Abaikan sebentar
      supaya nilai antara tidak sempat dilaporkan. */
   const quiet = useRef(0)
+  const size = useRef(item)
 
   useLayoutEffect(() => {
     const el = box.current
-    if (!el || last.current === value) return
+    if (!el || (last.current === value && size.current === item)) return
     last.current = value
-    const top = Math.max(0, values.indexOf(value)) * ITEM
+    size.current = item
+    const top = Math.max(0, values.indexOf(value)) * item
     if (Math.abs(el.scrollTop - top) > 1) {
       quiet.current = Date.now() + 160
       el.scrollTop = top
     }
-  }, [value, values])
+  }, [value, values, item])
 
   const onScroll = (e) => {
     if (Date.now() < quiet.current) return
     const el = e.currentTarget
-    const i = Math.max(0, Math.min(values.length - 1, Math.round(el.scrollTop / ITEM)))
+    const i = Math.max(0, Math.min(values.length - 1, Math.round(el.scrollTop / item)))
     const next = values[i]
     if (next !== last.current) {
       last.current = next
@@ -49,22 +50,22 @@ function Wheel({ label, values, value, onChange }) {
 
   return (
     <div className="relative min-w-0 flex-1">
-      <div aria-hidden="true"
-           className="pointer-events-none absolute inset-x-0 top-1/2 z-0 h-11 -translate-y-1/2 rounded-2xl bg-white" />
+      <div aria-hidden="true" style={{ height: item }}
+           className="pointer-events-none absolute inset-x-0 top-1/2 z-0 -translate-y-1/2 rounded-2xl bg-white" />
       <div ref={box} onScroll={onScroll} role="listbox" aria-label={label} tabIndex={0}
            className="hide-scroll relative z-10 snap-y snap-mandatory overflow-y-auto overscroll-contain"
            style={{
-             height: VIEW,
-             paddingTop: PAD,
-             paddingBottom: PAD,
+             height: item * 3,
+             paddingTop: item,
+             paddingBottom: item,
              maskImage: 'linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent)',
              WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent)',
            }}>
         {values.map((v) => (
           <button type="button" key={v} role="option" aria-selected={v === value}
-                  onClick={() => onChange(v)}
-                  className={'flex h-11 w-full snap-center items-center justify-center tabular-nums transition-[color,font-size] '
-                    + (v === value ? 'text-[30px] font-extrabold text-brand-600' : 'text-[19px] font-medium text-muted')}>
+                  onClick={() => onChange(v)} style={{ height: item }}
+                  className={'flex w-full snap-center items-center justify-center tabular-nums transition-[color,font-size] '
+                    + (v === value ? (item < 40 ? 'text-[24px]' : 'text-[30px]') + ' font-extrabold text-brand-600' : (item < 40 ? 'text-[16px]' : 'text-[19px]') + ' font-medium text-muted')}>
             {v}
           </button>
         ))}
@@ -76,7 +77,7 @@ function Wheel({ label, values, value, onChange }) {
 /* `compact` menyembunyikan baris label JAM/MENIT. Lembar Tanggal & waktu
    memakai judul "Waktu" sendiri di atas kolom, jadi label itu hanya memakan
    tinggi yang dibutuhkan kalender. */
-export default function TimeWheel({ value, onChange, compact = false }) {
+export default function TimeWheel({ value, onChange, compact = false, item = ITEM }) {
   const safe = /^\d{2}:\d{2}$/.test(value) ? value : '00:00'
   const [hour, minute] = safe.split(':')
 
@@ -90,9 +91,9 @@ export default function TimeWheel({ value, onChange, compact = false }) {
         </div>
       )}
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-box bg-[var(--chip2)] px-3 py-1">
-        <Wheel label="Jam" values={HOURS} value={hour} onChange={(v) => onChange(`${v}:${minute}`)} />
+        <Wheel label="Jam" values={HOURS} value={hour} item={item} onChange={(v) => onChange(`${v}:${minute}`)} />
         <span aria-hidden="true" className="pb-0.5 text-[24px] font-bold text-muted">:</span>
-        <Wheel label="Menit" values={MINUTES} value={minute} onChange={(v) => onChange(`${hour}:${v}`)} />
+        <Wheel label="Menit" values={MINUTES} value={minute} item={item} onChange={(v) => onChange(`${hour}:${v}`)} />
       </div>
     </div>
   )

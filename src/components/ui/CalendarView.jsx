@@ -12,7 +12,7 @@ const cell = 'grid cursor-pointer place-items-center rounded-xl font-bold '
 /* Ukuran tanggal di lembar Tanggal & waktu: grid mengisi tinggi yang tersedia,
    barisnya mengikuti jumlah minggu (5 atau 6) dan tingginya dibatasi 48 px supaya
    tidak membengkak di layar tinggi. Di layar pendek baris mengecil otomatis. */
-const dayCell = (fill) => fill ? 'aspect-square h-full min-h-0 max-w-full justify-self-center !rounded-full text-[16px] leading-none ' : 'mx-auto h-10 w-10 !rounded-full text-sm '
+const dayCell = (fill) => fill ? 'aspect-square h-[min(100%,9vw,40px)] min-h-0 self-center justify-self-center !rounded-full text-[16px] leading-none ' : 'mx-auto h-10 w-10 !rounded-full text-sm '
 /* Pindah tampilan kalender (hari → bulan → tahun dan kembali) lebih lambat sedikit
    dari pindah bulan biasa, dengan geser + skala kecil supaya pergantian lapisan terasa. */
 const SWAP = { ...SLIDE, duration: SLIDE.duration * 1.25 }
@@ -93,7 +93,7 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
               const sel = selected?.slice(0, 7) === k
               return (
                 <button type="button" key={n} onClick={() => { setDir(-1); setCur(`${k}-01`); setLevel('day') }}
-                        className={cell + 'h-12 ' + (sel ? 'bg-brand-500 text-white' : k === thisMonth ? 'border border-brand-500 text-brand-600' : 'hover:bg-brand-100')}>
+                        className={cell + 'mx-auto h-12 w-12 !rounded-full ' + (sel ? 'bg-brand-500 text-white' : k === thisMonth ? 'border border-brand-500 text-brand-600' : 'hover:bg-brand-100')}>
                   {n}
                 </button>
               )
@@ -108,7 +108,7 @@ export default function CalendarView({ cur, setCur, selected, counts = {}, onPic
               const sel = selected?.slice(0, 4) === String(yr)
               return (
                 <button type="button" key={yr} onClick={() => { setDir(-1); setCur(`${yr}-${String(m).padStart(2, '0')}-01`); setLevel('month') }}
-                        className={cell + 'h-12 ' + (sel ? 'bg-brand-500 text-white' : String(yr) === today.slice(0, 4) ? 'border border-brand-500 text-brand-600' : 'hover:bg-brand-100') + (out && !sel ? ' opacity-45' : '')}>
+                        className={cell + 'mx-auto h-12 w-12 !rounded-full ' + (sel ? 'bg-brand-500 text-white' : String(yr) === today.slice(0, 4) ? 'border border-brand-500 text-brand-600' : 'hover:bg-brand-100') + (out && !sel ? ' opacity-45' : '')}>
                   {yr}
                 </button>
               )

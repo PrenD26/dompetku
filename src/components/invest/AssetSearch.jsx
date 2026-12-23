@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { searchSaham, sahamName } from '../../lib/pasar/saham'
 import { searchCrypto } from '../../lib/pasar/crypto'
 import { useCryptoCoins } from '../../lib/pasar/pasar'
@@ -17,9 +17,15 @@ const TEXT = {
 export default function AssetSearch({ type, value, onPick, onBack }) {
   const [q, setQ] = useState('')
   const [funds, setFunds] = useState([])
-  const top = useRef(null)
+  const input = useRef(null)
   useCryptoCoins()
-  useEffect(() => { top.current?.scrollIntoView({ block: 'start' }) }, [])
+  /* Sebelum paint: lembar digulir ke atas (posisinya sisa dari form) lalu kolom cari difokus tanpa
+     `scrollIntoView`/`autoFocus`, yang ikut menggeser layar dan terlihat sebagai kedip. */
+  useLayoutEffect(() => {
+    const sheet = input.current?.closest('[role="dialog"]')
+    if (sheet) sheet.scrollTop = 0
+    input.current?.focus({ preventScroll: true })
+  }, [])
   useEffect(() => {
     if (type !== 'reksadana') return undefined
     let alive = true
@@ -49,7 +55,7 @@ export default function AssetSearch({ type, value, onPick, onBack }) {
   )
 
   return (
-    <div ref={top} className="mx-auto w-full max-w-md pb-[55dvh]">
+    <div className="mx-auto w-full max-w-md">
       <div className="sticky -top-5 z-10 -mx-5 bg-[var(--surface)] px-5 pb-3 pt-3">
         <div className="flex items-center gap-2">
           <button type="button" onClick={onBack} aria-label="Kembali"
@@ -58,7 +64,7 @@ export default function AssetSearch({ type, value, onPick, onBack }) {
           </button>
           <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-[var(--inset)] px-4">
             <Icon name="search" size={18} className="shrink-0 text-muted" />
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} aria-label={TEXT[type].title}
+            <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} aria-label={TEXT[type].title}
                    placeholder={TEXT[type].hint} autoComplete="off" spellCheck={false} enterKeyHint="search"
                    className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted" />
           </label>
