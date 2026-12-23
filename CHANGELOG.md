@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.8.3] — 2026-12-23
+
+### Diperbaiki
+- Tombol Simpan investasi tidak lagi ikut naik di atas keyboard.
+- Pemilih jam tanpa kotak gelap, serasi dengan kalender.
+- Posisi roda jam tidak lagi bergeser saat jam dipilih.
+
 ## [5.8.2] — 2026-12-23
 
 ### Diperbaiki

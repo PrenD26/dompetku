@@ -52,6 +52,8 @@ v5.7.9: semua lembar di Catat memakai `Sheet float` (gaya lembar Anggaran/Tujuan
 
 v5.8.2: lembar investasi memakai `Modal tetap` (tidak mengikuti keyboard) dan form tambah/ubah aset juga `penuh` (tinggi tetap di HP); variabel `--app-h` dan `--kb-h` di `lib/view/viewport.js`. **Menunggu uji di HP** (cari saham/reksa dana, kolom Biaya). Tes `test:motion` sudah gagal sejak sebelum perubahan ini (jumlah `Sheet` di `TradePanel.jsx`). Sekalian: cincin fokus tombol tutup/kembali dimatikan (`navigasi.css`), sel `CalendarView`/`PaydayField` selalu lingkaran, `WhenSheet` membagi kalender : jam = 2 : 1 tanpa kartu gelap di kalender (tinggi angka roda lewat prop `item`).
 
+v5.8.3: di lembar `penuh` kaki lembar sengaja tertutup keyboard (ruang gulir lewat elemen pengganjal, bukan padding); `TimeWheel` dan `WhenSheet` tanpa kotak abu, baris judul "Waktu" tingginya tetap. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

@@ -51,7 +51,7 @@ function Wheel({ label, values, value, onChange, item }) {
   return (
     <div className="relative min-w-0 flex-1">
       <div aria-hidden="true" style={{ height: item }}
-           className="pointer-events-none absolute inset-x-0 top-1/2 z-0 -translate-y-1/2 rounded-2xl bg-white" />
+           className="pointer-events-none absolute inset-x-0 top-1/2 z-0 -translate-y-1/2 rounded-2xl bg-[var(--chip2)]" />
       <div ref={box} onScroll={onScroll} role="listbox" aria-label={label} tabIndex={0}
            className="hide-scroll relative z-10 snap-y snap-mandatory overflow-y-auto overscroll-contain"
            style={{
@@ -90,7 +90,7 @@ export default function TimeWheel({ value, onChange, compact = false, item = ITE
           <span className="text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Menit</span>
         </div>
       )}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-box bg-[var(--chip2)] px-3 py-1">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-1">
         <Wheel label="Jam" values={HOURS} value={hour} item={item} onChange={(v) => onChange(`${v}:${minute}`)} />
         <span aria-hidden="true" className="pb-0.5 text-[24px] font-bold text-muted">:</span>
         <Wheel label="Menit" values={MINUTES} value={minute} item={item} onChange={(v) => onChange(`${hour}:${v}`)} />

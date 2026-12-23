@@ -46,8 +46,8 @@ export default function WhenSheet({ date, time, onDate, onTime, note, clearLabel
           <div className="min-h-0 flex-[2_1_0%]">
             <CalendarView fill cur={cur} setCur={setCur} selected={date} onPick={onDate} />
           </div>
-          <div ref={wheel.card} className="min-h-[132px] flex-[1_1_0%] overflow-hidden rounded-[24px] bg-[var(--inset)] px-2 pb-2 pt-1">
-            <div ref={wheel.head} className="flex items-center justify-between gap-3 px-3">
+          <div ref={wheel.card} className="min-h-[132px] flex-[1_1_0%] overflow-hidden px-2 pb-2 pt-1">
+            <div ref={wheel.head} className="flex min-h-9 items-center justify-between gap-3 px-3">
               <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-muted">
                 Waktu{!time && <span className="ml-1.5 text-[12px]">{note}</span>}
               </span>
