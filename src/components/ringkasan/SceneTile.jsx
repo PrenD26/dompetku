@@ -54,9 +54,9 @@ export default function SceneTile({ id, size, clean, data, onOpen, onTransfer })
       <button type="button" onClick={onOpen} aria-label={`${c.title}: ${c.value}. ${c.note}`}
               className={`wgt scene scene-${id} relative flex h-[184px] w-full min-w-0 cursor-pointer flex-col overflow-hidden text-left`}>
         <Art {...c} />
-        <span className="relative truncate pr-9 text-[13px] font-bold opacity-75">{c.title}</span>
-        <span className={'relative truncate font-extrabold leading-tight tabular-nums ' + (c.big ? 'text-[32px]' : 'text-[26px]')}>{c.value}</span>
-        <span className="relative truncate text-[12px] font-semibold">{c.note}</span>
+        <span className={'relative line-clamp-2 shrink-0 text-[15px] font-bold leading-[19px] opacity-75' + (c.goal ? ' pr-9' : '')}>{c.title}</span>
+        <span className={'relative truncate font-extrabold leading-tight tabular-nums ' + (c.big ? 'text-[36px]' : 'text-[30px]')}>{c.value}</span>
+        <span className="relative line-clamp-2 text-[14px] font-semibold leading-[18px]">{c.note}</span>
       </button>
       {c.goal && (
         <button type="button" aria-label={`Sisihkan ke ${c.goal.name}`} onClick={() => onTransfer?.(c.goal)}

@@ -60,6 +60,9 @@ function measure() {
   let kb = 0
   if (!vv || vv.scale <= 1.01) kb = Math.max(0, Math.round(appH - (vv ? vv.offsetTop + vv.height : layar)))
   root.style.setProperty('--app-h', `${appH}px`)
+  /* Kelas tinggi layar untuk ukuran papan angka. Memakai `appH`, bukan `@media (max-height)`: di APK keyboard
+     mengecilkan layout viewport, papan ikut mengecil dan nominal Catat bergeser. */
+  root.dataset.tinggi = appH <= 700 ? 'pendek' : appH >= 780 ? 'tinggi' : 'sedang'
   root.style.setProperty('--kb-h', `${kb < KEYBOARD_MIN ? 0 : kb}px`)
 }
 

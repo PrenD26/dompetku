@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.9.1] — 2026-12-23
+
+### Baru
+- Teks di widget Ringkasan bergaya Ilustrasi kini lebih besar.
+
+### Diperbaiki
+- Nominal di layar Catat tidak lagi bergeser saat mengetik catatan.
+
 ## [5.9.0] — 2026-12-23
 
 ### Baru

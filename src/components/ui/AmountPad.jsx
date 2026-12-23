@@ -37,8 +37,8 @@ const keyBase = 'grid cursor-pointer place-items-center rounded-[20px] font-medi
    angka mengisi sisanya, jadi membuka kalkulator tidak menggeser apa pun di atas atau di bawah papan. Dulu
    tinggi tombol diganti lewat kelas sementara baris operator masih tumbuh pelan, sehingga isi di atasnya
    bergerak bolak-balik. */
-const PAD_H = 'h-[248px] [@media(max-height:700px)]:h-[216px] [@media(min-height:780px)]:h-[264px] '
-const opCls = 'grid h-10 cursor-pointer place-items-center rounded-full bg-brand-100 text-[22px] font-medium text-brand-600 transition-transform duration-100 active:scale-[0.96] [@media(max-height:700px)]:h-9 '
+const PAD_H = 'h-[248px] [html[data-tinggi=pendek]_&]:h-[216px] [html[data-tinggi=tinggi]_&]:h-[264px] '
+const opCls = 'grid h-10 cursor-pointer place-items-center rounded-full bg-brand-100 text-[22px] font-medium text-brand-600 transition-transform duration-100 active:scale-[0.96] [html[data-tinggi=pendek]_&]:h-9 '
 
 export default function AmountPad({
   onKey, onQuick, onSave, canEqual, busy, showOps = false,
@@ -54,7 +54,7 @@ export default function AmountPad({
       <div className={'flex flex-col ' + PAD_H}>
       {/* Baris operator: tinggi 0 → auto lewat `Collapse`, sama dengan daftar lipat lain. */}
       <Collapse open={showOps}>
-        <div className="grid grid-cols-5 gap-2 pb-2 [@media(max-height:700px)]:pb-1.5">
+        <div className="grid grid-cols-5 gap-2 pb-2 [html[data-tinggi=pendek]_&]:pb-1.5">
           {OPS.map((op) => (
             <button key={op} type="button" onClick={() => { onKey(op) }} aria-label={`Operator ${op}`} className={opCls}>
               {op}
@@ -105,13 +105,13 @@ export function SaveBar({ busy, active = null, done = false, quickLabel = 'Simpa
     <div data-guide="simpan" className="flex gap-3">
       <button type="button" onClick={(e) => { onQuick?.(e) }} disabled={busy}
               aria-busy={active === 'quick' ? 'true' : undefined}
-              className={'inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-max flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
+              className={'inline-flex h-14 [html[data-tinggi=pendek]_&]:h-12 min-w-max flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--chip)] px-4 text-[16px] font-medium disabled:cursor-not-allowed disabled:opacity-60 '
                 + (quickDanger ? 'text-neg' : 'text-brand-600')}>
         {mark('quick')}{quickLabel}
       </button>
       <button type="button" onClick={(e) => { onSave?.(e) }} disabled={busy}
               aria-busy={active === 'save' ? 'true' : undefined}
-              className="inline-flex h-14 [@media(max-height:700px)]:h-12 min-w-0 flex-[1.4] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand-500 px-4 text-[16px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+              className="inline-flex h-14 [html[data-tinggi=pendek]_&]:h-12 min-w-0 flex-[1.4] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand-500 px-4 text-[16px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
         {mark('save')}Simpan
       </button>
     </div>
