@@ -475,7 +475,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
               )
             })}
             <button type="button" onClick={() => setView('produk')} className={tileCls + 'border-transparent text-ink'}>
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--chip)] text-brand-600"><Icon name="grid" size={20} /></span>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--chip)] text-brand-600"><Icon name="av-shapes" size={20} /></span>
               <span className="w-full truncate text-center">Semua</span>
             </button>
           </div>
@@ -642,7 +642,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
                               + (on ? 'bg-brand-100 ' : '') + (i > 0 ? 'border-t border-line' : '')}>
                       <Mono size="h-9 w-9" on={on} text={t.label === 'Lainnya' ? '•••' : walletMono(t.label)} />
                       <span className={'min-w-0 flex-1 truncate text-[16px] ' + (on ? 'font-semibold' : 'font-medium')}>{t.label}</span>
-                      {on && <Icon name="check" size={16} className="shrink-0 text-brand-600" />}
+                      {on && <Icon name="av-check-circle" size={18} className="shrink-0 text-brand-600" />}
                     </button>
                   )
                 })}

@@ -41,7 +41,7 @@ export function GrupKelola({ groups, map, onBack, onAdd, onOpen }) {
               {list.map((g) => (
                 <button key={g.id} type="button" onClick={() => onOpen(g)} aria-label={`Ubah grup ${g.name}`}
                         className={'relative flex min-h-[61px] w-full cursor-pointer items-center gap-3.5 px-4 py-2.5 text-left ' + SEP_ALL}>
-                  <IconTile icon="tag" tint="accent" soft size={40} />
+                  <IconTile icon="av-tag" tint="accent" soft size={40} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[17px] font-bold leading-tight">{g.name}</span>
                     <span className="block text-[13.5px] text-muted">{n.get(String(g.id)) ?? 0} kategori</span>

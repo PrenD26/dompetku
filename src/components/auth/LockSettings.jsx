@@ -142,7 +142,7 @@ export default function LockSettings({ user }) {
                  trailing={<Switch checked={bio.on && bio.status === 'ok'} label="Buka dengan sidik jari"
                                    disabled={bio.status !== 'ok'} onChange={toggleBio} />} />
           )}
-          <Row icon="pencil" tint="blue" title="Ubah PIN" onClick={() => open('verify')} />
+          <Row icon="av-pencil" tint="blue" title="Ubah PIN" onClick={() => open('verify')} />
           <Row icon="lock" tint="slate" title="Kunci sekarang"
                onClick={() => window.dispatchEvent(new Event('avara:lock'))} />
         </Section>

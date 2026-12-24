@@ -155,12 +155,12 @@ export default function RecurringForm({ item, draft = null, accounts, categories
         <div className={CARD}>
           <button type="button" className={KROW + ROW + ' cursor-pointer'} onClick={() => pickKind(kind === 'pengeluaran' ? 'pemasukan' : 'pengeluaran')}
                   aria-label={`Jenis: ${kind}. Ketuk untuk mengganti`}>
-            <Icon name="swap" size={18} className={ICO} />
+            <Icon name="av-transfer" size={18} className={ICO} />
             <span className="min-w-0 flex-1 text-[15px] font-medium">Jenis</span>
             <span className={'text-[15px] font-bold capitalize ' + (kind === 'pemasukan' ? 'text-pos' : 'text-neg')}>{kind}</span>
           </button>
           <button type="button" className={KROW + ROW + ' cursor-pointer'} onClick={() => openSheet('wallet')}>
-            <Icon name="wallet" size={18} className={ICO} />
+            <Icon name="av-wallet" size={18} className={ICO} />
             <span className="min-w-0 flex-1 text-[15px] font-medium">Wallet</span>
             <span className={val}>
               <span className={'truncate ' + (account ? '' : 'opacity-70')}>{account ? walletLabel(account, accounts) : 'Pilih'}</span>
@@ -168,7 +168,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
             </span>
           </button>
           <button type="button" className={KROW + ROW + ' cursor-pointer'} onClick={() => openSheet('category')}>
-            <Icon name="tag" size={18} className={ICO} />
+            <Icon name="av-tag" size={18} className={ICO} />
             <span className="min-w-0 flex-1 text-[15px] font-medium">Kategori</span>
             <span className={val}>
               <span className="truncate">{category?.name ?? 'Tanpa kategori'}</span>
@@ -176,7 +176,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
             </span>
           </button>
           <button type="button" className={KROW + ROW + ' cursor-pointer'} onClick={() => openSheet('freq')}>
-            <Icon name="repeat" size={18} className={ICO} />
+            <Icon name="av-repeat" size={18} className={ICO} />
             <span className="min-w-0 flex-1 text-[15px] font-medium">Frekuensi</span>
             <span className={val}>
               <span className="truncate">{FREQS[freq].label}</span>
@@ -184,7 +184,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
             </span>
           </button>
           <div className={KROW + ROW}>
-            <Icon name="calendar" size={18} className={ICO} />
+            <Icon name="av-calendar" size={18} className={ICO} />
             <div className="min-w-0 flex-1">
               <DateField bare short label={edit ? 'Jatuh tempo berikutnya' : 'Jatuh tempo pertama'} title="Jatuh tempo"
                          value={start} shortcuts={[]} onChange={(v) => { setStart(v); setError('') }} />
@@ -194,7 +194,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
 
         <div className={CARD}>
           <div className={KROW + ' !min-h-[64px] !gap-3.5 !py-2.5'}>
-            <Icon name="bolt" size={18} className={ICO} />
+            <Icon name="av-bolt" size={18} className={ICO} />
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-medium">Catat otomatis</span>
               <span className="block text-[12.5px] leading-snug text-muted">
@@ -235,7 +235,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
                 <button key={k} type="button" className={KROW + ' cursor-pointer'} aria-pressed={freq === k}
                         onClick={() => { setFreq(k); setError(''); close() }}>
                   <span className="min-w-0 flex-1 text-[16px] font-semibold">{FREQS[k].label}</span>
-                  {freq === k && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                  {freq === k && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
                 </button>
               ))}
             </div>
@@ -257,7 +257,7 @@ export default function RecurringForm({ item, draft = null, accounts, categories
                       <span className="block truncate text-[16px] font-semibold">{walletLabel(a, accounts)}</span>
                       {a.balance != null && <span className="block text-[13px] text-muted">{rupiah(a.balance)}</span>}
                     </span>
-                    {accountId === a.id && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                    {accountId === a.id && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
                   </button>
                 ))}
                 {!accounts.some((a) => has(walletLabel(a, accounts), q)) && <Empty />}

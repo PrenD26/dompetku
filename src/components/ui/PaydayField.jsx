@@ -44,7 +44,7 @@ export default function PaydayField({ value, onChange, label = 'Tanggal gajian',
           <span className="text-xs font-semibold text-muted">{label}</span>
           <span className="truncate text-[17px] font-semibold">Tanggal {day} tiap bulan</span>
         </span>
-        <span className="grid h-11 shrink-0 place-items-center text-brand-600"><Icon name="calendar" size={18} /></span>
+        <span className="grid h-11 shrink-0 place-items-center text-brand-600"><Icon name="av-calendar" size={18} /></span>
       </button>
       {open && <PaydayDialog title={title} day={day} onPick={pick} onClose={close} exitRef={exitRef} />}
     </div>

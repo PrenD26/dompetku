@@ -520,7 +520,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
               })()}
               {whichFilter === 'wallet' && (
                 <>
-                  <FilterOption label="Semua wallet" sel={!walletFilter} lead={<IconTile icon="wallet" tint="slate" size={36} />}
+                  <FilterOption label="Semua wallet" sel={!walletFilter} lead={<IconTile icon="av-wallet" tint="slate" size={36} />}
                                 onClick={() => { setWalletFilter(''); setFilterOpen('') }} />
                   {wallets.map((w) => (
                     <FilterOption key={w.id} label={w.name} sel={walletFilter === w.id}

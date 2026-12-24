@@ -67,7 +67,7 @@ export default function GoalSheet({ editing, patch, error, busy, canSave, closin
                     aria-label="Ubah ikon dan warna" className="relative shrink-0 cursor-pointer bg-transparent p-0">
               <GoalTile icon={editing.icon} tint={editing.color} size={52} />
               <span aria-hidden="true" className="absolute -bottom-1 -right-1 grid h-[22px] w-[22px] place-items-center rounded-full bg-[var(--surface)] text-brand-600">
-                <Icon name="pencil" size={11} />
+                <Icon name="av-pencil" size={11} />
               </span>
             </button>
             <label className="min-w-0 flex-1">

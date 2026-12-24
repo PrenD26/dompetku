@@ -125,7 +125,7 @@ export default function WalletBalance({ account, userId, categories = [], online
           <button key={k} type="button" onClick={() => press(k)}
                   aria-label={k === 'back' ? 'Hapus satu angka' : k}
                   className="grid min-h-[52px] cursor-pointer place-items-center rounded-2xl bg-[var(--inset)] text-[22px] font-bold tabular-nums">
-            {k === 'back' ? <Icon name="backspace" size={20} /> : k}
+            {k === 'back' ? <Icon name="av-backspace" size={20} /> : k}
           </button>
         ))}
       </div>

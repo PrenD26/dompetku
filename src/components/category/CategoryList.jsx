@@ -70,7 +70,7 @@ function GroupedSection({ kind, label, categories, usage, today, grup, totals, o
           <div key={key} className={KCARD + ' mt-3'}>
             <button type="button" aria-expanded={!closed} aria-controls={panel} onClick={() => toggle(key)}
                     className="relative flex min-h-[64px] w-full cursor-pointer items-center gap-3.5 px-4 py-2.5 text-left">
-              <IconTile icon="tag" tint={group ? 'accent' : 'slate'} soft={Boolean(group)} size={40} />
+              <IconTile icon="av-tag" tint={group ? 'accent' : 'slate'} soft={Boolean(group)} size={40} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[17px] font-bold leading-tight">{group ? group.name : 'Tanpa grup'}</span>
                 <span className="block truncate text-[13.5px] text-muted">
@@ -224,7 +224,7 @@ export default function CategoryList({ categories, txs = [], grup = null, onOpen
   const groupsRow = onOpenGroups && grup?.ok && (
     <button type="button" onClick={onOpenGroups}
             className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
-      <IconTile icon="tag" tint="accent" soft size={44} />
+      <IconTile icon="av-tag" tint="accent" soft size={44} />
       <span className="min-w-0 flex-1">
         <span className="block text-[17px] font-bold leading-tight">Grup kategori</span>
         <span className="block text-[13.5px] text-muted">{grup.groups.length > 0 ? `${grup.groups.length} grup · kelompokkan kategori` : 'Kelompokkan kategori, mis. Kebutuhan dan Keinginan'}</span>
@@ -235,7 +235,7 @@ export default function CategoryList({ categories, txs = [], grup = null, onOpen
   const rulesRow = onOpenRules && (
     <button type="button" onClick={onOpenRules}
             className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
-      <IconTile icon="tag" tint="slate" size={44} />
+      <IconTile icon="av-tag" tint="slate" size={44} />
       <span className="min-w-0 flex-1">
         <span className="block text-[17px] font-bold leading-tight">Aturan kategori</span>
         <span className="block text-[13.5px] text-muted">Kata di catatan → kategori otomatis</span>
@@ -290,7 +290,7 @@ export function ArchivedCategories({ archived, onBack, onRename, onRestore }) {
               {c.user_id && (
                 <button type="button" onClick={() => onRename(c)} aria-label={`Ganti nama ${c.name}`}
                         className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-muted">
-                  <Icon name="pencil" size={14} />
+                  <Icon name="av-pencil" size={14} />
                 </button>
               )}
               <button type="button" onClick={() => onRestore(c)} className={pillBtn2 + ' !min-h-10 !px-4 !text-[13px]'}>

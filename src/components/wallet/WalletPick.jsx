@@ -50,7 +50,7 @@ export default function WalletPick({ wallets, value, onChange, title, need = 0, 
       {card ? (
         <button type="button" onClick={() => setOpen(true)} disabled={wallets.length === 0} aria-haspopup="dialog"
                 className="mt-3 flex min-h-[68px] w-full cursor-pointer items-center gap-3 rounded-[24px] bg-[var(--inset)] px-3.5 py-3 text-left disabled:cursor-not-allowed disabled:opacity-60">
-          {w ? <WalletMark name={w.name} kind={w.kind} size={44} /> : <IconTile icon="wallet" tint="slate" size={44} />}
+          {w ? <WalletMark name={w.name} kind={w.kind} size={44} /> : <IconTile icon="av-wallet" tint="slate" size={44} />}
           <span className="min-w-0 flex-1">
             <span className="block text-[12.5px] text-muted">{title}</span>
             <span className={'block truncate text-[16px] font-bold ' + (w ? 'text-ink' : 'text-muted')}>
@@ -66,7 +66,7 @@ export default function WalletPick({ wallets, value, onChange, title, need = 0, 
         <button type="button" onClick={() => setOpen(true)} disabled={wallets.length === 0} aria-haspopup="dialog"
                 aria-label={`${title}: ${w ? walletLabel(w, wallets) : (none ? 'Tidak dari wallet' : 'belum dipilih')}`}
                 className={input + ' flex !min-h-14 cursor-pointer items-center gap-3 text-left disabled:cursor-not-allowed disabled:opacity-60'}>
-          {w ? <WalletMark name={w.name} kind={w.kind} size={34} /> : <IconTile icon="wallet" tint="slate" size={34} />}
+          {w ? <WalletMark name={w.name} kind={w.kind} size={34} /> : <IconTile icon="av-wallet" tint="slate" size={34} />}
           <span className="min-w-0 flex-1">
             <span className={'block truncate text-[15px] font-bold leading-tight ' + (w || none ? 'text-ink' : 'text-muted')}>
               {w ? walletLabel(w, wallets) : (none ? 'Tidak dari wallet' : wallets.length === 0 ? 'Belum ada wallet' : 'Pilih wallet')}
@@ -102,18 +102,18 @@ export default function WalletPick({ wallets, value, onChange, title, need = 0, 
                       <span className="block truncate text-[16px] font-bold leading-tight">{walletLabel(a, wallets)}</span>
                       <span className="block text-[13.5px] tabular-nums text-muted">{rupiah(shownAmount(a))}</span>
                     </span>
-                    {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                    {on && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
                   </button>
                 )
               })}
               {allowNone && (
                 <button type="button" aria-pressed={none} onClick={() => pick('none')} className={ROW}>
-                  <IconTile icon="wallet" tint="slate" size={40} />
+                  <IconTile icon="av-wallet" tint="slate" size={40} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[16px] font-bold leading-tight">Tidak dari wallet</span>
                     <span className="block text-[13.5px] text-muted">Saldo wallet tidak berubah</span>
                   </span>
-                  {none && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                  {none && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
                 </button>
               )}
             </div>

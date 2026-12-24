@@ -118,7 +118,7 @@ export function ArchivedWallets({ archived, onBack, onRename, onRestore }) {
               </span>
               <button type="button" onClick={() => onRename(a)} aria-label={`Ganti nama ${a.name}`}
                       className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-muted">
-                <Icon name="pencil" size={14} />
+                <Icon name="av-pencil" size={14} />
               </button>
               <button type="button" onClick={() => onRestore(a)} className={pillBtn2 + ' !min-h-10 !px-4 !text-[13px]'}>
                 Pulihkan

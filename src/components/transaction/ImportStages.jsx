@@ -212,7 +212,7 @@ export function ImportSavingStage({ progress, picked, wallet }) {
           <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-[var(--chip)] border-t-brand-500 motion-reduce:animate-none" />
           {wallet
             ? <WalletMark name={wallet.name} kind={wallet.kind} size={40} />
-            : <IconTile icon="wallet" tint="slate" size={40} />}
+            : <IconTile icon="av-wallet" tint="slate" size={40} />}
         </div>
         <p className="mb-0 mt-4 text-[20px] font-extrabold tabular-nums">{progress || 'Menyimpan…'}</p>
         <p className="mb-0 mt-1 text-[13.5px] text-muted">{picked.length} transaksi ke {wallet?.name || 'wallet'}</p>
@@ -370,13 +370,13 @@ export function ImportDoneStage({
           <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
             {r.created > 0 && (
               <li className="flex gap-2 rounded-2xl bg-brand-100 px-3 py-2.5 text-[12.5px]" data-wallet-created>
-                <Icon name="wallet" size={16} className="mt-px shrink-0 text-brand-600" />
+                <Icon name="av-wallet" size={16} className="mt-px shrink-0 text-brand-600" />
                 <span>{r.created === 1 ? 'Wallet baru' : `${r.created} wallet baru`} dibuat otomatis dari berkas.</span>
               </li>
             )}
             {r.updated > 0 && (
               <li className="flex gap-2 rounded-2xl bg-brand-100 px-3 py-2.5 text-[12.5px]">
-                <Icon name="swap" size={16} className="mt-px shrink-0 text-brand-600" />
+                <Icon name="av-transfer" size={16} className="mt-px shrink-0 text-brand-600" />
                 <span>{r.updated} transfer digabung dengan catatan yang sudah ada, tidak dihitung dua kali.</span>
               </li>
             )}

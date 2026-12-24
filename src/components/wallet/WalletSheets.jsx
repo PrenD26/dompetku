@@ -151,8 +151,8 @@ export function WalletOptions({
     ? `Kantong ${indukName(info.parent)} · ${rupiah(wallet.balance)}`
     : `${WALLET_KIND[wallet.kind]}${info.role === 'induk' ? ` · ${info.kids.length} kantong` : ''} · ${wallet.kind === 'paylater' ? 'Tagihan ' + rupiah(-Number(wallet.balance || 0)) : rupiah(wallet.balance)}`
   const kantongItems = (isKantong ? [] : [
-    onAddKantong && <Item key="add" icon="plus" title="Tambah kantong" desc={`Pisahkan sebagian uang ${wallet.name}`} onClick={onAddKantong} />,
-    canMakeKantong && info.role === 'biasa' && <Item key="make" icon="piggy-bank" title="Jadikan kantong dari…" desc="Masukkan wallet ini ke wallet lain" onClick={onMakeKantong} />,
+    onAddKantong && <Item key="add" icon="av-pocket-add" title="Tambah kantong" desc={`Pisahkan sebagian uang ${wallet.name}`} onClick={onAddKantong} />,
+    canMakeKantong && info.role === 'biasa' && <Item key="make" icon="av-pocket-into" title="Jadikan kantong dari…" desc="Masukkan wallet ini ke wallet lain" onClick={onMakeKantong} />,
   ]).filter(Boolean)
   return (
     <div>
@@ -166,19 +166,19 @@ export function WalletOptions({
 
       <div className="mt-5 overflow-hidden rounded-card bg-[var(--inset)]">
         {wallet.kind === 'paylater'
-          ? <Item icon="sliders" title="Sesuaikan tagihan" desc="Samakan dengan tagihan di aplikasi" onClick={onAdjust} />
-          : <Item icon="sliders" title="Sesuaikan saldo" desc="Samakan dengan angka di rekening" onClick={onAdjust} />}
-        {!fixed && <Item icon="pencil" title="Ganti nama" onClick={onRename} />}
-        {onWarna && !isKantong && <Item icon="palette" title="Warna kartu" desc={PALET.find((p) => p.key === wallet.warna)?.label ?? 'Otomatis'} onClick={onWarna} />}
-        {onDesain && !isKantong && <Item icon="grid" title="Desain kartu" desc={KARTU_DESAIN.find((d) => d.key === desainKunci(wallet.desain))?.label ?? 'Otomatis'} onClick={onDesain} />}
+          ? <Item icon="av-tune" title="Sesuaikan tagihan" desc="Samakan dengan tagihan di aplikasi" onClick={onAdjust} />
+          : <Item icon="av-tune" title="Sesuaikan saldo" desc="Samakan dengan angka di rekening" onClick={onAdjust} />}
+        {!fixed && <Item icon="av-pencil" title="Ganti nama" onClick={onRename} />}
+        {onWarna && !isKantong && <Item icon="av-palette" title="Warna kartu" desc={PALET.find((p) => p.key === wallet.warna)?.label ?? 'Otomatis'} onClick={onWarna} />}
+        {onDesain && !isKantong && <Item icon="av-card" title="Desain kartu" desc={KARTU_DESAIN.find((d) => d.key === desainKunci(wallet.desain))?.label ?? 'Otomatis'} onClick={onDesain} />}
         {onJenis && wallet.kind !== 'tunai' && !isKantong && (
-          <Item icon="swap" title="Jenis wallet" desc={WALLET_KIND[wallet.kind]} onClick={onJenis} />
+          <Item icon="av-transfer" title="Jenis wallet" desc={WALLET_KIND[wallet.kind]} onClick={onJenis} />
         )}
         {onTagihan && wallet.kind === 'paylater' && !isKantong && (
-          <Item icon="calendar" title="Tagihan & limit" onClick={onTagihan} />
+          <Item icon="av-calendar" title="Tagihan & limit" onClick={onTagihan} />
         )}
         {onKartu && wallet.kind !== 'tunai' && !isKantong && (
-          <Item icon="wallet" title="4 digit terakhir"
+          <Item icon="av-wallet" title="4 digit terakhir"
                 desc={cleanAkhir(wallet.kartu_akhir) ? `\u2022\u2022\u2022\u2022 ${wallet.kartu_akhir}` : 'Tampil di kartu wallet'} onClick={onKartu} />
         )}
       </div>
@@ -189,7 +189,7 @@ export function WalletOptions({
 
       {!fixed && (
         <div className="mt-3 overflow-hidden rounded-card bg-[var(--inset)]">
-          {isKantong && <Item icon="swap" title="Lepas dari induk" desc={`Jadi wallet biasa, saldo ikut. Tidak lagi di ${indukName(info.parent)}`} onClick={onRelease} />}
+          {isKantong && <Item icon="av-transfer" title="Lepas dari induk" desc={`Jadi wallet biasa, saldo ikut. Tidak lagi di ${indukName(info.parent)}`} onClick={onRelease} />}
           {!arsip.ok
             ? <Item icon="archive" title="Arsipkan" desc={arsip.reason} disabled />
             : loading
@@ -315,7 +315,7 @@ export function WarnaSheet({ wallet, onDone }) {
               className="mt-4 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card bg-[var(--inset)] px-4 text-left">
         <span aria-hidden="true" className="h-6 w-6 shrink-0 rounded-full" style={{ background: auto.hex }} />
         <span className="min-w-0 flex-1 text-[16px] font-bold">Otomatis <span className="font-medium text-muted">{'\u00B7'} {auto.label}</span></span>
-        {current === null && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+        {current === null && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
       </button>
       <div className="mt-4 grid grid-cols-5 gap-3">
         {PALET.map((p) => (
@@ -385,7 +385,7 @@ export function JenisSheet({ wallet, onDone }) {
               <span className="block text-[16px] font-bold leading-tight">{j.label}</span>
               <span className="block text-[13.5px] text-muted">{j.desc}</span>
             </span>
-            {wallet.kind === j.key && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+            {wallet.kind === j.key && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
           </button>
         ))}
       </div>
@@ -418,7 +418,7 @@ export function DesainSheet({ wallet, onDone }) {
               className="mt-4 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card bg-[var(--inset)] px-4 text-left">
         {desainChip(wallet, auto)}
         <span className="min-w-0 flex-1 text-[16px] font-bold">Otomatis <span className="font-medium text-muted">{'\u00B7'} {DESAIN_LABEL.get(auto)}</span></span>
-        {current === null && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+        {current === null && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
       </button>
       <div className="mt-3 grid gap-2">
         {KARTU_DESAIN.map((d) => (
@@ -429,7 +429,7 @@ export function DesainSheet({ wallet, onDone }) {
               <span className="block text-[16px] font-bold leading-tight">{d.label}</span>
               <span className="block text-[13px] leading-snug text-muted">{d.desc}</span>
             </span>
-            {current === d.key && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+            {current === d.key && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
           </button>
         ))}
       </div>

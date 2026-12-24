@@ -192,7 +192,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
                         aria-label={`Jenis ${KIND_TEXT[e.kind]}. Ketuk untuk ubah ke ${KIND_TEXT[nextKind(e.kind)]}`}
                         className="flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--chip)] px-3 text-[13px] font-bold text-brand-600">
                   {KIND_TEXT[e.kind]}
-                  <Icon name="swap" size={12} />
+                  <Icon name="av-transfer" size={12} />
                 </button>
               )}
               <button type="button" onClick={() => change(removePart(text, e.index))} aria-label={`Hapus ${e.name} dari daftar`}

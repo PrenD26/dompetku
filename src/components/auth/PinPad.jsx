@@ -72,7 +72,7 @@ export default function PinPad({ length = 4, onComplete, disabled = false, error
         </button>
         <button type="button" onClick={del} disabled={disabled || !value.length} aria-label="Hapus satu angka"
                 className="grid h-14 w-full cursor-pointer select-none place-items-center rounded-2xl text-muted transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
-          <Icon name="backspace" size={24} />
+          <Icon name="av-backspace" size={24} />
         </button>
       </div>
     </div>

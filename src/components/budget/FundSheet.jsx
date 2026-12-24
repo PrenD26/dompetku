@@ -101,7 +101,7 @@ export default function FundSheet({
                       className={ROW + ' cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'}>
                 {o.wallet
                   ? <WalletMark name={o.wallet.name} kind={o.wallet.kind} size={40} />
-                  : <IconTile icon="wallet" tint="slate" size={40} />}
+                  : <IconTile icon="av-wallet" tint="slate" size={40} />}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[16px] font-semibold">{o.name}</span>
                   <span className="block text-[13px] tabular-nums text-muted">{o.note}</span>

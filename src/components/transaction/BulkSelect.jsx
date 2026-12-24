@@ -147,7 +147,7 @@ export function BulkBar({ bulk, categories, className }) {
             </button>
             <button type="button" disabled={bulk.busy || !bulk.canCategory} onClick={bulk.openCategory}
                     className={fabBtn + ' text-brand-600'}>
-              <Icon name="tag" size={18} />Kategori
+              <Icon name="av-tag" size={18} />Kategori
             </button>
             <button type="button" disabled={bulk.busy || bulk.rows.length === 0} onClick={bulk.remove}
                     className={fabBtn + ' text-neg'}>

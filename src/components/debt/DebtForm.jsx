@@ -321,7 +321,7 @@ export function DebtForm({ accounts, userId, onSaved, onBack, prefill = null }) 
                       <span className="block truncate text-[16px] font-bold leading-tight">{walletLabel(a, wallets)}</span>
                       <span className="block text-[13.5px] tabular-nums text-muted">{rupiah(a.balance)}</span>
                     </span>
-                    {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                    {on && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
                   </button>
                 )
               })}

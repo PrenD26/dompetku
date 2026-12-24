@@ -228,7 +228,7 @@ export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onCl
                   <span className={'block truncate text-[15px] font-semibold ' + (on ? 'text-brand-600' : 'text-ink')}>{walletLabel(w, wallets)}</span>
                   <span className="block text-[12.5px] text-muted">{rupiah(w.balance)}</span>
                 </span>
-                {on && <Icon name="check" size={14} className="shrink-0 text-brand-600" />}
+                {on && <Icon name="av-check-circle" size={18} className="shrink-0 text-brand-600" />}
               </button>
             )
           })}
@@ -236,10 +236,10 @@ export function WalletSheet({ title = 'Pembayaran', wallets, value, onPick, onCl
                   onClick={() => { onPick('none'); close() }}
                   className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left">
             <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-brand-100 text-brand-600">
-              <Icon name="question" size={13} />
+              <Icon name="av-question" size={13} />
             </span>
             <span className="min-w-0 flex-1 text-[15px] font-semibold text-ink">Tanpa wallet</span>
-            {value === 'none' && <Icon name="check" size={14} className="shrink-0 text-brand-600" />}
+            {value === 'none' && <Icon name="av-check-circle" size={18} className="shrink-0 text-brand-600" />}
           </button>
         </div>
       )}

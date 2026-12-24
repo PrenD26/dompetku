@@ -241,7 +241,7 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
             {more && (
               <button type="button" aria-label={`Semua kategori, ${free.length - shown.length} lagi`}
                       className={TILE + 'border-transparent text-ink'} onClick={() => { setDir('next'); setAll(true) }}>
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--chip)] text-brand-600"><Icon name="grid" size={22} /></span>
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--chip)] text-brand-600"><Icon name="av-shapes" size={22} /></span>
                 <span className="w-full truncate text-center">Semua</span>
               </button>
             )}

@@ -24,7 +24,7 @@ export default function RecurringPeek({ items = [], categories = [], onOpen }) {
         <div className="mb-2 mt-5 px-2 text-[13px] font-semibold text-muted">Berulang</div>
         <div className={KCARD}>
           <button type="button" onClick={() => onOpen(items.length ? 'list' : 'add')} className={KROW + ' cursor-pointer'}>
-            <IconTile soft tint="teal" icon="repeat" size={40} />
+            <IconTile soft tint="teal" icon="av-repeat" size={40} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold">Transaksi berulang</span>
               <span className="mt-0.5 block truncate text-[13px] text-muted">Langganan, tagihan, atau gaji</span>

@@ -60,7 +60,7 @@ import { NAV_ITEMS } from './items'
    voiceDisabled, voiceOn, variant, items }. `onQuick` menerima
    'scan' | 'transfer' | 'pemasukan' | 'pengeluaran'. */
 const QUICK = [
-  ['scan', 'Scan struk', 'camera'],
+  ['scan', 'Scan struk', 'av-scan'],
   ['transfer', 'Transfer', 'swap'],
   ['pemasukan', 'Pemasukan', 'flow-in'],
   ['pengeluaran', 'Pengeluaran', 'flow-out'],

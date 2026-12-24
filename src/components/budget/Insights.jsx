@@ -137,7 +137,7 @@ export default function Insights({ insights = [], status = null, narasi = '', on
 
           {status.step && (
             <div className="wgt-saran mt-3 flex items-center gap-3.5 rounded-[28px] p-[18px]">
-              <span aria-hidden="true" className="saran-ic grid h-11 w-11 shrink-0 place-items-center rounded-full"><Icon name="lightbulb" size={22} /></span>
+              <span aria-hidden="true" className="saran-ic grid h-11 w-11 shrink-0 place-items-center rounded-full"><Icon name="av-lightbulb" size={22} /></span>
               <div className="min-w-0">
                 <div className="saran-sub text-[13px] font-bold">Langkah hari ini</div>
                 <div className="text-[16px] font-extrabold leading-snug">{status.step}</div>
@@ -164,7 +164,7 @@ export default function Insights({ insights = [], status = null, narasi = '', on
 
       {insights.length === 0 ? (
         <div className={KCARD + ' mt-4 px-5 py-9 text-center'}>
-          <span className="mx-auto flex justify-center"><IconTile icon="lightbulb" tint="orange" soft size={44} /></span>
+          <span className="mx-auto flex justify-center"><IconTile icon="av-lightbulb" tint="orange" soft size={44} /></span>
           <p className="mt-3 text-base font-bold">Belum ada saran</p>
           <p className="mx-auto mt-1 max-w-[18rem] text-[13px] text-muted">
             Saran muncul dari anggaran, tagihan berulang, dan kebiasaan belanja.

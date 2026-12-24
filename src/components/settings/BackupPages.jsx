@@ -505,7 +505,7 @@ export function CadanganSection({ user, online, auto = true, onAuto, onOpenDrive
       options: [
         { key: 'drive', icon: 'cloud', tint: 'blue', label: 'Google Drive', disabled: guest,
           desc: guest ? 'Tautkan akun Google di Profil dulu.' : 'Tersimpan di folder AvaraId dan bisa dipulihkan dari perangkat lain.' },
-        { key: 'file', icon: 'mobile-screen', tint: 'teal', label: 'File di perangkat', desc: 'Diunduh sebagai file .json ke perangkat ini.' },
+        { key: 'file', icon: 'av-phone', tint: 'teal', label: 'File di perangkat', desc: 'Diunduh sebagai file .json ke perangkat ini.' },
       ],
     },
     restore: {
@@ -514,7 +514,7 @@ export function CadanganSection({ user, online, auto = true, onAuto, onOpenDrive
       options: [
         { key: 'drive', icon: 'cloud', tint: 'blue', label: 'Google Drive', disabled: guest,
           desc: guest ? 'Tautkan akun Google di Profil dulu.' : 'Pilih cadangan dari folder AvaraId.' },
-        { key: 'file', icon: 'mobile-screen', tint: 'teal', label: 'File di perangkat', desc: 'Pilih file .json hasil cadangan Avara.' },
+        { key: 'file', icon: 'av-phone', tint: 'teal', label: 'File di perangkat', desc: 'Pilih file .json hasil cadangan Avara.' },
       ],
     },
   }

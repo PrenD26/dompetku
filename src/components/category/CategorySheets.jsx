@@ -55,18 +55,18 @@ export function CategoryOptions({ category, count = null, monthTotal = null, gru
       </div>
 
       <div className="mt-5 overflow-hidden rounded-card bg-[var(--inset)]">
-        <Item icon="receipt" title="Lihat transaksi"
+        <Item icon="av-receipt" title="Lihat transaksi"
               desc={loading ? 'Memeriksa…' : `${count} transaksi · ${rupiahShort(monthTotal)} bulan ini`}
               onClick={onOpenTransactions} />
       </div>
 
       <div className="mt-3 overflow-hidden rounded-card bg-[var(--inset)]">
-        {onGrup && <Item icon="tag" title="Grup" desc={grupNama ?? 'Tanpa grup'} onClick={onGrup} />}
-        <Item icon="palette" title="Ubah ikon" onClick={onIcon} />
+        {onGrup && <Item icon="av-tag" title="Grup" desc={grupNama ?? 'Tanpa grup'} onClick={onGrup} />}
+        <Item icon="av-palette" title="Ubah ikon" onClick={onIcon} />
         {builtin && category.icon_kustom && (
           <Item icon="rotate" title="Kembalikan ikon asli" onClick={onResetIcon} />
         )}
-        {!builtin && <Item icon="pencil" title="Ganti nama" onClick={onRename} />}
+        {!builtin && <Item icon="av-pencil" title="Ganti nama" onClick={onRename} />}
         {!builtin && (
           <Item icon="merge" title="Gabungkan ke…"
                 desc={!loading && count > 0 ? `Pindahkan ${count} transaksi ke kategori lain` : 'Pindahkan transaksi lalu hapus kategori ini'}

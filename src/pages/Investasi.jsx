@@ -360,7 +360,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
           {online && h.qty > 0 && !t.pending ? (
             <button aria-label="Ubah catatan" onClick={() => openEdit(h, t)}
                     className="grid h-8 w-8 cursor-pointer place-items-center rounded-xl bg-brand-100 text-brand-600">
-              <Icon name="pencil" size={15} />
+              <Icon name="av-pencil" size={15} />
             </button>
           ) : <span className="w-8" />}
         </div>
@@ -407,7 +407,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
       {online && (
         <button type="button" className={iconBtn + ' h-9 w-9'} aria-label={`Ubah ${h.name}`} title="Ubah aset"
                 onClick={() => openAsset(h)}>
-          <Icon name="pencil" size={16} />
+          <Icon name="av-pencil" size={16} />
         </button>
       )}
     </div>

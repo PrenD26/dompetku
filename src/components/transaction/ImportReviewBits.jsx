@@ -34,7 +34,7 @@ export function reconTag(r) {
 }
 
 export function tileFor(r, categories) {
-  if (r.pair) return <IconTile soft icon="swap" tint="blue" size={36} />
+  if (r.pair) return <IconTile soft icon="av-transfer" tint="blue" size={36} />
   const cat = categories.find((c) => c.id === r.category_id)
   const isIn = r.kind === 'pemasukan'
   const icon = cat?.icon && hasIcon(cat.icon) ? cat.icon : (isIn ? 'flow-in' : 'flow-out')

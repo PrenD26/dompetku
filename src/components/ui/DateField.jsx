@@ -54,7 +54,7 @@ export default function DateField({ value, onChange, onClear, placeholder = 'Pil
       {/* Kotak grid setinggi baris, sama seperti tombol hapus: ikon sebaris di
           dalam <span> biasa duduk di garis dasar teks (lihat Icon.jsx) sehingga
           terangkat beberapa piksel dari ikon X. */}
-      <span className="grid h-11 shrink-0 place-items-center text-brand-600"><Icon name="calendar" size={18} /></span>
+      <span className="grid h-11 shrink-0 place-items-center text-brand-600"><Icon name="av-calendar" size={18} /></span>
     </button>
   )
 

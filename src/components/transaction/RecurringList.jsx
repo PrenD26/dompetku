@@ -162,7 +162,7 @@ export default function RecurringList({ items, accounts, allWallets, categories,
 
       {items.length === 0 && (
         <div className={KCARD + ' mt-4 px-5 py-9 text-center'}>
-          <span className="mx-auto flex justify-center"><KTile icon="repeat" tint="teal" soft size={44} /></span>
+          <span className="mx-auto flex justify-center"><KTile icon="av-repeat" tint="teal" soft size={44} /></span>
           <p className="mt-3 text-base font-bold">Belum ada jadwal berulang</p>
           <p className="mx-auto mt-1 max-w-[16rem] text-[13px] text-muted">
             Cocok untuk gaji, tagihan, atau cicilan yang datang berkala: mingguan sampai tahunan.

@@ -16,6 +16,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.9.5] — 2026-12-24
+
+### Baru
+- Ikon layar Catat dan menu wallet tampil lebih padat.
+- Ikon transfer, headphone, hapus angka, dan tutup diperbarui.
+- Tombol kalkulator punya ikon baru yang berisi saat aktif.
+- Ikon hapus, peringatan, dompet, tag, centang, dan panah diperbarui.
+- Pilihan yang aktif kini ditandai centang bulat.
+- Ikon arsip, unduh, unggah, salin, keluar, dan lainnya diperbarui.
+- Ikon info, gembok, mata, tren, grafik, dan lainnya diperbarui.
+- Tombol Pindai struk kini memakai ikon pindai.
+- Ikon di Pengaturan, dokumen, dan bantuan diperbarui.
+
 ## [5.9.4] — 2026-12-24
 
 ### Baru

@@ -135,7 +135,7 @@ export function PaymentSheet({ debt, accounts, userId, onSaved, initialAmount = 
         {KEYS.map((k) => (
           <button key={k} type="button" className={keyCls} onClick={() => press(k)}
                   aria-label={k === 'back' ? 'Hapus satu angka' : k}>
-            {k === 'back' ? <Icon name="backspace" size={22} /> : k}
+            {k === 'back' ? <Icon name="av-backspace" size={22} /> : k}
           </button>
         ))}
       </div>

@@ -88,7 +88,7 @@ export default function GroupSettings({ group, members, profiles, invite, balanc
                   if (await ask('Buat kode baru? Kode lama tidak bisa dipakai lagi.'))
                     run(() => supabase.rpc('regen_invite', { p_gid: group.id }), 'Kode baru dibuat')
                 }}>
-          <Icon name="repeat" size={18} />
+          <Icon name="av-repeat" size={18} />
         </button>
         <button type="button" onClick={copy}
                 className="min-h-11 shrink-0 cursor-pointer rounded-full bg-brand-500 px-4 text-[13px] font-bold text-white">Salin</button>

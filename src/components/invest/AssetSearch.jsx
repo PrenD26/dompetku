@@ -50,7 +50,7 @@ export default function AssetSearch({ type, value, onPick, onBack }) {
         <span className="block break-words text-[16px] font-bold">{code}</span>
         {name && <span className="block truncate text-[13px] text-muted">{name}</span>}
       </span>
-      {value === code && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+      {value === code && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
     </button>
   )
 

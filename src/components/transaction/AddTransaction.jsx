@@ -394,7 +394,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
         <IconTile tint="accent" soft={!c || !!emojiOf(c.icon)} size={34} className="-mx-1"
                   emoji={c ? emojiOf(c.icon) : null}
                   style={c && !hasGlyph ? { fontSize: 12, fontWeight: 800 } : undefined}>
-          {c && emojiOf(c.icon) ? undefined : hasGlyph ? <Icon name={c.icon} size={glyphSize(34)} /> : c ? initialsOf(c.name) : <Icon name="grid" size={glyphSize(34)} />}
+          {c && emojiOf(c.icon) ? undefined : hasGlyph ? <Icon name={c.icon} size={glyphSize(34)} /> : c ? initialsOf(c.name) : <Icon name="av-shapes" size={glyphSize(34)} />}
         </IconTile>
         <span className="flex-1">Kategori</span>
         <span key={c ? c.id : 'none'} className={'anim-fade min-w-0 truncate ' + (c ? 'font-semibold' : 'text-muted')}>{c ? c.name : 'Pilih'}</span>
@@ -618,7 +618,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                   <span className={'block truncate text-[16px] ' + (on ? 'font-semibold text-brand-600' : 'font-medium text-ink')}>{r.name}</span>
                   <span className="block text-[13px] tabular-nums text-muted">{r.sub ? r.sub + ' · ' : ''}{isPaylater(a) ? 'Tagihan ' : ''}{rupiah(shownAmount(a))}</span>
                 </span>
-                {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                {on && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
               </button>
             )
           })}
@@ -720,13 +720,13 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                   {fxOn && (
                     <button type="button" onClick={() => setView('fx')} aria-label={`Kurs asing: ${fx.cur} ${fx.amt}`}
                             className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--chip)] px-3 text-[13px] font-semibold text-brand-600">
-                      <Icon name="wallet" size={14} className="shrink-0" />{fx.cur.trim().toUpperCase()} {fx.amt}
+                      <Icon name="av-wallet" size={14} className="shrink-0" />{fx.cur.trim().toUpperCase()} {fx.amt}
                     </button>
                   )}
                   {feeAmt > 0 && (
                     <button type="button" onClick={() => setView('fee')} aria-label={`Biaya admin: ${rupiah(feeAmt)}`}
                             className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--chip)] px-3 text-[13px] font-semibold text-brand-600">
-                      <Icon name="wallet" size={14} className="shrink-0" />Biaya {rupiah(feeAmt)}
+                      <Icon name="av-wallet" size={14} className="shrink-0" />Biaya {rupiah(feeAmt)}
                     </button>
                   )}
                 </div>
@@ -746,7 +746,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             {menuItems.length > 0 ? (
               <button type="button" onClick={() => setMenu((m) => !m)} aria-label="Opsi lain" aria-expanded={menu} aria-haspopup="menu"
                       className="relative grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-ink">
-                <Icon name="more" size={20} />
+                <Icon name="av-more" size={20} />
                 {menuItems.some((m) => m.note) && <span aria-hidden="true" className="absolute right-2 top-2 h-2 w-2 rounded-full bg-brand-500" />}
               </button>
             ) : <span aria-hidden="true" className="h-10 w-10 shrink-0" />}
@@ -756,7 +756,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                         aria-label={`Wallet: ${wallet ? walletLabel(wallet, accounts) : 'pilih'}${fromVoice && !walletSeen ? ' (dari suara, cek dulu)' : ''}`} title={wallet ? walletLabel(wallet, accounts) : undefined}
                         className={'flex h-10 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-full bg-white pl-2 pr-3 text-[14px] font-medium'
                           + (fromVoice && !walletSeen ? ' ring-2 ring-[var(--amber)]' : '')}>
-                  {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={24} /> : <Icon name="wallet" size={16} className="shrink-0" />}
+                  {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={24} /> : <Icon name="av-wallet" size={16} className="shrink-0" />}
                   <span className="max-w-[8rem] shrink-0 truncate">{wallet ? walletLabel(wallet, accounts) : 'Pilih wallet'}</span>
                   <span className={'min-w-0 truncate text-[13px] tabular-nums ' + (short ? 'font-semibold text-neg' : 'text-muted')}>
                     · {rupiah(wallet ? shownAmount(wallet) : balanceOf(accountId))}
@@ -767,9 +767,9 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             </div>
             <button type="button" onClick={() => setOps((o) => !o)} aria-pressed={showOps} disabled={Boolean(pad.pending)}
                     aria-label="Kalkulator" title="Kalkulator"
-                    className={'grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-[13px] font-semibold tracking-tighter transition-colors '
+                    className={'grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full transition-colors '
                       + (showOps ? 'bg-brand-500 text-white' : 'bg-[var(--chip)] text-brand-600')}>
-              +−
+              <Icon name="av-calc" size={24} outline={!showOps} />
             </button>
             <AnimatePresence>
               {menu && menuItems.length > 0 && (
@@ -786,7 +786,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                   {menuItems.map((m) => (
                     <button key={m.key} type="button" role="menuitem" onClick={() => { setMenu(false); m.go() }}
                             className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 text-left text-[15px] font-medium text-ink">
-                      <Icon name="wallet" size={18} className="shrink-0 text-muted" />
+                      <Icon name="av-wallet" size={18} className="shrink-0 text-muted" />
                       <span className="flex-1">{m.label}</span>
                       {m.note && <span className="text-[13px] font-semibold tabular-nums text-brand-600">{m.note}</span>}
                     </button>
@@ -817,7 +817,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           <div aria-hidden="true" className="mx-5 h-px bg-line" />
           <button type="button" onClick={() => setView('date')} aria-label={`Tanggal dan waktu: ${dateTimeChip(date, time)}`}
                   className="flex min-h-[54px] w-full cursor-pointer items-center gap-3.5 px-5 text-left text-[15px]">
-            <Icon name="calendar" size={20} className="shrink-0 text-muted" />
+            <Icon name="av-calendar" size={20} className="shrink-0 text-muted" />
             <span className="flex-1">Tanggal</span>
             <span className="font-semibold">{dateTimeChip(date, time)}</span>
             <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
@@ -825,7 +825,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           <div aria-hidden="true" className="mx-5 h-px bg-line" />
           <button type="button" onClick={() => setView('note')} aria-label={note.trim() ? `Catatan: ${note.trim()}` : 'Tambah catatan'}
                   className="flex min-h-[54px] w-full cursor-pointer items-center gap-3.5 px-5 text-left text-[15px]">
-            <Icon name="pencil" size={20} className="shrink-0 text-muted" />
+            <Icon name="av-pencil" size={20} className="shrink-0 text-muted" />
             <span className={'min-w-0 flex-1 truncate ' + (note.trim() ? 'font-semibold' : 'text-muted')}>{note.trim() || 'Tambah catatan'}</span>
           </button>
         </div>

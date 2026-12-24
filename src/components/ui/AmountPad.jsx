@@ -78,7 +78,7 @@ export default function AmountPad({
                 onContextMenu={(e) => e.preventDefault()}
                 aria-label="Hapus satu angka (tahan untuk hapus semua)" title="Tahan untuk hapus semua"
                 className={keyCls + 'bg-transparent text-brand-600 active:bg-[var(--chip2)]'}>
-          <Icon name="backspace" size={22} />
+          <Icon name="av-backspace" size={22} />
         </button>
       </div>
       </div>

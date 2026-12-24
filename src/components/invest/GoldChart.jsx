@@ -201,7 +201,7 @@ export default function GoldChart({ defaultProvider = DEFAULT, held = [], classN
                                 : price === null ? 'Harga belum tersedia' : 'Memuat harga…'}
                             </span>
                           </span>
-                          {provider === p && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+                          {provider === p && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
                         </button>
                       )
                     })}

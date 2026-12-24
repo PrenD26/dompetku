@@ -95,10 +95,10 @@ export default function NotifPage({ accounts = [], categories = [], rules, lastA
              desc="Baca notifikasi ShopeePay. Tidak tersimpan sebelum kamu cek."
              value={status.akses ? (status.terhubung ? 'Aktif' : 'Menyambung…') : 'Mati'}
              onClick={() => notifBukaAkses()} />
-        <Row icon="bolt" tint="purple" title="Mulai otomatis"
+        <Row icon="av-bolt" tint="purple" title="Mulai otomatis"
              desc={status.xiaomi ? 'Nyalakan Avara di daftar.' : 'Izinkan jalan di latar belakang.'}
              onClick={() => notifBukaMulaiOtomatis()} />
-        <Row icon="bolt" tint="green" title="Tanpa pembatasan baterai"
+        <Row icon="av-bolt" tint="green" title="Tanpa pembatasan baterai"
              desc="Pilih Tanpa pembatasan."
              value={status.baterai ? 'Aktif' : 'Dibatasi'}
              onClick={() => notifBukaBaterai()} />

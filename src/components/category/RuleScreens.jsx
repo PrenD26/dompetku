@@ -70,7 +70,7 @@ export function AturanKategori({ rules, categories, nDipelajari = 0, onBack, onA
       {nDipelajari > 0 && onOpenLearned && (
         <button type="button" onClick={onOpenLearned}
                 className={KCARD + ' mt-4 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
-          <IconTile icon="lightbulb" tint="slate" size={44} />
+          <IconTile icon="av-lightbulb" tint="slate" size={44} />
           <span className="min-w-0 flex-1">
             <span className="block text-[17px] font-bold leading-tight">Dipelajari otomatis</span>
             <span className="block text-[13.5px] text-muted">{nDipelajari} kata dari riwayatmu</span>

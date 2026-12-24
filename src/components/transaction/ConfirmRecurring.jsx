@@ -74,12 +74,12 @@ export default function ConfirmRecurring({ item, wallet, title, onSaved, onClose
 
       <div className="mt-3.5 overflow-hidden rounded-card bg-[var(--inset)]">
         <div className={KROW}>
-          {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={42} /> : <KTile icon="wallet" tint="slate" />}
+          {wallet ? <WalletMark name={wallet.name} kind={wallet.kind} size={42} /> : <KTile icon="av-wallet" tint="slate" />}
           <span className="min-w-0 flex-1 text-[16px] font-semibold">Wallet</span>
           <span className="min-w-0 truncate text-[15px] text-muted">{wallet?.name ?? 'Wallet tidak ditemukan'}</span>
         </div>
         <div className={KROW}>
-          <KTile icon="calendar" tint="blue" />
+          <KTile icon="av-calendar" tint="blue" />
           <span className="min-w-0 flex-1 text-[16px] font-semibold">Jatuh tempo</span>
           <span className="shrink-0 text-[15px] text-muted">{dateLabel(item.next_due)}</span>
         </div>

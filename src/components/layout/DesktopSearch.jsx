@@ -164,7 +164,7 @@ export default function DesktopSearch({ txs = [], catName = {}, accName = {}, in
         )}
         <button type="button" disabled={disabled} onClick={onCamera} aria-label="Scan struk dengan kamera"
                 className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-100 text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
-          <Icon name="camera" size={22} ui />
+          <Icon name="av-scan" size={22} ui />
         </button>
       </form>
 

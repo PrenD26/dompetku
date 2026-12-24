@@ -92,7 +92,7 @@ export default function AddCategory({ categories, defaultKind = 'pengeluaran', l
             ? (emojiOf(icon) ? <span className="oui-emoji text-[28px]">{emojiOf(icon)}</span> : <Icon name={icon} size={24} />)
             : n
               ? <span aria-hidden="true" className="text-[18px] font-extrabold">{initialsOf(n)}</span>
-              : <Icon name="tag" size={22} className="text-muted" />}
+              : <Icon name="av-tag" size={22} className="text-muted" />}
         </button>
         <label data-guide="kategori-nama" className="flex min-h-[60px] min-w-0 flex-1 flex-col justify-center rounded-2xl border-2 border-brand-500 bg-[var(--inset)] px-4 py-1.5">
           <span className="block text-[13px] font-medium leading-tight text-muted">Nama kategori</span>

@@ -1390,7 +1390,7 @@ export default function ImportTransactions({
           return (
             <article key={idx} data-recon-candidate={idx} className="mt-3 rounded-card border border-line bg-white p-4">
               <div className="flex items-start gap-3">
-                <IconTile soft icon={isTrade ? 'invest' : isTransfer ? 'swap' : 'search'}
+                <IconTile soft icon={isTrade ? 'invest' : isTransfer ? 'av-transfer' : 'search'}
                           tint={isTrade ? 'blue' : isTransfer ? 'blue' : 'accent'} size={36} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
@@ -1721,7 +1721,7 @@ export default function ImportTransactions({
                       <span aria-hidden="true" className="-my-1 -ml-3 -mr-1.5 h-11 w-11 shrink-0" />
                     ) : r.pair?.source === 'existing' ? (
                       <span aria-hidden="true" className="-my-1 -ml-3 -mr-1.5 grid h-11 w-11 shrink-0 place-items-center text-brand-600">
-                        <Icon name="swap" size={14} />
+                        <Icon name="av-transfer" size={14} />
                       </span>
                     ) : r.recon?.status === 'previous' ? (
                       <span aria-hidden="true" className="-my-1 -ml-3 -mr-1.5 grid h-11 w-11 shrink-0 place-items-center text-muted">

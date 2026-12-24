@@ -35,7 +35,7 @@ export function ImportNewWalletForm({
       <div className="flex items-center gap-3">
         {newName.trim()
           ? <WalletMark name={newName.trim()} kind={kind} size={40} />
-          : <IconTile icon="wallet" tint="slate" size={40} />}
+          : <IconTile icon="av-wallet" tint="slate" size={40} />}
         <input className={input} value={newName} maxLength={30} autoFocus placeholder="mis. SeaBank, GoPay, BCA"
                onChange={(e) => setNewName(e.target.value)}
                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onAdd() } }} />
@@ -86,7 +86,7 @@ export function ImportWalletPick({
                   {a.pending ? 'Baru, dibuat saat menyimpan' : rupiah(a.balance)}
                 </span>
               </span>
-              {on && <Icon name="check" size={18} className="shrink-0 text-brand-600" />}
+              {on && <Icon name="av-check-circle" size={20} className="shrink-0 text-brand-600" />}
             </button>
           )
         })}
@@ -165,7 +165,7 @@ export function ImportRowEdit({
       <button type="button" onClick={() => onOpenWalletPick(idx)} aria-haspopup="dialog" data-row-wallet
               aria-label={`Wallet: ${w?.name ?? 'belum dipilih'}`}
               className={input + ' flex !min-h-12 cursor-pointer items-center gap-3 text-left'}>
-        {w ? <WalletMark name={w.name} kind={w.kind} size={32} /> : <IconTile icon="wallet" tint="slate" size={34} />}
+        {w ? <WalletMark name={w.name} kind={w.kind} size={32} /> : <IconTile icon="av-wallet" tint="slate" size={34} />}
         <span className={'min-w-0 flex-1 truncate text-[15px] font-bold ' + (w ? 'text-ink' : 'text-muted')}>
           {w ? `${w.name}${w.pending ? ' · baru' : ''}` : 'Pilih wallet'}
         </span>

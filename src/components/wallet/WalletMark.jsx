@@ -80,7 +80,7 @@ export default function WalletMark({ name, kind = 'bank', size = 44 }) {
   return (
     <IconTile tint={TONE[kind] ?? TONE.bank} size={size}
               style={{ fontSize: Math.round(size * 0.3), fontWeight: 800 }}>
-      {kind === 'tunai' ? <Icon name="money-bill-wave" size={glyphSize(size)} /> : walletMono(name)}
+      {kind === 'tunai' ? <Icon name="av-cash" size={glyphSize(size)} /> : walletMono(name)}
     </IconTile>
   )
 }

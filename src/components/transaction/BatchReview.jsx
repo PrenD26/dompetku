@@ -162,7 +162,7 @@ export default function BatchReview({ userId, items: initial, heard, accounts, c
                       className={'-mx-2 flex min-h-16 w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-tile px-2 py-2 text-left '
                         + (flag ? 'bg-[var(--warn-bg)]' : lowFunds ? 'bg-[var(--alert-bg)]' : '')}>
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-brand-600">
-                  <Icon name={it.kind === 'transfer' ? 'swap' : it.kind === 'pemasukan' ? 'flow-in' : 'flow-out'} size={15} />
+                  <Icon name={it.kind === 'transfer' ? 'av-transfer' : it.kind === 'pemasukan' ? 'flow-in' : 'flow-out'} size={15} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-bold leading-snug">
@@ -187,7 +187,7 @@ export default function BatchReview({ userId, items: initial, heard, accounts, c
                 </span>
                 <span className={'shrink-0 text-[14px] font-bold tabular-nums ' + (flag ? 'text-[var(--amber)]' : '')}>{rupiah(it.amount)}</span>
                 <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--inset)] text-brand-600">
-                  <Icon name="pencil" size={13} />
+                  <Icon name="av-pencil" size={13} />
                 </span>
               </button>
             </li>

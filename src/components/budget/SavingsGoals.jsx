@@ -211,7 +211,7 @@ export default function SavingsGoals({
       if (reached) { playSfx('goal_done'); rayakan() }
       closeForm()
       /* Saat target tuntas, bunyi perayaan sudah diputar: toastnya senyap supaya tidak bertumpuk. */
-      if (reached) done('Target tabungan tercapai!', { sfx: false, icon: 'piggy-bank' })
+      if (reached) done('Target tabungan tercapai!', { sfx: false, icon: 'av-piggy' })
       else done(funding.mode === 'tarik' ? 'Dana ditarik dari tabungan' : 'Dana ditambahkan ke tabungan')
     } catch (err) {
       setError(err.message || 'Gagal menyimpan dana')
@@ -290,7 +290,7 @@ export default function SavingsGoals({
       ) : goals.length === 0 ? (
         <div className="mt-3 rounded-card border border-dashed border-line bg-white px-4 py-8 text-center">
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-brand-100 text-brand-600">
-            <Icon name="piggy-bank" size={20} />
+            <Icon name="av-piggy" size={20} />
           </span>
           <p className="mb-0 mt-3 text-[13px] leading-relaxed text-muted">
             Sisihkan saldo wallet untuk tujuanmu. Satu wallet bisa dipakai untuk beberapa tujuan.

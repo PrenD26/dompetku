@@ -557,7 +557,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                 <span className="truncate text-[19px] font-extrabold tracking-tight">{name}</span>
                 <button type="button" aria-label="Ubah nama" onClick={() => { setNewName(name); setEditOpen(true) }}
                         className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center text-brand-600">
-                  <Icon name="pencil" size={17} />
+                  <Icon name="av-pencil" size={17} />
                 </button>
               </div>
               <span className="block truncate text-[13px] text-muted">{busy === 'photo' ? 'Mengunggah foto...' : user.email || 'Akun tamu'}</span>
@@ -603,7 +603,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                  desc="Merapikan ucapan/ketikan dan membaca struk lebih akurat. Foto dikirim saat scan; kalau mati, struk dibaca di HP."
                  trailing={<Switch checked={ai} label="Avara AI"
                                    onChange={(v) => { setAiState(v); setAi(v) }} />} />
-            <Row icon="headphones" tint="blue" title="Suara AI"
+            <Row icon="av-headphones" tint="blue" title="Suara AI"
                  trailing={<Switch checked={tts} label="Suara AI"
                                    onChange={(v) => { setTtsState(v); setTts(v); if (v) speak('Suara AI aktif') }} />} />
           </Section>
@@ -640,7 +640,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           <Section label="Warna">
             <div className="px-4 py-3">
               <div className="mb-3 flex items-center gap-3">
-                <IconTile icon="palette" tint="blue" size={34} />
+                <IconTile icon="av-palette" tint="blue" size={34} />
                 <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">Warna aksen</span>
                 <span className="shrink-0 text-[13px] text-muted">{accentName}</span>
               </div>
@@ -698,7 +698,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                 animasi yang sedang berjalan. */}
             {isDesktop ? (
               <>
-                <Row icon="bolt" tint="purple" title="Animasi" stack
+                <Row icon="av-bolt" tint="purple" title="Animasi" stack
                      desc={gerak === gerakAwal ? 'Aplikasi dimuat ulang saat diterapkan' : 'Belum diterapkan'}>
                   <div className="flex flex-wrap items-center gap-2">
                     <Choices label="Animasi" options={GERAK} value={gerak} onPick={setGerakState} />
@@ -715,7 +715,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
               <>
                 <Row icon="grid" tint="green" title="Gaya widget" value={WIDGET_STYLES.find((w) => w.key === widgetStyle)?.label}
                      onClick={() => setChoice('widget')} />
-                <Row icon="bolt" tint="purple" title="Animasi" value={gerakLabel(gerakAwal)}
+                <Row icon="av-bolt" tint="purple" title="Animasi" value={gerakLabel(gerakAwal)}
                      onClick={() => { setGerakState(gerakAwal); setChoice('gerak') }} />
                 <Row icon="home" tint="blue" title="Navigasi" value={navStyle === 'dock' ? 'Dock' : 'Klasik'}
                      onClick={() => setChoice('nav')} />

@@ -287,7 +287,7 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
                  <button type="button" onClick={() => setPanel({ type: 'settings' })}
                          aria-label="Pengaturan tabungan" title="Pengaturan tabungan"
                          className="grid h-12 w-12 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-[var(--surface)] text-muted hover:text-ink">
-                   <Icon name="sliders" size={18} />
+                   <Icon name="av-tune" size={18} />
                  </button>
                )}
              </div>
@@ -367,7 +367,7 @@ export default function Bersama({ userId, wallets, categories = [], onDetail, on
                 ))}
                 {isLeader ? (
                   <button type="button" className={pillBtn2 + ' mt-3 w-full'} onClick={() => setPanel({ type: 'settings' })}>
-                    <Icon name="sliders" size={16} />Atur tabungan dan kode undangan
+                    <Icon name="av-tune" size={16} />Atur tabungan dan kode undangan
                   </button>
                 ) : (
                   <button type="button" onClick={() => setPanel({ type: 'leave' })}
