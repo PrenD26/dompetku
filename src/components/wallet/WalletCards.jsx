@@ -178,7 +178,7 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
               <button ref={trigger} type="button" onClick={() => setOpenAll(true)} aria-haspopup="dialog"
                       aria-label={`Tampilkan semua wallet, ${entries.length} wallet`}
                       className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-brand-600">
-                <Icon name="grid" size={16} />
+                <Icon name="widget" size={16} />
                 Tampilkan semua
               </button>
             </div>

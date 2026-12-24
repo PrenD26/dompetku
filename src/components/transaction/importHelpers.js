@@ -17,8 +17,8 @@ export const pickCls = (on) => 'min-h-10 cursor-pointer rounded-full px-3.5 text
 export const segCls = (on) => 'min-h-12 flex-1 cursor-pointer rounded-xl text-[15px] font-extrabold ' + (on ? 'bg-brand-500 text-white' : 'text-ink')
 export const PAGE = 60
 export const MODES = [
-  ['samakan', 'Samakan ke saldo akhir', 'Saldo awal wallet digeser agar cocok dengan saldo akhir.', 'sliders'],
-  ['awal', 'Isi saldo awal dari berkas', 'Pakai saldo awal dari berkas, tanpa geser ke akhir.', 'play'],
+  ['samakan', 'Samakan ke saldo akhir', 'Saldo awal wallet digeser agar cocok dengan saldo akhir.', 'av-tune'],
+  ['awal', 'Isi saldo awal dari berkas', 'Pakai saldo awal dari berkas, tanpa geser ke akhir.', 'av-start'],
   ['tetap', 'Jangan ubah saldo', 'Hanya transaksi ditambahkan; saldo awal wallet tetap.', 'lock'],
 ]
 

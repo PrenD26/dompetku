@@ -41,6 +41,7 @@ import LockSettings from '../auth/LockSettings'
 import { afterBack, pushLayer, useLayerBack, useViewLayer } from '../../lib/view/history'
 import { useEscape } from '../../lib/util/escape'
 import DesktopSettings from './DesktopSettings'
+import { MENU } from './menu'
 import { useUpdateStatus } from '../../lib/view/pwa'
 import { navTransition } from '../../lib/view/vt'
 import OneHeader, { useIsDesktop } from '../layout/OneHeader'
@@ -87,7 +88,7 @@ const TITLES = {
   drive: 'Pulihkan dari Drive',
   wipe: 'Hapus semua data',
   lock: 'Keamanan & Privasi',
-  guide: 'Guide',
+  guide: 'Panduan',
   privasi: 'Kebijakan privasi',
 }
 
@@ -516,17 +517,17 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           </Section>
 
           <Section label="Aplikasi">
-            <Row icon="set-pref" tint="pink" title="Preferensi" desc="Tema, warna, font, navigasi, suara" onClick={() => go('prefs')} />
-            <Row icon="cloud" tint="blue" title="Data & Cadangan" desc="Impor, cadangan, pulihkan" onClick={() => go('data')} />
-            <Row icon="set-shield" tint="green" title="Keamanan & Privasi" desc="Kunci aplikasi, privasi" onClick={() => go('lock')} />
+            <Row {...MENU.prefs} desc="Tema, warna, font, navigasi, suara" onClick={() => go('prefs')} />
+            <Row {...MENU.data} desc="Impor, cadangan, pulihkan" onClick={() => go('data')} />
+            <Row {...MENU.lock} desc="Kunci aplikasi, privasi" onClick={() => go('lock')} />
           </Section>
 
           <Section label="Lainnya">
-            <Row icon="set-guide" tint="amber" title="Panduan"
+            <Row {...MENU.guide}
                  badge={readGuide(user.id).opened ? null : <span className="shrink-0 rounded-full bg-brand-100 px-2 py-[3px] text-[10px] font-bold text-brand-600">Baru</span>}
                  onClick={() => go('guide')} />
             {/* Pembaruan dan catatan perubahan satu pintu: lembarnya memuat status pembaruan di atas catatan. */}
-            <Row icon="set-update" tint="slate" title={upReady ? 'Pembaruan tersedia' : 'Pembaruan'}
+            <Row icon={MENU.updates.icon} tint={MENU.updates.tint} title={upReady ? 'Pembaruan tersedia' : 'Pembaruan'}
                  value={`v${__APP_VERSION__}`}
                  badge={upReady
                    ? <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2 py-[3px] text-[10px] font-bold text-pos">Siap</span>
@@ -580,8 +581,8 @@ export default function Settings({ user, name, avatar, online, summary, onChange
 
           {!isDesktop && (
             <Section>
-              {!isGuest(user) && <Row icon="cloud" tint="blue" title="Data & Cadangan" onClick={() => go('data')} />}
-              <Row icon="set-shield" tint="green" title="Keamanan & Privasi" onClick={() => go('lock')} />
+              {!isGuest(user) && <Row {...MENU.data} onClick={() => go('data')} />}
+              <Row {...MENU.lock} onClick={() => go('lock')} />
             </Section>
           )}
 
@@ -707,17 +708,17 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                     )}
                   </div>
                 </Row>
-                <Row icon="grid" tint="green" title="Gaya widget" stack>
+                <Row icon="widget" tint="green" title="Gaya widget" stack>
                   <Choices label="Gaya widget" options={WIDGET_STYLES} value={widgetStyle} onPick={setWidgetStyle} />
                 </Row>
               </>
             ) : (
               <>
-                <Row icon="grid" tint="green" title="Gaya widget" value={WIDGET_STYLES.find((w) => w.key === widgetStyle)?.label}
+                <Row icon="widget" tint="green" title="Gaya widget" value={WIDGET_STYLES.find((w) => w.key === widgetStyle)?.label}
                      onClick={() => setChoice('widget')} />
                 <Row icon="av-bolt" tint="purple" title="Animasi" value={gerakLabel(gerakAwal)}
                      onClick={() => { setGerakState(gerakAwal); setChoice('gerak') }} />
-                <Row icon="home" tint="blue" title="Navigasi" value={navStyle === 'dock' ? 'Dock' : 'Klasik'}
+                <Row icon="av-nav" tint="blue" title="Navigasi" value={navStyle === 'dock' ? 'Dock' : 'Klasik'}
                      onClick={() => setChoice('nav')} />
               </>
             )}
@@ -813,13 +814,13 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                      action={{ label: 'Terapkan', disabled: gerak === gerakAwal, onClick: () => { setGerak(gerak); window.location.reload() } }} />
       )}
       {heldChoice.mounted && heldChoice.data === 'widget' && (
-        <ChoiceSheet title="Gaya widget" icon="grid" closing={heldChoice.closing} options={WIDGET_STYLES} value={widgetStyle}
+        <ChoiceSheet title="Gaya widget" icon="widget" closing={heldChoice.closing} options={WIDGET_STYLES} value={widgetStyle}
                      cards={{ previews: WIDGET_PREVIEWS }}
                      onPick={setWidgetStyle} onClose={() => setChoice(null)}
                      action={{ label: 'Selesai', onClick: () => setChoice(null) }} />
       )}
       {heldChoice.mounted && heldChoice.data === 'nav' && (
-        <ChoiceSheet title="Navigasi" icon="sliders" closing={heldChoice.closing} value={navStyle}
+        <ChoiceSheet title="Navigasi" icon="av-nav" closing={heldChoice.closing} value={navStyle}
                      options={NAV_STYLES} cards={{ previews: NAV_PREVIEWS }}
                      onPick={setNavStyle} onClose={() => setChoice(null)}
                      action={{ label: 'Selesai', onClick: () => setChoice(null) }}>

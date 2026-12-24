@@ -2,20 +2,22 @@ import { useState } from 'react'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
 import { LogoMark } from '../ui/Logo'
+import { MENU } from './menu'
 
 /* Pengaturan di laptop: dua panel seperti Windows / tablet Android. Panel kiri menggantikan menu
    samping aplikasi; panel kanan menampilkan halaman yang dipilih.
    Butirnya [halaman, ikon, warna, judul, kata kunci pencarian]. */
+const item = (key, words) => [key, MENU[key].icon, MENU[key].tint, MENU[key].title, words]
 const GROUPS = [
   [
-    ['prefs', 'sliders', 'pink', 'Preferensi', 'tema gelap terang amoled warna aksen font huruf ukuran animasi widget suara'],
-    ['avara', 'ai', 'blue', 'Avara AI', 'suara asisten kebiasaan kosakata memori'],
-    ['lock', 'lock', 'green', 'Keamanan & Privasi', 'kunci pin sandi sidik jari kebijakan privasi privacy'],
-    ['data', 'cloud', 'blue', 'Data & Cadangan', 'backup drive impor ekspor pulihkan hapus'],
+    item('prefs', 'tema gelap terang amoled warna aksen font huruf ukuran animasi widget suara'),
+    item('avara', 'suara asisten kebiasaan kosakata memori'),
+    item('lock', 'kunci pin sandi sidik jari kebijakan privasi privacy'),
+    item('data', 'backup drive impor ekspor pulihkan hapus'),
   ],
   [
-    ['guide', 'book', 'amber', 'Guide', 'panduan bantuan tutorial'],
-    ['updates', 'rotate', 'slate', 'Pembaruan & catatan', 'versi build changelog update'],
+    item('guide', 'guide bantuan tutorial'),
+    item('updates', 'versi build changelog update catatan'),
   ],
 ]
 

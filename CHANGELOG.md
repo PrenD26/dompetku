@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.9.6] — 2026-12-25
+
+### Baru
+- Ikon widget, sesuaikan, opsi, animasi, dan navigasi diperbarui.
+- Ikon saran, impor, notifikasi singkat, pencarian, dan pilihan diperbarui.
+- Ikon pintasan dan ubin Android kini senada dengan aplikasi.
+
+### Diperbaiki
+- Menu Pengaturan di laptop kini memakai ikon dan nama yang sama dengan HP.
+
 ## [5.9.5] — 2026-12-24
 
 ### Baru

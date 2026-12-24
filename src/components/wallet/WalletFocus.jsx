@@ -18,8 +18,8 @@ import { KCARD, KLABEL } from '../layout/KelolaHead'
 const ACTIONS = [
   ['plus', 'Catat'],
   ['swap', 'Transfer'],
-  ['sliders', 'Sesuaikan'],
-  ['more', 'Opsi'],
+  ['av-tune', 'Sesuaikan'],
+  ['av-more', 'Opsi'],
 ]
 
 export default function WalletFocus({ entry, dir = 0, txs, ctx, onOpen, onAdjust }) {

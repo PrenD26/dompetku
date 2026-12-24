@@ -336,7 +336,7 @@ export function ImportDoneStage({
           <div className={KCARD}>
             {[
               ['Sudah cocok dengan catatan', Math.max(0, (r.matched ?? 0) - (r.trades ?? 0)), 'check', 'green'],
-              ['Sudah tercatat sebagai investasi', r.trades ?? 0, 'invest', 'blue'],
+              ['Sudah tercatat sebagai investasi', r.trades ?? 0, 'av-invest', 'blue'],
               ['Diabaikan', r.ignored ?? 0, 'x', 'slate'],
             ].filter(([, n]) => n > 0).map(([name, n, icon, tint]) => (
               <div key={name} className={KROW}>

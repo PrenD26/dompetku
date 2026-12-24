@@ -209,7 +209,7 @@ export default function DesktopSearch({ txs = [], catName = {}, accName = {}, in
                   <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => fill(r.text)}
                           aria-label={`Isi kolom dengan “${r.text}”`}
                           className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:text-ink">
-                    <Icon name="arrow-up" size={18} className="-rotate-45" />
+                    <Icon name="av-open" size={18} />
                   </button>
                 )}
               </li>

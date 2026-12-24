@@ -1390,7 +1390,7 @@ export default function ImportTransactions({
           return (
             <article key={idx} data-recon-candidate={idx} className="mt-3 rounded-card border border-line bg-white p-4">
               <div className="flex items-start gap-3">
-                <IconTile soft icon={isTrade ? 'invest' : isTransfer ? 'av-transfer' : 'search'}
+                <IconTile soft icon={isTrade ? 'av-invest' : isTransfer ? 'av-transfer' : 'search'}
                           tint={isTrade ? 'blue' : isTransfer ? 'blue' : 'accent'} size={36} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">

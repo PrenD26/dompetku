@@ -15,7 +15,7 @@ const SEP = '[&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:
   + '[&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 '
   + '[&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line'
 
-export default function ChoiceSheet({ title, options, value, onPick, onClose, closing, note, action, cards, children, icon = 'bolt' }) {
+export default function ChoiceSheet({ title, options, value, onPick, onClose, closing, note, action, cards, children, icon = 'av-bolt' }) {
   return (
     <BottomSheet label={title} onClose={onClose} closing={closing}>
       <div className="mb-4 flex items-center gap-3 rounded-3xl bg-brand-500/10 p-4">

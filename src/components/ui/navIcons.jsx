@@ -242,6 +242,20 @@ const POCKET = <path d="M4 6a2.5 2.5 0 0 1 2.5-2.5h11A2.5 2.5 0 0 1 20 6v6.5a8 8
 const dots = [2.5, 9.8, 17.1].map((x) => <rect key={x} x={x} y="9.8" width="4.4" height="4.4" rx="1.8" />)
 
 const AV = {
+  'av-invest': {
+    solid: <><rect x="3.5" y="13" width="3.6" height="7.5" rx="1.8" /><rect x="10.2" y="8.5" width="3.6" height="12" rx="1.8" /><rect x="16.9" y="3.5" width="3.6" height="17" rx="1.8" /></>,
+  },
+  'av-start': { solid: <path d="M10 7.5 19 12l-9 4.5Z" />, line: <path d="M5 5v14" strokeWidth="2.6" /> },
+  'av-coins': { solid: <circle cx="15" cy="9" r="6.5" />, line: <path d="M5.2 9.5a6.5 6.5 0 1 0 9.3 9.3" strokeWidth="2.4" /> },
+  'av-verified': {
+    solid: <path d="M12 2.8 19.5 5.6v6c0 4.6-3 7.9-7.5 9.6-4.5-1.7-7.5-5-7.5-9.6v-6Z" />,
+    cut: <path d="m8.5 11.8 2.5 2.5 4.5-4.8" />,
+  },
+  'av-open': { line: <path d="M7 17 17 7M9 7h8v8" strokeWidth="2.8" />, solid: <g /> },
+  'av-nav': {
+    solid: <rect x="5" y="2.5" width="14" height="19" rx="4" />,
+    cut: <><path d="M10 6h4" /><path d="M8 17.5h.1M12 17.5h.1M16 17.5h.1" strokeWidth="2.4" /></>,
+  },
   'av-phone': { solid: <rect x="6" y="2.5" width="12" height="19" rx="3.5" />, cut: <path d="M10.5 18h3" /> },
   'av-question': {
     solid: <circle cx="12" cy="12" r="9" />,

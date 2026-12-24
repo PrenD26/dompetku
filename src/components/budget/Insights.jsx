@@ -16,13 +16,13 @@ import { gerakT } from '../../lib/view/gerak'
 const kindOf = (id) => String(id).split(':')[0]
 const HABIT = new Set(['kategori-melonjak', 'laju-belanja', 'langganan-mirip'])
 const LOOK = {
-  'tanpa-kategori': ['lightbulb', 'orange'],
+  'tanpa-kategori': ['av-lightbulb', 'orange'],
   'anggaran-hampir': ['chart', 'blue'],
   'aman-minus': ['chart', 'blue'],
   'laju-belanja': ['trend', 'slate'],
   'kategori-melonjak': ['trend', 'slate'],
-  'tagihan-dekat': ['repeat', 'purple'],
-  'langganan-mirip': ['repeat', 'purple'],
+  'tagihan-dekat': ['av-repeat', 'purple'],
+  'langganan-mirip': ['av-repeat', 'purple'],
   'tujuan-tertinggal': ['piggy-bank', 'green'],
   'dana-darurat': ['piggy-bank', 'green'],
 }
@@ -65,7 +65,7 @@ function Group({ label, items, onAction, onDismiss }) {
       <div className={KCARD + ' [&>*+*]:border-t [&>*+*]:border-line'}>
         <AnimatePresence initial={false} mode="popLayout">
           {items.map((item) => {
-            const [icon, tint] = LOOK[kindOf(item.id)] ?? ['lightbulb', 'orange']
+            const [icon, tint] = LOOK[kindOf(item.id)] ?? ['av-lightbulb', 'orange']
             return (
               <motion.div key={item.id} layout transition={SPRING_LIST}
                           exit={{ opacity: 0, transition: scaleTransition({ duration: 0.18 }, gerakT()) }}
