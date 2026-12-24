@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.9.4] — 2026-12-24
+
+### Baru
+- Ikon tombol kini padat, seperti kamera, kirim, dan unduh.
+- Menu Pengaturan punya ikon baru yang senada.
+- Tombol atur widget dan atur ulang memakai ikon baru.
+
 ## [5.9.3] — 2026-12-24
 
 ### Baru

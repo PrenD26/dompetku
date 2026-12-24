@@ -78,7 +78,7 @@ export function EditEntry({ onClick }) {
     <div className="mt-2 flex justify-end">
       <button type="button" onClick={onClick}
               className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl px-2 text-[12.5px] font-bold text-brand-600">
-        <Icon name="sliders" size={14} />Atur tampilan
+        <Icon name="widget" size={14} />Atur tampilan
       </button>
     </div>
   )
@@ -537,7 +537,7 @@ export function EditActions({ hiddenCount, canReset, onCancel, onReset, onAdd, o
           <Icon name="x" size={18} />Batal
         </button>
         <button type="button" disabled={!canReset} onClick={onReset} className={plain}>
-          <Icon name="rotate" size={18} />Atur ulang
+          <Icon name="reset" size={18} />Atur ulang
         </button>
         <button type="button" disabled={hiddenCount === 0} onClick={onAdd} className={plain}
                 aria-label={hiddenCount === 0 ? 'Semua widget terpasang' : 'Tambah widget'}>

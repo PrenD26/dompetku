@@ -569,7 +569,7 @@ export const CATEGORY_ICONS = [
 ]
 
 export default function Icon({ name, size = 22, className = '', outline = false, nav = false, ui = false }) {
-  if (isCustomIcon(name, { nav, ui })) return <CustomIcon name={name} size={size} className={className} outline={outline || !nav} />
+  if (isCustomIcon(name, { nav, ui })) return <CustomIcon name={name} size={size} className={className} outline={nav && outline} />
   const paths = (outline && OUTLINE[name]) || ICONS[name]
   if (!paths) return null
   return (

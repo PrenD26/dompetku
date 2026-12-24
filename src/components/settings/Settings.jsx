@@ -516,17 +516,17 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           </Section>
 
           <Section label="Aplikasi">
-            <Row icon="sliders" tint="pink" title="Preferensi" desc="Tema, warna, font, navigasi, suara" onClick={() => go('prefs')} />
+            <Row icon="set-pref" tint="pink" title="Preferensi" desc="Tema, warna, font, navigasi, suara" onClick={() => go('prefs')} />
             <Row icon="cloud" tint="blue" title="Data & Cadangan" desc="Impor, cadangan, pulihkan" onClick={() => go('data')} />
-            <Row icon="lock" tint="green" title="Keamanan & Privasi" desc="Kunci aplikasi, privasi" onClick={() => go('lock')} />
+            <Row icon="set-shield" tint="green" title="Keamanan & Privasi" desc="Kunci aplikasi, privasi" onClick={() => go('lock')} />
           </Section>
 
           <Section label="Lainnya">
-            <Row icon="book" tint="amber" title="Panduan"
+            <Row icon="set-guide" tint="amber" title="Panduan"
                  badge={readGuide(user.id).opened ? null : <span className="shrink-0 rounded-full bg-brand-100 px-2 py-[3px] text-[10px] font-bold text-brand-600">Baru</span>}
                  onClick={() => go('guide')} />
             {/* Pembaruan dan catatan perubahan satu pintu: lembarnya memuat status pembaruan di atas catatan. */}
-            <Row icon="rotate" tint="slate" title={upReady ? 'Pembaruan tersedia' : 'Pembaruan'}
+            <Row icon="set-update" tint="slate" title={upReady ? 'Pembaruan tersedia' : 'Pembaruan'}
                  value={`v${__APP_VERSION__}`}
                  badge={upReady
                    ? <span className="shrink-0 rounded-full bg-[#E3F4EC] px-2 py-[3px] text-[10px] font-bold text-pos">Siap</span>
@@ -581,7 +581,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           {!isDesktop && (
             <Section>
               {!isGuest(user) && <Row icon="cloud" tint="blue" title="Data & Cadangan" onClick={() => go('data')} />}
-              <Row icon="lock" tint="green" title="Keamanan & Privasi" onClick={() => go('lock')} />
+              <Row icon="set-shield" tint="green" title="Keamanan & Privasi" onClick={() => go('lock')} />
             </Section>
           )}
 

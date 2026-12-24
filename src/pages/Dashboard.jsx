@@ -755,7 +755,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
                 {!editing && (
                   <button type="button" disabled={!loaded} onClick={() => setEditing(true)}
                           className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[var(--surface)] px-4 text-[13.5px] font-bold text-ink disabled:opacity-60">
-                    <Icon name="sliders" size={16} />Atur widget
+                    <Icon name="widget" size={16} />Atur widget
                   </button>
                 )}
               </>
