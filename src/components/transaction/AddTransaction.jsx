@@ -11,7 +11,8 @@ import AmountPad from '../ui/AmountPad'
 import WhenSheet from '../ui/WhenSheet'
 import Icon, { hasIcon } from '../ui/Icon'
 import IconTile, { glyphSize } from '../ui/IconTile'
-import { emojiOf } from '../../lib/finance/kategoriEmoji'
+import CatArt from '../ui/CatArt'
+import { hasSeni } from '../../lib/finance/kategoriSeni'
 import { Monogram, Sheet } from '../ui/PanelParts'
 import WalletMark from '../wallet/WalletMark'
 import SegTabs from '../ui/SegTabs'
@@ -363,8 +364,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
 
   /* Satu ubin kategori: squircle One UI + nama di bawahnya (grid 4 kolom).
      Warna sengaja DIHEMAT supaya belasan kategori tidak jadi pelangi: semua ubin
-     berlatar aksen tipis dengan emoji kategori di dalamnya; yang terpilih diberi
-     cincin aksen dan nama tebal beraksen (emoji tidak cocok di atas latar solid).
+     berlatar aksen tipis dengan gambar kategori di dalamnya; yang terpilih diberi
+     cincin aksen dan nama tebal beraksen (gambar berwarna tidak cocok di atas latar solid).
      `.oui-slot` tinggal pembungkus ukuran. Kategori tanpa ikon jatuh ke inisial. */
   const catTile = ({ key, label, icon, on = false, picked = false, onClick, dashed = false }) => (
     <button key={key} type="button" onClick={onClick} aria-pressed={dashed ? undefined : on} aria-label={label}
@@ -373,7 +374,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
         + (picked ? 'anim-cat-pick ' : '')
         + (dashed ? 'border-2 border-dashed border-muted/40 text-brand-600'
           : 'oui-tone oui-accent oui-soft' + (on ? ' ring-2 ring-brand-500 ring-offset-2 ring-offset-white' : ''))}>
-        {emojiOf(icon) ? <span className="oui-emoji text-[26px]">{emojiOf(icon)}</span> : icon && hasIcon(icon) ? <Icon name={icon} size={24} /> : initialsOf(label)}
+        {hasSeni(icon) ? <CatArt name={icon} size={30} /> : icon && hasIcon(icon) ? <Icon name={icon} size={24} /> : initialsOf(label)}
       </span>
       <span className={'line-clamp-2 w-full text-balance break-words text-center text-xs leading-[15px] '
         + (on ? 'font-bold text-brand-600' : 'font-medium text-ink')}>{label}</span>
@@ -391,10 +392,10 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     return (
       <button type="button" onClick={openAll} aria-label={`Kategori: ${c ? c.name : 'belum dipilih'}`}
               className="flex min-h-[56px] w-full cursor-pointer items-center gap-3.5 px-5 text-left text-[15px]">
-        <IconTile tint="accent" soft={!c || !!emojiOf(c.icon)} size={34} className="-mx-1"
-                  emoji={c ? emojiOf(c.icon) : null}
+        <IconTile tint="accent" soft={!c || hasSeni(c.icon)} size={34} className="-mx-1"
+                  art={c && hasSeni(c.icon) ? c.icon : undefined}
                   style={c && !hasGlyph ? { fontSize: 12, fontWeight: 800 } : undefined}>
-          {c && emojiOf(c.icon) ? undefined : hasGlyph ? <Icon name={c.icon} size={glyphSize(34)} /> : c ? initialsOf(c.name) : <Icon name="av-shapes" size={glyphSize(34)} />}
+          {c && hasSeni(c.icon) ? undefined : hasGlyph ? <Icon name={c.icon} size={glyphSize(34)} /> : c ? initialsOf(c.name) : <Icon name="av-shapes" size={glyphSize(34)} />}
         </IconTile>
         <span className="flex-1">Kategori</span>
         <span key={c ? c.id : 'none'} className={'anim-fade min-w-0 truncate ' + (c ? 'font-semibold' : 'text-muted')}>{c ? c.name : 'Pilih'}</span>

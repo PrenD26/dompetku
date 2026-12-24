@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { targetInfo } from '../../lib/data/groups'
 import { addMonths } from '../../lib/util/dates'
 import { rupiah } from '../../lib/util/format'
-import { GOAL_COLORS, GOAL_EMOJIS, goalEmoji } from '../../lib/finance/goalLook'
+import { GOAL_COLORS, GOAL_EMOJIS, goalArt } from '../../lib/finance/goalLook'
 import { TINTS } from '../../lib/view/tints'
 import { pillBtn } from '../../lib/view/ui'
 import DateField from '../ui/DateField'
@@ -82,7 +82,7 @@ export default function GoalSheet({ editing, patch, error, busy, canSave, closin
           <div className={BOX + ' mt-3 p-4'}>
             <div className="grid grid-cols-6 justify-items-center gap-y-1.5" role="group" aria-label="Ikon tujuan">
               {GOAL_EMOJIS.map((e) => {
-                const on = goalEmoji(editing.icon) === e
+                const on = goalArt(editing.icon) === goalArt(e)
                 return (
                   <button key={e} type="button" aria-label={e} aria-pressed={on} onClick={() => patch({ icon: e })}
                           data-on={on ? '' : undefined}

@@ -5,7 +5,7 @@ import { pillBtn } from '../../lib/view/ui'
 import { findSimilar } from '../../lib/finance/kategoriMirip'
 import { suggestIcons } from '../../lib/finance/kategoriIkon'
 import Icon, { CATEGORY_ICONS } from '../ui/Icon'
-import { emojiOf } from '../../lib/finance/kategoriEmoji'
+import CatArt from '../ui/CatArt'
 import IconPicker from '../ui/IconPicker'
 import SegTabs from '../ui/SegTabs'
 
@@ -89,7 +89,7 @@ export default function AddCategory({ categories, defaultKind = 'pengeluaran', l
         <button type="button" onClick={() => setPicking(true)} aria-label="Pilih ikon"
                 className="oui-tone oui-accent oui-soft grid h-[60px] w-[60px] shrink-0 cursor-pointer place-items-center rounded-full">
           {icon
-            ? (emojiOf(icon) ? <span className="oui-emoji text-[28px]">{emojiOf(icon)}</span> : <Icon name={icon} size={24} />)
+            ? <CatArt name={icon} size={30} />
             : n
               ? <span aria-hidden="true" className="text-[18px] font-extrabold">{initialsOf(n)}</span>
               : <Icon name="av-tag" size={22} className="text-muted" />}
@@ -112,7 +112,7 @@ export default function AddCategory({ categories, defaultKind = 'pengeluaran', l
                     onClick={() => { setPicked(key); setError('') }}
                     className={'grid h-12 cursor-pointer place-items-center rounded-2xl border-2 '
                       + (on ? 'border-brand-500 bg-[var(--chip)] text-brand-600' : 'border-transparent bg-[var(--inset)] text-ink')}>
-              {emojiOf(key) ? <span className="oui-emoji text-[22px]">{emojiOf(key)}</span> : <Icon name={key} size={20} />}
+              <CatArt name={key} size={26} />
             </button>
           )
         })}

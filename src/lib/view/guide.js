@@ -98,14 +98,14 @@ export const GROUPS = [
 export const TOPICS = [
   { id: 'ringkasan', group: 'dasar', icon: 'home', art: 'ringkasan', title: 'Membaca Ringkasan', desc: 'Sisa uang, anggaran, dan widget', steps: [S.ringkasan, S.profil] },
   { id: 'catat', group: 'dasar', icon: 'plus', art: 'catat', title: 'Tombol + dan cara mencatat', desc: 'Ketuk +, tahan untuk menu cepat', steps: [S.plus, S.ai, S.riwayat] },
-  { id: 'transaksi', group: 'praktik', icon: 'pencil', art: 'nominal', title: 'Mengisi catatan transaksi', desc: 'Jenis, jumlah, kategori, wallet', steps: [S.plus, S.tJenis, S.tNominal, S.tKategori, S.tWallet, S.tTanggal, S.tSimpan] },
-  { id: 'wallet', group: 'praktik', icon: 'wallet', art: 'walletbaru', title: 'Menambah wallet', desc: 'Bank, e-wallet, atau tunai', steps: [S.nKekayaan, S.wBuka, S.wNama, S.wPopuler, S.wSaldo, S.wSimpan] },
-  { id: 'kategori', group: 'praktik', icon: 'tag', art: 'ikon', title: 'Membuat kategori', desc: 'Nama, ikon, dan jenisnya', steps: [S.nKekayaan, S.kBuka, S.kNama, S.kIkon, S.kSimpan] },
+  { id: 'transaksi', group: 'praktik', icon: 'av-pencil', art: 'nominal', title: 'Mengisi catatan transaksi', desc: 'Jenis, jumlah, kategori, wallet', steps: [S.plus, S.tJenis, S.tNominal, S.tKategori, S.tWallet, S.tTanggal, S.tSimpan] },
+  { id: 'wallet', group: 'praktik', icon: 'av-wallet', art: 'walletbaru', title: 'Menambah wallet', desc: 'Bank, e-wallet, atau tunai', steps: [S.nKekayaan, S.wBuka, S.wNama, S.wPopuler, S.wSaldo, S.wSimpan] },
+  { id: 'kategori', group: 'praktik', icon: 'av-tag', art: 'ikon', title: 'Membuat kategori', desc: 'Nama, ikon, dan jenisnya', steps: [S.nKekayaan, S.kBuka, S.kNama, S.kIkon, S.kSimpan] },
   { id: 'anggaran', group: 'praktik', icon: 'chart', art: 'rencana', title: 'Membuat anggaran', desc: 'Batas belanja per kategori', steps: [S.nRencana, S.aBuka, S.aKategori, S.aBatas, S.aSimpan] },
-  { id: 'tujuan', group: 'praktik', icon: 'piggy-bank', art: 'tabungan', title: 'Membuat tujuan tabungan', desc: 'Nama, target, dan ikon', steps: [S.nRencana, S.gBuka, S.gIkon, S.gIsi, S.gSimpan] },
-  { id: 'hutang', group: 'praktik', icon: 'hand-holding-dollar', art: 'hutang', title: 'Mencatat hutang dan piutang', desc: 'Pinjaman keluar dan masuk', steps: [S.nKekayaan, S.dBuka, S.dJenis, S.dNama, S.dSimpan] },
-  { id: 'rencana', group: 'lanjut', icon: 'plan', art: 'rencana', title: 'Menu Rencana', desc: 'Anggaran dan tabungan sekilas', steps: [S.rencana, S.tabungan] },
-  { id: 'investasi', group: 'lanjut', icon: 'invest', art: 'investasi', title: 'Investasi', desc: 'Portofolio dan harga pasar', steps: [S.investasi] },
+  { id: 'tujuan', group: 'praktik', icon: 'av-piggy', art: 'tabungan', title: 'Membuat tujuan tabungan', desc: 'Nama, target, dan ikon', steps: [S.nRencana, S.gBuka, S.gIkon, S.gIsi, S.gSimpan] },
+  { id: 'hutang', group: 'praktik', icon: 'av-loan', art: 'hutang', title: 'Mencatat hutang dan piutang', desc: 'Pinjaman keluar dan masuk', steps: [S.nKekayaan, S.dBuka, S.dJenis, S.dNama, S.dSimpan] },
+  { id: 'rencana', group: 'lanjut', icon: 'av-lightbulb', art: 'rencana', title: 'Menu Rencana', desc: 'Anggaran dan tabungan sekilas', steps: [S.rencana, S.tabungan] },
+  { id: 'investasi', group: 'lanjut', icon: 'av-invest', art: 'investasi', title: 'Investasi', desc: 'Portofolio dan harga pasar', steps: [S.investasi] },
   { id: 'suara', group: 'lanjut', icon: 'mic', art: 'suara', title: 'Suara dan Avara AI', desc: 'Catat dengan bicara atau ketik', steps: [S.aiPil, S.tanya] },
 ]
 

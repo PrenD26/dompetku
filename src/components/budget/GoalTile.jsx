@@ -1,9 +1,9 @@
 import IconTile from '../ui/IconTile'
-import { goalEmoji } from '../../lib/finance/goalLook'
+import { goalArt } from '../../lib/finance/goalLook'
 
-/* Ubin ikon tujuan: emoji di wadah berwarna lembut (tonal), sama dengan ikon kategori. Kunci ikon lama
-   dipetakan ke emojinya; yang tak punya padanan tetap tampil sebagai simbol. */
+/* Ubin ikon tujuan: gambar berwarna di wadah lembut (tonal), sama dengan ikon kategori. Nilai lama (emoji)
+   dipetakan ke gambarnya. */
 export default function GoalTile({ icon, tint, size = 48, className = '' }) {
-  const emoji = goalEmoji(icon)
-  return <IconTile soft tint={tint} size={size} className={className} icon={emoji ? undefined : icon} emoji={emoji ?? undefined} />
+  const art = goalArt(icon)
+  return <IconTile soft tint={tint} size={size} className={className} icon={art ? undefined : icon} art={art ?? undefined} />
 }

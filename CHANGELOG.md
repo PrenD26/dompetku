@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.9.8] — 2026-12-25
+
+### Baru
+- Ikon kategori dan tujuan kini berwarna, buatan Avara sendiri.
+- Tampilan ikon sekarang sama di semua perangkat.
+
+### Dihapus
+- Emoji bawaan perangkat pada ikon kategori dan tujuan.
+
 ## [5.9.7] — 2026-12-25
 
 ### Baru

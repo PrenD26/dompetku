@@ -82,8 +82,8 @@ ok(ai.includes('Diam sebentar untuk mengirim') && ai.includes('h-5 pb-2 text-cen
 const askBar = read('src/components/ui/AskBar.jsx')
 ok(askBar.includes('<Icon name="send" size={22} />') && !askBar.includes('arrow-up'),
   'tombol kirim memakai ikon pesawat kertas')
-ok(read('src/components/ui/Icon.jsx').includes("send-fill.svg?raw") && /\bsend: G\(m_send\)/.test(read('src/components/ui/Icon.jsx')),
-  'ikon kirim pesawat kertas terdaftar di Icon.jsx')
+ok(/^  'send': \{/m.test(read('src/components/ui/navIcons.jsx')),
+  'ikon kirim pesawat kertas terdaftar di navIcons.jsx')
 
 /* ── Gerak toast lebih cair: kilau, tetesan memantul, isi naik, tukar berpegas ── */
 const toaster = read('src/components/ui/Toaster.jsx')

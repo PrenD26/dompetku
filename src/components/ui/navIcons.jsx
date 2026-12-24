@@ -1,5 +1,4 @@
-/* Ikon buatan sendiri untuk menu utama, Cari, dan tombol aksi (kanvas 24 x 24). Sengaja bukan dari
-   Material Symbols: ini identitas Avara. Menu: garis saat diam, padat saat aktif.
+/* Ikon buatan sendiri untuk menu utama, Cari, dan tombol aksi (kanvas 24 x 24). Ini identitas Avara. Menu: garis saat diam, padat saat aktif.
    Detail pada ikon padat dilubangi dengan mask, jadi cocok di latar dan tema apa pun. */
 import { useId } from 'react'
 

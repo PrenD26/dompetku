@@ -1,4 +1,5 @@
 import Icon from './Icon'
+import CatArt from './CatArt'
 import { TINTS } from '../../lib/view/tints'
 import { SQUIRCLE_CLIP } from '../../lib/view/squircle'
 
@@ -13,17 +14,17 @@ import { SQUIRCLE_CLIP } from '../../lib/view/squircle'
    Simbol memenuhi ~60% sisi ubin (kotak ikon Material punya ruang kosong, jadi
    goresan yang tampak ~50%, sama dengan contoh One UI).
    `tint` = kunci `TINTS`, atau `null` untuk ubin netral (isi warnanya lewat className).
-   `children` menggantikan ikon (mis. inisial). `emoji` menggantikan ikon dengan
-   emoji (ikon kategori); ukurannya ~52% sisi ubin, tetap di dalam wadah berwarna. */
+   `children` menggantikan ikon (mis. inisial). `art` menggantikan ikon dengan
+   gambar kategori berwarna; ukurannya ~62% sisi ubin, tetap di dalam wadah berwarna. */
 export const glyphSize = (size) => Math.round(size * 0.6)
 
-export default function IconTile({ icon, tint = 'slate', soft = false, size = 42, glyph, emoji, className = '', style, children, ...rest }) {
+export default function IconTile({ icon, tint = 'slate', soft = false, size = 42, glyph, art, className = '', style, children, ...rest }) {
   return (
     <span aria-hidden="true" {...rest}
           className={'oui-tile ' + (tint === null ? '' : (TINTS[tint] ?? TINTS.slate)) + (soft ? ' oui-soft' : '') + (className ? ' ' + className : '')}
           style={{ width: size, height: size, ...style }}>
-      {children ?? (emoji
-        ? <span className="oui-emoji" style={{ fontSize: Math.round(size * 0.52) }}>{emoji}</span>
+      {children ?? (art
+        ? <CatArt name={art} size={Math.round(size * 0.62)} />
         : <Icon name={icon} size={glyph ?? glyphSize(size)} />)}
     </span>
   )

@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "5.9.7",
+  "version": "5.9.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -79,7 +79,7 @@
     "test:tujuan": "node tests/test-goals.mjs",
     "test:cashflow": "node tests/test-cashflow.mjs",
     "test:kategori": "node tests/test-kategori.mjs",
-    "test:emoji": "node tests/test-kategori-emoji.mjs",
+    "test:emoji": "node tests/test-kategori-seni.mjs",
     "test:ikon": "node tests/test-ikon.mjs",
     "test:logo": "node tests/test-wallet-logo.mjs",
     "test:dompet": "node tests/test-wallet-draft.mjs",
@@ -127,7 +127,6 @@
     "@capacitor/core": "8.6.3",
     "@capacitor/file-transfer": "2.0.7",
     "@capacitor/filesystem": "8.1.6",
-    "@material-symbols/svg-500": "^0.49.0",
     "@supabase/supabase-js": "^2.117.3",
     "@tailwindcss/vite": "^4.3.3",
     "jspdf": "^4.2.1",

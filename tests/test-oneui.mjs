@@ -12,7 +12,6 @@ const readCss = () => {
   return load('index.css')
 }
 const css = readCss()
-const iconSrc = read('src/components/ui/Icon.jsx')
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => {
   const p = join(dir, f)
@@ -101,67 +100,15 @@ check('semua warna yang dipakai kode (tint=, CAT_TINTS, GOAL_COLORS, LOOK) ada d
 })
 
 /* ── simbol ───────────────────────────────────────────── */
-const imports = [...iconSrc.matchAll(/^import (m_\w+) from '@material-symbols\/svg-500\/rounded\/(\w+)-fill\.svg\?raw'/gm)]
-const iconBlock = iconSrc.slice(iconSrc.indexOf('const ICONS = {'), iconSrc.indexOf('export const hasIcon'))
-const mapped = [...iconBlock.matchAll(/^  '?([\w-]+)'?: G\((m_\w+)\),$/gm)]
-
-check('setiap import Material Symbols dipakai dan setiap pemakaian punya import', () => {
-  const have = new Set(imports.map((m) => m[1]))
-  const used = new Set(mapped.map((m) => m[2]))
-  for (const v of used) assert.ok(have.has(v), `${v} dipakai tapi tak diimpor`)
-  for (const v of have) assert.ok(used.has(v), `${v} diimpor tapi tak dipakai`)
-  assert.ok(imports.length > 100)
-})
-
-check('tidak ada kunci ikon ganda di ICONS', () => {
-  const keys = mapped.map((m) => m[1])
-  assert.equal(new Set(keys).size, keys.length)
-})
-
-check('Font Awesome sudah tidak diimpor di mana pun', () => {
-  for (const f of SRC) assert.ok(!/from '@fortawesome/.test(readFileSync(f, 'utf8')), f)
-})
-
-check('ikon garis menu utama: kuncinya ada di ICONS, setiap import dipakai, berkasnya ada', () => {
-  const outImports = [...iconSrc.matchAll(/^import (o_\w+) from '@material-symbols\/svg-500\/rounded\/(\w+)\.svg\?raw'/gm)]
-  const from = iconSrc.indexOf('const OUTLINE = {')
-  const outMapped = [...iconSrc.slice(from, iconSrc.indexOf('\n}\n', from)).matchAll(/^  '?([\w-]+)'?: G\((o_\w+)\),$/gm)]
-  assert.ok(from > 0 && outMapped.length >= 3)
-  const keys = new Set(mapped.map((m) => m[1]))
-  for (const [, key] of outMapped) assert.ok(keys.has(key), `${key}: ada di OUTLINE tapi tak ada di ICONS`)
-  const have = new Set(outImports.map((m) => m[1]))
-  const used = new Set(outMapped.map((m) => m[2]))
-  for (const v of used) assert.ok(have.has(v), `${v} dipakai tapi tak diimpor`)
-  for (const v of have) assert.ok(used.has(v), `${v} diimpor tapi tak dipakai`)
-  const root = new URL('../node_modules/@material-symbols/svg-500/rounded/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
-  if (!existsSync(root)) { console.log('   (berkas SVG dilewati: belum npm install)'); return }
-  for (const m of outImports) assert.match(readFileSync(join(root, `${m[2]}.svg`), 'utf8'), /<path[^>]*\sd="/, `${m[2]}: tidak ada <path d>`)
+check('tidak ada paket ikon luar (Material Symbols / Font Awesome) di kode maupun package.json', () => {
+  for (const f of SRC) assert.ok(!/from '(@material-symbols|@fortawesome)\//.test(readFileSync(f, 'utf8')), f)
+  assert.ok(!/@material-symbols|@fortawesome/.test(read('package.json')))
 })
 
 check('menu utama memakai ikon garis untuk tab yang tidak aktif', () => {
   for (const f of ['src/components/layout/Dock.jsx', 'src/components/layout/Rail.jsx']) {
     assert.match(read(f), /<Icon name=\{icon\} size=\{\d+\} outline=\{/, f)
   }
-})
-
-check('berkas SVG Material Symbols ada di node_modules (dilewati bila belum npm install)', () => {
-  const dir = new URL('../node_modules/@material-symbols/svg-500/rounded/', import.meta.url)
-  const root = dir.pathname.replace(/^\/([A-Za-z]:)/, '$1')
-  if (!existsSync(root)) { console.log('   (lewati: jalankan `npm i @material-symbols/svg-500` lalu ulangi)'); return }
-  const all = readdirSync(root).filter((f) => f.endsWith('-fill.svg')).map((f) => f.replace('-fill.svg', ''))
-  const bad = []
-  for (const m of imports) {
-    const f = join(root, `${m[2]}-fill.svg`)
-    if (!existsSync(f)) {
-      /* Saran: nama yang memuat kata pertama atau kata terpanjangnya. */
-      const words = m[2].split('_').sort((x, y) => y.length - x.length)
-      const hits = all.filter((x) => x.startsWith(m[2].split('_')[0]) || x.includes(words[0])).slice(0, 8)
-      bad.push(`  ${m[2]}  (kunci: ${mapped.filter((k) => k[2] === m[1]).map((k) => k[1]).join(', ')})\n      mirip: ${hits.join(', ') || '(tidak ada)'}`)
-    } else {
-      assert.match(readFileSync(f, 'utf8'), /<path[^>]*\sd="/, `${m[2]}: tidak ada <path d>`)
-    }
-  }
-  assert.equal(bad.length, 0, `${bad.length} ikon tidak ada di paket — ganti namanya di Icon.jsx (import + pemetaan):\n${bad.join('\n')}`)
 })
 
 check('tombol + Tambah di kepala halaman seragam, tanpa latar chip', () => {

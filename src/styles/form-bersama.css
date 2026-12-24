@@ -21,7 +21,7 @@
                             berwarna, jadi daftar panjang tetap tenang.
    - Bentuk : squircle kontinu. `clip-path` merujuk ke <SquircleDefs/>
               (IconTile.jsx); garis tepi tipis digambar ::after (hanya solid).
-   - Simbol : Material Symbols Rounded Fill (Icon.jsx).
+   - Simbol : buatan Avara (Icon.jsx).
    Warna dasar tiap tint ada di `--tc`. Jalur squircle di sini dibuat dari
    src/lib/view/squircle.js; jangan disunting tangan. tests/test-oneui.mjs
    memeriksa keduanya masih sama. */
@@ -45,7 +45,6 @@
 .dark .oui-soft { background: color-mix(in srgb, var(--tc) 24%, transparent); color: color-mix(in srgb, var(--tc) 52%, #fff); }
 .oui-soft::after { display: none; }
 /* Emoji di dalam ubin: tidak ikut warna tint, dan ditata agar tepat di tengah. */
-.oui-emoji { display: block; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; color: initial; }
 
 .oui-tile { position: relative; display: grid; flex: none; place-items: center; clip-path: url(#oui-squircle); }
 .oui-tile::after {

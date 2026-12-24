@@ -6,6 +6,8 @@ import { clock } from '../../lib/util/dates'
 import CalendarView from './CalendarView'
 import TimeWheel from './TimeWheel'
 import Icon, { hasIcon } from './Icon'
+import CatArt from './CatArt'
+import { hasSeni } from '../../lib/finance/kategoriSeni'
 import WalletMark from '../wallet/WalletMark'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
@@ -44,7 +46,7 @@ export const Monogram = ({ name, on, icon, iconSize, size = 'h-[22px] w-[22px]' 
     <span className={'relative grid shrink-0 place-items-center rounded-full font-extrabold ' + size + ' '
       + (on ? 'bg-white text-brand-600' : 'bg-brand-100 text-brand-600')
       + (showIcon ? '' : ' text-[9.5px]')}>
-      {showIcon ? <Icon name={icon} size={iconSize ?? 13} /> : initialsOf(name)}
+      {hasSeni(icon) ? <CatArt name={icon} size={(iconSize ?? 13) + 2} /> : showIcon ? <Icon name={icon} size={iconSize ?? 13} /> : initialsOf(name)}
     </span>
   )
 }

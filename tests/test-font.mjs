@@ -74,12 +74,7 @@ check('font skrip ditandai dan memakai cadangan cursive', () => {
 })
 
 check('ikon "font" tersedia untuk baris Preferensi', () => {
-  const icon = read('../src/components/ui/Icon.jsx')
-  /* Ikon kini dari Material Symbols (bukan Font Awesome): kunci `font` harus
-     memetakan ke satu SVG yang diimpor di berkas yang sama. */
-  const m = icon.match(/\bfont: G\((m_\w+)\),/)
-  assert.ok(m, 'kunci font tidak ada di ICONS')
-  assert.match(icon, new RegExp(`import ${m[1]} from '@material-symbols/`))
+  assert.match(read('../src/components/ui/navIcons.jsx'), /^  '?font'?:/m)
 })
 
 check('pemilih font = dropdown yang dilipat, bukan deretan geser; tiap pilihan memakai fontnya sendiri', () => {

@@ -1,4 +1,4 @@
-import { emojiOf } from './kategoriEmoji'
+import { EMOJI_SENI, hasSeni } from './kategoriSeni.js'
 
 /* Tampilan tujuan tabungan: ikon + warna yang dipilih pengguna.
    Kunci warna sama dengan `TINTS` di Controls.jsx; `tone` adalah kelas isi
@@ -18,8 +18,8 @@ export const GOAL_ICONS = [
   { key: 'gem', label: 'Perhiasan' },
 ]
 
-/* Ikon tujuan kini emoji di wadah berwarna, sama dengan ikon kategori. Yang disimpan di kolom `icon` adalah
-   emojinya langsung. Kunci ikon lama (`GOAL_ICONS`) tetap sah dan tampil sebagai padanan emojinya. */
+/* Yang disimpan di kolom `icon` adalah emoji (nilai lama, tidak diubah) atau kunci `GOAL_ICONS`.
+   Keduanya ditampilkan sebagai gambar buatan sendiri lewat `goalArt`. */
 export const GOAL_EMOJIS = [
   '🐷', '🛡️', '✈️', '🏠', '🚗', '🎁', '🎓', '💻', '👶', '💎', '🏝️', '💍',
   '📱', '🏍️', '🏥', '🎮', '📷', '🐶', '📚', '🛒', '🎯', '👟', '🎉', '💰',
@@ -40,8 +40,8 @@ const FALLBACK = [['shield-halved', 'green'], ['plane', 'blue'], ['house', 'purp
 
 export const isGoalIcon = (k) => GOAL_EMOJIS.includes(k) || GOAL_ICONS.some((i) => i.key === k)
 
-/** Emoji untuk ikon tujuan (emoji pilihan, atau padanan kunci ikon lama). */
-export const goalEmoji = (k) => (GOAL_EMOJIS.includes(k) ? k : emojiOf(k))
+/** Kunci gambar untuk ikon tujuan (nilai emoji tersimpan, atau kunci ikon lama). */
+export const goalArt = (k) => (GOAL_EMOJIS.includes(k) ? EMOJI_SENI[k] : hasSeni(k) ? k : null)
 export const isGoalColor = (k) => GOAL_COLORS.some((c) => c.key === k)
 
 export function goalLook(goal, idx = 0) {

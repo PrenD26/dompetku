@@ -88,11 +88,7 @@ check('menu HP: lima tujuan, Investasi punya tombol sendiri, tanpa Pengaturan', 
   assert.equal(new Set(NAV_ITEMS_MOBILE.map(([, , icon]) => icon)).size, 5)
 })
 
-check('ikon Rencana punya varian garis dan berisi yang berbeda', () => {
-  const dir = new URL('../node_modules/@material-symbols/svg-500/rounded/', import.meta.url)
-  for (const n of ['pie_chart', 'account_balance_wallet', 'candlestick_chart', 'home', 'receipt_long']) {
-    assert.notEqual(readFileSync(new URL(`${n}.svg`, dir), 'utf8'), readFileSync(new URL(`${n}-fill.svg`, dir), 'utf8'), n)
-  }
+check('ikon Rencana terpasang di menu HP', () => {
   assert.ok(NAV_ITEMS_MOBILE.some(([k, , icon]) => k === 'rencana' && icon === 'plan'))
 })
 

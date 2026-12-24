@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import Icon, { hasIcon } from '../ui/Icon'
 import { initialsOf } from '../../lib/util/format'
 import IconTile, { glyphSize } from '../ui/IconTile'
-import { emojiOf } from '../../lib/finance/kategoriEmoji'
+import { hasSeni } from '../../lib/finance/kategoriSeni'
 import OneHeader from './OneHeader'
 
 /* Kepala halaman Kelola: tombol kembali bulat di kiri, tombol "+" bulat di
@@ -62,8 +62,8 @@ export const KROW = 'relative flex min-h-[60px] w-full items-center gap-3.5 px-[
 
 /* Ubin ikon squircle 42 px berwarna tetap (kunci `TINTS`), simbol putih.
    `soft` = tonal, untuk baris data yang berulang (mis. daftar transaksi berulang). */
-export function KTile({ icon, tint = 'slate', size = 42, soft = false, emoji }) {
-  return <IconTile icon={icon} emoji={emoji} tint={tint} soft={soft} size={size} />
+export function KTile({ icon, tint = 'slate', size = 42, soft = false, art }) {
+  return <IconTile icon={icon} art={art} tint={tint} soft={soft} size={size} />
 }
 
 /* Ikon kategori gaya One UI: ubin squircle TONAL (latar tint tipis + simbol
@@ -72,15 +72,15 @@ export function KTile({ icon, tint = 'slate', size = 42, soft = false, emoji }) 
    form Catat); pemanggil boleh memberi `tint` sendiri (mis. hijau/merah menurut
    jenis transaksi). Tanpa ikon, tampil inisial. */
 /* `size` = sisi ubin dalam px; `iconSize` (opsional) = ukuran simbol, bawaannya 60% ubin.
-   Ikon kategori tampil sebagai emoji di dalam ubin tint (`emojiOf`); ikon yang tidak
-   punya emoji (panah pemasukan/pengeluaran) tetap simbol biasa. */
+   Ikon kategori tampil sebagai gambar berwarna di dalam ubin tint; ikon yang tidak
+   punya gambar (panah pemasukan/pengeluaran) tetap simbol biasa. */
 export function CatTile({ name, icon, tint, size = 42, iconSize }) {
   const show = icon && hasIcon(icon)
-  const emoji = emojiOf(icon)
+  const art = hasSeni(icon) ? icon : undefined
   return (
-    <IconTile soft tint={tint ?? 'accent'} size={size} emoji={emoji}
+    <IconTile soft tint={tint ?? 'accent'} size={size} art={art}
               style={show ? undefined : { fontSize: Math.round(size * 0.31), fontWeight: 800 }}>
-      {emoji ? undefined : show ? <Icon name={icon} size={iconSize ?? glyphSize(size)} /> : initialsOf(name)}
+      {art ? undefined : show ? <Icon name={icon} size={iconSize ?? glyphSize(size)} /> : initialsOf(name)}
     </IconTile>
   )
 }

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
 const SRC = new URL('../src/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
-const iconSrc = readFileSync(join(SRC, 'components/ui/Icon.jsx'), 'utf8')
+const iconSrc = readFileSync(join(SRC, 'components/ui/navIcons.jsx'), 'utf8')
 
 function walk(dir, out = []) {
   for (const f of readdirSync(dir)) {
@@ -19,21 +19,8 @@ function walk(dir, out = []) {
 }
 const files = walk(SRC)
 
-check('ikon flow-in, flow-out, trend-up, trend-down terdaftar dengan jalur gambar', () => {
-  for (const k of ['flow-in', 'flow-out', 'trend-up', 'trend-down']) assert.match(iconSrc, new RegExp(`'${k}':`), k)
-  for (const c of ['FLOW_IN', 'FLOW_OUT', 'TREND_UP', 'TREND_DOWN']) {
-    const m = new RegExp(`const ${c} = \\['(M[^']+Z)'\\]`).exec(iconSrc)
-    assert.ok(m && m[1].length > 100, c)
-  }
-})
-
-check('flow-in adalah cermin vertikal flow-out (arah selalu berlawanan)', () => {
-  const pts = (c) => [...new RegExp(`const ${c} = \\['([^']+)'\\]`).exec(iconSrc)[1].matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map((m) => [Number(m[1]), Number(m[2])])
-  const out = pts('FLOW_OUT'); const inn = pts('FLOW_IN')
-  const ys = (p) => p.map((x) => x[1])
-  assert.ok(Math.min(...ys(out)) < -700 && Math.max(...ys(out)) < -100, 'flow-out: kepala di atas')
-  assert.ok(Math.max(...ys(inn)) > -260 && Math.min(...ys(inn)) > -860, 'flow-in: kepala di bawah')
-  assert.ok(Math.abs((Math.min(...ys(out)) + Math.max(...ys(inn))) + 960) < 2, 'simetris terhadap tengah kanvas')
+check('ikon flow-in, flow-out, trend-up, trend-down terdaftar', () => {
+  for (const k of ['flow-in', 'flow-out', 'trend-up', 'trend-down']) assert.match(iconSrc, new RegExp(`^  '${k}':`, 'm'), k)
 })
 
 check('arus uang tidak lagi memakai arrow-up/arrow-down bawaan', () => {

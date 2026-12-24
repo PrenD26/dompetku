@@ -62,6 +62,8 @@ v5.8.6: Halus = 0,75 dan memakai blur (blur mati hanya di Mati); tetesan toast m
 
 v5.8.7: panel Catat tingginya dibekukan dalam piksel dan jarak bawah isinya dibekukan (`useBeku`); `--app-h` memakai tinggi terakhir sebelum keyboard, bukan tinggi terbesar. `CardStack` memakai `jellyCard` + regangan saat ditarik seperti `WalletStack`. **Menunggu uji di HP** (posisi nominal saat Catatan dibuka).
 
+v5.9.8: semua ikon buatan sendiri. `@material-symbols/svg-500` dihapus. Ikon kategori dan Tujuan digambar berwarna (`lib/finance/kategoriSeni.js` + `ui/CatArt.jsx`), emoji tidak dipakai lagi (nilai emoji di kolom `icon` Tujuan tetap, dipetakan lewat `EMOJI_SENI`). Ikon kategori baru wajib punya gambar (`tests/test-kategori-seni.mjs`). **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.
