@@ -52,7 +52,7 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
     title = x.note || (isPindahKantong(x, kelompok) ? 'Pindah kantong' : 'Transfer')
     sub = `${accName[x.account_id]} → ${accName[x.to_account_id]}`
     amount = rupiah(x.amount)
-    icon = 'swap'; tint = 'blue'
+    icon = 'av-transfer'; tint = 'blue'
   } else {
     const cat = catName[x.category_id]
     const isIn = x.kind === 'pemasukan'

@@ -68,8 +68,8 @@ const ILLU = [
   [/\bPIN\b|kunci/i, 'lock'],
   [/gajian|tanggal/i, 'av-calendar'],
   [/tertaut|akun google/i, 'av-verified'],
-  [/tabungan|bergabung/i, 'piggy-bank'],
-  [/disesuaikan/i, 'wallet'],
+  [/tabungan|bergabung/i, 'av-piggy'],
+  [/disesuaikan/i, 'av-wallet'],
   [/lunas|pelunasan|penarikan|saldo|tagihan/i, 'av-coins'],
   [/avara ai/i, 'ai'],
 ]
@@ -81,7 +81,7 @@ const ACT = [
   ['restore', /dikembalikan|dipulihkan|dibatalkan/i, 'rotate'],
   ['archive', /diarsipkan|disembunyikan/i, 'archive'],
   ['add', /ditambahkan|dibuat|bergabung|diimpor|dicatat/i, 'plus'],
-  ['edit', /diperbarui|diubah|perubahan|dipindah|dilepas|dijadikan|digabung|dijeda|diaktifkan|dialihkan|dilewati|ditandai|dihitung lagi|disesuaikan|disimpan$/i, 'pencil'],
+  ['edit', /diperbarui|diubah|perubahan|dipindah|dilepas|dijadikan|digabung|dijeda|diaktifkan|dialihkan|dilewati|ditandai|dihitung lagi|disesuaikan|disimpan$/i, 'av-pencil'],
 ]
 
 export function actOf(type, message, act) {

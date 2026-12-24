@@ -252,6 +252,9 @@ const AV = {
     cut: <path d="m8.5 11.8 2.5 2.5 4.5-4.8" />,
   },
   'av-open': { line: <path d="M7 17 17 7M9 7h8v8" strokeWidth="2.8" />, solid: <g /> },
+  'av-loan': {
+    solid: <><circle cx="13.5" cy="6.5" r="4.5" /><rect x="2.5" y="13" width="3.5" height="8" rx="1.2" /><path d="M7.5 14.6c1.6-1.3 3.4-1.4 5-.5l1 .5h2a1.6 1.6 0 0 1 0 3.2H12l4 .1 3.3-2.3c1.5-1 3 .9 1.7 2.1l-4.4 3.5c-.6.5-1.3.7-2.1.7H7.5Z" /></>,
+  },
   'av-nav': {
     solid: <rect x="5" y="2.5" width="14" height="19" rx="4" />,
     cut: <><path d="M10 6h4" /><path d="M8 17.5h.1M12 17.5h.1M16 17.5h.1" strokeWidth="2.4" /></>,

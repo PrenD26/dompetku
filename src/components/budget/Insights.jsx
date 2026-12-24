@@ -23,8 +23,8 @@ const LOOK = {
   'kategori-melonjak': ['trend', 'slate'],
   'tagihan-dekat': ['av-repeat', 'purple'],
   'langganan-mirip': ['av-repeat', 'purple'],
-  'tujuan-tertinggal': ['piggy-bank', 'green'],
-  'dana-darurat': ['piggy-bank', 'green'],
+  'tujuan-tertinggal': ['av-piggy', 'green'],
+  'dana-darurat': ['av-piggy', 'green'],
 }
 
 

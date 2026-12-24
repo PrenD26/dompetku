@@ -244,7 +244,7 @@ export function ImportDoneStage({
   const parts = [
     ['Pemasukan', r.inc, 'flow-in', 'green', '+', 'text-pos'],
     ['Pengeluaran', r.out, 'flow-out', 'red', '−', 'text-neg'],
-    ['Transfer', r.tr, 'swap', 'blue', '', ''],
+    ['Transfer', r.tr, 'av-transfer', 'blue', '', ''],
   ].filter(([, v]) => v?.n > 0)
   const span = r.from && r.to
     ? (r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} – ${shortDate(r.to)}`)

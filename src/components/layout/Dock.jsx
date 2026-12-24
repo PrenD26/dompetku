@@ -61,7 +61,7 @@ import { NAV_ITEMS } from './items'
    'scan' | 'transfer' | 'pemasukan' | 'pengeluaran'. */
 const QUICK = [
   ['scan', 'Scan struk', 'av-scan'],
-  ['transfer', 'Transfer', 'swap'],
+  ['transfer', 'Transfer', 'av-transfer'],
   ['pemasukan', 'Pemasukan', 'flow-in'],
   ['pengeluaran', 'Pengeluaran', 'flow-out'],
 ]

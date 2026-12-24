@@ -17,7 +17,7 @@ import { KCARD, KLABEL } from '../layout/KelolaHead'
 
 const ACTIONS = [
   ['plus', 'Catat'],
-  ['swap', 'Transfer'],
+  ['av-transfer', 'Transfer'],
   ['av-tune', 'Sesuaikan'],
   ['av-more', 'Opsi'],
 ]

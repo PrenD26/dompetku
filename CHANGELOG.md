@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.9.7] — 2026-12-25
+
+### Baru
+- Ikon transfer, pensil, dompet, celengan, dan hutang piutang diperbarui.
+
 ## [5.9.6] — 2026-12-25
 
 ### Baru

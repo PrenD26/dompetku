@@ -29,7 +29,7 @@ const innerOpen = () => {
   return st ? INNER.filter((k) => st[k]).length : 0
 }
 const POINTS = [
-  ['pencil', 'Catat pemasukan dan pengeluaran'],
+  ['av-pencil', 'Catat pemasukan dan pengeluaran'],
   ['home', 'Lihat sisa uang bulan ini'],
   ['chart', 'Atur anggaran supaya hemat'],
 ]

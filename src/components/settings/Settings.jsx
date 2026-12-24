@@ -100,11 +100,11 @@ const TITLES = {
 const KELOLA = [
   [
     ['anggaran', 'chart', 'blue', 'Anggaran'],
-    ['tujuan', 'piggy-bank', 'green', 'Tabungan'],
+    ['tujuan', 'av-piggy', 'green', 'Tabungan'],
   ],
   [
-    ['kelola', 'wallet', 'slate', 'Wallet dan kategori'],
-    ['hutang-piutang', 'hand-holding-dollar', 'pink', 'Hutang & piutang'],
+    ['kelola', 'av-wallet', 'slate', 'Wallet dan kategori'],
+    ['hutang-piutang', 'av-loan', 'pink', 'Hutang & piutang'],
   ],
 ]
 
