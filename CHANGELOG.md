@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.0.4] — 2026-12-25
+
+### Baru
+- Ikon ubin Catat dan Tanya AI kini berlogo Avara.
+- Ikon notifikasi Catat cepat di status bar kini logo Avara.
+
 ## [6.0.3] — 2026-12-25
 
 ### Baru

@@ -59,7 +59,7 @@ final class AvaraCatatCepat {
                 .build();
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, KANAL)
-                .setSmallIcon(R.drawable.ic_tile_catat)
+                .setSmallIcon(R.drawable.ic_stat_avara)
                 .setContentTitle("Catat cepat")
                 .setContentText(status != null ? status : "Ketuk untuk mencatat")
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(
@@ -72,7 +72,7 @@ final class AvaraCatatCepat {
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setPublicVersion(new NotificationCompat.Builder(c, KANAL)
-                        .setSmallIcon(R.drawable.ic_tile_catat)
+                        .setSmallIcon(R.drawable.ic_stat_avara)
                         .setContentTitle("Catat cepat")
                         .build())
                 .addAction(aksi);
