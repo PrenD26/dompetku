@@ -17,7 +17,7 @@ import {
   detectWalletFromLegal, enrichRows, headText, identifyWallet, matchWallet, revertAi,
 } from '../../lib/impor/statementAi'
 import { smartParse } from '../../lib/impor/bacaTabel'
-import { bacaLayar, isGambar, pasangIsiSaldo } from '../../lib/impor/layar'
+import { bacaLayar, isGambar, pasangIsiSaldo, MAX_GAMBAR } from '../../lib/impor/layar'
 import { gambarKeDataUrl } from '../../lib/impor/gambar'
 import {
   prepareReconciliation, decideReconciliation, withReconInclude, pendingCandidates,
@@ -27,6 +27,7 @@ import {
 } from '../../lib/impor/rekonsiliasi'
 import {
   emptyBatch, startBatch, isMulti, remaining, record, advance as advanceBatch, lastOk,
+  current, susunBerkas, tambahBerkas,
 } from '../../lib/impor/antrean'
 import { walletKind } from '../../lib/util/walletLogo'
 import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
@@ -89,6 +90,10 @@ export default function ImportTransactions({
   const [newName, setNewName] = useState('')
   const [newKind, setNewKind] = useState(null)
   const fileRef = useRef(null)
+  const addRef = useRef(null)
+  /* Bacaan screenshot yang sudah berhasil, dan antrean sebelum menambah screenshot (untuk kembali bila gagal). */
+  const shotCache = useRef(new Map())
+  const backRef = useRef(null)
   const autoRan = useRef(false)
   /* Antrean berkas (lihat lib/impor/antrean.js). `batchRef` selalu terbaru, dipakai di dalam parse yang
      berjalan lintas render; `batch` hanya untuk menggambar layar. `syncing` = data aplikasi sedang dimuat
@@ -244,7 +249,7 @@ export default function ImportTransactions({
       const doc = file.gambar ? { src: 'layar' } : await readImportFile(file, { password })
       if (stale()) return
       const res = file.gambar ? await bacaLayar(file.gambar, {
-        invoke: askAi, toDataUrl: gambarKeDataUrl, today: new Date().toLocaleDateString('en-CA'),
+        invoke: askAi, toDataUrl: gambarKeDataUrl, today: new Date().toLocaleDateString('en-CA'), cache: shotCache.current,
         onProgress: (done, all) => { if (stale()) throw new Error('batal'); setReading((r) => ({ ...r, via: 'layar', prog: { done, all } })) },
       }) : await smartParse(doc, {
         opts: { fallbackKind: unsigned },
@@ -389,6 +394,7 @@ export default function ImportTransactions({
       setNewFor(null)
       setPickFor(null)
       setProgress('')
+      backRef.current = null
       setStage('review')
       /* Avara AI terakhir, SETELAH duplikat, pasangan transfer, dan kandidat rekonsiliasi dicari
          (semuanya bergantung pada keterangan asli bank), dan di latar: layar periksa sudah terbuka. */
@@ -403,6 +409,11 @@ export default function ImportTransactions({
         setPw({ file, wrong: e.code === 'PDF_PASSWORD_SALAH' })
         setStage('password')
         return
+      }
+      /* Gagal saat menambah screenshot: daftar yang sedang diperiksa tetap ada. */
+      if (backRef.current) {
+        setError(msg)
+        return backToReview()
       }
       if (isMulti(batchRef.current)) {
         /* Berkas yang gagal dibaca tidak menghentikan antrean: dicatat, lalu lanjut ke berikutnya. */
@@ -443,14 +454,37 @@ export default function ImportTransactions({
 
   /* Semua screenshot yang dipilih sekaligus = SATU berkas (digabung jadi satu daftar). */
   const begin = (files) => {
-    const shots = files.filter((f) => f && isGambar(f))
-    const docs = files.filter((f) => f && !isGambar(f))
-    const b = startBatch(shots.length
-      ? [{ name: `${shots.length} screenshot`, size: shots.reduce((n, f) => n + (f.size || 0), 0), gambar: shots }, ...docs]
-      : docs)
+    const b = startBatch(susunBerkas(files, isGambar))
     if (!b.files.length) return
+    backRef.current = null
     setBatch(b)
     parse(b.files[0])
+  }
+
+  const backToReview = () => {
+    setBatch(backRef.current)
+    backRef.current = null
+    setReading(null)
+    setStage('review')
+  }
+
+  /* Tombol "Tambah" di layar periksa. */
+  const addFiles = (e) => {
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    const before = batchRef.current
+    const { batch: next, ulang } = tambahBerkas(before, files, isGambar)
+    if (next === before) return
+    if (!ulang) {
+      setBatch(next)
+      toast.success(`${next.files.length - before.files.length} berkas masuk antrean, dibaca setelah yang ini disimpan`)
+      return
+    }
+    const file = current(next)
+    if (file.gambar.length > MAX_GAMBAR) return setError(`Maksimal ${MAX_GAMBAR} screenshot sekali impor.`)
+    backRef.current = before
+    setBatch(next)
+    parse(file)
   }
 
   /* Catat hasil berkas yang baru selesai (kalau ada), lalu baca berkas berikutnya. Di ujung antrean:
@@ -1151,7 +1185,11 @@ export default function ImportTransactions({
         batch={batch}
         online={online}
         askAi={askAi}
-        onCancel={() => { parseId.current++; setReading(null); setBatch(emptyBatch()); setStage('pick') }}
+        onCancel={() => {
+          parseId.current++
+          if (backRef.current) return backToReview()
+          setReading(null); setBatch(emptyBatch()); setStage('pick')
+        }}
       />
     )
   }
@@ -1800,9 +1838,22 @@ export default function ImportTransactions({
         </div>
       </section>
 
-      {/* AKSI: menempel di dasar layar, selalu terlihat saat daftar digulir. `-mx-3`/`-mb-…` membatalkan padding
-          KelolaFrame supaya bilah selebar layar (pola yang sama dengan bilah Simpan di form Hutang). */}
-      <div className="sticky bottom-0 z-10 -mx-3 -mb-[max(1.75rem,env(safe-area-inset-bottom))] mt-5 flex items-center gap-3 border-t border-line bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"
+      <button type="button" data-import-add onClick={() => addRef.current?.click()} disabled={!online}
+              className={pillBtn2 + ' mt-3 w-full !min-h-12'}>
+        <Icon name="plus" size={16} /> {current(batch)?.gambar ? 'Tambah screenshot atau berkas' : 'Tambah berkas lain'}
+      </button>
+      {current(batch)?.gambar && (
+        <p className="mb-0 mt-2 text-center text-[12px] text-muted">
+          Screenshot baru digabung ke daftar ini. Daftar disusun ulang, jadi periksa lagi pilihanmu.
+        </p>
+      )}
+      <input ref={addRef} type="file" multiple
+             accept=".csv,.pdf,.xlsx,image/*,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+             className="hidden" onChange={addFiles} />
+
+      {/* AKSI: menempel di dasar layar, selalu terlihat saat daftar digulir. Padding bawah KelolaFrame dimatikan di
+          `styles/impor.css`, jadi bilah tidak ikut naik saat gulir mentok; `-mx-3` membuatnya selebar layar. */}
+      <div className="sticky bottom-0 z-10 -mx-3 mt-5 flex items-center gap-3 border-t border-line bg-white px-4 pb-[max(0.75rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] pt-3"
            data-import-bar>
         <div className="min-w-0 flex-1">
           <div className="truncate text-[17px] font-extrabold tabular-nums">

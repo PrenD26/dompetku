@@ -64,6 +64,8 @@ v5.8.7: panel Catat tingginya dibekukan dalam piksel dan jarak bawah isinya dibe
 
 v5.9.8: semua ikon buatan sendiri. `@material-symbols/svg-500` dihapus. Ikon kategori dan Tujuan digambar berwarna (`lib/finance/kategoriSeni.js` + `ui/CatArt.jsx`), emoji tidak dipakai lagi (nilai emoji di kolom `icon` Tujuan tetap, dipetakan lewat `EMOJI_SENI`). Ikon kategori baru wajib punya gambar (`tests/test-kategori-seni.mjs`). **Menunggu uji di HP.**
 
+v6.0.1: impor. Baca screenshot diulang otomatis sampai 3 kali (`COBA_GAMBAR`, `layar.js`) dan pesan gagal menyebut sebabnya; bacaan yang berhasil disimpan di `shotCache` selama panel terbuka. Layar periksa punya tombol Tambah (`tambahBerkas`, `antrean.js`): screenshot digabung dan dibaca ulang (perubahan di daftar hilang), dokumen masuk antrean. Bilah Simpan impor tidak terangkat lagi: padding bawah `[data-flat]` dimatikan selagi bilah ada (`impor.css`). Tes `test-motion.mjs` sudah gagal sebelum perubahan ini. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

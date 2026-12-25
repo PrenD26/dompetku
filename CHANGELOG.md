@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.0.1] — 2026-12-25
+
+### Baru
+- Screenshot atau berkas bisa ditambah saat memeriksa impor.
+
+### Diperbaiki
+- Screenshot yang gagal dibaca kini dicoba lagi otomatis.
+- Pesan gagal baca screenshot kini menyebut penyebabnya.
+- Tombol Simpan impor tidak lagi terangkat saat digulir mentok.
+
 ## [6.0.0] — 2026-12-25
 
 ### Baru

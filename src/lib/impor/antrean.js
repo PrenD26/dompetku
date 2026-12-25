@@ -11,6 +11,33 @@ export const emptyBatch = () => ({ files: [], i: 0, log: [] })
 /** Antrean baru dari daftar berkas (berkas kosong/null dibuang). */
 export const startBatch = (files) => ({ files: (files || []).filter(Boolean), i: 0, log: [] })
 
+const kelompokGambar = (shots) => ({
+  name: `${shots.length} screenshot`, size: shots.reduce((n, f) => n + (f.size || 0), 0), gambar: shots,
+})
+
+/** Berkas pilihan → isi antrean: semua screenshot jadi SATU berkas, dokumen masing-masing satu. */
+export const susunBerkas = (files, isGambar) => {
+  const list = (files || []).filter(Boolean)
+  const shots = list.filter(isGambar)
+  const docs = list.filter((f) => !isGambar(f))
+  return shots.length ? [kelompokGambar(shots), ...docs] : docs
+}
+
+/** Tambah berkas saat layar periksa terbuka. Screenshot digabung ke daftar screenshot yang sedang diperiksa
+    (`ulang` = berkas itu harus dibaca lagi); selain itu masuk antrean di belakang. */
+export const tambahBerkas = (b, files, isGambar) => {
+  const cur = current(b)
+  let masuk = susunBerkas(files, isGambar)
+  if (!cur || !masuk.length) return { batch: b, ulang: false }
+  const list = [...b.files]
+  const ulang = !!(cur.gambar && masuk[0].gambar)
+  if (ulang) {
+    list[b.i] = kelompokGambar([...cur.gambar, ...masuk[0].gambar])
+    masuk = masuk.slice(1)
+  }
+  return { batch: { ...b, files: [...list, ...masuk] }, ulang }
+}
+
 /** Lebih dari satu berkas: tampilan antrean (penomoran, Lewati, ringkasan) baru muncul. */
 export const isMulti = (b) => (b?.files?.length || 0) > 1
 

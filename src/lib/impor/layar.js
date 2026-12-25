@@ -141,21 +141,61 @@ export function pasangIsiSaldo(rows, accounts = [], existing = []) {
   return { rows: out, warnings: [...tanpa].map((n) => `Isi saldo dari ${n} dicatat sebagai pemasukan karena belum ada wallet ${n}.`) }
 }
 
-/* Baca semua gambar satu per satu lalu gabungkan. */
-export async function bacaLayar(files, { invoke, toDataUrl, today, onProgress } = {}) {
+export const COBA_GAMBAR = 3
+const JEDA_MS = [1500, 4000]
+/* Salah pengaturan atau sesi habis tidak akan sembuh dengan mengulang. */
+const PERCUMA = new Set(['not_configured', 'unauthorized', 'bad_request'])
+const SEBAB = {
+  upstream_unreachable: 'Avara AI terlalu lama menjawab',
+  upstream_error: 'Layanan AI sedang sibuk',
+  bad_output: 'Jawaban AI tidak lengkap',
+  not_configured: 'Avara AI belum diatur di server',
+  unauthorized: 'Sesi masuk habis, masuk ulang dulu',
+  bad_request: 'Gambar ditolak server (terlalu besar atau format tidak didukung)',
+}
+
+/* Kode galat dari Edge Function ada di isi balasan (`error.context`); tanpa balasan = koneksi putus. */
+async function kodeGalat(e) {
+  try { return (await e.context.clone().json()).error || '' } catch { return '' }
+}
+
+/* Satu gambar, diulang otomatis: kegagalan model (lambat, sibuk, jawaban rusak) umumnya sembuh sendiri. */
+async function bacaSatu(file, { invoke, toDataUrl, today, wait }) {
+  let kode = ''
+  for (let n = 0; n < COBA_GAMBAR; n += 1) {
+    if (n) await wait(JEDA_MS[n - 1])
+    try {
+      const out = await invoke({ mode: 'layar', image: await toDataUrl(file), today })
+      if (out && !out.error && Array.isArray(out.rows)) return { out }
+      kode = out?.error || 'bad_output'
+    } catch (e) {
+      kode = await kodeGalat(e)
+    }
+    if (PERCUMA.has(kode)) break
+  }
+  return { sebab: SEBAB[kode] || 'Koneksi ke Avara AI terputus' }
+}
+
+const jeda = (ms) => new Promise((r) => { setTimeout(r, ms) })
+const sidik = (f) => `${f?.name}|${f?.size}|${f?.lastModified}`
+
+/* Baca semua gambar satu per satu lalu gabungkan. `cache` (Map) menyimpan bacaan yang sudah berhasil, jadi
+   mencoba lagi atau menambah screenshot tidak membaca ulang gambar yang sama. */
+export async function bacaLayar(files, { invoke, toDataUrl, today, onProgress, cache, wait = jeda } = {}) {
   if (files.length > MAX_GAMBAR) throw new Error(`Maksimal ${MAX_GAMBAR} screenshot sekali impor.`)
   const screens = []
   let app = ''
   for (let i = 0; i < files.length; i += 1) {
     onProgress?.(i + 1, files.length)
-    let out
-    try {
-      out = await invoke({ mode: 'layar', image: await toDataUrl(files[i]), today })
-    } catch {
-      out = null
+    const key = sidik(files[i])
+    let out = cache?.get(key)
+    if (!out) {
+      const res = await bacaSatu(files[i], { invoke, toDataUrl, today, wait })
+      /* Satu gambar gagal = seluruhnya dibatalkan, supaya daftar tidak bolong diam-diam. */
+      if (!res.out) throw new Error(`Screenshot ke-${i + 1} tidak terbaca: ${res.sebab}. Coba lagi.`)
+      out = res.out
+      cache?.set(key, out)
     }
-    /* Satu gambar gagal = seluruhnya dibatalkan, supaya daftar tidak bolong diam-diam. */
-    if (!out || out.error || !Array.isArray(out.rows)) throw new Error(`Screenshot ke-${i + 1} tidak terbaca. Coba lagi.`)
     app ||= teks(out.app, 30)
     screens.push(bersihkan(out, today))
   }

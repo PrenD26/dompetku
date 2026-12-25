@@ -22,3 +22,9 @@
 }
 html[data-gerak="mati"] .imp-ring { stroke-dashoffset: 0; }
 html[data-gerak="mati"] .imp-indet { transform: translateX(80%); }
+
+/* Bilah Simpan impor menempel di dasar: ruang bawah halaman (lebih besar lagi di APK) dan pita pudar bilah
+   navigasi dimatikan, kalau tidak bilahnya terangkat saat daftar digulir mentok. */
+[data-flat]:has([data-import-bar]),
+html.native [data-panel-full] [data-flat]:has([data-import-bar]) { padding-bottom: 0 !important; }
+html.native [data-panel-full]:has([data-import-bar])::after { display: none; }
