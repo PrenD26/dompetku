@@ -124,7 +124,9 @@ export default function ChangelogSheet({ onClose, closing, layer, withUpdate = f
       {RELEASES.length === 0
         ? <p className="mt-8 text-center text-[13px] text-muted">Belum ada catatan.</p>
         : (
-          <div className="relative mt-3">
+          <div className="mt-3">
+            {/* Garis waktu hanya membungkus kartu versi, supaya tidak melintasi tombol di bawahnya. */}
+            <div className="relative">
             <span aria-hidden="true" className="absolute bottom-3 left-[7px] top-6 w-0.5 bg-brand-100" />
             {shown.map((r, i) => (
               <Release key={r.version} release={r} current={r.version === __APP_VERSION__} delay={100 + i * 120} />
@@ -134,6 +136,7 @@ export default function ChangelogSheet({ onClose, closing, layer, withUpdate = f
                 <Release key={r.version} release={r} current={r.version === __APP_VERSION__} />
               ))}
             </Collapse>
+            </div>
             {hidden > 0 && (
               <button type="button" className={pillBtn2 + ' mt-4 w-full'} aria-expanded={all} onClick={() => setAll((v) => !v)}>
                 {all ? 'Sembunyikan versi lama' : 'Tampilkan versi lama'}

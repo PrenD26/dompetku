@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.0.7] — 2026-12-25
+
+### Baru
+- Semua aset investasi tampil langsung dalam satu halaman.
+- Saring Saham, Emas, Reksadana, atau Crypto dengan satu ketukan.
+- Pasar dan Riwayat investasi kini berupa tab tersendiri.
+
+### Diperbaiki
+- Garis waktu di catatan perubahan tidak lagi menimpa tombol.
+- Masuk dan keluar mode Pilih di Riwayat kini beranimasi halus.
+
 ## [6.0.6] — 2026-12-25
 
 ### Baru

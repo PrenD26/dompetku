@@ -1,6 +1,6 @@
 import { pillBtn } from '../lib/view/ui'
 import EmptyState from '../components/ui/EmptyState'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { rupiah } from '../lib/util/format'
 import { btn, card } from '../lib/view/ui'
 import { toast } from '../lib/view/toast'
@@ -199,7 +199,8 @@ const [pdfBusy, setPdfBusy] = useState(false)
   const selCount = bulk.rows.length
   const selSelectable = bulk.selectable.length
   const selNet = totalsOf(bulk.rows, countInv).net
-  useEffect(() => {
+  /* Layout effect: header harus sudah berganti saat snapshot transisi diambil. */
+  useLayoutEffect(() => {
     onSelecting?.(bulk.selecting ? {
       n: selCount,
       selectable: selSelectable,

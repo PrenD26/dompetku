@@ -4,6 +4,7 @@ import Icon from '../ui/Icon'
 import Modal from '../ui/Modal'
 import { ask } from '../../lib/view/confirm'
 import { useViewLayer } from '../../lib/view/history'
+import { navTransition } from '../../lib/view/vt'
 import { useHeldPanel } from '../../lib/view/panel'
 import { isSelectable } from '../../lib/finance/riwayat'
 import { useGlassUi } from '../../lib/view/navStyle'
@@ -26,7 +27,9 @@ export function useBulkSelect(visible, { onBulkDelete, onBulkCategory, onDuplica
   const kinds = new Set(rows.map((x) => x.kind))
   const kind = kinds.size === 1 ? [...kinds][0] : null
   const canCategory = rows.length > 0 && (kind === 'pemasukan' || kind === 'pengeluaran')
-  const clear = () => { setSelecting(false); setPicked(new Set()) }
+  /* Masuk dan keluar mode pilih mengubah header, tab, dock, dan baris sekaligus: silang-pudar
+     supaya tidak meloncat. */
+  const clear = () => navTransition('fade', () => { setSelecting(false); setPicked(new Set()) })
   /* Back sistem / geser kembali keluar dari mode pilih (kunci `pilih`, beda dari `view`
      milik pemilih kategori di atasnya, jadi back menutup pemilih dulu). */
   useViewLayer(selecting, clear, 'pilih')
@@ -42,7 +45,7 @@ export function useBulkSelect(visible, { onBulkDelete, onBulkCategory, onDuplica
   return {
     selecting, busy, rows, selectable, canCategory, catPick,
     hidden: visible.length - selectable.length,
-    toggleMode: () => (selecting ? clear() : setSelecting(true)),
+    toggleMode: () => (selecting ? clear() : navTransition('fade', () => setSelecting(true))),
     toggleAll: () => setPicked(rows.length === selectable.length ? new Set() : new Set(selectable.map((x) => x.id))),
     rowSelect: (x) => (selecting ? {
       can: isSelectable(x),
