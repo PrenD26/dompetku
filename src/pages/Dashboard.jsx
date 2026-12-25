@@ -27,6 +27,7 @@ import { gerakMs, reduced } from '../lib/view/gerak'
 import { ENTER_TOTAL_MS, useEnterRise } from '../lib/view/enterRise'
 import { takeCatat, useCatatRequest } from '../lib/view/catatLink'
 import { takeAi, useAiRequest } from '../lib/view/aiLink'
+import { takeBagikan, useBagikanRequest } from '../lib/view/bagikanMasuk'
 import { useBalasanNotif } from './dashboard/useBalasanNotif'
 import VoicePill from '../components/ui/VoicePill'
 import AvaraAiPage from '../components/ui/AvaraAiPage'
@@ -168,6 +169,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
   const [settingsPage, setSettingsPage] = useState(null)
   const [scanPrefill, setScanPrefill] = useState(null)
   const [importFile, setImportFile] = useState(null)
+  const [shared, setShared] = useState(null)
   const [saldoWallet, setSaldoWallet] = useState(null)
   const [focusDebt, setFocusDebt] = useState(null)
   /* Perintah suara hutang/piutang: { action:'add', prefill } atau { action:'pay', debtId, amount, walletId }. */
@@ -512,6 +514,18 @@ export default function Dashboard({ session, onReady, booted = false }) {
     setImportFile(file)
     setPanel('impor')
   }
+
+  /* Berkas dari menu Bagikan (APK): buka impor statement setelah data siap. Impor yang sudah terbuka dipakai;
+     panel itu sendiri yang memutuskan berkas dibaca, ditambahkan, atau ditolak sementara. */
+  const bagikanReq = useBagikanRequest()
+  useEffect(() => {
+    if (!bagikanReq || !loaded) return
+    takeBagikan()
+    setShared(bagikanReq)
+    if (panelNow === 'impor') return
+    setImportFile(null)
+    setPanel('impor')
+  }, [bagikanReq, loaded]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* "Sisihkan" membuka halaman Rencana → Tabungan langsung di form Tambah dana
      (lihat `SavingsGoals`). Alokasi bukan transaksi, jadi tidak lewat form Catat.
@@ -884,7 +898,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
           base, batch, budgetMap, catIcon, catName, categoryPrefill, close, closing,
           confirmItem, confirmTitle, debtVoice, editTx, everyWallet,
           focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
-          holdings, importFile, invName, investTotal, kelolaTab,
+          holdings, importFile, shared, setShared, invName, investTotal, kelolaTab,
           leaveTransfer, load, menuPage, menuY, name, needOnline, online,
           openFromSearch, openImport, openRencana, onOpenTransactions: openCatTxs,
           panel, panelOrigin, panelOriginEl, profileSummary, remove, rules, saldoWallet,

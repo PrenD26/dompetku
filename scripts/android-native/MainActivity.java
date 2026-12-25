@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AvaraBioPlugin.class);
         registerPlugin(AvaraTemaPlugin.class);
         registerPlugin(AvaraSuaraPlugin.class);
+        registerPlugin(AvaraBagikanPlugin.class);
         super.onCreate(savedInstanceState);
         /* Latar jendela dan WebView langsung berwarna tema (tersimpan dari pembukaan sebelumnya), sebelum frame
            pertama, supaya layar buka tidak hitam selama halaman dimuat. */

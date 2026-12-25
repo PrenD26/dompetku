@@ -72,6 +72,8 @@ v6.0.3: impor screenshot membaca 2 gambar sekaligus (`PARALEL_GAMBAR`, `layar.js
 
 v6.0.4: ikon ubin panel cepat (`ic_tile_catat`, `ic_tile_ai`) = tanda Avara dengan lencana + / mik; ikon kecil notifikasi Catat cepat = `ic_stat_avara` (tanda Avara saja). Android mewarnai ikon ini satu warna, jadi hanya bentuk. **Menunggu uji di HP.**
 
+v6.0.5: menu Bagikan Android (khusus APK). Gambar, PDF, CSV, dan XLSX (`SEND`/`SEND_MULTIPLE`) disalin `AvaraBagikanPlugin.java` ke cache, dibaca `lib/view/bagikanMasuk.js`, lalu membuka impor statement (`shared` di `ImportTransactions.jsx`): layar periksa = ditambahkan, ada draf = tanya dulu. Tes: `node tests/test-bagikan.mjs`. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

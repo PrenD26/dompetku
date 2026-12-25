@@ -42,6 +42,25 @@ if (!xml.includes('android:host="drive"')) {
             </intent-filter>
         </activity>`)
 }
+/* Menu Bagikan: gambar, PDF, CSV, dan Excel masuk ke impor statement (AvaraBagikanPlugin.java). */
+if (!xml.includes('android.intent.action.SEND_MULTIPLE')) {
+  if (!xml.includes('</activity>')) throw new Error('MainActivity tidak ditemukan')
+  xml = xml.replace('</activity>', `    <intent-filter android:label="Impor ke Avara">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="text/x-csv" />
+                <data android:mimeType="application/csv" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="application/vnd.ms-excel.sheet.macroEnabled.12" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+            </intent-filter>
+        </activity>`)
+}
 /* Pendengar notifikasi (Catat dari notifikasi di Pengaturan). Kode Java-nya ada di scripts/android-native/. */
 if (!xml.includes('AvaraNotifPendengar')) {
   if (!xml.includes('</application>')) throw new Error('Tag application tidak ditemukan')

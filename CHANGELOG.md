@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.0.5] — 2026-12-25
+
+### Baru
+- Gambar, PDF, CSV, dan Excel bisa dibagikan ke Avara.
+
 ## [6.0.4] — 2026-12-25
 
 ### Baru

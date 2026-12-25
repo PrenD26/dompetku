@@ -66,7 +66,7 @@ import {
 
 export default function ImportTransactions({
   accounts = [], categories = [], txs = [], rules = null, trades = [], investments = [], openings = [], takenNames = [],
-  userId = null, online = true, initialFile = null, askAi, onDone, onClose,
+  userId = null, online = true, initialFile = null, shared = null, onShared, askAi, onDone, onClose,
 }) {
   const [stage, setStage] = useState(initialFile ? 'busy' : 'pick')
   const [rows, setRows] = useState([])
@@ -107,6 +107,8 @@ export default function ImportTransactions({
   const [actual, setActual] = useState('')               // saldo di aplikasi bank/e-wallet (opsional)
   const [fixOpening, setFixOpening] = useState(false)
   const autoRan = useRef(false)
+  const sharedRan = useRef(0)
+  const [masuk, setMasuk] = useState(null)   // berkas dari menu Bagikan yang menunggu keputusan soal draf
   /* Antrean berkas (lihat lib/impor/antrean.js). `batchRef` selalu terbaru, dipakai di dalam parse yang
      berjalan lintas render; `batch` hanya untuk menggambar layar. `syncing` = data aplikasi sedang dimuat
      ulang setelah menyimpan, jadi berkas berikutnya belum boleh dibaca (duplikat dan wallet barunya). */
@@ -496,6 +498,9 @@ export default function ImportTransactions({
   const addFiles = (e) => {
     const files = Array.from(e.target.files || [])
     e.target.value = ''
+    tambah(files)
+  }
+  const tambah = (files) => {
     const before = batchRef.current
     const { batch: next, ulang } = tambahBerkas(before, files, isGambar)
     if (next === before) return
@@ -510,6 +515,23 @@ export default function ImportTransactions({
     setBatch(next)
     parse(file)
   }
+
+  /* Berkas dari menu Bagikan. Layar periksa: screenshot ditambahkan (editan tetap), dokumen masuk antrean. Sedang membaca atau menyimpan: ditolak.
+     Ada draf tersimpan: tanya dulu, karena impor baru akan menimpanya. */
+  useEffect(() => {
+    if (!shared || sharedRan.current === shared.token) return
+    sharedRan.current = shared.token
+    onShared?.()
+    if (stage === 'review') return tambah(shared.files)
+    if ((stage !== 'pick' && stage !== 'done') || syncing) {
+      toast.error('Impor lain masih diproses. Bagikan lagi setelah selesai.')
+      return
+    }
+    if (stage === 'done') reset()
+    if (bacaDraf(userId)) setMasuk(shared.files)
+    else begin(shared.files)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shared])
 
   /* Catat hasil berkas yang baru selesai (kalau ada), lalu baca berkas berikutnya. Di ujung antrean:
      ada yang berhasil → layar selesai (ringkasan semua berkas), kalau tidak → kembali ke pilih berkas. */
@@ -1317,17 +1339,38 @@ export default function ImportTransactions({
   }
   if (stage === 'pick') {
     return (
-      <ImportPickStage
-        online={online}
-        fileRef={fileRef}
-        history={history}
-        onClose={onClose}
-        onPickFile={pickFile}
-        onTemplate={template}
-        draft={draft}
-        onResume={resumeDraft}
-        onDiscard={discardDraft}
-      />
+      <>
+        <ImportPickStage
+          online={online}
+          fileRef={fileRef}
+          history={history}
+          onClose={onClose}
+          onPickFile={pickFile}
+          onTemplate={template}
+          draft={draft}
+          onResume={resumeDraft}
+          onDiscard={discardDraft}
+        />
+        {masuk && (
+          <PickerLayer>
+            <Sheet dialog above title="Ada draf impor" onClose={() => setMasuk(null)}>
+              {(close) => (
+                <div>
+                  <p className="mb-0 mt-2 text-[14px] leading-snug text-muted">
+                    Membaca berkas baru akan mengganti draf yang tersimpan.
+                  </p>
+                  <button className={pillBtn + ' mt-4 w-full !min-h-12'} onClick={() => close(() => { setMasuk(null); resumeDraft() })}>Buka draf dulu</button>
+                  <button className={pillBtn2 + ' mt-2 w-full !min-h-12 !bg-[var(--alert-bg)] !text-neg'}
+                          onClick={() => close(() => { const files = masuk; setMasuk(null); discardDraft(); begin(files) })}>Ganti dengan berkas baru</button>
+                  <button type="button" className="mt-1 min-h-11 w-full cursor-pointer text-[15px] font-bold text-brand-600" onClick={() => close(() => setMasuk(null))}>
+                    Batal
+                  </button>
+                </div>
+              )}
+            </Sheet>
+          </PickerLayer>
+        )}
+      </>
     )
   }
 

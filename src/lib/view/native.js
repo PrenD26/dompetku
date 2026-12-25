@@ -1,9 +1,22 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { initOAuthReturn } from '../auth/oauth'
 import { initDriveReturn } from '../data/drive'
 import { handleCatatLink } from './catatLink'
 import { handleAiLink } from './aiLink'
+import { terimaBagikan } from './bagikanMasuk'
+import { toast } from './toast'
+
+const Bagikan = registerPlugin('AvaraBagikan')
+const bacaBagikan = () => terimaBagikan({
+  ambil: () => Bagikan.ambil(),
+  baca: async (path) => {
+    const r = await fetch(Capacitor.convertFileSrc(path))
+    if (!r.ok) throw new Error('baca')
+    return r.blob()
+  },
+  onGagal: (n) => toast.error(`${n} berkas dari menu Bagikan tidak bisa dibuka.`),
+})
 
 /* Khusus APK; di web tidak melakukan apa pun. */
 export function initNative() {
@@ -12,6 +25,9 @@ export function initNative() {
   document.documentElement.classList.add('native')
   initOAuthReturn()
   initDriveReturn()
+  /* Berkas dari menu Bagikan: saat aplikasi sudah terbuka (peristiwa) dan saat baru dinyalakan (ambil). */
+  Bagikan.addListener('bagikan', bacaBagikan)
+  bacaBagikan()
   /* Ubin pengaturan cepat dan pintasan ikon: id.avara.app://catat. Tautan pembuka (aplikasi baru dinyalakan)
      hanya dibaca sekali per sesi supaya tidak membuka form lagi bila halaman dimuat ulang. */
   App.addListener('appUrlOpen', ({ url }) => { if (!handleCatatLink(url)) handleAiLink(url) })

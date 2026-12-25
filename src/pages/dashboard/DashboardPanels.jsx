@@ -32,7 +32,7 @@ export default function DashboardPanels({
   base, batch, budgetMap, catIcon, catName, categoryPrefill, close, closing,
   confirmItem, confirmTitle, debtVoice, editTx, everyWallet,
   focusDebt, fromMenu, fromOrigin, goBack, groupNow, groupParts,
-  holdings, importFile, invName, investTotal, kelolaTab,
+  holdings, importFile, shared, setShared, invName, investTotal, kelolaTab,
   leaveTransfer, load, menuPage, menuY, name, needOnline, online,
   openFromSearch, openImport, openRencana, onOpenTransactions, panel, panelOrigin, panelOriginEl,
   profileSummary, remove, rules, saldoWallet, saved, scanPrefill, searchFilter, searchQuery,
@@ -175,7 +175,8 @@ export default function DashboardPanels({
                               if (error) throw error
                               return data
                             })}
-                            initialFile={importFile} onDone={load} onClose={goBack} />
+                            initialFile={importFile} shared={shared} onShared={() => setShared(null)}
+                            onDone={load} onClose={goBack} />
       )}
       {panel === 'saldo' && saldoWallet && (
         <WalletBalance account={everyWallet.find((w) => w.id === saldoWallet.id) ?? saldoWallet}
