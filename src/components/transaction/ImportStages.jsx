@@ -13,13 +13,35 @@ import { BatchChip, ImportSteps, SaldoAfter } from './ImportChrome'
 
 const stepCard = 'rounded-card border border-line bg-white'
 
+const waktuDraf = (at) => {
+  const d = new Date(at)
+  const jam = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  const hari = d.toDateString() === new Date().toDateString() ? 'hari ini' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+  return `${hari} ${jam}`
+}
+
 
 export function ImportPickStage({
-  online, fileRef, history, onClose, onPickFile, onTemplate,
+  online, fileRef, history, onClose, onPickFile, onTemplate, draft, onResume, onDiscard,
 }) {
   return (
     <div data-import-stage="pick" className="mx-auto w-full max-w-md">
       <KelolaHead title="Impor transaksi" onBack={onClose} />
+
+      {draft && (
+        <section className={stepCard + ' mt-4 p-[18px]'} aria-label="Draf impor" data-import-draft>
+          <span className="inline-block rounded-full bg-[var(--warn-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--amber)]">Belum disimpan</span>
+          <div className="mt-1 truncate text-[18px] font-extrabold">{draft.fileName}{draft.detected?.name ? ` · ${draft.detected.name}` : ''}</div>
+          <div className="text-[13px] text-muted">{draft.count} transaksi · disimpan {waktuDraf(draft.at)}</div>
+          <div className="mt-3.5 flex gap-2">
+            <button type="button" className={pillBtn + ' flex-1 !min-h-12'} onClick={onResume}>Lanjutkan</button>
+            <button type="button" className={pillBtn2 + ' !min-h-12'} onClick={onDiscard}>Buang</button>
+          </div>
+          <p className="mb-0 mt-3 text-[12px] leading-snug text-muted">
+            Draf hanya ada di HP ini dan dihapus setelah 7 hari. Mengimpor berkas baru akan menggantinya.
+          </p>
+        </section>
+      )}
 
       <div className="mt-4 rounded-card border-2 border-dashed border-[#B9C6E8] bg-white p-5 text-center">
         <IconTile icon="download" tint="accent" size={64} className="mx-auto" />

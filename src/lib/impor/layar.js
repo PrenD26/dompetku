@@ -177,7 +177,7 @@ async function bacaSatu(file, { invoke, toDataUrl, today, wait }) {
 }
 
 const jeda = (ms) => new Promise((r) => { setTimeout(r, ms) })
-const sidik = (f) => `${f?.name}|${f?.size}|${f?.lastModified}`
+export const sidik = (f) => `${f?.name}|${f?.size}|${f?.lastModified}`
 
 /* Baca semua gambar satu per satu lalu gabungkan. `cache` (Map) menyimpan bacaan yang sudah berhasil, jadi
    mencoba lagi atau menambah screenshot tidak membaca ulang gambar yang sama. */

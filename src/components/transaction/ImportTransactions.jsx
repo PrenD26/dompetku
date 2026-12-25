@@ -17,7 +17,9 @@ import {
   detectWalletFromLegal, enrichRows, headText, identifyWallet, matchWallet, revertAi,
 } from '../../lib/impor/statementAi'
 import { smartParse } from '../../lib/impor/bacaTabel'
-import { bacaLayar, isGambar, pasangIsiSaldo, MAX_GAMBAR } from '../../lib/impor/layar'
+import { bacaLayar, isGambar, pasangIsiSaldo, sidik, MAX_GAMBAR } from '../../lib/impor/layar'
+import { asalBaris, gabungEdit } from '../../lib/impor/gabungEdit'
+import MoneyInput from '../ui/MoneyInput'
 import { gambarKeDataUrl } from '../../lib/impor/gambar'
 import {
   prepareReconciliation, decideReconciliation, withReconInclude, pendingCandidates,
@@ -29,6 +31,10 @@ import {
   emptyBatch, startBatch, isMulti, remaining, record, advance as advanceBatch, lastOk,
   current, susunBerkas, tambahBerkas,
 } from '../../lib/impor/antrean'
+import { bacaDraf, simpanDraf, hapusDraf, tandaiSusulan } from '../../lib/impor/draf'
+import { cariSerupa, pakaiKategori } from '../../lib/impor/serupa'
+import ImportSerupa from './ImportSerupa'
+import { Sheet } from '../ui/PanelParts'
 import { walletKind } from '../../lib/util/walletLogo'
 import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 import { planInduk } from '../../lib/finance/walletInduk'
@@ -94,6 +100,12 @@ export default function ImportTransactions({
   /* Bacaan screenshot yang sudah berhasil, dan antrean sebelum menambah screenshot (untuk kembali bila gagal). */
   const shotCache = useRef(new Map())
   const backRef = useRef(null)
+  const [draft, setDraft] = useState(() => bacaDraf(userId))
+  const [leaving, setLeaving] = useState(false)          // dialog "Keluar dari impor?"
+  const [offer, setOffer] = useState(null)               // indeks baris yang kategorinya baru dipilih
+  const [similarOpen, setSimilarOpen] = useState(false)
+  const [actual, setActual] = useState('')               // saldo di aplikasi bank/e-wallet (opsional)
+  const [fixOpening, setFixOpening] = useState(false)
   const autoRan = useRef(false)
   /* Antrean berkas (lihat lib/impor/antrean.js). `batchRef` selalu terbaru, dipakai di dalam parse yang
      berjalan lintas render; `batch` hanya untuk menggambar layar. `syncing` = data aplikasi sedang dimuat
@@ -233,9 +245,26 @@ export default function ImportTransactions({
     })
   }
 
+  const fetchPreviousLines = async (pool, list) => {
+    const realPool = pool.filter((a) => a?.id && !String(a.id).startsWith('baru:'))
+    const dates = list.map((r) => r.date).filter(Boolean).sort()
+    if (!realPool.length || !dates.length) return []
+    try {
+      let q = supabase.from('statement_lines')
+        .select('fingerprint,status,tx_id,trade_id')
+        .in('account_id', realPool.map((a) => a.id))
+        .gte('occurred_on', dates[0]).lte('occurred_on', dates[dates.length - 1])
+      if (userId) q = q.eq('user_id', userId)
+      const { data, error } = await q
+      return !error && Array.isArray(data) ? data : []
+    } catch { return [] }
+  }
+
   const parse = async (file, password) => {
     const run = ++parseId.current
     const stale = () => run !== parseId.current
+    /* Menambah screenshot: baris, wallet, dan pilihan yang sedang diperiksa dipertahankan. */
+    const keep = backRef.current ? { rows, account, extra, aiStopped: !!aiRun } : null
     stopAi()
     setReading({ name: file.name || 'berkas', size: file.size, step: 0 })
     setStage('busy')
@@ -276,7 +305,7 @@ export default function ImportTransactions({
          ("SeaBank", "GoPay", …) menentukan wallet bawaan bagi baris yang tidak menyebut wallet. Wallet yang
          sudah ada dipakai; yang belum ada hanya disiapkan, dibuat saat menyimpan. */
       const known = accounts
-      const made = new Map()
+      const made = new Map((keep?.extra || []).map((w) => [w.id, w]))
       const takenNow = (name) => {
         const k = walletKey(name)
         return takenNames.some((n) => walletKey(n) === k) || known.some((a) => walletKey(a.name) === k)
@@ -322,14 +351,15 @@ export default function ImportTransactions({
       const pool = [...known, ...made.values()]
       /* Berkas ke-2 dst. di antrean tidak mewarisi wallet bawaan berkas sebelumnya. */
       const fallbackAccount = pocketList ? pocketList[0].accountId : (target?.id || (batchRef.current.i > 0 ? '' : account) || defaultAccount)
-      if (target) setAccount(target.id)
+      if (keep) setAccount(keep.account)
+      else if (target) setAccount(target.id)
       else if (pocketList) setAccount(pocketList[0].accountId)
       setExtra([...made.values()])
 
       const fin = finalizeRows(rowsIn, {
         accounts: pool,
         categories,
-        fallbackAccount,
+        fallbackAccount: keep?.account || fallbackAccount,
         fallbackCategory: '',
       })
       /* Aturan merchant dari riwayat hanya MENGISI baris yang masih kosong.
@@ -354,26 +384,13 @@ export default function ImportTransactions({
         r.kind === 'transfer' && !r.pair ? { ...r, kind: 'pengeluaran', wasTransfer: true } : r
       ))
 
-      ready = ready.map((r, i) => ({ ...r, _k: i }))
+      ready = ready.map((r, i) => ({ ...r, _k: i, asal: asalBaris(r) }))
       setReading((r) => ({ ...r, step: 3, dup: ready.filter((x) => x.duplicate).length, pair: ready.filter((x) => x.pair).length }))
 
       /* Riwayat mutasi yang pernah disimpan: baris yang sudah dicocokkan/diabaikan tidak
          ditanyakan lagi saat statement yang sama diimpor ulang. Bila migrasi belum jalan,
          pembacaan gagal dan dianggap belum ada riwayat. */
-      let previousLines = []
-      const realPool = pool.filter((a) => a?.id && !String(a.id).startsWith('baru:'))
-      const dates = ready.map((r) => r.date).filter(Boolean).sort()
-      if (realPool.length && dates.length) {
-        try {
-          let q = supabase.from('statement_lines')
-            .select('fingerprint,status,tx_id,trade_id')
-            .in('account_id', realPool.map((a) => a.id))
-            .gte('occurred_on', dates[0]).lte('occurred_on', dates[dates.length - 1])
-          if (userId) q = q.eq('user_id', userId)
-          const { data, error } = await q
-          if (!error && Array.isArray(data)) previousLines = data
-        } catch { previousLines = [] }
-      }
+      const previousLines = await fetchPreviousLines(pool, ready)
       if (stale()) return
       prevLinesRef.current = previousLines
 
@@ -383,22 +400,29 @@ export default function ImportTransactions({
         investments, meta: metaNow,
       })
       setAiInfo(null)
-      setRows(recon.rows)
+      const merged = keep ? gabungEdit(keep.rows, recon.rows) : { rows: recon.rows, fresh: [] }
+      setRows(merged.rows)
       setMeta(metaNow)
       setWarnings([...(res.warnings || []), ...isi.warnings])
       setFileName(file.name || 'berkas')
       setShowAll(recon.rows.length <= 200)
-      setSaldoMode('samakan')
+      if (!keep) { setSaldoMode('samakan'); setActual(''); setFixOpening(false) }
       setResult(null)
       setEdit(-1)
       setNewFor(null)
       setPickFor(null)
       setProgress('')
       backRef.current = null
+      setOffer(null)
       setStage('review')
       /* Avara AI terakhir, SETELAH duplikat, pasangan transfer, dan kandidat rekonsiliasi dicari
          (semuanya bergantung pada keterangan asli bank), dan di latar: layar periksa sudah terbuka. */
-      if (ai && recon.rows.length) startAi(recon.rows)
+      /* Saat menambah: hanya baris baru (plus yang belum sempat dirapikan) yang dikirim ke AI. */
+      const fresh = new Set(merged.fresh)
+      const forAi = keep
+        ? merged.rows.filter((r, i) => fresh.has(i) || (keep.aiStopped && !r.noteAi && !r.diubah))
+        : merged.rows
+      if (ai && forAi.length) startAi(forAi)
     } catch (e) {
       if (stale()) return
       setProgress('')
@@ -504,7 +528,7 @@ export default function ImportTransactions({
     if (ok?.result) { setResult(ok.result); setStage('done') }
     else { setBatch(emptyBatch()); setStage('pick') }
   }
-  const skipFile = () => { stopAi(); nextFile({ name: fileName, status: 'lewati' }) }
+  const skipFile = () => { stopAi(); hapusDraf(userId); setDraft(null); nextFile({ name: fileName, status: 'lewati' }) }
   const skipLocked = () => {
     const name = pw?.file?.name || 'berkas'
     setPw(null)
@@ -517,7 +541,12 @@ export default function ImportTransactions({
     if (file) parse(file, password)
   }
 
-  const patch = (i, p) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)))
+  const patch = (i, p) => {
+    /* Kategori yang dipilih sendiri ditandai, lalu ditawarkan ke baris serupa. */
+    const picked = 'category_id' in p
+    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p, diubah: { ...r.diubah, ...p }, ...(picked && { categoryPicked: !!p.category_id, categoryAi: false }) } : r)))
+    if (picked) setOffer(p.category_id ? i : null)
+  }
 
   const changeDefaultAccount = (id, wallets = walletList) => {
     if (id === NEW) return openNew('default')
@@ -559,12 +588,96 @@ export default function ImportTransactions({
   const closeSheet = () => { setEdit(-1); setPickFor(null); closeNew() }
   useViewLayer(sheetOpen, closeSheet, 'baris')
 
+  const similar = offer == null ? [] : cariSerupa(rows, offer)
+  const showOffer = !sheetOpen && similar.some((j) => !rows[j].categoryPicked)
+  const applySimilar = (ids) => {
+    setRows((rs) => pakaiKategori(rs, ids, rs[offer].category_id))
+    setSimilarOpen(false)
+    setOffer(null)
+  }
+  const closeSimilar = () => { setSimilarOpen(false); setOffer(null) }
+  useViewLayer(similarOpen, closeSimilar, 'baris')
+
+  /* Hasil periksa disimpan otomatis, jadi tetap ada walau aplikasi tertutup atau panel ditutup. */
+  const draftData = () => ({
+    rows, meta, warnings, fileName, account, saldoMode, unsigned, extra, detected, pockets, actual, fixOpening,
+    shots: (current(batchRef.current)?.gambar || []).map((f) => ({
+      name: f.name, size: f.size, lastModified: f.lastModified, out: shotCache.current.get(sidik(f)),
+    })),
+    count: rows.filter(isPicked).length,
+  })
+  const saveDraft = () => simpanDraf(userId, draftData(), txs)
+  useEffect(() => {
+    if (stage === 'review' && rows.some((r) => !r.imported)) saveDraft()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, rows, account, saldoMode, extra, actual, fixOpening])
+
+  /* Tombol back perangkat di layar periksa membuka dialog, bukan membuang daftar. */
+  useViewLayer(stage === 'review' && !leaving, () => setLeaving(true))
+
+  const keepDraft = () => {
+    if (!saveDraft()) return setError('Draf tidak bisa disimpan di HP ini. Penyimpanan penuh atau diblokir.')
+    setLeaving(false)
+    reset()
+    setDraft(bacaDraf(userId))
+  }
+  const discardDraft = () => {
+    hapusDraf(userId)
+    setDraft(null)
+  }
+
+  const resumeDraft = async () => {
+    const d = bacaDraf(userId)
+    if (!d) return setDraft(null)
+    stopAi()
+    const run = ++parseId.current
+    setReading({ name: d.fileName || 'draf', size: 0, step: 2 })
+    setStage('busy')
+    /* Wallet yang waktu itu belum ada bisa saja sudah dibuat; wallet yang sudah dihapus diganti. */
+    const idMap = new Map()
+    const pending = (d.extra || []).filter((w) => {
+      const have = accounts.find((a) => walletKey(a.name) === walletKey(w.name))
+      if (have) idMap.set(w.id, have.id)
+      return !have && w.pending
+    })
+    const pool = [...accounts, ...pending]
+    const ids = new Set(pool.map((a) => a.id))
+    const moved = d.rows.map((r) => {
+      const m = idMap.size ? remapRow(r, idMap) : r
+      return ids.has(m.account_id) ? m : { ...m, account_id: defaultAccount }
+    })
+    const list = tandaiSusulan(moved, d.sudah, txs)
+    prevLinesRef.current = await fetchPreviousLines(pool, list)
+    if (run !== parseId.current) return
+    const to = (id) => idMap.get(id) || id
+    setExtra(pending)
+    setAccount(ids.has(to(d.account)) ? to(d.account) : defaultAccount)
+    setRows(reconcileNow(list, pool, list))
+    setMeta(d.meta ?? null)
+    setWarnings(d.warnings || [])
+    setFileName(d.fileName || 'draf')
+    setDetected(d.detected ? { ...d.detected, id: to(d.detected.id) } : null)
+    setPockets(d.pockets ? d.pockets.map((p) => ({ ...p, accountId: to(p.accountId) })) : null)
+    setSaldoMode(d.saldoMode || 'samakan')
+    setUnsigned(d.unsigned || 'pengeluaran')
+    setShowAll(list.length <= 200)
+    setAiInfo(null); setResult(null); setEdit(-1); setOffer(null); setReading(null)
+    setActual(d.actual || ''); setFixOpening(!!d.fixOpening)
+    /* Berkas aslinya tidak disimpan, tetapi bacaan screenshot iya: cukup untuk digabung dengan gambar baru. */
+    const shots = (d.shots || []).filter((x) => x.out)
+    const gambar = shots.map((x) => ({ name: x.name, size: x.size, lastModified: x.lastModified, type: 'image/png' }))
+    gambar.forEach((f, i) => shotCache.current.set(sidik(f), shots[i].out))
+    setBatch(startBatch([gambar.length ? { name: d.fileName, gambar } : { name: d.fileName }]))
+    setStage('review')
+  }
+
   const changeUnsigned = (kind) => {
     setUnsigned(kind)
     setRows((rs) => rs.map((r) => (r.kindGuessed ? { ...r, kind } : r)))
   }
 
-  const changeKind = (i, kind) => setRows((rs) => {
+  const changeKind = (i, kind) => setRows((list) => {
+    const rs = list.map((r, j) => (j === i ? { ...r, diubah: { ...r.diubah, kind } } : r))
     if (kind !== 'transfer' && rs[i]?.pair) return releasePair(rs, i).map((r, j) => (j === i ? { ...r, kind, kindGuessed: false, categoryGuessed: false } : r))
     return rs.map((r, j) => (j === i ? { ...r, kind, kindGuessed: false, categoryGuessed: false, category_id: '' } : r))
   })
@@ -647,10 +760,17 @@ export default function ImportTransactions({
   const sumKantong = (key) => (kantongPlans || []).reduce((s, k) => s + (Number(k[key]) || 0), 0)
 
   const before = kantongPlans ? sumKantong('before') : Number(plan?.before ?? wallet?.balance ?? 0)
-  const after = kantongPlans ? sumKantong('after') : Number(plan?.after ?? before)
+  /* Berkas tanpa saldo (screenshot, CSV tanpa kolom saldo): saldo setelah impor = saldo sekarang + baris dipilih. */
+  const noMeta = !meta && !pockets
+  const movement = noMeta ? balanceRows.reduce((s, r) => s + (r.account_id === destId ? rowEffect(r, destId) : 0), 0) : 0
+  const predicted = before + movement
+  const gap = noMeta && actual !== '' ? Number(actual) - predicted : null
+  const fixing = fixOpening && !!gap
+  const after = kantongPlans ? sumKantong('after')
+    : noMeta ? predicted + (fixing ? gap : 0) : Number(plan?.after ?? before)
   const delta = kantongPlans ? after - before : Number(plan?.delta ?? (after - before))
   const saldoWarnings = kantongPlans ? kantongPlans.flatMap((k) => k.warnings || []) : (plan?.warnings || [])
-  const openingNow = plan?.openingNow ?? Number(openings.find((o) => o.id === destId)?.opening_balance ?? 0)
+  const openingNow = plan?.openingNow ?? Number(wallet?.opening_balance ?? openings.find((o) => o.id === destId)?.opening_balance ?? 0)
 
   const saldoTotals = useMemo(() => {
     let masuk = 0
@@ -760,7 +880,7 @@ export default function ImportTransactions({
     if (pendingNow.length) return setError(`Masih ada ${pendingNow.length} baris yang perlu diputuskan.`)
     const chosen = rows.filter(isPicked)
     if (!chosen.length && !rows.length) return setError('Belum ada baris yang bisa disimpan.')
-    const planNow = plan
+    const planNow = fixing ? { opening: openingNow + gap } : plan
     setStage('saving')
     setProgress('Menyiapkan…')
 
@@ -774,7 +894,7 @@ export default function ImportTransactions({
     for (const r of rows) {
       if (r.pair?.source === 'existing') { used.add(r.pair.fromAccountId); used.add(r.pair.toAccountId) }
     }
-    if (saldoMode !== 'tetap') used.add(destId)
+    if (saldoMode !== 'tetap' || fixing) used.add(destId)
     if (pockets && saldoMode !== 'tetap') pockets.forEach((p) => used.add(p.accountId))
     /* Wallet kantong baru dibuat langsung dengan saldo awal hasil rencana saldo. */
     const openingFor = (id) => {
@@ -843,7 +963,7 @@ export default function ImportTransactions({
     const pairs = rows
       .filter((r) => r.pair?.source === 'existing' && r.pair.txId)
       .map((r) => ({ id: r.pair.txId, account_id: real(r.pair.fromAccountId), to_account_id: real(r.pair.toAccountId) }))
-    const setOpening = saldoMode !== 'tetap' && !planNow?.failed && Number.isFinite(planNow?.opening)
+    const setOpening = (saldoMode !== 'tetap' || fixing) && !planNow?.failed && Number.isFinite(planNow?.opening)
     const opening = setOpening ? Math.round(Number(planNow.opening)) : null
 
     /* Tautan transaksi untuk tiap baris statement: baris baru memakai id yang baru dibuat,
@@ -974,6 +1094,7 @@ export default function ImportTransactions({
     }
 
     const finish = (count, updated) => {
+      discardDraft()
       /* Rincian untuk layar selesai: pemasukan, pengeluaran, dan transfer dihitung terpisah. */
       const sums = { inc: { n: 0, sum: 0 }, out: { n: 0, sum: 0 }, tr: { n: 0, sum: 0 } }
       for (const r of chosen) {
@@ -989,7 +1110,7 @@ export default function ImportTransactions({
         matched: reconNow.matched, trades: reconNow.trades, ignored: reconNow.ignored,
         from: days[0] || '', to: days[days.length - 1] || '',
         wallet: kantongPlans ? bankLabel : (wallet?.name || 'wallet'),
-        kind: kantongPlans ? 'bank' : wallet?.kind, mode: saldoMode,
+        kind: kantongPlans ? 'bank' : wallet?.kind, mode: fixing ? 'samakan' : saldoMode,
         opened: setOpening || (!!kantongPlans && saldoMode !== 'tetap'), created: idMap.size,
       }
       setResult(res)
@@ -1149,6 +1270,7 @@ export default function ImportTransactions({
     setSaldoMode('samakan'); setEdit(-1); setResult(null); setShowAll(false); setShowWarn(false)
     setShowMatched(false); setShowMissing(false); setNoteConfirm(-1)
     setBatch(emptyBatch())
+    setOffer(null); setSimilarOpen(false); setLeaving(false); setActual(''); setFixOpening(false)
     setStage('pick')
   }
   /* Layar sesudah memilih berkas: membaca, menyimpan, selesai. */
@@ -1202,6 +1324,9 @@ export default function ImportTransactions({
         onClose={onClose}
         onPickFile={pickFile}
         onTemplate={template}
+        draft={draft}
+        onResume={resumeDraft}
+        onDiscard={discardDraft}
       />
     )
   }
@@ -1210,7 +1335,9 @@ export default function ImportTransactions({
   /* Satu layar: wallet + tiga cara mencocokkan saldo + daftar transaksi. */
   const deltaSign = delta > 0 ? '+' : delta < 0 ? '−' : ''
   const walletName = wallet?.name || 'Wallet tidak dikenal'
-  const openingText = kantongPlans
+  const openingText = fixing
+    ? `Saldo awal wallet jadi ${rupiah(openingNow + gap)}`
+    : kantongPlans
     ? (saldoMode === 'tetap' ? 'Saldo awal tiap kantong tetap' : 'Saldo awal tiap kantong disesuaikan dengan statement')
     : saldoMode === 'tetap' || plan?.opening == null
       ? `Saldo awal wallet tetap ${rupiah(openingNow)}`
@@ -1227,7 +1354,7 @@ export default function ImportTransactions({
 
   return (
     <div data-import-stage="review" className="mx-auto w-full max-w-md">
-      <KelolaHead title="Periksa & cocokkan" onBack={() => { stopAi(); setBatch(emptyBatch()); setStage('pick') }} />
+      <KelolaHead title="Periksa & cocokkan" onBack={() => setLeaving(true)} />
       <p className="mb-0 mt-1 flex items-center gap-1.5 truncate text-[13px] text-muted">
         <Icon name="file" size={14} className="shrink-0" />
         <b className="truncate text-ink">{fileName}</b>
@@ -1367,6 +1494,29 @@ export default function ImportTransactions({
           </div>
         </div>
       </section>
+
+      {noMeta && (
+        <section aria-label="Cek saldo" className="mt-3 rounded-card border border-line bg-white p-4" data-balance-check>
+          <label className="block text-[14px] font-bold" htmlFor="impor-saldo">
+            Saldo {walletName} di aplikasinya sekarang <span className="font-normal text-muted">(opsional)</span>
+          </label>
+          <div className="mt-2"><MoneyInput id="impor-saldo" value={actual} onChange={setActual} placeholder="Isi untuk mengecek" /></div>
+          {gap === 0 && <p className="mb-0 mt-2 text-[13px] font-bold text-pos">Cocok dengan hitungan Avara.</p>}
+          {!!gap && (
+            <>
+              <p className="mb-0 mt-2 text-[13px] text-[var(--amber)]">
+                Selisih <b>{rupiah(Math.abs(gap))}</b>: saldo di aplikasi {gap > 0 ? 'lebih besar' : 'lebih kecil'} dari
+                hitungan Avara ({rupiah(predicted)}). Mungkin ada transaksi terlewat atau saldo awal wallet belum benar.
+              </p>
+              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2.5 text-[13.5px] font-bold">
+                <input type="checkbox" className="h-[22px] w-[22px] accent-[var(--a500)]" checked={fixOpening}
+                       onChange={(e) => setFixOpening(e.target.checked)} />
+                Samakan lewat saldo awal wallet
+              </label>
+            </>
+          )}
+        </section>
+      )}
 
       {saldoMeta?.valid === false && (
         <p className="mb-0 mt-3 rounded-2xl bg-[var(--warn-bg)] px-3 py-2.5 text-[12px] text-[var(--amber)]" data-saldo-warning>
@@ -1844,7 +1994,7 @@ export default function ImportTransactions({
       </button>
       {current(batch)?.gambar && (
         <p className="mb-0 mt-2 text-center text-[12px] text-muted">
-          Screenshot baru digabung ke daftar ini. Daftar disusun ulang, jadi periksa lagi pilihanmu.
+          Screenshot baru digabung ke daftar ini. Centang dan editanmu tetap.
         </p>
       )}
       <input ref={addRef} type="file" multiple
@@ -1855,6 +2005,21 @@ export default function ImportTransactions({
           `styles/impor.css`, jadi bilah tidak ikut naik saat gulir mentok; `-mx-3` membuatnya selebar layar. */}
       <div className="sticky bottom-0 z-10 -mx-3 mt-5 flex items-center gap-3 border-t border-line bg-white px-4 pb-[max(0.75rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] pt-3"
            data-import-bar>
+        {showOffer && (
+          <div role="status" data-offer
+               className="absolute inset-x-3 bottom-full mb-3 flex items-center gap-2 rounded-box bg-ink py-3 pl-4 pr-2 text-[var(--surface)] shadow-lg">
+            <span className="min-w-0 flex-1 text-[13.5px] leading-snug">
+              Ada {similar.length} baris lain <b>{rows[offer].note}</b>. Pakai {categories.find((c) => c.id === rows[offer].category_id)?.name} juga?
+            </span>
+            <button type="button" className="min-h-11 shrink-0 cursor-pointer rounded-full bg-[var(--surface)] px-4 text-[14px] font-extrabold text-brand-600"
+                    onClick={() => (similar.length === 1 ? applySimilar(similar) : setSimilarOpen(true))}>
+              {similar.length === 1 ? 'Terapkan' : 'Pilih'}
+            </button>
+            <button type="button" aria-label="Tutup tawaran" className="grid h-11 w-9 shrink-0 cursor-pointer place-items-center" onClick={() => setOffer(null)}>
+              <Icon name="x" size={14} />
+            </button>
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <div className="truncate text-[17px] font-extrabold tabular-nums">
             {picked.length} transaksi baru{pendingRecon.length > 0 ? ` · ${pendingRecon.length} perlu dicek` : ''}
@@ -1867,6 +2032,35 @@ export default function ImportTransactions({
           {aiRun ? 'Menunggu AI…' : pendingRecon.length > 0 ? `Putuskan ${pendingRecon.length} baris` : 'Simpan impor'}
         </button>
       </div>
+
+      {similarOpen && offer != null && (
+        <PickerLayer>
+          <BottomSheet label="Baris serupa" layer="z-[55]" onClose={closeSimilar}>
+            <ImportSerupa rows={rows} ids={similar} source={rows[offer]} categories={categories}
+                          onApply={applySimilar} onClose={closeSimilar} />
+          </BottomSheet>
+        </PickerLayer>
+      )}
+
+      {leaving && (
+        <PickerLayer>
+          <Sheet dialog above title="Keluar dari impor?" onClose={() => setLeaving(false)}>
+            {(close) => (
+              <div data-leave>
+                <p className="mb-0 mt-2 text-[14px] leading-snug text-muted">
+                  {picked.length} transaksi belum disimpan.{remaining(batch) > 0 ? ' Berkas lain di antrean tidak ikut disimpan.' : ''}
+                </p>
+                <button className={pillBtn + ' mt-4 w-full !min-h-12'} onClick={() => close(keepDraft)}>Simpan sebagai draf</button>
+                <button className={pillBtn2 + ' mt-2 w-full !min-h-12 !bg-[var(--alert-bg)] !text-neg'}
+                        onClick={() => close(() => { discardDraft(); setLeaving(false); reset() })}>Buang</button>
+                <button type="button" className="mt-1 min-h-11 w-full cursor-pointer text-[15px] font-bold text-brand-600" onClick={() => close()}>
+                  Lanjut periksa
+                </button>
+              </div>
+            )}
+          </Sheet>
+        </PickerLayer>
+      )}
 
       {/* LEMBAR BAWAH: ubah baris / pilih wallet / wallet baru. Lewat portal ke <body> (lihat WalletPick). */}
       {held.mounted && sd && (

@@ -66,6 +66,8 @@ v5.9.8: semua ikon buatan sendiri. `@material-symbols/svg-500` dihapus. Ikon kat
 
 v6.0.1: impor. Baca screenshot diulang otomatis sampai 3 kali (`COBA_GAMBAR`, `layar.js`) dan pesan gagal menyebut sebabnya; bacaan yang berhasil disimpan di `shotCache` selama panel terbuka. Layar periksa punya tombol Tambah (`tambahBerkas`, `antrean.js`): screenshot digabung dan dibaca ulang (perubahan di daftar hilang), dokumen masuk antrean. Bilah Simpan impor tidak terangkat lagi: padding bawah `[data-flat]` dimatikan selagi bilah ada (`impor.css`). Tes `test-motion.mjs` sudah gagal sebelum perubahan ini. **Menunggu uji di HP.**
 
+v6.0.2: draf impor (`lib/impor/draf.js`, satu per akun di `localStorage`, 7 hari; disimpan otomatis di layar periksa) dengan dialog keluar, dan kategori untuk baris serupa (`lib/impor/serupa.js`, `ImportSerupa.jsx`). Draf menyimpan bacaan screenshot (bukan gambarnya) sehingga screenshot masih bisa ditambah. Menambah screenshot mempertahankan baris lama (`gabungEdit.js`, dicocokkan lewat `asal`). Berkas tanpa saldo punya cek saldo opsional dan saklar menyamakan lewat saldo awal; dulu saldo setelah impornya tidak ikut dihitung. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

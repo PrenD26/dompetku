@@ -16,6 +16,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.0.2] — 2026-12-25
+
+### Baru
+- Hasil periksa impor bisa disimpan sebagai draf dan dilanjutkan.
+- Kategori yang diganti bisa diterapkan ke baris serupa.
+- Saldo e-wallet bisa dicek saat impor screenshot.
+- Menambah screenshot tidak lagi menghapus editanmu.
+
+### Diperbaiki
+- Tombol kembali tidak lagi langsung membuang hasil impor.
+- Saldo setelah impor screenshot kini ikut dihitung.
+
 ## [6.0.1] — 2026-12-25
 
 ### Baru
