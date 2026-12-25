@@ -54,8 +54,8 @@ export default function SavingsGoals({
   const [showLog, setShowLog] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  /* Tombol + di atas halaman Tabungan: lembar pilihan Tujuan pribadi, Tabungan bersama, atau Gabung kode.
-     Dua pilihan terakhir hanya ada bila `onAddShared` diberikan (butuh internet). Lembar pilihan ditutup
+  /* Tombol + di atas halaman Tabungan: lembar pilihan Tujuan pribadi atau Tabungan bersama.
+     Pilihan bersama hanya ada bila `onAddShared` diberikan (butuh internet). Lembar pilihan ditutup
      dulu, baru pilihannya dibuka, supaya dua lapisan riwayat tidak berebut. */
   const [chooseOpen, setChooseOpen] = useState(false)
   const choose = useHeldPanel(chooseOpen || null)
@@ -285,8 +285,7 @@ export default function SavingsGoals({
                      onOpenGoal={(goal) => (isAllocGoal(goal) ? startFund(goal) : onSeeAll?.())}
                      onSeeAll={onSeeAll} onCreate={startCreate} more={more} focusMore={focusMore}
                      sharedCount={sharedCount}
-                     onShared={onAddShared && (() => onAddShared('create'))}
-                     onJoin={onAddShared && (() => onAddShared('join'))} />
+                     onShared={onAddShared && (() => onAddShared('create'))} />
       ) : goals.length === 0 ? (
         <div className="mt-3 rounded-card border border-dashed border-line bg-white px-4 py-8 text-center">
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-brand-100 text-brand-600">
@@ -415,8 +414,7 @@ export default function SavingsGoals({
           <h2 className="m-0 text-[20px] font-bold">Tabungan baru</h2>
           <div className="mt-4">
             <SavingsOptions onPersonal={() => pick(startCreate)}
-                            onShared={onAddShared && (() => pick(() => onAddShared('create')))}
-                            onJoin={onAddShared && (() => pick(() => onAddShared('join')))} />
+                            onShared={onAddShared && (() => pick(() => onAddShared('create')))} />
           </div>
         </Modal>
       )}

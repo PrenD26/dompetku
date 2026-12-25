@@ -26,6 +26,7 @@ import Collapse from './Collapse'
    menggantikan papan angka di tempat yang sama (lihat AddTransaction). Baris
    tombol simpan diekspor terpisah sebagai `SaveBar` supaya panel kategori
    memakai tombol yang sama. */
+const OP_ICON = { '+': 'av-op-tambah', '−': 'av-op-kurang', '×': 'av-op-kali', '÷': 'av-op-bagi' }
 const ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
 
 /* Tinggi 4 baris tombol + baris operator (40 px + 8 px jarak) dijaga sama:
@@ -38,7 +39,9 @@ const keyBase = 'grid cursor-pointer place-items-center rounded-[20px] font-medi
    tinggi tombol diganti lewat kelas sementara baris operator masih tumbuh pelan, sehingga isi di atasnya
    bergerak bolak-balik. */
 const PAD_H = 'h-[248px] [html[data-tinggi=pendek]_&]:h-[216px] [html[data-tinggi=tinggi]_&]:h-[264px] '
-const opCls = 'grid h-10 cursor-pointer place-items-center rounded-full bg-brand-100 text-[22px] font-medium text-brand-600 transition-transform duration-100 active:scale-[0.96] [html[data-tinggi=pendek]_&]:h-9 '
+/* Ukuran angka ikut mengecil bertahap, selama dan sehalus baris operator terbuka (`COLLAPSE` di lib/view/motion). */
+const keyMotion = 'pad-angka '
+const opCls = 'grid h-10 cursor-pointer place-items-center rounded-full bg-brand-100 text-brand-600 transition-transform duration-100 active:scale-[0.96] [html[data-tinggi=pendek]_&]:h-9 '
 
 export default function AmountPad({
   onKey, onQuick, onSave, canEqual, busy, showOps = false,
@@ -47,7 +50,7 @@ export default function AmountPad({
   quickLabel = 'Simpan cepat', quickDanger = false,
   active = null, done = false,
 }) {
-  const keyCls = keyBase + (showOps ? 'text-[22px] ' : 'text-[26px] ')
+  const keyCls = keyBase + keyMotion + (showOps ? 'text-[22px] ' : 'text-[26px] ')
   const digitCls = keyCls + 'bg-transparent text-ink active:bg-[var(--chip2)]'
   return (
     <div>
@@ -57,12 +60,12 @@ export default function AmountPad({
         <div className="grid grid-cols-5 gap-2 pb-2 [html[data-tinggi=pendek]_&]:pb-1.5">
           {OPS.map((op) => (
             <button key={op} type="button" onClick={() => { onKey(op) }} aria-label={`Operator ${op}`} className={opCls}>
-              {op}
+              <Icon name={OP_ICON[op]} size={22} />
             </button>
           ))}
           <button type="button" onClick={() => { onKey('=') }} disabled={!canEqual} aria-label="Hitung"
                   className={opCls + 'disabled:cursor-not-allowed ' + (canEqual ? '!bg-brand-500 !text-white' : 'opacity-40')}>
-            =
+            <Icon name="av-op-sama" size={22} />
           </button>
         </div>
       </Collapse>

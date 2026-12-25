@@ -282,20 +282,20 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
    `perMonth` = perkiraan sisihan per bulan dari tujuan bertanggal (0 = tidak ditampilkan),
    `warning` = teks peringatan alokasi melebihi saldo (atau ''), `lookOf(goal)` = ikon dan warna tujuan
    (sama dengan daftar lengkap). */
-export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => goalLook(g, 0), onOpenGoal, onSeeAll, onCreate, more, focusMore = false, sharedCount = 0, onShared, onJoin }) {
+export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => goalLook(g, 0), onOpenGoal, onSeeAll, onCreate, more, focusMore = false, sharedCount = 0, onShared }) {
   const isDesktop = useIsDesktop()
   const shown = goals.slice(0, 3)
   const amount = rupiah(total)
 
   if (goals.length === 0) {
     /* Kartu kosong hanya bila tabungan bersama juga kosong (`sharedCount` 0). Sedang dimuat (null) atau sudah
-       ada tabungan bersama: tanpa kartu kosong, hanya daftar tabungan bersama. Tanpa ilustrasi: tiga pilihan
+       ada tabungan bersama: tanpa kartu kosong, hanya daftar tabungan bersama. Dua pilihan bergambar
        yang sama dengan lembar tombol +. */
     const emptyNode = sharedCount === 0 ? (
       <section className={KCARD + ' p-5 lg:max-w-[560px]'}>
         <h2 className="m-0 text-[17px] font-bold">Belum ada tujuan atau tabungan bersama</h2>
         <p className="mb-0 mt-1 text-[13px] leading-relaxed text-muted">Mulai dari tujuan pribadi, atau menabung bareng orang lain.</p>
-        <div className="mt-4"><SavingsOptions guide onPersonal={onCreate} onShared={onShared} onJoin={onJoin} /></div>
+        <div className="mt-4"><SavingsOptions guide onPersonal={onCreate} onShared={onShared} /></div>
       </section>
     ) : null
     if (isDesktop) {

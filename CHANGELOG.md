@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [5.9.9] — 2026-12-25
+
+### Baru
+- Pilihan tabungan baru tampil dua kartu bergambar.
+- Gabung pakai kode kini lewat kartu Tabungan bersama.
+
+### Diperbaiki
+- Tombol hitung di Catat kini memakai ikon buatan Avara.
+- Angka di Catat mengecil halus saat kalkulator dibuka.
+
 ## [5.9.8] — 2026-12-25
 
 ### Baru

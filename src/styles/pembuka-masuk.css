@@ -85,6 +85,12 @@ html[data-gerak="mati"] :is(.bt-dot, .bt-tick) { animation: none; }
 button:not(:disabled) {
   transition: transform .22s cubic-bezier(.34, 1.35, .64, 1), filter .15s ease, background-color .15s ease;
 }
+/* Angka papan Catat: ukurannya ikut mengecil bertahap, selama dan sehalus baris operator terbuka (`COLLAPSE`).
+   Ditulis di sini karena aturan `button` di atas menimpa kelas transisi biasa. */
+button.pad-angka:not(:disabled) {
+  transition: font-size .24s cubic-bezier(.4, 0, .2, 1), transform .22s cubic-bezier(.34, 1.35, .64, 1), filter .15s ease, background-color .15s ease;
+}
+html[data-gerak="mati"] button.pad-angka:not(:disabled) { transition-property: transform, filter, background-color; }
 button:not(:disabled):active {
   transform: scale(.955);
   transition-duration: .08s;

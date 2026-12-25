@@ -341,6 +341,12 @@ const AV = {
     cut: <path d={PM} />,
     off: <><rect x="3" y="3" width="18" height="18" rx="6" /><path d={PM} /></>,
   },
+  /* Operator kalkulator panel Catat. */
+  'av-op-tambah': line('M12 5.5v13M5.5 12h13', 2.6),
+  'av-op-kurang': line('M5.5 12h13', 2.6),
+  'av-op-kali': line('m7 7 10 10M17 7 7 17', 2.6),
+  'av-op-bagi': <>{line('M5.5 12h13', 2.6)}<g fill="currentColor" stroke="none"><circle cx="12" cy="6" r="1.8" /><circle cx="12" cy="18" r="1.8" /></g></>,
+  'av-op-sama': line('M6 9h12M6 15h12', 2.6),
 }
 
 AV['av-headphones'] = UI.headphones
