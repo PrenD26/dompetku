@@ -17,6 +17,8 @@ import {
   detectWalletFromLegal, enrichRows, headText, identifyWallet, matchWallet, revertAi,
 } from '../../lib/impor/statementAi'
 import { smartParse } from '../../lib/impor/bacaTabel'
+import { bacaLayar, isGambar, pasangIsiSaldo } from '../../lib/impor/layar'
+import { gambarKeDataUrl } from '../../lib/impor/gambar'
 import {
   prepareReconciliation, decideReconciliation, withReconInclude, pendingCandidates,
   highConfidencePending, confirmHighConfidence, setReconUseBankNote, rowStatementStatus,
@@ -238,9 +240,13 @@ export default function ImportTransactions({
       const ai = aiOn() && online && typeof askAi === 'function'
       /* Pembaca lokal dulu; bila susunan berkas belum dikenal: susunan bank yang pernah dipelajari, lalu
          Avara AI (hasilnya dicocokkan dengan saldo/ringkasan bank sebelum dipakai). */
-      const doc = await readImportFile(file, { password })
+      if (file.gambar && !ai) throw new Error('Membaca screenshot butuh Avara AI menyala dan internet.')
+      const doc = file.gambar ? { src: 'layar' } : await readImportFile(file, { password })
       if (stale()) return
-      const res = await smartParse(doc, {
+      const res = file.gambar ? await bacaLayar(file.gambar, {
+        invoke: askAi, toDataUrl: gambarKeDataUrl, today: new Date().toLocaleDateString('en-CA'),
+        onProgress: (done, all) => { if (stale()) throw new Error('batal'); setReading((r) => ({ ...r, via: 'layar', prog: { done, all } })) },
+      }) : await smartParse(doc, {
         opts: { fallbackKind: unsigned },
         ai: { enabled: ai, invoke: askAi },
         profiles: online ? {
@@ -335,7 +341,8 @@ export default function ImportTransactions({
       })
       /* Pemindahan saldo antar kantong dipasangkan lewat kode referensi SEBELUM mencari duplikat, supaya kedua
          sisinya tidak dinilai sendiri-sendiri. */
-      const withRef = pairByRef(withCat, pool)
+      const isi = pasangIsiSaldo(pairByRef(withCat, pool), pool, txs)
+      const withRef = isi.rows
       const withDup = markPairDuplicates(markDuplicates(withRef, txs), txs)
       const withPairs = findTransferPairs(withDup, txs, pool)
       let ready = withPairs.map((r) => (
@@ -373,7 +380,7 @@ export default function ImportTransactions({
       setAiInfo(null)
       setRows(recon.rows)
       setMeta(metaNow)
-      setWarnings(res.warnings || [])
+      setWarnings([...(res.warnings || []), ...isi.warnings])
       setFileName(file.name || 'berkas')
       setShowAll(recon.rows.length <= 200)
       setSaldoMode('samakan')
@@ -434,8 +441,13 @@ export default function ImportTransactions({
     begin(files)
   }
 
+  /* Semua screenshot yang dipilih sekaligus = SATU berkas (digabung jadi satu daftar). */
   const begin = (files) => {
-    const b = startBatch(files)
+    const shots = files.filter((f) => f && isGambar(f))
+    const docs = files.filter((f) => f && !isGambar(f))
+    const b = startBatch(shots.length
+      ? [{ name: `${shots.length} screenshot`, size: shots.reduce((n, f) => n + (f.size || 0), 0), gambar: shots }, ...docs]
+      : docs)
     if (!b.files.length) return
     setBatch(b)
     parse(b.files[0])

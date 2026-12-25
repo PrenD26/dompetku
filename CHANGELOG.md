@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.0.0] — 2026-12-25
+
+### Baru
+- Impor riwayat dari beberapa screenshot sekaligus, misalnya ShopeePay.
+- Transaksi gagal di screenshot tidak ikut dicatat.
+- Isi saldo dari wallet sendiri dicatat sebagai transfer.
+
 ## [5.9.9] — 2026-12-25
 
 ### Baru

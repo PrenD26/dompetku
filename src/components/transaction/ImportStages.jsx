@@ -23,9 +23,9 @@ export function ImportPickStage({
 
       <div className="mt-4 rounded-card border-2 border-dashed border-[#B9C6E8] bg-white p-5 text-center">
         <IconTile icon="download" tint="accent" size={64} className="mx-auto" />
-        <p className="mb-0 mt-4 text-[20px] font-extrabold">Pilih satu atau beberapa berkas e-statement</p>
+        <p className="mb-0 mt-4 text-[20px] font-extrabold">Pilih e-statement atau screenshot riwayat</p>
         <div className="mt-3 flex justify-center gap-2">
-          {['CSV', 'XLSX', 'PDF'].map((t) => (
+          {['CSV', 'XLSX', 'PDF', 'FOTO'].map((t) => (
             <span key={t} className="rounded-full bg-brand-100 px-3.5 py-1 text-[14px] font-bold text-brand-600">{t}</span>
           ))}
         </div>
@@ -33,10 +33,11 @@ export function ImportPickStage({
           Pilih berkas
         </button>
         <p className="mb-0 mt-3 text-[12.5px] leading-snug text-muted">
-          Tiap berkas dibaca, diperiksa, dan disimpan sendiri.
+          Tiap berkas dibaca dan disimpan sendiri. Beberapa screenshot (maks. 10) digabung jadi satu daftar,
+          dikirim ke Avara AI untuk dibaca, dan tidak disimpan.
         </p>
         <input ref={fileRef} type="file" multiple
-               accept=".csv,.pdf,.xlsx,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+               accept=".csv,.pdf,.xlsx,image/*,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                className="hidden" onChange={onPickFile} />
         {!online && <p className="mb-0 mt-2 text-xs text-neg">Impor butuh internet.</p>}
       </div>
@@ -116,6 +117,7 @@ export function ImportBusyStage({
   const found = reading?.rows
   const details = [
     found != null ? `${found} baris transaksi ditemukan`
+      : reading?.via === 'layar' ? `Avara AI membaca screenshot ${reading.prog.done}/${reading.prog.all}`
       : reading?.via === 'ai' ? `Susunan belum dikenal, Avara AI membaca tabelnya${reading.prog?.all > 1 ? ` (${reading.prog.done}/${reading.prog.all})` : ''}`
         : reading?.via === 'profil' ? 'Memakai susunan bank yang sudah dikenal'
           : 'Mengambil tanggal, nominal, dan keterangan',
@@ -137,7 +139,7 @@ export function ImportBusyStage({
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-bold">{reading?.name || 'berkas'}</div>
             <div className="mt-0.5 text-xs text-muted">
-              {fileType(reading?.name)}{reading?.size ? ` · ${fileSize(reading.size)}` : ''}
+              {/screenshot$/.test(reading?.name || '') ? 'Gambar' : fileType(reading?.name)}{reading?.size ? ` · ${fileSize(reading.size)}` : ''}
             </div>
           </div>
           {found != null && (

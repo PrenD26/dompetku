@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "5.9.9",
+  "version": "6.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,7 @@
     "test:drive": "node tests/test-drive-return.mjs",
     "test:rpc": "node tests/test-rpc.mjs",
     "test:rumus": "node tests/test-rumus-saldo.mjs",
+    "test:layar": "node tests/test-layar.mjs",
     "test:impor": "node tests/test-impor.mjs",
     "test:panah": "node tests/test-panah.mjs",
     "test:pref": "node tests/test-kategori-pref.mjs",

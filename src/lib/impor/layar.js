@@ -1,0 +1,165 @@
+/* Impor dari screenshot riwayat transaksi (mis. ShopeePay, yang tidak menyediakan unduhan statement).
+   Tiap gambar dibaca Avara AI (`baca-statement`, mode `layar`), lalu digabung di sini menjadi satu daftar.
+   Murni (tanpa React/DOM): pemanggil AI dan pengubah gambar di-inject. Uji: `node tests/test-layar.mjs`.
+
+   - Transaksi Gagal / Dibatalkan / belum selesai TIDAK dicatat.
+   - Baris di sambungan dua screenshot hanya dihitung sekali. Yang dibuang hanya DERETAN yang sama di ujung,
+     jadi dua pembelian kembar di satu gambar tetap dua.
+   - Tanggal atau nominal yang terpotong tidak ditebak. */
+
+import { matchName } from './duplikat.js'
+
+export const MAX_GAMBAR = 10
+export const isGambar = (f) => /^image\//.test(f?.type || '') || /\.(jpe?g|png|webp)$/i.test(f?.name || '')
+
+const BELUM_JADI = /gagal|batal|menunggu|diproses|pending|kedaluwarsa/i
+const teks = (s, max = 80) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+const kunci = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+
+function tanggal(value, today) {
+  const v = String(value ?? '')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null
+  const d = new Date(`${v}T00:00:00Z`)
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) return null
+  return !today || v <= today ? v : null
+}
+
+/* Keluaran AI untuk satu gambar → baris yang bentuknya pasti. Baris tanpa nominal atau arah (potongan di
+   tepi layar) dibuang; baris utuhnya ada di screenshot sebelah. */
+export function bersihkan(out, today = '') {
+  return (Array.isArray(out?.rows) ? out.rows : []).slice(0, 60).flatMap((r) => {
+    const amount = Math.round(Number(r?.amount))
+    if (!(amount > 0 && amount <= 1e10) || (r.sign !== '+' && r.sign !== '-')) return []
+    return [{ amount, sign: r.sign, date: tanggal(r.date, today), title: teks(r.title), detail: teks(r.detail), status: teks(r.status, 30) }]
+  })
+}
+
+const sama = (a, b) => a.amount === b.amount && a.sign === b.sign
+  && (!a.date || !b.date || a.date === b.date)
+  && (!a.title || !b.title || kunci(a.title) === kunci(b.title))
+  && (!a.date || !b.date || BELUM_JADI.test(a.status) === BELUM_JADI.test(b.status))
+
+/* Panjang deretan terbesar di ujung `a` yang sama dengan awal `b`. */
+function sambungan(a, b) {
+  for (let k = Math.min(a.length, b.length); k > 0; k -= 1) {
+    if (a.slice(a.length - k).every((r, i) => sama(r, b[i]))) return k
+  }
+  return 0
+}
+const termuat = (a, b) => a.some((_, i) => i + b.length <= a.length && b.every((r, j) => sama(a[i + j], r)))
+const lengkap = (a, b) => ({
+  ...a, date: a.date || b.date, title: a.title || b.title, detail: a.detail.length >= b.detail.length ? a.detail : b.detail,
+  status: a.status || b.status,
+})
+
+/* Banyak gambar (urutan pilih bebas) → satu daftar terbaru-dulu. `celah` = pasangan tanggal tempat dua
+   gambar tidak punya baris yang sama, jadi mungkin ada transaksi yang belum ter-screenshot. */
+export function gabung(screens) {
+  const awal = (s) => s.find((r) => r.date)?.date || ''
+  const akhir = (s) => [...s].reverse().find((r) => r.date)?.date || ''
+  const sisa = screens.filter((s) => s.length)
+    .sort((a, b) => awal(b).localeCompare(awal(a)) || akhir(b).localeCompare(akhir(a)))
+  let rows = sisa.shift() || []
+  let ganda = 0
+  const celah = []
+  while (sisa.length) {
+    let pick = null
+    sisa.forEach((s, i) => {
+      const inside = termuat(rows, s)
+      const after = sambungan(rows, s)
+      const before = sambungan(s, rows)
+      const k = inside ? s.length : Math.max(after, before)
+      if (k > (pick?.k || 0)) pick = { i, k, inside, after: after >= before }
+    })
+    const s = sisa.splice(pick ? pick.i : 0, 1)[0]
+    if (!pick) {
+      celah.push([akhir(rows), awal(s)])
+      rows = [...rows, ...s]
+      continue
+    }
+    ganda += pick.k
+    if (pick.inside) continue
+    const { k } = pick
+    rows = pick.after
+      ? [...rows.slice(0, -k), ...rows.slice(-k).map((r, i) => lengkap(r, s[i])), ...s.slice(k)]
+      : [...s.slice(0, -k), ...s.slice(-k).map((r, i) => lengkap(r, rows[i])), ...rows.slice(k)]
+  }
+  return { rows, ganda, celah }
+}
+
+/* Nama sumber dana isi saldo: "Dari Bank Transfer - SeaBank" / "Dari SeaBank Bayar Instan" → "SeaBank". */
+export const sumberIsiSaldo = (r) => (/isi saldo|top ?up/i.test(r.title)
+  ? r.detail.replace(/^dari\s+/i, '').replace(/^bank transfer\s*-\s*/i, '').replace(/\s*bayar instan$/i, '').trim()
+  : '')
+
+function catatan(r) {
+  const dari = sumberIsiSaldo(r)
+  if (dari) return `Isi saldo dari ${dari}`
+  if (/^pembayaran$/i.test(r.title)) return r.detail || r.title
+  if (r.detail && kunci(r.detail).includes(kunci(r.title))) return r.detail
+  return [r.title, r.detail].filter(Boolean).join(' · ')
+}
+
+const tgl = (d) => (d ? new Date(`${d}T00:00:00Z`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '?')
+const rp = (n) => `Rp${n.toLocaleString('id-ID')}`
+
+/* Daftar gabungan → bentuk hasil yang sama dengan pembaca statement ({ rows, meta, warnings, head }). */
+export function keHasil({ rows, ganda, celah }, app = '') {
+  const gagal = rows.filter((r) => BELUM_JADI.test(r.status))
+  const jadi = rows.filter((r) => !BELUM_JADI.test(r.status))
+  const buta = jadi.filter((r) => !r.date)
+  const out = jadi.filter((r) => r.date).map((r) => ({
+    date: r.date, time: null, amount: r.amount, kind: r.sign === '+' ? 'pemasukan' : 'pengeluaran', note: catatan(r),
+    category_name: null, wallet_name: '', dari: r.sign === '+' ? sumberIsiSaldo(r) : '',
+  }))
+  const warnings = []
+  if (gagal.length) warnings.push(`${gagal.length} transaksi gagal atau belum selesai tidak dicatat.`)
+  if (ganda) warnings.push(`${ganda} baris yang muncul di dua screenshot dihitung sekali.`)
+  for (const [a, b] of celah) warnings.push(`Screenshot tidak bersambung antara ${tgl(a)} dan ${tgl(b)}. Mungkin ada transaksi terlewat.`)
+  if (buta.length) warnings.push(`Tanggal terpotong, tidak dicatat: ${buta.map((r) => rp(r.amount)).join(', ')}. Ambil screenshot lanjutannya.`)
+  if (out.some((r) => /paylater/i.test(r.note))) warnings.push('Periksa pembayaran SPayLater: bila belanjanya sudah dicatat, ini pelunasan, bukan pengeluaran baru.')
+  return { rows: out, meta: null, warnings, head: app ? [app] : [] }
+}
+
+/* Isi saldo dari wallet sendiri = transfer. Bila uang keluarnya sudah tercatat di wallet sumber, catatan itu
+   yang diubah jadi transfer (tidak dobel). Wallet sumber belum ada → tetap pemasukan, dengan peringatan. */
+export function pasangIsiSaldo(rows, accounts = [], existing = []) {
+  const used = new Set()
+  const tanpa = new Set()
+  const day = (d) => Date.parse(`${d}T00:00:00Z`) / 864e5
+  const out = rows.map((r) => {
+    if (!r.dari || !r.include || r.pair || r.kind !== 'pemasukan') return r
+    const from = matchName(accounts.filter((a) => a.id !== r.account_id), r.dari, 3)
+    if (!from) { tanpa.add(r.dari); return r }
+    const tx = existing.find((t) => t?.id && !used.has(t.id) && !t.pending && t.kind === 'pengeluaran'
+      && t.account_id === from.id && Math.round(Number(t.amount)) === r.amount
+      && Math.abs(day(t.occurred_on) - day(r.date)) <= 1 && /shopee|spay|isi|top ?up|transfer|trf/i.test(t.note || ''))
+    const pair = { source: tx ? 'existing' : 'file', fromAccountId: from.id, toAccountId: r.account_id, ...(tx ? { txId: tx.id } : {}) }
+    if (tx) { used.add(tx.id); return { ...r, pair, pairedWith: from.name, include: false, duplicate: false } }
+    return { ...r, kind: 'transfer', pair, pairedWith: from.name }
+  })
+  return { rows: out, warnings: [...tanpa].map((n) => `Isi saldo dari ${n} dicatat sebagai pemasukan karena belum ada wallet ${n}.`) }
+}
+
+/* Baca semua gambar satu per satu lalu gabungkan. */
+export async function bacaLayar(files, { invoke, toDataUrl, today, onProgress } = {}) {
+  if (files.length > MAX_GAMBAR) throw new Error(`Maksimal ${MAX_GAMBAR} screenshot sekali impor.`)
+  const screens = []
+  let app = ''
+  for (let i = 0; i < files.length; i += 1) {
+    onProgress?.(i + 1, files.length)
+    let out
+    try {
+      out = await invoke({ mode: 'layar', image: await toDataUrl(files[i]), today })
+    } catch {
+      out = null
+    }
+    /* Satu gambar gagal = seluruhnya dibatalkan, supaya daftar tidak bolong diam-diam. */
+    if (!out || out.error || !Array.isArray(out.rows)) throw new Error(`Screenshot ke-${i + 1} tidak terbaca. Coba lagi.`)
+    app ||= teks(out.app, 30)
+    screens.push(bersihkan(out, today))
+  }
+  const res = keHasil(gabung(screens), app)
+  if (!res.rows.length) throw new Error('Tidak ada transaksi berhasil di screenshot ini.')
+  return res
+}
