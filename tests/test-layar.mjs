@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { bersihkan, gabung, keHasil, pasangIsiSaldo, bacaLayar, isGambar } from '../src/lib/impor/layar.js'
+import { bersihkan, gabung, keHasil, pasangIsiSaldo, bacaLayar, isGambar, PARALEL_GAMBAR } from '../src/lib/impor/layar.js'
 import { startBatch, susunBerkas, tambahBerkas } from '../src/lib/impor/antrean.js'
 
 const b = (date, amount, title = 'Pembayaran', detail = 'Toko', sign = '-', status = '') => ({ date, amount, title, detail, sign, status })
@@ -40,6 +40,60 @@ n = 0
 const galat = Object.assign(new Error('x'), { context: new Response(JSON.stringify({ error: 'upstream_unreachable' })) })
 await assert.rejects(bacaLayar([shot('1'), shot('2')], opt(async () => { n += 1; throw galat })), /ke-2.*terlalu lama/)
 assert.equal(n, 3, 'gambar pertama diambil dari cache')
+
+/* Dua gambar sekaligus; hasil tetap digabung menurut urutan pilih, bukan urutan selesai. */
+const tunda = (ms) => new Promise((r) => { setTimeout(r, ms) })
+const banyak = ['a', 'b', 'c', 'd', 'e'].map(shot)
+const paralel = async (gagalDi) => {
+  let jalan = 0
+  const catat = []
+  let panggil = 0
+  cache.clear()
+  const res = await bacaLayar(banyak, opt(async ({ image }) => {
+    panggil += 1
+    const ke = panggil
+    jalan += 1
+    catat.push(jalan)
+    await tunda(image === 'a' ? 20 : 5)
+    jalan -= 1
+    if (ke === gagalDi) throw galat
+    return ok
+  }))
+  return { res, catat, panggil }
+}
+const lancar = await paralel(0)
+assert.equal(Math.max(...lancar.catat), PARALEL_GAMBAR)
+assert.equal(lancar.panggil, 5)
+/* Permintaan ke-2 kehabisan waktu: sesudahnya satu per satu, dan tetap berhasil. */
+const sibuk = await paralel(2)
+assert.equal(sibuk.panggil, 6)
+assert.deepEqual(sibuk.catat.slice(2), [1, 1, 1, 1])
+
+/* Gagal tetap: tidak ada gambar baru yang dikirim, bacaan yang sedang jalan tetap tersimpan. */
+cache.clear()
+const dikirim = []
+await assert.rejects(bacaLayar(banyak, opt(async ({ image }) => {
+  dikirim.push(image)
+  if (image === 'b') throw Object.assign(new Error('x'), { context: new Response(JSON.stringify({ error: 'unauthorized' })) })
+  await tunda(10)
+  return ok
+})), /ke-2.*Sesi masuk habis/)
+assert.deepEqual(dikirim, ['a', 'b'])
+assert.equal(cache.size, 1)
+
+/* Dibatalkan pengguna: berhenti mengirim. */
+cache.clear()
+n = 0
+await assert.rejects(bacaLayar(banyak, {
+  ...opt(async () => { n += 1; return ok }), onProgress: (done) => { if (done) throw new Error('batal') },
+}), /batal/)
+assert.ok(n <= PARALEL_GAMBAR)
+
+/* Gambar yang sama dua kali hanya dibaca sekali. */
+cache.clear()
+n = 0
+await bacaLayar([shot('1'), shot('1')], opt(async () => { n += 1; return ok }))
+assert.equal(n, 1)
 
 /* Screenshot tambahan digabung; dokumen masuk antrean. */
 const awal = startBatch(susunBerkas([shot('1')], isGambar))

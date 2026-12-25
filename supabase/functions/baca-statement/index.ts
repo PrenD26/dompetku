@@ -182,11 +182,53 @@ Aturan:
 - Baris yang terpotong di tepi layar atau tertutup tombol: isi null pada bagian yang tidak terbaca. Jangan menebak.
 - app = nama aplikasinya bila jelas, selain itu null.`
 
+/* Satu baris log untuk tiap kegagalan, supaya penyebabnya bisa dilihat di Supabase → Edge Functions → Logs.
+   HANYA angka dan kode: isi gambar, teks dokumen, dan jawaban model tidak pernah ditulis. */
+function gagal(error: string, status: number, info: Record<string, unknown>) {
+  console.error('baca-statement-gagal', JSON.stringify({ error, ...info }))
+  return json({ error }, status)
+}
+
+/* 'TimeoutError' = batas waktu habis; selain itu koneksi ke layanan AI yang bermasalah. */
+const namaGalat = (e: unknown) => (e instanceof Error ? e.name : 'unknown')
+
+async function bacaJawaban(upstream: Response, info: () => Record<string, unknown>) {
+  /* Batas waktu juga bisa habis saat badan jawaban masih diterima. */
+  let text: string
+  try {
+    text = await upstream.text()
+  } catch (e) {
+    return { res: gagal('upstream_unreachable', 502, { ...info(), tahap: 'badan', sebab: namaGalat(e) }) }
+  }
+  try {
+    return { data: JSON.parse(text) }
+  } catch {
+    return { res: gagal('bad_output', 502, { ...info(), alasan: 'bukan_json', panjang: text.length }) }
+  }
+}
+
+function keluaran(content: string, finish: unknown, info: () => Record<string, unknown>) {
+  const start = content.indexOf('{')
+  const end = content.lastIndexOf('}')
+  const rusak = (alasan: string) => gagal('bad_output', 502, { ...info(), alasan, finish_reason: finish ?? null, panjang: content.length })
+  if (start < 0 || end <= start) return rusak(content.trim() ? 'tanpa_objek' : 'kosong')
+  try {
+    return json(JSON.parse(content.slice(start, end + 1)))
+  } catch {
+    return rusak('json_rusak')
+  }
+}
+
+/* Penolakan yang bukan soal `response_format`: mengulang langsung hanya menambah beban. */
+const TANPA_ULANG = new Set([401, 403, 408, 429])
+
 async function bacaGambar(image: string, today: string) {
+  const mulai = Date.now()
   const key = Deno.env.get('AI_API_KEY') ?? Deno.env.get('DEEPSEEK_API_KEY') ?? ''
   const base = (Deno.env.get('AI_BASE_URL') || 'https://api.vikey.ai/v1').replace(/\/+$/, '')
   const model = Deno.env.get('AI_VISION_MODEL') || Deno.env.get('AI_MODEL') || 'qwen/qwen4-35b-a3b'
-  if (!key) return json({ error: 'not_configured' }, 503)
+  const info = () => ({ mode: 'layar', model, ms: Date.now() - mulai, kb: Math.round(image.length / 1024) })
+  if (!key) return gagal('not_configured', 503, info())
   let extra = {}
   try {
     const v = JSON.parse(Deno.env.get('AI_VISION_PARAMS') || '{}')
@@ -213,27 +255,24 @@ async function bacaGambar(image: string, today: string) {
   try {
     upstream = await call(true)
     /* Sebagian model gambar menolak `response_format`: coba sekali lagi tanpanya. */
-    if (!upstream.ok && upstream.status >= 400 && upstream.status < 500) upstream = await call(false)
-  } catch {
-    return json({ error: 'upstream_unreachable' }, 502)
+    if (!upstream.ok && upstream.status >= 400 && upstream.status < 500 && !TANPA_ULANG.has(upstream.status)) {
+      console.warn('baca-statement-ulang', JSON.stringify({ ...info(), status: upstream.status }))
+      upstream = await call(false)
+    }
+  } catch (e) {
+    return gagal('upstream_unreachable', 502, { ...info(), tahap: 'kirim', sebab: namaGalat(e) })
   }
   if (!upstream.ok) {
-    console.error('ai-upstream', upstream.status, (await upstream.text()).slice(0, 300))
-    return json({ error: 'upstream_error' }, 502)
+    console.error('ai-upstream', upstream.status, (await upstream.text().catch(() => '')).slice(0, 300))
+    return gagal('upstream_error', 502, { ...info(), status: upstream.status })
   }
-  const data = await upstream.json().catch(() => null)
-  const message = data?.choices?.[0]?.message
-  const raw = message?.content || message?.reasoning_content || ''
+  const { data, res } = await bacaJawaban(upstream, info)
+  if (res) return res
+  const choice = data?.choices?.[0]
+  const raw = choice?.message?.content || choice?.message?.reasoning_content || ''
   const content = (Array.isArray(raw) ? raw.map((p: { text?: string }) => p?.text ?? '').join('') : String(raw))
     .replace(/<think>[\s\S]*?<\/think>/gi, '')
-  const start = content.indexOf('{')
-  const end = content.lastIndexOf('}')
-  if (start < 0 || end <= start) return json({ error: 'bad_output' }, 502)
-  try {
-    return json(JSON.parse(content.slice(start, end + 1)))
-  } catch {
-    return json({ error: 'bad_output' }, 502)
-  }
+  return keluaran(content, choice?.finish_reason, info)
 }
 
 Deno.serve(async (req) => {
@@ -278,7 +317,9 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('AI_API_KEY') ?? Deno.env.get('DEEPSEEK_API_KEY') ?? ''
   const base = (Deno.env.get('AI_BASE_URL') || 'https://api.vikey.ai/v1').replace(/\/+$/, '')
   const model = Deno.env.get('AI_MODEL') || 'qwen/qwen4-35b-a3b'
-  if (!key) return json({ error: 'not_configured' }, 503)
+  const mulai = Date.now()
+  const info = () => ({ mode: body.mode, model, ms: Date.now() - mulai })
+  if (!key) return gagal('not_configured', 503, info())
 
   let upstream: Response
   try {
@@ -298,25 +339,18 @@ Deno.serve(async (req) => {
       }),
       signal: AbortSignal.timeout(body.mode === 'baca' ? BACA_TIMEOUT_MS : TIMEOUT_MS),
     })
-  } catch {
-    return json({ error: 'upstream_unreachable' }, 502)
+  } catch (e) {
+    return gagal('upstream_unreachable', 502, { ...info(), tahap: 'kirim', sebab: namaGalat(e) })
   }
 
   if (!upstream.ok) {
-    console.error('ai-upstream', upstream.status, (await upstream.text()).slice(0, 300))
-    return json({ error: 'upstream_error' }, 502)
+    console.error('ai-upstream', upstream.status, (await upstream.text().catch(() => '')).slice(0, 300))
+    return gagal('upstream_error', 502, { ...info(), status: upstream.status })
   }
 
-  const data = await upstream.json().catch(() => null)
-  const content = data?.choices?.[0]?.message?.content
-  if (typeof content !== 'string' || !content.trim()) return json({ error: 'bad_output' }, 502)
-
-  const start = content.indexOf('{')
-  const end = content.lastIndexOf('}')
-  if (start < 0 || end <= start) return json({ error: 'bad_output' }, 502)
-  try {
-    return json(JSON.parse(content.slice(start, end + 1)))
-  } catch {
-    return json({ error: 'bad_output' }, 502)
-  }
+  const { data, res } = await bacaJawaban(upstream, info)
+  if (res) return res
+  const choice = data?.choices?.[0]
+  const content = choice?.message?.content
+  return keluaran(typeof content === 'string' ? content : '', choice?.finish_reason, info)
 })

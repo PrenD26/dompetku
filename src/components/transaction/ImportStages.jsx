@@ -139,7 +139,7 @@ export function ImportBusyStage({
   const found = reading?.rows
   const details = [
     found != null ? `${found} baris transaksi ditemukan`
-      : reading?.via === 'layar' ? `Avara AI membaca screenshot ${reading.prog.done}/${reading.prog.all}`
+      : reading?.via === 'layar' ? `Avara AI membaca screenshot · ${reading.prog.done}/${reading.prog.all} selesai`
       : reading?.via === 'ai' ? `Susunan belum dikenal, Avara AI membaca tabelnya${reading.prog?.all > 1 ? ` (${reading.prog.done}/${reading.prog.all})` : ''}`
         : reading?.via === 'profil' ? 'Memakai susunan bank yang sudah dikenal'
           : 'Mengambil tanggal, nominal, dan keterangan',

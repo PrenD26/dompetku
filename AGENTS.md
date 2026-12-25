@@ -68,6 +68,8 @@ v6.0.1: impor. Baca screenshot diulang otomatis sampai 3 kali (`COBA_GAMBAR`, `l
 
 v6.0.2: draf impor (`lib/impor/draf.js`, satu per akun di `localStorage`, 7 hari; disimpan otomatis di layar periksa) dengan dialog keluar, dan kategori untuk baris serupa (`lib/impor/serupa.js`, `ImportSerupa.jsx`). Draf menyimpan bacaan screenshot (bukan gambarnya) sehingga screenshot masih bisa ditambah. Menambah screenshot mempertahankan baris lama (`gabungEdit.js`, dicocokkan lewat `asal`). Berkas tanpa saldo punya cek saldo opsional dan saklar menyamakan lewat saldo awal; dulu saldo setelah impornya tidak ikut dihitung. **Menunggu uji di HP.**
 
+v6.0.3: impor screenshot membaca 2 gambar sekaligus (`PARALEL_GAMBAR`, `layar.js`); sekali `upstream_error`/`upstream_unreachable`, sisa impor itu satu per satu. `baca-statement` mencatat tiap kegagalan sebagai `baca-statement-gagal` (kode, mode, model, lama, ukuran; tanpa isi) dan tidak lagi mengulang langsung saat ditolak 429. **Perlu `supabase functions deploy baca-statement`. Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

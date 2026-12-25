@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.0.3] — 2026-12-25
+
+### Baru
+- Screenshot kini dibaca dua sekaligus, jadi tidak selama dulu.
+
 ## [6.0.2] — 2026-12-25
 
 ### Baru

@@ -142,6 +142,9 @@ export function pasangIsiSaldo(rows, accounts = [], existing = []) {
 }
 
 export const COBA_GAMBAR = 3
+/* Gambar yang dibaca bersamaan. Sekali layanan AI sibuk atau terlalu lama, sisa impor itu turun ke satu per satu. */
+export const PARALEL_GAMBAR = 2
+const KEWALAHAN = new Set(['upstream_error', 'upstream_unreachable'])
 const JEDA_MS = [1500, 4000]
 /* Salah pengaturan atau sesi habis tidak akan sembuh dengan mengulang. */
 const PERCUMA = new Set(['not_configured', 'unauthorized', 'bad_request'])
@@ -159,18 +162,40 @@ async function kodeGalat(e) {
   try { return (await e.context.clone().json()).error || '' } catch { return '' }
 }
 
+/* Paling banyak `batas` permintaan berjalan bersamaan; sisanya antre. `turunkan` = jadi satu per satu. */
+function gerbang(batas) {
+  let jalan = 0
+  const antre = []
+  const lanjut = () => { while (jalan < batas && antre.length) { jalan += 1; antre.shift()() } }
+  return {
+    turunkan: () => { batas = 1 },
+    async lewat(kerja) {
+      await new Promise((r) => { antre.push(r); lanjut() })
+      try { return await kerja() } finally { jalan -= 1; lanjut() }
+    },
+  }
+}
+
 /* Satu gambar, diulang otomatis: kegagalan model (lambat, sibuk, jawaban rusak) umumnya sembuh sendiri. */
-async function bacaSatu(file, { invoke, toDataUrl, today, wait }) {
+async function bacaSatu(file, { invoke, toDataUrl, today, wait, pintu, berhenti }) {
   let kode = ''
   for (let n = 0; n < COBA_GAMBAR; n += 1) {
     if (n) await wait(JEDA_MS[n - 1])
-    try {
-      const out = await invoke({ mode: 'layar', image: await toDataUrl(file), today })
-      if (out && !out.error && Array.isArray(out.rows)) return { out }
-      kode = out?.error || 'bad_output'
-    } catch (e) {
-      kode = await kodeGalat(e)
-    }
+    /* Gambar lain sudah gagal atau impor dibatalkan: jangan kirim permintaan baru. */
+    const hasil = await pintu.lewat(async () => {
+      if (berhenti()) return null
+      try {
+        const out = await invoke({ mode: 'layar', image: await toDataUrl(file), today })
+        if (out && !out.error && Array.isArray(out.rows)) return { out }
+        kode = out?.error || 'bad_output'
+      } catch (e) {
+        kode = await kodeGalat(e)
+      }
+      if (KEWALAHAN.has(kode)) pintu.turunkan()
+      return {}
+    })
+    if (!hasil) break
+    if (hasil.out) return hasil
     if (PERCUMA.has(kode)) break
   }
   return { sebab: SEBAB[kode] || 'Koneksi ke Avara AI terputus' }
@@ -179,26 +204,48 @@ async function bacaSatu(file, { invoke, toDataUrl, today, wait }) {
 const jeda = (ms) => new Promise((r) => { setTimeout(r, ms) })
 export const sidik = (f) => `${f?.name}|${f?.size}|${f?.lastModified}`
 
-/* Baca semua gambar satu per satu lalu gabungkan. `cache` (Map) menyimpan bacaan yang sudah berhasil, jadi
-   mencoba lagi atau menambah screenshot tidak membaca ulang gambar yang sama. */
-export async function bacaLayar(files, { invoke, toDataUrl, today, onProgress, cache, wait = jeda } = {}) {
+/* Baca semua gambar (beberapa sekaligus) lalu gabungkan menurut urutan pilih. `cache` (Map) menyimpan bacaan
+   yang sudah berhasil, jadi mencoba lagi atau menambah screenshot tidak membaca ulang gambar yang sama.
+   `onProgress(selesai, semua)` boleh melempar galat untuk membatalkan. */
+export async function bacaLayar(files, { invoke, toDataUrl, today, onProgress, cache = new Map(), wait = jeda } = {}) {
   if (files.length > MAX_GAMBAR) throw new Error(`Maksimal ${MAX_GAMBAR} screenshot sekali impor.`)
-  const screens = []
-  let app = ''
-  for (let i = 0; i < files.length; i += 1) {
-    onProgress?.(i + 1, files.length)
-    const key = sidik(files[i])
-    let out = cache?.get(key)
-    if (!out) {
-      const res = await bacaSatu(files[i], { invoke, toDataUrl, today, wait })
-      /* Satu gambar gagal = seluruhnya dibatalkan, supaya daftar tidak bolong diam-diam. */
-      if (!res.out) throw new Error(`Screenshot ke-${i + 1} tidak terbaca: ${res.sebab}. Coba lagi.`)
-      out = res.out
-      cache?.set(key, out)
-    }
-    app ||= teks(out.app, 30)
-    screens.push(bersihkan(out, today))
+  const keys = files.map(sidik)
+  /* Gambar yang sama dipilih dua kali cukup dibaca sekali. */
+  const tugas = keys.flatMap((key, i) => (cache.has(key) || keys.indexOf(key) !== i ? [] : [{ i, key }]))
+  const gagal = []
+  const pintu = gerbang(PARALEL_GAMBAR)
+  let selesai = files.length - tugas.length
+  let batal = null
+  const lapor = () => {
+    try { onProgress?.(selesai, files.length) } catch (e) { batal ||= e }
   }
+  const berhenti = () => gagal.length > 0 || batal !== null
+  const pekerja = async () => {
+    while (tugas.length && !berhenti()) {
+      const { i, key } = tugas.shift()
+      const res = await bacaSatu(files[i], { invoke, toDataUrl, today, wait, pintu, berhenti })
+      if (res.out) {
+        cache.set(key, res.out)
+        selesai += 1
+        lapor()
+      } else gagal.push({ i, sebab: res.sebab })
+    }
+  }
+  lapor()
+  /* Ditunggu sampai semuanya berhenti, supaya bacaan yang sempat berhasil ikut tersimpan di cache. */
+  await Promise.all(Array.from({ length: PARALEL_GAMBAR }, pekerja))
+  if (batal) throw batal
+  /* Satu gambar gagal = seluruhnya dibatalkan, supaya daftar tidak bolong diam-diam. */
+  if (gagal.length) {
+    const { i, sebab } = gagal[0]
+    throw new Error(`Screenshot ke-${i + 1} tidak terbaca: ${sebab}. Coba lagi.`)
+  }
+  let app = ''
+  const screens = keys.map((key) => {
+    const out = cache.get(key)
+    app ||= teks(out.app, 30)
+    return bersihkan(out, today)
+  })
   const res = keHasil(gabung(screens), app)
   if (!res.rows.length) throw new Error('Tidak ada transaksi berhasil di screenshot ini.')
   return res
