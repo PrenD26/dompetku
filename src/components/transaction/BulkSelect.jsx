@@ -29,7 +29,7 @@ export function useBulkSelect(visible, { onBulkDelete, onBulkCategory, onDuplica
   const canCategory = rows.length > 0 && (kind === 'pemasukan' || kind === 'pengeluaran')
   /* Masuk dan keluar mode pilih mengubah header, tab, dock, dan baris sekaligus: silang-pudar
      supaya tidak meloncat. */
-  const clear = () => navTransition('fade', () => { setSelecting(false); setPicked(new Set()) })
+  const clear = () => navTransition('lembut', () => { setSelecting(false); setPicked(new Set()) })
   /* Back sistem / geser kembali keluar dari mode pilih (kunci `pilih`, beda dari `view`
      milik pemilih kategori di atasnya, jadi back menutup pemilih dulu). */
   useViewLayer(selecting, clear, 'pilih')
@@ -45,7 +45,7 @@ export function useBulkSelect(visible, { onBulkDelete, onBulkCategory, onDuplica
   return {
     selecting, busy, rows, selectable, canCategory, catPick,
     hidden: visible.length - selectable.length,
-    toggleMode: () => (selecting ? clear() : navTransition('fade', () => setSelecting(true))),
+    toggleMode: () => (selecting ? clear() : navTransition('lembut', () => setSelecting(true))),
     toggleAll: () => setPicked(rows.length === selectable.length ? new Set() : new Set(selectable.map((x) => x.id))),
     rowSelect: (x) => (selecting ? {
       can: isSelectable(x),

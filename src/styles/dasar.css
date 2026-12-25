@@ -60,6 +60,11 @@ input.bg-white, select.bg-white, textarea.bg-white {
    Saat `back`, halaman lama harus dicat DI ATAS halaman baru: bawaan browser
    menaruh snapshot baru paling atas, dan tanpa `z-index` tujuan sudah menutupi
    layar di frame pertama. */
+/* `lembut`: silang-pudar yang menjumlahkan kedua snapshot, jadi bagian yang sama (judul, foto
+   profil) tetap penuh dan tidak berkedip. */
+html.nav-lembut::view-transition-old(root),
+html.nav-lembut::view-transition-new(root) { mix-blend-mode: plus-lighter; }
+
 html.nav-push::view-transition-old(root),
 html.nav-push::view-transition-new(root),
 html.nav-back::view-transition-old(root),

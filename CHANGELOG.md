@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.0.8] — 2026-12-25
+
+### Diperbaiki
+- Judul dan foto profil tidak berkedip saat pindah tab Investasi.
+- Mode Pilih di Riwayat tidak lagi membuat layar berkedip.
+
 ## [6.0.7] — 2026-12-25
 
 ### Baru

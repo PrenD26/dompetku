@@ -49,7 +49,7 @@ export function claimVt() {
 }
 export function releaseVt() { busy = false }
 
-/* Navigasi di dalam lapisan. `kind` = 'push' | 'back' | 'fade'.
+/* Navigasi di dalam lapisan. `kind` = 'push' | 'back' | 'fade' | 'lembut'.
    Mengembalikan true bila View Transition benar-benar dijalankan. */
 export function navTransition(kind, fn) {
   if (navBlocked() || typeof document.startViewTransition !== 'function') {
@@ -58,7 +58,7 @@ export function navTransition(kind, fn) {
   }
 
   const el = root()
-  const dir = kind === 'push' || kind === 'back' ? kind : null
+  const dir = kind === 'push' || kind === 'back' || kind === 'lembut' ? kind : null
   busy = true
   if (dir) el.classList.add('nav-' + dir)
 

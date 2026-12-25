@@ -127,7 +127,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   useViewLayer(!!panel, () => setPanel(null), 'view')
   /* Lapisan tab tetap terpasang selama detail pasar terbuka di atasnya, supaya `history.back()`-nya
      tidak bertabrakan dengan lapisan 'inv'. */
-  useViewLayer(sub !== 'porto', () => navTransition('fade', () => setSub('porto')), 'kelas')
+  useViewLayer(sub !== 'porto', () => setSub('porto'), 'kelas')
 
   /* Posisi gulir. Seluruh aplikasi menggulir `window`, dan Portofolio / Pasar /
      Detail / Riwayat hanyalah isi berbeda di halaman yang sama, jadi tanpa
@@ -625,8 +625,10 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   }
 
   const openMarket = (item) => { remember(); setDetail(item); navTransition('fade', () => setView('detail')) }
-  const pickSub = (v) => { if (v === sub) return; remember(); navTransition('fade', () => setSub(v)) }
-  const pickKelas = (k) => { if (k !== kelas) navTransition('fade', () => setKelas(k)) }
+  /* Ganti tab/saringan tanpa View Transition: itu memudarkan seluruh layar (header dan foto profil
+     ikut berkedip). Cukup isinya yang masuk lewat `anim-pilih-in`. */
+  const pickSub = (v) => { if (v === sub) return; remember(); setSub(v) }
+  const pickKelas = (k) => setKelas(k)
   const toSales = () => { setSalesFilter(kelas ?? 'semua'); pickSub('riwayat') }
 
   /* Jenis utama selalu punya chip; deposito/lainnya hanya kalau dimiliki. */
@@ -643,7 +645,8 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   /* "Perlu dicek": buka rincian aset pertama yang bermasalah. */
   const showAttention = () => {
     const h = attention[0]
-    navTransition('fade', () => { setKelas(h.type); setExp((e) => ({ ...e, [h.id]: true })) })
+    setKelas(h.type)
+    setExp((e) => ({ ...e, [h.id]: true }))
   }
   /* Warna bilah komposisi: aksen dengan keburaman menurun, ikut tema dan mode gelap. */
   const seg = (n) => ({ background: 'var(--wgt-bar-on)', opacity: Math.max(0.2, 1 - n * 0.24) })
@@ -669,7 +672,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
                      className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-10 mt-3 lg:top-0" />
 
       {sub === 'riwayat' ? (
-        <div className="mt-3 lg:max-w-[860px]">
+        <div key="riwayat" className="anim-pilih-in mt-3 lg:max-w-[860px]">
           {salesTypes.length > 0 && (
             <SegTabs label="Jenis" value={salesKind} onChange={setSalesFilter} className={'mb-3 ' + DESK_SEG}
                      items={[{ key: 'semua', label: 'Semua' }, ...salesTypes.map((t) => ({ key: t, label: TYPE_LABEL[t] }))]} />
@@ -680,14 +683,14 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
           {salesList(sales)}
         </div>
       ) : sub === 'pasar' ? (
-        <div className="mt-3">
+        <div key="pasar" className="anim-pilih-in mt-3">
           <MarketTab held={heldSets(holdings)} watch={watch} onOpen={openMarket}
                      text={marketText} onText={setMarketText}
                      filter={marketFilter} onFilter={setMarketFilter} />
           <p className="mb-0 mt-4 text-[10.5px] leading-4 text-muted">Harga: GoldPedia, Yahoo Finance, Indodax (bisa tertunda).</p>
         </div>
       ) : (
-        <div className={DESK_SPLIT}>
+        <div key="porto" className={'anim-pilih-in ' + DESK_SPLIT}>
           <div className={DESK_COL}>
             <section className="relative mt-3 overflow-hidden rounded-card border border-line bg-white px-5 py-4">
               <div className="pointer-events-none absolute inset-0 hero-wash" />
@@ -769,7 +772,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
             {chart && <div className="mt-3 hidden lg:block">{chart}</div>}
           </div>
 
-          <div className={DESK_COL}>
+          <div key={kelas ?? 'semua'} className={'anim-pilih-in ' + DESK_COL}>
             {chart && <div className="mt-3 lg:hidden">{chart}</div>}
             {groups.length === 0 && (
               <EmptyState art="investasi" title={kelas ? `Belum ada ${LABEL[kelas]}` : 'Belum ada investasi'} className={card + ' mt-3'}
