@@ -1,4 +1,5 @@
 import SegTabs from '../components/ui/SegTabs'
+import { useIsDesktop } from '../components/layout/OneHeader'
 import { EmbedContext } from '../components/layout/KelolaHead'
 import Manage from '../components/settings/Manage'
 import DebtReceivable from '../components/debt/DebtReceivable'
@@ -21,9 +22,11 @@ const SUBS = [
    diteruskan ke Manage yang menyembunyikan segmennya sendiri. `d` = data dan fungsi dari Dashboard. */
 export default function Kekayaan({ sub, onSub, active, onOpen, d }) {
   const openDetail = (e) => onOpen('kekayaan', e.currentTarget)
+  /* Di laptop segmennya sudah jadi menu di sidebar. */
+  const isDesktop = useIsDesktop()
   return (
     <div data-flat="" className="rise-stagger">
-      <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Kekayaan" />
+      {!isDesktop && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Kekayaan" />}
 
       {active && sub === 'hutang' && (
         <EmbedContext.Provider value>

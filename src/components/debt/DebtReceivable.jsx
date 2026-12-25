@@ -8,7 +8,7 @@ import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
 import { navTransition } from '../../lib/view/vt'
 import { isNetworkError, saveOp } from '../../lib/data/offline'
-import { cashflowTx, cashWalletIds, dueOf, dueShort, isOverdue, isUncollectible, owed, subLine } from '../../lib/finance/debts'
+import { cashflowTx, cashWalletIds, dueAmount, dueOf, dueShort, isOverdue, isUncollectible, owed, subLine } from '../../lib/finance/debts'
 import Collapse from '../ui/Collapse'
 import KelolaHead, { KCARD, KLABEL, useEmbedded } from '../layout/KelolaHead'
 import { useIsDesktop } from '../layout/OneHeader'
@@ -390,20 +390,63 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     )
 
     if (desk) {
-      /* Desktop: ringkasan di kiri, daftar hutang/piutang di kanan. */
+      /* Desktop: tiga kartu ringkasan di atas; daftar di kiri, jatuh tempo terdekat dan yang lunas di kanan. */
+      const openItem = (item) => { setError(''); swap({ type: 'detail', id: item.id, item }) }
+      const soon = active.filter((i) => dueOf(i) && !isUncollectible(i))
+        .sort((a, b) => dueOf(a).localeCompare(dueOf(b))).slice(0, 3)
+      const stats = [
+        ['Selisih bersih', selisih, selisih < 0 ? 'text-neg' : ''],
+        ['Piutang', totalPiutang, 'text-pos'],
+        ['Hutang saya', totalHutang, 'text-neg'],
+      ]
       body = (
         <div>
           {head}
-          <div className={DESK_SPLIT + ' mt-4'}>
-            <div className={DESK_COL}>
-              {summary}
-              {addButton}
-              {paidNode}
+          {embedded && (
+            <div className="mt-4 flex justify-end">
+              <button type="button" data-guide="hutang-tambah" onClick={openAdd}
+                      className="h-11 cursor-pointer rounded-full bg-[var(--chip)] px-5 text-[14px] font-extrabold text-brand-600">
+                + Catat baru
+              </button>
             </div>
+          )}
+          <div className="mt-4 grid grid-cols-3 gap-4">
+            {stats.map(([label, value, tone]) => (
+              <section key={label} className={KCARD + ' min-w-0 px-5 py-4'}>
+                <div className="text-[12px] font-bold text-muted">{label}</div>
+                <div className={'mt-1 break-words text-[26px] font-extrabold leading-tight tabular-nums ' + tone}>
+                  {value < 0 ? '\u2212' : ''}<AnimatedRupiah value={Math.abs(value)} />
+                </div>
+              </section>
+            ))}
+          </div>
+          <div className={DESK_SPLIT + ' mt-4'}>
             <div className="min-w-0 lg:[&>*:first-child]:mt-0 lg:[&>section:first-child>*:first-child]:mt-0">
               {loadingNode}
               {emptyNode}
               {lists}
+            </div>
+            <div className={DESK_COL}>
+              {soon.length > 0 && (
+                <section className={KCARD}>
+                  <h2 className="m-0 px-4 pb-1 pt-4 text-[14px] font-bold">Jatuh tempo terdekat</h2>
+                  {soon.map((item) => (
+                    <button key={item.id} type="button" onClick={() => openItem(item)}
+                            className="flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-3 px-4 text-left">
+                      <span className="min-w-0">
+                        <span className="block truncate text-[14px] font-bold">{item.contact_name || '-'}</span>
+                        <span className={'block text-[12.5px] ' + (isOverdue(dueOf(item)) ? 'font-semibold text-neg' : 'text-muted')}>
+                          {isOverdue(dueOf(item)) ? 'Lewat ' : ''}{dueShort(dueOf(item))}
+                        </span>
+                      </span>
+                      <span className={'shrink-0 text-[14px] font-extrabold tabular-nums ' + (item.type === 'piutang' ? 'text-pos' : 'text-neg')}>
+                        {rupiah(dueAmount(item))}
+                      </span>
+                    </button>
+                  ))}
+                </section>
+              )}
+              {paidNode}
             </div>
           </div>
         </div>

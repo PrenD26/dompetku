@@ -10,6 +10,7 @@ import OneHeader, { useIsDesktop } from '../components/layout/OneHeader'
 import { HeaderTitleContext } from '../components/layout/KelolaHead'
 import Dock from '../components/layout/Dock'
 import Rail from '../components/layout/Rail'
+import { railActive } from '../components/layout/items'
 import DesktopHeader from '../components/layout/DesktopHeader'
 import DesktopFabs from '../components/layout/DesktopFabs'
 import ProfileButton from '../components/layout/ProfileButton'
@@ -21,7 +22,7 @@ import { toast, useToastFrom } from '../lib/view/toast'
 import { groupByDay } from '../lib/util/dates'
 import { cashAccounts } from '../lib/finance/paylater'
 import { isAllocGoal } from '../lib/finance/goals'
-import { afterBack, pushLayer, strayViews, useLayerBack } from '../lib/view/history'
+import { afterBack, pushLayer, strayViews, useLayerBack, openLayers } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { gerakMs, reduced } from '../lib/view/gerak'
 import { ENTER_TOTAL_MS, useEnterRise } from '../lib/view/enterRise'
@@ -349,8 +350,25 @@ export default function Dashboard({ session, onReady, booted = false }) {
   const openRencana = (req = {}) => {
     if (!loaded) return
     if (panelNow) close()
-    setRencanaReq({ ...req, n: ++rencanaSeq.current })
+    /* Di laptop Tabungan bersama punya halaman sendiri. */
+    setRencanaReq({ ...req, sub: req.shared && isDesktop ? 'bersama' : req.sub, n: ++rencanaSeq.current })
     changeTab('rencana')
+  }
+  /* Sidebar laptop. Pindah tab cukup `changeTab`; di tab yang sama, layar kedua atau lembar yang terbuka
+     ditutup dulu lewat riwayat, baru segmennya diganti. */
+  const goRail = (item) => {
+    const apply = () => {
+      if (item.tab === 'rencana') setRencSub(item.sub)
+      else if (item.tab === 'kekayaan') setKekSub(item.sub)
+    }
+    const layers = item.tab === tab && (tab === 'rencana' || tab === 'kekayaan') ? openLayers() : 0
+    if (layers) {
+      history.go(-layers)
+      afterBack(apply)
+      return
+    }
+    apply()
+    changeTab(item.tab)
   }
   const goBack = () => {
     if (fromMenu.current && menuExtra.current) history.back() // popstate mengembalikan ke menu
@@ -457,7 +475,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
   /* Perintah "buka menu …": pindah tab, buka panel Kelola, atau buka Pengaturan
      langsung di sub-halamannya. Membuka saja — tidak ada yang diubah. */
   const openVoiceMenu = (m) => {
-    if (m.tab === 'rencana') { openRencana({ sub: m.rencSub, view: m.view, modal: m.modal }); return }
+    if (m.tab === 'rencana') { openRencana({ sub: m.rencSub, view: m.view, modal: m.modal, shared: m.shared }); return }
     if (m.tab) { changeTab(m.tab); return }
     if (m.panel === 'menu') {
       menuY.current = 0
@@ -546,7 +564,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     if (action.kind === 'panel') {
       if (action.panel === 'anggaran') return openRencana({ sub: 'anggaran' })
       if (action.panel === 'berulang') return openRencana({ sub: 'anggaran', modal: 'recur' })
-      if (action.panel === 'tujuan' || action.panel === 'bersama') return openRencana({ sub: 'tabungan' })
+      if (action.panel === 'tujuan' || action.panel === 'bersama') return openRencana({ sub: 'tabungan', shared: action.panel === 'bersama' })
       if (action.panel === 'arus-kas') return openRencana({ view: 'arus-kas' })
       if (action.panel === 'saran') return openRencana({ modal: 'saran' })
       return setPanel(action.panel)
@@ -708,11 +726,12 @@ export default function Dashboard({ session, onReady, booted = false }) {
      ikut berubah supaya tiap lapisan punya posisi gulir sendiri yang diingat (kembali dari submenu
      mendarat di tempat semula), sama seperti pindah menu. */
   blockSwipeRef.current = !!panelNow || editing
-  const headerTitle = tab === 'rencana' && rencTitle ? rencTitle : (TITLES[tab] ?? '')
+  const railItem = railActive(tab, rencSub, kekSub)
+  const headerTitle = tab === 'rencana' && rencTitle ? rencTitle : ((isDesktop ? railItem?.label : TITLES[tab]) ?? '')
 
   return (
     <div ref={rootRef}>
-      <Rail tab={tab} onTab={changeTab} name={name} avatar={avatar} onSettings={openSettings} enter={enter} />
+      <Rail active={railItem?.key} onGo={goRail} name={name} avatar={avatar} onSettings={openSettings} enter={enter} />
 
       <div className={'mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[248px] lg:w-auto lg:px-6 lg:pb-28 lg:pt-5 xl:ml-[272px] xl:px-8 ' + (tab === 'ringkasan' ? 'lg:max-w-none xl:!pb-0' : 'lg:max-w-[1360px]')}>
         {/* HP: header menempel di atas saat gulir (latar --base opak, z-30 di bawah dock z-40 dan

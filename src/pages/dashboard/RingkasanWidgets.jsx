@@ -130,7 +130,7 @@ export function createWidgetRenderer({
   const scenes = {
     anggaran: () => ({ data: { pct: budgetPct, left: budgetLimit - budgetUsed }, onOpen: needOnline(() => openRencana({ sub: 'anggaran' })) }),
     hutang: () => ({ data: { split: debtTile }, onOpen: () => setPanel('hutang-piutang') }),
-    bersama: () => ({ data: { total: groupNow, parts: groupParts }, onOpen: () => openRencana({ sub: 'tabungan' }) }),
+    bersama: () => ({ data: { total: groupNow, parts: groupParts }, onOpen: () => openRencana({ sub: 'tabungan', shared: true }) }),
     rasio: () => ({ data: { rate: rasio }, onOpen: () => openRencana({ view: 'arus-kas' }) }),
     langganan: () => ({ data: { subs: langganan }, onOpen: () => openRencana({ sub: 'anggaran', modal: 'recur' }) }),
     boros: () => ({ data: { boros }, onOpen: () => changeTab('riwayat') }),

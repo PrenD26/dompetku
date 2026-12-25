@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import SegTabs from '../components/ui/SegTabs'
+import { useIsDesktop } from '../components/layout/OneHeader'
 import KelolaHead, { EmbedContext } from '../components/layout/KelolaHead'
 import BudgetForm, { BudgetAll } from '../components/budget/BudgetForm'
 import CashflowPanel from '../components/budget/CashflowPanel'
@@ -53,6 +54,10 @@ const VIEW_TITLES = {
    memudar sekitar 44-88 px di bawahnya, jadi isi yang mepet akan ikut pudar saat header kecil. */
 export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone }) {
   const { OfflineNote } = d
+  /* Laptop: Anggaran, Tabungan, dan Tabungan bersama adalah menu sidebar. Di HP Tabungan bersama ikut
+     halaman Tabungan, jadi `bersama` (tersisa saat jendela dikecilkan) dibaca sebagai `tabungan`. */
+  const isDesktop = useIsDesktop()
+  const seg = !isDesktop && sub === 'bersama' ? 'tabungan' : sub
   const [view, setView] = useState(null)
   /* `{ type: 'recur' | 'all' | 'saran', start?, draft?, n? }` atau null. `|| null`: useHeldPanel
      menganggap `false` sebagai "ada panel" (jendela muncul sendiri dan tak bisa ditutup). */
@@ -144,7 +149,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     )
   } else if (view === 'arus-kas') {
     body = <CashflowPanel forecast={d.cashflow} onClose={back} />
-  } else if (sub === 'anggaran') {
+  } else if (seg === 'anggaran') {
     body = (
       <BudgetForm userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
                   cycle={d.cycle} payday={d.base.profile?.payday_day ?? null}
@@ -152,15 +157,40 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
                   more={budgetMore} plan={plan} onSeeAll={() => setModal({ type: 'all' })}
                   onChanged={d.load} onOpenCategories={d.openCategories} />
     )
+  } else if (seg === 'bersama') {
+    const buka = (type) => setRequest({ type, n: Date.now() })
+    body = (
+      <>
+        {bersamaDetail && <KelolaHead title={bersamaDetail.name} onBack={bersamaDetail.back} />}
+        {!bersamaDetail && d.online && (
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+            <button type="button" onClick={() => buka('join')}
+                    className="h-11 cursor-pointer rounded-full border border-line bg-[var(--surface)] px-5 text-[14px] font-bold text-ink">
+              Gabung pakai kode
+            </button>
+            <button type="button" onClick={() => buka('create')}
+                    className="h-11 cursor-pointer rounded-full bg-[var(--chip)] px-5 text-[14px] font-extrabold text-brand-600">
+              + Buat tabungan
+            </button>
+          </div>
+        )}
+        {savingsMore}
+        {d.online && groupCount === 0 && (
+          <p className="mt-4 rounded-card border border-line bg-white p-6 text-center text-sm text-muted">
+            Belum ada tabungan bersama. Buat baru atau gabung pakai kode.
+          </p>
+        )}
+      </>
+    )
   } else {
     body = (
       <>
         {bersamaDetail && <KelolaHead title={bersamaDetail.name} onBack={bersamaDetail.back} />}
         <SavingsGoals home userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
-                      balances={d.balances} more={savingsMore} focusMore={!!bersamaDetail}
+                      balances={d.balances} more={isDesktop ? null : savingsMore} focusMore={!!bersamaDetail}
                       focusGoalId={focusGoalId} onFocusHandled={() => setFocusGoalId(null)}
-                      sharedCount={d.online ? groupCount : 0}
-                      onAddShared={d.online ? (type) => setRequest({ type, n: Date.now() }) : undefined}
+                      sharedCount={d.online && !isDesktop ? groupCount : 0}
+                      onAddShared={d.online && !isDesktop ? (type) => setRequest({ type, n: Date.now() }) : undefined}
                       onSeeAll={() => go('tujuan')} onChanged={d.load} />
       </>
     )
@@ -169,7 +199,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
   return (
     <EmbedContext.Provider value>
       <div data-flat="">
-        {!view && !bersamaDetail && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={TOP} value={sub} onChange={onSub} role="tablist" label="Bagian Rencana" />}
+        {!isDesktop && !view && !bersamaDetail && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={TOP} value={seg} onChange={onSub} role="tablist" label="Bagian Rencana" />}
         {body}
       </div>
       {modalHeld.mounted && modalHeld.data && (

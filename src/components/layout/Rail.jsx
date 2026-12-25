@@ -1,40 +1,40 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../ui/Icon'
 import Logo from '../ui/Logo'
-import { NAV_ITEMS_MOBILE } from './items'
+import { RAIL_GROUPS } from './items'
 import { jelly } from '../../lib/view/jelly'
 
-/* Sidebar desktop (lg ke atas): kartu putih membulat yang melayang, logo di atas, lima menu
-   (sama dengan menu HP: Ringkasan, Riwayat, Rencana, Kekayaan, Investasi), profil di dasar.
+/* Sidebar desktop (lg ke atas): kartu putih membulat yang melayang, logo di atas, menu berkelompok
+   (`RAIL_GROUPS`: Ringkasan, Riwayat, lalu Rencana, Kekayaan, Kelola), profil di dasar.
    Permukaan dan pil aktifnya memakai kelas `.rail` (index.css). Lebarnya 216 px di lg dan 240 px
    di xl; margin kiri konten di Dashboard mengikuti (`lg:ml-[248px] xl:ml-[272px]`). Tanpa blur.
-   Kontrak prop sengaja sama dengan Sidebar lama: { tab, onTab, name, avatar, onSettings }. */
-export default function Rail({ tab, onTab, name, avatar, onSettings, enter = false }) {
+   Kontrak prop sengaja sama dengan Sidebar lama: { active, onGo(item), name, avatar, onSettings }. */
+export default function Rail({ active: current, onGo, name, avatar, onSettings, enter = false }) {
   const listRef = useRef(null)
   const pillRef = useRef(null)
-  const prevTab = useRef(tab)
+  const prevKey = useRef(current)
   const [pill, setPill] = useState(null)
   /* Pindah menu: pil penanda meluncur tegak sambil memantul kenyal (sumbu Y karena
      daftar menu rail tegak). Pilihan pertama tidak dianimasikan. */
   useEffect(() => {
-    if (prevTab.current === tab) return
-    prevTab.current = tab
+    if (prevKey.current === current) return
+    prevKey.current = current
     jelly(pillRef.current, 'y')
-  }, [tab])
+  }, [current])
 
   /* Sama seperti di Dock: pil diukur dari baris aktif, hanya transform yang
      dianimasikan. */
   const measure = useCallback(() => {
     const list = listRef.current
     if (!list) return
-    const active = list.querySelector('[data-nav-item][aria-current="page"]')
+    const active = list.querySelector('[data-rail-item][aria-current="page"]')
     if (!active) { setPill(null); return }
     const lb = list.getBoundingClientRect()
     const ab = active.getBoundingClientRect()
-    setPill({ y: ab.top - lb.top, h: ab.height, w: ab.width })
+    setPill({ y: ab.top - lb.top + list.scrollTop, h: ab.height, w: ab.width })
   }, [])
 
-  useLayoutEffect(() => { measure() }, [measure, tab])
+  useLayoutEffect(() => { measure() }, [measure, current])
 
   useEffect(() => {
     const list = listRef.current
@@ -59,14 +59,25 @@ export default function Rail({ tab, onTab, name, avatar, onSettings, enter = fal
               style={pill
                 ? { width: pill.w, height: pill.h, transform: `translate3d(0, ${pill.y}px, 0)`, opacity: 1 }
                 : { width: 0, height: 0, opacity: 0 }} />
-        {NAV_ITEMS_MOBILE.map(([key, label, icon]) => (
-          <button key={key} type="button" data-nav-item onClick={() => onTab(key)}
-                  aria-current={tab === key ? 'page' : undefined}
-                  className={'dock-row relative z-10 flex h-[46px] cursor-pointer items-center gap-3 rounded-[16px] px-3.5 text-left text-[15px] font-bold '
-                    + (tab === key ? 'text-brand-600' : 'text-muted hover:text-ink')}>
-            <Icon name={icon} size={20} outline={tab !== key} nav />
-            {label}
-          </button>
+        {RAIL_GROUPS.map((g) => (
+          <div key={g.title ?? 'utama'} role="group" aria-label={g.title ? 'Bagian ' + g.title : undefined}
+               className="flex shrink-0 flex-col gap-0.5">
+            {g.title && (
+              <div data-nav-item={g.tab} className="px-3.5 pb-1 pt-3 text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted">
+                {g.title}
+              </div>
+            )}
+            {g.items.map(({ icon, ...it }) => (
+              <button key={it.key} type="button" data-rail-item data-seg={it.sub}
+                      data-nav-item={g.tab ? undefined : it.tab} onClick={() => onGo(it)}
+                      aria-current={current === it.key ? 'page' : undefined}
+                      className={'dock-row relative z-10 flex h-[40px] shrink-0 cursor-pointer items-center gap-3 rounded-[16px] px-3.5 text-left text-[14px] font-bold '
+                        + (current === it.key ? 'text-brand-600' : 'text-muted hover:text-ink')}>
+                <Icon name={icon} size={19} outline={current !== it.key} nav />
+                {it.label}
+              </button>
+            ))}
+          </div>
         ))}
       </div>
 

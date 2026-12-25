@@ -16,7 +16,7 @@ export const NAV_ITEMS = [
    Klasik Material 3; keduanya hanya beda tampilan bilah, isi menunya identik). Lima tujuan menurut
    maksud pengguna: Rencana = anggaran dan tabungan, Kekayaan = wallet, hutang dan piutang,
    Investasi = halaman investasi utuh. Pengaturan tidak jadi tab: ia dibuka dari foto profil di
-   header. Laptop tetap memakai `NAV_ITEMS`. */
+   header. */
 export const NAV_ITEMS_MOBILE = [
   ['ringkasan', 'Ringkasan', 'home'],
   ['riwayat', 'Riwayat', 'receipt'],
@@ -24,3 +24,30 @@ export const NAV_ITEMS_MOBILE = [
   ['kekayaan', 'Kekayaan', 'wallet'],
   ['investasi', 'Investasi', 'invest'],
 ]
+
+/* Sidebar laptop: isi Rencana dan Kekayaan jadi menu langsung, dikelompokkan. Tab-nya tetap sama dengan HP;
+   `sub` = segmen halaman itu (`rencSub` / `kekSub` di Dashboard). Grup ber-`tab` memakai penanda
+   `data-nav-item` dan "Bagian <judul>" + `data-seg`, supaya tur Guide menemukan menunya seperti di HP. */
+export const RAIL_GROUPS = [
+  { items: [
+    { key: 'ringkasan', label: 'Ringkasan', icon: 'home', tab: 'ringkasan' },
+    { key: 'riwayat', label: 'Riwayat', icon: 'receipt', tab: 'riwayat' },
+  ] },
+  { title: 'Rencana', tab: 'rencana', items: [
+    { key: 'anggaran', label: 'Anggaran', icon: 'plan', tab: 'rencana', sub: 'anggaran' },
+    { key: 'tabungan', label: 'Tabungan', icon: 'av-piggy', tab: 'rencana', sub: 'tabungan' },
+    { key: 'bersama', label: 'Tabungan bersama', icon: 'users', tab: 'rencana', sub: 'bersama' },
+  ] },
+  { title: 'Kekayaan', tab: 'kekayaan', items: [
+    { key: 'wallet', label: 'Wallet', icon: 'wallet', tab: 'kekayaan', sub: 'wallet' },
+    { key: 'investasi', label: 'Investasi', icon: 'invest', tab: 'investasi' },
+    { key: 'hutang', label: 'Hutang & piutang', icon: 'av-loan', tab: 'kekayaan', sub: 'hutang' },
+  ] },
+  { title: 'Kelola', items: [
+    { key: 'kategori', label: 'Kategori', icon: 'av-shapes', tab: 'kekayaan', sub: 'kategori' },
+  ] },
+]
+
+/* Menu sidebar yang sedang aktif. */
+export const railActive = (tab, rencSub, kekSub) => RAIL_GROUPS.flatMap((g) => g.items)
+  .find((i) => i.tab === tab && (!i.sub || i.sub === (tab === 'rencana' ? rencSub : kekSub))) ?? null

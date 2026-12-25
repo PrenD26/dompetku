@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.0.6] — 2026-12-25
+
+### Baru
+- Di laptop, menu samping kini berkelompok dan lebih lengkap.
+- Anggaran, Tabungan bersama, Wallet, Hutang, dan Kategori bisa dibuka langsung.
+- Halaman Hutang di laptop menampilkan jatuh tempo terdekat.
+
 ## [6.0.5] — 2026-12-25
 
 ### Baru
