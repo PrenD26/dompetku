@@ -7,27 +7,28 @@ const WALLET_FLAP = 'M6 6.5l8.5-3a2 2 0 0 1 2.7 1.9v1.1'
 const NAV = {
   home: {
     shape: <path d="M4 10.4 10.7 4.6a2 2 0 0 1 2.6 0L20 10.4V17a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 17Z" />,
-    line: 'M9.5 16.5h5', cut: 'M9.5 16.5h5',
+    line: 'M9.5 16.5h5', cut: <path data-a="door" d="M9.5 16.5h5" />, all: 'hop',
   },
   receipt: {
     shape: <path d="M5 6.5A3.5 3.5 0 0 1 8.5 3h7A3.5 3.5 0 0 1 19 6.5v14l-2.3-1.4-2.35 1.4L12 19.1l-2.35 1.4-2.35-1.4L5 20.5Z" />,
-    line: 'M9 8.5h6M9 12.5h4', cut: 'M9 8.5h6M9 12.5h4',
+    line: 'M9 8.5h6M9 12.5h4', cut: <><path data-a="w1" d="M9 8.5h6" /><path data-a="w2" d="M9 12.5h4" /></>, all: 'lift',
   },
   plan: {
     shape: <circle cx="12" cy="12" r="9" />,
     line: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9M12 12h0',
-    cut: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9M12 12h0',
+    cut: <><circle data-a="ring" cx="12" cy="12" r="4.5" /><path data-a="dot" d="M12 12h0" /></>,
   },
   wallet: {
-    shape: <rect x="3" y="6.5" width="18" height="14" rx="4.5" />,
-    line: `${WALLET_FLAP}M21 11.5h-4a2 2 0 0 0 0 4h4`, cut: 'M17 13.5h.5M6.5 10h6', extra: WALLET_FLAP,
+    shape: <rect data-a="squash" x="3" y="6.5" width="18" height="14" rx="4.5" />,
+    line: `${WALLET_FLAP}M21 11.5h-4a2 2 0 0 0 0 4h4`, cut: <path data-a="squash" d="M17 13.5h.5M6.5 10h6" />,
+    extra: <path data-a="flap" d={WALLET_FLAP} />,
   },
   invest: {
     shape: (
       <>
-        <rect x="3.5" y="13" width="3.6" height="7.5" rx="1.8" />
-        <rect x="10.2" y="8.5" width="3.6" height="12" rx="1.8" />
-        <rect x="16.9" y="3.5" width="3.6" height="17" rx="1.8" />
+        <rect data-a="b1" x="3.5" y="13" width="3.6" height="7.5" rx="1.8" />
+        <rect data-a="b2" x="10.2" y="8.5" width="3.6" height="12" rx="1.8" />
+        <rect data-a="b3" x="16.9" y="3.5" width="3.6" height="17" rx="1.8" />
       </>
     ),
   },
@@ -242,7 +243,7 @@ const dots = [2.5, 9.8, 17.1].map((x) => <rect key={x} x={x} y="9.8" width="4.4"
 
 const AV = {
   'av-invest': {
-    solid: <><rect x="3.5" y="13" width="3.6" height="7.5" rx="1.8" /><rect x="10.2" y="8.5" width="3.6" height="12" rx="1.8" /><rect x="16.9" y="3.5" width="3.6" height="17" rx="1.8" /></>,
+    solid: <><rect data-a="b1" x="3.5" y="13" width="3.6" height="7.5" rx="1.8" /><rect data-a="b2" x="10.2" y="8.5" width="3.6" height="12" rx="1.8" /><rect data-a="b3" x="16.9" y="3.5" width="3.6" height="17" rx="1.8" /></>,
   },
   'av-start': { solid: <path d="M10 7.5 19 12l-9 4.5Z" />, line: <path d="M5 5v14" strokeWidth="2.6" /> },
   'av-coins': { solid: <circle cx="15" cy="9" r="6.5" />, line: <path d="M5.2 9.5a6.5 6.5 0 1 0 9.3 9.3" strokeWidth="2.4" /> },
@@ -382,8 +383,7 @@ export default function CustomIcon({ name, size = 22, className = '', outline = 
       {!icon && action && !action.solid && action}
       {!icon && action?.solid && (outline && action.off ? action.off : <Solid mask={mask} {...action} />)}
       {icon && !solid && <>{icon.shape}{icon.line && <path d={icon.line} />}</>}
-      {solid && <Solid mask={mask} solid={icon.shape} cut={icon.cut && <path d={icon.cut} />}
-                       line={icon.extra && <path d={icon.extra} />} />}
+      {solid && <g data-a={icon.all}><Solid mask={mask} solid={icon.shape} cut={icon.cut} line={icon.extra} /></g>}
     </svg>
   )
 }

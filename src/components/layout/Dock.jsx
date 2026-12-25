@@ -8,6 +8,7 @@ import { reduced } from '../../lib/view/smooth'
 import { gerakMs } from '../../lib/view/gerak'
 import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
 import { jelly } from '../../lib/view/jelly'
+import { NAV_ANIM_MS, NAV_FRAMES } from '../../lib/view/navAnim'
 import { useDockGlass } from '../../lib/view/navStyle'
 import { NAV_ITEMS } from './items'
 
@@ -15,8 +16,8 @@ import { NAV_ITEMS } from './items'
    (±72 px, ikon dinaikkan 8 px dari dasar), lima menu dari `items` (Ringkasan, Riwayat, Rencana, Kekayaan, Investasi), ikon saja
    tanpa label, penanda aktif berupa pil 64 x 32 di belakang ikon. Penanda itu SATU elemen untuk
    seluruh bilah, diukur dari item aktif lalu digeser dengan transform — jadi pindah menu terlihat
-   sebagai pil yang meluncur, bukan dua pil yang berkedip. Ikon yang baru aktif memantul kecil
-   (`.nav-icon-pop`). Menunya sama persis dengan
+   sebagai pil yang meluncur, bukan dua pil yang berkedip. Ikon yang baru aktif bergerak khas
+   (`lib/view/navAnim.js`). Menunya sama persis dengan
    varian Dock; yang beda hanya bentuk bilahnya. Pengaturan tidak ada di bilah: ia dibuka
    dari foto profil di header (`ProfileButton`), yang juga asal animasi panelnya.
 
@@ -75,6 +76,32 @@ const markHintSeen = () => {
   try { localStorage.setItem(HINT_KEY, '1') } catch { /* penyimpanan penuh atau diblokir */ }
 }
 
+/* Ikon menu: bergerak sekali saat tabnya BARU dipilih. Tidak saat bilah pertama tampil, tidak saat
+   tab aktif diketuk lagi, dan tidak saat animasi dimatikan. */
+function NavIcon({ icon, active }) {
+  const ref = useRef(null)
+  const was = useRef(active)
+  useLayoutEffect(() => {
+    if (!active) { was.current = false; return undefined }
+    if (was.current || reduced()) return undefined
+    const parts = [...ref.current.querySelectorAll('[data-a]')]
+    const ms = gerakMs(NAV_ANIM_MS)
+    let raf = 0
+    let start = null
+    const draw = (t) => parts.forEach((el) => el.setAttribute('transform', NAV_FRAMES[el.dataset.a](t)))
+    const clear = () => parts.forEach((el) => el.removeAttribute('transform'))
+    const step = (now) => {
+      start ??= now
+      const t = Math.min(1, (now - start) / ms)
+      if (t < 1) { draw(t); raf = requestAnimationFrame(step) } else { clear(); was.current = true }
+    }
+    draw(0)
+    raf = requestAnimationFrame(step)
+    return () => { cancelAnimationFrame(raf); clear() }
+  }, [active])
+  return <span ref={ref} className="grid place-items-center"><Icon name={icon} size={24} outline={!active} nav /></span>
+}
+
 /* Label tombol hanya untuk pembaca layar: bilah kini ikon saja, tanpa teks di
    bawahnya. */
 function NavButton({ icon, label, active = false, onClick, itemKey }) {
@@ -82,7 +109,7 @@ function NavButton({ icon, label, active = false, onClick, itemKey }) {
     <button type="button" onClick={onClick} data-nav-item={itemKey}
             aria-label={label} aria-current={active ? 'page' : undefined}
             className="relative z-10 flex min-w-0 flex-1 cursor-pointer items-center justify-center">
-      <span className={'nav-pill' + (active ? ' is-on' : '')}><Icon name={icon} size={24} outline={!active} nav /></span>
+      <span className={'nav-pill' + (active ? ' is-on' : '')}><NavIcon icon={icon} active={active} /></span>
     </button>
   )
 }
@@ -95,7 +122,7 @@ function NavCap({ icon, label, active = false, onClick, itemKey }) {
             aria-label={label} aria-current={active ? 'page' : undefined}
             className={'nav-cap relative z-10 flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center '
               + (active ? 'is-on text-brand-600' : 'text-muted')}>
-      <Icon name={icon} size={24} outline={!active} nav />
+      <NavIcon icon={icon} active={active} />
     </button>
   )
 }
@@ -120,7 +147,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   const prevTab = useRef(tab)
   const [pill, setPill] = useState(null)
   /* Pindah menu: pil penanda meluncur sambil memantul kenyal (jelly), serentak dengan
-     ikon yang memantul kecil (`.nav-icon-pop`). Pilihan pertama tidak dianimasikan. */
+     animasi ikonnya (`NavIcon`). Pilihan pertama tidak dianimasikan. */
   useEffect(() => {
     if (prevTab.current === tab) return
     prevTab.current = tab

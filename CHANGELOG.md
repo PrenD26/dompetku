@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.0.9] — 2026-12-25
+
+### Baru
+- Ikon menu bawah bergerak khas saat dipilih.
+
 ## [6.0.8] — 2026-12-25
 
 ### Diperbaiki

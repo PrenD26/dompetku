@@ -73,17 +73,6 @@
   margin: 0 2px;
   transition: color .2s ease;
 }
-/* Ikon yang baru menjadi tab aktif memantul kecil. `.is-on` baru dipasang saat
-   tab berganti, jadi animasinya mulai tepat ketika pil penanda meluncur ke
-   item itu. Warna dan ukuran akhir tetap sama seperti ikon lain. */
-@keyframes nav-icon-pop {
-  0% { transform: scale(.72); }
-  60% { transform: scale(1.14); }
-  100% { transform: scale(1); }
-}
-.nav-pill.is-on > svg, .nav-cap.is-on > svg {
-  animation: nav-icon-pop .34s cubic-bezier(.2, .8, .2, 1);
-}
 /* Pilihan menu tahan-+: masuk naik sedikit, berurutan dari yang terdekat ke tombol.
    Keluar (`.is-out`, dipasang Dock saat menu menutup): turun kembali ke tombol sambil
    memudar, berurutan dari yang terjauh (kebalikan urutan masuk). `forwards` menahan
