@@ -77,7 +77,7 @@ const DUR_SHEET_OPEN = gerakMs(520)
 const DUR_SHEET_BACK = gerakMs(340)
 const EASE_SHEET_OPEN = 'cubic-bezier(.22, 1, .36, 1)'
 const EASE_SHEET_BACK = 'cubic-bezier(.22, 1.22, .36, 1)'
-const EASE_SHEET_CLOSE = `cubic-bezier(${TWEEN_CLOSE.ease.join(',')})`
+const EASE_SHEET_CLOSE = `cubic-bezier(${(TWEEN_CLOSE.ease ?? [0.4, 0, 0.2, 1]).join(',')})`
 
 /* Panel lembar: naik dari bawah di HP, kartu di tengah layar desktop.
 

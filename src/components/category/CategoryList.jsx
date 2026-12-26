@@ -245,12 +245,15 @@ export default function CategoryList({ categories, txs = [], grup = null, onOpen
   )
   if (isDesktop) {
     return (
-      <div className="mt-4 grid grid-cols-2 items-start gap-5">
-        {idleNote && <div className="col-span-2 -mb-2">{idleNote}</div>}
-        {KINDS.map((k) => (
-          <Section key={k.key} kind={k.key} label={k.label} categories={categories} usage={usage} today={today} grup={grup} totals={totals} onOpen={onOpen} onAdd={onAdd} flush />
-        ))}
-        <div className="col-span-2">{groupsRow}{rulesRow}{archRow}</div>
+      /* Mulai xl: daftar di kolom utama, Grup / Aturan / Diarsipkan di kolom kanan (seperti Ringkasan). */
+      <div className="mt-4 xl:grid xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start xl:gap-5">
+        <div className="grid min-w-0 grid-cols-2 items-start gap-5">
+          {idleNote && <div className="col-span-2 -mb-2">{idleNote}</div>}
+          {KINDS.map((k) => (
+            <Section key={k.key} kind={k.key} label={k.label} categories={categories} usage={usage} today={today} grup={grup} totals={totals} onOpen={onOpen} onAdd={onAdd} flush />
+          ))}
+        </div>
+        <div className="min-w-0 xl:[&>*:first-child]:mt-0">{groupsRow}{rulesRow}{archRow}</div>
       </div>
     )
   }

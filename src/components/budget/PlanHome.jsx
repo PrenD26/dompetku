@@ -178,12 +178,12 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
   if (categoryCount === 0 || rows.length === 0) {
     const emptyNode = categoryCount === 0 ? (
       <Empty title="Belum ada kategori pengeluaran" hint="Anggaran dipasang per kategori. Tambahkan kategorinya dulu."
-             className="lg:mt-0 lg:max-w-[560px]">
+             className="lg:mt-0">
         <button type="button" className={pillBtn + ' mt-4 w-full'} onClick={onCategories}>Buka kategori</button>
       </Empty>
     ) : (
       <Empty title="Belum ada anggaran" hint="Batasi pengeluaran per kategori supaya terpantau tiap siklus."
-             className="lg:mt-0 lg:max-w-[560px]">
+             className="lg:mt-0">
         <button type="button" data-guide="anggaran-tambah" className={pillBtn + ' mt-4 w-full'} onClick={onAdd}>
           <Icon name="plus" size={13} />Tambah anggaran
         </button>
@@ -292,7 +292,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
        ada tabungan bersama: tanpa kartu kosong, hanya daftar tabungan bersama. Dua pilihan bergambar
        yang sama dengan lembar tombol +. */
     const emptyNode = sharedCount === 0 ? (
-      <section className={KCARD + ' p-5 lg:max-w-[560px]'}>
+      <section className={KCARD + ' p-5'}>
         <h2 className="m-0 text-[17px] font-bold">Belum ada tujuan atau tabungan bersama</h2>
         <p className="mb-0 mt-1 text-[13px] leading-relaxed text-muted">Mulai dari tujuan pribadi, atau menabung bareng orang lain.</p>
         <div className="mt-4"><SavingsOptions guide onPersonal={onCreate} onShared={onShared} /></div>
@@ -361,17 +361,19 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
     </>
   )
 
-  /* HP: urutan kartu tetap seperti semula. Desktop (lg): total + peringatan + tujuan di
-     kiri, "Lainnya" di kanan. */
+  /* HP: urutan kartu tetap seperti semula. Desktop (lg): tujuan di kolom utama,
+     total + peringatan (+ "Lainnya") di kolom kanan. */
   if (isDesktop) {
     return (
       <div className={DESK_SPLIT + ' mt-4'}>
         <div className={DESK_COL + (focusMore ? ' hidden' : '')}>
-          {totalCard}
-          {warningNode}
           {goalsBlock}
         </div>
-        {more && <div className={DESK_COL}>{more}</div>}
+        <div className={DESK_COL}>
+          {!focusMore && totalCard}
+          {!focusMore && warningNode}
+          {more}
+        </div>
       </div>
     )
   }

@@ -733,7 +733,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     <div ref={rootRef}>
       <Rail active={railItem?.key} onGo={goRail} name={name} avatar={avatar} onSettings={openSettings} enter={enter} />
 
-      <div className={'mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[248px] lg:w-auto lg:px-6 lg:pb-28 lg:pt-5 xl:ml-[272px] xl:px-8 ' + (tab === 'ringkasan' ? 'lg:max-w-none xl:!pb-0' : 'lg:max-w-[1360px]')}>
+      <div className={'mx-auto w-full max-w-[1100px] px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-0 lg:mx-0 lg:ml-[248px] lg:w-auto lg:px-6 lg:pb-28 lg:pt-5 xl:ml-[272px] xl:px-8 ' + 'lg:max-w-none' + (tab === 'ringkasan' ? ' xl:!pb-0' : '')}>
         {/* HP: header menempel di atas saat gulir (latar --base opak, z-30 di bawah dock z-40 dan
             Modal z-50). Laptop tetap statis. Foto profil: di HP ia di kanan baris aksi (`ProfileButton`, buka
             Pengaturan) untuk kedua gaya bilah; di laptop ia tombol Pengaturan di Rail. Kolom Cari (`fold`) ikut terlipat saat header

@@ -76,6 +76,8 @@ v6.0.5: menu Bagikan Android (khusus APK). Gambar, PDF, CSV, dan XLSX (`SEND`/`S
 
 v6.0.6: sidebar laptop berkelompok (`RAIL_GROUPS` di `components/layout/items.js`): Rencana, Kekayaan, Kelola; segmen di halaman disembunyikan di laptop. `rencSub` bertambah `bersama` (hanya laptop; di HP dibaca `tabungan`). Hutang & piutang di laptop: tiga kartu ringkasan dan "Jatuh tempo terdekat". HP tidak berubah.
 
+v6.1.0: di laptop semua menu selebar Ringkasan. Mulai xl `DESK_SPLIT` = kolom utama + kolom kanan 380 px, halaman satu kolom memakai `DESK_MAIN` (keduanya di `components/layout/Desktop.js`); halaman baru ikut salah satunya, tanpa `max-w` sendiri. Sekalian: `Modal.jsx` tidak lagi membuat layar kosong saat Animasi = Mati. HP tidak berubah.
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

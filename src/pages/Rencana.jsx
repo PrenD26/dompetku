@@ -15,7 +15,7 @@ import { navTransition } from '../lib/view/vt'
 import { gerakMs } from '../lib/view/gerak'
 import { cashAccounts } from '../lib/finance/paylater'
 import Bersama from './Bersama'
-import { DESK_SEG } from '../components/layout/Desktop'
+import { DESK_COL, DESK_MAIN, DESK_SEG, DESK_SPLIT } from '../components/layout/Desktop'
 
 const TOP = [
   { key: 'anggaran', label: 'Anggaran' },
@@ -148,7 +148,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
                     onFocusHandled={() => setFocusGoalId(null)} onChanged={d.load} onClose={back} />
     )
   } else if (view === 'arus-kas') {
-    body = <CashflowPanel forecast={d.cashflow} onClose={back} />
+    body = <div className={DESK_MAIN}><CashflowPanel forecast={d.cashflow} onClose={back} /></div>
   } else if (seg === 'anggaran') {
     body = (
       <BudgetForm userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
@@ -159,11 +159,15 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     )
   } else if (seg === 'bersama') {
     const buka = (type) => setRequest({ type, n: Date.now() })
+    /* Daftar di kolom utama, tombol di kolom kanan. Detail grup membagi kolomnya sendiri. Bungkusnya tetap
+       sama di kedua keadaan supaya `Bersama` tidak dipasang ulang saat grup dibuka. */
+    const split = isDesktop && !bersamaDetail
     body = (
       <>
         {bersamaDetail && <KelolaHead title={bersamaDetail.name} onBack={bersamaDetail.back} />}
+        <div className={split ? DESK_SPLIT + ' mt-4' : undefined}>
         {!bersamaDetail && d.online && (
-          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-2 lg:col-start-2 lg:row-start-1 lg:mt-0">
             <button type="button" onClick={() => buka('join')}
                     className="h-11 cursor-pointer rounded-full border border-line bg-[var(--surface)] px-5 text-[14px] font-bold text-ink">
               Gabung pakai kode
@@ -174,12 +178,15 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
             </button>
           </div>
         )}
-        {savingsMore}
-        {d.online && groupCount === 0 && (
-          <p className="mt-4 rounded-card border border-line bg-white p-6 text-center text-sm text-muted">
-            Belum ada tabungan bersama. Buat baru atau gabung pakai kode.
-          </p>
-        )}
+        <div className={split ? DESK_COL + ' lg:col-start-1 lg:row-start-1' : undefined}>
+          {savingsMore}
+          {d.online && groupCount === 0 && (
+            <p className="mt-4 rounded-card border border-line bg-white p-6 text-center text-sm text-muted">
+              Belum ada tabungan bersama. Buat baru atau gabung pakai kode.
+            </p>
+          )}
+        </div>
+        </div>
       </>
     )
   } else {

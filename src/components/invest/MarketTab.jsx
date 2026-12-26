@@ -158,8 +158,8 @@ export default function MarketTab({ held, watch = [], onOpen, text: textProp, on
   const chips = FILTERS.filter(([k]) => k !== 'pantau' || watch.length > 0)
 
   return (
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
-      <div className="relative lg:col-span-2 lg:max-w-2xl">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start lg:gap-4 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-5">
+      <div className="relative lg:col-span-2 lg:max-w-2xl xl:max-w-none">
         <Icon name="search" size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
         <input className={input + ' !rounded-full !pl-11 !pr-11'} value={text} onChange={(e) => write(e.target.value)}
                placeholder={placeholder}

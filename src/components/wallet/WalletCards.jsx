@@ -18,7 +18,7 @@ import WalletTrend from './WalletTrend'
 import WalletFocus from './WalletFocus'
 import { KCARD, KLABEL } from '../layout/KelolaHead'
 import { useIsDesktop } from '../layout/OneHeader'
-import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
+import { DESK_COL, DESK_MAIN, DESK_SPLIT } from '../layout/Desktop'
 
 /* Tab Wallet di menu Kekayaan (HP): wallet tampil sebagai tumpukan kartu berwarna (WalletStack). Geser kartu
    depan ke kiri/kanan untuk ganti wallet, ketuk untuk membaliknya dan melihat grafik saldo 30 hari. Wallet
@@ -105,8 +105,9 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
     return (
       <div>
         {entries.length > 0 && (
-          <>
-            <div className="mb-3 mt-4 flex items-center">
+          <div className={DESK_SPLIT + ' mt-4'}>
+            <div className={DESK_COL}>
+            <div className="mb-3 flex items-center">
               <h2 className="m-0 text-[13px] font-semibold">Wallet saya</h2>
               <span className="ml-2 text-[13px] font-normal">{entries.length} wallet</span>
               {onAdd && (
@@ -116,7 +117,7 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 min-[1600px]:grid-cols-3">
               {cards.map((c) => {
                 const picked = c.id === activeId
                 const turned = picked && flipped === c.id
@@ -137,19 +138,16 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
                 )
               })}
             </div>
-            <div className={DESK_SPLIT + ' mt-5'}>
-              <div className={DESK_COL}>
-                {top && <WalletFocus entry={top} dir={topDir} txs={txs} ctx={ctx} onOpen={onOpen} onAdjust={onAdjust} />}
-              </div>
-              <div className={DESK_COL}>
-                {children}
-                {archivedButton}
-              </div>
+            {top && <WalletFocus entry={top} dir={topDir} txs={txs} ctx={ctx} onOpen={onOpen} onAdjust={onAdjust} />}
             </div>
-          </>
+            <div className={DESK_COL}>
+              {children}
+              {archivedButton}
+            </div>
+          </div>
         )}
         {entries.length === 0 && (
-          <div className="lg:max-w-[560px]">
+          <div className={DESK_MAIN}>
             {children}
             {archivedButton}
           </div>

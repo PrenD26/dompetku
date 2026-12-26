@@ -37,7 +37,7 @@ import { useViewLayer } from '../lib/view/history'
 import { navTransition } from '../lib/view/vt'
 import { useHeldPanel } from '../lib/view/panel'
 import { walletLabels } from '../lib/finance/walletInduk'
-import { DESK_COL, DESK_SEG, DESK_SPLIT } from '../components/layout/Desktop'
+import { DESK_COL, DESK_MAIN, DESK_SEG, DESK_SPLIT } from '../components/layout/Desktop'
 
 /* Jenis aset di ringkasan. */
 const LABEL = TYPE_LABEL
@@ -672,7 +672,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
                      className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-10 mt-3 lg:top-0" />
 
       {sub === 'riwayat' ? (
-        <div key="riwayat" className="anim-pilih-in mt-3 lg:max-w-[860px]">
+        <div key="riwayat" className={'anim-pilih-in mt-3 ' + DESK_MAIN}>
           {salesTypes.length > 0 && (
             <SegTabs label="Jenis" value={salesKind} onChange={setSalesFilter} className={'mb-3 ' + DESK_SEG}
                      items={[{ key: 'semua', label: 'Semua' }, ...salesTypes.map((t) => ({ key: t, label: TYPE_LABEL[t] }))]} />

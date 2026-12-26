@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.1.0] — 2026-12-26
+
+### Baru
+- Di laptop, semua menu kini selebar dan sesejajar dengan Ringkasan.
+
+### Diperbaiki
+- Layar tidak lagi kosong saat pilihan Animasi diset Mati.
+
 ## [6.0.9] — 2026-12-25
 
 ### Baru

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DESK_MAIN, DESK_SPLIT } from '../layout/Desktop'
 import { fullDayLabel, rupiah } from '../../lib/util/format'
 import { btn, btn2, card } from '../../lib/view/ui'
 import { COIN_DECIMALS, LOT, fmtNum } from '../../lib/finance/investasi'
@@ -103,8 +104,8 @@ export default function MarketDetail({
 
   return (
     <div className={'space-y-3' + (flush ? '' : ' pt-3')
-      + (split ? ' lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0'
-        : side ? '' : ' lg:max-w-[860px]')}>
+      + (split ? ' ' + DESK_SPLIT + ' lg:space-y-0'
+        : side ? '' : ' ' + DESK_MAIN)}>
       <section className={card}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

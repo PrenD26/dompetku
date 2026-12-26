@@ -25,7 +25,7 @@ import { withTrades } from '../../lib/finance/walletFlow'
 import SegTabs from '../ui/SegTabs'
 import KelolaHead from '../layout/KelolaHead'
 import { useIsDesktop } from '../layout/OneHeader'
-import { DESK_SEG } from '../layout/Desktop'
+import { DESK_MAIN, DESK_SEG } from '../layout/Desktop'
 import { toast } from '../../lib/view/toast'
 import { rupiah, WALLET_KIND } from '../../lib/util/format'
 import { useViewLayer } from '../../lib/view/history'
@@ -372,7 +372,8 @@ export default function Manage({ accounts, archived, categories, userId, reload,
 
   return (
     <div>
-      {screen}
+      {/* Layar kedua (arsip, aturan, grup) satu kolom: di desktop selebar kolom utama. */}
+      <div className={view ? DESK_MAIN : undefined}>{screen}</div>
 
       {shown && (
         <BottomSheet onClose={closeSheet} closing={held.closing} label={sheetLabel(shown)}

@@ -12,7 +12,7 @@ import { cashflowTx, cashWalletIds, dueAmount, dueOf, dueShort, isOverdue, isUnc
 import Collapse from '../ui/Collapse'
 import KelolaHead, { KCARD, KLABEL, useEmbedded } from '../layout/KelolaHead'
 import { useIsDesktop } from '../layout/OneHeader'
-import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
+import { DESK_COL, DESK_MAIN, DESK_SPLIT } from '../layout/Desktop'
 import Modal from '../ui/Modal'
 import { DebtForm, DebtEdit } from './DebtForm'
 import DebtDetail from './DebtDetail'
@@ -281,7 +281,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
   let body
   if (screen?.type === 'detail' && current) {
     body = (
-      <div className="lg:max-w-[720px]">
+      <div className={DESK_MAIN}>
         <DebtDetail debt={current} accounts={accounts} payments={pays} onBack={leave}
                     onPay={() => openSub({ type: 'pay' })} onEdit={() => openSub({ type: 'edit' })}
                     onDelete={() => openSub({ type: 'delete' })} onToggleUncollectible={() => toggleUncollectible(current)} />
@@ -410,7 +410,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
               </button>
             </div>
           )}
-          <div className="mt-4 grid grid-cols-3 gap-4">
+          <div className="mt-4 grid grid-cols-3 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_380px] xl:gap-5">
             {stats.map(([label, value, tone]) => (
               <section key={label} className={KCARD + ' min-w-0 px-5 py-4'}>
                 <div className="text-[12px] font-bold text-muted">{label}</div>
