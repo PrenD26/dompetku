@@ -16,6 +16,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.1.1] — 2026-12-28
+
+### Baru
+- Rekap siklus lalu bisa dilihat dan dibagikan sebagai gambar.
+- Cek dulu dampak belanja lewat “Aman gak kalau beli ini?”.
+- Avara AI menjawab “aman gak kalau beli sepatu 600rb?”.
+- Pengingat jatuh tempo di HP, khusus aplikasi Android.
+
+### Diperbaiki
+- Ubah hutang atau piutang kini bisa disimpan tanpa galat.
+- Impor beberapa berkas tidak lagi galat saat menampilkan berkas berikutnya.
+- Daftar impor tidak lagi galat pada baris yang sudah tersimpan.
+
 ## [6.1.0] — 2026-12-26
 
 ### Baru

@@ -6,6 +6,7 @@ import { handleCatatLink } from './catatLink'
 import { handleAiLink } from './aiLink'
 import { terimaBagikan } from './bagikanMasuk'
 import { toast } from './toast'
+import { initPengingat } from './pengingat'
 
 const Bagikan = registerPlugin('AvaraBagikan')
 const bacaBagikan = () => terimaBagikan({
@@ -25,6 +26,7 @@ export function initNative() {
   document.documentElement.classList.add('native')
   initOAuthReturn()
   initDriveReturn()
+  initPengingat()
   /* Berkas dari menu Bagikan: saat aplikasi sudah terbuka (peristiwa) dan saat baru dinyalakan (ambil). */
   Bagikan.addListener('bagikan', bacaBagikan)
   bacaBagikan()

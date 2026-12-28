@@ -1,6 +1,7 @@
 /* Jalur perintah suara Dashboard: memahami ucapan, membuka panel/form yang tepat,
    dan menjawab pertanyaan. Dipindah dari `Dashboard.jsx` tanpa mengubah perilaku;
    semua state, data, dan navigasi tetap milik Dashboard dan masuk lewat parameter. */
+import { simulasiSpec } from '../../lib/finance/simulasi'
 import { supabase } from '../../lib/data/supabase'
 import { toast } from '../../lib/view/toast'
 import { aturanError, aturanTabelHilang, insertRule } from '../../lib/data/kategoriAturanDb'
@@ -25,7 +26,7 @@ export function useVoiceFlow({
   voiceAnswer, setVoiceAnswer, setCategoryPrefill, setWalletPrefill, openRencana,
   setDebtVoice, setError, setScanPrefill, setSearchQuery, setPanel,
   niatSeq, lastTurn, turns, openVoiceMenu, onEdit, remove, bulkCategory, startVoice, tapVoice,
-  setBatch, setFocusDebt,
+  setBatch, setFocusDebt, simulasiCtx,
 }) {
   /* Hasil mikrofon. Pertanyaan yang dikenal dijawab dengan kartu kecil, perintah catat membuka
      form Catat lewat jalur `prefill` yang sama dengan Duplikat dan Scan struk (tidak pernah
@@ -63,6 +64,7 @@ export function useVoiceFlow({
       trades: view.trades || [],
       gtx: base.gtx || [],
       balances,
+      simulasi: simulasiCtx,
     }
 
     /* Kalimat yang tidak sepele dipahami Avara AI: pertanyaan spontan dijawab lewat alat di HP
@@ -74,7 +76,7 @@ export function useVoiceFlow({
     let planAnswer = null
     const seqStart = ++niatSeq.current
     const isChip = followChips(turn?.follow?.type).some((c) => c.text === heardText)
-    if (!skipRapi && !isChip && !parseMenuVoice(heardText) && needsRapi(heardText, prevQ, { accounts, categories: base.categories })) {
+    if (!skipRapi && !isChip && !simulasiSpec(heardText) && !parseMenuVoice(heardText) && needsRapi(heardText, prevQ, { accounts, categories: base.categories })) {
       const aiReady = aiOn() && navigator.onLine
       const viaTanya = aiReady && usesTanya(heardText)
       const known = viaTanya ? null : recallRapi(userId, heardText, prevQ)

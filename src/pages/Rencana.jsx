@@ -15,6 +15,8 @@ import { navTransition } from '../lib/view/vt'
 import { gerakMs } from '../lib/view/gerak'
 import { cashAccounts } from '../lib/finance/paylater'
 import Bersama from './Bersama'
+import FiturRows from '../components/budget/FiturRows'
+import { BeliSheet, RekapSheet } from '../components/budget/FiturSheets'
 import { DESK_COL, DESK_MAIN, DESK_SEG, DESK_SPLIT } from '../components/layout/Desktop'
 
 const TOP = [
@@ -114,9 +116,16 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
 
   /* Blok Berulang di halaman Anggaran (3 terdekat jatuh tempo); ketuk membuka modal Transaksi berulang. */
   const budgetMore = (
-    <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []}
-                   onOpen={() => setModal({ type: 'recur', start: 'list' })} />
+    <>
+      <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []}
+                     onOpen={() => setModal({ type: 'recur', start: 'list' })} />
+      <FiturRows userId={d.userId} onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} />
+    </>
   )
+  const catatBeli = (item) => {
+    closeModal()
+    setTimeout(() => d.catatBeli(item), gerakMs(320))
+  }
   /* Aksi saran dari dalam modal: tutup modal dulu, baru jalankan aksinya (menghindari dua lapisan riwayat). */
   const runInsight = (item) => {
     if (!modal) { d.runInsight(item); return }
@@ -222,6 +231,14 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
             <BudgetAll userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
                        payday={d.base.profile?.payday_day ?? null} online={d.online}
                        onChanged={d.load} onOpenCategories={d.openCategories} onClose={closeModal} />
+          </Modal>
+        ) : modalHeld.data.type === 'beli' ? (
+          <Modal closing={modalHeld.closing} label="Aman gak kalau beli ini" onClose={closeModal} smooth>
+            <BeliSheet d={d} onClose={closeModal} onCatat={catatBeli} />
+          </Modal>
+        ) : modalHeld.data.type === 'rekap' ? (
+          <Modal closing={modalHeld.closing} label="Rekap siklus lalu" onClose={closeModal} smooth>
+            <RekapSheet d={d} onClose={closeModal} />
           </Modal>
         ) : (
           <Modal closing={modalHeld.closing} label="Saran" onClose={closeModal}>

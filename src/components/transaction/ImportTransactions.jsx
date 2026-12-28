@@ -58,7 +58,7 @@ import {
 import { BatchChip, ImportSteps } from './ImportChrome'
 import { ImportDoneStage, ImportSavingStage, ImportBusyStage, ImportPickStage, ImportPasswordStage } from './ImportStages'
 import {
-  tagSoft, tagWarn, actPri, actSec, actGhost, confText, reconTag, tileFor,
+  tag, tagSoft, tagWarn, actPri, actSec, actGhost, confText, reconTag, tileFor,
 } from './ImportReviewBits'
 import {
   ImportBackBtn, ImportNewWalletForm, ImportWalletPick, ImportRowEdit,

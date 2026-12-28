@@ -438,7 +438,7 @@ export function DebtEdit({ debt, accounts = [], locked = false, onSaved, onBack 
       }
       Object.assign(update, planned.out)
       /* Koreksi saldo dan perubahan hutang disimpan sebagai SATU operasi (fase 6). */
-      const out = await saveOp(userId || (await supabase.auth.getUser()).data?.user?.id, 'debt_edit',
+      const out = await saveOp((await supabase.auth.getUser()).data?.user?.id, 'debt_edit',
         { debtId: debt.id, ...(correction ? { correction } : {}), update })
       if (out.error) {
         if (Object.keys(planned.out).length && migrasiMsg(out.error)) throw new Error(migrasiMsg(out.error))

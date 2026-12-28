@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.1.0",
+  "version": "6.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,6 +13,7 @@
     "test:changelog": "node tests/test-changelog.mjs",
     "test:update": "node tests/test-update.mjs",
     "test:rilis": "node tests/test-release-notes.mjs",
+    "test:fitur": "node tests/test-fitur-baru.mjs",
     "test:drive": "node tests/test-drive-return.mjs",
     "test:rpc": "node tests/test-rpc.mjs",
     "test:rumus": "node tests/test-rumus-saldo.mjs",
@@ -128,6 +129,8 @@
     "@capacitor/core": "8.6.3",
     "@capacitor/file-transfer": "2.0.7",
     "@capacitor/filesystem": "8.1.6",
+    "@capacitor/local-notifications": "8.3.2",
+    "@capacitor/share": "8.0.4",
     "@supabase/supabase-js": "^2.117.3",
     "@tailwindcss/vite": "^4.3.3",
     "jspdf": "^4.2.1",

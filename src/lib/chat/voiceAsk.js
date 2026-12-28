@@ -37,6 +37,7 @@ import {
 } from './voicePerintah.js'
 import { balanceAnswer, WALLET_KIND } from './voiceSaldo.js'
 import { followSpec, followText } from './voiceLanjut.js'
+import { simulasi, simulasiSpec } from '../finance/simulasi.js'
 import { txCommand } from './voiceTxUbah.js'
 import { kategoriMassal, kategoriMassalSpec } from './voiceKategoriMassal.js'
 import {
@@ -125,6 +126,19 @@ function answerVoice(raw, ctx, now, prev) {
         amount: parsed.amount,
       }
     }
+  }
+
+  /* "aman gak kalau beli … 600rb": pertanyaan, jadi dijawab sebelum sempat dibaca sebagai catatan. */
+  const beli = ctx.simulasi && simulasiSpec(raw)
+  if (beli) {
+    const s = simulasi({ amount: beli.amount, ...ctx.simulasi })
+    const fmt = ctx.simulasi.fmt ?? ((n) => 'Rp ' + n.toLocaleString('id-ID'))
+    const detail = [
+      s.detail,
+      s.jatah && `Jatah harian ${fmt(s.jatah.before)} jadi ${fmt(s.jatah.after)}.`,
+      s.akhir && `Perkiraan akhir siklus ${fmt(s.akhir.after)}.`,
+    ].filter(Boolean).join(' ')
+    return { title: `Beli ${beli.name || 'ini'} ${fmt(s.amount)}`, value: s.title, detail, speak: `${s.title}. ${s.detail}` }
   }
 
   /* "pindahkan semua gojek ke transportasi" diawali kata perintah, jadi harus dikenali SEBELUM `COMMAND`. */

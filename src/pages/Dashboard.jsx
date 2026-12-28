@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import GuideHost from '../components/guide/GuideHost'
-import { useMasked } from '../lib/util/format'
+import { maskedRupiah, rupiah, useMasked } from '../lib/util/format'
 import { backupNow, autoEnabled, isDue, silentAllowed, markSilentFail, canRemind } from '../lib/data/backup'
 import { syncQueue, retryItem, removeItem, readProfile } from '../lib/data/offline'
 import { card } from '../lib/view/ui'
@@ -28,6 +28,7 @@ import { gerakMs, reduced } from '../lib/view/gerak'
 import { ENTER_TOTAL_MS, useEnterRise } from '../lib/view/enterRise'
 import { takeCatat, useCatatRequest } from '../lib/view/catatLink'
 import { takeAi, useAiRequest } from '../lib/view/aiLink'
+import { usePengingat } from './dashboard/usePengingat'
 import { takeBagikan, useBagikanRequest } from '../lib/view/bagikanMasuk'
 import { useBalasanNotif } from './dashboard/useBalasanNotif'
 import VoicePill from '../components/ui/VoicePill'
@@ -332,7 +333,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     cycle, spent, total, holdings, investTotal, groupParts, groupNow,
     wealthTotal, wealthNet, wealthSeries, wealthMonth,
     budgets, budgetMap, budgetLimit, budgetUsed, budgetPct, safe,
-    due, debtDue, debtTile,
+    due, todayKey, debtDue, debtTile,
     accName, kelompok, catName, catIcon, invName, balances, goals, rules,
     insights, status, cashflow, cycleDays, cycleTotals, cycleNext,
     tagihan, kategoriTop, bulanIni, mingguIni, rajin, investTren,
@@ -442,6 +443,19 @@ export default function Dashboard({ session, onReady, booted = false }) {
 
   /* Widget Catat cepat: form Catat terisi nominal, catatan, kategori, dan wallet kebiasaan. Tidak pernah
      langsung menyimpan: pengguna memeriksa lalu menyimpan sendiri. Kategori/wallet yang sudah dihapus dilewati. */
+  usePengingat({
+    userId, loaded, recurring: base.recurring, debts: view.debts, accounts, txs: view.txs, catName, todayKey, masked,
+    open: (req) => {
+      if (req.type === 'berulang') {
+        const item = base.recurring.find((r) => String(r.id) === String(req.ref))
+        if (item) runInsight({ action: { kind: 'due', item } })
+      } else if (req.type === 'hutang') {
+        const debt = view.debts?.find((x) => String(x.id) === String(req.ref))
+        if (debt) { setFocusDebt(debt); setPanel('hutang') }
+      } else changeTab('kekayaan')
+    },
+  })
+
   const openQuickEntry = (q) => {
     if (!loaded) return
     setScanPrefill({
@@ -502,6 +516,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     setDebtVoice, setError, setScanPrefill, setSearchQuery, setPanel,
     niatSeq, lastTurn, turns, openVoiceMenu, onEdit, remove, bulkCategory, startVoice, tapVoice,
     setBatch, setFocusDebt,
+    simulasiCtx: { total, safe, cashflow, fmt: masked ? maskedRupiah : rupiah },
   })
   /* Riwayat percakapan halaman Avara AI. Ucapan dan ketikan lewat `thread.ask`, pembungkus `onVoice`. */
   const thread = useAiThread({ voiceAnswer, onVoice })
@@ -831,7 +846,8 @@ export default function Dashboard({ session, onReady, booted = false }) {
           <div className={(tabAnim ? tabAnim + ' ' : '') + 'rise-stagger'}>
             <HeaderTitleContext.Provider value={headerTitle}>
               <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle} req={rencanaReq} onReqDone={() => setRencanaReq(null)}
-                       d={{ userId, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, runInsight, dismissInsight, openCategories, OfflineNote }} />
+                       d={{ userId, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
+                           catatBeli: (b) => { setScanPrefill({ kind: 'pengeluaran', amount: b.amount, note: b.name }); setPanel('transaksi') } }} />
             </HeaderTitleContext.Provider>
           </div>
         )}
