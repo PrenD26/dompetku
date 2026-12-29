@@ -2,4 +2,14 @@
 <resources>
     <string name="avara_widget_label">Ringkasan Avara</string>
     <string name="avara_widget_desc">Total Kekayaan dan sisa anggaran, dengan tombol Catat dan Tanya AI.</string>
+    <string name="avara_widget_kekayaan_label">Kekayaan Avara</string>
+    <string name="avara_widget_kekayaan_desc">Total Kekayaan dan perubahan bulan ini.</string>
+    <string name="avara_widget_anggaran_label">Anggaran Avara</string>
+    <string name="avara_widget_anggaran_desc">Cincin anggaran, sisa uang, dan jatah harian.</string>
+    <string name="avara_widget_tujuan_label">Tujuan Avara</string>
+    <string name="avara_widget_tujuan_desc">Progres tujuan tabungan yang paling dekat selesai.</string>
+    <string name="avara_widget_bulan_label">Bulan Ini Avara</string>
+    <string name="avara_widget_bulan_desc">Pengeluaran bulan ini dibanding bulan lalu.</string>
+    <string name="avara_widget_cepat_label">Catat Cepat Avara</string>
+    <string name="avara_widget_cepat_desc">Pintasan catat pengeluaran, pemasukan, Avara AI, dan buka aplikasi.</string>
 </resources>

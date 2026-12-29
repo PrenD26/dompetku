@@ -172,7 +172,7 @@ Detail ada di komentar kepala tiap berkas; tabel ini hanya penunjuk dan aturan y
 | Pembaruan PWA | `components/layout/UpdatePrompt.jsx` | `registerType: 'prompt'`: pembaruan hanya dipasang atas persetujuan pengguna lewat modal pembaruan. |
 | Layar pembuka | `components/layout/BootScreen.jsx`, kelas `.boot-*` | Murni CSS/SVG, mati bila `prefers-reduced-motion`. |
 | Ikon PWA | `scripts/icons.mjs`, `public/favicon.svg` | Dihasilkan dari SVG; geometri logo diduplikasi di `ui/Logo.jsx`, ubah keduanya. |
-| Widget beranda Android | `scripts/android-native/AvaraWidget*.java`, `scripts/android-widget/res/`, `src/lib/view/widgetPayload.js`, `widgetAndroid.js` | Widget 4x2 berisi Total Kekayaan dan sisa anggaran; teks diformat di JS lalu disimpan plugin `AvaraWidget` (prefs internal) dan digambar `AvaraWidgetProvider`. Tombol memakai tautan `catat` dan `ai`; mode samar dan tema ikut aplikasi. Tes: `test:widget-apk`. |
+| Widget beranda Android | `scripts/android-native/AvaraWidget*.java`, `scripts/android-widget/res/`, `src/lib/view/widgetPayload.js`, `widgetAndroid.js` | Enam widget: Ringkasan (4x2), Kekayaan (2x2), Anggaran (4x2), Tujuan (4x2), Bulan ini (2x2), Catat cepat (4x1). Teks diformat di JS lalu disimpan plugin `AvaraWidget` (prefs per jenis) dan digambar provider masing-masing; Anggaran menggambar cincin lewat `ringBitmap`. Tombol memakai tautan `catat` dan `ai`; mode samar dan tema ikut aplikasi. Tes: `test:widget-apk`. |
 
 ## Struktur folder
 

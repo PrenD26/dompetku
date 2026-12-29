@@ -32,7 +32,7 @@ import {
 import { debtSplit } from '../../lib/finance/tile'
 import { dueOf, isUncollectible } from '../../lib/finance/debts'
 import { writeSaranAi } from './data'
-import { payloadWidget } from '../../lib/view/widgetPayload'
+import { payloadWidgets } from '../../lib/view/widgetPayload'
 import { sinkronWidget } from '../../lib/view/widgetAndroid'
 
 export function useDashboardData({ userId, base, loaded, masked, hiddenInsights, saranAi, setSaranAi }) {
@@ -169,16 +169,6 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   const budgetLimit = budgets.reduce((s, b) => s + Math.max(0, Number(b.amount || 0)), 0)
   const budgetUsed = budgets.reduce((s, b) => s + (Number(b.amount || 0) > 0 ? (spent[b.category_id] ?? 0) : 0), 0)
   const budgetPct = budgetLimit ? (budgetUsed / budgetLimit) * 100 : 0
-  /* Widget layar utama APK (Total Kekayaan dan sisa anggaran): salinan terakhir dikirim
-     tiap angka, mode samar, atau tema berubah. Di web panggilan ini tidak melakukan apa pun. */
-  useEffect(() => {
-    if (!loaded) return
-    const root = document.documentElement
-    const gelap = root.classList.contains('dark') || root.classList.contains('amoled')
-    sinkronWidget(payloadWidget({
-      kekayaan: wealthTotal, budgetLimit, budgetUsed, budgetPct, masked, gelap, waktu: Date.now(),
-    }))
-  }, [loaded, wealthTotal, budgetLimit, budgetUsed, budgetPct, masked, temaWidget])
   /* "Aman sampai gajian" hanya masuk akal kalau ada anggaran. Pengeluaran
      yang dihitung adalah yang punya baris anggaran, sama dengan total cincin. */
   const safe = safeToSpend(budgetLimit, budgetUsed, cycle)
@@ -350,6 +340,19 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
 
   /* Kartu Hutang: hanya muncul bila ada sisa hutang/piutang. */
   const debtTile = debtSplit(view.debts || [])
+
+  /* Semua widget layar utama APK (Ringkasan, Kekayaan, Anggaran, Tujuan, Bulan ini,
+     Catat cepat): salinan terakhir dikirim tiap angka, mode samar, atau tema berubah.
+     Di web panggilan ini tidak melakukan apa pun. */
+  useEffect(() => {
+    if (!loaded) return
+    const root = document.documentElement
+    const gelap = root.classList.contains('dark') || root.classList.contains('amoled')
+    sinkronWidget(payloadWidgets({
+      kekayaan: wealthTotal, wealthMonth, budgetLimit, budgetUsed, budgetPct, safe,
+      goals, bulanIni, masked, gelap, waktu: Date.now(),
+    }))
+  }, [loaded, wealthTotal, wealthMonth, budgetLimit, budgetUsed, budgetPct, safe, goals, bulanIni, masked, temaWidget])
 
   return {
     queue, view, sortedAccounts, accounts, archived, everyWallet, sortedTxs,

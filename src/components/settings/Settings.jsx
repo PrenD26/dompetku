@@ -60,6 +60,16 @@ const NAV_PREVIEWS = { dock: NavDockPreview, classic: NavClassicPreview }
 const WIDGET_PREVIEWS = { bersih: WidgetBersihPreview, ilustrasi: WidgetIlustrasiPreview }
 const GERAK_PREVIEWS = { mati: GerakMatiPreview, halus: GerakHalusPreview, penuh: GerakPenuhPreview }
 
+/* Widget layar utama Android yang bisa dipasang dari Preferensi → Antarmuka. */
+const WIDGET_HOME = [
+  { key: 'ringkasan', label: 'Ringkasan', desc: 'Total Kekayaan, sisa anggaran, tombol Catat & AI', ukuran: '4×2' },
+  { key: 'kekayaan', label: 'Total Kekayaan', desc: 'Nilai bersih dan perubahan bulan ini', ukuran: '2×2' },
+  { key: 'anggaran', label: 'Anggaran', desc: 'Cincin pemakaian, sisa anggaran, jatah harian', ukuran: '4×2' },
+  { key: 'tujuan', label: 'Tujuan', desc: 'Progres tujuan tabungan terdekat', ukuran: '4×2' },
+  { key: 'bulan', label: 'Bulan ini', desc: 'Pengeluaran bulan ini vs bulan lalu', ukuran: '2×2' },
+  { key: 'cepat', label: 'Catat cepat', desc: 'Catat keluar, masuk, tanya AI, buka aplikasi', ukuran: '4×1' },
+]
+
 const ACCENTS = [['biru', 'Biru'], ['hijau', 'Hijau'], ['kuning', 'Kuning'], ['merah', 'Merah'], ['lilac', 'Lilac']]
 /* 'oranye' sengaja tidak ada di daftar: 5 preset + roda warna = 6 chip × 36px
    (266px termasuk jarak), muat satu baris di layar ≥338px. */
@@ -161,13 +171,14 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   useToastFrom(error, setError)
   useToastFrom(msg, setMsg, 'success')
 
-  /* Pasang widget layar utama lewat dialog sistem (Android 8+). Bila peluncur HP tidak
-     mendukung, pengguna diarahkan menambahkannya dari layar utama. */
-  const pasangWidgetBeranda = async () => {
-    const r = await mintaPasangWidget()
+  /* Pasang salah satu widget layar utama lewat dialog sistem (Android 8+). Bila peluncur HP
+     tidak mendukung, pengguna diarahkan menambahkannya dari layar utama. */
+  const pasangWidget = async (jenis) => {
+    const r = await mintaPasangWidget(jenis)
     if (!r) return setError('Widget beranda belum tersedia di APK ini.')
     if (!r.didukung || !r.diminta) return setError('Tambahkan dari layar utama: tekan lama, pilih Widget, lalu Avara.')
     setMsg('Ikuti petunjuk di layar untuk memasang widget.')
+    setChoice(null)
   }
 
   const [accent, setAccentState] = useState(getAccent())
@@ -188,7 +199,8 @@ export default function Settings({ user, name, avatar, online, summary, onChange
      di sini. Laptop memakai tata letak dua panel (DesktopSettings), tanpa baris ini. */
   const isDesktop = useIsDesktop()
   const kelolaOut = !isDesktop
-  /* Lembar Font / Animasi / Navigasi / Gaya widget: 'font' | 'gerak' | 'nav' | 'widget' | null. */
+  /* Lembar Font / Animasi / Navigasi / Gaya widget / Widget beranda:
+     'font' | 'gerak' | 'nav' | 'widget' | 'widgets' | null. */
   const [choice, setChoice] = useState(null)
   const widgetStyle = useWidgetStyle()
   const heldChoice = useHeldPanel(choice)
@@ -738,9 +750,9 @@ export default function Settings({ user, name, avatar, online, summary, onChange
               </>
             )}
             {widgetTersedia() && (
-              <Row icon="av-phone" tint="blue" title="Widget beranda"
-                   desc="Total Kekayaan dan sisa anggaran di layar utama"
-                   onClick={pasangWidgetBeranda} />
+              <Row icon="av-phone" tint="blue" title="Widget beranda" value="6 pilihan"
+                   desc="Enam widget cantik untuk layar utama"
+                   onClick={() => setChoice('widgets')} />
             )}
             <Row icon="bell" tint="pink" title="Suara sistem"
                  trailing={<Switch checked={sound} label="Suara sistem"
@@ -839,6 +851,22 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                      cards={{ previews: WIDGET_PREVIEWS }}
                      onPick={setWidgetStyle} onClose={() => setChoice(null)}
                      action={{ label: 'Selesai', onClick: () => setChoice(null) }} />
+      )}
+      {heldChoice.mounted && heldChoice.data === 'widgets' && (
+        <BottomSheet label="Widget beranda" closing={heldChoice.closing} onClose={() => setChoice(null)}>
+          <h2 className="m-0 text-center text-[18px] font-bold tracking-tight">Widget beranda</h2>
+          <p className="m-0 mt-1 mb-3 text-center text-[12px] leading-relaxed text-muted">
+            Pilih satu, lalu ikuti petunjuk layar untuk memasangnya.
+          </p>
+          <div className="overflow-hidden rounded-card border border-line bg-[var(--inset)]">
+            {WIDGET_HOME.map((w) => (
+              <Row key={w.key} icon="widget" tint="blue" title={w.label}
+                   desc={`${w.desc} · ${w.ukuran}`} value="Pasang"
+                   onClick={() => pasangWidget(w.key)} />
+            ))}
+          </div>
+          <button type="button" className={btn + ' mt-3 w-full'} onClick={() => setChoice(null)}>Selesai</button>
+        </BottomSheet>
       )}
       {heldChoice.mounted && heldChoice.data === 'nav' && (
         <ChoiceSheet title="Navigasi" icon="av-nav" closing={heldChoice.closing} value={navStyle}

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget 4x2 "Tujuan": progres satu tujuan tabungan yang paling dekat selesai. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/avara_widget_akar"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/avara_widget_bg_tujuan_gelap"
+    android:orientation="vertical"
+    android:paddingLeft="14dp"
+    android:paddingTop="11dp"
+    android:paddingRight="14dp"
+    android:paddingBottom="11dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="3dp"
+            android:background="@drawable/avara_widget_garis_tujuan"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/avara_widget_tujuan_judul"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Tujuan"
+            android:textColor="#C7BCE8"
+            android:textSize="10.5sp" />
+
+        <TextView
+            android:id="@+id/avara_widget_tujuan_persen"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/avara_widget_pill_ungu"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingLeft="8dp"
+            android:paddingTop="2.5dp"
+            android:paddingRight="8dp"
+            android:paddingBottom="2.5dp"
+            android:text="65%"
+            android:textColor="#E2D4FF"
+            android:textSize="10.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/avara_widget_tujuan_nama"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Dana darurat"
+        android:textColor="#FFFFFF"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/avara_widget_tujuan_sub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Rp 6.500.000 dari Rp 10.000.000"
+        android:textColor="#C7BCE8"
+        android:textSize="11sp" />
+
+    <ProgressBar
+        android:id="@+id/avara_widget_tujuan_bilah"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_marginTop="9dp"
+        android:max="100"
+        android:progress="65"
+        android:progressBackgroundTint="#558B7CE8"
+        android:progressTint="#A78BFA" />
+</LinearLayout>

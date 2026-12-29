@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4x1 sel; diperbarui dari aplikasi (bukan jadwal), jadi updatePeriodMillis 0. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="52dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="52dp"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/avara_widget_cepat"
+    android:previewLayout="@layout/avara_widget_cepat"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/avara_widget_cepat_desc" />

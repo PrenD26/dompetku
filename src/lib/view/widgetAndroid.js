@@ -10,15 +10,15 @@ export const widgetTersedia = () => {
   try { return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' } catch { return false }
 }
 
-/* Kirim salinan terakhir ke widget. Dipanggil tiap angka di Ringkasan berubah; isi yang
-   sama tidak dikirim ulang ke native supaya tidak memicu pembaruan widget berulang.
+/* Kirim salinan terakhir semua widget ke native. Dipanggil tiap angka di Ringkasan berubah;
+   isi yang sama tidak dikirim ulang supaya tidak memicu pembaruan widget berulang.
    Waktu tidak ikut kunci: efek ganda dengan angka sama tidak perlu mengirim dua kali. */
-export async function sinkronWidget(payload) {
-  if (!payload || !widgetTersedia()) return
-  const kunci = JSON.stringify({ ...payload, waktu: '' })
+export async function sinkronWidget(payloads) {
+  if (!payloads || !widgetTersedia()) return
+  const kunci = JSON.stringify(payloads, (key, value) => (key === 'waktu' ? undefined : value))
   if (kunci === terakhir) return
   try {
-    await Native.perbarui(payload)
+    await Native.perbarui(payloads)
     terakhir = kunci
   } catch {
     /* APK lama tanpa plugin: coba lagi lain kali. */
@@ -33,11 +33,12 @@ export async function hapusWidget() {
   try { await Native.hapus() } catch { /* APK lama tanpa plugin */ }
 }
 
-/* Minta sistem memasang widget (requestPinAppWidget, Android 8+).
+/* Minta sistem memasang salah satu widget (requestPinAppWidget, Android 8+).
+   `jenis`: ringkasan | kekayaan | anggaran | tujuan | bulan | cepat.
    -> { didukung, diminta } atau null bila web/APK lama. */
-export async function pasangWidget() {
+export async function pasangWidget(jenis = 'ringkasan') {
   if (!widgetTersedia()) return null
-  try { return (await Native.pasang()) ?? {} } catch { return null }
+  try { return (await Native.pasang({ jenis })) ?? {} } catch { return null }
 }
 
 /* Untuk tes: lupakan isi yang terakhir dikirim. */

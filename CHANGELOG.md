@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.1.7] — 2026-12-29
+
+### Baru
+- Ada enam widget layar utama Android: Ringkasan, Kekayaan, Anggaran, Tujuan, Bulan ini, Catat cepat.
+- Tiap widget punya warna, bentuk, dan ukuran sendiri supaya mudah dibedakan di layar utama.
+- Widget Anggaran menampilkan cincin pemakaian, sisa uang, dan jatah harian.
+- Widget Tujuan menampilkan progres tujuan tabungan yang paling dekat selesai.
+- Pengaturan → Widget beranda kini berisi pilihan widget yang bisa dipasang.
+
 ## [6.1.6] — 2026-12-29
 
 ### Baru

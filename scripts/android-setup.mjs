@@ -120,20 +120,30 @@ if (!xml.includes('AvaraBalasReceiver')) {
         </receiver>
     </application>`)
 }
-/* Widget layar utama "Ringkasan Avara" (AvaraWidgetProvider.java). Dicari pemilih widget
-   lewat intent-filter APPWIDGET_UPDATE dan meta-data appwidget.provider. */
-if (!xml.includes('AvaraWidgetProvider')) {
-  if (!xml.includes('</application>')) throw new Error('Tag application tidak ditemukan')
+/* Widget layar utama Avara (AvaraWidgetProvider dan turunannya). Dicari pemilih widget
+   lewat intent-filter APPWIDGET_UPDATE dan meta-data appwidget.provider. Satu receiver
+   per jenis widget. */
+const WIDGET_RECEIVERS = [
+  ['AvaraWidgetProvider', 'avara_widget_label', 'avara_widget_info'],
+  ['AvaraWidgetKekayaan', 'avara_widget_kekayaan_label', 'avara_widget_kekayaan_info'],
+  ['AvaraWidgetAnggaran', 'avara_widget_anggaran_label', 'avara_widget_anggaran_info'],
+  ['AvaraWidgetTujuan', 'avara_widget_tujuan_label', 'avara_widget_tujuan_info'],
+  ['AvaraWidgetBulan', 'avara_widget_bulan_label', 'avara_widget_bulan_info'],
+  ['AvaraWidgetCepat', 'avara_widget_cepat_label', 'avara_widget_cepat_info'],
+]
+if (!xml.includes('</application>')) throw new Error('Tag application tidak ditemukan')
+for (const [kelas, label, info] of WIDGET_RECEIVERS) {
+  if (xml.includes(`android:name=".${kelas}"`)) continue
   xml = xml.replace('</application>', `    <receiver
-            android:name=".AvaraWidgetProvider"
+            android:name=".${kelas}"
             android:exported="false"
-            android:label="@string/avara_widget_label">
+            android:label="@string/${label}">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/avara_widget_info" />
+                android:resource="@xml/${info}" />
         </receiver>
     </application>`)
 }
