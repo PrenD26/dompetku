@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.1.2] — 2026-12-29
+
+### Diperbaiki
+- Panel geser kini bergerak mulus dan seragam di seluruh aplikasi.
+- Latar gelap ikut meredup saat panel ditarik ke bawah.
+- Tarikan panel mengikuti pilihan Animasi, termasuk saat dimatikan.
+- Dialog konfirmasi menahan fokus dan menutup sehalus dialog lain.
+
 ## [6.1.1] — 2026-12-28
 
 ### Baru

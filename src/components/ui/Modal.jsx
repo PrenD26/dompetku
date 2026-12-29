@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { TWEEN_CLOSE, dimFor, pullY, shouldDismiss, velocityOf } from '../../lib/view/motion'
 import { reduced } from '../../lib/view/smooth'
+import { useSheetMotion } from '../../lib/view/useSheetMotion'
 import { gerakMs } from '../../lib/view/gerak'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
@@ -62,47 +62,20 @@ export default function Modal({ children, closing = false, full = false, origin 
     : <SheetModal closing={closing} label={label} onClose={onClose} wide={wide} smooth={smooth} penuh={penuh}>{children}</SheetModal>
 }
 
-/* Posisi awal/akhir sembunyi untuk gerak naik/turun: setinggi layar, jadi sheet (juga kartu di
-   tengah layar desktop) pasti sepenuhnya di luar layar. */
-const farY = () => (typeof window === 'undefined' ? 800 : window.innerHeight)
-
-/* Bentuk lembar untuk jarak `v` px dari posisi diam: turun + mengecil (transform-origin bawah),
-   sama seperti gerak lamanya. WAAPI dipakai supaya transform dan opacity jalan di compositor,
-   bukan ditulis Motion dari JS tiap frame — di WebView itu yang membuat lembar create/edit
-   (form panjang) tersendat. */
-const sheetFrame = (v, far) => ({
-  transform: `translate3d(0, ${v}px, 0) scale(${1 - 0.28 * Math.min(Math.max(v / (far * 0.8), 0), 1)})`,
-})
-const DUR_SHEET_OPEN = gerakMs(520)
-const DUR_SHEET_BACK = gerakMs(340)
-const EASE_SHEET_OPEN = 'cubic-bezier(.22, 1, .36, 1)'
-const EASE_SHEET_BACK = 'cubic-bezier(.22, 1.22, .36, 1)'
-const EASE_SHEET_CLOSE = `cubic-bezier(${(TWEEN_CLOSE.ease ?? [0.4, 0, 0.2, 1]).join(',')})`
-
 /* Panel lembar: naik dari bawah di HP, kartu di tengah layar desktop.
 
-   Gerak: buka, tutup, dan kembalinya lembar memakai WAAPI (`transform` + `opacity` scrim)
-   jadi berjalan di compositor. Posisi & gelap latar seirama lewat `sheetFrame`/`dimFor`.
+   Gerak: buka, tutup, dan kembalinya lembar memakai `useSheetMotion` (WAAPI `transform` +
+   `opacity` scrim) jadi berjalan di compositor dan sama dengan `Sheet float`.
    - Buka: dari luar layar (tanpa lonjakan di dasar layar) + membesar dari 0,72.
    - Tutup (prop `closing`, ditahan 320 ms oleh `useHeldPanel`): tween 300 ms dari posisi SAAT ITU, jadi
      lembar yang sedang ditarik langsung melanjutkan turun, bukan melompat ke awal.
-   - Tarik pegangan ke bawah (HP): lembar mengikuti jari langsung lewat style; dilepas cukup jauh atau
-     cukup cepat memanggil `onClose`, kalau tidak lembar kembali. Gestur hanya dari pegangan, bukan
-     seluruh lembar, supaya gulir isi lembar dan pengetikan tidak terganggu. Tanpa `onClose` lembar
-     tidak bisa ditarik (tidak ada cara menutupnya). Pemanggil yang menolak menutup (tidak mengubah
-     `closing`) membuat lembar kembali sendiri. Pointer events ditulis langsung, bukan `drag` Motion,
-     supaya `touch-action` dan seleksi teks di isi lembar tidak ikut berubah.
+   - Tarik pegangan ke bawah (HP): gestur hanya dari pegangan, bukan seluruh lembar, supaya gulir isi
+     lembar dan pengetikan tidak terganggu. Tanpa `onClose` lembar tidak bisa ditarik.
    - `prefers-reduced-motion`: lembar langsung di tempat, seperti aturan CSS lain. */
 function SheetModal({ children, closing = false, label = 'Panel', onClose, wide = false, smooth = false, penuh = false }) {
   const room = useRef(null)
   const box = useRef(null)
   const scrim = useRef(null)
-  const anims = useRef([])
-  const yRef = useRef(reduced() ? 0 : farY())
-  const grab = useRef(null)
-  const closingRef = useRef(closing)
-  closingRef.current = closing
-  const backTimer = useRef(0)
 
   useEscape(onClose, { active: !!onClose })
   useFocusTrap(box)
@@ -117,69 +90,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
     lockScroll()
     return unlockScroll
   }, [])
-
-  const cancelAnims = () => {
-    for (const a of anims.current) { try { a.cancel() } catch { /* sudah selesai */ } }
-    anims.current = []
-  }
-  /* Posisi visual sekarang, untuk melanjutkan animasi yang dibalik di tengah jalan. */
-  const readY = () => {
-    const el = box.current
-    const t = el ? getComputedStyle(el).transform : ''
-    if (t && t !== 'none') {
-      try { return new DOMMatrixReadOnly(t).m42 || 0 } catch { /* peramban lama */ }
-    }
-    return yRef.current
-  }
-  const paint = (v, far) => {
-    const el = box.current
-    if (el) el.style.transform = sheetFrame(v, far).transform
-    if (scrim.current) scrim.current.style.opacity = String(dimFor(v, far))
-  }
-  /* Satu animasi di compositor. `keep` menahan frame terakhir (tutup): tanpa itu lembar
-     tersentak terlihat lagi selama sisa jeda tahan 320 ms. */
-  const slide = (to, dur, easing, keep) => {
-    const el = box.current
-    if (!el) return
-    const far = farY()
-    const from = readY()
-    cancelAnims()
-    el.style.transform = ''
-    if (scrim.current) scrim.current.style.opacity = ''
-    yRef.current = to
-    if (!(dur > 0)) return
-    const fill = keep ? 'forwards' : 'backwards'
-    anims.current = [el.animate([sheetFrame(from, far), sheetFrame(to, far)], { duration: dur, easing, fill })]
-    if (scrim.current) {
-      anims.current.push(scrim.current.animate(
-        [{ opacity: dimFor(from, far) }, { opacity: dimFor(to, far) }],
-        { duration: dur, easing: 'linear', fill },
-      ))
-    }
-  }
-
-  /* Buka saat mount, tutup saat `closing` jadi true (atau kembali buka bila dibuka lagi selama ditahan).
-     Animasi sebelumnya dibatalkan di dalam `slide`; yang baru mulai dari posisi terakhir. */
-  useLayoutEffect(() => {
-    const el = box.current
-    if (!el) return undefined
-    if (reduced()) {
-      cancelAnims()
-      yRef.current = 0
-      el.style.transform = ''
-      if (scrim.current) scrim.current.style.opacity = ''
-      return undefined
-    }
-    if (closing) slide(farY(), gerakMs(TWEEN_CLOSE.duration * 1000), EASE_SHEET_CLOSE, true)
-    else slide(0, DUR_SHEET_OPEN, EASE_SHEET_OPEN, false)
-    return undefined
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [closing])
-
-  useEffect(() => () => {
-    clearTimeout(backTimer.current)
-    for (const a of anims.current) { try { a.cancel() } catch { /* sudah selesai */ } }
-  }, [])
+  const drag = useSheetMotion(box, scrim, { closing, onClose })
 
   /* Penanda global selama animasi BUKA sheet. Navigasi di dalam lapisan
      (`navTransition`) melewati View Transition bila penanda ini masih ada:
@@ -192,42 +103,6 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
     const t = setTimeout(() => el.classList.remove('panel-opening'), gerakMs(480))
     return () => { clearTimeout(t); el.classList.remove('panel-opening') }
   }, [])
-
-  /* Tarikan pegangan. `setPointerCapture` menjaga gestur tetap milik pegangan walau jari keluar darinya. */
-  const onGrabDown = (e) => {
-    if (!onClose || closingRef.current) return
-    if (e.pointerType === 'mouse' && e.button !== 0) return
-    clearTimeout(backTimer.current)
-    const y0 = readY()
-    cancelAnims()
-    yRef.current = y0
-    paint(y0, farY())
-    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* tak didukung: gestur tetap jalan */ }
-    grab.current = { id: e.pointerId, y0: e.clientY, base: y0, samples: [{ y: e.clientY, t: e.timeStamp }] }
-  }
-  const onGrabMove = (e) => {
-    const g = grab.current
-    if (!g || g.id !== e.pointerId) return
-    const v = pullY(g.base + (e.clientY - g.y0))
-    yRef.current = v
-    paint(v, farY())
-    g.samples.push({ y: e.clientY, t: e.timeStamp })
-    if (g.samples.length > 6) g.samples.shift()
-  }
-  const onGrabUp = (e) => {
-    const g = grab.current
-    if (!g || g.id !== e.pointerId) return
-    grab.current = null
-    if (e.type !== 'pointercancel' && onClose && shouldDismiss(yRef.current, velocityOf(g.samples))) {
-      onClose()
-      /* Bila pemanggil menolak menutup, `closing` tetap false: kembalikan lembar. */
-      backTimer.current = setTimeout(() => {
-        if (!closingRef.current) slide(0, DUR_SHEET_BACK, EASE_SHEET_BACK, false)
-      }, 120)
-    } else {
-      slide(0, DUR_SHEET_BACK, EASE_SHEET_BACK, false)
-    }
-  }
 
   /* Tinggi dan posisi lembar terhadap keyboard: lihat `lib/view/lembarKeyboard.js`.
 
@@ -242,7 +117,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
           tiap frame; lapisan gelap di atasnya yang mengikuti gerak lembar. Di web lapisan ini tersembunyi. */}
       <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />
       <div ref={scrim} aria-hidden="true" className="scrim-sheet scrim-split absolute inset-0"
-           onClick={() => { if (onClose && !closingRef.current) onClose() }} />
+           onClick={() => { if (onClose && !closing) onClose() }} />
       <div ref={box} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
              className={'surface hide-scroll relative w-full overflow-y-auto overscroll-contain mb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[32px] border border-line bg-white p-5 sm:mb-0 overlay-flat sm:max-w-md focus:outline-none' + (wide ? ' lg:max-w-2xl' : '') + (penuh ? ' max-sm:h-[92%]' : '')}
              data-susul-modal="" data-penuh={penuh ? '' : undefined} style={{ maxHeight: '92%', transformOrigin: '50% 100%', ...liftStyle(pin) }}>
@@ -250,7 +125,7 @@ function SheetModal({ children, closing = false, label = 'Panel', onClose, wide 
             selebar lembar dan ±38 px tinggi (jauh lebih besar dari batang 6 px); tata letak isi
             di bawahnya tetap sama seperti sebelumnya. `touch-none`: gestur tarik tidak diambil
             gulir browser. */}
-        <div aria-hidden="true" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} onPointerCancel={onGrabUp}
+        <div aria-hidden="true" {...drag}
              className={'-mx-5 -mt-5 mb-[-0.5rem] flex touch-none justify-center pb-5 pt-3 sm:hidden ' + (onClose ? 'cursor-grab' : '')}>
           <span className="h-1.5 w-12 rounded-full bg-muted/40" />
         </div>

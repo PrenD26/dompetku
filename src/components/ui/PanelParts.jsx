@@ -13,7 +13,7 @@ import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
 import { useEscape } from '../../lib/util/escape'
 import { useExitAnim, useExitRef } from '../../lib/view/panel'
 import { useEdgeBounce } from '../../lib/view/edgeBounce'
-import { useSheetDrag } from '../../lib/view/useSheetDrag'
+import { useSheetMotion } from '../../lib/view/useSheetMotion'
 import { APP_HEIGHT, liftStyle, useLembarKeyboard } from '../../lib/view/lembarKeyboard'
 import { orderByInduk, walletLabel } from '../../lib/finance/walletInduk'
 
@@ -80,11 +80,16 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
     return unlockScroll
   }, [])
   const panel = useRef(null)
+  const scrim = useRef(null)
   const [closing, exit] = useExitAnim(onClose, dialog ? 160 : 300)
   useExitRef(exitRef, exit)
   useEdgeBounce(panel)
-  /* Lembar `float`: pegangannya bisa ditarik ke bawah untuk menutup, sama dengan lembar lain. */
-  const drag = useSheetDrag(panel, onClose && !closing ? () => exit() : undefined)
+  /* Lembar `float`: buka-tutup WAAPI dan tarik pegangan, sama dengan `Modal` (`SheetModal`). */
+  const drag = useSheetMotion(panel, scrim, {
+    active: float,
+    closing,
+    onClose: onClose && !closing ? () => exit() : undefined,
+  })
   /* `dialog` kartu kecil di tengah: tetap mengikuti area di atas keyboard (`--vv-*`), tidak memakai aturan lembar. */
   const still = useRef(null)
   const room = useRef(null)
@@ -125,18 +130,18 @@ export function Sheet({ title, onClose, children, centered = false, dialog = fal
       {float && (
         <>
           <div aria-hidden="true" data-out={closing ? '' : undefined} className="sheet-blur" />
-          <div aria-hidden="true" className={'scrim-sheet scrim-split absolute inset-0 ' + (closing ? 'anim-redup-out' : 'anim-redup')} />
+          <div ref={scrim} aria-hidden="true" className="scrim-sheet scrim-split absolute inset-0" />
         </>
       )}
       <button type="button" aria-label="Tutup" onClick={closing ? undefined : () => exit()}
               className="absolute inset-0 touch-none cursor-default" />
-      <div ref={panel} style={dialog ? undefined : liftStyle(pin)} data-susul-modal={float && !dialog ? '' : undefined}
+      <div ref={panel} style={dialog ? undefined : { ...(float ? { transformOrigin: '50% 100%' } : null), ...liftStyle(pin) }} data-susul-modal={float && !dialog ? '' : undefined}
            className={'relative w-full touch-auto overscroll-contain overlay-flat '
         + (fill ? 'flex h-[94%] max-h-[680px] min-h-0 flex-col overflow-hidden ' : 'overflow-y-auto ')
         + (dialog
           ? (closing ? 'anim-sheet-out ' : 'anim-sheet ')
             + 'surface max-h-full rounded-card border border-line bg-white p-5 sm:max-w-sm'
-          : (float ? (closing ? 'anim-lembar-out ' : 'anim-lembar ') : (closing ? 'anim-swipe-out ' : 'anim-swipe '))
+          : (float ? '' : (closing ? 'anim-swipe-out ' : 'anim-swipe '))
             + 'sm:max-w-md sm:rounded-card '
             + (fill ? '' : float ? 'max-h-full ' : 'max-h-[92%] ')
             + (float

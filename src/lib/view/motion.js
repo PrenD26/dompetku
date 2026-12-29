@@ -9,7 +9,7 @@
    jalan di compositor). Motion dipakai untuk yang butuh fisika: sheet yang naik dengan spring dan
    bisa ditarik turun mengikuti jari. */
 
-import { gerakT } from './gerak.js'
+import { gerakMs, gerakT } from './gerak.js'
 
 /* Skala waktu pilihan Animasi (lib/view/gerak.js): Penuh 1, Halus 0,5, Mati 0. Pilihan baru
    berlaku setelah aplikasi dimuat ulang (Preferensi → Animasi → Terapkan), jadi preset di
@@ -62,6 +62,23 @@ export const DRAW = sc({ duration: 0.55, ease: [0.22, 1, 0.36, 1] })
    ter-mount 320 ms lalu melepasnya; spring tidak punya durasi pasti, jadi bisa terpotong atau
    menyisakan sheet diam. Kurvanya sama dengan `anim-swipe-out` di dasar.css. */
 export const TWEEN_CLOSE = sc({ duration: 0.3, ease: [0.4, 0, 0.2, 1] })
+
+/* Gerak lembar (`useSheetMotion`): naik/turun, kembali setelah tarikan ditolak, dan tutup.
+   Satu set untuk `Modal` dan `Sheet float`, jadi tempo ditarik-kembali tidak berbeda. */
+export const SHEET = {
+  open: { duration: gerakMs(520), ease: 'cubic-bezier(.22, 1, .36, 1)' },
+  back: { duration: gerakMs(340), ease: 'cubic-bezier(.22, 1.22, .36, 1)' },
+  close: {
+    duration: Math.round(TWEEN_CLOSE.duration * 1000),
+    ease: `cubic-bezier(${(TWEEN_CLOSE.ease ?? [0.4, 0, 0.2, 1]).join(',')})`,
+  },
+}
+
+/* Bentuk lembar untuk jarak `v` px dari posisi diam: turun + mengecil dari bawah.
+   `far` = jarak sembunyi (tinggi layar), jadi lembar mulai dari luar layar dengan skala .72. */
+export const sheetFrame = (v, far) => ({
+  transform: `translate3d(0, ${v}px, 0) scale(${1 - 0.28 * Math.min(Math.max(v / (far * 0.8), 0), 1)})`,
+})
 
 /* Buka-tutup isi yang tingginya mengikuti isi (kelompok rincian). Tween, bukan spring: tinggi
    `auto` yang memantul melewati target akan memotong isi di tengah gerak. */

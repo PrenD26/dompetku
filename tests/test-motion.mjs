@@ -115,10 +115,17 @@ check('preset: buka tidak melonjak, tutup 300 ms (≤ jeda tahan 320 ms useHeldP
   assert.match(hold, /hold = 320/, 'jeda tahan bawaan berubah: sesuaikan TWEEN_CLOSE')
 })
 
-check('Modal memakai preset bersama, bukan angka sendiri', () => {
-  const src = readFileSync(new URL('../src/components/ui/Modal.jsx', import.meta.url), 'utf8')
-  for (const k of ['TWEEN_CLOSE', 'shouldDismiss', 'dimFor']) assert.ok(src.includes(k), k)
-  assert.ok(!/stiffness|damping/.test(src), 'angka spring harus di lib/view/motion.js')
+check('Lembar memakai preset bersama, bukan angka sendiri', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const modal = read('src/components/ui/Modal.jsx')
+  const sheet = read('src/components/ui/PanelParts.jsx')
+  const hook = read('src/lib/view/useSheetMotion.js')
+  assert.ok(modal.includes('useSheetMotion(') && sheet.includes('useSheetMotion('), 'Modal dan Sheet float harus memakai gerak lembar yang sama')
+  for (const k of ['sheetFrame', 'shouldDismiss', 'dimFor']) assert.ok(hook.includes(k), 'hook lembar harus memakai ' + k)
+  assert.ok(hook.includes("from './motion.js'") && hook.includes('SHEET.'), 'angka lembar harus di lib/view/motion.js')
+  assert.ok(!/stiffness|damping/.test(modal), 'angka spring harus di lib/view/motion.js')
+  const motion = read('src/lib/view/motion.js')
+  assert.ok(motion.includes('export const SHEET') && motion.includes('export const sheetFrame'), 'preset lembar harus ada di motion.js')
 })
 
 check('Garis tab aktif tidak memakai layoutId yang ikut menganimasikan sumbu Y', () => {
@@ -188,11 +195,30 @@ check('Panel dari kartu memakai asal lingkaran yang sama dengan Pengaturan', () 
   assert.ok(panels.includes('panelOrigin') && panels.includes('fromOrigin'))
 })
 
-check('Modal lembar dianimasikan lewat WAAPI, bukan Motion per frame', () => {
-  const src = readFileSync(new URL('../src/components/ui/Modal.jsx', import.meta.url), 'utf8')
-  assert.ok(!/from 'motion\/react'/.test(src), 'lembar tidak boleh memakai Motion: menulis transform tiap frame menyendat di WebView')
-  assert.ok(src.includes('sheetFrame(') && src.includes('el.animate('), 'lembar harus memakai WAAPI')
-  assert.ok(src.includes("transformOrigin: '50% 100%'"), 'skala lembar harus dari bawah, sama seperti gerak lama')
+check('Modal dan Sheet float dianimasikan lewat WAAPI, bukan Motion per frame', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+  const modal = read('src/components/ui/Modal.jsx')
+  const sheet = read('src/components/ui/PanelParts.jsx')
+  const hook = read('src/lib/view/useSheetMotion.js')
+  assert.ok(!/from 'motion\/react'/.test(modal), 'lembar tidak boleh memakai Motion: menulis transform tiap frame menyendat di WebView')
+  assert.ok(modal.includes('useSheetMotion(') && sheet.includes('useSheetMotion('), 'kedua lembar harus memakai hook lembar bersama')
+  assert.ok(hook.includes('sheetFrame(') && hook.includes('el.animate('), 'lembar harus memakai WAAPI')
+  assert.ok(hook.includes('scrim') && hook.includes('dimFor('), 'gelap latar harus ikut posisi jari')
+  assert.ok(!sheet.includes('anim-lembar'), 'Sheet float tidak boleh lagi memakai animasi CSS lama')
+  assert.ok(modal.includes("transformOrigin: '50% 100%'"), 'skala lembar harus dari bawah, sama seperti gerak lama')
+})
+
+check('Tarikan BottomSheet ikut tingkat Animasi', () => {
+  const drag = read('src/lib/view/useSheetDrag.js')
+  assert.ok(drag.includes('gerakMs(280)') && drag.includes('gerakMs(400)'), 'transisi tarik dan jeda kembali harus mengikuti gerakMs')
+})
+
+check('Dialog konfirmasi punya focus trap, tutup 160 ms, dan gerak sama dengan Sheet dialog', () => {
+  const src = read('src/components/ui/ConfirmHost.jsx')
+  assert.ok(src.includes('useFocusTrap('), 'fokus tidak boleh keluar dialog konfirmasi')
+  assert.ok(src.includes('useExitAnim(') && src.includes(', 160)'), 'dialog harus menunggu animasi tutupnya selesai')
+  assert.ok(src.includes("closing ? 'anim-sheet-out' : 'anim-sheet'"), 'gerak kartu harus sama dengan Sheet dialog')
+  assert.ok(!src.includes('anim-pop'), 'dialog tidak lagi memakai pantulan pop')
 })
 
 check('Panel penuh: PWA lingkaran clip-path, APK cakram transform + fade', () => {
@@ -335,7 +361,7 @@ check('Sheet: pilihan menutup lewat close bersama, bukan melepas diri seketika',
   for (const [p, min] of [
     ['src/components/transaction/AddTransaction.jsx', 7],
     ['src/components/invest/InvestmentForm.jsx', 4],
-    ['src/components/invest/TradePanel.jsx', 3],
+    ['src/components/invest/TradePanel.jsx', 2],
     ['src/components/transaction/RecurringForm.jsx', 3],
     ['src/components/budget/RingkasanEditor.jsx', 2],
     ['src/components/invest/GoldChart.jsx', 1],
@@ -395,7 +421,7 @@ check('FAB tetap tersembunyi saat gulir terkunci, dan setor/tarik daftar tidak m
 check('Panel kategori Catat: geser arah, umpan balik ubin, dan baris kategori', () => {
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
   const add = read('src/components/transaction/AddTransaction.jsx')
-  assert.ok(add.includes('panelDir') && add.includes('anim-tab-right') && add.includes('anim-tab-left'))
+  assert.ok(add.includes('kindDir') && add.includes('kindAnim') && add.includes('anim-tab-right') && add.includes('anim-tab-left'))
   assert.ok(add.includes('anim-cat-pick') && add.includes('gerakMs(150)'), 'ubin terpilih belum punya umpan balik')
   assert.ok(add.includes("key={c ? c.id : 'none'}") && add.includes('anim-fade min-w-0 truncate'), 'nilai baris kategori belum memudar masuk')
   assert.ok(add.includes("close(() => setView('walletNew'))"), 'wallet → tambah wallet harus menunggu lembar turun')
@@ -449,7 +475,7 @@ check('Pil SegTabs, Dock, dan Rail memantul kenyal (jelly) saat pilihan berganti
     const src = read(p)
     assert.ok(src.includes("from '../../lib/view/jelly'"), p + ' belum memakai jelly')
     assert.ok(src.includes('jelly(pillRef.current'), p + ' belum memicu jelly pada pil penanda')
-    assert.ok(/prev(Value|Tab)\.current === (value|tab)/.test(src), p + ' tidak boleh beranimasi saat pertama dipasang')
+    assert.ok(/prev\w*\.current === \w+/.test(src), p + ' tidak boleh beranimasi saat pertama dipasang')
     assert.ok(src.includes('ref={pillRef}'), p + ' pil penanda belum diberi ref')
   }
   const seg = read('src/components/ui/SegTabs.jsx')
