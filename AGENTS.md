@@ -82,6 +82,8 @@ v6.1.1: rekap siklus lalu, "Aman gak kalau beli ini?" (juga lewat Avara AI), dan
 
 v6.1.2: gerak lembar dan dialog konfirmasi. Bentuk/tempo lembar (`SHEET`, `sheetFrame`) pindah ke `lib/view/motion.js`; `lib/view/useSheetMotion.js` dipakai bersama `SheetModal` (`Modal.jsx`) dan `Sheet float` (`PanelParts.jsx`): WAAPI buka/tutup, kembali setelah tarikan, latar gelap mengikuti posisi jari, dan Animasi=Mati dihormati. `.anim-lembar`/`.anim-redup` dibuang; `useSheetDrag.js` (BottomSheet) mengikuti `gerakMs`. `ConfirmHost.jsx` memakai `useFocusTrap`, `useExitAnim` (160 ms), dan gerak `anim-sheet`/`anim-sheet-out` yang sama dengan `Sheet dialog` (bukan `anim-pop`), dengan Escape tetap ditahan selama menutup. `tests/test-motion.mjs` diperbaiki (jumlah `Sheet` `TradePanel.jsx`, `kindDir`/`kindAnim` `AddTransaction.jsx`, nama ref `prev*` Rail/Dock) dan 41 pemeriksaan lulus; lint dan build hijau. **Menunggu uji di HP.**
 
+v6.1.3: simulasi pelunasan hutang di halaman Hutang (`DebtReceivable.jsx`, `DebtSimulation.jsx`). Logika murni `lib/finance/simulasiUtang.js` memakai model bunga sederhana dan cicilan yang sama dengan `debts.js`, membandingkan avalanche (bunga tertinggi) dan snowball (saldo terkecil), serta menampilkan perkiraan bulan lunas, total bunga, dan urutan pelunasan. Tes: `npm run test:simulasi-utang`. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

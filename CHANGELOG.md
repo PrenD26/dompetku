@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.1.3] — 2026-12-29
+
+### Baru
+- Simulasi pelunasan hutang membandingkan bunga tertinggi dan saldo terkecil.
+- Perkiraan lunas, total bunga, dan urutan pelunasan tampil dalam simulasi.
+
 ## [6.1.2] — 2026-12-29
 
 ### Diperbaiki

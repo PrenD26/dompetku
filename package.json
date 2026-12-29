@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.1.2",
+  "version": "6.1.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -95,6 +95,7 @@
     "test:kekayaan": "node tests/test-wealth-groups.mjs",
     "test:reksadana": "node tests/test-reksadana.mjs",
     "test:debts": "node tests/test-debts.mjs",
+    "test:simulasi-utang": "node tests/test-simulasi-utang.mjs",
     "test:paylater": "node tests/test-paylater.mjs",
     "test:berulang": "node tests/test-recurring.mjs",
     "test:cicilan": "node tests/test-cicilan.mjs",

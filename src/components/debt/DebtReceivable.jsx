@@ -1,5 +1,6 @@
 import AnimatedRupiah from '../ui/AnimatedRupiah'
 import EmptyState from '../ui/EmptyState'
+import Icon from '../ui/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah, walletMono } from '../../lib/util/format'
@@ -16,6 +17,7 @@ import { DESK_COL, DESK_MAIN, DESK_SPLIT } from '../layout/Desktop'
 import Modal from '../ui/Modal'
 import { DebtForm, DebtEdit } from './DebtForm'
 import DebtDetail from './DebtDetail'
+import DebtSimulation from './DebtSimulation'
 import { DeleteDebt, PaymentSheet } from './DebtSheets'
 
 /* Kelola → Hutang & Piutang (gaya One UI, sama dengan Wallet dan Kategori).
@@ -167,7 +169,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
      popstate (gestur/tombol sistem) — keduanya harus sama persis. */
   const leave = () => {
     if (screen?.root) onClose?.()
-    else if (screen?.type === 'add') setScreen(null) // modal: tanpa transisi halaman
+    else if (screen?.type === 'add' || screen?.type === 'sim') setScreen(null) // modal: tanpa transisi halaman
     else swap(null)
   }
   useViewLayer(!!screen && ready, leave)
@@ -184,8 +186,9 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     if (leaveAfter.current) { leaveAfter.current = false; swap(null) }
   })
   const hs = held.data
-  /* Tambah juga modal: daftar tetap terlihat di belakangnya. */
+  /* Tambah dan simulasi juga modal: daftar tetap terlihat di belakangnya. */
   const addHeld = useHeldPanel(screen?.type === 'add' ? screen : null)
+  const simHeld = useHeldPanel(screen?.type === 'sim' ? screen : null)
 
   const synced = async () => { await load(); await reload?.() }
   const addDone = async () => { await synced(); setScreen(null) }
@@ -292,8 +295,10 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
     const paidList = items.filter((i) => i.status === 'paid')
     const totalPiutang = sum(active.filter((i) => i.type === 'piutang'))
     const totalHutang = sum(active.filter((i) => i.type === 'hutang'))
+    const adaHutang = active.some((i) => i.type === 'hutang')
     const selisih = totalPiutang - totalHutang
     const openAdd = () => { setError(''); setScreen({ type: 'add' }) }
+    const openSim = () => { setError(''); setScreen({ type: 'sim' }) }
 
     const summary = (
       <section className={KCARD + ' p-5'}>
@@ -331,6 +336,16 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
              strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
         Catat hutang atau piutang
+      </button>
+    )
+
+    const simButton = adaHutang && (
+      <button type="button" onClick={openSim}
+              className={KCARD + ' mt-3.5 flex min-h-[52px] w-full cursor-pointer items-center gap-3 px-4 text-left'}>
+        <Icon name="trend" size={20} />
+        <span className="text-[14px] font-bold">Simulasi pelunasan</span>
+        <span className="ml-auto text-[13px] text-muted">Bandingkan strategi</span>
+        <Icon name="chevron-right" size={18} />
       </button>
     )
 
@@ -402,12 +417,20 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
       body = (
         <div>
           {head}
-          {embedded && (
-            <div className="mt-4 flex justify-end">
-              <button type="button" data-guide="hutang-tambah" onClick={openAdd}
-                      className="h-11 cursor-pointer rounded-full bg-[var(--chip)] px-5 text-[14px] font-extrabold text-brand-600">
-                + Catat baru
-              </button>
+          {(embedded || adaHutang) && (
+            <div className="mt-4 flex justify-end gap-2">
+              {adaHutang && (
+                <button type="button" onClick={openSim}
+                        className="h-11 cursor-pointer rounded-full bg-[var(--inset)] px-5 text-[14px] font-extrabold text-brand-600">
+                  Simulasi pelunasan
+                </button>
+              )}
+              {embedded && (
+                <button type="button" data-guide="hutang-tambah" onClick={openAdd}
+                        className="h-11 cursor-pointer rounded-full bg-[var(--chip)] px-5 text-[14px] font-extrabold text-brand-600">
+                  + Catat baru
+                </button>
+              )}
             </div>
           )}
           <div className="mt-4 grid grid-cols-3 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_380px] xl:gap-5">
@@ -456,6 +479,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
         <div>
           {head}
           <div className="mt-4">{summary}</div>
+          {simButton}
           {addButton}
           {loadingNode}
           {lists}
@@ -474,6 +498,11 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
         <Modal label="Catat hutang" closing={addHeld.closing} onClose={leave}>
           <DebtForm accounts={accounts} userId={userId} prefill={voice?.action === 'add' ? voice.prefill : null}
                     onSaved={addDone} onBack={leave} />
+        </Modal>
+      )}
+      {simHeld.mounted && (
+        <Modal label="Simulasi pelunasan" closing={simHeld.closing} onClose={leave}>
+          <DebtSimulation debts={items} onClose={leave} />
         </Modal>
       )}
       {hs?.type === 'edit' && debt && (
