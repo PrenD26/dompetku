@@ -120,6 +120,23 @@ if (!xml.includes('AvaraBalasReceiver')) {
         </receiver>
     </application>`)
 }
+/* Widget layar utama "Ringkasan Avara" (AvaraWidgetProvider.java). Dicari pemilih widget
+   lewat intent-filter APPWIDGET_UPDATE dan meta-data appwidget.provider. */
+if (!xml.includes('AvaraWidgetProvider')) {
+  if (!xml.includes('</application>')) throw new Error('Tag application tidak ditemukan')
+  xml = xml.replace('</application>', `    <receiver
+            android:name=".AvaraWidgetProvider"
+            android:exported="false"
+            android:label="@string/avara_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/avara_widget_info" />
+        </receiver>
+    </application>`)
+}
 if (!xml.includes('android.app.shortcuts')) {
   if (!xml.includes('</activity>')) throw new Error('MainActivity tidak ditemukan')
   xml = xml.replace('</activity>', `    <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
@@ -173,6 +190,12 @@ const icons = 'scripts/android-icons'
 if (!existsSync(icons)) throw new Error('Folder scripts/android-icons tidak ditemukan')
 cpSync(icons, 'android/app/src/main/res', { recursive: true })
 console.log('Ikon Avara dipasang.')
+
+/* Resource widget layar utama: layout, latar, info appwidget, dan label (scripts/android-widget/res). */
+const widgetRes = 'scripts/android-widget/res'
+if (!existsSync(widgetRes)) throw new Error('Folder resource widget tidak ditemukan')
+cpSync(widgetRes, 'android/app/src/main/res', { recursive: true })
+console.log('Resource widget dipasang.')
 
 /* Gradle di CI: lebih cepat dan tahan jaringan lambat. Batas unduhan bawaan Gradle hanya 30 dtk,
    sehingga satu server yang lambat sudah cukup menggagalkan build. Nilai yang sudah ada di

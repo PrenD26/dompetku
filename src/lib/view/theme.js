@@ -213,6 +213,8 @@ export function applyTheme(t = getTheme()) {
   paintChrome(root)
   /* Latar jendela APK ikut warna kanvas (langsung ke warna akhir, tanpa menunggu peralihan tema). */
   warnaJendela(chromeTarget(root))
+  /* Widget layar utama APK ikut tema terang/gelap (useDashboardData mendengarkan ini). */
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('avara:tema'))
 }
 
 export function setTheme(t) { localStorage.setItem(KEY, t); applyTheme(t) }

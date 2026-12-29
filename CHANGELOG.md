@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.1.6] — 2026-12-29
+
+### Baru
+- Widget layar utama Android menampilkan Total Kekayaan dan sisa anggaran.
+- Tombol Catat dan Tanya AI di widget langsung membuka form masing-masing.
+- Widget mengikuti tema terang, gelap, dan penyamaran angka di aplikasi.
+- Pengaturan punya tombol "Widget beranda" untuk memasang widget.
+
 ## [6.1.5] — 2026-12-29
 
 ### Diperbaiki

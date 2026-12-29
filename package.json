@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.1.5",
+  "version": "6.1.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -92,6 +92,7 @@
     "test:ringkasan-desktop": "node tests/test-ringkasan-desktop.mjs",
     "test:harian": "node tests/test-harian.mjs",
     "test:widget": "node tests/test-widget-data.mjs",
+    "test:widget-apk": "node tests/test-widget-android.mjs",
     "test:fit": "node tests/test-fit.mjs",
     "test:kekayaan": "node tests/test-wealth-groups.mjs",
     "test:reksadana": "node tests/test-reksadana.mjs",

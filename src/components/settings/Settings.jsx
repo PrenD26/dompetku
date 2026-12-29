@@ -53,6 +53,7 @@ import GuidePage from '../guide/GuidePage'
 import { readGuide, startGuide } from '../../lib/view/guide'
 import VoiceMemory from './VoiceMemory'
 import { useHeldPanel } from '../../lib/view/panel'
+import { pasangWidget as mintaPasangWidget, widgetTersedia } from '../../lib/view/widgetAndroid'
 
 /* Gambar pratinjau kartu lembar Navigasi dan Animasi, menurut kunci pilihannya. */
 const NAV_PREVIEWS = { dock: NavDockPreview, classic: NavClassicPreview }
@@ -159,6 +160,15 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const upReady = upStatus === 'available'
   useToastFrom(error, setError)
   useToastFrom(msg, setMsg, 'success')
+
+  /* Pasang widget layar utama lewat dialog sistem (Android 8+). Bila peluncur HP tidak
+     mendukung, pengguna diarahkan menambahkannya dari layar utama. */
+  const pasangWidgetBeranda = async () => {
+    const r = await mintaPasangWidget()
+    if (!r) return setError('Widget beranda belum tersedia di APK ini.')
+    if (!r.didukung || !r.diminta) return setError('Tambahkan dari layar utama: tekan lama, pilih Widget, lalu Avara.')
+    setMsg('Ikuti petunjuk di layar untuk memasang widget.')
+  }
 
   const [accent, setAccentState] = useState(getAccent())
   const [mode, setModeState] = useState(getTheme)
@@ -726,6 +736,11 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                 <Row icon="av-nav" tint="blue" title="Navigasi" value={navStyle === 'dock' ? 'Dock' : 'Klasik'}
                      onClick={() => setChoice('nav')} />
               </>
+            )}
+            {widgetTersedia() && (
+              <Row icon="av-phone" tint="blue" title="Widget beranda"
+                   desc="Total Kekayaan dan sisa anggaran di layar utama"
+                   onClick={pasangWidgetBeranda} />
             )}
             <Row icon="bell" tint="pink" title="Suara sistem"
                  trailing={<Switch checked={sound} label="Suara sistem"

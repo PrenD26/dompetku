@@ -172,6 +172,7 @@ Detail ada di komentar kepala tiap berkas; tabel ini hanya penunjuk dan aturan y
 | Pembaruan PWA | `components/layout/UpdatePrompt.jsx` | `registerType: 'prompt'`: pembaruan hanya dipasang atas persetujuan pengguna lewat modal pembaruan. |
 | Layar pembuka | `components/layout/BootScreen.jsx`, kelas `.boot-*` | Murni CSS/SVG, mati bila `prefers-reduced-motion`. |
 | Ikon PWA | `scripts/icons.mjs`, `public/favicon.svg` | Dihasilkan dari SVG; geometri logo diduplikasi di `ui/Logo.jsx`, ubah keduanya. |
+| Widget beranda Android | `scripts/android-native/AvaraWidget*.java`, `scripts/android-widget/res/`, `src/lib/view/widgetPayload.js`, `widgetAndroid.js` | Widget 4x2 berisi Total Kekayaan dan sisa anggaran; teks diformat di JS lalu disimpan plugin `AvaraWidget` (prefs internal) dan digambar `AvaraWidgetProvider`. Tombol memakai tautan `catat` dan `ai`; mode samar dan tema ikut aplikasi. Tes: `test:widget-apk`. |
 
 ## Struktur folder
 

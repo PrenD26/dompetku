@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AvaraTemaPlugin.class);
         registerPlugin(AvaraSuaraPlugin.class);
         registerPlugin(AvaraBagikanPlugin.class);
+        registerPlugin(AvaraWidgetPlugin.class);
         super.onCreate(savedInstanceState);
         /* Pemeriksaan pembaruan APK di latar belakang (WorkManager, sekali sehari). */
         AvaraUpdate.pastikan(this);

@@ -88,6 +88,8 @@ v6.1.4: tombol modal pembaruan ("Perbarui sekarang"/"Nanti saja") kini berdampin
 
 v6.1.5: tombol pembaruan mengikuti kebiasaan kiri = tidak, kanan = ya ("Nanti saja" kiri, "Perbarui sekarang" kanan), dan ikon baris Catat otomatis di Pengaturan diganti `av-receipt` agar tidak sama dengan ikon Notifikasi. Tes `npm run test:notif` diperbarui.
 
+v6.1.6: widget layar utama Android "Ringkasan Avara" (plugin lokal `AvaraWidget`, provider `AvaraWidgetProvider.java`, resource di `scripts/android-widget/res/` disalin `scripts/android-setup.mjs` beserta `<receiver>` appwidget). Isi teks disiapkan murni oleh `src/lib/view/widgetPayload.js` (Total Kekayaan, sisa anggaran + bilah persen, waktu sinkron, mode samar, tema terang/gelap); `useDashboardData` mengirimnya lewat `sinkronWidget` tiap angka/tema berubah, `useTxActions.signOut` memanggil `hapusWidget`. Tombol widget membuka `id.avara.app://catat?jenis=keluar` dan `id.avara.app://ai?mic=1`. Pengaturan → Preferensi → Antarmuka punya baris "Widget beranda" yang memakai `requestPinAppWidget` (Android 8+; peluncur lama diarahkan ke daftar widget manual). Tes: `npm run test:widget-apk`. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

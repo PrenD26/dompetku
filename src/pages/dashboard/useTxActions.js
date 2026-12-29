@@ -10,6 +10,7 @@ import { isGuest } from '../../lib/auth/guest'
 import { deleteEffects } from '../../lib/finance/riwayat'
 import { anakBiaya, buatMassal } from '../../lib/data/txMassal'
 import { feeId } from '../../lib/data/antreanTransfer'
+import { hapusWidget } from '../../lib/view/widgetAndroid'
 
 /* Aksi massal berjalan lewat fungsi database (satu transaksi: semua berhasil atau tidak satu pun). */
 const massal = buatMassal(supabase)
@@ -204,6 +205,8 @@ export function useTxActions({
     if (guest) await supabase.rpc('wipe_my_data', { p_all: true })
     if (left > 0 || queue.length > 0) clearQueue(userId)
     await supabase.auth.signOut()
+    /* Widget beranda tidak boleh tertinggal menampilkan angka akun yang sudah keluar. */
+    await hapusWidget()
   }
 
   return { remove, bulkDelete, bulkCategory, duplicateTx, duplicateFromSearch, onEdit, skipDue, signOut }
