@@ -514,7 +514,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             <Row icon={<LogoMark size={20} className="avara-mark-mono" />} tint="blue" title="Avara AI"
                  desc="Suara dan memori" onClick={() => go('avara')} />
             {notifTersedia() && (
-              <Row icon="bell" tint="amber" title="Catat otomatis" desc="Dari notifikasi bank dan e-wallet" onClick={() => go('notif')} />
+              <Row icon="av-receipt" tint="amber" title="Catat otomatis" desc="Dari notifikasi bank dan e-wallet" onClick={() => go('notif')} />
             )}
           </Section>
 

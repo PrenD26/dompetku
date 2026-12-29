@@ -22,13 +22,13 @@ assert.ok(takeUpdate(), 'permintaan tersimpan sekali')
 assert.equal(takeUpdate(), null)
 n += 10
 
-/* tombol pembaruan sejajar: Perbarui sekarang kiri, Nanti saja kanan */
+/* tombol pembaruan sejajar: Nanti saja kiri, Perbarui sekarang kanan */
 const prompt = read('src/components/layout/UpdatePrompt.jsx')
 const gridAt = prompt.indexOf('grid grid-cols-2 gap-2')
 const perbaruiAt = prompt.indexOf('Perbarui sekarang', gridAt)
 const nantiAt = prompt.indexOf('Nanti saja', gridAt)
 check(gridAt > -1, 'tombol pembaruan dua kolom')
-check(perbaruiAt > gridAt && nantiAt > perbaruiAt, 'urutan tombol kiri ke kanan')
+check(nantiAt > gridAt && perbaruiAt > nantiAt, 'urutan tombol kiri ke kanan')
 check(prompt.includes('useUpdateLinkRequest'), 'UpdatePrompt membaca tautan pembaruan')
 check(read('src/lib/view/native.js').includes('handleUpdateLink(url)'), 'native.js meneruskan tautan update')
 
@@ -37,6 +37,7 @@ const settings = read('src/components/settings/Settings.jsx')
 check(settings.includes('NotifSettings'), 'Settings memuat halaman Notifikasi')
 check(settings.includes("view === 'notifs'"), 'rute halaman Notifikasi ada')
 check(settings.includes('MENU.notifs'), 'baris menu Notifikasi memakai menu bersama')
+check(settings.includes('<Row icon="av-receipt" tint="amber" title="Catat otomatis"'), 'ikon Catat otomatis bukan lonceng')
 const ns = read('src/components/settings/NotifSettings.jsx')
 for (const t of ['Izin notifikasi', 'Pengingat jatuh tempo', 'Pembaruan aplikasi', 'Catat cepat', 'notifMintaIzin', 'notifBukaIzin', 'notifUpdate']) {
   check(ns.includes(t), `NotifSettings memuat ${t}`)

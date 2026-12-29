@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.1.5] — 2026-12-29
+
+### Diperbaiki
+- Tombol "Nanti saja" kini di kiri dan "Perbarui sekarang" di kanan.
+- Ikon Catat otomatis dibedakan dari ikon Notifikasi di Pengaturan.
+
 ## [6.1.4] — 2026-12-29
 
 ### Baru

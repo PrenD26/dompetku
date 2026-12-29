@@ -176,11 +176,11 @@ export default function PwaUpdate() {
         </button>
 
         <div className="mt-1 grid grid-cols-2 gap-2">
-          <button type="button" className={pillBtn + ' w-full'} onClick={installUpdate} disabled={busy} aria-busy={busy}>
-            {busy ? 'Memasang…' : 'Perbarui sekarang'}
-          </button>
           <button type="button" className={pillBtn2 + ' w-full'} onClick={later} disabled={busy}>
             Nanti saja
+          </button>
+          <button type="button" className={pillBtn + ' w-full'} onClick={installUpdate} disabled={busy} aria-busy={busy}>
+            {busy ? 'Memasang…' : 'Perbarui sekarang'}
           </button>
         </div>
         <p className="m-0 mt-3 text-center text-[12px] text-muted">Aplikasi dimuat ulang sebentar saat memperbarui.</p>

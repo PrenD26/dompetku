@@ -86,6 +86,8 @@ v6.1.3: simulasi pelunasan hutang di halaman Hutang (`DebtReceivable.jsx`, `Debt
 
 v6.1.4: tombol modal pembaruan ("Perbarui sekarang"/"Nanti saja") kini berdampingan (`UpdatePrompt.jsx`). Notifikasi pembaruan latar belakang di APK lewat WorkManager (`AvaraUpdate.java`, `AvaraUpdateWorker.java`): jadwal harian berjaringan, sekali per versi baru, dan ketukan membuka `id.avara.app://update` (dibaca `src/lib/view/updateLink.js`, lalu memeriksa rilis dan membuka lembar pembaruan). `scripts/android-setup.mjs` menambah `androidx.work:work-runtime`, host `update` di manifest, dan menanam `VITE_GITHUB_REPO` ke `AvaraUpdateRepo.java` (env ditambahkan ke langkah setup di `apk.yml`). Halaman baru Pengaturan → Notifikasi (`NotifSettings.jsx`): satu izin notifikasi utama (`notifMintaIzin`/`notifBukaIzin`) dan saklar Pengingat jatuh tempo, Pembaruan aplikasi (`updateNotif`), serta Catat cepat. Saklar Catat cepat dipindah dari halaman Catat otomatis, saklar Pengingat dari halaman Anggaran (`FiturRows.jsx`); akses ShopeePay tetap di Catat otomatis. Tes: `npm run test:notif`. **Menunggu uji di HP** (izin notifikasi, notifikasi latar, ketukan notifikasi, saklar fitur).
 
+v6.1.5: tombol pembaruan mengikuti kebiasaan kiri = tidak, kanan = ya ("Nanti saja" kiri, "Perbarui sekarang" kanan), dan ikon baris Catat otomatis di Pengaturan diganti `av-receipt` agar tidak sama dengan ikon Notifikasi. Tes `npm run test:notif` diperbarui.
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.
