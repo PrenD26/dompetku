@@ -13,6 +13,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AvaraSuaraPlugin.class);
         registerPlugin(AvaraBagikanPlugin.class);
         super.onCreate(savedInstanceState);
+        /* Pemeriksaan pembaruan APK di latar belakang (WorkManager, sekali sehari). */
+        AvaraUpdate.pastikan(this);
         /* Latar jendela dan WebView langsung berwarna tema (tersimpan dari pembukaan sebelumnya), sebelum frame
            pertama, supaya layar buka tidak hitam selama halaman dimuat. */
         AvaraTemaPlugin.terapkan(this, getBridge() != null ? getBridge().getWebView() : null, AvaraTemaPlugin.tersimpan(this));

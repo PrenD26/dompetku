@@ -35,6 +35,8 @@ jobs:
           VITE_APP_URL: ${{ secrets.VITE_APP_URL }}
       - run: npx cap add android
       - run: node scripts/android-setup.mjs
+        env:
+          VITE_GITHUB_REPO: ${{ github.repository }}
       # Cache ~/.gradle (distribusi Gradle + dependensi). Dipasang SETELAH android/ dibuat,
       # supaya kunci cache dihitung dari file build yang sebenarnya.
       - uses: gradle/actions/setup-gradle@v4

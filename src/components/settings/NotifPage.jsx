@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { App } from '@capacitor/app'
-import { Row, Section, Switch } from '../ui/Controls'
+import { Row, Section } from '../ui/Controls'
 import { rupiah } from '../../lib/util/format'
 import { buatUsulan } from '../../lib/finance/notifTx'
 import { bacaCache } from '../../lib/finance/notifBalasAi'
 import { jalankanAiBalasan } from '../../lib/view/notifBalasRun'
 import {
-  notifAmbil, notifBukaAkses, notifBukaBaterai, notifBukaIzin, notifBukaMulaiOtomatis, notifCatatCepat, notifSegarkan,
+  notifAmbil, notifBukaAkses, notifBukaBaterai, notifBukaMulaiOtomatis, notifSegarkan,
   notifSelesai, notifStatus,
 } from '../../lib/view/notifNative'
 
@@ -15,8 +15,7 @@ const TOMBOL = 'rounded-full px-3 py-1.5 text-[13px] font-semibold'
 /* Halaman "Catat dari notifikasi" (khusus APK). Avara membaca notifikasi ShopeePay di HP ini, mengusulkan
    transaksinya, dan tidak menyimpan apa pun sebelum pengguna memeriksa di form Catat. `onCatat(prefill)` membuka
    form itu; `prefill.afterSave` menandai notifikasinya selesai hanya setelah transaksi benar-benar tersimpan.
-   Halaman ini juga memuat saklar "Catat cepat" (notifikasi tetap dengan kolom balas): teks yang diketik di sana
-   muncul di daftar usulan yang sama dan diperiksa dulu sebelum tersimpan. */
+   Saklar fitur notifikasi (termasuk "Catat cepat") ada di Pengaturan > Notifikasi. */
 const LABEL_JENIS = { pengeluaran: 'Keluar', pemasukan: 'Masuk', transfer: 'Pindah' }
 /* Catatan ketikan bisa panjang; di daftar cukup awalnya (isi lengkap tetap ada di form Catat). */
 const pendek = (s, n = 28) => (String(s).length > n ? String(s).slice(0, n - 1).trimEnd() + '…' : String(s))
@@ -24,7 +23,6 @@ const pendek = (s, n = 28) => (String(s).length > n ? String(s).slice(0, n - 1).
 export default function NotifPage({ accounts = [], categories = [], rules, lastAccountId, userId, closing, onCatat }) {
   const [status, setStatus] = useState(undefined) // undefined = memeriksa, null = plugin tidak ada
   const [usulan, setUsulan] = useState([])
-  const [ditolak, setDitolak] = useState(false)
   const putaran = useRef(0)
 
   const muat = useCallback(async () => {
@@ -43,13 +41,6 @@ export default function NotifPage({ accounts = [], categories = [], rules, lastA
     /* Ketikan bebas ("kemarin beli kopi 2rb tunai") yang tidak terbaca parser dipahami Avara AI; daftarnya diperbarui bila ada hasil. */
     if (await jalankanAiBalasan(items, { ...ctx, userId }) && ini === putaran.current) setUsulan(buat().usulan)
   }, [accounts, categories, rules, lastAccountId, userId])
-
-  const ubahCepat = async () => {
-    const mau = !status?.catatCepat
-    const r = await notifCatatCepat(mau)
-    setDitolak(mau && (!r || r.ditolak === true || r.aktif === false))
-    setStatus(await notifStatus())
-  }
 
   /* Muat saat halaman dibuka dan setiap kembali dari layar pengaturan sistem. */
   useEffect(() => {
@@ -76,20 +67,8 @@ export default function NotifPage({ accounts = [], categories = [], rules, lastA
     )
   }
 
-  const izinMati = status.catatCepat && status.izinNotif === false
   return (
     <>
-      <Section label="Catat cepat">
-        <Row icon="bell" tint="green" title="Balas dari notifikasi"
-             desc="Ketik di notifikasi, mis. kopi 2rb tunai."
-             trailing={<Switch checked={Boolean(status.catatCepat)} label="Catat cepat lewat notifikasi" onChange={ubahCepat} />} />
-        {(ditolak || izinMati) && (
-          <Row icon="bell" tint="amber" title="Izin notifikasi mati"
-               desc="Nyalakan di pengaturan HP."
-               onClick={() => notifBukaIzin()} />
-        )}
-      </Section>
-
       <Section>
         <Row icon="bell" tint="amber" title="Akses notifikasi"
              desc="Baca notifikasi ShopeePay. Tidak tersimpan sebelum kamu cek."

@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import {
   setRegistration, setUpdateApplier, markAvailable, useUpdateStatus, installUpdate,
-  fetchUpdateInfo, isSnoozed, snoozeUpdate, onUpdateModalRequest,
+  fetchUpdateInfo, isSnoozed, snoozeUpdate, onUpdateModalRequest, requestUpdateModal,
 } from '../../lib/view/pwa'
 import { findApkUpdate, isApk } from '../../lib/view/apkUpdate'
+import { takeUpdate, useUpdateLinkRequest } from '../../lib/view/updateLink'
+import { toast } from '../../lib/view/toast'
 import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
 import { compareVersions, releasesAfter } from '../../lib/util/changelog'
@@ -76,6 +78,26 @@ export default function PwaUpdate() {
       setWant(true)
     })
   }), [])
+
+  /* Ketukan notifikasi "pembaruan tersedia": periksa dulu bila info APK belum ada. */
+  const updReq = useUpdateLinkRequest()
+  useEffect(() => {
+    if (!updReq) return
+    takeUpdate()
+    /* Tanpa pembatalan saat efek dibersihkan: `takeUpdate` mengosongkan permintaan sehingga efek ini
+       langsung berjalan ulang, dan pembatalan akan menghentikan pemeriksaan sebelum selesai. */
+    ;(async () => {
+      if (isApk()) {
+        const r = await findApkUpdate()
+        if (r !== 'available') {
+          toast(r === 'offline' ? 'Perlu internet untuk memeriksa pembaruan.' : 'Kamu sudah memakai versi terbaru.')
+          return
+        }
+        markAvailable()
+      }
+      requestUpdateModal()
+    })()
+  }, [updReq])
 
   useEffect(() => {
     const on = () => {
@@ -153,7 +175,7 @@ export default function PwaUpdate() {
           Lihat semua perubahan
         </button>
 
-        <div className="mt-1 flex flex-col gap-2">
+        <div className="mt-1 grid grid-cols-2 gap-2">
           <button type="button" className={pillBtn + ' w-full'} onClick={installUpdate} disabled={busy} aria-busy={busy}>
             {busy ? 'Memasang…' : 'Perbarui sekarang'}
           </button>

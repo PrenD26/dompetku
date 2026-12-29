@@ -18,6 +18,7 @@ import PhotoViewer from '../ui/PhotoViewer'
 import { Section, Row, Switch, SliderRow } from '../ui/Controls'
 import { CadanganSection, DriveList, ImportSection } from './BackupPages'
 import NotifPage from './NotifPage'
+import NotifSettings from './NotifSettings'
 import { notifTersedia } from '../../lib/view/notifNative'
 import Icon from '../ui/Icon'
 import IconTile from '../ui/IconTile'
@@ -84,6 +85,7 @@ const TITLES = {
   avara: 'Avara AI',
   memori: 'Kebiasaan suara',
   data: 'Data & Cadangan',
+  notifs: 'Notifikasi',
   notif: 'Catat dari notifikasi',
   drive: 'Pulihkan dari Drive',
   wipe: 'Hapus semua data',
@@ -520,6 +522,9 @@ export default function Settings({ user, name, avatar, online, summary, onChange
             <Row {...MENU.prefs} desc="Tema, warna, font, navigasi, suara" onClick={() => go('prefs')} />
             <Row {...MENU.data} desc="Impor, cadangan, pulihkan" onClick={() => go('data')} />
             <Row {...MENU.lock} desc="Kunci aplikasi, privasi" onClick={() => go('lock')} />
+            {notifTersedia() && (
+              <Row {...MENU.notifs} desc="Izin, pengingat, pembaruan, catat cepat" onClick={() => go('notifs')} />
+            )}
           </Section>
 
           <Section label="Lainnya">
@@ -756,6 +761,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
         </>
       )}
       {view === 'drive' && <DriveList user={user} online={online} onRestored={onDataChanged} />}
+      {view === 'notifs' && <NotifSettings userId={user?.id} />}
       {view === 'notif' && (
         <NotifPage accounts={accounts} categories={categories} rules={rules} lastAccountId={lastAccountId} userId={user?.id} closing={closing}
                    onCatat={(prefill) => onOpen('catat-notif', mainScroll.current, 'notif', prefill)} />
@@ -856,7 +862,8 @@ export default function Settings({ user, name, avatar, online, summary, onChange
       <DesktopSettings rootRef={rootRef} active={parent || view} title={TITLES[view]} onSelect={select}
                        onExit={exit} onBack={parent ? goBack : null}
                        name={name} email={user.email || 'Akun tamu'} avatar={avatarBox('h-12 w-12 text-[19px]', true)}
-                       updateReady={upReady} onUpdates={() => setLogOpen(true)} columns={view === 'prefs'}>
+                       updateReady={upReady} onUpdates={() => setLogOpen(true)} notif={notifTersedia()}
+                       columns={view === 'prefs'}>
         <ScrollSeed key={view} y={0} />
         {(view === 'prefs' || view === 'profile') && guestCard}
         {content}

@@ -30,7 +30,8 @@ if (!xml.includes('TTS_SERVICE')) {
     </queries>
 </manifest>`)
 }
-/* Tautan id.avara.app://login (login Google) dan id.avara.app://drive (izin Google Drive) untuk kembali ke aplikasi. */
+/* Tautan id.avara.app://login (login Google), id.avara.app://drive (izin Google Drive),
+   dan id.avara.app://update (notifikasi pembaruan) untuk kembali ke aplikasi. */
 if (!xml.includes('android:host="drive"')) {
   if (!xml.includes('</activity>')) throw new Error('MainActivity tidak ditemukan')
   xml = xml.replace('</activity>', `    <intent-filter>
@@ -39,6 +40,7 @@ if (!xml.includes('android:host="drive"')) {
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="id.avara.app" android:host="login" />
                 <data android:scheme="id.avara.app" android:host="drive" />
+                <data android:scheme="id.avara.app" android:host="update" />
             </intent-filter>
         </activity>`)
 }
@@ -132,16 +134,25 @@ const javaDir = 'android/app/src/main/java/id/avara/app'
 if (!existsSync(`${javaDir}/MainActivity.java`)) throw new Error('MainActivity.java bawaan Capacitor tidak ditemukan')
 if (!existsSync('scripts/android-native')) throw new Error('Folder scripts/android-native tidak ditemukan')
 cpSync('scripts/android-native', javaDir, { recursive: true })
+/* Repo GitHub untuk AvaraUpdateWorker.java (dibaca dari env build yang sama dengan VITE_GITHUB_REPO). */
+const repo = process.env.VITE_GITHUB_REPO
+if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('VITE_GITHUB_REPO belum diisi atau tidak dikenali')
+writeFileSync(`${javaDir}/AvaraUpdateRepo.java`, `package id.avara.app;\n\n/* Dibuat scripts/android-setup.mjs dari VITE_GITHUB_REPO. */\nfinal class AvaraUpdateRepo {\n    static final String REPO = ${JSON.stringify(repo)};\n\n    private AvaraUpdateRepo() { }\n}\n`)
 console.log('Kode native Avara dipasang.')
 
-/* Sidik jari di layar kunci memakai androidx.biometric (dipakai AvaraBioPlugin.java). */
+/* Sidik jari (androidx.biometric) dan pemeriksaan pembaruan latar (androidx.work). */
 const app = 'android/app/build.gradle'
 let appGradle = readFileSync(app, 'utf8')
-if (!appGradle.includes('androidx.biometric')) {
+const deps = [
+  ['androidx.biometric', 'implementation "androidx.biometric:biometric:1.1.0"', 'Dependensi biometrik ditambahkan.'],
+  ['androidx.work', 'implementation "androidx.work:work-runtime:2.9.1"', 'Dependensi WorkManager ditambahkan.'],
+]
+for (const [penanda, baris, pesan] of deps) {
+  if (appGradle.includes(penanda)) continue
   if (!/dependencies\s*\{/.test(appGradle)) throw new Error('Blok dependencies di app/build.gradle tidak ditemukan')
-  appGradle = appGradle.replace(/dependencies\s*\{/, (m) => `${m}\n    implementation "androidx.biometric:biometric:1.1.0"`)
+  appGradle = appGradle.replace(/dependencies\s*\{/, (m) => `${m}\n    ${baris}`)
   writeFileSync(app, appGradle)
-  console.log('Dependensi biometrik ditambahkan.')
+  console.log(pesan)
 }
 
 /* Nomor versi APK mengikuti package.json: 4.5.2 → versionCode 452. */

@@ -12,6 +12,7 @@ public class AvaraBootReceiver extends BroadcastReceiver {
         String a = i.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
             AvaraCatatCepat.tampil(c, null);
+            AvaraUpdate.pastikan(c);
         }
     }
 }

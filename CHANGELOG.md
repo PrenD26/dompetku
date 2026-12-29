@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.1.4] — 2026-12-29
+
+### Baru
+- Tombol pembaruan kini berdampingan: perbarui di kiri, nanti di kanan.
+- Avara memberi tahu versi aplikasi Android baru walau aplikasi sedang ditutup.
+- Halaman Notifikasi mengatur izin dan saklar pengingat, pembaruan, serta catat cepat.
+- Pengingat jatuh tempo kini diatur dari halaman Notifikasi.
+- Mengetuk notifikasi pembaruan langsung membuka lembar pembaruan.
+
 ## [6.1.3] — 2026-12-29
 
 ### Baru

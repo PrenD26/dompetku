@@ -4,6 +4,7 @@ import { initOAuthReturn } from '../auth/oauth'
 import { initDriveReturn } from '../data/drive'
 import { handleCatatLink } from './catatLink'
 import { handleAiLink } from './aiLink'
+import { handleUpdateLink } from './updateLink'
 import { terimaBagikan } from './bagikanMasuk'
 import { toast } from './toast'
 import { initPengingat } from './pengingat'
@@ -32,11 +33,12 @@ export function initNative() {
   bacaBagikan()
   /* Ubin pengaturan cepat dan pintasan ikon: id.avara.app://catat. Tautan pembuka (aplikasi baru dinyalakan)
      hanya dibaca sekali per sesi supaya tidak membuka form lagi bila halaman dimuat ulang. */
-  App.addListener('appUrlOpen', ({ url }) => { if (!handleCatatLink(url)) handleAiLink(url) })
+  const bukaTautan = (url) => handleCatatLink(url) || handleAiLink(url) || handleUpdateLink(url)
+  App.addListener('appUrlOpen', ({ url }) => { bukaTautan(url) })
   App.getLaunchUrl().then((r) => {
     const url = r?.url
     if (!url || sessionStorage.getItem('avara:catat-url') === url) return
-    if (handleCatatLink(url) || handleAiLink(url)) sessionStorage.setItem('avara:catat-url', url)
+    if (bukaTautan(url)) sessionStorage.setItem('avara:catat-url', url)
   }).catch(() => {})
   /* Gestur back mundur satu lapisan (lihat history.js); keluar hanya bila sudah di layar utama. */
   App.addListener('backButton', ({ canGoBack }) => {

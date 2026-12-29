@@ -22,11 +22,13 @@ const GROUPS = [
 ]
 
 const card = 'rounded-card border border-line bg-white'
+const NOTIF = item('notifs', 'notifikasi izin pengingat jatuh tempo pembaruan aplikasi catat cepat')
 
-export default function DesktopSettings({ rootRef, active, title, onSelect, onExit, onBack, name, email, avatar, updateReady, onUpdates, columns, children }) {
+export default function DesktopSettings({ rootRef, active, title, onSelect, onExit, onBack, name, email, avatar, updateReady, onUpdates, notif = false, columns, children }) {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
-  const groups = GROUPS
+  const semua = notif ? GROUPS.map((items, i) => (i === 0 ? [...items, NOTIF] : items)) : GROUPS
+  const groups = semua
     .map((items) => items.filter((i) => !q || (i[3] + ' ' + i[4]).toLowerCase().includes(q)))
     .filter((items) => items.length)
 

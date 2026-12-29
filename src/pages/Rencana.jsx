@@ -119,7 +119,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     <>
       <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []}
                      onOpen={() => setModal({ type: 'recur', start: 'list' })} />
-      <FiturRows userId={d.userId} onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} />
+      <FiturRows onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} />
     </>
   )
   const catatBeli = (item) => {

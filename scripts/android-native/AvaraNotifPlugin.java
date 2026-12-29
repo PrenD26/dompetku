@@ -57,6 +57,7 @@ public class AvaraNotifPlugin extends Plugin {
         o.put("terhubung", AvaraNotifPendengar.aktif != null);
         o.put("baterai", pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName()));
         o.put("catatCepat", AvaraCatatCepat.aktif(c));
+        o.put("update", AvaraUpdate.aktif(c));
         o.put("izinNotif", NotificationManagerCompat.from(c).areNotificationsEnabled());
         o.put("xiaomi", "xiaomi".equalsIgnoreCase(Build.MANUFACTURER) || "redmi".equalsIgnoreCase(Build.MANUFACTURER)
                 || "poco".equalsIgnoreCase(Build.MANUFACTURER));
@@ -162,5 +163,36 @@ public class AvaraNotifPlugin extends Plugin {
         i.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
         if (mulai(i)) { call.resolve(hasil("khusus")); return; }
         call.resolve(hasil(infoAplikasi() ? "umum" : "gagal"));
+    }
+
+    /* Satu izin notifikasi untuk semua fitur. Android 13+ menampilkan dialog izin sistem. */
+    @PluginMethod
+    public void mintaIzinNotif(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notif") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notif", call, "setelahIzinNotifSaja");
+            return;
+        }
+        resolveIzin(call);
+    }
+
+    @PermissionCallback
+    private void setelahIzinNotifSaja(PluginCall call) {
+        resolveIzin(call);
+    }
+
+    private void resolveIzin(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("granted", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
+        call.resolve(o);
+    }
+
+    /* Saklar "Pembaruan aplikasi" di Pengaturan > Notifikasi. */
+    @PluginMethod
+    public void updateNotif(PluginCall call) {
+        boolean aktif = Boolean.TRUE.equals(call.getBoolean("aktif", true));
+        AvaraUpdate.atur(getContext(), aktif);
+        JSObject o = new JSObject();
+        o.put("aktif", aktif);
+        call.resolve(o);
     }
 }

@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.1.3",
+  "version": "6.1.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
     "test:version": "node tests/test-version.mjs",
     "test:changelog": "node tests/test-changelog.mjs",
     "test:update": "node tests/test-update.mjs",
+    "test:notif": "node tests/test-notif-settings.mjs",
     "test:rilis": "node tests/test-release-notes.mjs",
     "test:fitur": "node tests/test-fitur-baru.mjs",
     "test:drive": "node tests/test-drive-return.mjs",
