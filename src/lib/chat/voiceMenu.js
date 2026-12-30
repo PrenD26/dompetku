@@ -43,7 +43,7 @@ const TARGETS = [
   { aliases: ['transaksi berulang', 'berulang', 'langganan'], tab: 'rencana', rencSub: 'anggaran', modal: 'recur', label: 'Transaksi berulang' },
   { aliases: ['impor transaksi', 'impor'], panel: 'impor', label: 'Impor transaksi' },
   { aliases: ['rincian kekayaan', 'kekayaan'], panel: 'kekayaan', label: 'Total Kekayaan' },
-  { aliases: ['arus kas'], tab: 'rencana', view: 'arus-kas', label: 'Arus kas' },
+  { aliases: ['arus kas', 'arus ke depan'], tab: 'rencana', view: 'arus-kas', label: 'Arus ke depan' },
   { aliases: ['daftar wallet', 'pilih wallet'], panel: 'wallets', label: 'Total Saldo' },
   { aliases: ['catat transaksi', 'tambah transaksi', 'catat'], panel: 'transaksi', label: 'Catat transaksi' },
   { aliases: ['cari transaksi', 'pencarian', 'cari'], panel: 'cari', label: 'Cari transaksi' },

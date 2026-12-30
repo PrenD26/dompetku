@@ -254,6 +254,32 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [total, base.recurring, view.debts, budgets, spent, view.txs, cycle.start, cycle.end, todayKey, paylaterTagihan])
 
+  /* Layar "Arus ke depan": perkiraan yang sama, dipanjangkan minimal 30 hari dan sampai seminggu
+     sesudah siklus berganti. Kartu dan widget tetap memakai `cashflow` sampai akhir siklus. */
+  const arusDepan = useMemo(() => {
+    const lewat = (iso, n) => {
+      const d = new Date(iso + 'T00:00:00')
+      d.setDate(d.getDate() + n)
+      return d.toLocaleDateString('en-CA')
+    }
+    const sebulan = lewat(todayKey, 30)
+    const sesudahGajian = lewat(cycle.end, 7)
+    return forecast({
+      balance: total,
+      recurring: base.recurring,
+      debts: view.debts || [],
+      budgets: budgets,
+      spent,
+      txs: view.txs,
+      cycle,
+      paydayDay: base.profile?.payday_day ?? null,
+      paylater: paylaterTagihan,
+      horizon: sebulan > sesudahGajian ? sebulan : sesudahGajian,
+    }, new Date())
+  },
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [total, base.recurring, view.debts, budgets, spent, view.txs, cycle.start, cycle.end, todayKey, paylaterTagihan])
+
   /* Isi tab Arus kas di kartu Siklus ini: strip pengeluaran 12 hari terakhir, total masuk/keluar
      siklus, dan tanggal gajian berikutnya. Semuanya dari transaksi yang sudah dimuat. */
   const cycleDays = useMemo(() => spendByDay(view.txs, new Date(), 12),
@@ -361,7 +387,7 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
     budgets, budgetMap, budgetLimit, budgetUsed, budgetPct, safe,
     today, todayKey, due, debtDue, debtTile,
     accName, kelompok, catName, catIcon, invName, balances, goals, rules,
-    insights, status, cashflow, cycleDays, cycleTotals, cycleNext,
+    insights, status, cashflow, arusDepan, cycleDays, cycleTotals, cycleNext,
     tagihan, kategoriTop, bulanIni, mingguIni, rajin, investTren,
     jatah, cepat, rasio, langganan, boros,
     urgentInsights, cycleInsights, hasCycle, hasSaran,

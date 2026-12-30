@@ -335,7 +335,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     budgets, budgetMap, budgetLimit, budgetUsed, budgetPct, safe,
     due, todayKey, debtDue, debtTile,
     accName, kelompok, catName, catIcon, invName, balances, goals, rules,
-    insights, status, cashflow, cycleDays, cycleTotals, cycleNext,
+    insights, status, cashflow, arusDepan, cycleDays, cycleTotals, cycleNext,
     tagihan, kategoriTop, bulanIni, mingguIni, rajin, investTren,
     jatah, cepat, rasio, langganan, boros,
     urgentInsights, cycleInsights, hasCycle, hasSaran,
@@ -848,7 +848,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
           <div className={(tabAnim ? tabAnim + ' ' : '') + 'rise-stagger'}>
             <HeaderTitleContext.Provider value={headerTitle}>
               <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle} req={rencanaReq} onReqDone={() => setRencanaReq(null)}
-                       d={{ userId, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
+                       d={{ userId, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
                            catatBeli: (b) => { setScanPrefill({ kind: 'pengeluaran', amount: b.amount, note: b.name }); setPanel('transaksi') } }} />
             </HeaderTitleContext.Provider>
           </div>

@@ -31,7 +31,7 @@ const TOP = [
    tertulis dua kali saat pindah ke submenu. */
 const VIEW_TITLES = {
   tujuan: 'Semua tujuan',
-  'arus-kas': 'Arus kas',
+  'arus-kas': 'Arus ke depan',
 }
 
 /* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
@@ -165,7 +165,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
                     onFocusHandled={() => setFocusGoalId(null)} onChanged={d.load} onClose={back} />
     )
   } else if (view === 'arus-kas') {
-    body = <div className={DESK_MAIN}><CashflowPanel forecast={d.cashflow} onClose={back} /></div>
+    body = <div className={DESK_MAIN}><CashflowPanel forecast={d.arusDepan} onClose={back} /></div>
   } else if (seg === 'anggaran') {
     body = (
       <BudgetForm userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}

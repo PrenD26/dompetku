@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.2.7] — 2026-12-30
+
+### Baru
+- Layar Arus kas kini bernama Arus ke depan, dengan tampilan baru.
+- Jadwal tampil urut waktu, dipisah sebelum dan sesudah gajian.
+- Setiap tanggal menampilkan perkiraan sisa saldo.
+- Perkiraan kini menjangkau sedikitnya 30 hari ke depan.
+
 ## [6.2.6] — 2026-12-30
 
 ### Baru

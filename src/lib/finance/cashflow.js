@@ -24,7 +24,11 @@
    Pemasukan hanya datang dari jadwal berulang; prakiraan tidak mengarang gaji.
    Bila belum ada jadwal pemasukan, atau kebiasaan belanja belum terbaca, hasilnya
    membawa `notes` ('tanpa-pemasukan', 'tanpa-kebiasaan') supaya layar bisa
-   mengatakannya dengan jelas. */
+   mengatakannya dengan jelas.
+
+   `horizon` (opsional, dipakai layar "Arus ke depan") memanjangkan perkiraan melewati akhir siklus supaya
+   gajian dan tagihan sesudahnya ikut terlihat. Sesudah akhir siklus, anggaran dihitung utuh lagi (siklus
+   baru). Angka untuk siklus berjalan tetap tersedia: `endCycle`, `scheduledCycle`, `lowCycle`. */
 
 import { cycleFor } from './budget.js'
 import { scheduleOf } from './recurring.js'
@@ -58,14 +62,14 @@ function cyclesBefore(cycle, paydayDay, count) {
 export function forecast(input = {}, now = new Date()) {
   const {
     balance = 0, recurring = [], debts = [], budgets = [], spent = {},
-    txs = [], cycle = null, paydayDay = null, paylater = [],
+    txs = [], cycle = null, paydayDay = null, paylater = [], horizon = '',
   } = input
   const empty = { enough: false, notes: [], start: 0, endTypical: 0, endScheduled: 0, low: 0, lowDate: '', variablePerDay: 0, budgetPerDay: 0, until: '', series: [], events: [] }
   if (!cycle?.end) return empty
 
   const today = ymd(now)
-  const until = cycle.end
-  if (diffDays(today, until) < 0) return empty
+  if (diffDays(today, cycle.end) < 0) return empty
+  const until = horizon > cycle.end ? horizon : cycle.end
 
   const start = num(balance)
   const days = Math.max(1, diffDays(today, until) + 1)
@@ -96,7 +100,13 @@ export function forecast(input = {}, now = new Date()) {
     if (sum > 0) daily.push(sum / span)
   }
   const variablePerDay = daily.length >= 2 ? Math.round(median(daily)) : 0
-  const budgetPerDay = Math.round(budgetLeft / days)
+  const cycleDaysLeft = Math.max(1, diffDays(today, cycle.end) + 1)
+  const budgetPerDay = Math.round(budgetLeft / cycleDaysLeft)
+  /* Laju anggaran untuk hari-hari sesudah siklus ini (hanya bila `horizon` dipakai). */
+  const budgetFull = budgets
+    .filter((b) => b.category_id && !recurringCats.has(b.category_id))
+    .reduce((s, b) => s + num(b.amount), 0)
+  const nextPerDay = Math.round(budgetFull / Math.max(1, diffDays(cycle.start, cycle.end) + 1))
 
   const events = []
   for (const r of live) {
@@ -167,14 +177,23 @@ export function forecast(input = {}, now = new Date()) {
   let typical = start
   let low = start
   let lowDate = today
+  let endCycle = start
+  let scheduledCycle = start
+  let lowCycle = start
+  let lowCycleDate = today
   const base = parse(today).getTime()
   for (let i = 0; i < days; i++) {
     const date = ymd(new Date(base + i * DAY))
     const delta = num(perDate[date])
     scheduled += delta
-    typical += delta - budgetPerDay - variablePerDay
+    typical += delta - (date > cycle.end ? nextPerDay : budgetPerDay) - variablePerDay
     series.push({ date, scheduled: Math.round(scheduled), typical: Math.round(typical) })
     if (typical < low) { low = typical; lowDate = date }
+    if (date <= cycle.end) {
+      endCycle = typical
+      scheduledCycle = scheduled
+      if (typical < lowCycle) { lowCycle = typical; lowCycleDate = date }
+    }
   }
 
   const enough = events.length > 0 || variablePerDay > 0 || budgetLeft > 0
@@ -191,6 +210,12 @@ export function forecast(input = {}, now = new Date()) {
     endScheduled: Math.round(scheduled),
     low: Math.round(low),
     lowDate,
+    cycleEnd: cycle.end,
+    endCycle: Math.round(endCycle),
+    scheduledCycle: Math.round(scheduledCycle),
+    lowCycle: Math.round(lowCycle),
+    lowCycleDate,
+    payday: num(paydayDay) > 1,
     variablePerDay,
     budgetPerDay,
     until,

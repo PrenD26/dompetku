@@ -110,6 +110,8 @@ v6.2.5: (1) widget selalu "Buka Avara" karena `sinkronWidget` mengirim payload t
 
 v6.2.6: widget Android Anggaran dan Tujuan bergambar (vector `avara_widget_dompet_*` dan `avara_widget_toples_*`, latar gradien per kondisi, bilah bitmap `bilahBitmap` menggantikan cincin). `payloadTujuan` menambah `nilai` dan `dari`. Mode samar: dompet netral/toples kosong. **Menunggu uji di HP.**
 
+v6.2.7: layar Arus kas jadi **Arus ke depan** (`CashflowPanel.jsx`): kartu berwarna berisi saldo terendah sebelum gajian dan grafik bertangga, jadwal urut waktu dalam dua kelompok dengan sisa saldo per tanggal. `forecast()` menerima `horizon` (`arusDepan` di `useDashboardData.js`, minimal 30 hari); kartu dan widget tetap sampai akhir siklus. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

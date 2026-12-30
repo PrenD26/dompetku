@@ -35,7 +35,7 @@ ok('buka menu tabungan bersama', { kind: 'menu', tab: 'rencana', rencSub: 'tabun
 ok('buka menu tujuan tabungan', { kind: 'menu', tab: 'rencana', rencSub: 'tabungan', label: 'Tabungan' }, 'tujuan tabungan')
 ok('buka impor transaksi', panel('impor', { label: 'Impor transaksi' }), 'impor')
 ok('buka menu transaksi berulang', { kind: 'menu', tab: 'rencana', rencSub: 'anggaran', modal: 'recur', label: 'Transaksi berulang' }, 'berulang')
-ok('buka menu arus kas', { kind: 'menu', tab: 'rencana', view: 'arus-kas', label: 'Arus kas' }, 'arus kas')
+ok('buka menu arus kas', { kind: 'menu', tab: 'rencana', view: 'arus-kas', label: 'Arus ke depan' }, 'arus kas')
 ok('buka menu rincian kekayaan', panel('kekayaan', { label: 'Total Kekayaan' }), 'kekayaan')
 
 /* Bukan perintah buka menu → null (tetap jalur catat/cari) */

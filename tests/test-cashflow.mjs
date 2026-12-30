@@ -7,6 +7,24 @@ const nov = cycleFor(1, at('2026-11-15'))
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
 
+check('horizon memanjangkan perkiraan tanpa mengubah angka siklus ini', () => {
+  const input = {
+    cycle: nov, balance: 1000000, paydayDay: 1,
+    recurring: [{ id: 'r1', kind: 'pengeluaran', note: 'Sewa', amount: 300000, day_of_month: 20, next_due: '2026-11-20' }],
+    budgets: [{ category_id: 'makan', amount: 300000 }],
+  }
+  const pendek = forecast(input, at('2026-11-15'))
+  const panjang = forecast({ ...input, horizon: '2026-12-31' }, at('2026-11-15'))
+  assert.equal(panjang.until, '2026-12-31')
+  assert.equal(panjang.cycleEnd, '2026-11-30')
+  assert.equal(panjang.endCycle, pendek.endTypical)
+  assert.equal(panjang.lowCycle, pendek.low)
+  assert.equal(panjang.scheduledCycle, pendek.endScheduled)
+  assert.equal(panjang.events.length, 2)
+  /* Desember: anggaran utuh 10.000/hari selama 31 hari, ditambah sewa. */
+  assert.equal(panjang.endTypical, pendek.endTypical - 310000 - 300000)
+})
+
 check('tanpa data sama sekali tidak mengarang prediksi', () => {
   assert.equal(forecast({}, at('2026-11-15')).enough, false)
   assert.equal(forecast({ cycle: nov, balance: 0 }, at('2026-11-15')).enough, false)
