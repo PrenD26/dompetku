@@ -5,9 +5,10 @@ import { rupiah } from '../lib/util/format'
 import { btn, card } from '../lib/view/ui'
 import { toast } from '../lib/view/toast'
 import {
-  activeFilterCount, applyFilters, categoryLines, categoryTrend, detailItems,
+  activeFilterCount, applyFilters, categoryLines, categoryTrend, CSV_HEADER, csvRows, detailItems,
   groupWithTotals, totalsOf,
 } from '../lib/finance/riwayat'
+import { downloadCsv } from '../lib/impor/csv'
 import MoneyInput from '../components/ui/MoneyInput'
 import { monthlySummary, categorySummary } from '../lib/data/local'
 import Icon, { hasIcon } from '../components/ui/Icon'
@@ -32,16 +33,18 @@ import {
   compact, dayLabel, fullDate, label, monthOf, monthsBetween, shift, short, signed, tone, ymd,
 } from '../components/riwayat/format'
 import {
-  FILTER_TITLE, KIND_LABEL, KINDS, NOM_PRESETS, RANGES, roundBtn, segBtn, sheetIcon, sheetRow,
+  FILTER_TITLE, KIND_LABEL, KINDS, NOM_PRESETS, RANGES, roundBtn, segBtn,
 } from '../components/riwayat/gaya'
 import { namaGrup, petakanKeGrup } from '../lib/finance/kategoriGrup'
 import CategoryCard from '../components/riwayat/CategoryCard'
 import FlowChart from '../components/riwayat/FlowChart'
 import SheetHead from '../components/riwayat/SheetHead'
 import FilterOption from '../components/riwayat/FilterOption'
+import LaporanBulanan from '../components/riwayat/LaporanBulanan'
 
 export default function Riwayat({
  onEdit, onBulkDelete, onBulkCategory, onDuplicate, onSelecting, liveGroup = 0, categories, grupGroups = [], grupMap = [], wallets, investments, trades, txs, openings, liveSaldo, liveInvest, userName, userEmail, focusTxs = null,
+ budgets = [], spent = null, goals = [], goalEntries = [], paydayDay = null,
 }) {
   const current = monthOf(new Date())
   const [range, setRange] = useState('6')
@@ -49,7 +52,8 @@ export default function Riwayat({
   const [kind, setKind] = useState('semua')
   const [catFilter, setCatFilter] = useState('')
   const [sec, setSec] = useState('transaksi')
-  const [pdfOpen, setPdfOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportMonth, setReportMonth] = useState(current)
   const [filterOpen, setFilterOpen] = useState('') // '' | 'jenis' | 'kat' | 'wallet' | 'tgl' | 'nom'
    const [dayFilter, setDayFilter] = useState(null)
    const [catQuery, setCatQuery] = useState('')
@@ -69,13 +73,12 @@ const [pdfBusy, setPdfBusy] = useState(false)
    const [minAmt, setMinAmt] = useState('')
    const [maxAmt, setMaxAmt] = useState('')
 
-  /* Kalender, rincian kategori, lembar filter, unduhan PDF, dan pemilih
-     unduhan adalah modal di halaman ini: back menutupnya, bukan keluar
-     dari tab Riwayat. */
+  /* Kalender, rincian kategori, lembar filter, dan laporan bulanan adalah
+     modal di halaman ini: back menutupnya, bukan keluar dari tab Riwayat. */
   const closeOverlay = () => {
-    setCalOpen(false); setCatDetail(null); setMonthDetail(null); setFilterOpen(''); setPdfOpen(false)
+    setCalOpen(false); setCatDetail(null); setMonthDetail(null); setFilterOpen(''); setReportOpen(false)
   }
-  useViewLayer(calOpen || !!catDetail || !!monthDetail || filterOpen || pdfOpen, closeOverlay)
+  useViewLayer(calOpen || !!catDetail || !!monthDetail || filterOpen || reportOpen, closeOverlay)
 
   /* Modal di halaman ini ditahan sebentar saat ditutup supaya
      `anim-swipe-out` sempat tergambar (lihat lib/panel.js). Nilainya digabung
@@ -83,7 +86,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
      rincian kategori tetap bisa dirender selama animasi tutup. */
   const overlay = catDetail ? { type: 'cat', detail: catDetail }
     : monthDetail ? { type: 'month', month: monthDetail }
-    : pdfOpen ? { type: 'pdf' }
+    : reportOpen ? { type: 'report' }
       : filterOpen ? { type: 'filter', which: filterOpen }
         : calOpen ? { type: 'cal' } : null
   const sheet = useHeldPanel(overlay)
@@ -267,12 +270,12 @@ const [pdfBusy, setPdfBusy] = useState(false)
   const catCount = {}
   if (whichFilter === 'kat') for (const x of applyFilters(pool, { ...filters, catFilter: '' })) catCount[x.category_id] = (catCount[x.category_id] ?? 0) + 1
 
-   const exportPdf = async (all) => {
+   const exportPdf = async (all, m = reportMonth) => {
      setPdfBusy(true)
      try {
        const { buildStatement } = await import('../lib/impor/statement')
        await buildStatement({
-         includeInvest: countInv, liveGroup, all, month, userName, userEmail, txs, trades, investments, wallets, openings, categories, liveSaldo, liveInvest,
+         includeInvest: countInv, liveGroup, all, month: m, userName, userEmail, txs, trades, investments, wallets, openings, categories, liveSaldo, liveInvest,
        })
        toast.success('Laporan PDF diunduh', { id: 'pdf', duration: 2500 })
      } catch (e) {
@@ -280,6 +283,18 @@ const [pdfBusy, setPdfBusy] = useState(false)
      }
      setPdfBusy(false)
    }
+
+  const exportCsv = (m = reportMonth) => {
+    const end = shift(m, 1)
+    const list = txs
+      .filter((t) => t.occurred_on >= m && t.occurred_on < end && (t.kind === 'pemasukan' || t.kind === 'pengeluaran'))
+      .map((t) => ({ ...t, type: t.kind }))
+    downloadCsv(
+      `laporan-${m.slice(0, 7)}.csv`, CSV_HEADER,
+      csvRows(list, { cat: catName, wallet: walletName, inv: invName })
+    )
+    toast.success('CSV laporan diunduh', { id: 'csv', duration: 2500 })
+  }
 
   const groups = groupWithTotals(visible, countInv)
   const sparse = summary.every((r) => !r.income && !r.expense)
@@ -323,8 +338,8 @@ const [pdfBusy, setPdfBusy] = useState(false)
       <div className={(bulk.selecting ? 'hidden lg:flex' : 'flex') + ' items-center gap-2 ' + DESK_SPLIT}>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {monthBar}
-          <button className={roundBtn} aria-label="Unduh laporan" aria-haspopup="dialog" aria-expanded={pdfOpen}
-                  onClick={() => setPdfOpen(true)}>
+          <button className={roundBtn} aria-label="Laporan bulanan" aria-haspopup="dialog" aria-expanded={reportOpen}
+                  onClick={() => { setReportMonth(current); setReportOpen(true) }}>
             <Icon name="report" size={20} />
           </button>
         </div>
@@ -589,29 +604,13 @@ const [pdfBusy, setPdfBusy] = useState(false)
           </div>
         </Modal>
       )}
-      {sheet.data?.type === 'pdf' && (
-        <Modal closing={sheet.closing} onClose={closeOverlay}>
-          <div className="w-full max-w-sm overflow-hidden rounded-card bg-white">
-            <SheetHead title="Unduh laporan" onClose={() => setPdfOpen(false)} />
-            <div className="px-4 pb-4">
-              <button className={sheetRow} disabled={pdfBusy}
-                      onClick={() => { setPdfOpen(false); exportPdf(false) }}>
-                <span className={sheetIcon}><Icon name="report" size={20} /></span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-bold">Laporan {label(month)}</span>
-              
-                </span>
-              </button>
-              <button className={sheetRow} disabled={pdfBusy}
-                      onClick={() => { setPdfOpen(false); exportPdf(true) }}>
-                <span className={sheetIcon}><Icon name="report" size={20} /></span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-bold">Laporan semua transaksi</span>
-
-                </span>
-              </button>
-            </div>
-          </div>
+      {sheet.data?.type === 'report' && (
+        <Modal closing={sheet.closing} wide onClose={closeOverlay}>
+          <LaporanBulanan
+            month={reportMonth} current={current} onMonth={setReportMonth} onClose={() => setReportOpen(false)}
+            txs={txs} trades={trades} categories={categories} grupGroups={grupGroups} grupMap={grupMap}
+            budgets={budgets} spent={spent} goals={goals} goalEntries={goalEntries} paydayDay={paydayDay}
+            onPdf={(all) => exportPdf(all, reportMonth)} onCsv={() => exportCsv(reportMonth)} pdfBusy={pdfBusy} />
         </Modal>
       )}
       {sheet.data?.type === 'cat' && (

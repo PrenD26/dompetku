@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.1.8] — 2026-12-30
+
+### Baru
+- Tombol laporan di Riwayat membuka laporan bulanan siap baca.
+- Laporan menampilkan pemasukan, pengeluaran, tabungan, dan pembanding bulan lalu.
+- Ada sorotan anggaran, tujuan tercapai, kategori terbesar, dan kenaikan terbesar.
+- Laporan bulanan bisa dibagikan sebagai gambar, diunduh sebagai PDF, atau diekspor ke CSV.
+
 ## [6.1.7] — 2026-12-29
 
 ### Baru

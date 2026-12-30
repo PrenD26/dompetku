@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.1.7",
+  "version": "6.1.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -54,6 +54,7 @@
     "test:kalkulator": "node tests/test-kalkulator.mjs",
     "test:swipe": "node tests/test-swipe.mjs",
     "test:riwayat": "node tests/test-riwayat.mjs",
+    "test:laporan": "node tests/test-laporan.mjs",
     "test:chat": "node tests/test-chat-parse.mjs",
     "test:rapi": "node tests/test-voice-rapi.mjs",
     "test:norma": "node tests/test-voice-norm.mjs",

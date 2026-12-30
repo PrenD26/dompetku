@@ -832,6 +832,8 @@ export default function Dashboard({ session, onReady, booted = false }) {
             <Riwayat liveGroup={groupNow} onSelecting={setRiwayatPilih} onEdit={onEdit} onBulkDelete={bulkDelete} onBulkCategory={bulkCategory} onDuplicate={duplicateTx} userName={name} userEmail={session.user.email} categories={base.categories} grupGroups={base.categoryGroups ?? []} grupMap={base.categoryGroupMap ?? []} wallets={everyWallet} investments={view.investments}
                      trades={view.trades} txs={sortedTxs} openings={base.openings}
                      focusTxs={riwayatFocus}
+                     budgets={budgets} spent={spent} goals={goals} goalEntries={base.goalEntries ?? []}
+                     paydayDay={prof?.payday_day ?? null}
                      liveSaldo={total} liveInvest={investTotal} />
           </div>
         )}
