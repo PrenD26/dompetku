@@ -100,6 +100,8 @@ v6.2.0: (1) langganan naik harga: `hargaNaik` (`recurring.js`) mencocokkan trans
 
 v6.2.1: animasi data saat digulir (`Reveal.jsx`, `.reveal-scroll` di `perpindahan.css`) memakai CSS `animation-timeline: view()`: kartu di tepi layar mengecil (skala .94) dan pudar (.55), penuh saat mendekati tengah, berbalik saat gulir naik. Berlaku di Riwayat dan Bersama; `lib/view/reveal.js` dan aturan Reveal di `motion.js` dihapus. Tanpa dukungan `view()` atau saat Animasi Mati/gerak dikurangi, data tampil biasa. Tes: `npm run test:motion`. **Menunggu uji di HP.**
 
+v6.2.3: Laporan di Riwayat jadi panel layar penuh (`Modal full`), bukan lembar berisi kartu. Kartu satu lapis, satu scroller, donat diganti batang porsi + satu daftar (Kategori/Grup), tahunan menampilkan tiga teratas dengan "Lihat semua", PDF/CSV pindah ke lembar Unduh. Tombol CSV bulanan dulu error (`reportMonth` tidak terdefinisi). **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

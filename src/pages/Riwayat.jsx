@@ -604,7 +604,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </Modal>
       )}
       {sheet.data?.type === 'report' && (
-        <Modal closing={sheet.closing} wide onClose={closeOverlay}>
+        <Modal full closing={sheet.closing} label="Laporan" onClose={closeOverlay}>
           <LaporanBulanan
             month={reportMonth} current={current} onMonth={setReportMonth} onClose={() => setReportOpen(false)}
             txs={txs} trades={trades} categories={categories} grupGroups={grupGroups} grupMap={grupMap}

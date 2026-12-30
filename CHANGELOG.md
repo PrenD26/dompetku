@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.2.3] — 2026-12-30
+
+### Baru
+- Laporan kini satu halaman penuh yang lebih lapang dan rapi.
+- Pilihan PDF dan CSV dikumpulkan di tombol Unduh.
+
+### Diperbaiki
+- Tombol CSV di laporan bulanan kini berfungsi.
+
 ## [6.2.2] — 2026-12-30
 
 ### Baru

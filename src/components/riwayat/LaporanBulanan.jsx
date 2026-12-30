@@ -1,54 +1,88 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { rupiah } from '../../lib/util/format'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { toast } from '../../lib/view/toast'
+import { useViewLayer } from '../../lib/view/history'
 import { laporanBulanan, laporanTahunan, geserBulan } from '../../lib/finance/laporan'
 import { bagikanLaporan } from '../../lib/view/rekapGambar'
-import { LINE_STYLES } from '../budget/CategoryLines'
+import { LINE_REST, LINE_STYLES } from '../budget/CategoryLines'
 import Icon from '../ui/Icon'
-import SheetHead from './SheetHead'
-import Donut from './Donut'
+import SegTabs from '../ui/SegTabs'
+import { Sheet } from '../ui/PanelParts'
 import ChangeChip from './ChangeChip'
 import FlowChart from './FlowChart'
-import { compact, label, signed, tone } from './format'
-import { segBtn } from './gaya'
+import { label, signed, tone } from './format'
 
+/* Halaman Laporan (panel layar penuh). Kartunya sengaja satu lapis: jangan bungkus isinya dengan kartu
+   atau area gulir lagi, karena panel `Modal full` sudah menjadi satu-satunya scroller. */
 const TONE = {
   good: 'bg-[var(--ok-bg)] text-pos',
   warn: 'bg-[var(--warn-bg)] text-[var(--amber)]',
   info: 'bg-[var(--chip)] text-brand-600',
 }
+const CARD = 'rounded-card border border-line bg-white px-5'
+const TITLE = 'm-0 text-[13px] font-bold text-muted'
+const ARROW = 'grid h-11 w-11 cursor-pointer place-items-center rounded-full text-brand-600 disabled:cursor-not-allowed disabled:opacity-35'
+const RINGKAS = 3
 
-function Delta({ change, noun, goodUp = true }) {
-  if (!change) return null
-  if (change.type === 'same') {
-    return <span className="rounded-full bg-[var(--chip2)] px-2.5 py-1 text-[12px] font-semibold text-muted">{noun} sama</span>
-  }
+const warna = (i) => (LINE_STYLES[i] ?? LINE_REST).color
+
+function Banding({ change, prev, goodUp }) {
+  if (!change) return <div className="mt-1 text-[12px] font-bold text-muted">Belum ada pembanding</div>
+  if (change.type === 'same') return <div className="mt-1 text-[12px] font-bold text-muted">Sama dengan {prev}</div>
   const up = change.type === 'up'
-  const good = goodUp ? up : !up
   return (
-    <span className={'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold '
-      + (good ? 'bg-[var(--ok-bg)] text-pos' : 'bg-[var(--alert-bg)] text-neg')}>
-      <Icon name={up ? 'trend-up' : 'trend-down'} size={12} />
-      {noun} {up ? 'naik' : 'turun'} {change.pct}%
-    </span>
+    <div className={'mt-1 text-[12px] font-bold ' + (up === goodUp ? 'text-pos' : 'text-neg')}>
+      {up ? 'Naik' : 'Turun'} {change.pct}% dari {prev}
+    </div>
   )
 }
 
-function CategoryList({ rows, kind }) {
-  if (rows.length === 0) return <p className="m-0 mt-1 text-[13px] text-muted">Belum ada catatan.</p>
-  return rows.map((x, i) => (
-    <div key={x.key} className={'flex items-center gap-2.5 py-2.5 ' + (i > 0 ? 'border-t border-line' : '')}>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-bold">{x.name}</span>
-        <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted">
-          <span className="tabular-nums">{x.pct}%</span>
-          <ChangeChip change={x.change} k={kind} />
-        </span>
-      </span>
-      <b className="shrink-0 text-[14px] tabular-nums">{rupiah(x.total)}</b>
+/* Satu daftar pengeluaran: batang porsi + baris (nama, persen, perubahan, nominal). */
+function Porsi({ rows, semua, onSemua, ariaLabel }) {
+  const tampil = semua ? rows : rows.slice(0, RINGKAS)
+  return (
+    <div className={CARD + ' pt-5 ' + (rows.length > tampil.length || rows.length === 0 ? 'pb-2' : 'pb-1')}>
+      {rows.length === 0 ? <p className="m-0 pb-3 text-[13px] text-muted">Belum ada pengeluaran.</p> : (
+        <>
+          <div role="img" aria-label={ariaLabel} className="flex h-3.5 gap-[2px] overflow-hidden rounded-full">
+            {rows.map((x, i) => <span key={x.key} style={{ flex: `${x.total} 1 0%`, background: warna(i) }} />)}
+          </div>
+          <div className="mt-2">
+            {tampil.map((x, i) => (
+              <div key={x.key} className={'flex items-center gap-3 py-3 ' + (i > 0 ? 'border-t border-line' : '')}>
+                <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: warna(i) }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-bold">{x.name}</span>
+                  <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted">
+                    <span className="tabular-nums">{x.pct}%</span>
+                    <ChangeChip change={x.change} k="pengeluaran" />
+                  </span>
+                </span>
+                <b className="shrink-0 text-[14px] tabular-nums">{rupiah(x.total)}</b>
+              </div>
+            ))}
+          </div>
+          {rows.length > tampil.length && (
+            <button type="button" onClick={onSemua}
+                    className="h-12 w-full cursor-pointer border-t border-line text-[14px] font-bold text-brand-600">
+              Lihat semua ({rows.length})
+            </button>
+          )}
+        </>
+      )}
     </div>
-  ))
+  )
+}
+
+function Pilihan({ title, sub, onClick, disabled = false }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick}
+            className="block w-full cursor-pointer border-t border-line py-3.5 text-left first:border-t-0 disabled:cursor-not-allowed disabled:opacity-50">
+      <span className="block text-[15px] font-bold">{title}</span>
+      <span className="mt-0.5 block text-[12.5px] text-muted">{sub}</span>
+    </button>
+  )
 }
 
 export default function LaporanBulanan({
@@ -60,6 +94,12 @@ export default function LaporanBulanan({
   const [shareBusy, setShareBusy] = useState(false)
   const [mode, setMode] = useState('bulan')
   const [year, setYear] = useState(Number(month.slice(0, 4)))
+  const [per, setPer] = useState('kategori')
+  const [semua, setSemua] = useState(false)
+  const [unduh, setUnduh] = useState(false)
+  const unduhExit = useRef(null)
+  /* Tombol back menutup lembar Unduh dulu, baru halaman Laporan. */
+  useViewLayer(unduh, () => (unduhExit.current ? unduhExit.current() : setUnduh(false)), 'sheet')
   const nowYear = Number(current.slice(0, 4))
   const r = useMemo(() => laporanBulanan({
     txs, trades, categories, grupGroups, grupMap,
@@ -69,15 +109,23 @@ export default function LaporanBulanan({
     txs, trades, categories, grupGroups, grupMap, year,
   }), [txs, trades, categories, grupGroups, grupMap, year])
   const tahun = mode === 'tahun'
+  const d = tahun ? rt : r
+  const periode = tahun ? `Tahun ${rt.year}` : label(r.month)
+  const satuan = tahun ? 'tahun ini' : 'bulan ini'
+  const prev = tahun ? String(rt.prevYear) : label(r.prevMonth, { month: 'short' })
+  const perGrup = per === 'grup' && d.kelompok.pakaiGrup
+  const rows = perGrup ? d.kelompok.rows : d.katKeluar
+  const csv = () => (tahun
+    ? onCsv(`${rt.year}-01-01`, `${rt.year + 1}-01-01`, `laporan-${rt.year}.csv`)
+    : onCsv(month))
+  const unduhLalu = (close, fn) => close(() => { setUnduh(false); fn() })
 
   const share = async () => {
     setShareBusy(true)
     try {
-      const d = tahun ? rt : r
       const banding = d.bandingKeluar
       const arah = banding?.type === 'up' ? `naik ${banding.pct}%`
         : banding?.type === 'down' ? `turun ${banding.pct}%` : banding ? 'sama' : ''
-      const satuan = tahun ? 'tahun ini' : 'bulan ini'
       await bagikanLaporan({
         period: tahun ? `Tahun ${rt.year}` : label(r.month),
         name: tahun ? `laporan-${rt.year}.png` : `laporan-${r.month.slice(0, 7)}.png`,
@@ -96,114 +144,75 @@ export default function LaporanBulanan({
     setShareBusy(false)
   }
 
-  const adaPrev = r.prevIncome > 0 || r.prevExpense > 0
-  const judulKelompok = r.kelompok.pakaiGrup ? 'Pengeluaran per grup' : 'Pengeluaran per kategori'
-
   return (
-    <div className="max-h-[82vh] w-full max-w-xl overflow-auto rounded-card bg-white lg:max-w-none">
-      <SheetHead title="Laporan" sub={tahun ? 'Dibanding tahun sebelumnya' : 'Dibanding bulan sebelumnya'} onClose={onClose} />
+    <div className="mx-auto flex min-h-full w-full max-w-xl flex-col">
+      <header className="sticky top-0 z-10 flex items-center gap-1 bg-[var(--base)] px-3 pb-2 pt-[calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px))+0.75rem)]">
+        <button type="button" onClick={onClose} aria-label="Kembali" className="grid h-11 w-11 cursor-pointer place-items-center rounded-full">
+          <Icon name="chevron-left" size={22} />
+        </button>
+        <h1 className="m-0 text-[24px] font-extrabold">Laporan</h1>
+      </header>
 
-      <div className="flex justify-center px-4 pb-2">
-        <div role="tablist" aria-label="Jangka laporan" className="flex w-full max-w-xs rounded-full bg-[var(--chip2)] p-1">
-          {[['bulan', 'Bulanan'], ['tahun', 'Tahunan']].map(([k, text]) => (
-            <button key={k} type="button" role="tab" aria-selected={mode === k}
-                    onClick={() => { if (k === 'tahun') setYear(Number(month.slice(0, 4))); setMode(k) }}
-                    className={'min-h-9 flex-1 cursor-pointer rounded-full border-0 px-3 text-[13px] font-bold transition ' +
-                      (mode === k ? 'bg-white text-brand-600 shadow-sm' : 'bg-transparent text-muted')}>
-              {text}
-            </button>
-          ))}
+      <div className="px-4">
+        <SegTabs role="tablist" label="Jangka laporan" value={mode}
+                 onChange={(k) => { if (k === 'tahun') setYear(Number(month.slice(0, 4))); setSemua(false); setMode(k) }}
+                 items={[{ key: 'bulan', label: 'Bulanan' }, { key: 'tahun', label: 'Tahunan' }]} />
+
+        <div className="mt-4 flex items-center justify-center gap-1">
+          <button type="button" className={ARROW} aria-label={tahun ? 'Tahun sebelumnya' : 'Bulan sebelumnya'}
+                  onClick={() => (tahun ? setYear(rt.year - 1) : onMonth(geserBulan(month, -1)))}>
+            <Icon name="chevron-left" size={20} />
+          </button>
+          <div className="w-44 truncate text-center text-[15px] font-bold">{periode}</div>
+          <button type="button" className={ARROW} aria-label={tahun ? 'Tahun berikutnya' : 'Bulan berikutnya'}
+                  disabled={tahun ? rt.year >= nowYear : month >= current}
+                  onClick={() => (tahun ? setYear(rt.year + 1) : onMonth(geserBulan(month, 1)))}>
+            <Icon name="chevron-right" size={20} />
+          </button>
         </div>
-      </div>
 
-      <div className="flex items-center justify-between gap-2 px-4 pb-2">
-        <button type="button" className={segBtn} aria-label={tahun ? 'Tahun sebelumnya' : 'Bulan sebelumnya'}
-                onClick={() => (tahun ? setYear(rt.year - 1) : onMonth(geserBulan(month, -1)))}>
-          <Icon name="chevron-left" size={20} />
-        </button>
-        {tahun ? (
-          <div className="min-w-0 text-center">
-            <div className="truncate text-[17px] font-extrabold">Tahun {rt.year}</div>
-            <div className="text-[12px] text-muted">vs {rt.prevYear}</div>
+        {d.empty ? (
+          <div className="px-4 py-10 text-center">
+            <p className="m-0 text-[16px] font-extrabold">Belum ada catatan di {tahun ? `tahun ${rt.year}` : periode}</p>
+            <p className="m-0 mt-1 text-[13px] leading-snug text-muted">
+              Catat pemasukan atau pengeluaran, lalu laporannya muncul di sini.
+            </p>
           </div>
         ) : (
-          <div className="min-w-0 text-center">
-            <div className="truncate text-[17px] font-extrabold">{label(month)}</div>
-            <div className="text-[12px] text-muted">vs {label(r.prevMonth, { month: 'short', year: 'numeric' })}</div>
-          </div>
-        )}
-        <button type="button" className={segBtn} aria-label={tahun ? 'Tahun berikutnya' : 'Bulan berikutnya'}
-                disabled={tahun ? rt.year >= nowYear : month >= current}
-                onClick={() => (tahun ? setYear(rt.year + 1) : onMonth(geserBulan(month, 1)))}>
-          <Icon name="chevron-right" size={20} />
-        </button>
-      </div>
-
-      {tahun && (
-        rt.empty ? (
-          <div className="px-4 pb-2">
-            <div className="rounded-2xl border border-line bg-[var(--chip2)] px-4 py-8 text-center">
-              <p className="m-0 text-[16px] font-extrabold">Belum ada catatan di tahun {rt.year}</p>
-              <p className="m-0 mt-1 text-[13px] leading-snug text-muted">
-                Catat pemasukan atau pengeluaran, lalu laporan tahun ini muncul di sini.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3 px-4 pb-2">
-            <section className="rounded-2xl border border-line bg-[var(--chip2)] p-4" data-laporan-hero>
-              <div className="text-[12.5px] font-semibold text-muted">Ditabung tahun ini</div>
-              <div className={'mt-0.5 text-[28px] font-extrabold leading-tight tabular-nums ' + tone(rt.net)}>{signed(rt.net)}</div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                {rt.savingPct != null && (
-                  <span className="rounded-full bg-[var(--chip)] px-2.5 py-1 text-[12px] font-bold text-brand-600">
-                    Rasio tabungan {rt.savingPct}%
-                  </span>
-                )}
-                <Delta change={rt.bandingKeluar} noun="Keluar" goodUp={false} />
-                <Delta change={rt.bandingMasuk} noun="Masuk" />
-              </div>
-              <p className="m-0 mt-3 text-[12.5px] leading-snug text-muted">
-                {rt.prevIncome > 0 || rt.prevExpense > 0
-                  ? `Tahun lalu: masuk ${rupiah(rt.prevIncome)}, keluar ${rupiah(rt.prevExpense)}.`
-                  : 'Belum ada catatan tahun lalu untuk pembanding.'}
-              </p>
-            </section>
-
-            <div className="grid grid-cols-3 gap-2">
-              <div className="min-w-0 rounded-2xl bg-[var(--ok-bg)] p-3">
-                <div className="text-[12px] font-bold text-pos">Pemasukan</div>
-                <b className="mt-0.5 block break-words text-[14px] leading-tight tabular-nums" title={rupiah(rt.income)}>{rupiah(rt.income)}</b>
-              </div>
-              <div className="min-w-0 rounded-2xl bg-[var(--alert-bg)] p-3">
-                <div className="text-[12px] font-bold text-neg">Pengeluaran</div>
-                <b className="mt-0.5 block break-words text-[14px] leading-tight tabular-nums" title={rupiah(rt.expense)}>{rupiah(rt.expense)}</b>
-              </div>
-              <div className="min-w-0 rounded-2xl bg-[var(--chip)] p-3">
-                <div className="text-[12px] font-bold text-brand-600">Ditabung</div>
-                <b className={'mt-0.5 block break-words text-[14px] leading-tight tabular-nums ' + tone(rt.net)} title={signed(rt.net)}>{signed(rt.net)}</b>
-              </div>
+          <>
+            <div className="mt-1 text-center" data-laporan-hero>
+              <div className="text-[13px] font-semibold text-muted">Ditabung {satuan}</div>
+              <div className={'break-words text-[36px] font-extrabold leading-tight tabular-nums ' + tone(d.net)}>{signed(d.net)}</div>
+              {d.savingPct != null && <div className="text-[13px] font-semibold text-muted">{d.savingPct}% dari pemasukan</div>}
             </div>
 
-            <section className="rounded-2xl border border-line p-4">
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="m-0 text-[16px] font-extrabold leading-tight">Arus tiap bulan</h3>
-                <span className="flex gap-3 text-[11.5px] font-semibold text-muted">
-                  <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-brand-500" aria-hidden="true" />Masuk</span>
-                  <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-neg" aria-hidden="true" />Keluar</span>
-                </span>
-              </div>
-              <FlowChart rows={rt.months} month="" colFmt={{ month: 'short' }}
-                         onPick={(m) => { onMonth(m); setMode('bulan') }} />
-              <p className="m-0 mt-2 text-[12px] text-muted">Ketuk satu bulan untuk membuka laporan bulanan.</p>
-            </section>
+            <div className={CARD + ' mt-5 grid grid-cols-2 gap-4 py-4'}>
+              {[['Masuk', d.income, d.bandingMasuk, true], ['Keluar', d.expense, d.bandingKeluar, false]].map(([text, total, change, goodUp]) => (
+                <div key={text} className="min-w-0">
+                  <div className="text-[13px] font-semibold text-muted">{text}</div>
+                  <div className="mt-0.5 break-words text-[17px] font-extrabold leading-tight tabular-nums">{rupiah(total)}</div>
+                  <Banding change={change} prev={prev} goodUp={goodUp} />
+                </div>
+              ))}
+            </div>
 
-            {rt.sorotan.length > 0 && (
+            {tahun && (
               <section>
-                <h3 className="m-0 px-1 text-[13px] font-extrabold uppercase tracking-[0.09em] text-muted">Sorotan</h3>
-                <div className="mt-2 grid gap-2">
-                  {rt.sorotan.map((s) => (
-                    <div key={s.id} className="flex items-start gap-3 rounded-2xl border border-line p-3">
+                <h2 className={TITLE + ' mb-2 mt-6 px-5'}>Arus tiap bulan</h2>
+                <div className={CARD + ' !px-4 pb-4 pt-2'}>
+                  <FlowChart rows={rt.months} month="" colFmt={{ month: 'short' }}
+                             onPick={(m) => { onMonth(m); setSemua(false); setMode('bulan') }} />
+                  <p className="m-0 mt-2 text-[12px] text-muted">Biru masuk, merah keluar. Ketuk bulan untuk rinciannya.</p>
+                </div>
+              </section>
+            )}
+
+            {d.sorotan.length > 0 && (
+              <section>
+                <h2 className={TITLE + ' mb-2 mt-6 px-5'}>Sorotan</h2>
+                <div className={CARD + ' py-1'}>
+                  {d.sorotan.map((s, i) => (
+                    <div key={s.id} className={'flex items-start gap-3 py-3 ' + (i > 0 ? 'border-t border-line' : '')}>
                       <span className={'grid h-9 w-9 shrink-0 place-items-center rounded-full ' + (TONE[s.tone] ?? TONE.info)}>
                         <Icon name={s.icon} size={18} />
                       </span>
@@ -217,224 +226,78 @@ export default function LaporanBulanan({
               </section>
             )}
 
-            <section className="rounded-2xl border border-line p-4">
-              <h3 className="m-0 text-[16px] font-extrabold leading-tight">
-                {rt.kelompok.pakaiGrup ? 'Pengeluaran per grup' : 'Pengeluaran per kategori'}
-              </h3>
-              {rt.kelompok.rows.length > 0 ? (
-                <>
-                  <Donut slices={rt.kelompok.rows.map((row, i) => ({
-                    key: row.key,
-                    color: LINE_STYLES[i % LINE_STYLES.length].color,
-                    value: row.total,
-                  }))}
-                         total={rt.kelompok.total} label="Total keluar"
-                         ariaLabel={`Tahun ${rt.year}, pengeluaran per kelompok: `
-                           + rt.kelompok.rows.map((row) => `${row.name} ${row.pct} persen`).join(', ')} />
-                  <div className="mt-3 border-t border-line">
-                    {rt.kelompok.rows.map((row, i) => (
-                      <div key={row.key} className={'flex items-center gap-2.5 py-2.5 ' + (i > 0 ? 'border-t border-line' : '')}>
-                        <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full"
-                              style={{ background: LINE_STYLES[i % LINE_STYLES.length].color }} />
-                        <span className="min-w-0 flex-1 truncate text-[14px] font-bold">{row.name}</span>
-                        <span className="shrink-0 text-[12px] tabular-nums text-muted">{row.pct}%</span>
-                        <b className="w-28 shrink-0 text-right text-[13.5px] tabular-nums max-[380px]:w-auto">{rupiah(row.total)}</b>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : <p className="m-0 mt-2 text-[13px] text-muted">Belum ada pengeluaran.</p>}
-
-              {rt.teratas.length > 0 && (
-                <div className="mt-4 border-t border-line pt-3">
-                  <div className="text-[12px] font-extrabold uppercase tracking-[0.09em] text-muted">Tiga kategori terbesar</div>
-                  <ol className="m-0 mt-2 grid list-none gap-2 p-0">
-                    {rt.teratas.map((x, i) => (
-                      <li key={x.key} className="flex items-center gap-2.5 text-[13.5px]">
-                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-[11.5px] font-extrabold text-brand-600">{i + 1}</span>
-                        <span className="min-w-0 flex-1 truncate font-bold">{x.name}</span>
-                        <ChangeChip change={x.change} k="pengeluaran" />
-                        <b className="shrink-0 tabular-nums">{rupiah(x.total)}</b>
-                        <span className="w-9 shrink-0 text-right text-[12px] tabular-nums text-muted">{x.pct}%</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              )}
-            </section>
-
-            <section className="rounded-2xl border border-line p-4">
-              <h3 className="m-0 text-[16px] font-extrabold leading-tight">Rincian kategori</h3>
-              <div className="mt-3 text-[12px] font-extrabold uppercase tracking-[0.09em] text-muted">Pengeluaran</div>
-              <div className="mt-1">
-                <CategoryList rows={rt.katKeluar} kind="pengeluaran" />
-              </div>
-              {rt.katMasuk.length > 0 && (
-                <>
-                  <div className="mt-4 border-t border-line pt-3 text-[12px] font-extrabold uppercase tracking-[0.09em] text-muted">Pemasukan</div>
-                  <div className="mt-1">
-                    <CategoryList rows={rt.katMasuk} kind="pemasukan" />
-                  </div>
-                </>
-              )}
-            </section>
-          </div>
-        )
-      )}
-
-      {!tahun && (r.empty ? (
-        <div className="px-4 pb-2">
-          <div className="rounded-2xl border border-line bg-[var(--chip2)] px-4 py-8 text-center">
-            <p className="m-0 text-[16px] font-extrabold">Belum ada catatan di {label(r.month)}</p>
-            <p className="m-0 mt-1 text-[13px] leading-snug text-muted">
-              Catat pemasukan atau pengeluaran, lalu laporan bulan ini muncul di sini.
-            </p>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3 px-4 pb-2">
-          <section className="rounded-2xl border border-line bg-[var(--chip2)] p-4" data-laporan-hero>
-            <div className="text-[12.5px] font-semibold text-muted">Ditabung bulan ini</div>
-            <div className={'mt-0.5 text-[28px] font-extrabold leading-tight tabular-nums ' + tone(r.net)}>{signed(r.net)}</div>
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              {r.savingPct != null && (
-                <span className="rounded-full bg-[var(--chip)] px-2.5 py-1 text-[12px] font-bold text-brand-600">
-                  Rasio tabungan {r.savingPct}%
-                </span>
-              )}
-              <Delta change={r.bandingKeluar} noun="Keluar" goodUp={false} />
-              <Delta change={r.bandingMasuk} noun="Masuk" />
-            </div>
-            <p className="m-0 mt-3 text-[12.5px] leading-snug text-muted">
-              {adaPrev
-                ? `Bulan lalu: masuk ${rupiah(r.prevIncome)}, keluar ${rupiah(r.prevExpense)}.`
-                : 'Belum ada catatan bulan lalu untuk pembanding.'}
-            </p>
-          </section>
-
-          <div className="grid grid-cols-3 gap-2">
-            <div className="min-w-0 rounded-2xl bg-[var(--ok-bg)] p-3">
-              <div className="text-[12px] font-bold text-pos">Pemasukan</div>
-              <b className="mt-0.5 block break-words text-[14px] leading-tight tabular-nums" title={rupiah(r.income)}>{rupiah(r.income)}</b>
-            </div>
-            <div className="min-w-0 rounded-2xl bg-[var(--alert-bg)] p-3">
-              <div className="text-[12px] font-bold text-neg">Pengeluaran</div>
-              <b className="mt-0.5 block break-words text-[14px] leading-tight tabular-nums" title={rupiah(r.expense)}>{rupiah(r.expense)}</b>
-            </div>
-            <div className="min-w-0 rounded-2xl bg-[var(--chip)] p-3">
-              <div className="text-[12px] font-bold text-brand-600">Ditabung</div>
-              <b className={'mt-0.5 block break-words text-[14px] leading-tight tabular-nums ' + tone(r.net)} title={signed(r.net)}>{signed(r.net)}</b>
-            </div>
-          </div>
-
-          {r.sorotan.length > 0 && (
             <section>
-              <h3 className="m-0 px-1 text-[13px] font-extrabold uppercase tracking-[0.09em] text-muted">Sorotan</h3>
-              <div className="mt-2 grid gap-2">
-                {r.sorotan.map((s) => (
-                  <div key={s.id} className="flex items-start gap-3 rounded-2xl border border-line p-3">
-                    <span className={'grid h-9 w-9 shrink-0 place-items-center rounded-full ' + (TONE[s.tone] ?? TONE.info)}>
-                      <Icon name={s.icon} size={18} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[14px] font-bold leading-snug">{s.title}</span>
-                      <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{s.body}</span>
-                    </span>
+              <div className="mb-2 mt-6 flex min-h-9 items-center justify-between gap-2 px-5">
+                <h2 className={TITLE}>Ke mana uangnya</h2>
+                {d.kelompok.pakaiGrup && (
+                  <div className="flex gap-1">
+                    {[['kategori', 'Kategori'], ['grup', 'Grup']].map(([k, text]) => (
+                      <button key={k} type="button" aria-pressed={per === k} onClick={() => { setPer(k); setSemua(false) }}
+                              className={'h-9 cursor-pointer rounded-full px-3.5 text-[12.5px] font-bold '
+                                + (per === k ? 'bg-[var(--chip)] text-brand-600' : 'text-muted')}>
+                        {text}
+                      </button>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
+              <Porsi rows={rows} semua={!tahun || semua} onSemua={() => setSemua(true)}
+                     ariaLabel={`${periode}, porsi pengeluaran: ` + rows.map((x) => `${x.name} ${x.pct} persen`).join(', ')} />
             </section>
-          )}
 
-          <section className="rounded-2xl border border-line p-4">
-            <h3 className="m-0 text-[16px] font-extrabold leading-tight">{judulKelompok}</h3>
-            {r.kelompok.rows.length > 0 ? (
-              <>
-                <Donut slices={r.kelompok.rows.map((row, i) => ({
-                  key: row.key,
-                  color: LINE_STYLES[i % LINE_STYLES.length].color,
-                  value: row.total,
-                }))}
-                       total={r.kelompok.total} label="Total keluar"
-                       ariaLabel={`${label(month)}, ${judulKelompok.toLowerCase()}: `
-                         + r.kelompok.rows.map((row) => `${row.name} ${row.pct} persen`).join(', ')} />
-                <div className="mt-3 border-t border-line">
-                  {r.kelompok.rows.map((row, i) => (
-                    <div key={row.key} className={'flex items-center gap-2.5 py-2.5 ' + (i > 0 ? 'border-t border-line' : '')}>
-                      <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full"
-                            style={{ background: LINE_STYLES[i % LINE_STYLES.length].color }} />
-                      <span className="min-w-0 flex-1 truncate text-[14px] font-bold">{row.name}</span>
-                      <span className="shrink-0 text-[12px] tabular-nums text-muted">{row.pct}%</span>
-                      <b className="w-28 shrink-0 text-right text-[13.5px] tabular-nums max-[380px]:w-auto">{rupiah(row.total)}</b>
+            {d.katMasuk.length > 0 && (
+              <section>
+                <h2 className={TITLE + ' mb-2 mt-6 px-5'}>Dari mana masuknya</h2>
+                <div className={CARD + ' py-1'}>
+                  {d.katMasuk.map((x, i) => (
+                    <div key={x.key} className={'flex items-center gap-3 py-3 ' + (i > 0 ? 'border-t border-line' : '')}>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] font-bold">{x.name}</span>
+                        <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted">
+                          <span className="tabular-nums">{x.pct}%</span>
+                          <ChangeChip change={x.change} k="pemasukan" />
+                        </span>
+                      </span>
+                      <b className="shrink-0 text-[14px] tabular-nums">{rupiah(x.total)}</b>
                     </div>
                   ))}
                 </div>
-              </>
-            ) : <p className="m-0 mt-2 text-[13px] text-muted">Belum ada pengeluaran.</p>}
-
-            {r.teratas.length > 0 && (
-              <div className="mt-4 border-t border-line pt-3">
-                <div className="text-[12px] font-extrabold uppercase tracking-[0.09em] text-muted">Tiga kategori terbesar</div>
-                <ol className="m-0 mt-2 grid list-none gap-2 p-0">
-                  {r.teratas.map((x, i) => (
-                    <li key={x.key} className="flex items-center gap-2.5 text-[13.5px]">
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--chip)] text-[11.5px] font-extrabold text-brand-600">{i + 1}</span>
-                      <span className="min-w-0 flex-1 truncate font-bold">{x.name}</span>
-                      <ChangeChip change={x.change} k="pengeluaran" />
-                      <b className="shrink-0 tabular-nums">{rupiah(x.total)}</b>
-                      <span className="w-9 shrink-0 text-right text-[12px] tabular-nums text-muted">{x.pct}%</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
+              </section>
             )}
-          </section>
-
-          <section className="rounded-2xl border border-line p-4">
-            <h3 className="m-0 text-[16px] font-extrabold leading-tight">Rincian kategori</h3>
-            <div className="mt-3 text-[12px] font-extrabold uppercase tracking-[0.09em] text-muted">Pengeluaran</div>
-            <div className="mt-1">
-              <CategoryList rows={r.katKeluar} kind="pengeluaran" />
-            </div>
-            {r.katMasuk.length > 0 && (
-              <>
-                <div className="mt-4 border-t border-line pt-3 text-[12px] font-extrabold uppercase tracking-[0.09em] text-muted">Pemasukan</div>
-                <div className="mt-1">
-                  <CategoryList rows={r.katMasuk} kind="pemasukan" />
-                </div>
-              </>
-            )}
-          </section>
-        </div>
-      ))}
-
-      <div className="mt-1 border-t border-line p-4">
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={pillBtn + ' min-w-[9.5rem] flex-1'} disabled={shareBusy || (tahun ? rt.empty : r.empty)} onClick={share}>
-            <Icon name="image" size={18} />{shareBusy ? 'Menyiapkan...' : 'Bagikan gambar'}
-          </button>
-          {!tahun && (
-            <button type="button" className={pillBtn2 + ' flex-1'} disabled={pdfBusy} onClick={() => onPdf(false)}>
-              <Icon name="report" size={18} />{pdfBusy ? 'Membuat...' : 'PDF'}
-            </button>
-          )}
-          <button type="button" className={pillBtn2 + ' flex-1'}
-                  onClick={() => (tahun
-                    ? onCsv(`${rt.year}-01-01`, `${rt.year + 1}-01-01`, `laporan-${rt.year}.csv`)
-                    : onCsv(reportMonth))}>
-            <Icon name="download" size={18} />CSV
-          </button>
-        </div>
-        {!tahun && (
-          <button type="button" disabled={pdfBusy} onClick={() => onPdf(true)}
-                  className="mt-2 w-full cursor-pointer bg-transparent p-1 text-center text-[12.5px] font-bold text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
-            Unduh semua transaksi (PDF)
-          </button>
+          </>
         )}
-        <p className="m-0 mt-1 text-center text-[11.5px] text-muted">
+
+        <p className="mx-4 mb-0 mt-3 text-center text-[11.5px] text-muted">
           Tanpa transfer dan investasi. Kategori arsip tetap dihitung.
         </p>
       </div>
+
+      <div className="sticky bottom-0 z-10 mt-auto flex gap-2 bg-[var(--base)] px-4 pt-3 pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))+1rem)]">
+        <button type="button" className={pillBtn + ' flex-1'} disabled={shareBusy || d.empty} onClick={share}>
+          <Icon name="image" size={18} />{shareBusy ? 'Menyiapkan...' : 'Bagikan gambar'}
+        </button>
+        <button type="button" className={pillBtn2 + ' flex-1'} aria-haspopup="dialog" disabled={pdfBusy} onClick={() => setUnduh(true)}>
+          <Icon name="download" size={18} />{pdfBusy ? 'Membuat...' : 'Unduh'}
+        </button>
+      </div>
+
+      {unduh && (
+        <Sheet float above title="Unduh laporan" exitRef={unduhExit} onClose={() => setUnduh(false)}>
+          {(close) => (
+            <div>
+              <p className="m-0 text-[13px] text-muted">{periode}</p>
+              {!tahun && (
+                <Pilihan title="PDF bulan ini" sub="Laporan bulan yang dipilih" onClick={() => unduhLalu(close, () => onPdf(false))} />
+              )}
+              <Pilihan title={tahun ? 'CSV tahun ini' : 'CSV bulan ini'} sub="Untuk dibuka di Excel atau Sheets"
+                       onClick={() => unduhLalu(close, csv)} />
+              {!tahun && (
+                <Pilihan title="PDF semua transaksi" sub="Seluruh riwayat, bukan hanya bulan ini" onClick={() => unduhLalu(close, () => onPdf(true))} />
+              )}
+            </div>
+          )}
+        </Sheet>
+      )}
     </div>
   )
 }
