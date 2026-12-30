@@ -7,5 +7,6 @@ export const MENU = {
   lock: { icon: 'set-shield', tint: 'green', title: 'Keamanan & Privasi' },
   guide: { icon: 'set-guide', tint: 'amber', title: 'Panduan' },
   updates: { icon: 'set-update', tint: 'slate', title: 'Pembaruan' },
+  wrapped: { icon: 'sparkles', tint: 'pink', title: 'Avara Wrapped' },
   avara: { icon: 'ai', tint: 'blue', title: 'Avara AI' },
 }

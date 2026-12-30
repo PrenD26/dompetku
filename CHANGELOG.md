@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.3.0] — 2026-12-30
+
+### Baru
+- Tambah fitur Avara Wrapped untuk kilas balik keuangan dalam tampilan kartu geser.
+- Bisa dibuka dari Dashboard, notifikasi pengingat, atau menu Profil.
+- Menampilkan kategori tersering, rekor hari mencatat, hari terboros, dan bulan terhemat.
+- Setiap kartu rekap bisa langsung dibagikan sebagai gambar PNG ke media sosial.
+
 ## [6.2.9] — 2026-12-30
 
 ### Baru
