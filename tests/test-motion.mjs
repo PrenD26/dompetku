@@ -2,8 +2,8 @@
    Rasa geraknya sendiri tetap harus dinilai pemilik di HP; di sini yang dijaga hanya batas-batasnya.
    Jalankan: `npm run test:motion` */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { COLLAPSE, DISMISS, DRAW, REVEAL, SHAKE, SLIDE, SPRING_BACK, SPRING_COUNT, SPRING_LIST, SPRING_OPEN, SPRING_POP, TWEEN_CLOSE, dimFor, edgeHit, overscrollSide, pullY, revealDelay, shouldDismiss, shouldHide, velocityOf } from '../src/lib/view/motion.js'
+import { existsSync, readFileSync } from 'node:fs'
+import { COLLAPSE, DISMISS, DRAW, SHAKE, SLIDE, SPRING_BACK, SPRING_COUNT, SPRING_LIST, SPRING_OPEN, SPRING_POP, TWEEN_CLOSE, dimFor, edgeHit, overscrollSide, pullY, shouldDismiss, velocityOf } from '../src/lib/view/motion.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -297,28 +297,15 @@ check('Buka-tutup daftar memakai Collapse yang sama, dialog menahan animasi tutu
   }
 })
 
-check('shouldHide: hanya elemen nyata yang seluruhnya di bawah layar', () => {
-  assert.equal(shouldHide({ top: 900, width: 300, height: 120 }, 800), true)
-  assert.equal(shouldHide({ top: 800, width: 300, height: 120 }, 800), false, 'tepat di batas: sudah terlihat')
-  assert.equal(shouldHide({ top: 200, width: 300, height: 120 }, 800), false, 'sudah di layar: jangan disentuh')
-  assert.equal(shouldHide({ top: -400, width: 300, height: 120 }, 800), false, 'di atas layar')
-  assert.equal(shouldHide({ top: 0, width: 0, height: 0 }, 800), false, 'display:none (rect nol)')
-  assert.equal(shouldHide(null, 800), false)
-  assert.equal(shouldHide({ top: 900, width: 300, height: 120 }, 0), false)
-})
-
-check('revealDelay: berurutan tapi dibatasi, tidak pernah negatif', () => {
-  assert.equal(revealDelay(0), 0)
-  assert.ok(revealDelay(1) > 0)
-  assert.equal(revealDelay(99), REVEAL.maxDelay)
-  assert.equal(revealDelay(-3), 0)
-})
-
-check('Reveal dipakai di daftar, dan reveal.js membersihkan gaya sementara', () => {
-  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+check('Reveal memakai timeline gulir CSS, bukan observer/JS', () => {
+  const css = readCss()
+  assert.ok(css.includes('.reveal-scroll') && css.includes('animation-timeline: view(block)'), 'Reveal harus ikut timeline gulir')
+  assert.ok(css.includes('scale: .94') && css.includes('opacity: .55'), 'kartu tepi harus mengecil dan pudar')
+  assert.ok(/prefers-reduced-motion: reduce[^}]*\.reveal-scroll[^}]*animation: none/.test(css), 'gerak dikurangi harus mematikan Reveal')
+  const jsx = read('src/components/ui/Reveal.jsx')
+  assert.ok(jsx.includes('reveal-scroll') && !jsx.includes('watchReveal') && !jsx.includes('useLayoutEffect'))
+  assert.ok(!existsSync(new URL('../src/lib/view/reveal.js', import.meta.url)), 'observer lama sudah tidak dipakai')
   assert.ok(/<Reveal /.test(read('src/pages/Riwayat.jsx')) && /<Reveal /.test(read('src/pages/Bersama.jsx')))
-  const r = read('src/lib/view/reveal.js')
-  assert.ok(/style\.opacity = ''/.test(r) && /style\.transform = ''/.test(r), 'transform tertinggal mematikan position: fixed keturunan')
 })
 
 check('Cincin dan batang progres widget Ringkasan bergerak pelan, bukan diam', () => {

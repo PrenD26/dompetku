@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.2.1] — 2026-12-30
+
+### Baru
+- Data di Riwayat dan Tabungan bersama bergerak halus mengikuti gulir.
+
 ## [6.2.0] — 2026-12-30
 
 ### Baru
