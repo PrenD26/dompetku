@@ -1,6 +1,6 @@
 /* Uji siklus anggaran + kekayaan bersih. Jalankan: node tests/test-budget.mjs */
 import assert from 'node:assert/strict'
-import { cycleFor, safeToSpend } from '../src/lib/finance/budget.js'
+import { cycleFor, safeToSpend, budgetPerGrup } from '../src/lib/finance/budget.js'
 import { debtTotals, netWorth, outstanding } from '../src/lib/finance/networth.js'
 
 const d = (s) => new Date(s + 'T00:00:00')
@@ -75,6 +75,37 @@ const d = (s) => new Date(s + 'T00:00:00')
   const n = netWorth(5_000_000, debts)
   assert.equal(n.gross, 5_000_000)
   assert.equal(n.net, 5_150_000)
+}
+
+/* Anggaran per grup: hanya kategori beranggaran yang dijumlahkan. */
+{
+  const groups = [
+    { id: 'g1', kind: 'pengeluaran', name: 'Kebutuhan', position: 0 },
+    { id: 'g2', kind: 'pengeluaran', name: 'Keinginan', position: 1 },
+    { id: 'g3', kind: 'pemasukan', name: 'Bukan pengeluaran' },
+  ]
+  const map = [
+    { category_id: 'c1', group_id: 'g1' },
+    { category_id: 'c2', group_id: 'g1' },
+    { category_id: 'c3', group_id: 'g2' },
+  ]
+  const rows = [
+    { id: 'c1', limit: 1000, used: 600 },
+    { id: 'c2', limit: 500, used: 500 },
+    { id: 'c3', limit: 400, used: 200 },
+    { id: 'c4', limit: 100, used: 50 },
+  ]
+  const out = budgetPerGrup(rows, groups, map)
+  assert.deepEqual(out.map((g) => [g.key, g.name, g.limit, g.used, g.count]), [
+    ['g:g1', 'Kebutuhan', 1500, 1100, 2],
+    ['g:g2', 'Keinginan', 400, 200, 1],
+    ['__nogrup', 'Tanpa grup', 100, 50, 1],
+  ])
+  assert.equal(Math.round(out[0].pct), 73)
+  assert.equal(out[0].used, 1100)
+  assert.deepEqual(budgetPerGrup(rows, [], []), [])
+  assert.deepEqual(budgetPerGrup(rows, groups, []).map((g) => g.key), ['__nogrup'])
+  assert.deepEqual(budgetPerGrup([{ id: 'c1', limit: 100, used: 0 }], groups, map).map((g) => [g.key, g.name]), [['g:g1', 'Kebutuhan']])
 }
 
 console.log('test-budget: ok')

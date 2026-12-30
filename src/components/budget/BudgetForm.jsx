@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Switch } from '../ui/Controls'
-import { cycleFor } from '../../lib/finance/budget'
+import { cycleFor, budgetPerGrup } from '../../lib/finance/budget'
 import { askNotifPermission, notifState } from '../../lib/view/anggaranNotif'
 import { useViewLayer } from '../../lib/view/history'
 import { useHeldPanel } from '../../lib/view/panel'
@@ -17,7 +17,7 @@ import MoneyInput from '../ui/MoneyInput'
 import BudgetRow from './BudgetRow'
 import { CatTile, KCARD, KLABEL } from '../layout/KelolaHead'
 import PaydayCard from './PaydayCard'
-import { BudgetHome } from './PlanHome'
+import { BudgetHome, BudgetGroupCard } from './PlanHome'
 import { sisaSiklus } from '../../lib/finance/rencana'
 import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 
@@ -320,7 +320,7 @@ function AlertCard() {
 const BTN_ROUND = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-[var(--surface)] text-ink'
 const SEARCH_AT = 8
 
-export function BudgetAll({ userId, categories, budgets, spent = {}, payday = null, online = true, onChanged, onOpenCategories, onClose }) {
+export function BudgetAll({ userId, categories, budgets, spent = {}, payday = null, online = true, onChanged, onOpenCategories, onClose, grupGroups = [], grupMap = [] }) {
   const cats = kategoriPilihan(categories, 'pengeluaran')
   /* `budgets` membawa batas efektif (`amount`, termasuk sisa siklus lalu); lembar ubah batas memakai `base_amount`. */
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
@@ -427,6 +427,9 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
 
       {shownRows.length > 0 && (
         <>
+          <div className="mt-4">
+            <BudgetGroupCard groups={budgetPerGrup(rows, grupGroups, grupMap)} />
+          </div>
           <div className="mb-2 mt-5 flex items-baseline justify-between gap-3 px-2">
             <h3 className="m-0 text-[13px] font-semibold text-muted">Per kategori</h3>
             <span className="text-[13px] text-muted">{rows.length} kategori</span>
@@ -473,7 +476,7 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
    lembar ubah/tambah yang sama. `cycle` memberi sisa hari siklus, `more` = bagian "Lainnya",
    `plan` = perkiraan akhir siklus + saran teratas (lihat `BudgetHome`), `onSeeAll` membuka
    daftar lengkap (modal "Semua kategori" di Rencana). */
-export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, payday = null, cycle = null, more = null, plan = null, onSeeAll, onChanged, onOpenCategories, onPrefillUsed }) {
+export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, payday = null, cycle = null, more = null, plan = null, onSeeAll, onChanged, onOpenCategories, onPrefillUsed, grupGroups = [], grupMap = [] }) {
   const cats = kategoriPilihan(categories, 'pengeluaran')
   /* `budgets` membawa batas efektif (`amount`, termasuk sisa siklus lalu); lembar ubah batas memakai `base_amount`. */
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
@@ -547,7 +550,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
 
   return (
     <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
-      <BudgetHome rows={rows} sisa={sisaSiklus(totalLimit, totalUsed, cycle?.daysLeft)}
+      <BudgetHome rows={rows} sisa={sisaSiklus(totalLimit, totalUsed, cycle?.daysLeft)} groups={budgetPerGrup(rows, grupGroups, grupMap)}
                   categoryCount={cats.length} monthly={!payday || payday === 1}
                   onEdit={(id) => setTarget({ mode: 'edit', id })}
                   onAdd={() => setTarget({ mode: 'add', id: null })}

@@ -161,6 +161,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
   } else if (seg === 'anggaran') {
     body = (
       <BudgetForm userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
+                  grupGroups={d.base.categoryGroups ?? []} grupMap={d.base.categoryGroupMap ?? []}
                   cycle={d.cycle} payday={d.base.profile?.payday_day ?? null}
                   voicePrefill={budgetPrefill} onPrefillUsed={() => setBudgetPrefill(null)}
                   more={budgetMore} plan={plan} onSeeAll={() => setModal({ type: 'all' })}
@@ -229,6 +230,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
         ) : modalHeld.data.type === 'all' ? (
           <Modal closing={modalHeld.closing} label="Semua kategori" onClose={closeModal} smooth>
             <BudgetAll userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
+                       grupGroups={d.base.categoryGroups ?? []} grupMap={d.base.categoryGroupMap ?? []}
                        payday={d.base.profile?.payday_day ?? null} online={d.online}
                        onChanged={d.load} onOpenCategories={d.openCategories} onClose={closeModal} />
           </Modal>

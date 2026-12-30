@@ -9,6 +9,7 @@
    jadi gajian tanggal 31 tetap punya satu siklus di Februari. */
 
 import { occurrence } from './recurring.js'
+import { petaGrup, NO_GRUP } from './kategoriGrup.js'
 
 const ymd = (d) => d.toLocaleDateString('en-CA')
 const parse = (s) => new Date(s + 'T00:00:00')
@@ -77,6 +78,33 @@ export function safeToSpend(totalLimit, totalSpent, cycle) {
     over: left < 0,
     until: cycle?.endLabel ?? '',
   }
+}
+
+/** Ringkasan anggaran per grup kategori pengeluaran. `rows` = baris anggaran
+    berkategori (`{ id, limit, used }`); hanya kategori yang sudah punya batas
+    ikut dijumlahkan, jadi batas dan terpakai grup selalu sama dengan jumlah
+    baris anggotanya. `pct` bisa lebih dari 100. Grup tanpa baris tidak muncul. */
+export function budgetPerGrup(rows = [], grupGroups = [], grupMap = []) {
+  const sejenis = (grupGroups ?? []).filter((g) => g.kind === 'pengeluaran')
+  if (sejenis.length === 0) return []
+  const peta = petaGrup(grupMap)
+  const nama = new Map(sejenis.map((g) => [String(g.id), g.name]))
+  const out = new Map()
+  const add = (key, name, r) => {
+    if (!out.has(key)) out.set(key, { key, name, limit: 0, used: 0, count: 0 })
+    const x = out.get(key)
+    x.limit += Number(r.limit) || 0
+    x.used += Number(r.used) || 0
+    x.count += 1
+  }
+  for (const r of rows ?? []) {
+    const gid = peta.get(String(r.id))
+    if (gid && nama.has(String(gid))) add(`g:${gid}`, nama.get(String(gid)), r)
+    else add(NO_GRUP, 'Tanpa grup', r)
+  }
+  return [...out.values()]
+    .map((x) => ({ ...x, pct: x.limit > 0 ? (x.used / x.limit) * 100 : 0 }))
+    .sort((a, b) => b.pct - a.pct || b.used - a.used)
 }
 
 /* Anggaran bergulir (docs/peningkatan-kualitas.md, fase 5).

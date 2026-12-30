@@ -1,6 +1,6 @@
 /* Laporan bulanan. Jalankan: `node tests/test-laporan.mjs` */
 import assert from 'node:assert/strict'
-import { geserBulan, laporanBulanan } from '../src/lib/finance/laporan.js'
+import { geserBulan, laporanBulanan, laporanTahunan } from '../src/lib/finance/laporan.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok', name) }
@@ -232,6 +232,48 @@ check('bulan kosong tidak menampilkan sorotan tujuan', () => {
   })
   assert.equal(r.empty, true)
   assert.deepEqual(r.sorotan, [])
+})
+
+check('tahunan: total setahun sama dengan jumlah bulan, pembanding tahun lalu', () => {
+  const r = laporanTahunan({ txs, trades, categories, year: 2026, now: new Date(2026, 11, 20) })
+  assert.equal(r.year, 2026)
+  assert.equal(r.prevYear, 2025)
+  assert.equal(r.months.length, 12)
+  assert.equal(r.income, 18000000)
+  assert.equal(r.expense, 7000000)
+  assert.equal(r.net, 11000000)
+  assert.equal(r.savingPct, 61)
+  assert.equal(r.months.reduce((s, m) => s + m.expense, 0), r.expense)
+  assert.equal(r.months.reduce((s, m) => s + m.income, 0), r.income)
+  assert.equal(r.prevIncome, 0)
+  assert.equal(r.prevExpense, 0)
+  assert.equal(r.bandingKeluar, null)
+  assert.deepEqual(r.teratas.map((x) => x.name), ['Makan', 'Transport', 'Hiburan'])
+})
+
+check('tahunan: bulan setahun berjalan berhenti di bulan ini, tahun lalu 12 bulan', () => {
+  const cur = laporanTahunan({ txs, categories, year: 2026, now: new Date(2026, 5, 10) })
+  assert.equal(cur.months.length, 6)
+  assert.equal(cur.months[5].month, '2026-06-01')
+  assert.equal(cur.empty, true)
+  assert.equal(cur.income, 0)
+  const past = laporanTahunan({ txs, categories, year: 2025, now: new Date(2026, 5, 10) })
+  assert.equal(past.months.length, 12)
+  assert.equal(past.empty, true)
+  assert.deepEqual(past.sorotan, [])
+})
+
+check('tahunan: kelompok grup, sorotan, dan includeInv', () => {
+  const r = laporanTahunan({ txs, trades, categories, grupGroups: groups, grupMap: map, year: 2026, now: new Date(2026, 11, 20) })
+  assert.equal(r.kelompok.pakaiGrup, true)
+  assert.equal(r.kelompok.rows.reduce((s, x) => s + x.total, 0), r.expense)
+  const ids = r.sorotan.map((x) => x.id)
+  assert.ok(ids.includes('terbesar'))
+  assert.ok(ids.includes('boros:2026-12-01'))
+  assert.ok(r.sorotan.length <= 3)
+  const inv = laporanTahunan({ txs, trades, categories, year: 2026, includeInv: true, now: new Date(2026, 11, 20) })
+  assert.equal(inv.expense, 7000000 + 501000)
+  assert.equal(inv.income, 18000000 + 399500)
 })
 
 console.log(`\n${n} tes lolos`)

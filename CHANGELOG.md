@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.1.9] — 2026-12-30
+
+### Baru
+- Laporan keuangan bisa dilihat per tahun, lengkap dengan grafik tiap bulan.
+- Anggaran kini menampilkan ringkasan per grup kategori.
+
 ## [6.1.8] — 2026-12-30
 
 ### Baru

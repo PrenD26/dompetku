@@ -169,7 +169,34 @@ function Empty({ art = 'anggaran', title, hint, className = '', children }) {
    atau null), total (jumlah saran), onCash, onRun, onDismiss, onSeeAll }: baris perkiraan akhir siklus dan
    satu kartu saran di antara dua kotak angka dan daftar kategori. `rows` = kategori berbatas, sudah terurut dari yang terdekat ke batas
    ({ id, name, icon, limit, used, pct }); `sisa` = hasil `sisaSiklus`. */
-export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAll, onAdd, onCategories, more, plan = null }) {
+/* Anggaran per grup: hanya grup yang punya kategori beranggaran yang tampil. Disembunyikan bila semua
+   kategori anggaran belum masuk grup apa pun, supaya tidak muncul satu baris "Tanpa grup" saja. */
+export function BudgetGroupCard({ groups = [] }) {
+  if (!groups.some((g) => String(g.key).startsWith('g:'))) return null
+  return (
+    <>
+      <Label>Per grup</Label>
+      <div className={KCARD}>
+        {groups.map((g, i) => (
+          <div key={g.key} className={'px-[18px] py-3 ' + (i > 0 ? 'border-t border-line' : '')}>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="min-w-0 truncate text-[15px] font-bold">{g.name}</span>
+              <span className="shrink-0 text-[12.5px] tabular-nums text-muted">{rupiah(g.used)} dari {rupiah(g.limit)}</span>
+            </div>
+            <div className="mt-2">
+              <ProgressBar thin value={Math.min(100, g.pct)} tone={g.pct >= 100 ? 'pfill-bad' : g.pct >= 80 ? 'pfill-warn' : ''} />
+            </div>
+            <div className={'mt-1.5 text-[12.5px] tabular-nums ' + (g.pct >= 100 ? 'font-bold text-neg' : 'text-muted')}>
+              {Math.round(g.pct)}% terpakai{g.pct >= 100 ? `, lewat ${rupiah(g.used - g.limit)}` : `, sisa ${rupiah(g.limit - g.used)}`}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAll, onAdd, onCategories, more, plan = null, groups = [] }) {
   const isDesktop = useIsDesktop()
   const { shown, alarming } = topRows(rows)
 
@@ -240,6 +267,7 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
         ))}
         <SeeAll onClick={onSeeAll}>Lihat semua {categoryCount} kategori</SeeAll>
       </div>
+      <BudgetGroupCard groups={groups} />
     </>
   )
 

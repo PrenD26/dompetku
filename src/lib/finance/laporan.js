@@ -200,6 +200,118 @@ function banding(cur, prevVal) {
   }
 }
 
+/* Kategori setahun penuh: jumlahkan ringkasan tiap bulan. Kunci sama dengan
+   categorySummary (`kind|category_id`) supaya totalnya identik dengan jumlah
+   kedua belas laporan bulanan. */
+function katSetahun(txs, trades, year, includeInv, last = 12) {
+  const map = new Map()
+  for (let m = 1; m <= last; m++) {
+    for (const c of categorySummary(txs, `${year}-${pad2(m)}-01`, trades, includeInv)) {
+      const k = `${c.kind}|${c.category_id ?? ''}`
+      if (!map.has(k)) map.set(k, { category_id: c.category_id ?? null, kind: c.kind, total: 0 })
+      map.get(k).total += num(c.total)
+    }
+  }
+  return [...map.values()]
+}
+
+const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+
+function sorotanTahunan({ months, katKeluar, year }) {
+  const out = []
+  const total = months.reduce((s, m) => s + m.expense, 0)
+  const top = katKeluar[0]
+  if (top) {
+    out.push({
+      id: 'terbesar', tone: 'info', icon: 'report',
+      title: `Pengeluaran terbesar: ${top.name}`,
+      body: `${rp(top.total)}, ${top.pct}% dari pengeluaran ${year}`,
+    })
+  }
+  const boros = months.filter((m) => m.expense > 0).sort((a, b) => b.expense - a.expense)[0]
+  if (boros) {
+    out.push({
+      id: `boros:${boros.month}`, tone: 'warn', icon: 'trend-up',
+      title: `Bulan paling boros: ${NAMA_BULAN[Number(boros.month.slice(5, 7)) - 1]}`,
+      body: `${rp(boros.expense)}, ${total > 0 ? Math.round((boros.expense / total) * 100) : 0}% dari setahun`,
+    })
+  }
+  const naik = katKeluar
+    .filter((r) => r.change?.type === 'up' && r.change.diff > 0)
+    .sort((a, b) => b.change.diff - a.change.diff)[0]
+  if (naik) {
+    out.push({
+      id: `naik:${naik.key}`, tone: 'warn', icon: 'trend-up',
+      title: `${naik.name} naik ${naik.change.pct}% dari tahun lalu`,
+      body: `${rp(naik.total - naik.change.diff)} menjadi ${rp(naik.total)}`,
+    })
+  }
+  return out.slice(0, 3)
+}
+
+/** Laporan satu tahun kalender, dibanding tahun sebelumnya. Bulan setelah
+    bulan berjalan tidak diikutkan bila `year` = tahun sekarang. */
+export function laporanTahunan({
+  txs = [], trades = [], categories = [], grupGroups = [], grupMap = [],
+  year, now = new Date(), includeInv = false,
+} = {}) {
+  const nowYear = now.getFullYear()
+  const y = Math.min(Number(year) || nowYear, nowYear)
+  const prevYear = y - 1
+  const catName = Object.fromEntries((categories ?? []).map((c) => [String(c.id), c.name]))
+  const last = y === nowYear ? now.getMonth() + 1 : 12
+
+  const months = []
+  for (let m = 1; m <= last; m++) {
+    const mm = `${y}-${pad2(m)}-01`
+    const cats = categorySummary(txs, mm, trades, includeInv)
+    const income = totalOf(cats, 'pemasukan')
+    const expense = totalOf(cats, 'pengeluaran')
+    months.push({ month: mm, income, expense, net: income - expense })
+  }
+
+  const curCats = katSetahun(txs, trades, y, includeInv, last)
+  const prevCats = katSetahun(txs, trades, prevYear, includeInv)
+  const income = totalOf(curCats, 'pemasukan')
+  const expense = totalOf(curCats, 'pengeluaran')
+  const prevIncome = totalOf(prevCats, 'pemasukan')
+  const prevExpense = totalOf(prevCats, 'pengeluaran')
+  const net = income - expense
+  const empty = income === 0 && expense === 0
+
+  const katKeluar = rincian(curCats, 'pengeluaran', prevCats, catName)
+  const katMasuk = rincian(curCats, 'pemasukan', prevCats, catName)
+  const grupKeluar = rincianGrup(curCats, 'pengeluaran', grupGroups, grupMap)
+  const pakaiGrup = grupKeluar != null
+  const kelompok = {
+    pakaiGrup,
+    total: expense,
+    rows: segments(pakaiGrup ? grupKeluar : katKeluar, expense),
+  }
+
+  return {
+    year: y,
+    prevYear,
+    empty,
+    income,
+    expense,
+    net,
+    prevIncome,
+    prevExpense,
+    prevNet: prevIncome - prevExpense,
+    savingPct: income > 0 ? Math.round((net / income) * 100) : null,
+    bandingKeluar: banding(expense, prevExpense),
+    bandingMasuk: banding(income, prevIncome),
+    months,
+    katKeluar,
+    katMasuk,
+    kelompok,
+    teratas: katKeluar.slice(0, 3),
+    sorotan: empty ? [] : sorotanTahunan({ months, katKeluar, year: y }),
+  }
+}
+
 export function laporanBulanan({
   txs = [], trades = [], categories = [], grupGroups = [], grupMap = [],
   budgets = [], spent = null, goals = [], goalEntries = [], month, now = new Date(),

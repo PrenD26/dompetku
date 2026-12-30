@@ -284,13 +284,12 @@ const [pdfBusy, setPdfBusy] = useState(false)
      setPdfBusy(false)
    }
 
-  const exportCsv = (m = reportMonth) => {
-    const end = shift(m, 1)
+  const exportCsv = (m = reportMonth, end = shift(m, 1), name = `laporan-${m.slice(0, 7)}.csv`) => {
     const list = txs
       .filter((t) => t.occurred_on >= m && t.occurred_on < end && (t.kind === 'pemasukan' || t.kind === 'pengeluaran'))
       .map((t) => ({ ...t, type: t.kind }))
     downloadCsv(
-      `laporan-${m.slice(0, 7)}.csv`, CSV_HEADER,
+      name, CSV_HEADER,
       csvRows(list, { cat: catName, wallet: walletName, inv: invName })
     )
     toast.success('CSV laporan diunduh', { id: 'csv', duration: 2500 })
@@ -610,7 +609,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
             month={reportMonth} current={current} onMonth={setReportMonth} onClose={() => setReportOpen(false)}
             txs={txs} trades={trades} categories={categories} grupGroups={grupGroups} grupMap={grupMap}
             budgets={budgets} spent={spent} goals={goals} goalEntries={goalEntries} paydayDay={paydayDay}
-            onPdf={(all) => exportPdf(all, reportMonth)} onCsv={() => exportCsv(reportMonth)} pdfBusy={pdfBusy} />
+            onPdf={(all) => exportPdf(all, reportMonth)} onCsv={(m, end, name) => exportCsv(m, end, name)} pdfBusy={pdfBusy} />
         </Modal>
       )}
       {sheet.data?.type === 'cat' && (
