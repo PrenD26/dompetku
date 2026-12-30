@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.2.5] — 2026-12-30
+
+### Diperbaiki
+- Widget layar utama kini menampilkan angka, bukan terus "Buka Avara".
+- Garis gulir di sisi layar aplikasi Android sudah dihilangkan.
+
 ## [6.2.4] — 2026-12-30
 
 ### Baru

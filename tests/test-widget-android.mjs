@@ -391,9 +391,12 @@ ok(settings.includes('mintaPasangWidget(jenis)'), 'tombol pasang meneruskan jeni
 
 const bridge = read('src/lib/view/widgetAndroid.js')
 ok(bridge.includes('isNativePlatform') && bridge.includes('registerPlugin'), 'jembatan hanya aktif di APK')
-ok(bridge.includes('Native.perbarui(payloads)') && bridge.includes("key === 'waktu'"),
+ok(bridge.includes('Native.perbarui({ widgets: payloads })') && bridge.includes("key === 'waktu'"),
   'payload terkirim tanpa memicu ulang karena waktu')
 ok(bridge.includes('pasangWidget(jenis') && bridge.includes('Native.pasang({ jenis })'), 'jembatan meneruskan jenis')
 ok(read('src/lib/view/theme.js').includes("new Event('avara:tema')"), 'pergantian tema memberi sinyal')
+
+const utama = read('scripts/android-native/MainActivity.java')
+ok(utama.includes('setVerticalScrollBarEnabled(false)'), 'scrollbar bawaan Android dimatikan')
 
 console.log(`OK - ${n} pemeriksaan`)

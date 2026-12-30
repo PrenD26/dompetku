@@ -1,6 +1,7 @@
 package id.avara.app;
 
 import android.os.Bundle;
+import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -18,6 +19,12 @@ public class MainActivity extends BridgeActivity {
         AvaraUpdate.pastikan(this);
         /* Latar jendela dan WebView langsung berwarna tema (tersimpan dari pembukaan sebelumnya), sebelum frame
            pertama, supaya layar buka tidak hitam selama halaman dimuat. */
-        AvaraTemaPlugin.terapkan(this, getBridge() != null ? getBridge().getWebView() : null, AvaraTemaPlugin.tersimpan(this));
+        WebView web = getBridge() != null ? getBridge().getWebView() : null;
+        AvaraTemaPlugin.terapkan(this, web, AvaraTemaPlugin.tersimpan(this));
+        /* Scrollbar halaman utama digambar Android, bukan CSS, jadi dimatikan di WebView-nya. */
+        if (web != null) {
+            web.setVerticalScrollBarEnabled(false);
+            web.setHorizontalScrollBarEnabled(false);
+        }
     }
 }

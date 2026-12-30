@@ -106,6 +106,8 @@ v6.2.4: wallet arsip jadi lembar `BottomSheet` (tipe `archived` di `Manage.jsx`;
 
 Perbaikan di 6.2.4: header dan bar bawah Laporan memakai z-20, karena tombol SegTabs ber-z-10 dan menimpa header saat digulir.
 
+v6.2.5: (1) widget selalu "Buka Avara" karena `sinkronWidget` mengirim payload tanpa bungkus `widgets`, sehingga `AvaraWidgetPlugin` menyimpannya sebagai isi Ringkasan yang tak terbaca. (2) Scrollbar WebView (digambar Android, tak terjangkau CSS) dimatikan di `MainActivity.java`. Tes: `npm run test:widget-apk`. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

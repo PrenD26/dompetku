@@ -18,7 +18,7 @@ export async function sinkronWidget(payloads) {
   const kunci = JSON.stringify(payloads, (key, value) => (key === 'waktu' ? undefined : value))
   if (kunci === terakhir) return
   try {
-    await Native.perbarui(payloads)
+    await Native.perbarui({ widgets: payloads })
     terakhir = kunci
   } catch {
     /* APK lama tanpa plugin: coba lagi lain kali. */
