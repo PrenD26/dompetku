@@ -194,3 +194,21 @@ export default function AvaraWrappedModal({ open, onClose, transactions = [], ca
             <>
               <div style={{ fontSize: 24, fontWeight: 800 }}>Kekayaanmu Tumbuh! 📈</div>
               <div style={{ background: 'rgba(255,255,255,0.16)', borderRadius: 18, padding: 18 }}>
+                <div style={{ fontSize: 13, opacity: 0.85 }}>Perubahan Net Worth</div>
+                <div style={{ fontSize: 40, fontWeight: 800 }}>{stats.growthPct >= 0 ? '+' : ''}{stats.growthPct}%</div>
+                <div style={{ fontSize: 12, opacity: 0.85, marginTop: 8 }}>{rp(stats.netWorthStart)} → {rp(stats.netWorthEnd)}</div>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button onClick={prev} style={{ flex: 1, padding: '10px 12px', borderRadius: 14, border: '1px solid rgba(255,255,255,0.3)', background: 'transparent', color: '#fff', fontWeight: 600, cursor: 'pointer' }}>Sebelumnya</button>
+          <button onClick={handleShare} disabled={sharing} style={{ flex: 1.4, padding: '10px 12px', borderRadius: 14, border: 'none', background: '#fff', color: '#1b1b26', fontWeight: 700, cursor: 'pointer' }}>
+            {sharing ? 'Menyiapkan...' : 'Bagikan Gambar'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
