@@ -146,7 +146,7 @@ export default function LaporanBulanan({
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-xl flex-col">
-      <header className="sticky top-0 z-10 flex items-center gap-1 bg-[var(--base)] px-3 pb-2 pt-[calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px))+0.75rem)]">
+      <header className="sticky top-0 z-20 flex items-center gap-1 bg-[var(--base)] px-3 pb-2 pt-[calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px))+0.75rem)]">
         <button type="button" onClick={onClose} aria-label="Kembali" className="grid h-11 w-11 cursor-pointer place-items-center rounded-full">
           <Icon name="chevron-left" size={22} />
         </button>
@@ -272,7 +272,7 @@ export default function LaporanBulanan({
         </p>
       </div>
 
-      <div className="sticky bottom-0 z-10 mt-auto flex gap-2 bg-[var(--base)] px-4 pt-3 pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))+1rem)]">
+      <div className="sticky bottom-0 z-20 mt-auto flex gap-2 bg-[var(--base)] px-4 pt-3 pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))+1rem)]">
         <button type="button" className={pillBtn + ' flex-1'} disabled={shareBusy || d.empty} onClick={share}>
           <Icon name="image" size={18} />{shareBusy ? 'Menyiapkan...' : 'Bagikan gambar'}
         </button>

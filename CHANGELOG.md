@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.2.4] — 2026-12-30
+
+### Baru
+- Daftar wallet yang diarsipkan kini terbuka sebagai lembar.
+- Tombol tambah di Tabungan kini seragam dengan Wallet.
+- Saran nama di Tambah wallet tampil tanpa label Populer.
+
+### Diperbaiki
+- Tab Bulanan dan Tahunan tidak lagi menembus judul Laporan saat digulir.
+
 ## [6.2.3] — 2026-12-30
 
 ### Baru

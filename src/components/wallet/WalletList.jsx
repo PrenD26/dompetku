@@ -10,7 +10,7 @@ import AnimatedRupiah from '../ui/AnimatedRupiah'
 import IconTile from '../ui/IconTile'
 import Collapse from '../ui/Collapse'
 import WalletMark from './WalletMark'
-import KelolaHead, { KCARD } from '../layout/KelolaHead'
+import { KCARD } from '../layout/KelolaHead'
 
 /* Pemisah baris simetris: 16 px dari tepi kiri dan kanan kartu. Sama persis
    dengan pola `Row` di Controls.jsx (menu Kelola dan Profil). */
@@ -95,29 +95,35 @@ export default function WalletList({ accounts, archived, onOpen, onOpenArchived 
   )
 }
 
-/* Layar kedua: daftar wallet arsip. Riwayat transaksinya tetap ada, jadi
-   wallet bisa dipulihkan atau diganti namanya (mis. bentrok dengan nama aktif). */
-export function ArchivedWallets({ archived, onBack, onRename, onRestore }) {
+/* Isi lembar "Diarsipkan". Riwayat transaksinya tetap ada, jadi wallet bisa
+   dipulihkan atau diganti namanya (mis. bentrok dengan nama aktif). */
+export function ArchivedWallets({ archived, onClose, onRename, onRestore }) {
   return (
     <div>
-      <KelolaHead title="Diarsipkan" onBack={onBack} />
-      <p className="mb-0 mt-2 px-2 text-[14px] leading-snug text-muted">
+      <header className="flex items-center justify-between gap-2">
+        <h3 className="m-0 min-w-0 flex-1 truncate text-[22px] font-extrabold tracking-tight">Diarsipkan</h3>
+        <button type="button" onClick={onClose} aria-label="Tutup"
+                className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-muted">
+          <Icon name="x" size={14} />
+        </button>
+      </header>
+      <p className="mb-0 mt-1 text-[13px] leading-snug text-muted">
         Disembunyikan dari daftar dan pilihan; riwayat transaksinya tetap tersimpan.
       </p>
       {archived.length === 0 ? (
-        <p className="mt-6 px-2 text-center text-[14px] text-muted">Tidak ada wallet yang diarsipkan.</p>
+        <p className="mb-2 mt-5 text-center text-[14px] text-muted">Tidak ada wallet yang diarsipkan.</p>
       ) : (
-        <motion.section layout transition={SPRING_LIST} className={KCARD + ' mt-4'}>
+        <motion.section layout transition={SPRING_LIST} className="mt-4 overflow-hidden rounded-card bg-[var(--inset)]">
           {archived.map((a) => (
             <motion.div key={a.id} layout transition={SPRING_LIST}
-                 className={'relative flex min-h-[72px] items-center gap-3 px-4 py-3 ' + SEP}>
+                 className={'relative flex min-h-[72px] items-center gap-3 px-3.5 py-3 ' + SEP}>
               <WalletMark name={a.name} kind={a.kind} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[16px] font-bold leading-tight">{a.name}</span>
                 <span className="block text-[13px] text-muted">{WALLET_KIND[a.kind]}</span>
               </span>
               <button type="button" onClick={() => onRename(a)} aria-label={`Ganti nama ${a.name}`}
-                      className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--inset)] text-muted">
+                      className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-muted">
                 <Icon name="av-pencil" size={14} />
               </button>
               <button type="button" onClick={() => onRestore(a)} className={pillBtn2 + ' !min-h-10 !px-4 !text-[13px]'}>

@@ -54,7 +54,7 @@ export default function SavingsGoals({
   const [showLog, setShowLog] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  /* Tombol + di atas halaman Tabungan: lembar pilihan Tujuan pribadi atau Tabungan bersama.
+  /* Tombol + Tambah di halaman Tabungan: lembar pilihan Tujuan pribadi atau Tabungan bersama.
      Pilihan bersama hanya ada bila `onAddShared` diberikan (butuh internet). Lembar pilihan ditutup
      dulu, baru pilihannya dibuka, supaya dua lapisan riwayat tidak berebut. */
   const [chooseOpen, setChooseOpen] = useState(false)
@@ -272,8 +272,14 @@ export default function SavingsGoals({
 
   return (
     <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
-      {!home && <KelolaHead title={listTitle} onBack={onClose} onAdd={startCreate} addLabel="Buat tujuan" />}
-      {home && !focusMore && <KelolaHead onAdd={() => setChooseOpen(true)} addLabel="Tabungan baru" />}
+      {!home && (
+        <KelolaHead title={listTitle} onBack={onClose} right={(
+          <button type="button" onClick={startCreate} aria-label="Buat tujuan"
+                  className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13.5px] font-bold text-brand-600">
+            <Icon name="plus" size={12} />Tambah
+          </button>
+        )} />
+      )}
 
       {home ? (
         <SavingsHome goals={orderGoals(goals)} total={goals.reduce((sum, g) => sum + (g.saved ?? 0), 0)}
@@ -283,7 +289,7 @@ export default function SavingsGoals({
                        : ''}
                      lookOf={(goal) => goalLook(goal, goals.indexOf(goal))}
                      onOpenGoal={(goal) => (isAllocGoal(goal) ? startFund(goal) : onSeeAll?.())}
-                     onSeeAll={onSeeAll} onCreate={startCreate} more={more} focusMore={focusMore}
+                     onSeeAll={onSeeAll} onCreate={startCreate} onAdd={() => setChooseOpen(true)} more={more} focusMore={focusMore}
                      sharedCount={sharedCount}
                      onShared={onAddShared && (() => onAddShared('create'))} />
       ) : goals.length === 0 ? (

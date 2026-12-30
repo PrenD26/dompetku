@@ -102,6 +102,10 @@ v6.2.1: animasi data saat digulir (`Reveal.jsx`, `.reveal-scroll` di `perpindaha
 
 v6.2.3: Laporan di Riwayat jadi panel layar penuh (`Modal full`), bukan lembar berisi kartu. Kartu satu lapis, satu scroller, donat diganti batang porsi + satu daftar (Kategori/Grup), tahunan menampilkan tiga teratas dengan "Lihat semua", PDF/CSV pindah ke lembar Unduh. Tombol CSV bulanan dulu error (`reportMonth` tidak terdefinisi). **Menunggu uji di HP.**
 
+v6.2.4: wallet arsip jadi lembar `BottomSheet` (tipe `archived` di `Manage.jsx`; Ganti nama kembali ke lembar itu), label "Populer" di Tambah wallet dibuang, tombol bulat + di Tabungan jadi "+ Tambah" (`LabelAction` di halaman utama, teks di daftar semua tujuan). **Menunggu uji di HP.**
+
+Perbaikan di 6.2.4: header dan bar bawah Laporan memakai z-20, karena tombol SegTabs ber-z-10 dan menimpa header saat digulir.
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

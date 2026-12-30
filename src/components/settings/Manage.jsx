@@ -43,6 +43,7 @@ const sheetLabel = (s) => ({
   jenis: 'Jenis wallet',
   tagihan: 'Tagihan dan limit',
   'add-wallet': 'Tambah wallet',
+  archived: 'Wallet diarsipkan',
   'add-kantong': 'Tambah kantong',
   'to-kantong': 'Jadikan kantong',
   'add-cat': 'Tambah kategori',
@@ -58,13 +59,13 @@ const sheetLabel = (s) => ({
 
 /* Lembar induk: lembar yang dibuka DARI lembar lain punya induk, dan back (gestur,
    tombol sistem, Batal di dialog) mundur satu langkah ke induknya, bukan menutup
-   semuanya. Ganti nama dari daftar Diarsipkan tidak punya induk (tidak lewat Opsi). */
+   semuanya. Ganti nama dari lembar Diarsipkan kembali ke lembar itu. */
 const parentOf = (s) => {
   if (!s) return null
   /* Sesuaikan saldo yang dibuka langsung dari rincian kartu (`direct`) tidak lewat Opsi, jadi tidak punya induk. */
   if (s.type === 'adjust' && s.direct) return null
   if (s.type === 'adjust' || s.type === 'archive' || s.type === 'add-kantong' || s.type === 'to-kantong' || s.type === 'kartu' || s.type === 'warna' || s.type === 'desain' || s.type === 'jenis' || s.type === 'tagihan') return { type: 'options', item: s.item }
-  if (s.type === 'rename') return s.from === 'archived' ? null : { type: 'options', item: s.item }
+  if (s.type === 'rename') return s.from === 'archived' ? { type: 'archived' } : { type: 'options', item: s.item }
   /* Ganti nama kategori dari daftar Diarsipkan tanpa lewat Opsi tidak punya induk. */
   if (s.type === 'cat-rename' && s.from === 'archived') return null
   if (s.type === 'cat-icon' || s.type === 'cat-rename' || s.type === 'cat-remove' || s.type === 'cat-merge' || s.type === 'cat-archive') return { type: 'cat-options', item: s.item }
@@ -205,9 +206,9 @@ export default function Manage({ accounts, archived, categories, userId, reload,
 
   /* Back sistem/gestur mundur SATU langkah di dalam Kelola, bukan menutup panel:
      - lembar terbuka → lembar ditutup (kembali ke daftar);
-     - layar kedua (Diarsipkan, bawaan) → kembali ke daftar.
+     - layar kedua (kategori Diarsipkan, aturan, grup) → kembali ke daftar.
      Lembar dan layar kedua boleh terbuka bersamaan hanya untuk Ganti nama di
-     daftar Diarsipkan; keduanya berbagi satu entri riwayat (kunci `view`) dan
+     daftar kategori Diarsipkan; keduanya berbagi satu entri riwayat (kunci `view`) dan
      lembar ditutup lebih dulu. */
   const layerBack = () => { if (sheet) setSheet(null); else if (view?.type === 'rules-learned') swap({ type: 'rules' }); else swap(null) }
   useViewLayer(!!view || !!sheet || swapping, layerBack)
@@ -249,6 +250,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
     setError('')
     await reload()
     done(`Wallet ${w.name} dipulihkan`, { act: 'restore' })
+    if (archived.length <= 1) closeSheet()
   }
 
   const liveWallet = (it) => accounts.find((a) => a.id === it.id) ?? archived.find((a) => a.id === it.id) ?? it
@@ -293,7 +295,14 @@ export default function Manage({ accounts, archived, categories, userId, reload,
     return ''
   }
   const CHANGED = { rename: 'Nama wallet diubah', 'cat-rename': 'Nama kategori diubah', kartu: 'Angka kartu diperbarui', warna: 'Warna kartu diubah', desain: 'Desain kartu diubah', jenis: 'Jenis wallet diubah', tagihan: 'Tagihan dan limit disimpan' }
-  const renamed = (changed) => (changed ? sheetDone(CHANGED[sheet?.type]) : closeSheet())
+  const renamed = async (changed) => {
+    /* Ganti nama dari lembar Diarsipkan kembali ke daftar arsip, bukan menutup semuanya. */
+    if (sheet?.type === 'rename' && sheet.from === 'archived') {
+      if (changed) { await reload(); done(CHANGED.rename) }
+      return stepBack()
+    }
+    return changed ? sheetDone(CHANGED[sheet?.type]) : closeSheet()
+  }
 
   /* Dialog arsip/hapus tampil DI ATAS lembar induknya (Opsi), jadi lembar tidak
      lenyap di belakang dialog dan Batal kembali ke Opsi tanpa animasi naik ulang. */
@@ -301,12 +310,7 @@ export default function Manage({ accounts, archived, categories, userId, reload,
   const shown = dialog ? parentOf(hs) : hs
 
   let screen
-  if (view?.type === 'archived-wallets') {
-    screen = (
-      <ArchivedWallets archived={archived} onBack={back}
-                       onRename={(w) => setSheet({ type: 'rename', item: w, from: 'archived' })} onRestore={restore} />
-    )
-  } else if (view?.type === 'groups') {
+  if (view?.type === 'groups') {
     screen = (
       <GrupKelola groups={grup.groups} map={grup.map} onBack={back}
                   onAdd={() => setSheet({ type: 'group-form', group: null, kind: 'pengeluaran' })}
@@ -348,14 +352,14 @@ export default function Manage({ accounts, archived, categories, userId, reload,
           <WalletCards accounts={accounts} archived={archived} txs={walletTxs} ctx={cardsCtxSafe}
                        onOpen={(a) => setSheet({ type: 'options', item: a })}
                        onAdjust={(a) => setSheet({ type: 'adjust', item: a, direct: true })}
-                       onOpenArchived={() => swap({ type: 'archived-wallets' })}
+                       onOpenArchived={() => setSheet({ type: 'archived' })}
                        onAdd={() => setSheet({ type: 'add-wallet' })}>
             {cardsExtra}
           </WalletCards>
         ) : (
           <WalletList accounts={accounts} archived={archived}
                       onOpen={(a) => setSheet({ type: 'options', item: a })}
-                      onOpenArchived={() => swap({ type: 'archived-wallets' })} />
+                      onOpenArchived={() => setSheet({ type: 'archived' })} />
         ))}
 
         {tab === 'kategori' && (
@@ -429,6 +433,10 @@ export default function Manage({ accounts, archived, categories, userId, reload,
                          options={indukCandidates(liveWallet(shown.item), accounts)
                            .map((a) => ({ id: a.id, name: a.name, kind: a.kind, sub: `${WALLET_KIND[a.kind]} · ${rupiah(a.balance)}` }))}
                          onConfirm={(id) => makeKantong(liveWallet(shown.item), id)} />
+          )}
+          {shown.type === 'archived' && (
+            <ArchivedWallets archived={archived} onClose={closeSheet}
+                             onRename={(w) => setSheet({ type: 'rename', item: w, from: 'archived' })} onRestore={restore} />
           )}
           {shown.type === 'add-wallet' && (
             <AddWallet accounts={[...accounts, ...archived]} onSaved={(id, ids) => sheetDone(ids?.length > 1 ? `${ids.length} wallet ditambahkan` : 'Wallet ditambahkan')} onClose={closeSheet} />

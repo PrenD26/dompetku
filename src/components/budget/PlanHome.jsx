@@ -310,7 +310,7 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
    `perMonth` = perkiraan sisihan per bulan dari tujuan bertanggal (0 = tidak ditampilkan),
    `warning` = teks peringatan alokasi melebihi saldo (atau ''), `lookOf(goal)` = ikon dan warna tujuan
    (sama dengan daftar lengkap). */
-export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => goalLook(g, 0), onOpenGoal, onSeeAll, onCreate, more, focusMore = false, sharedCount = 0, onShared }) {
+export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => goalLook(g, 0), onOpenGoal, onSeeAll, onCreate, onAdd, more, focusMore = false, sharedCount = 0, onShared }) {
   const isDesktop = useIsDesktop()
   const shown = goals.slice(0, 3)
   const amount = rupiah(total)
@@ -333,12 +333,17 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
           {more && <div className={DESK_COL}>{more}</div>}
         </div>
       ) : (
-        <div className={DESK_COL + ' mt-4'}>{more}</div>
+        <div className={DESK_COL + ' mt-4'}>
+          {!focusMore && <LabelAction actionLabel="Tabungan baru" onAction={onAdd}>Tujuan</LabelAction>}
+          {more}
+        </div>
       )
     }
     return (
       <div>
         {emptyNode && <div className={focusMore ? 'hidden' : 'mt-4'}>{emptyNode}</div>}
+        {/* Belum ada tujuan tapi sudah ada tabungan bersama: pintas tambah tetap harus ada. */}
+        {!emptyNode && !focusMore && <LabelAction actionLabel="Tabungan baru" onAction={onAdd}>Tujuan</LabelAction>}
         {more}
       </div>
     )
@@ -359,7 +364,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
   const warningNode = warning ? <p role="status" className="mb-0 mt-4 px-2 text-[13.5px] font-semibold leading-relaxed text-neg">{warning}</p> : null
   const goalsBlock = (
     <>
-      <Label>Tujuan</Label>
+      <LabelAction actionLabel="Tabungan baru" onAction={onAdd}>Tujuan</LabelAction>
       <div className={KCARD}>
         {shown.map((g) => {
           const target = Number(g.target_amount) || 0

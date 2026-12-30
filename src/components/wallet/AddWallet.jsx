@@ -18,9 +18,9 @@ import WalletMark from './WalletMark'
      ("150rb", "2jt", "2.500.000"). Aturan lengkapnya ada di `lib/util/walletDraft.js`.
    - Paylater (SPayLater, Kredivo, kartu kredit, ...): angka di belakang nama = TAGIHAN saat ini, disimpan
      sebagai saldo minus (lihat `lib/finance/paylater.js`).
-   - Chip "Populer" bisa diketuk berkali-kali: tiap ketukan menambah/mencabut nama itu dari kolom.
+   - Chip saran bawaan (`POPULAR`) bisa diketuk berkali-kali: tiap ketukan menambah/mencabut nama itu dari kolom.
    - Saat mengetik, potongan terakhir (setelah koma) dicarikan saran nama dari katalog ("sea" → SeaBank).
-     Saran dan Populer berbagi SATU baris geser di bawah kolom, jadi tingginya tetap. Nama yang sudah
+     Saran katalog dan saran bawaan berbagi SATU baris geser di bawah kolom, jadi tingginya tetap. Nama yang sudah
      ada tetap muncul tapi bertanda "Sudah ada" dan tidak bisa diketuk.
    - Daftar wallet punya tinggi maksimum yang mengikuti area di atas keyboard (`--vv-bottom`) dan
      menggulir sendiri, supaya kolom di atas dan tombol di bawah tidak terdorong keluar layar.
@@ -137,7 +137,7 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
                className="block w-full bg-transparent p-0 text-[17px] font-bold text-ink placeholder:font-semibold placeholder:text-muted focus:outline-none" />
       </label>
 
-      {/* Satu baris geser: saran saat mengetik, Populer saat tidak ada saran. */}
+      {/* Satu baris geser: saran katalog saat mengetik, saran bawaan saat tidak ada. */}
       {(hints.length > 0 || free.length > 0) && (
         <div className="hide-scroll -mx-1 mt-2 flex min-h-14 items-center gap-2 overflow-x-auto overscroll-x-contain px-1 py-1"
              role="group" aria-label={hints.length > 0 ? 'Saran nama wallet' : 'Wallet populer'}>
@@ -154,7 +154,6 @@ export default function AddWallet({ accounts, defaultName = '', defaultKind = 'b
             </button>
           )) : (
             <>
-              <span className="shrink-0 pl-1 text-[13px] font-semibold text-muted">Populer</span>
               {free.map((n) => {
                 const on = chosen.has(walletKey(n))
                 return (
