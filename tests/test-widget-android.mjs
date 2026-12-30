@@ -182,6 +182,8 @@ eq(tujuan.ada, true)
 eq(tujuan.nama, 'Dana darurat', 'memilih progres tertinggi yang belum selesai')
 eq(tujuan.sub, 'Rp 6,5 jt dari Rp 10 jt')
 eq(tujuan.persen, 65)
+eq(tujuan.nilai, 'Rp 6,5 jt')
+eq(tujuan.dari, 'dari Rp 10 jt')
 eq(tujuan.persenTeks, '65%')
 eq(tujuan.selesai, false)
 eq(tujuan.warna, 'ungu')
@@ -283,9 +285,9 @@ for (const s of ['id.avara.app://catat?jenis=keluar', 'id.avara.app://ai?mic=1']
 }
 ok(provider.includes('setBackgroundResource') && provider.includes('avara_widget_bg_terang'), 'latar ikut tema')
 ok(provider.includes('setOnClickPendingIntent(R.id.avara_widget_akar'), 'area widget membuka aplikasi')
-ok(provider.includes('ringBitmap') && provider.includes('drawArc'), 'cincin anggaran digambar di Java')
-ok(provider.includes('ringBitmap') && read('scripts/android-native/AvaraWidgetAnggaran.java').includes('setImageViewBitmap'),
-  'bitmap cincin dipasang ke ImageView')
+ok(provider.includes('bilahBitmap') && provider.includes('drawRoundRect'), 'bilah progres digambar di Java')
+ok(provider.includes('bilahBitmap') && read('scripts/android-native/AvaraWidgetAnggaran.java').includes('setImageViewBitmap'),
+  'bitmap bilah dipasang ke ImageView')
 for (const k of ['ringkasan', 'kekayaan', 'anggaran', 'tujuan', 'bulan', 'cepat']) {
   ok(provider.includes(`"${k}"`), `prefFor/kelas mengenal ${k}`)
 }
@@ -331,8 +333,8 @@ for (const [kelas, jenis, layoutName, bgGelap, minW, minH] of widgetFiles) {
 const idPerWidget = [
   ['AvaraWidgetProvider', 'avara_widget', ['judul', 'nilai', 'baris2', 'label2', 'nilai2', 'bilah', 'waktu', 'catat', 'ai']],
   ['AvaraWidgetKekayaan', 'avara_widget_kekayaan', ['judul', 'nilai', 'delta', 'sub']],
-  ['AvaraWidgetAnggaran', 'avara_widget_anggaran', ['judul', 'label', 'nilai', 'ring', 'ring_teks', 'ring_sub', 'perhari', 'sampai']],
-  ['AvaraWidgetTujuan', 'avara_widget_tujuan', ['judul', 'nama', 'sub', 'persen', 'bilah']],
+  ['AvaraWidgetAnggaran', 'avara_widget_anggaran', ['judul', 'label', 'nilai', 'bilah', 'gambar', 'perhari', 'sampai']],
+  ['AvaraWidgetTujuan', 'avara_widget_tujuan', ['judul', 'nama', 'nilai', 'sub', 'persen', 'bilah', 'gambar']],
   ['AvaraWidgetBulan', 'avara_widget_bulan', ['judul', 'nilai', 'delta', 'sub']],
   ['AvaraWidgetCepat', 'avara_widget_cepat', ['keluar', 'masuk', 'ai', 'buka', 'label_keluar', 'label_masuk', 'label_ai', 'label_buka']],
 ]

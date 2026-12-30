@@ -143,30 +143,22 @@ public class AvaraWidgetProvider extends AppWidgetProvider {
         return PendingIntent.getActivity(c, requestCode, i, flagPending());
     }
 
-    /* Cincin progres bulat untuk widget Anggaran. Digambar ke bitmap karena RemoteViews
-       tidak bisa membuat lengkungan sendiri. */
-    static Bitmap ringBitmap(Context c, int sizeDp, int persen, int warnaTrack, int warnaIsi, int tebalDp) {
+    /* Bilah progres berujung bulat. Digambar ke bitmap supaya warnanya bisa mengikuti kondisi
+       (RemoteViews di Android lama tidak bisa mewarnai ProgressBar). */
+    static Bitmap bilahBitmap(Context c, int persen, int warnaTrack, int warnaIsi) {
         float d = c.getResources().getDisplayMetrics().density;
-        int size = Math.max(1, Math.round(sizeDp * d));
-        int tebal = Math.max(1, Math.round(tebalDp * d));
-        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        int lebar = Math.max(1, Math.round(220 * d));
+        int tinggi = Math.max(1, Math.round(6 * d));
+        Bitmap bmp = Bitmap.createBitmap(lebar, tinggi, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bmp);
-        float pad = tebal / 2f + 0.5f;
-        RectF kotak = new RectF(pad, pad, size - pad, size - pad);
-        Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
-        track.setStyle(Paint.Style.STROKE);
-        track.setStrokeWidth(tebal);
-        track.setStrokeCap(Paint.Cap.ROUND);
-        track.setColor(warnaTrack);
-        cv.drawArc(kotak, 0f, 360f, false, track);
+        float r = tinggi / 2f;
+        Paint cat = new Paint(Paint.ANTI_ALIAS_FLAG);
+        cat.setColor(warnaTrack);
+        cv.drawRoundRect(new RectF(0, 0, lebar, tinggi), r, r, cat);
         if (persen > 0) {
-            Paint isi = new Paint(Paint.ANTI_ALIAS_FLAG);
-            isi.setStyle(Paint.Style.STROKE);
-            isi.setStrokeWidth(tebal);
-            isi.setStrokeCap(Paint.Cap.ROUND);
-            isi.setColor(warnaIsi);
-            float sweep = Math.max(1, Math.min(100, persen)) / 100f * 360f;
-            cv.drawArc(kotak, -90f, sweep, false, isi);
+            cat.setColor(warnaIsi);
+            float isi = Math.max(tinggi, Math.min(100, persen) / 100f * lebar);
+            cv.drawRoundRect(new RectF(0, 0, isi, tinggi), r, r, cat);
         }
         return bmp;
     }

@@ -108,6 +108,8 @@ Perbaikan di 6.2.4: header dan bar bawah Laporan memakai z-20, karena tombol Seg
 
 v6.2.5: (1) widget selalu "Buka Avara" karena `sinkronWidget` mengirim payload tanpa bungkus `widgets`, sehingga `AvaraWidgetPlugin` menyimpannya sebagai isi Ringkasan yang tak terbaca. (2) Scrollbar WebView (digambar Android, tak terjangkau CSS) dimatikan di `MainActivity.java`. Tes: `npm run test:widget-apk`. **Menunggu uji di HP.**
 
+v6.2.6: widget Android Anggaran dan Tujuan bergambar (vector `avara_widget_dompet_*` dan `avara_widget_toples_*`, latar gradien per kondisi, bilah bitmap `bilahBitmap` menggantikan cincin). `payloadTujuan` menambah `nilai` dan `dari`. Mode samar: dompet netral/toples kosong. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.

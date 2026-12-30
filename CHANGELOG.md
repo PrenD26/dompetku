@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.2.6] — 2026-12-30
+
+### Baru
+- Widget Anggaran kini punya dompet yang berubah ekspresi sesuai kondisi.
+- Widget Tujuan kini punya toples yang terisi koin sesuai progres.
+
 ## [6.2.5] — 2026-12-30
 
 ### Diperbaiki

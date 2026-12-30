@@ -222,8 +222,10 @@ export function payloadTujuan({ kosong = false, goals = [], masked = false, gela
   const persen = masked ? -1 : pct
   const persenTeks = masked ? '••' : `${pct}%`
   const sub = masked ? SAMAR : `${nilaiTeks(angka(row.saved), 11)} dari ${nilaiTeks(angka(row.target), 11)}`
+  const nilai = masked ? SAMAR : nilaiTeks(angka(row.saved), 11)
+  const dari = masked ? '' : selesai ? 'Target tercapai!' : `dari ${nilaiTeks(angka(row.target), 11)}`
   return {
-    kosong: false, ada: true, judul: 'Tujuan', nama: String(row.goal?.name || 'Tujuan'), sub,
+    kosong: false, ada: true, judul: 'Tujuan', nama: String(row.goal?.name || 'Tujuan'), sub, nilai, dari,
     persen, persenTeks, selesai, warna: masked ? 'netral' : selesai ? 'hijau' : 'ungu',
     gelap: gelapYa, samar: !!masked,
   }

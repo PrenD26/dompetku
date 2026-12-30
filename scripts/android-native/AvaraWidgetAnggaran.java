@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 import android.view.View;
 import android.widget.RemoteViews;
 
-/* Widget Anggaran (4x2): cincin persen terpakai, sisa anggaran, dan jatah harian. */
+/* Widget Anggaran (4x2): sisa anggaran, bilah pemakaian, jatah harian, dan dompet bergambar. */
 public class AvaraWidgetAnggaran extends AvaraWidgetProvider {
     @Override
     String prefName() {
@@ -30,7 +30,27 @@ public class AvaraWidgetAnggaran extends AvaraWidgetProvider {
         else aksen = warna(gelap, "#8FA7B8", "#7C8BA6");
         int track = warna(gelap, "#33FFFFFF", "#22102A33");
 
-        latar(v, gelap, R.drawable.avara_widget_bg_anggaran_gelap, R.drawable.avara_widget_bg_anggaran_terang);
+        int bgGelap = R.drawable.avara_widget_bg_anggaran_gelap;
+        int bgTerang = R.drawable.avara_widget_bg_anggaran_terang;
+        int dompet = R.drawable.avara_widget_dompet_netral;
+        String status = "";
+        if ("aman".equals(nada)) {
+            bgGelap = R.drawable.avara_widget_bg_anggaran_aman_gelap;
+            bgTerang = R.drawable.avara_widget_bg_anggaran_aman_terang;
+            dompet = R.drawable.avara_widget_dompet_aman;
+            status = "Aman";
+        } else if ("waspada".equals(nada)) {
+            bgGelap = R.drawable.avara_widget_bg_anggaran_waspada_gelap;
+            bgTerang = R.drawable.avara_widget_bg_anggaran_waspada_terang;
+            dompet = R.drawable.avara_widget_dompet_waspada;
+            status = "Mepet";
+        } else if ("lewat".equals(nada)) {
+            bgGelap = R.drawable.avara_widget_bg_anggaran_lewat_gelap;
+            bgTerang = R.drawable.avara_widget_bg_anggaran_lewat_terang;
+            dompet = R.drawable.avara_widget_dompet_lewat;
+        }
+        latar(v, gelap, bgGelap, bgTerang);
+        v.setImageViewResource(R.id.avara_widget_anggaran_gambar, dompet);
         v.setTextViewText(R.id.avara_widget_anggaran_judul, teks(p, "judul", "Anggaran"));
         v.setTextViewText(R.id.avara_widget_anggaran_label, teks(p, "label", "Belum ada anggaran"));
         v.setTextViewText(R.id.avara_widget_anggaran_nilai, teks(p, "nilai", "Buka Avara"));
@@ -39,25 +59,23 @@ public class AvaraWidgetAnggaran extends AvaraWidgetProvider {
         v.setTextColor(R.id.avara_widget_anggaran_nilai, "lewat".equals(nada) ? aksen : utama);
 
         int persen = p.getInt("persen", -1);
-        int sweep = persen < 0 ? 0 : Math.min(100, persen);
-        v.setImageViewBitmap(R.id.avara_widget_anggaran_ring,
-                ringBitmap(c, 84, sweep, track, aksen, 9));
-        v.setTextViewText(R.id.avara_widget_anggaran_ring_teks, teks(p, "ringTeks", "—"));
-        v.setTextColor(R.id.avara_widget_anggaran_ring_teks, aksen);
-        String ringSub = teks(p, "ringSub", "");
-        v.setTextViewText(R.id.avara_widget_anggaran_ring_sub, ringSub);
-        v.setTextColor(R.id.avara_widget_anggaran_ring_sub, redup);
-        v.setViewVisibility(R.id.avara_widget_anggaran_ring_sub, ringSub.isEmpty() ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.avara_widget_anggaran_bilah, persen < 0 ? View.GONE : View.VISIBLE);
+        if (persen >= 0) {
+            v.setImageViewBitmap(R.id.avara_widget_anggaran_bilah, bilahBitmap(c, persen, track, aksen));
+        }
 
         String perHari = teks(p, "perHari", "Buka Avara untuk menyegarkan");
+        if (!status.isEmpty()) perHari = perHari.isEmpty() ? status : status + " · " + perHari;
         v.setTextViewText(R.id.avara_widget_anggaran_perhari, perHari);
         v.setTextColor(R.id.avara_widget_anggaran_perhari, aksen);
         v.setViewVisibility(R.id.avara_widget_anggaran_perhari, perHari.isEmpty() ? View.GONE : View.VISIBLE);
 
+        String kaki = persen < 0 ? "" : teks(p, "ringTeks", "") + " terpakai";
         String sampai = teks(p, "sampai", "");
-        v.setTextViewText(R.id.avara_widget_anggaran_sampai, sampai);
+        if (!sampai.isEmpty()) kaki = kaki.isEmpty() ? sampai : kaki + " · " + sampai;
+        v.setTextViewText(R.id.avara_widget_anggaran_sampai, kaki);
         v.setTextColor(R.id.avara_widget_anggaran_sampai, redup);
-        v.setViewVisibility(R.id.avara_widget_anggaran_sampai, sampai.isEmpty() ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.avara_widget_anggaran_sampai, kaki.isEmpty() ? View.GONE : View.VISIBLE);
 
         v.setOnClickPendingIntent(R.id.avara_widget_akar, keAplikasi(c, widgetId * 10));
     }
