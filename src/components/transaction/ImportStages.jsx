@@ -22,8 +22,9 @@ const waktuDraf = (at) => {
 
 
 export function ImportPickStage({
-  online, fileRef, history, onClose, onPickFile, onTemplate, draft, onResume, onDiscard,
+  online, fileRef, history, onClose, onPickFile, onTemplate, draft, onResume, onDiscard, onUndo,
 }) {
+  const [undoId, setUndoId] = useState(null)
   return (
     <div data-import-stage="pick" className="mx-auto w-full max-w-md">
       <KelolaHead title="Impor transaksi" onBack={onClose} />
@@ -66,7 +67,7 @@ export function ImportPickStage({
 
       {history.length > 0 && (
         <section className="mt-5" aria-label="Riwayat impor terakhir" data-import-history>
-          <div className={KLABEL + ' !mt-0'}>Statement terakhir</div>
+          <div className={KLABEL + ' !mt-0'}>Impor terakhir</div>
           <div className={KCARD}>
             {history.map((h) => {
               const span = h.period_from && h.period_to
@@ -81,6 +82,13 @@ export function ImportPickStage({
                       {span ? `${span} · ` : ''}{(h.matched_count || 0) + (h.imported_count || 0)} baris · {h.matched_count || 0} cocok
                     </div>
                   </div>
+                  {h.imported_count > 0 && onUndo && online && (
+                    <button type="button" disabled={undoId === h.id} data-import-undo
+                            className="shrink-0 cursor-pointer rounded-full px-3 py-2 text-[13px] font-bold text-neg disabled:opacity-50"
+                            onClick={async () => { setUndoId(h.id); try { await onUndo(h) } finally { setUndoId(null) } }}>
+                      {undoId === h.id ? 'Membatalkan…' : 'Batalkan'}
+                    </button>
+                  )}
                 </div>
               )
             })}
@@ -257,9 +265,11 @@ export function ImportSavingStage({ progress, picked, wallet }) {
 }
 
 export function ImportDoneStage({
-  result, batch, syncing, onClose, onReset, onNextFile,
+  result, batch, syncing, onClose, onReset, onNextFile, onUndo,
 }) {
   const r = result || {}
+  const batal = !!r.dibatalkan
+  const [undoing, setUndoing] = useState(false)
   const multi = isMulti(batch)
   const left = remaining(batch)
   const sum = batchSummary(batch.log)
@@ -278,7 +288,7 @@ export function ImportDoneStage({
     : r.mode === 'tetap' ? 'Saldo awal wallet tidak diubah.' : ''
   return (
     <div data-import-stage="done" className="mx-auto w-full max-w-md">
-      <KelolaHead title={multi && left > 0 ? `Berkas ${batch.i + 1} dari ${batch.files.length} selesai` : 'Impor selesai'} onBack={onClose} />
+      <KelolaHead title={batal ? 'Impor dibatalkan' : multi && left > 0 ? `Berkas ${batch.i + 1} dari ${batch.files.length} selesai` : 'Impor selesai'} onBack={onClose} />
       <ImportSteps at={3} />
 
       <section className={stepCard + ' mt-4 px-5 pb-6 pt-7 text-center'} role="status">
@@ -290,11 +300,13 @@ export function ImportDoneStage({
                 stroke="var(--pos)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
         </svg>
         <h2 className="m-0 mt-4 text-[26px] font-extrabold leading-tight tracking-tight tabular-nums">
-          {totalMode
+          {batal ? 'Impor dibatalkan' : totalMode
             ? `${sum.transaksi} transaksi diimpor`
             : r.count > 0 ? `${r.count} transaksi diimpor` : 'Rekonsiliasi tersimpan'}
         </h2>
-        {totalMode ? (
+        {batal ? (
+          <p className="mb-0 mt-1.5 text-[14px] text-muted">Transaksi dari berkas ini sudah dihapus.</p>
+        ) : totalMode ? (
           <p className="mb-0 mt-1.5 text-[14px] text-muted">
             dari <b className="text-ink">{sum.berkas} berkas</b>
             {sum.lewati > 0 && ` · ${sum.lewati} dilewati`}
@@ -305,7 +317,7 @@ export function ImportDoneStage({
             ke wallet <b className="text-ink">{r.wallet}</b>
           </p>
         )}
-        {!totalMode && span && <p className="mb-0 mt-0.5 text-[13px] text-muted">{span}</p>}
+        {!totalMode && !batal && span && <p className="mb-0 mt-0.5 text-[13px] text-muted">{span}</p>}
         {left > 0 && (
           <p className="mb-0 mt-3 text-[13px] text-muted">
             Berikutnya: <b className="text-ink">{upcoming(batch)?.name}</b>
@@ -336,7 +348,7 @@ export function ImportDoneStage({
         </div>
       )}
 
-      {!totalMode && parts.length > 0 && (
+      {!totalMode && !batal && parts.length > 0 && (
         <div className="imp-rise" style={{ animationDelay: '.45s' }}>
           <div className={KLABEL}>Yang masuk ke catatan</div>
           <div className={KCARD}>
@@ -354,7 +366,7 @@ export function ImportDoneStage({
         </div>
       )}
 
-      {!totalMode && ((r.matched ?? 0) > 0 || (r.ignored ?? 0) > 0) && (
+      {!totalMode && !batal && ((r.matched ?? 0) > 0 || (r.ignored ?? 0) > 0) && (
         <div className="imp-rise" style={{ animationDelay: '.5s' }} data-import-recon-result>
           <div className={KLABEL}>Rekonsiliasi</div>
           <div className={KCARD}>
@@ -373,7 +385,7 @@ export function ImportDoneStage({
         </div>
       )}
 
-      {!totalMode && (
+      {!totalMode && !batal && (
       <div className="imp-rise" style={{ animationDelay: '.55s' }}>
         <div className={KLABEL}>Saldo setelah impor</div>
         <div className={KCARD + ' p-4'}>
@@ -407,6 +419,14 @@ export function ImportDoneStage({
           </ul>
         )}
       </div>
+      )}
+
+      {!totalMode && !batal && r.importId && r.imported > 0 && onUndo && (
+        <button type="button" disabled={undoing} data-import-undo
+                className="mx-auto mt-5 block min-h-11 cursor-pointer text-[15px] font-bold text-neg underline disabled:opacity-50"
+                onClick={async () => { setUndoing(true); try { await onUndo() } finally { setUndoing(false) } }}>
+          {undoing ? 'Membatalkan…' : 'Salah impor? Batalkan impor ini'}
+        </button>
       )}
 
       {/* Bilah tombol dipaku ke dasar layar (bukan sticky): isi layar ini pendek, jadi sticky ikut naik saat digulir. */}

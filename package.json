@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.3.3",
+  "version": "6.3.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -125,6 +125,7 @@
     "test:aset": "node tests/test-aset-fisik.mjs",
     "test:menu-setelan": "node tests/test-menu-setelan.mjs",
     "test:wrapped": "node tests/test-wrapped.mjs",
+    "test:batal-impor": "node tests/test-batal-impor.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

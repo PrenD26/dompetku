@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah } from '../../lib/util/format'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
+import { ask } from '../../lib/view/confirm'
+import { batalkanImpor, pesanBatal, ringkasBatal, saldoAwalLama } from '../../lib/impor/batal'
 import { toast, useToastFrom } from '../../lib/view/toast'
 import { useHeldPanel } from '../../lib/view/panel'
 import { useViewLayer } from '../../lib/view/history'
@@ -471,6 +473,18 @@ export default function ImportTransactions({
     }).catch(() => {})
     return () => { alive = false }
   }, [stage, online, userId])
+
+  /* Hapus semua transaksi yang dibuat satu kali impor (fungsi database `batalkan_impor`). */
+  const batalkan = async ({ id, file, imported }) => {
+    const ya = await ask(pesanBatal({ file, imported }), { title: 'Batalkan impor?', confirm: 'Batalkan impor', danger: true })
+    if (!ya) return false
+    const r = await batalkanImpor(supabase, id)
+    if (!r.ok) { toast.error(r.pesan); return false }
+    toast.success(ringkasBatal(r.res))
+    setHistory((h) => h.filter((x) => x.id !== id))
+    Promise.resolve(onDone?.()).catch(() => {})
+    return true
+  }
 
   const pickFile = (e) => {
     const files = Array.from(e.target.files || [])
@@ -1129,6 +1143,7 @@ export default function ImportTransactions({
       const reconNow = summaryReconciliation(rows)
       const res = {
         count, updated, total, before, after, ...sums,
+        importId: importPayload.id, imported: importPayload.imported_count, file: fileName,
         matched: reconNow.matched, trades: reconNow.trades, ignored: reconNow.ignored,
         from: days[0] || '', to: days[days.length - 1] || '',
         wallet: kantongPlans ? bankLabel : (wallet?.name || 'wallet'),
@@ -1170,6 +1185,15 @@ export default function ImportTransactions({
       p_lines: statementLines,
     })
     if (!reconErr) {
+      /* Saldo awal sebelum impor, disimpan supaya Batalkan impor bisa mengembalikannya. Diam-diam: kolomnya
+         baru ada setelah migrasi `batalkan_impor`, dan kegagalannya tidak boleh menggagalkan impor yang tersimpan. */
+      const lama = saldoAwalLama([
+        ...(setOpening ? [{ id: destReal, lama: openingNow, baru: opening }] : []),
+        ...reopen.map((k) => ({ id: real(k.id), lama: k.openingNow, baru: k.opening })),
+      ])
+      if (lama.length) {
+        try { await supabase.from('statement_imports').update({ saldo_awal_lama: lama }).eq('id', importPayload.id) } catch { /* diamkan */ }
+      }
       const msg = await applyReopen()
       if (msg) {
         markDone(payload.length)
@@ -1305,6 +1329,11 @@ export default function ImportTransactions({
         onClose={onClose}
         onReset={reset}
         onNextFile={nextFile}
+        onUndo={async () => {
+          if (await batalkan({ id: result?.importId, file: result?.file, imported: result?.imported })) {
+            setResult((r) => ({ ...r, dibatalkan: true }))
+          }
+        }}
       />
     )
   }
@@ -1344,6 +1373,7 @@ export default function ImportTransactions({
           online={online}
           fileRef={fileRef}
           history={history}
+          onUndo={(h) => batalkan({ id: h.id, file: h.file_name, imported: h.imported_count })}
           onClose={onClose}
           onPickFile={pickFile}
           onTemplate={template}

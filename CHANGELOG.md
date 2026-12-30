@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.3.4] — 2026-12-31
+
+### Baru
+- Salah impor statement? Kini bisa dibatalkan sekali ketuk.
+- Tombol Batalkan ada di layar selesai dan di daftar impor terakhir.
+- Pembatalan menghapus transaksi dari impor itu dan mengembalikan saldo awal wallet.
+
 ## [6.3.3] — 2026-12-31
 
 ### Baru
