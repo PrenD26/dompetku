@@ -6,10 +6,10 @@
     android:layout_height="match_parent"
     android:background="@drawable/avara_widget_bg_tujuan_gelap"
     android:orientation="vertical"
-    android:paddingLeft="14dp"
-    android:paddingTop="11dp"
-    android:paddingRight="14dp"
-    android:paddingBottom="11dp">
+    android:paddingLeft="16dp"
+    android:paddingTop="14dp"
+    android:paddingRight="16dp"
+    android:paddingBottom="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -18,22 +18,22 @@
         android:orientation="horizontal">
 
         <ImageView
-            android:layout_width="22dp"
-            android:layout_height="3dp"
-            android:background="@drawable/avara_widget_garis_tujuan"
-            android:contentDescription="@null" />
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@null"
+            android:src="@drawable/avara_widget_chip_tujuan" />
 
         <TextView
             android:id="@+id/avara_widget_tujuan_judul"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
             android:text="Tujuan"
             android:textColor="#C7BCE8"
-            android:textSize="10.5sp" />
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/avara_widget_tujuan_persen"
@@ -43,46 +43,55 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:paddingLeft="8dp"
-            android:paddingTop="2.5dp"
+            android:paddingTop="3dp"
             android:paddingRight="8dp"
-            android:paddingBottom="2.5dp"
+            android:paddingBottom="3dp"
             android:text="65%"
-            android:textColor="#E2D4FF"
-            android:textSize="10.5sp"
+            android:textColor="#D5C6FF"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/avara_widget_tujuan_nama"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="Dana darurat"
-        android:textColor="#FFFFFF"
-        android:textSize="17sp"
-        android:textStyle="bold" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/avara_widget_tujuan_sub"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="1dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="Rp 6.500.000 dari Rp 10.000.000"
-        android:textColor="#C7BCE8"
-        android:textSize="11sp" />
+        <TextView
+            android:id="@+id/avara_widget_tujuan_nama"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Dana darurat"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:autoSizeTextType="uniform" android:autoSizeStepGranularity="1sp"
+            android:autoSizeMinTextSize="15sp"
+            android:autoSizeMaxTextSize="22sp" />
+
+        <TextView
+            android:id="@+id/avara_widget_tujuan_sub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Rp 6.500.000 dari Rp 10.000.000"
+            android:textColor="#C7BCE8"
+            android:textSize="12sp" />
+    </LinearLayout>
 
     <ProgressBar
         android:id="@+id/avara_widget_tujuan_bilah"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="6dp"
-        android:layout_marginTop="9dp"
+        android:layout_height="10dp"
         android:max="100"
+        android:maxHeight="10dp"
+        android:minHeight="10dp"
         android:progress="65"
-        android:progressBackgroundTint="#558B7CE8"
-        android:progressTint="#A78BFA" />
+        android:progressDrawable="@drawable/avara_widget_bilah_ungu" />
 </LinearLayout>

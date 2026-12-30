@@ -41,7 +41,7 @@ public class AvaraWidgetAnggaran extends AvaraWidgetProvider {
         int persen = p.getInt("persen", -1);
         int sweep = persen < 0 ? 0 : Math.min(100, persen);
         v.setImageViewBitmap(R.id.avara_widget_anggaran_ring,
-                ringBitmap(c, 80, sweep, track, aksen, 7));
+                ringBitmap(c, 84, sweep, track, aksen, 9));
         v.setTextViewText(R.id.avara_widget_anggaran_ring_teks, teks(p, "ringTeks", "—"));
         v.setTextColor(R.id.avara_widget_anggaran_ring_teks, aksen);
         String ringSub = teks(p, "ringSub", "");

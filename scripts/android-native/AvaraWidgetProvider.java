@@ -118,9 +118,9 @@ public class AvaraWidgetProvider extends AppWidgetProvider {
     }
 
     static int warnaPill(boolean gelap, String w) {
-        if ("hijau".equals(w)) return warna(gelap, "#B9F6D4", "#0F6B44");
-        if ("merah".equals(w)) return warna(gelap, "#FFC2C2", "#A52A2A");
-        if ("ungu".equals(w)) return warna(gelap, "#E2D4FF", "#5B37A8");
+        if ("hijau".equals(w)) return warna(gelap, "#7CE6CE", "#0F6B44");
+        if ("merah".equals(w)) return warna(gelap, "#FFB5C6", "#A52A2A");
+        if ("ungu".equals(w)) return warna(gelap, "#D5C6FF", "#5B37A8");
         return warna(gelap, "#D7E1F5", "#4A5A7A");
     }
 

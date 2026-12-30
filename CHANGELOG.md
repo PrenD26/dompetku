@@ -16,6 +16,15 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.2.2] — 2026-12-30
+
+### Baru
+- Widget layar utama tampil lebih bersih, dengan huruf dan angka lebih besar.
+- Warna enam widget kini seragam dan lebih tenang.
+
+### Diperbaiki
+- Angka panjang di widget kecil tidak lagi terpotong.
+
 ## [6.2.1] — 2026-12-30
 
 ### Baru
