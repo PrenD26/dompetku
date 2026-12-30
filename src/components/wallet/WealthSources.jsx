@@ -9,12 +9,14 @@ import { paylaterRows } from '../../lib/finance/paylater'
 import { KelolaTitle } from '../layout/KelolaFrame'
 import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
 import { EmptyNote, GroupCard, ListRow, ShareBar, StatRow, SummaryCard } from '../ui/DetailParts'
+import WealthTrend from './WealthTrend'
 
 /* Rincian "Total Kekayaan" di Ringkasan: dari mana angka besar di hero berasal.
    Read-only — semua aksi (kelola wallet, jual beli) tetap di kartu masing-masing,
    supaya halaman ini tidak menjadi jalan pintas yang mengejutkan.
 
-   Susunan: kartu ringkasan (total, komposisi, piutang, hutang, kekayaan bersih),
+   Susunan: kartu tren perubahan (`WealthTrend`: 3 bulan, 6 bulan, 1 tahun), kartu ringkasan (total, komposisi,
+   piutang, hutang, kekayaan bersih),
    lalu satu kartu per sumber. Di dalam kartu, wallet dikelompokkan per jenis dan
    investasi per tipe; tiap kelompok bisa dibuka-tutup supaya halaman tidak
    panjang saat wallet-nya banyak. Hanya kelompok terbesar yang terbuka bawaan.
@@ -30,7 +32,7 @@ const assetLogo = (h, size) => (
              badge={h.type === 'saham' ? String(h.name).slice(0, 4) : initialsOf(h.name)} />
 )
 
-export default function WealthSources({ total, saldo, accounts, holdings, investTotal, groupNow, groupCount, net, receivable, payable, onClose }) {
+export default function WealthSources({ total, saldo, accounts, holdings, investTotal, groupNow, groupCount, net, receivable, payable, snapshots = [], onClose }) {
   useMasked()
   const wallets = groupWallets(accounts)
   /* Tagihan paylater: bukan saldo, jadi tidak ada di daftar wallet, tetapi dikurangkan dari Total aset. */
@@ -69,6 +71,7 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
 
       <div className={DESK_SPLIT}>
       <div className={DESK_COL}>
+      <WealthTrend snapshots={snapshots} total={total} investTotal={investTotal} groupNow={groupNow} />
       <SummaryCard eyebrow="Total aset" value={maskedRupiah(total)}
                    note={tagihanTotal > 0 ? 'Saldo wallet, investasi, dan bagian tabungan bersama, dikurangi tagihan paylater.' : 'Saldo wallet, investasi, dan bagian tabungan bersama.'}>
         <ShareBar parts={[

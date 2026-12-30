@@ -69,6 +69,7 @@ export default function DashboardPanels({
         <WealthSources total={wealthTotal} saldo={total} accounts={accounts} holdings={holdings}
                        investTotal={investTotal} groupNow={groupNow} groupCount={groupParts.length}
                        net={wealthNet.net} receivable={wealthNet.receivable} payable={wealthNet.payable}
+                       snapshots={base.snapshots}
                        onClose={close} />
       )}
                          {panel === 'wallets' && <WalletDetail total={total} accounts={accounts} onClose={close} />}

@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.2.8] — 2026-12-30
+
+### Baru
+- Rincian Total Kekayaan kini punya grafik perubahan 3 bulan, 6 bulan, dan 1 tahun.
+- Terlihat berapa kenaikan atau penurunan dari saldo wallet dan dari investasi.
+
 ## [6.2.7] — 2026-12-30
 
 ### Baru

@@ -112,6 +112,8 @@ v6.2.6: widget Android Anggaran dan Tujuan bergambar (vector `avara_widget_dompe
 
 v6.2.7: layar Arus kas jadi **Arus ke depan** (`CashflowPanel.jsx`): kartu berwarna berisi saldo terendah sebelum gajian dan grafik bertangga, jadwal urut waktu dalam dua kelompok dengan sisa saldo per tanggal. `forecast()` menerima `horizon` (`arusDepan` di `useDashboardData.js`, minimal 30 hari); kartu dan widget tetap sampai akhir siklus. **Menunggu uji di HP.**
 
+v6.2.8: tren Total Kekayaan di rincian (`WealthTrend.jsx`, logika `lib/finance/trenKekayaan.js`, tes `npm run test:tren`). Sumbernya `wealth_snapshots` yang sudah ada (saldo + investasi), jadi tanpa migrasi; tabungan bersama memakai nilai sekarang di semua titik, piutang dan hutang tidak ada di snapshot, maka yang digambar Total Kekayaan (aset), bukan kekayaan bersih. **Menunggu uji di HP.**
+
 ## Urutan pengerjaan
 1. **Back dan status bar.** `@capacitor/app` (`backButton` → mundur satu langkah, keluar hanya di layar utama). Beri latar pada area status bar.
 2. **Kamera.** Izin `CAMERA` di manifest; kode ada di `src/lib/scan/camera.js`.
