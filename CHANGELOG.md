@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.3.1] — 2026-12-30
+
+### Diperbaiki
+- Menampilkan kartu Avara Wrapped langsung di halaman Ringkasan agar bisa dibuka dari web dan APK.
+
 ## [6.3.0] — 2026-12-30
 
 ### Baru

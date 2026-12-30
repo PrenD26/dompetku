@@ -7,7 +7,9 @@ import { desktopItems, toRows } from '../../lib/finance/ringkasan'
 import PendingCard from '../../components/transaction/PendingCard'
 import DueCard from '../../components/budget/DueCard'
 import { EditCanvas, EditEntry, HoldToEdit } from '../../components/budget/RingkasanEditor'
+import { useState } from 'react'
 import { done } from '../../lib/view/toast'
+import AvaraWrappedModal from '../../components/ringkasan/AvaraWrappedModal'
 
 export default function HomeTab({ d }) {
   const {
@@ -20,11 +22,35 @@ export default function HomeTab({ d }) {
 
   /* Desktop: konten utama (Total Kekayaan, Transaksi terbaru) di tengah, widget di kolom kanan.
      HP hanya punya daftar widget. */
+  const [showWrapped, setShowWrapped] = useState(false)
   const isDesktop = useIsDesktop()
   const items = isDesktop ? desktopItems(lay.shown) : lay.shown
   const shownRows = isDesktop && !editing ? toRows(items) : rows
   const today = (
     <>
+      {!editing && (
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => setShowWrapped(true)}
+            className="wgt flex w-full items-center justify-between !rounded-[24px] !px-4 !py-3 text-left"
+            style={{ background: 'linear-gradient(135deg, #5e1b8a 0%, #e04e79 100%)', color: '#fff' }}
+          >
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 15 }}>Avara Wrapped {new Date().getFullYear()}</div>
+              <div style={{ fontSize: 12, opacity: 0.88 }}>Lihat kilas balik keuanganmu tahun ini</div>
+            </div>
+            <span style={{ fontSize: 18 }}>→</span>
+          </button>
+        </div>
+      )}
+      <AvaraWrappedModal
+        open={showWrapped}
+        onClose={() => setShowWrapped(false)}
+        transactions={d.transactions || d.txs || []}
+        categories={d.categories || d.cats || []}
+        netWorth={d.netWorth || 0}
+      />
       {!editing && (queue.length > 0 || due.length > 0 || debtDue.length > 0 || urgentInsights.length > 0) && (
         <section aria-label="Hari ini" className="rise-stagger mt-4 flex flex-col gap-2 [&>*]:!mt-0">
           {urgentInsights.map((item) => (
