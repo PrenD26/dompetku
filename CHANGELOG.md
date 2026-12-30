@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.3.2] — 2026-12-30
+
+### Baru
+- Avara Wrapped tampil baru dengan latar pendar bergerak dan animasi.
+- Kartu Wrapped berpindah sendiri, bisa diketuk, dan ditahan untuk jeda.
+- Nominal di Wrapped bisa disamarkan sebelum dibagikan.
+
+### Diperbaiki
+- Angka Avara Wrapped kini terisi sesuai catatanmu, tidak lagi nol.
+- Tombol bagikan gambar Wrapped kini berfungsi di web dan APK.
+
 ## [6.3.1] — 2026-12-30
 
 ### Diperbaiki

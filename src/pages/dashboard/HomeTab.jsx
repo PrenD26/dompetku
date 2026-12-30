@@ -47,9 +47,11 @@ export default function HomeTab({ d }) {
       <AvaraWrappedModal
         open={showWrapped}
         onClose={() => setShowWrapped(false)}
-        transactions={d.transactions || d.txs || []}
-        categories={d.categories || d.cats || []}
-        netWorth={d.netWorth || 0}
+        txs={d.txs}
+        categories={d.categories}
+        snapshots={d.snapshots}
+        wealthNow={d.wealthTotal}
+        groupNow={d.groupNow}
       />
       {!editing && (queue.length > 0 || due.length > 0 || debtDue.length > 0 || urgentInsights.length > 0) && (
         <section aria-label="Hari ini" className="rise-stagger mt-4 flex flex-col gap-2 [&>*]:!mt-0">

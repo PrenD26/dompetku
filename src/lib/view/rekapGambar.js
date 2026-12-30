@@ -78,7 +78,7 @@ function gambarLaporan({ period, net, netLabel, netNegatif = false, stat1, stat2
   return c
 }
 
-async function bagikanKanvas(canvas, name) {
+export async function bagikanKanvas(canvas, name) {
   if (Capacitor.isNativePlatform()) {
     const { uri } = await Filesystem.writeFile({ directory: Directory.Cache, path: name, data: canvas.toDataURL('image/png').split(',')[1] })
     await Share.share({ files: [uri] })

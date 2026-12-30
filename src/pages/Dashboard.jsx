@@ -871,6 +871,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
               online, syncQueue, userId, load, retryItem, removeItem, setConfirmItem, setPanel, catIcon,
               needOnline, skipDue, setFocusDebt, lay, renderItem, renderWidget, selected, setSelId, hideWidget,
               moveWidget, moveTo, movable, rows,
+              txs: view.txs, categories: base.categories, snapshots: base.snapshots, wealthTotal, groupNow,
             }} />
           </div>
         )}
