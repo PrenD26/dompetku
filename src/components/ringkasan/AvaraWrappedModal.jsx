@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { TEMA, computeWrappedStats, wrappedSlides } from '../../lib/finance/wrapped'
+import { seni } from '../../lib/view/wrappedSeni'
+import Logo, { LogoMark } from '../ui/Logo'
 import { bagikanWrapped } from '../../lib/view/wrappedGambar'
 import { useViewLayer } from '../../lib/view/history'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
@@ -87,6 +89,16 @@ function Cerita({ onClose, data }) {
     <div ref={ref} role="dialog" aria-modal="true" aria-label={`Avara Wrapped ${stats.year}`} className="wr">
       <div className={'wr-stage' + (paused || sharing ? ' is-paused' : '')} style={{ backgroundColor: bg, '--a': a, '--b': b, '--c': c }}>
         <div className="wr-glow" aria-hidden="true"><i /><i /><i /></div>
+        <div className="wr-marks" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ '--i': i }}><LogoMark size={28 + (i % 3) * 18} /></span>)}
+        </div>
+        {/* Sapuan chevron Avara tiap ganti kartu, dan konfeti di dua kartu puncak. */}
+        <div key={'w' + slide.id} className="wr-wipe" aria-hidden="true"><i /><i /><i /></div>
+        {(slide.id === 'tumbuh' || slide.id === 'rekap') && (
+          <div key={'k' + slide.id} className="wr-confetti" aria-hidden="true">
+            {Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--i': i, left: `${(i * 41) % 100}%`, background: ['#fff', '#ffd34d', a, c][i % 4] }} />)}
+          </div>
+        )}
 
         <header className="wr-head">
           {!kosong && (
@@ -99,9 +111,10 @@ function Cerita({ onClose, data }) {
             </div>
           )}
           <div className="wr-bar">
+            <Logo size={28} crop />
             <strong>Avara Wrapped {stats.year}</strong>
             <button type="button" onClick={() => setMasked((m) => !m)} aria-pressed={masked} className="wr-chip">
-              {masked ? 'Tampilkan angka' : 'Samarkan angka'}
+              {masked ? 'Tampilkan' : 'Samarkan'}
             </button>
             <button type="button" onClick={onClose} aria-label="Tutup" className="wr-close">✕</button>
           </div>
@@ -115,6 +128,7 @@ function Cerita({ onClose, data }) {
         ) : (
           <div key={slide.id} className={'wr-body wr-' + slide.id} aria-live="polite"
                onPointerDown={down} onPointerUp={up} onPointerCancel={cancel} onPointerLeave={cancel}>
+            <div className="wr-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: seni(slide.id) }} />
             <h2>{slide.title}</h2>
             <div className={'wr-big' + (slide.big.length > 9 ? ' is-long' : '')}>
               {slide.count != null ? <Hitung to={slide.count} suffix={slide.suffix} /> : slide.big}

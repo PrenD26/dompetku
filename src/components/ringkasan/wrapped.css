@@ -33,7 +33,7 @@
 .wr-big { flex-shrink: 0; font-size: 62px; line-height: 1; font-weight: 800; letter-spacing: -.035em; overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums; animation: wr-pop .7s .12s cubic-bezier(.2,1.5,.35,1) both; }
 .wr-big.is-long { font-size: 42px; }
-.wr-buka .wr-big { font-size: 128px; }
+.wr-buka .wr-big { font-size: 104px; }
 
 .wr-rank, .wr-rows { display: grid; flex-shrink: 0; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
 .wr-rank li, .wr-rows div { border-radius: 18px; background: rgba(255,255,255,.14); animation: wr-slide .55s cubic-bezier(.2,.9,.2,1) backwards; animation-delay: calc(.25s + var(--i) * .09s); }
@@ -47,7 +47,7 @@
 .wr-rekap .wr-rows { grid-template-columns: 1fr 1fr; }
 .wr-rekap .wr-rows dd { font-size: 17px; }
 
-.wr-chart { display: flex; flex-shrink: 0; align-items: stretch; gap: 6px; height: 180px; }
+.wr-chart { display: flex; flex-shrink: 0; align-items: stretch; gap: 6px; height: 130px; }
 .wr-chart div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; }
 .wr-chart i { width: 100%; max-height: calc(100% - 22px); border-radius: 99px; background: #fff; transform-origin: bottom;
   animation: wr-grow .7s cubic-bezier(.2,1.2,.3,1) backwards; animation-delay: calc(.25s + var(--i) * .05s); }
@@ -63,6 +63,49 @@
 @keyframes wr-pop { from { opacity: 0; transform: scale(.55) rotate(-4deg); } }
 @keyframes wr-slide { from { opacity: 0; transform: translateX(36px); } }
 @keyframes wr-grow { from { transform: scaleY(0); } }
+
+/* Ilustrasi. Gerak elemen SVG berporos di tengah bentuknya sendiri. */
+.wr-art { flex-shrink: 0; height: clamp(120px, 24dvh, 210px); animation: wr-art .8s cubic-bezier(.2,1.4,.3,1) both; }
+.wr-art svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 18px rgba(0,0,0,.28)); }
+.wr-art [class^="wa-"] { transform-box: fill-box; transform-origin: center; }
+.wr-art .wa-draw { stroke-dasharray: 100 101; animation: wa-draw .7s .25s ease-out backwards; }
+.wr-art .wa-draw2 { animation-delay: .65s; }
+.wr-art .wa-bob { animation: wa-bob 3.2s ease-in-out infinite alternate; }
+.wr-art .wa-float { animation: wa-pop .6s calc(.2s + var(--i) * .15s) cubic-bezier(.2,1.6,.4,1) backwards, wa-bob 2.2s calc(var(--i) * .4s) ease-in-out infinite alternate; }
+.wr-art .wa-pop { animation: wa-pop .45s calc(.4s + var(--i) * .12s) cubic-bezier(.2,1.8,.4,1) backwards; }
+.wr-art .wa-twinkle { animation: wa-twinkle 1.6s calc(var(--i) * .5s) ease-in-out infinite; }
+.wr-art .wa-pulse { opacity: 0; animation: wa-pulse 2.4s calc(var(--i) * 1.2s) ease-out infinite; }
+.wr-art .wa-rise { transform-origin: bottom; animation: wr-grow .7s calc(.2s + var(--i) * .25s) cubic-bezier(.2,1.4,.3,1) backwards; }
+.wr-art .wa-print { transform-origin: top; animation: wr-grow 1.1s .3s cubic-bezier(.3,1.2,.4,1) backwards; }
+.wr-art .wa-launch { animation: wa-launch 1.5s calc((2 - var(--i)) * .18s) cubic-bezier(.3,.8,.3,1) infinite; }
+@keyframes wr-art { from { opacity: 0; transform: translateY(40px) scale(.6) rotate(-8deg); } }
+@keyframes wa-draw { from { stroke-dashoffset: 100; } }
+@keyframes wa-bob { from { transform: translateY(-4px) rotate(-2deg); } to { transform: translateY(5px) rotate(2deg); } }
+@keyframes wa-pop { from { opacity: 0; transform: scale(0); } }
+@keyframes wa-twinkle { 50% { opacity: .25; transform: scale(.4) rotate(45deg); } }
+@keyframes wa-pulse { 0% { opacity: .7; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes wa-launch { 0% { transform: translateY(16px); opacity: .2; } 40% { opacity: 1; } 100% { transform: translateY(-16px); opacity: .2; } }
+
+/* Tanda Avara melayang di latar. */
+.wr-marks { position: absolute; inset: 0; z-index: -1; pointer-events: none; --mark-deep: #fff; --mark-light: #fff; }
+.wr-marks span { position: absolute; bottom: -80px; left: calc(6% + var(--i) * 20%); opacity: 0; animation: wr-up 11s calc(var(--i) * -2.3s) linear infinite; }
+@keyframes wr-up { 0% { transform: translateY(0) rotate(-12deg); opacity: 0; } 20%, 70% { opacity: .14; } 100% { transform: translateY(-105dvh) rotate(14deg); opacity: 0; } }
+
+.wr-wipe { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.wr-wipe i { position: absolute; inset: 0; opacity: 0; clip-path: polygon(50% 0, 100% 22%, 100% 100%, 50% 78%, 0 100%, 0 22%); background: var(--a); animation: wr-wipe .75s cubic-bezier(.6,0,.2,1) both; }
+.wr-wipe i:nth-child(2) { background: var(--b); animation-delay: .07s; }
+.wr-wipe i:nth-child(3) { background: var(--c); animation-delay: .14s; }
+@keyframes wr-wipe { 0% { opacity: .9; transform: translateY(100%); } 99% { opacity: .9; transform: translateY(-105%); } 100% { opacity: 0; transform: translateY(-105%); } }
+
+.wr-confetti { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.wr-confetti i { position: absolute; top: -20px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: wr-fall 2.8s calc(.4s + var(--i) * .11s) ease-in 2; }
+@keyframes wr-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: .6; transform: translateY(100dvh) rotate(720deg); } }
+
+.wr-bar strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: 13px; }
+.wr-kategori { gap: 8px; padding-block: 8px; }
+.wr-kategori .wr-art { height: clamp(90px, 15dvh, 150px); }
+.wr-kategori .wr-rank { gap: 5px; }
+.wr-kategori .wr-rank li { padding: 8px 14px; font-size: 14px; }
 
 /* Gerak dikurangi: kartu diam dan tidak berpindah sendiri. */
 @media (prefers-reduced-motion: reduce) { .wr * { animation: none !important; } }

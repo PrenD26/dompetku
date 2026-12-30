@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.3.3] — 2026-12-31
+
+### Baru
+- Tiap kartu Wrapped punya ilustrasi bergerak dengan logo Avara.
+- Perpindahan kartu memakai sapuan berbentuk logo, plus konfeti di puncak.
+- Ilustrasi ikut tampil pada gambar yang dibagikan.
+
 ## [6.3.2] — 2026-12-30
 
 ### Baru

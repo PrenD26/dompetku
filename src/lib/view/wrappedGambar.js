@@ -1,10 +1,18 @@
 /* Gambar 1080x1920 satu kartu Wrapped (digambar di canvas, bukan tangkapan layar). */
 import { TEMA } from '../finance/wrapped.js'
 import { bagikanKanvas } from './rekapGambar.js'
+import { seni } from './wrappedSeni.js'
 
 const FONT = "'Plus Jakarta Sans', system-ui, sans-serif"
 
-function gambar(slide, year) {
+async function muatSeni(id) {
+  const img = new Image()
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(seni(id))
+  await img.decode()
+  return img
+}
+
+function gambar(slide, year, art) {
   const c = document.createElement('canvas')
   c.width = 1080
   c.height = 1920
@@ -38,36 +46,37 @@ function gambar(slide, year) {
   }
 
   text(`Avara Wrapped ${year}`, 84, 150, 42)
-  text(slide.title, 84, 420, 62)
-  text(slide.big, 84, 610, 170)
-  if (slide.note) text(slide.note, 84, 700, 42, 912, 600, 0.85)
+  g.drawImage(art, 250, 175, 580, 416)
+  text(slide.title, 84, 680, 56)
+  text(slide.big, 84, 850, 150)
+  if (slide.note) text(slide.note, 84, 925, 40, 912, 600, 0.85)
 
-  let y = 800
+  let y = 990
   slide.rank?.forEach((r, i) => {
-    kotak(84, y, 912, 140)
-    kotak(84, y, Math.max(140, 912 * r.ratio), 140, 0.2)
-    text(`${i + 1}. ${r.name}`, 124, y + 88, 46, 660)
+    kotak(84, y, 912, 128)
+    kotak(84, y, Math.max(128, 912 * r.ratio), 128, 0.2)
+    text(`${i + 1}. ${r.name}`, 124, y + 80, 44, 660)
     g.textAlign = 'right'
-    text(r.value, 956, y + 88, 42, 180, 600)
+    text(r.value, 956, y + 80, 40, 180, 600)
     g.textAlign = 'left'
-    y += 164
+    y += 148
   })
   slide.bars?.forEach((b, i) => {
     const h = Math.max(12, 520 * b.ratio)
-    kotak(84 + i * 77, 1380 - h, 58, h, 0.85)
-    text(b.label, 98 + i * 77, 1440, 34, 40, 600, 0.8)
+    kotak(84 + i * 77, 1620 - h, 58, h, 0.85)
+    text(b.label, 98 + i * 77, 1680, 34, 40, 600, 0.8)
   })
   slide.rows?.forEach(([label, value]) => {
-    kotak(84, y, 912, 190)
-    text(label, 128, y + 70, 36, 824, 600, 0.8)
-    text(value, 128, y + 144, 62, 824)
-    y += 218
+    kotak(84, y, 912, 170)
+    text(label, 128, y + 62, 34, 824, 600, 0.8)
+    text(value, 128, y + 132, 58, 824)
+    y += 190
   })
-  text('Dibuat dengan Avara', 84, 1840, 36, 912, 700, 0.8)
+  text('Dibuat dengan Avara', 84, 1850, 36, 912, 700, 0.8)
   return c
 }
 
 export async function bagikanWrapped(slide, year) {
   await document.fonts?.ready
-  return bagikanKanvas(gambar(slide, year), `avara-wrapped-${year}-${slide.id}.png`)
+  return bagikanKanvas(gambar(slide, year, await muatSeni(slide.id)), `avara-wrapped-${year}-${slide.id}.png`)
 }
