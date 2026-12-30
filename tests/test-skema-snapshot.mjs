@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 let n = 0
 const ok = (v, msg) => { assert.ok(v, msg); n += 1 }
@@ -21,7 +22,7 @@ const walk = (dir) => readdirSync(dir).flatMap((f) => {
   return statSync(p).isDirectory() ? walk(p) : /\.(jsx?|mjs)$/.test(f) ? [p] : []
 })
 const dipakai = new Set()
-for (const f of walk(new URL('../src/', import.meta.url).pathname)) {
+for (const f of walk(fileURLToPath(new URL('../src/', import.meta.url)))) {
   for (const m of readFileSync(f, 'utf8').matchAll(/\.from\('([a-z_]+)'\)/g)) dipakai.add(m[1])
 }
 /* `avatars` = bucket Storage; `account_balances` = view (mengikuti tabel accounts/transactions). */

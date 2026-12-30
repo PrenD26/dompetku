@@ -17,12 +17,18 @@ const norm = (s) => String(s ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
+/* Alias lama dipertahankan supaya ucapan "menu investasi" tetap membuka Aset. */
+const EXTRA_ALIAS = { investasi: ['investasi'] }
+
 const TARGETS = [
   ...NAV_ITEMS.map(([key, label]) => ({
-    aliases: key === 'ringkasan' ? [label, 'beranda', 'home', 'halaman utama'] : [label],
+    aliases: key === 'ringkasan' ? [label, 'beranda', 'home', 'halaman utama'] : [label, ...(EXTRA_ALIAS[key] ?? [])],
     tab: key,
     label,
   })),
+  /* Menu Keuangan (dulu Kekayaan di bilah bawah). Ucapan "kekayaan" tanpa "menu"
+     tetap diarahkan ke rincian Total Kekayaan di bawah. */
+  { aliases: ['keuangan'], tab: 'kekayaan', label: 'Keuangan' },
   /* Pengaturan (panel `menu`). */
   { aliases: ['pengaturan'], panel: 'menu', label: 'Pengaturan' },
   { aliases: ['profil'], panel: 'menu', page: 'profile', label: 'Profil' },

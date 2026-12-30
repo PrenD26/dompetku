@@ -101,7 +101,7 @@ export default function CategoryCard({ kind, lines, month, total, prev, prevMap 
           {!grup && restRow && restPct >= 25 && restRow.count >= 3 && (
             <p className="m-0 mt-1.5 border-t border-line pt-3 text-[12px] leading-snug text-muted">
               <b className="text-ink">Lainnya</b> sudah {restPct}% dari {noun}, gabungan {restRow.count} kategori kecil.
-              Merapikan atau menggabung kategori yang mirip di Kekayaan membuat grafik ini lebih jelas.
+              Merapikan atau menggabung kategori yang mirip di Keuangan membuat grafik ini lebih jelas.
             </p>
           )}
           {mover && (

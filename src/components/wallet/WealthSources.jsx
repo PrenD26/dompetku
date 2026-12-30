@@ -73,10 +73,10 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
       <div className={DESK_COL}>
       <WealthTrend snapshots={snapshots} total={total} investTotal={investTotal} groupNow={groupNow} />
       <SummaryCard eyebrow="Total aset" value={maskedRupiah(total)}
-                   note={tagihanTotal > 0 ? 'Saldo wallet, investasi, dan bagian tabungan bersama, dikurangi tagihan paylater.' : 'Saldo wallet, investasi, dan bagian tabungan bersama.'}>
+                   note={tagihanTotal > 0 ? 'Saldo wallet, aset, dan bagian tabungan bersama, dikurangi tagihan paylater.' : 'Saldo wallet, aset, dan bagian tabungan bersama.'}>
         <ShareBar parts={[
           { key: 'saldo', label: 'Saldo', value: saldo },
-          { key: 'investasi', label: 'Investasi', value: investTotal },
+          { key: 'investasi', label: 'Aset', value: investTotal },
           { key: 'bersama', label: 'Tabungan bersama', value: groupNow },
         ]} />
         {net != null && (
@@ -114,7 +114,7 @@ export default function WealthSources({ total, saldo, accounts, holdings, invest
         </GroupCard>
       )}
 
-      <GroupCard title="Investasi" total={investTotal}>
+      <GroupCard title="Aset" total={investTotal}>
         {invest.length === 0 && <EmptyNote>Belum ada aset yang dimiliki.</EmptyNote>}
         {invest.map((g) => (!isCollapsible(g) ? (
           <WealthRow key={g.key} name={g.items[0].name} sub={[g.label, g.items[0].sub].filter(Boolean).join(' \u00B7 ')}

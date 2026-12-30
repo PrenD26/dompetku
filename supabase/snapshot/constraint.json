@@ -97,7 +97,7 @@
   {
     "tabel": "investments",
     "conname": "investments_type_check",
-    "definisi": "CHECK ((type = ANY (ARRAY['emas'::text, 'saham'::text, 'deposito'::text, 'reksadana'::text, 'crypto'::text, 'lainnya'::text]))) NOT VALID"
+    "definisi": "CHECK ((type = ANY (ARRAY['emas'::text, 'saham'::text, 'deposito'::text, 'reksadana'::text, 'crypto'::text, 'lainnya'::text, 'properti'::text, 'kendaraan'::text, 'barang'::text]))) NOT VALID"
   },
   {
     "tabel": "investments",

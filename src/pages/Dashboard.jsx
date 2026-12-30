@@ -57,7 +57,7 @@ const NAVDEBUG = typeof location !== 'undefined' && new URLSearchParams(location
 /* Gestur geser tidak boleh berangkat dari kolom isian atau dari elemen yang
    menggulir sendiri — selektornya tinggal di `lib/swipe.js` (`attachSwipe`),
    satu tempat dengan logika gesturnya. */
-const TITLES = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', investasi: 'Investasi', rencana: 'Rencana', kekayaan: 'Kekayaan' }
+const TITLES = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', investasi: 'Aset', rencana: 'Rencana', kekayaan: 'Keuangan' }
 /* Judul pita di Ringkasan. Kecil dan redup supaya tidak bersaing dengan angka,
    tapi cukup tegas untuk memecah halaman jadi tiga bagian yang terbaca. */
 const greet = () => {

@@ -1,6 +1,6 @@
 import Icon from '../ui/Icon'
 
-const JENIS = ['saham', 'emas', 'reksadana', 'crypto', 'deposito']
+const JENIS = ['saham', 'emas', 'reksadana', 'crypto', 'deposito', 'properti', 'kendaraan', 'barang']
 
 /* Ikon jenis aset. `arah` = 'beli' | 'jual' menambah lencana + atau −. */
 export default function AssetIcon({ type, arah, size = 20, className = 'h-10 w-10 rounded-2xl', fallback = null }) {

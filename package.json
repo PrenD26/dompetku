@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.2.8",
+  "version": "6.2.9",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -122,6 +122,7 @@
     "test:kunci": "node tests/test-lock-throttle.mjs",
     "test:dividen": "node tests/test-investasi-dividen.mjs",
     "test:guide": "node tests/test-guide.mjs",
+    "test:aset": "node tests/test-aset-fisik.mjs",
     "test:menu-setelan": "node tests/test-menu-setelan.mjs",
     "preview": "vite preview"
   },

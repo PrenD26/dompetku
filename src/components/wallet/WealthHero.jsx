@@ -45,7 +45,7 @@ export default function WealthHero({ series = [], total = 0, saldo = 0, investTo
 
   const parts = [
     { key: 'saldo', label: 'Saldo', value: saldo },
-    { key: 'investasi', label: 'Investasi', value: investTotal },
+    { key: 'investasi', label: 'Aset', value: investTotal },
     { key: 'bersama', label: 'Tab. bersama', value: groupNow },
   ]
 

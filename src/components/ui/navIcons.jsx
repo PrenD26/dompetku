@@ -213,6 +213,21 @@ const ACTION = {
     cut: null,
     line: null,
   },
+  'aset-properti': {
+    solid: <><path d="M3.5 11.2 12 4l8.5 7.2V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19Z" /></>,
+    cut: <path d="M9.5 20.5v-5h5v5" />,
+    line: null,
+  },
+  'aset-kendaraan': {
+    solid: <><path d="M4 11.5 5.7 7a2.2 2.2 0 0 1 2-1.3h8.6a2.2 2.2 0 0 1 2 1.3L20 11.5v4.7a1.3 1.3 0 0 1-1.3 1.3h-1.2a2.2 2.2 0 0 1-4.2 0H10.7a2.2 2.2 0 0 1-4.2 0H5.3A1.3 1.3 0 0 1 4 16.2Z" /></>,
+    cut: <><circle cx="8.6" cy="17" r="1.1" /><circle cx="15.4" cy="17" r="1.1" /><path d="M6.5 11.5h11" /></>,
+    line: null,
+  },
+  'aset-barang': {
+    solid: <><path d="M7.2 4h9.6l4 5.2L12 20.5 3.2 9.2Z" /></>,
+    cut: <><path d="M3.2 9.2h17.6M9 4 7.5 9.2 12 20.5l4.5-11.3L15 4" /></>,
+    line: null,
+  },
 }
 
 /* `camera`, `bolt`, dan kawan-kawan juga dipakai sebagai ikon kategori, jadi versi

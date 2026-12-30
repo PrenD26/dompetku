@@ -5,7 +5,7 @@ import { SaveBar } from '../ui/AmountPad'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { rupiah, walletMono } from '../../lib/util/format'
-import { TYPE_LABEL, SUBTYPE_LABEL, LOT, today, investKey, qtyText, depositPreview, hasQty, toCoinQty } from '../../lib/finance/investasi'
+import { TYPE_LABEL, SUBTYPE_LABEL, LOT, today, investKey, qtyText, depositPreview, hasQty, toCoinQty, ASET_FISIK } from '../../lib/finance/investasi'
 import { goldDayLabel, useGoldLatest } from '../../lib/pasar/gold'
 import { sahamDayLabel, sahamName, useSahamLatest } from '../../lib/pasar/saham'
 import { hargaKripto, loadCoins } from '../../lib/pasar/crypto'
@@ -175,6 +175,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
   const isDeposito = type === 'deposito'
   const isReksadana = type === 'reksadana'
   const isCrypto = type === 'crypto'
+  const isFisik = ASET_FISIK.includes(type)
   const isPerhiasan = isEmas && subtype === 'perhiasan'
   const qtyMode = hasQty(type)
 
@@ -300,7 +301,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
           : isCrypto ? 'Isi jumlah koin di baris Jumlah, contoh: 0,005 (maksimal 8 desimal)'
             : 'Isi jumlah gram di baris Jumlah, contoh: 2,5')
     }
-    if (!(amount > 0)) return setError('Total beli harus lebih dari 0')
+    if (!(amount > 0)) return setError(isFisik ? 'Nilai aset harus lebih dari 0' : 'Total beli harus lebih dari 0')
     if (!walletId) return setError('Pilih wallet pembayaran, atau pilih "Tanpa wallet"')
     if (short) return setError('Saldo wallet tidak mencukupi')
 
@@ -364,10 +365,10 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
   }
   const title = edit ? `Ubah ${TYPE_LABEL[type].toLowerCase()}`
     : preset ? 'Catat pembelian'
-      : type === 'lainnya' ? 'Tambah investasi' : `Tambah ${TYPE_LABEL[type].toLowerCase()}`
+      : type === 'lainnya' ? 'Tambah aset' : `Tambah ${TYPE_LABEL[type].toLowerCase()}`
   const subtitle = edit ? 'Identitas aset'
     : preset ? (preset.label ?? '')
-      : isDeposito ? 'Simpanan berjangka' : 'Catat pembelian'
+      : isDeposito ? 'Simpanan berjangka' : isFisik ? 'Catat nilai aset' : 'Catat pembelian'
 
   const amountText = amount ? amount.toLocaleString('id-ID') : ''
   const venues = isSaham ? VENUES : isCrypto ? CRYPTO_VENUES : null
@@ -415,7 +416,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
     <div className="mx-auto w-full max-w-md max-sm:flex max-sm:min-h-[calc(100%-0.625rem)] max-sm:flex-col max-sm:[&>[data-sheet-foot]]:mt-auto">
       <SheetHead title={title} subtitle={subtitle} onClose={onClose}>
         {!edit && !preset && !startType && (
-          <button type="button" onClick={() => setView('jenis')} aria-label={`Jenis investasi: ${TYPE_LABEL[type]}`}
+          <button type="button" onClick={() => setView('jenis')} aria-label={`Jenis aset: ${TYPE_LABEL[type]}`}
                   className="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--chip)] px-4 text-[14px] font-semibold text-brand-600">
             {TYPE_LABEL[type]}<Icon name="chevron-down" size={14} />
           </button>
@@ -423,7 +424,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       </SheetHead>
 
       {!edit && (
-        <Hero id="inv-total" label={isDeposito ? 'Nominal deposito' : 'Total beli'} value={amountText} onChange={typeAmount}>
+        <Hero id="inv-total" label={isDeposito ? 'Nominal deposito' : isFisik ? 'Nilai aset' : 'Total beli'} value={amountText} onChange={typeAmount}>
           {derived && <p className="m-0 text-[12.5px] text-muted">{derived}</p>}
           {buyPrice && (
             <p className="m-0 mt-1 text-[12.5px] font-semibold text-brand-600">{priceLabel} {dayLabelOf(priceDay)} · {priceText(buyPrice)}/{priceUnit}</p>
@@ -531,9 +532,10 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
 
       {edit && venueChips && <div className={BOX + 'px-4 py-3.5'}>{venueChips}</div>}
 
-      {(type === 'lainnya' || isDeposito || isPerhiasan || (edit && isEmas) || (hasVenue && isEmas)) && (
+      {(type === 'lainnya' || isFisik || isDeposito || isPerhiasan || (edit && isEmas) || (hasVenue && isEmas)) && (
         <div className={card}>
-          {type === 'lainnya' && typed('inv-nama-aset', 'Nama aset', name, setName, { placeholder: 'misal: Obligasi' })}
+          {(type === 'lainnya' || isFisik) && typed('inv-nama-aset', 'Nama aset', name, setName,
+            { placeholder: type === 'properti' ? 'misal: Rumah Bandung' : type === 'kendaraan' ? 'misal: Mobil Avanza' : type === 'barang' ? 'misal: Jam tangan' : 'misal: Obligasi' })}
           {hasVenue && isEmas && <PickRow label="Disimpan di" value={venue || 'Tanpa'} onClick={() => setView('venue')} />}
           {(isDeposito || isPerhiasan || (edit && isEmas)) && typed('inv-name-opt', 'Nama', name, setName,
             { placeholder: isDeposito ? autoDepositName : isEmas ? emasName : 'Opsional' })}
@@ -588,7 +590,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       </SheetFoot>
 
       {view === 'jenis' && (
-        <Sheet float title="Jenis investasi" onClose={() => setView('form')} exitRef={sheetExit}>
+        <Sheet float title="Jenis aset" onClose={() => setView('form')} exitRef={sheetExit}>
           {(close) => (
             <div className="flex flex-wrap gap-2 pb-2">
               {TYPES.map((t) => <Chip key={t.key} label={t.label} on={type === t.key} onClick={() => { if (t.key !== type) changeType(t.key); close() }} />)}

@@ -54,6 +54,22 @@ check('keterangan baris: subjenis dan jumlah kepemilikan', () => {
   assert.equal(g[1].items[0].sub, '5 lot (500 lembar)')
 })
 
+check('aset fisik dan perhiasan satu kelompok "Aset fisik", tidak dobel', () => {
+  const g = groupHoldings([
+    ...holdings,
+    { id: 'e', name: 'Rumah Bandung', type: 'properti', qty: 1, value: 900000000 },
+    { id: 'f', name: 'Mobil Avanza', type: 'kendaraan', qty: 1, value: 160000000 },
+    { id: 'g', name: 'Jam tangan', type: 'barang', qty: 1, value: 12000000 },
+    { id: 'h', name: 'Perhiasan emas', type: 'emas', subtype: 'perhiasan', qty: 1, value: 5000000 },
+  ])
+  assert.deepEqual(g.map((x) => x.label), ['Aset fisik', 'Emas', 'Saham'])
+  assert.deepEqual(g[0].items.map((x) => x.name), ['Rumah Bandung', 'Mobil Avanza', 'Jam tangan', 'Perhiasan emas'])
+  assert.equal(g[0].total, 1077000000)
+  /* Emas batangan tidak tercampur ke Aset fisik. */
+  assert.deepEqual(g[1].items.map((x) => x.name), ['Antam'])
+  assert.equal(g[0].items.find((x) => x.id === 'h').sub, 'Perhiasan \u00B7 1 gram')
+})
+
 check('data kosong aman', () => {
   assert.deepEqual(groupHoldings([]), [])
   assert.deepEqual(groupHoldings(), [])

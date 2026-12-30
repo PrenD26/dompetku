@@ -5,7 +5,7 @@
    Kelompok diurutkan dari yang terbesar, dan isinya juga. Kelompok terbesar
    itulah yang dibuka bawaan: daftar tetap pendek walau wallet-nya banyak, tapi
    angka yang paling menjelaskan total langsung terlihat. */
-import { TYPE_LABEL, SUBTYPE_LABEL, qtyText } from './investasi.js'
+import { TYPE_LABEL, SUBTYPE_LABEL, qtyText, groupKeyOf, isAsetFisik } from './investasi.js'
 import { groupByInduk, kantongName } from './walletInduk.js'
 import { cashAccounts } from './paylater.js'
 
@@ -73,13 +73,17 @@ export function foldInduk(accounts) {
 /* Hanya aset yang benar-benar dimiliki (qty > 0), sama dengan yang dijumlah
    `totalOf`, supaya total kelompok selalu cocok dengan angka di atasnya. */
 export function groupHoldings(holdings = []) {
-  const rows = holdings.filter((h) => h.qty > 0).map((h) => ({
-    id: h.id,
-    name: h.name,
-    type: h.type,
-    provider: h.provider,
-    sub: [SUBTYPE_LABEL[h.subtype], qtyText(h)].filter(Boolean).join(' \u00B7 '),
-    amount: Number(h.value) || 0,
-  }))
-  return bucket(rows, (r) => r.type ?? 'lainnya', (k) => TYPE_LABEL[k] ?? 'Lainnya')
+  const rows = holdings.filter((h) => h.qty > 0).map((h) => {
+    const jenis = SUBTYPE_LABEL[h.subtype] ?? (isAsetFisik(h) ? TYPE_LABEL[h.type] : null)
+    return {
+      id: h.id,
+      name: h.name,
+      type: h.type,
+      provider: h.provider,
+      sub: [jenis, qtyText(h)].filter(Boolean).join(' \u00B7 '),
+      amount: Number(h.value) || 0,
+      group: groupKeyOf(h) ?? 'lainnya',
+    }
+  })
+  return bucket(rows, (r) => r.group, (k) => (k === 'aset-fisik' ? 'Aset fisik' : TYPE_LABEL[k] ?? 'Lainnya'))
 }

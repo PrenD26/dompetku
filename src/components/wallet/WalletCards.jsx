@@ -199,13 +199,13 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
 }
 
 /* Kartu komposisi kekayaan di bawah deretan kartu wallet: bilah dan satu baris per sumber
-   (saldo wallet, investasi, tabungan bersama) dengan persen dan nominalnya. Baris bisa diketuk
+   (saldo wallet, aset, tabungan bersama) dengan persen dan nominalnya. Baris bisa diketuk
    dan membuka rincian. Hanya sumber yang positif digambar, sama dengan WealthHero. */
 export function WealthMix({ saldo = 0, investTotal = 0, groupNow = 0, onDetail }) {
   const masked = useMasked()
   const parts = [
     { key: 'saldo', label: 'Saldo wallet', value: saldo },
-    { key: 'investasi', label: 'Investasi', value: investTotal },
+    { key: 'investasi', label: 'Aset', value: investTotal },
     { key: 'bersama', label: 'Tabungan bersama', value: groupNow },
   ]
   const list = parts.filter((p) => p.value > 0)

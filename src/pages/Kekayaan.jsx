@@ -12,10 +12,10 @@ const SUBS = [
   { key: 'kategori', label: 'Kategori' },
 ]
 
-/* Menu Kekayaan (HP): wallet, hutang/piutang, dan kategori LANGSUNG di halamannya. Segmen: Wallet | Hutang | Kategori.
+/* Menu Keuangan (HP): wallet, hutang/piutang, dan kategori LANGSUNG di halamannya. Segmen: Wallet | Hutang | Kategori.
    Wallet memuat tumpukan kartu wallet dengan rincian wallet yang di depan (total kekayaan hanya ada di
    Beranda); Hutang = hutang dan piutang (kekayaan bersih = aset + piutang - hutang);
-   Kategori = daftar kategori. Investasi sudah punya menu sendiri di bilah bawah.
+   Kategori = daftar kategori. Aset sudah punya menu sendiri di bilah bawah.
 
    Manage hanya terpasang selagi menu ini aktif (`active`): lapisan riwayat dan langganannya tidak boleh
    hidup di latar. `EmbedContext` mencegah header kedua. Pilihan segmen dipegang di sini (`sub`) dan
@@ -26,7 +26,7 @@ export default function Kekayaan({ sub, onSub, active, onOpen, d }) {
   const isDesktop = useIsDesktop()
   return (
     <div data-flat="" className="rise-stagger">
-      {!isDesktop && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Kekayaan" />}
+      {!isDesktop && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Keuangan" />}
 
       {active && sub === 'hutang' && (
         <EmbedContext.Provider value>

@@ -1,5 +1,15 @@
-export const TYPE_LABEL = { emas: 'Emas', saham: 'Saham', deposito: 'Deposito', reksadana: 'Reksadana', crypto: 'Crypto', lainnya: 'Lainnya' }
+export const TYPE_LABEL = {
+  emas: 'Emas', saham: 'Saham', deposito: 'Deposito', reksadana: 'Reksadana', crypto: 'Crypto', lainnya: 'Lainnya',
+  properti: 'Properti', kendaraan: 'Kendaraan', barang: 'Barang berharga',
+}
 export const SUBTYPE_LABEL = { batangan: 'Batangan', digital: 'Digital', perhiasan: 'Perhiasan' }
+/* Aset fisik: properti, kendaraan, barang berharga, dan perhiasan (emas subtype perhiasan).
+   Disimpan di tabel `investments` juga, tetapi tanpa jumlah dan tanpa harga pasar. */
+export const ASET_FISIK = ['properti', 'kendaraan', 'barang']
+export const isAsetFisik = (h) =>
+  Boolean(h) && (ASET_FISIK.includes(h.type) || h.jewelry || (h.type === 'emas' && h.subtype === 'perhiasan'))
+/* Kunci kelompok di halaman Aset dan pengelompokan rincian kekayaan. */
+export const groupKeyOf = (h) => (isAsetFisik(h) ? 'aset-fisik' : h?.type)
 export const SOURCE_LABEL = {
   manual: 'harga manual',
   transaksi: 'harga transaksi terakhir',
@@ -39,7 +49,7 @@ export const daysSince = (d) => Math.floor((Date.now() - new Date(d + 'T00:00:00
 export const STALE_DAYS = 30
 export const AUTO_STALE_DAYS = 10
 export function priceStale(h, age = daysSince(h.price_updated_at)) {
-  if (h.jewelry || h.dep) return false
+  if (isAsetFisik(h) || h.dep) return false
   return age > (h.price_source === 'auto' ? AUTO_STALE_DAYS : STALE_DAYS)
 }
 export const fmtNum = (n, max = 4) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: max }).format(Number(n))
@@ -48,7 +58,8 @@ export const unitLabel = (type) =>
     : type === 'emas' ? 'Harga per gram'
       : type === 'reksadana' ? 'NAV per unit'
         : type === 'crypto' ? 'Harga per koin'
-          : 'Nilai saat ini'
+          : ASET_FISIK.includes(type) ? 'Nilai aset'
+            : 'Nilai saat ini'
 export const qtyText = (h) =>
   h.type === 'saham'
     ? `${fmtNum(h.qty / LOT)} lot (${fmtNum(h.qty)} lembar)`
@@ -92,10 +103,13 @@ export function buildHoldings(investments, trades) {
     const list = [...(by[i.id] ?? [])].sort(byDate)
     const s = summarize(list)
     const jewelry = i.type === 'emas' && i.subtype === 'perhiasan'
+    /* Aset manual (lainnya dan aset fisik) tanpa nilai sekarang memakai modalnya,
+       supaya aset yang baru dicatat tidak tampil Rp 0. */
+    const manual = !hasQty(i.type) && i.type !== 'deposito'
     /* Reksadana tanpa NAV memakai harga rata-rata transaksi, supaya aset yang
        baru dicatat tidak tampil Rp 0. Jenis lain tetap seperti sebelumnya. */
     const price = Number(i.current_price ?? 0)
-      || (i.type === 'reksadana' && s.qty > 0 ? s.avg : 0)
+      || (i.type === 'reksadana' && s.qty > 0 ? s.avg : manual && s.qty > 0 ? s.cost / s.qty : 0)
     const dep = s.qty > 0 ? depositInfo(i, list, s.cost) : null
     /* Deposito: bunga baru masuk nilai saat jatuh tempo, atau berjalan harian bila `accrue_interest` menyala. Bunga yang
        sudah dicairkan (catatan dividen) tidak dihitung dua kali. */
@@ -105,8 +119,8 @@ export function buildHoldings(investments, trades) {
   })
 }
 
-export const totalOf = (holdings, type) =>
-  holdings.filter((h) => h.qty > 0 && (!type || h.type === type)).reduce((s, h) => s + h.value, 0)
+export const totalOf = (holdings, key) =>
+  holdings.filter((h) => h.qty > 0 && (!key || groupKeyOf(h) === key)).reduce((s, h) => s + h.value, 0)
 
 export const gainPct = (h) => (h.cost > 0 ? (h.gain / h.cost) * 100 : 0)
 export const investKey = (type, subtype, provider, name, venue, sep) => {

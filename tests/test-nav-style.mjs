@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { DEFAULT_NAV_STYLE, normalizeNavStyle, getNavStyle, setNavStyle, subscribeNavStyle, NAV_STYLE_KEY, DOCK_GLASS_KEY, DEFAULT_DOCK_GLASS, getDockGlass, setDockGlass } from '../src/lib/view/navStyle.js'
-import { NAV_ITEMS, NAV_ITEMS_MOBILE } from '../src/components/layout/items.js'
+import { NAV_ITEMS, NAV_ITEMS_MOBILE, RAIL_GROUPS } from '../src/components/layout/items.js'
 import { LAYER_KEYS, openLayers } from '../src/lib/view/history.js'
 
 let n = 0
@@ -83,17 +83,27 @@ check('gaya navigasi dan dock kaca tidak saling mengubah', () => {
   assert.equal(getNavStyle(), 'dock')
 })
 
-check('menu HP: lima tujuan, Investasi punya tombol sendiri, tanpa Pengaturan', () => {
+check('menu HP: lima tujuan (Keuangan, Aset), tanpa Pengaturan', () => {
   assert.deepEqual(NAV_ITEMS_MOBILE.map(([k]) => k), ['ringkasan', 'riwayat', 'rencana', 'kekayaan', 'investasi'])
+  assert.deepEqual(NAV_ITEMS_MOBILE.map(([, label]) => label), ['Ringkasan', 'Riwayat', 'Rencana', 'Keuangan', 'Aset'])
   assert.equal(new Set(NAV_ITEMS_MOBILE.map(([, , icon]) => icon)).size, 5)
+})
+
+check('sidebar laptop: grup Keuangan dan Aset terpisah', () => {
+  assert.deepEqual(RAIL_GROUPS.map((g) => g.title ?? g.items[0].label), ['Ringkasan', 'Rencana', 'Keuangan', 'Aset', 'Kelola'])
+  const keuangan = RAIL_GROUPS.find((g) => g.title === 'Keuangan')
+  assert.deepEqual(keuangan.items.map((i) => i.key), ['wallet', 'hutang'])
+  const aset = RAIL_GROUPS.find((g) => g.title === 'Aset')
+  assert.deepEqual(aset.items.map((i) => i.key), ['investasi'])
 })
 
 check('ikon Rencana terpasang di menu HP', () => {
   assert.ok(NAV_ITEMS_MOBILE.some(([k, , icon]) => k === 'rencana' && icon === 'plan'))
 })
 
-check('menu klasik tidak berubah', () => {
+check('menu klasik: kunci tetap, label Aset', () => {
   assert.deepEqual(NAV_ITEMS.map(([k]) => k), ['ringkasan', 'riwayat', 'investasi'])
+  assert.equal(NAV_ITEMS.find(([k]) => k === 'investasi')[1], 'Aset')
 })
 
 check('lapisan riwayat di dalam halaman dihitung per kunci', () => {

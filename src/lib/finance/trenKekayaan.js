@@ -72,7 +72,7 @@ export function trenKekayaan({ snapshots = [], total = 0, investasi = 0, groupNo
     high,
     parts: [
       { key: 'saldo', label: 'Saldo wallet', diff: last.saldo - first.saldo },
-      { key: 'investasi', label: 'Investasi', diff: last.investasi - first.investasi },
+      { key: 'investasi', label: 'Aset', diff: last.investasi - first.investasi },
     ],
   }
 }

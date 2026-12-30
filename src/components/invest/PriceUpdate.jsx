@@ -35,19 +35,19 @@ export default function PriceUpdate({ userId, items, onSaved, onClose, onAuto, c
 
   return (
     <form onSubmit={submit}>
-      <h3 className="text-lg font-extrabold">Perbarui harga</h3>
+      <h3 className="text-lg font-extrabold">Perbarui nilai</h3>
     {canAuto && (
         <button type="button" className={btn2 + ' mt-3 w-full'} disabled={refreshing}
                 onClick={async () => { await onAuto(); onClose() }}>
           {refreshing ? 'Mengambil harga...' : 'Ambil harga otomatis'}
         </button>
       )}
-      {items.length === 0 && <p className="mt-4 text-sm text-muted">Belum ada investasi yang bisa diperbarui.</p>}
+      {items.length === 0 && <p className="mt-4 text-sm text-muted">Belum ada aset yang bisa diperbarui.</p>}
       {items.map((h) => (
         <div key={h.id} className="mt-4">
           <div className="text-sm font-bold">{h.name}</div>
           <div className="text-xs text-muted">
-            Terakhir {rupiah(h.price)} · {SOURCE_LABEL[h.price_source] ?? 'harga'} · {h.price_updated_at}
+            Terakhir {rupiah(h.price)} · {SOURCE_LABEL[h.price_source] ?? 'harga'} · {h.price_updated_at || 'belum diisi'}
           </div>
           <label className={label}>{unitLabel(h.type)}</label>
           <MoneyInput value={vals[h.id]} onChange={(v) => setVals({ ...vals, [h.id]: v })} />

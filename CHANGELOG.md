@@ -16,6 +16,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.2.9] — 2026-12-30
+
+### Baru
+- Menu Kekayaan kini bernama Keuangan, dan menu Investasi kini bernama Aset.
+- Halaman Aset bisa mencatat aset fisik: properti, kendaraan, dan barang berharga.
+- Properti, kendaraan, barang berharga, dan perhiasan emas tampil satu kelompok.
+- Nilai aset fisik diisi dan diperbarui sendiri tanpa mengikuti harga pasar.
+- Di laptop, menu Keuangan dan menu Aset kini punya kelompok sendiri.
+
+### Diperbaiki
+- Aset yang baru dicatat langsung menampilkan nilainya, tidak lagi Rp 0.
+
 ## [6.2.8] — 2026-12-30
 
 ### Baru

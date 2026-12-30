@@ -13,7 +13,9 @@ const panel = (p, extra = {}) => ({ kind: 'menu', panel: p, ...extra })
 
 /* Tab utama */
 ok('buka menu riwayat', { kind: 'menu', tab: 'riwayat', label: 'Riwayat' }, 'tab riwayat')
-ok('tampilkan investasi', { kind: 'menu', tab: 'investasi', label: 'Investasi' }, 'tab investasi')
+ok('buka menu aset', { kind: 'menu', tab: 'investasi', label: 'Aset' }, 'tab aset')
+ok('tampilkan investasi', { kind: 'menu', tab: 'investasi', label: 'Aset' }, 'alias lama investasi')
+ok('buka menu keuangan', { kind: 'menu', tab: 'kekayaan', label: 'Keuangan' }, 'tab keuangan')
 ok('buka beranda', { kind: 'menu', tab: 'ringkasan', label: 'Ringkasan' }, 'alias beranda')
 
 /* Pengaturan */

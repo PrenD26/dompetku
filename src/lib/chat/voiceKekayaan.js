@@ -18,12 +18,12 @@ export function wealthAnswer(n, data) {
           : /reksa ?dana/.test(n) ? 'reksadana'
             : /(^| )(crypto|kripto)( |$)/.test(n) ? 'crypto' : null
     const list = holdings.filter((h) => h.qty > 0 && (!type || h.type === type))
-    const label = type ? TYPE_LABEL[type] : 'Investasi'
+    const label = type ? TYPE_LABEL[type] : 'Aset'
     if (!list.length) {
       return {
         title: `Nilai ${label.toLowerCase()}`,
         value: 'Belum ada',
-        detail: 'Belum ada aset investasi.',
+        detail: 'Belum ada aset.',
         speak: `Belum ada ${label.toLowerCase()}`,
       }
     }
@@ -33,10 +33,10 @@ export function wealthAnswer(n, data) {
     if (/(untung|rugi|profit|gain|hasil)/.test(n)) {
       const word = gain >= 0 ? 'Untung' : 'Rugi'
       return {
-        title: `Investasi ${word.toLowerCase()}`,
+        title: `${word} aset`,
         value: rp(Math.abs(gain)),
         detail: `${list.length} aset · modal ${rp(cost)} · nilai ${rp(value)}`,
-        speak: `${word} investasi ${say(Math.abs(gain))}`,
+        speak: `${word} aset ${say(Math.abs(gain))}`,
       }
     }
     return {
@@ -62,7 +62,7 @@ export function wealthAnswer(n, data) {
   return {
     title: 'Total kekayaan',
     value: rp(w.gross),
-    detail: `Saldo ${rp(saldo)} · investasi ${rp(invest)}${group ? ` · bersama ${rp(group)}` : ''}`,
+    detail: `Saldo ${rp(saldo)} · aset ${rp(invest)}${group ? ` · bersama ${rp(group)}` : ''}`,
     speak: `Total kekayaan ${say(w.gross)}`,
   }
 }
