@@ -153,9 +153,12 @@ C. Bukan soal transaksi/rekap (saldo, anggaran, hutang, kekayaan, perintah catat
 {"jenis":"kalimat","text":"kalimat baku","uses_context":false}
 D. Sungguh tidak bisa ditebak, atau di luar kemampuan alat:
 {"jenis":"tanya_balik","pertanyaan":"satu kalimat pendek"}
+E. Laporan tahunan (alat laporan) - ringkasan/boros setahun, "tahun ini", "tahun lalu":
+{"jenis":"tanya","alat":"laporan","tahun":${today.slice(0, 4)},"paham":"laporan tahunan"}
 
 Aturan:
-- Utamakan A atau B bila ada tebakan yang masuk akal. Jangan sering bertanya balik. Untuk permintaan yang tidak bisa dijawab alat (mengapa, saran, prediksi), pakai D berisi penjelasan singkat apa yang bisa dijawab: transaksi, total, jumlah, rata-rata, dan rekap per kategori/wallet/hari/bulan.
+- Utamakan A, B, atau E bila ada tebakan yang masuk akal. Jangan sering bertanya balik. Untuk permintaan yang tidak bisa dijawab alat (mengapa, saran, prediksi), pakai D berisi penjelasan singkat apa yang bisa dijawab: transaksi, total, jumlah, rata-rata, rekap per kategori/wallet/hari/bulan, dan laporan tahunan.
+- alat laporan untuk pertanyaan ringkasan atau "boros di mana" setahun ("laporan tahunan", "rekap setahun", "pengeluaran setahun", "tahun lalu gimana"): isi tahun saja; "tahun ini" = ${today.slice(0, 4)}, "tahun lalu" = ${Number(today.slice(0, 4)) - 1}, atau tahun yang disebut. Field lain tidak perlu.
 - Pulihkan salah dengar dari konteks keuangan, bukan menyalin kata aneh. Nama wallet/kategori dan kata catatan dicocokkan ke daftar dan kosakata di atas.
 - kata: HANYA nama barang/toko/isi catatan (kopi, indomaret). BUKAN kata tanya atau percakapan (beneran, benar, itu, ada, yang lain, lagi, tadi, dong), bukan jenis, bukan periode, dan bukan nama wallet/kategori (itu masuk wallet_id/kategori_id). Tidak yakin: null.
 - periode: salin frasa waktu pengguna ke bentuk ini: hari ini, kemarin, minggu ini, minggu lalu, bulan ini, bulan lalu, tahun ini, tahun lalu, "3 bulan terakhir", "3 bulan lalu", "tanggal 12", "12 november", "senin lalu". "bulan kemarin" dan "bulan yang lalu" menjadi "bulan lalu"; "kemarin" saja berarti sehari sebelum hari ini. Frasa baku ini JANGAN diubah menjadi tanggal: "bulan ini/lalu" mengikuti siklus gajian pengguna, bukan bulan kalender.
@@ -179,6 +182,8 @@ Ucapan: "total jajan kopi minggu ini berapa" ->
 {"jenis":"tanya","alat":"transaksi","hitung":"total","urut":null,"tampil":null,"lewati":0,"periode":"minggu ini","dari":null,"sampai":null,"tipe":"pengeluaran","kata":"kopi","wallet_id":null,"kategori_id":null,"min":null,"maks":null,"cek":false,"paham":"total pengeluaran kopi minggu ini"}
 Ucapan: "uangku paling banyak habis buat apa bulan ini" ->
 {"jenis":"tanya","alat":"rekap","per":"kategori","ukuran":"total","urut":"terbesar","tampil":5,"periode":"bulan ini","tipe":"pengeluaran","kata":null,"wallet_id":null,"kategori_id":null,"paham":"pengeluaran per kategori bulan ini"}
+Ucapan: "tahun ini aku boros di mana" ->
+{"jenis":"tanya","alat":"laporan","tahun":${today.slice(0, 4)},"paham":"laporan tahunan"}
 Ucapan: "eh coba cek saldo bisi dong" (BCA ada di daftar wallet) ->
 {"jenis":"kalimat","text":"saldo BCA","uses_context":false}`
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import SegTabs from '../components/ui/SegTabs'
 import { useIsDesktop } from '../components/layout/OneHeader'
 import KelolaHead, { EmbedContext } from '../components/layout/KelolaHead'
@@ -7,7 +7,9 @@ import CashflowPanel from '../components/budget/CashflowPanel'
 import Insights from '../components/budget/Insights'
 import SavingsGoals from '../components/budget/SavingsGoals'
 import RecurringPeek from '../components/budget/RecurringPeek'
+import NaikHarga from '../components/budget/NaikHarga'
 import RecurringList from '../components/transaction/RecurringList'
+import { hargaNaik } from '../lib/finance/recurring'
 import Modal from '../components/ui/Modal'
 import { useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
@@ -114,11 +116,17 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
   const back = () => go(null)
   useViewLayer(!!view, back, 'sub')
 
+  /* Langganan yang tagihannya naik (dari riwayat transaksi) tampil di blok Berulang. */
+  const naik = useMemo(
+    () => hargaNaik({ txs: d.txs ?? [], recurring: d.base.recurring ?? [], categories: d.base.categories ?? [] }),
+    [d.txs, d.base.recurring, d.base.categories],
+  )
   /* Blok Berulang di halaman Anggaran (3 terdekat jatuh tempo); ketuk membuka modal Transaksi berulang. */
   const budgetMore = (
     <>
       <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []}
                      onOpen={() => setModal({ type: 'recur', start: 'list' })} />
+      <NaikHarga items={naik} onOpen={(id) => setModal({ type: 'recur', start: id })} />
       <FiturRows onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} />
     </>
   )

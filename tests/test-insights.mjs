@@ -225,6 +225,34 @@ check('tawaran gaji hilang bila sudah ada jadwal pemasukan, atau disembunyikan',
   assert.ok(!has(buildInsights({ cycle: nov, categories, txs }, at('2026-11-26'), { hidden }), 'jadwal-gaji'))
 })
 
+check('tagihan berulang di riwayat ditawarkan jadi jadwal pengeluaran', () => {
+  const txs = ['2026-08-20', '2026-09-20', '2026-10-20', '2026-11-20'].map((d) => ({
+    kind: 'pengeluaran', occurred_on: d, amount: 54000, note: 'Netflix', category_id: 'hiburan',
+  }))
+  const list = buildInsights({ cycle: nov, categories, txs }, at('2026-11-25'))
+  const item = list.find((i) => i.id === 'jadwal-tagihan:netflix')
+  assert.ok(item)
+  assert.equal(item.action.kind, 'jadwal')
+  assert.equal(item.action.draft.kind, 'pengeluaran')
+  assert.equal(item.action.draft.next_due, '2026-12-20')
+  const rec = [{ id: 'r', kind: 'pengeluaran', note: 'Netflix', amount: 54000, day_of_month: 20, next_due: '2026-12-20', active: true }]
+  assert.ok(!has(buildInsights({ cycle: nov, categories, txs, recurring: rec }, at('2026-11-25')), 'jadwal-tagihan'))
+})
+
+check('langganan yang naik harga muncul sebagai saran', () => {
+  const txs = ['2026-09-20', '2026-10-20'].map((d) => ({
+    kind: 'pengeluaran', occurred_on: d, amount: 54000, note: 'Netflix', category_id: 'makan',
+  }))
+  txs.push({ kind: 'pengeluaran', occurred_on: '2026-11-20', amount: 62000, note: 'Netflix', category_id: 'makan' })
+  const rec = [{ id: 'r1', kind: 'pengeluaran', note: 'Netflix', amount: 54000, day_of_month: 20, next_due: '2026-12-20', active: true }]
+  const item = buildInsights({ cycle: nov, categories, txs, recurring: rec }, at('2026-11-25'))
+    .find((i) => i.id === 'langganan-naik:r1')
+  assert.ok(item)
+  assert.equal(item.action.kind, 'panel')
+  assert.equal(item.action.panel, 'berulang')
+  assert.match(item.body, /54\.000.*62\.000.*15%/)
+})
+
 check('dua jadwal mirip hanya bila frekuensinya sama', () => {
   const a = { id: 'a', kind: 'pengeluaran', note: 'Netflix', amount: 54000, day_of_month: 5 }
   const b = { id: 'b', kind: 'pengeluaran', note: 'Netflix', amount: 54000, day_of_month: 5 }

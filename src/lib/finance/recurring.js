@@ -7,6 +7,8 @@
    - Bulanan, kuartalan, tahunan memakai `day_of_month` (tanggal 29-31 menyesuaikan bulan yang lebih pendek)
      dan bulannya ikut `next_due`. Tahunan jatuh di bulan dan tanggal yang sama tiap tahun. */
 
+import { merchantKey } from './rules.js'
+
 export const FREQS = {
   mingguan: { label: 'Mingguan', days: 7, perYear: 52 },
   dua_mingguan: { label: 'Dua mingguan', days: 14, perYear: 26 },
@@ -144,3 +146,39 @@ export const daysLeft = (iso) => {
   return Math.round((p.date - t) / 86400000)
 }
 export const whenLabel = (n) => (n == null ? '' : n < 0 ? 'Terlewat' : n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : `${n} hari lagi`)
+
+/** Langganan pengeluaran aktif yang tagihannya naik dibanding dua tagihan sebelumnya.
+    Transaksi hasil jadwal berulang tidak menyimpan id jadwalnya, jadi dicocokkan lewat
+    `merchantKey(note)` (atau kategori bila jadwal tanpa keterangan). Naik berarti minimal
+    5% dan Rp1.000; transaksi setelah `now` tidak dihitung. */
+export function hargaNaik({ txs = [], recurring = [], categories = [] } = {}, now = new Date()) {
+  const today = ymd(now)
+  const since = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 400))
+  const catName = Object.fromEntries(categories.map((c) => [c.id, c.name]))
+  const out = []
+  for (const r of recurring) {
+    if (!r || r.active === false || r.kind !== 'pengeluaran' || !(Number(r.amount) > 0)) continue
+    const key = merchantKey(r.note)
+    if (!key && !r.category_id) continue
+    const rows = txs
+      .filter((t) => t?.kind === 'pengeluaran' && t.occurred_on >= since && t.occurred_on <= today
+        && (key ? merchantKey(t.note) === key : t.category_id === r.category_id))
+      .sort((a, b) => String(b.occurred_on).localeCompare(String(a.occurred_on)))
+    if (rows.length < 3) continue
+    const last = Number(rows[0].amount) || 0
+    const base = ((Number(rows[1].amount) || 0) + (Number(rows[2].amount) || 0)) / 2
+    if (!(base > 0) || !(last > 0)) continue
+    const diff = last - base
+    const pct = Math.round((diff / base) * 100)
+    if (pct < 5 || diff < 1000) continue
+    out.push({
+      id: r.id,
+      label: r.note || catName[r.category_id] || 'Langganan',
+      from: Math.round(base),
+      to: Math.round(last),
+      diff: Math.round(diff),
+      pct,
+    })
+  }
+  return out.sort((a, b) => b.diff - a.diff)
+}

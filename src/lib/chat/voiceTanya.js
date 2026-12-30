@@ -9,7 +9,8 @@
    memilih SATU alat dan isiannya sebagai JSON:
      - `transaksi`: daftar/total/jumlah/rata-rata transaksi dengan saringan periode, jenis, kata kunci,
        wallet, kategori, batas nominal, urutan, dan berapa yang ditampilkan;
-     - `rekap`: pengelompokan per kategori, wallet, hari, atau bulan.
+     - `rekap`: pengelompokan per kategori, wallet, hari, atau bulan;
+     - `laporan`: laporan tahunan (setahun kalender, dibanding tahun lalu) dari `laporanTahunan`.
    Alat itu dijalankan DI SINI dengan data lokal. Angka tidak pernah berasal dari AI, jadi tidak
    bisa dikarang. Selain pertanyaan transaksi, AI mengembalikan `kalimat` (kalimat baku untuk parser
    lama: saldo, anggaran, hutang, perintah catat) atau `tanya_balik` (pertanyaan singkat bila memang
@@ -21,6 +22,7 @@
 import { cycleFor } from '../finance/budget.js'
 import { kategoriPilihan } from '../finance/kategoriSistem.js'
 import { searchTxs } from '../finance/cariHasil.js'
+import { laporanTahunan } from '../finance/laporan.js'
 import { CONTEXT_MS, checkRapi } from './voiceRapi.js'
 import { dayLabel, periodFor, rp, say, vocabOf, words } from './voiceAsk.js'
 
@@ -132,8 +134,10 @@ export function parsePlan(data, { text = '', history = [], accounts = [], catego
     return pertanyaan ? { jenis: 'tanya_balik', pertanyaan } : null
   }
   if (data.jenis !== 'tanya') return null
-  const alat = oneOf(data.alat, ['transaksi', 'rekap'])
+  const alat = oneOf(data.alat, ['transaksi', 'rekap', 'laporan'])
   if (!alat) return null
+  const tahunNum = Math.trunc(Number(data.tahun))
+  const tahun = Number.isFinite(tahunNum) && tahunNum >= 2000 && tahunNum <= 2100 ? tahunNum : null
 
   const pick = (v, list) => {
     if (v == null || v === '') return null
@@ -173,6 +177,7 @@ export function parsePlan(data, { text = '', history = [], accounts = [], catego
     hitung: oneOf(data.hitung, ['daftar', 'total', 'jumlah', 'rata'], 'daftar'),
     per: oneOf(data.per, ['kategori', 'wallet', 'hari', 'bulan']),
     ukuran: oneOf(data.ukuran, ['total', 'jumlah'], 'total'),
+    tahun: alat === 'laporan' ? tahun : null,
     cek: data.cek === true,
     paham,
   }
@@ -205,6 +210,9 @@ function dataOf(ctx, now) {
     allAccounts: ctx.accounts ?? [],
     categories: ctx.categories ?? [],
     txs: ctx.txs ?? [],
+    trades: ctx.trades ?? [],
+    grupGroups: ctx.grupGroups ?? [],
+    grupMap: ctx.grupMap ?? [],
     payday: ctx.payday,
     cycle: cycleFor(ctx.payday, when),
   }
@@ -471,6 +479,65 @@ function rekap(plan, data, span, today) {
   }
 }
 
+/* Laporan tahunan: memakai `laporanTahunan` yang sama dengan Riwayat, jadi angkanya identik
+   dengan laporan tahunan di layar. `tahun` kosong = tahun berjalan. */
+function laporan(plan, data, now) {
+  const rep = laporanTahunan({
+    txs: data.txs,
+    trades: data.trades,
+    categories: data.categories,
+    grupGroups: data.grupGroups,
+    grupMap: data.grupMap,
+    year: plan.tahun ?? now.getFullYear(),
+    now,
+  })
+  const title = `Laporan tahunan ${rep.year}`
+  const base = {
+    follow: { type: 'ai' },
+    plan: compactPlan(plan),
+    ...(plan.paham ? { understood: plan.paham } : {}),
+  }
+  if (rep.empty) {
+    return {
+      ...base,
+      title,
+      value: 'Belum ada',
+      detail: `Belum ada transaksi ${rep.year}`,
+      speak: `Belum ada transaksi tahun ${rep.year}`,
+    }
+  }
+  const top = rep.teratas[0]
+  const peak = [...rep.months].filter((m) => m.expense > 0).sort((a, b) => b.expense - a.expense)[0]
+  const peakName = peak ? `${MONTH_FULL[Number(peak.month.slice(5, 7)) - 1]} ${peak.month.slice(0, 4)}` : null
+  const cmp = rep.bandingKeluar && rep.bandingKeluar.type !== 'same'
+    ? `pengeluaran ${rep.bandingKeluar.type === 'up' ? 'naik' : 'turun'} ${rep.bandingKeluar.pct}% dari ${rep.prevYear}`
+    : null
+  const parts = [
+    `Masuk ${rp(rep.income)}`,
+    `Keluar ${rp(rep.expense)}`,
+    cmp,
+    rep.savingPct != null ? `tabungan ${rep.savingPct}%` : null,
+    top ? `terbesar ${top.name} ${rp(top.total)}` : null,
+    peak ? `${peakName} paling boros ${rp(peak.expense)}` : null,
+  ].filter(Boolean)
+  const spoken = [
+    `pemasukan ${say(rep.income)}`,
+    `pengeluaran ${say(rep.expense)}`,
+    rep.net >= 0 ? `surplus ${say(rep.net)}` : `defisit ${say(Math.abs(rep.net))}`,
+    top ? `terbesar ${top.name} ${say(top.total)}` : null,
+    peak ? `${peakName} paling boros ${say(peak.expense)}` : null,
+  ].filter(Boolean)
+  return {
+    ...base,
+    title,
+    value: rp(rep.expense),
+    detail: parts.join(', '),
+    bars: rep.teratas.map((r, i) => ({ label: r.name, text: rp(r.total), amount: r.total, strong: i === 0 })),
+    speak: `${title}: ${spoken.join(', ')}`,
+    brief: `${title}: ${parts.join('; ')}`,
+  }
+}
+
 /**
  * Rencana → kartu jawaban (bentuk yang sama dengan `askVoice`). Tidak pernah melempar: rencana yang
  * tidak bisa dijalankan menjadi pertanyaan balik yang sopan.
@@ -480,8 +547,10 @@ export function runPlan(plan, ctx = {}, now = new Date(), prevFollow = null) {
   if (!plan) return null
   if (plan.jenis === 'tanya_balik') return askBack(plan.pertanyaan)
   try {
-    const today = todayOf(now)
-    const data = dataOf(ctx, now)
+    const when = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date()
+    const today = todayOf(when)
+    const data = dataOf(ctx, when)
+    if (plan.alat === 'laporan') return laporan(plan, data, when)
     const span = spanOf(plan, data, today)
     return plan.alat === 'rekap' ? rekap(plan, data, span, today) : transaksi(plan, data, span, today, prevFollow)
   } catch {

@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.2.0] — 2026-12-30
+
+### Baru
+- Langganan yang tagihannya naik ditampilkan di halaman Anggaran.
+- Tagihan berulang di riwayat ditawarkan jadi jadwal otomatis.
+- Avara AI bisa menjawab laporan tahunan dan bulan paling boros.
+
 ## [6.1.9] — 2026-12-30
 
 ### Baru

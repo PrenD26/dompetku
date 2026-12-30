@@ -16,8 +16,8 @@ import { rupiah } from '../util/format.js'
 import { ringkasRupiah } from '../util/ringkas.js'
 import { merchantKey } from './rules.js'
 import { goalSaved } from './goals.js'
-import { cadenceLabel, cadenceOf } from './recurring.js'
-import { detectSalary } from './gaji.js'
+import { cadenceLabel, cadenceOf, hargaNaik } from './recurring.js'
+import { detectJadwal, detectSalary } from './gaji.js'
 
 const DAY = 86400000
 const ymd = (d) => d.toLocaleDateString('en-CA')
@@ -262,6 +262,37 @@ export function buildInsights(input = {}, now = new Date(), opts = {}) {
       amount: salary.amount,
       priority: 55,
       action: { kind: 'jadwal', draft: salary, label: 'Buat' },
+    })
+  }
+
+  /* 5c. Tagihan yang jelas berulang di riwayat tetapi belum punya jadwal. Aturannya sama ketat
+     dengan tawaran gaji; yang dipilih yang setara per bulan terbesar yang belum dijadwalkan. */
+  const bill = detectJadwal({ txs, recurring, kind: 'pengeluaran' }, now)
+  if (bill) {
+    const label = bill.note || catName[bill.category_id] || 'Tagihan'
+    push({
+      id: `jadwal-tagihan:${bill.key}`,
+      tone: 'info',
+      title: `Jadwalkan ${clamp(label, 22)}`,
+      body: `${fmt(bill.amount)} - ${cadenceLabel(bill).toLowerCase()}`,
+      amount: bill.amount,
+      priority: 52,
+      action: { kind: 'jadwal', draft: bill, label: 'Buat' },
+    })
+  }
+
+  /* 5d. Langganan yang tagihannya naik dibanding dua tagihan sebelumnya. Satu saran, kenaikan
+     nominal terbesar. */
+  const naik = hargaNaik({ txs, recurring, categories }, now)[0]
+  if (naik) {
+    push({
+      id: `langganan-naik:${naik.id}`,
+      tone: 'warn',
+      title: `${clamp(naik.label, 24)} naik harga`,
+      body: `${fmt(naik.from)} jadi ${fmt(naik.to)} (${naik.pct}%)`,
+      amount: naik.diff,
+      priority: 53,
+      action: { kind: 'panel', panel: 'berulang', label: 'Periksa' },
     })
   }
 

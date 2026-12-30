@@ -90,6 +90,10 @@ export function useVoiceFlow({
             if (error) throw error
             return data
           })
+        const planCtx = {
+          accounts, categories: base.categories, txs: view.txs, payday: base.profile?.payday_day,
+          trades: view.trades || [], grupGroups: base.categoryGroups || [], grupMap: base.categoryGroupMap || [],
+        }
         if (viaTanya) {
           const raw = await askTanya(heardText, { turns: turns.current, accounts, categories: base.categories, txs: view.txs }, invoke)
           if (seqStart !== niatSeq.current) return
@@ -97,9 +101,9 @@ export function useVoiceFlow({
           if (got?.plan?.jenis === 'tanya_balik') {
             /* Pertanyaan balik AI bukan jalan buntu: coba parser lokal dulu. */
             planAnswer = askVoice(heardText, voiceCtx, undefined, turn?.follow ?? voiceAnswer?.follow)
-              ?? runPlan(got.plan, { accounts, categories: base.categories, txs: view.txs, payday: base.profile?.payday_day }, new Date(), turn?.follow ?? voiceAnswer?.follow)
+              ?? runPlan(got.plan, planCtx, new Date(), turn?.follow ?? voiceAnswer?.follow)
           } else if (got?.plan) {
-            planAnswer = runPlan(got.plan, { accounts, categories: base.categories, txs: view.txs, payday: base.profile?.payday_day }, new Date(), turn?.follow ?? voiceAnswer?.follow)
+            planAnswer = runPlan(got.plan, planCtx, new Date(), turn?.follow ?? voiceAnswer?.follow)
           } else if (got?.rapi) {
             fresh = got.rapi
             said = fresh.text

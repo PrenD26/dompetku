@@ -2,9 +2,9 @@
    Jalankan: `npm run test:berulang` */
 import assert from 'node:assert/strict'
 import {
-  alignDue, cadenceLabel, cadenceOf, firstDue, nextDate, occurrence, perLabel, perMonth, scheduleOf,
+  alignDue, cadenceLabel, cadenceOf, firstDue, hargaNaik, nextDate, occurrence, perLabel, perMonth, scheduleOf,
 } from '../src/lib/finance/recurring.js'
-import { detectSalary } from '../src/lib/finance/gaji.js'
+import { detectJadwal, detectSalary } from '../src/lib/finance/gaji.js'
 
 const at = (day) => new Date(`${day}T12:00:00`)
 let n = 0
@@ -206,6 +206,68 @@ check('gaji tanpa keterangan dikelompokkan lewat kategori; gaji terbelah sehari 
 
 check('riwayat lebih tua dari 400 hari tidak dihitung', () => {
   assert.equal(detectSalary({ txs: gaji(['2025-01-25', '2025-02-25', '2025-03-25']) }, NOW), null)
+})
+
+/* ---- Tawaran jadwal tagihan (pengeluaran) ---- */
+const tagihan = (days, amount = 54000, extra = {}) =>
+  days.map((d) => ({ kind: 'pengeluaran', occurred_on: d, amount, note: 'Netflix', account_id: 'bca', category_id: 'hiburan', ...extra }))
+
+check('tagihan bulanan berulang ditawarkan sebagai jadwal pengeluaran', () => {
+  const s = detectJadwal({ txs: tagihan(['2026-08-20', '2026-09-20', '2026-10-20', '2026-11-20']), kind: 'pengeluaran' }, NOW)
+  assert.equal(s.kind, 'pengeluaran')
+  assert.equal(s.freq, 'bulanan')
+  assert.equal(s.amount, 54000)
+  assert.equal(s.next_due, '2026-12-20')
+  assert.equal(s.note, 'Netflix')
+  assert.equal(detectSalary({ txs: tagihan(['2026-08-20', '2026-09-20', '2026-10-20', '2026-11-20']) }, NOW), null, 'pengeluaran tidak dianggap gaji')
+})
+
+check('jadwal tagihan yang sudah ada tidak ditawarkan lagi', () => {
+  const txs = tagihan(['2026-08-20', '2026-09-20', '2026-10-20', '2026-11-20'])
+  const same = [{ id: 'r', kind: 'pengeluaran', note: 'Netflix', amount: 54000, day_of_month: 20, next_due: '2026-12-20', active: true }]
+  assert.equal(detectJadwal({ txs, recurring: same, kind: 'pengeluaran' }, NOW), null)
+  assert.ok(detectJadwal({ txs, recurring: [{ ...same[0], active: false }], kind: 'pengeluaran' }, NOW), 'jadwal dijeda tidak menutupi')
+  assert.ok(detectJadwal({ txs, recurring: [{ ...same[0], note: 'Spotify' }], kind: 'pengeluaran' }, NOW), 'jadwal merchant lain tidak menutupi')
+  assert.equal(detectJadwal({ txs: gaji(['2026-08-20', '2026-09-20', '2026-10-20', '2026-11-20']), kind: 'pengeluaran' }, NOW), null, 'pemasukan tidak dianggap tagihan')
+})
+
+/* ---- Langganan naik harga ---- */
+const langganan = (days, amount) =>
+  days.map((d) => ({ kind: 'pengeluaran', occurred_on: d, amount, note: 'Netflix', category_id: 'hiburan' }))
+
+check('langganan yang tagihannya naik terdeteksi dari dua tagihan sebelumnya', () => {
+  const rec = [{ id: 'r1', kind: 'pengeluaran', note: 'Netflix', amount: 54000, active: true }]
+  const txs = [...langganan(['2026-09-20', '2026-10-20'], 54000), ...langganan(['2026-11-20'], 62000)]
+  const list = hargaNaik({ txs, recurring: rec, categories: [{ id: 'hiburan', name: 'Hiburan' }] }, NOW)
+  assert.equal(list.length, 1)
+  assert.equal(list[0].label, 'Netflix')
+  assert.equal(list[0].from, 54000)
+  assert.equal(list[0].to, 62000)
+  assert.equal(list[0].pct, 15)
+  assert.equal(list[0].diff, 8000)
+})
+
+check('kenaikan kecil, penurunan, dan riwayat kurang dari tiga tagihan tidak dilaporkan', () => {
+  const rec = [{ id: 'r1', kind: 'pengeluaran', note: 'Netflix', amount: 54000, active: true }]
+  const three = (last) => [...langganan(['2026-09-20', '2026-10-20'], 54000), ...langganan(['2026-11-20'], last)]
+  assert.equal(hargaNaik({ txs: three(55500), recurring: rec }, NOW).length, 0, 'naik di bawah 5% diabaikan')
+  assert.equal(hargaNaik({ txs: three(45000), recurring: rec }, NOW).length, 0, 'turun bukan kenaikan')
+  assert.equal(hargaNaik({ txs: langganan(['2026-10-20', '2026-11-20'], 54000), recurring: rec }, NOW).length, 0, 'butuh tiga tagihan')
+  const parkir = [5000, 5000, 5300].map((amount, i) => ({
+    kind: 'pengeluaran', occurred_on: ['2026-09-20', '2026-10-20', '2026-11-20'][i], amount, note: 'Parkir',
+  }))
+  assert.equal(hargaNaik({ txs: parkir, recurring: [{ ...rec[0], note: 'Parkir' }] }, NOW).length, 0, 'naik di bawah Rp1.000 diabaikan')
+})
+
+check('pencocokan lewat kategori bila jadwal tanpa keterangan; nonaktif dan pemasukan dilewati', () => {
+  const rec = { id: 'r1', kind: 'pengeluaran', note: null, category_id: 'hiburan', amount: 54000, active: true }
+  const txs = ['2026-09-20', '2026-10-20', '2026-11-20'].map((d, i) => ({
+    kind: 'pengeluaran', occurred_on: d, amount: i === 2 ? 62000 : 54000, note: i === 2 ? 'Netflix' : 'Langganan film', category_id: 'hiburan',
+  }))
+  const cats = [{ id: 'hiburan', name: 'Hiburan' }]
+  assert.equal(hargaNaik({ txs, recurring: [rec], categories: cats }, NOW)[0]?.label, 'Hiburan')
+  assert.equal(hargaNaik({ txs, recurring: [{ ...rec, active: false }], categories: cats }, NOW).length, 0)
+  assert.equal(hargaNaik({ txs, recurring: [{ ...rec, kind: 'pemasukan' }], categories: cats }, NOW).length, 0)
 })
 
 console.log(`\n${n} tes jadwal berulang lulus`)

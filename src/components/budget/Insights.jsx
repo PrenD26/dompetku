@@ -14,7 +14,7 @@ import { gerakT } from '../../lib/view/gerak'
    Menampilkan SEMUA saran yang lolos ambang. Sembunyikan per siklus. */
 
 const kindOf = (id) => String(id).split(':')[0]
-const HABIT = new Set(['kategori-melonjak', 'laju-belanja', 'langganan-mirip'])
+const HABIT = new Set(['kategori-melonjak', 'laju-belanja', 'langganan-mirip', 'langganan-naik'])
 const LOOK = {
   'tanpa-kategori': ['av-lightbulb', 'orange'],
   'anggaran-hampir': ['chart', 'blue'],
@@ -23,6 +23,9 @@ const LOOK = {
   'kategori-melonjak': ['trend', 'slate'],
   'tagihan-dekat': ['av-repeat', 'purple'],
   'langganan-mirip': ['av-repeat', 'purple'],
+  'langganan-naik': ['av-repeat', 'purple'],
+  'jadwal-gaji': ['av-repeat', 'purple'],
+  'jadwal-tagihan': ['av-repeat', 'purple'],
   'tujuan-tertinggal': ['av-piggy', 'green'],
   'dana-darurat': ['av-piggy', 'green'],
 }

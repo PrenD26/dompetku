@@ -122,6 +122,18 @@ check(rb.bars[0].label === 'Desember 2026', 'rekap per bulan: terbaru dulu', rb.
 const rj = runPlan(parsePlan({ jenis: 'tanya', alat: 'rekap', per: 'wallet', ukuran: 'jumlah', periode: 'bulan lalu' }, { accounts, categories }), ctx, NOW)
 check(rj.bars[0].label === 'BCA' && rj.bars[0].text === '3×', 'rekap per wallet dengan jumlah', rj.bars)
 
+/* ---- alat laporan tahunan ---- */
+check(parsePlan({ jenis: 'tanya', alat: 'laporan', tahun: 2026 }, { accounts, categories })?.tahun === 2026, 'alat laporan menerima tahun')
+check(parsePlan({ jenis: 'tanya', alat: 'laporan', tahun: 'x' }, { accounts, categories })?.tahun === null, 'tahun tidak sah dibuang')
+const lap = runPlan(parsePlan({ jenis: 'tanya', alat: 'laporan', tahun: 2026 }, { accounts, categories }), ctx, NOW)
+has(lap.title, '2026', 'laporan tahunan memakai tahun yang diminta')
+has(lap.value, '4.715.000', 'total pengeluaran setahun (Oktober, November, Desember)')
+check(lap.bars?.[0]?.label === 'Sewa' && lap.bars[0].strong, 'kategori terbesar jadi batang utama', lap.bars)
+has(lap.detail, 'Sewa', 'rincian menyebut kategori terbesar')
+has(lap.speak, 'Oktober', 'ucapan menyebut bulan paling boros')
+const kosong = runPlan(parsePlan({ jenis: 'tanya', alat: 'laporan', tahun: 2024 }, { accounts, categories }), ctx, NOW)
+check(kosong.value === 'Belum ada', 'tahun tanpa transaksi dijawab jujur', kosong)
+
 /* ---- tanya balik ---- */
 check(runPlan({ jenis: 'tanya_balik', pertanyaan: 'Transaksi yang mana?' }, ctx, NOW).value === 'Maksudmu?', 'tanya_balik jadi kartu')
 

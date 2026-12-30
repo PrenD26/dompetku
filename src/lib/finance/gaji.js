@@ -1,17 +1,19 @@
-/* Tawaran jadwal gaji dari riwayat (docs/peningkatan-kualitas.md, fase 3).
+/* Tawaran jadwal gaji dan tagihan dari riwayat (docs/peningkatan-kualitas.md, fase 3).
 
    Prakiraan arus kas tidak mengarang pemasukan: ia hanya memakai jadwal berulang. Pengguna yang sudah bertahun-tahun
-   mencatat gaji tetapi belum membuat jadwalnya tidak punya pemasukan sama sekali di prakiraan. Fungsi ini mencari
-   pemasukan yang jelas berulang di riwayat dan menyusun isian jadwalnya; pengguna tetap yang memutuskan menyimpannya.
+   mencatat gaji (atau tagihan tetap) tetapi belum membuat jadwalnya tidak punya pemasukan/pengeluaran terjadwal.
+   Fungsi ini mencari transaksi satu jenis yang jelas berulang di riwayat dan menyusun isian jadwalnya; pengguna
+   tetap yang memutuskan menyimpannya.
 
-   Satu kelompok dianggap gaji bila:
-   - pemasukan dengan keterangan serupa (atau, tanpa keterangan, kategori yang sama);
+   Satu kelompok dianggap jadwal bila:
+   - transaksi satu jenis (pemasukan atau pengeluaran) dengan keterangan serupa (atau, tanpa keterangan, kategori yang sama);
    - sedikitnya 3 tanggal berbeda dalam 400 hari terakhir (nominal sehari dijumlahkan);
    - jarak antar tanggalnya rapi: mingguan, dua mingguan, bulanan, atau kuartalan;
    - nominalnya stabil (lembur dan potongan masih wajar: dalam 25% dari median);
    - yang terakhir belum lebih dari satu setengah kali jaraknya (kalau tidak, gajinya sudah berhenti).
-   Dari kelompok yang lolos, dipilih yang setara per bulannya terbesar. Bila sudah ada jadwal pemasukan aktif yang
-   setara (70% atau lebih), tidak ada tawaran. */
+   Dari kelompok yang lolos, dipilih yang setara per bulannya terbesar. Untuk pemasukan, bila sudah ada jadwal
+   pemasukan aktif yang setara (70% atau lebih), tidak ada tawaran; untuk pengeluaran, cukup jadwal aktif dengan
+   merchant/kategori yang sama. */
 
 import { merchantKey } from './rules.js'
 import { alignDue, FREQS, nextDate, perMonth } from './recurring.js'
@@ -69,14 +71,18 @@ function judge(dates, amounts, today) {
   return { freq: band.freq, amount: Math.round(base) }
 }
 
-/** Satu tawaran jadwal gaji, atau null. `now` disuntikkan supaya tes tidak bergantung jam. */
-export function detectSalary({ txs = [], recurring = [] } = {}, now = new Date()) {
+/* Kunci jadwal berulang untuk membandingkan dengan kelompok transaksi (cermin `key` di bawah). */
+const scheduleKey = (r) => merchantKey(r?.note) || (r?.category_id ? `kategori:${r.category_id}` : '')
+
+/** Satu tawaran jadwal untuk jenis transaksi tertentu (`pemasukan` = gaji, `pengeluaran` = tagihan),
+    atau null. `now` disuntikkan supaya tes tidak bergantung jam. */
+export function detectJadwal({ txs = [], recurring = [], kind = 'pemasukan' } = {}, now = new Date()) {
   const today = ymd(now)
   const since = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - WINDOW_DAYS))
 
   const groups = new Map()
   for (const t of txs) {
-    if (t?.kind !== 'pemasukan' || !(num(t.amount) > 0) || !t.occurred_on) continue
+    if (t?.kind !== kind || !(num(t.amount) > 0) || !t.occurred_on) continue
     if (t.occurred_on < since || t.occurred_on > today) continue
     const key = merchantKey(t.note) || (t.category_id ? `kategori:${t.category_id}` : '')
     if (!key) continue
@@ -88,12 +94,16 @@ export function detectSalary({ txs = [], recurring = [] } = {}, now = new Date()
     g.categories.push(t.category_id)
   }
 
-  const existing = recurring
-    .filter((r) => r?.active !== false && r?.kind === 'pemasukan' && num(r.amount) > 0)
-    .reduce((s, r) => s + perMonth(r), 0)
+  const active = recurring.filter((r) => r?.active !== false && r?.kind === kind && num(r.amount) > 0)
+  /* Pemasukan: cukup satu jadwal sebanding (seperti gaji). Pengeluaran: jadwal dengan merchant/kategori
+     yang sama saja yang menutupi tagihan itu, supaya satu jadwal lain tidak menyembunyikan semua saran. */
+  const existing = kind === 'pemasukan'
+    ? active.reduce((s, r) => s + perMonth(r), 0)
+    : active.map(scheduleKey).filter(Boolean)
 
   let best = null
   for (const g of groups.values()) {
+    if (kind === 'pengeluaran' && existing.includes(g.key)) continue
     const dates = [...g.byDate.keys()].sort()
     const verdict = judge(dates, dates.map((d) => g.byDate.get(d)), today)
     if (!verdict) continue
@@ -101,7 +111,7 @@ export function detectSalary({ txs = [], recurring = [] } = {}, now = new Date()
     const monthly = perMonth(draft)
     if (!best || monthly > best.monthly) best = { g, dates, draft, monthly }
   }
-  if (!best || (existing > 0 && existing >= best.monthly * 0.7)) return null
+  if (!best || (kind === 'pemasukan' && existing > 0 && existing >= best.monthly * 0.7)) return null
 
   const { g, dates, draft } = best
   /* Tanggal dasar bulanan = tanggal tengah; mingguan dan seterusnya ikut kejadian terakhir. */
@@ -112,7 +122,7 @@ export function detectSalary({ txs = [], recurring = [] } = {}, now = new Date()
 
   return {
     key: g.key,
-    kind: 'pemasukan',
+    kind,
     note: mostCommon(g.notes) ?? null,
     amount: draft.amount,
     freq: draft.freq,
@@ -124,4 +134,9 @@ export function detectSalary({ txs = [], recurring = [] } = {}, now = new Date()
     count: dates.length,
     monthly: best.monthly,
   }
+}
+
+/** Satu tawaran jadwal gaji, atau null. `now` disuntikkan supaya tes tidak bergantung jam. */
+export function detectSalary({ txs = [], recurring = [] } = {}, now = new Date()) {
+  return detectJadwal({ txs, recurring, kind: 'pemasukan' }, now)
 }
