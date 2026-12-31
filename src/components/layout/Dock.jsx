@@ -7,7 +7,7 @@ import { SCROLL_UNLOCKED, isScrollLocked, lockScroll, unlockScroll } from '../..
 import { reduced } from '../../lib/view/smooth'
 import { gerakMs } from '../../lib/view/gerak'
 import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
-import { jellyGeser, diTepi } from '../../lib/view/jelly'
+import { jelly } from '../../lib/view/jelly'
 import { haptik } from '../../lib/view/ketuk'
 import { NAV_ANIM_MS, NAV_FRAMES } from '../../lib/view/navAnim'
 import { useDockGlass } from '../../lib/view/navStyle'
@@ -148,18 +148,13 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   const prevTab = useRef(tab)
   const [pill, setPill] = useState(null)
   const [siap, setSiap] = useState(false)
-  const tabIdx = items.findIndex(([key]) => key === tab)
   /* Pindah menu: pil penanda meluncur sambil memantul kenyal (jelly), serentak dengan
      animasi ikonnya (`NavIcon`). Pilihan pertama tidak dianimasikan. */
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (prevTab.current === tab) return
-    const dari = items.findIndex(([key]) => key === prevTab.current)
     prevTab.current = tab
-    jellyGeser(pillRef.current, {
-      dir: dari < 0 || tabIdx >= dari ? 1 : -1,
-      tepi: diTepi(tabIdx, items.length),
-    })
-  }, [tab, tabIdx, items])
+    jelly(pillRef.current, 'x')
+  }, [tab])
   /* Getar ringan saat ketukan selesai (klik). */
   const ketukTab = (key) => { haptik(); onTab(key) }
   const measure = useCallback(() => {

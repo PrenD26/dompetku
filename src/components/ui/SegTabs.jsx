@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { jellyGeser, diTepi } from '../../lib/view/jelly'
+import { jelly } from '../../lib/view/jelly'
 import { haptik } from '../../lib/view/ketuk'
 
 /* Segmen pilihan bergaya dock: pil aktif adalah SATU elemen absolut yang
@@ -26,21 +26,14 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
   const prevValue = useRef(value)
   const [pill, setPill] = useState(null)
   const [siap, setSiap] = useState(false)
-  /* Tab paling kiri/kanan: pil tidak boleh menembus jalur (lihat `diTepi` di jelly.js). */
-  const idx = items.findIndex((it) => it.key === value)
   /* Setiap pilihan berganti, pil penanda memantul kenyal (efek jelly) sambil meluncur.
-     Dipasang lewat layout effect, bukan di `onChange`, supaya tetap jalan saat pilihan
-     diganti dari luar (mis. tombol panah atau urungkan) dan mulai di frame yang sama dengan
-     transisi gesernya. Pilihan pertama tidak dianimasikan. */
-  useLayoutEffect(() => {
+     Dipasang lewat effect, bukan di `onChange`, supaya tetap jalan saat pilihan diganti
+     dari luar (mis. tombol panah atau urungkan). Pilihan pertama tidak dianimasikan. */
+  useEffect(() => {
     if (prevValue.current === value) return
-    const dari = items.findIndex((it) => it.key === prevValue.current)
     prevValue.current = value
-    jellyGeser(pillRef.current, {
-      dir: dari < 0 || idx >= dari ? 1 : -1,
-      tepi: diTepi(idx, items.length),
-    })
-  }, [value, idx, items])
+    jelly(pillRef.current, 'x')
+  }, [value])
 
   const measure = useCallback(() => {
     const box = boxRef.current

@@ -7,9 +7,7 @@ const scale = (x, y, cx, cy) => `translate(${cx} ${cy}) scale(${x} ${y}) transla
 const wave = (t) => Math.sin(t * Math.PI * 2) * (1 - t)
 const grow = (t, delay, cx) => scale(1, 0.15 + 0.85 * back(clamp((t - delay) / 0.6)), cx, 20.5)
 
-/* Sama dengan tempo pil penanda (GESER_MS di jelly.js) supaya ikon dan pil
-   mendarat bersamaan. */
-export const NAV_ANIM_MS = 380
+export const NAV_ANIM_MS = 650
 
 export const NAV_FRAMES = {
   /* Ringkasan: rumah memantul, garis pintu melebar. */

@@ -50,7 +50,8 @@
 .nav-pill > * { position: relative; }
 /* Penanda aktif kedua varian Dock: SATU pil absolut di dalam bilah, diukur dari
    item aktif oleh Dock.jsx lalu digeser lewat transform. Rupa dan durasinya
-   warisan `.dock-indicator` (.38 s, sama untuk Dock, SegTabs, dan Rail). */
+   warisan `.dock-indicator` (.32 s dengan sedikit lonjakan), jadi tidak ada
+   animasi kedua yang harus dijaga. Rail dan SegTabs memakai mekanisme sama. */
 .nav-indicator { left: 0; top: 0; z-index: 0; border-radius: 24px; }
 /* Varian klasik: pil 64 x 32 di tengah ikon, sudut mengikuti pil lama. */
 .nav-indicator-pill { border-radius: 16px; }
@@ -235,12 +236,12 @@ button:is([aria-label^="Tutup"], [aria-label^="Kembali"], [aria-label="Sebelumny
 }
 
 /* Garis bawah UnderlineTabs: hanya sumbu X (transform/width) yang bergerak, tidak pernah Y.
-   Tempo dan kurvanya sama dengan pil `.dock-indicator` (.38 s). */
+   Tempo dan kurvanya sama dengan pil `.dock-indicator` (.32 s). */
 .tab-indicator {
   will-change: transform;
   transition:
-    transform .38s cubic-bezier(.2, .8, .25, 1),
-    width .38s cubic-bezier(.2, .8, .25, 1),
+    transform .32s cubic-bezier(.22, .9, .24, 1.02),
+    width .32s cubic-bezier(.22, .9, .24, 1.02),
     opacity .18s ease;
 }
 

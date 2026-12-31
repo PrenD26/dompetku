@@ -2,9 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import Icon from '../ui/Icon'
 import Logo from '../ui/Logo'
 import { RAIL_GROUPS } from './items'
-
-const URUT_RAIL = RAIL_GROUPS.flatMap((g) => g.items.map((it) => it.key))
-import { jelly, diTepi } from '../../lib/view/jelly'
+import { jelly } from '../../lib/view/jelly'
 
 /* Sidebar desktop (lg ke atas): kartu putih membulat yang melayang, logo di atas, menu berkelompok
    (`RAIL_GROUPS`: Ringkasan, Riwayat, lalu Rencana, Kekayaan, Kelola), profil di dasar.
@@ -19,15 +17,10 @@ export default function Rail({ active: current, onGo, name, avatar, onSettings, 
   const [siap, setSiap] = useState(false)
   /* Pindah menu: pil penanda meluncur tegak sambil memantul kenyal (sumbu Y karena
      daftar menu rail tegak). Pilihan pertama tidak dianimasikan. */
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (prevKey.current === current) return
-    const dari = URUT_RAIL.indexOf(prevKey.current)
-    const ke = URUT_RAIL.indexOf(current)
     prevKey.current = current
-    jelly(pillRef.current, 'y', {
-      dir: dari < 0 || ke >= dari ? 1 : -1,
-      tepi: diTepi(ke, URUT_RAIL.length),
-    })
+    jelly(pillRef.current, 'y')
   }, [current])
 
   /* Sama seperti di Dock: pil diukur dari baris aktif, hanya transform yang

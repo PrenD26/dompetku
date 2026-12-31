@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.4.8] — 2026-12-31
+
+### Diperbaiki
+- Animasi kenyal pil menu dan tab kembali seperti sebelumnya.
+
 ## [6.4.7] — 2026-12-31
 
 ### Diperbaiki
