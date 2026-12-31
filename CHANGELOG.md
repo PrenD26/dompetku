@@ -16,6 +16,25 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.5.3] — 2026-12-31
+
+### Baru
+- Ada delapan desain kartu wallet baru yang mirip kartu asli.
+- Pilih desainnya lewat Desain kartu di pengaturan wallet.
+
+### Dihapus
+- Desain kartu Monogram; wallet yang memakainya kembali ke desain otomatis.
+
+## [6.5.2] — 2026-12-31
+
+### Baru
+- Label acara (#lebaran, #renovasi) di catatan menjumlahkan pengeluaran lintas kategori.
+- Rincian label acara menampilkan kategori, wallet, bulan, dan transaksi terkait.
+- Lembar catatan transaksi menawarkan label acara yang pernah dipakai.
+- Cocokkan saldo mingguan menanyakan saldo asli tiap wallet sekaligus.
+- Selisih cocokkan saldo dicatat sebagai transaksi penyesuaian saldo biasa.
+- Pengingat cocokkan saldo bisa dinyalakan di Pengaturan, Notifikasi.
+
 ## [6.5.1] — 2026-12-31
 
 ### Baru

@@ -57,12 +57,21 @@ export const KARTU_DESAIN = [
   { key: 'pita', label: 'Pita', desc: 'Pita diagonal, saldo di bawah' },
   { key: 'kaca', label: 'Kaca', desc: 'Panel kaca, saldo di dalam panel' },
   { key: 'pesawat', label: 'Pesawat', desc: 'Latar gelap, garis terbang dan pesawat kecil' },
-  { key: 'monogram', label: 'Monogram', desc: 'Huruf K besar dua nada, chip di kiri' },
+  { key: 'timbul', label: 'Timbul', desc: 'Nomor menonjol seperti kartu kredit cetak' },
+  { key: 'platinum', label: 'Platinum', desc: 'Logam bergores halus dengan kilap diagonal' },
+  { key: 'obsidian', label: 'Obsidian', desc: 'Gelap pekat, garis emas tipis, nama emas' },
+  { key: 'holo', label: 'Holografik', desc: 'Stiker hologram pelangi di pojok kartu' },
+  { key: 'aurora', label: 'Aurora', desc: 'Warna lembut berbaur di atas latar gelap' },
+  { key: 'guilloche', label: 'Guilloche', desc: 'Lingkaran halus seperti pengaman uang kertas' },
+  { key: 'titik', label: 'Titik', desc: 'Pola titik yang memudar ke sudut' },
+  { key: 'blok', label: 'Blok warna', desc: 'Lingkaran dan kotak miring yang tegas' },
 ]
 
 const DESAIN = new Map(KARTU_DESAIN.map((d) => [d.key, d]))
 
-/* Kunci lama yang sudah tersimpan di kolom `desain` dan kini bernama lain (wallet lama tetap tampil). */
+/* Kunci lama yang sudah tersimpan di kolom `desain` dan kini bernama lain (wallet lama tetap tampil).
+   Desain `monogram` dihapus tanpa pengganti: kunci itu tak dikenal lagi, jadi wallet yang memakainya
+   kembali ke desain otomatis menurut jenisnya (tidak perlu migrasi). */
 const ALIAS_DESAIN = { blu: 'gelombang' }
 
 /** Kunci desain yang sah dari isian kolom `desain` (kunci lama diganti kunci barunya), atau null bila tak dikenal. */

@@ -24,7 +24,7 @@ export default function WalletCardMini({ main, name, amount, kantong = 0 }) {
     <>
       <WalletDecor desain={desain} gaya={gaya} small />
       <div className="relative flex h-full min-h-0 flex-col" style={{ color }} data-masked={masked || undefined}>
-        <div className="flex items-center gap-1.5">
+        <div className={'flex items-center gap-1.5' + (desain === 'blok' ? ' pr-12' : '')}>
           <span className="shrink-0 rounded-lg bg-white p-px"><WalletMark name={main.name} kind={main.kind} size={24} /></span>
           <span className="min-w-0 flex-1 truncate text-[11px] font-extrabold uppercase tracking-wide">{name}</span>
         </div>

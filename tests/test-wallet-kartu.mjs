@@ -17,7 +17,7 @@ check('gaya mengikuti jenis wallet, tak dikenal = bank', () => {
 })
 
 check('desain: pilihan pengguna menang, kosong/tak dikenal = otomatis menurut jenis', () => {
-  assert.deepEqual(KARTU_DESAIN.map((d) => d.key), ['klasik', 'minimalis', 'geometris', 'mewah', 'dompet', 'gelombang', 'pita', 'kaca', 'pesawat', 'monogram'])
+  assert.deepEqual(KARTU_DESAIN.map((d) => d.key), ['klasik', 'minimalis', 'geometris', 'mewah', 'dompet', 'gelombang', 'pita', 'kaca', 'pesawat', 'timbul', 'platinum', 'obsidian', 'holo', 'aurora', 'guilloche', 'titik', 'blok'])
   assert.equal(kartuDesain(w('BCA', 'bank')), 'klasik')
   assert.equal(kartuDesain(w('OVO', 'ewallet')), 'minimalis')
   assert.equal(kartuDesain(w('Dompet', 'tunai')), 'dompet')
@@ -25,7 +25,14 @@ check('desain: pilihan pengguna menang, kosong/tak dikenal = otomatis menurut je
   assert.equal(kartuDesain(w('Dompet', 'tunai', { desain: 'geometris' })), 'geometris')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'gelombang' })), 'gelombang')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'pesawat' })), 'pesawat')
-  assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'monogram' })), 'monogram')
+  for (const k of ['timbul', 'platinum', 'obsidian', 'holo', 'aurora', 'guilloche', 'titik', 'blok']) {
+    assert.equal(kartuDesain(w('BCA', 'bank', { desain: k })), k)
+  }
+  /* Monogram sudah dihapus: wallet lama yang menyimpannya kembali ke desain otomatis menurut jenis. */
+  assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'monogram' })), 'klasik')
+  assert.equal(kartuDesain(w('OVO', 'ewallet', { desain: 'monogram' })), 'minimalis')
+  assert.equal(kartuDesain(w('Dompet', 'tunai', { desain: 'monogram' })), 'dompet')
+  assert.equal(desainKunci('monogram'), null)
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'pita' })), 'pita')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'kaca' })), 'kaca')
   assert.equal(kartuDesain(w('BCA', 'bank', { desain: 'tidak-ada' })), 'klasik')

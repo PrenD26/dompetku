@@ -19,7 +19,15 @@ import WalletDecor from './WalletDecor'
    - pita      : pita diagonal terang, nomor dan keterangan di atas saldo;
    - kaca      : panel kaca dengan garis tepi, nomor di kepala, saldo di dalam panel;
    - pesawat   : latar digelapkan, tiga garis terbang dan siluet pesawat, chip di kanan, saldo di bawah;
-   - monogram  : huruf K besar dua nada di latar, chip dan contactless di kiri, tanpa label DEBIT.
+   - timbul    : tata letak klasik dengan nomor menonjol (bayangan terang-gelap), kilap diagonal tipis;
+   - platinum  : tata letak klasik di atas logam bergores (warna wallet digelapkan);
+   - obsidian  : tata letak klasik, latar hampir hitam, garis dan nama berwarna emas;
+   - holo      : stiker hologram pelangi di kanan bawah, saldo di kiri (lebar dibatasi);
+   - aurora    : tiga pendar warna di atas dasar gelap, saldo di bawah;
+   - guilloche : lingkaran halus berpotongan seperti pengaman uang kertas, tata letak klasik;
+   - titik     : pola titik memudar ke sudut, saldo di bawah;
+   - blok      : lingkaran kuning dan kotak miring di kanan atas, baris nama diberi ruang.
+   Desain `monogram` sudah dihapus: wallet yang masih menyimpannya memakai desain otomatis.
    `otomatis` (kosong) memilih klasik untuk bank, minimalis untuk e-wallet, dompet untuk tunai.
    Masa berlaku sengaja tidak ada (aplikasi tidak punya datanya). Warna dan teks dari
    `kartuWarna`/`kartuTeks`. `main` = wallet utama kartu (induk bila berkantong), `sub` = teks kecil di
@@ -63,7 +71,8 @@ export default function WalletCard({ main, name, amount, sub }) {
     <span className="shrink-0 rounded-xl bg-white p-0.5"><WalletMark name={main.name} kind={kind} size={size} /></span>
   )
   const nameText = (
-    <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold uppercase tracking-wide">{name}</span>
+    <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold uppercase tracking-wide"
+          style={desain === 'obsidian' ? { color: '#F2D98A' } : undefined}>{name}</span>
   )
   const subText = sub || WALLET_KIND[kind]
   const balance = (max) => (
@@ -147,6 +156,17 @@ export default function WalletCard({ main, name, amount, sub }) {
         </div>
       </>
     )
+  } else if (desain === 'holo' || desain === 'aurora' || desain === 'titik' || desain === 'blok') {
+    body = (
+      <>
+        <div className={'flex shrink-0 items-center gap-2.5' + (desain === 'blok' ? ' pr-[88px]' : '')}>{logo(34)}{nameText}</div>
+        <div className={'mt-auto min-w-0 [container-type:inline-size]' + (desain === 'holo' ? ' w-[72%]' : '')}>
+          <span className="block text-[10px] font-bold uppercase tracking-[.18em] opacity-80">{amountText}</span>
+          {balance('28px')}
+          <div className="mt-0.5">{smallRow(subText, nomor)}</div>
+        </div>
+      </>
+    )
   } else if (desain === 'pesawat') {
     body = (
       <>
@@ -192,10 +212,11 @@ export default function WalletCard({ main, name, amount, sub }) {
         <div className="flex shrink-0 items-center gap-2.5">
           {logo(gaya === 'ewallet' ? 40 : 36)}
           {nameText}
-          {gaya === 'bank' && desain !== 'monogram' && <span className="shrink-0 text-[11px] font-bold italic tracking-[.2em] opacity-90">DEBIT</span>}
+          {gaya === 'bank' && <span className="shrink-0 text-[11px] font-bold italic tracking-[.2em] opacity-90">DEBIT</span>}
         </div>
         {gaya === 'bank' && <div className="mt-3 flex shrink-0 items-center gap-3"><Chip /><Contactless /></div>}
         {nomor && <div className="mt-3 truncate text-[18px] font-semibold tabular-nums tracking-[.14em]"
+                        style={desain === 'timbul' ? { textShadow: '0 1px 0 rgba(255,255,255,.4), 0 -1px 0 rgba(0,0,0,.45)' } : undefined}
                         aria-label={`4 digit terakhir ${cleanAkhir(main.kartu_akhir)}`}>{nomor}</div>}
         <div className="mt-auto min-w-0 [container-type:inline-size]">
           <span className="block truncate text-[12.5px] font-semibold opacity-85">{subText}</span>

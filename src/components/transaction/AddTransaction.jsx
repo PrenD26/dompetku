@@ -33,6 +33,7 @@ import { clock, timeLabel } from '../../lib/util/dates'
 import { kategoriPilihan } from '../../lib/finance/kategoriSistem'
 import { rulesFromTransactions, suggestCategory } from '../../lib/finance/rules'
 import { aturanSendiri } from '../../lib/finance/kategoriAturan'
+import { labelDariCatatan, lepasLabel, pasangLabel, saranLabel } from '../../lib/finance/labelAcara'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 /* Label chip tanggal di bawah nominal: "Hari ini" atau "12 Nov". */
@@ -222,6 +223,12 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     const id = suggestCategory(note, kind, learned)
     return id ? kategoriPilihan(categories, kind).find((c) => c.id === id) ?? null : null
   })()
+
+  /* Label acara (#lebaran, #renovasi): label yang sudah ada di catatan bisa dilepas,
+     dan label yang pernah dipakai ditawarkan sebagai chip. */
+  const saranLabelSemua = useMemo(() => saranLabel(txs, 8).map((x) => x.label), [txs])
+  const labelCatatan = labelDariCatatan(note)
+  const labelSaran = saranLabelSemua.filter((l) => !labelCatatan.includes(l)).slice(0, 6)
 
   /* Ketukan beruntun diabaikan selama umpan balik pilihan masih berjalan. */
   const pickCat = (id) => {
@@ -619,6 +626,25 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
           <textarea autoFocus value={note} aria-label="Catatan" maxLength={120} rows={4}
                     onChange={(e) => setNote(e.target.value)} placeholder="misal: makan mie ayam 2 porsi"
                     className="mt-3 min-h-[112px] w-full resize-none rounded-2xl bg-[var(--inset)] px-4 py-3 text-[16px] leading-relaxed text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-brand-400" />
+          {(labelCatatan.length > 0 || labelSaran.length > 0) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {labelCatatan.map((l) => (
+                <button key={l} type="button" onClick={() => setNote(lepasLabel(note, l))} aria-label={`Lepas label ${l}`}
+                        className="min-h-9 cursor-pointer rounded-full bg-brand-500/10 px-3 text-[13px] font-bold text-brand-600">
+                  #{l} <span aria-hidden="true">×</span>
+                </button>
+              ))}
+              {labelSaran.map((l) => (
+                <button key={l} type="button" onClick={() => setNote(pasangLabel(note, l))} aria-label={`Pasang label ${l}`}
+                        className="min-h-9 cursor-pointer rounded-full bg-[var(--chip)] px-3 text-[13px] font-semibold text-muted">
+                  + #{l}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="mb-0 mt-2 text-[12px] leading-snug text-muted">
+            Tulis #lebaran atau #renovasi di catatan untuk menjumlahkan pengeluaran acara di Rencana → Label acara.
+          </p>
           <div className="mt-4 flex gap-3">
             <button type="button" className={sheetBtn + 'flex-1 bg-[var(--chip)] font-medium text-brand-600'} onClick={() => setNote('')}>Kosongkan</button>
             <button type="button" className={sheetBtn + 'flex-[1.4] bg-brand-500 font-semibold text-white'} onClick={() => close()}>Selesai</button>

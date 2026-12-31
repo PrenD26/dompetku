@@ -31,6 +31,7 @@ import { ENTER_TOTAL_MS, useEnterRise } from '../lib/view/enterRise'
 import { takeCatat, useCatatRequest } from '../lib/view/catatLink'
 import { takeAi, useAiRequest } from '../lib/view/aiLink'
 import { usePengingat } from './dashboard/usePengingat'
+import { useCocokSaldo } from './dashboard/useCocokSaldo'
 import { takeBagikan, useBagikanRequest } from '../lib/view/bagikanMasuk'
 import { useBalasanNotif } from './dashboard/useBalasanNotif'
 import VoicePill from '../components/ui/VoicePill'
@@ -449,6 +450,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
 
   /* Widget Catat cepat: form Catat terisi nominal, catatan, kategori, dan wallet kebiasaan. Tidak pernah
      langsung menyimpan: pengguna memeriksa lalu menyimpan sendiri. Kategori/wallet yang sudah dihapus dilewati. */
+  const openCocokSaldo = () => { if (panelNow) close(); setPanel('cocok-saldo') }
   usePengingat({
     userId, loaded, recurring: base.recurring, debts: view.debts, investments: view.investments,
     accounts, txs: view.txs, catName, todayKey, masked,
@@ -463,9 +465,12 @@ export default function Dashboard({ session, onReady, booted = false }) {
         if (panelNow) close()
         setFocusAsset({ id: String(req.ref), token: Date.now() })
         changeTab('investasi')
-      } else changeTab('kekayaan')
+      } else if (req.type === 'saldo') openCocokSaldo()
+      else changeTab('kekayaan')
     },
   })
+  /* Seminggu sekali Dashboard menanyakan kesediaan mencocokkan saldo tiap wallet. */
+  useCocokSaldo({ userId, loaded, accounts, todayKey, open: openCocokSaldo })
 
   const openQuickEntry = (q) => {
     if (!loaded) return
@@ -861,6 +866,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
             <HeaderTitleContext.Provider value={headerTitle}>
               <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle} req={rencanaReq} onReqDone={() => setRencanaReq(null)}
                        d={{ userId, posLinks: session.user.user_metadata?.avara_pos, ingin: session.user.user_metadata?.avara_ingin, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
+                           openCocokSaldo,
                            catatBeli: (b) => { setScanPrefill({ kind: 'pengeluaran', amount: b.amount, note: b.name }); setPanel('transaksi') } }} />
             </HeaderTitleContext.Provider>
           </div>

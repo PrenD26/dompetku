@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.5.1",
+  "version": "6.5.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -133,6 +133,8 @@
     "test:perjalanan-lihat": "node tests/test-perjalanan-lihat.mjs",
     "test:rekap-perjalanan": "node tests/test-rekap-perjalanan.mjs",
     "test:batal-impor": "node tests/test-batal-impor.mjs",
+    "test:label-acara": "node tests/test-label-acara.mjs",
+    "test:cocok-saldo": "node tests/test-cocok-saldo.mjs",
     "test:pos": "node tests/test-pos-porsi.mjs",
     "test:ganda": "node tests/test-ganda-ingin.mjs",
     "preview": "vite preview"

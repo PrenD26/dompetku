@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { App } from '@capacitor/app'
 import { Row, Section, Switch } from '../ui/Controls'
 import { toast } from '../../lib/view/toast'
-import { pengingatAktif, setPengingat } from '../../lib/view/pengingat'
+import { pengingatAktif, setCocokNotif, setPengingat } from '../../lib/view/pengingat'
+import { cocokNotifAktif } from '../../lib/view/cocokSaldo'
 import {
   notifBukaIzin, notifCatatCepat, notifMintaIzin, notifStatus, notifUpdate,
 } from '../../lib/view/notifNative'
@@ -12,10 +13,12 @@ import {
 export default function NotifSettings({ userId }) {
   const [status, setStatus] = useState(undefined) // undefined = memeriksa, null = plugin tidak ada
   const [ingat, setIngat] = useState(() => pengingatAktif(userId))
+  const [cocok, setCocok] = useState(() => cocokNotifAktif(userId))
 
   const muat = useCallback(async () => {
     setStatus(await notifStatus())
     setIngat(pengingatAktif(userId))
+    setCocok(cocokNotifAktif(userId))
   }, [userId])
 
   useEffect(() => {
@@ -42,6 +45,16 @@ export default function NotifSettings({ userId }) {
       window.dispatchEvent(new Event('avara:pengingat'))
       toast.success(mau ? 'Pengingat dinyalakan' : 'Pengingat dimatikan', { id: 'saved' })
     } catch { toast.error('Pengingat belum bisa diatur.') }
+  }
+
+  const ubahCocok = async (mau) => {
+    try {
+      if (!(await setCocokNotif(userId, mau))) return toast.error('Izinkan notifikasi Avara di pengaturan HP.')
+      setCocok(mau)
+      /* Jadwal disusun ulang oleh usePengingat. */
+      window.dispatchEvent(new Event('avara:pengingat'))
+      toast.success(mau ? 'Pengingat cocokkan saldo dinyalakan' : 'Pengingat cocokkan saldo dimatikan', { id: 'saved' })
+    } catch { toast.error('Pengingat cocokkan saldo belum bisa diatur.') }
   }
 
   const ubahUpdate = async (mau) => {
@@ -85,6 +98,9 @@ export default function NotifSettings({ userId }) {
         <Row icon="bell" tint="pink" title="Pengingat jatuh tempo"
              desc="Tagihan, transaksi berulang, dan pajak aset yang jatuh tempo."
              trailing={<Switch checked={izin && ingat} label="Pengingat jatuh tempo" disabled={mati} onChange={ubahPengingat} />} />
+        <Row icon="av-check-circle" tint="teal" title="Pengingat cocokkan saldo"
+             desc="Seminggu sekali menanyakan saldo asli tiap wallet."
+             trailing={<Switch checked={izin && cocok} label="Pengingat cocokkan saldo" disabled={mati} onChange={ubahCocok} />} />
         <Row icon="set-update" tint="blue" title="Pembaruan aplikasi"
              desc="Beri tahu bila ada versi APK baru."
              trailing={<Switch checked={izin && Boolean(status.update)} label="Pembaruan aplikasi" disabled={mati} onChange={ubahUpdate} />} />

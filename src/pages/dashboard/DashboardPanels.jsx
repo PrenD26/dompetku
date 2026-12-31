@@ -11,6 +11,7 @@ import BatchReview from '../../components/transaction/BatchReview'
 import ScanReceipt from '../../components/transaction/ScanReceipt'
 import ImportTransactions from '../../components/transaction/ImportTransactions'
 import WalletBalance from '../../components/wallet/WalletBalance'
+import CocokSaldo from '../../components/wallet/CocokSaldo'
 import Manage from '../../components/settings/Manage'
 import ConfirmRecurring from '../../components/transaction/ConfirmRecurring'
 import KelolaFrame from '../../components/layout/KelolaFrame'
@@ -181,6 +182,10 @@ export default function DashboardPanels({
                             })}
                             initialFile={importFile} shared={shared} onShared={() => setShared(null)}
                             onDone={load} onClose={goBack} />
+      )}
+      {panel === 'cocok-saldo' && (
+        <CocokSaldo userId={userId} accounts={accounts} categories={base.categories} online={online}
+                    onSaved={() => { close(); load() }} onClose={close} />
       )}
       {panel === 'saldo' && saldoWallet && (
         <WalletBalance account={everyWallet.find((w) => w.id === saldoWallet.id) ?? saldoWallet}

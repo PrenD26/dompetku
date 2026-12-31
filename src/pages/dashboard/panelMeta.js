@@ -21,6 +21,7 @@ export const PANEL_LABEL = {
   transaksi: 'Transaksi Baru',
   impor: 'Impor transaksi',
   saldo: 'Sesuaikan saldo',
+  'cocok-saldo': 'Cocokkan saldo',
   kelola: 'Wallet dan kategori',
   'hutang-piutang': 'Hutang & piutang',
   konfirmasi: 'Konfirmasi tagihan',

@@ -49,14 +49,72 @@ export default function WalletDecor({ desain = 'klasik', gaya = 'bank', small = 
       </>
     )
   }
-  if (desain === 'monogram') {
-    /* Huruf K besar dua nada: bayangan gelap di belakang, huruf terang di depan, terpotong tepi kartu.
-       `slice` menjaga bentuk huruf tetap utuh berapa pun rasio kartunya. */
+  if (desain === 'timbul') {
+    /* Kilap diagonal tipis; yang menonjol adalah nomornya (bayangan terang-gelap, lihat WalletCard). */
     return (
-      <svg aria-hidden="true" viewBox="0 0 340 214" preserveAspectRatio="xMaxYMid slice" className="pointer-events-none absolute inset-0 h-full w-full">
-        <text x="150" y="262" fontSize="330" fontWeight="900" fontFamily="Inter, system-ui, sans-serif" fill="rgba(20,10,60,.16)">K</text>
-        <text x="138" y="254" fontSize="330" fontWeight="900" fontFamily="Inter, system-ui, sans-serif" fill="rgba(255,255,255,.14)">K</text>
-      </svg>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0"
+            style={{ background: 'linear-gradient(115deg, transparent 38%, rgba(255,255,255,.13) 50%, transparent 62%)' }} />
+    )
+  }
+  if (desain === 'platinum') {
+    /* Logam bergores: warna wallet digelapkan, lalu garis halus tegak dan kilap diagonal. Alpha dijaga rendah
+       supaya teks putih tetap terbaca di atas warna apa pun (kontras dijaga tes). */
+    return (
+      <>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/25" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0"
+              style={{ background: `repeating-linear-gradient(90deg, rgba(255,255,255,.1) 0 1px, transparent 1px ${small ? '2px' : '3px'})` }} />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0"
+              style={{ background: 'linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,0) 42%, rgba(255,255,255,.1) 72%, rgba(255,255,255,0))' }} />
+      </>
+    )
+  }
+  if (desain === 'obsidian') {
+    /* Warna wallet digelapkan hampir hitam, garis emas tipis di tepi. Nama berwarna emas (WalletCard). */
+    return (
+      <>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/60" />
+        <span aria-hidden="true" className={'pointer-events-none absolute border border-[#F2D98A]/55 ' + (small ? 'inset-1 rounded-[16px]' : 'inset-1.5 rounded-[17px]')} />
+      </>
+    )
+  }
+  if (desain === 'holo') {
+    return (
+      <span aria-hidden="true" className={'pointer-events-none absolute rounded-full ring-1 ring-white/40 ' + (small ? 'bottom-2 right-2 h-7 w-7' : 'bottom-[18px] right-[18px] h-[54px] w-[54px]')}
+            style={{ background: 'conic-gradient(#ff9ad5, #ffe28a, #8affc7, #8ad0ff, #c8a0ff, #ff9ad5)', opacity: 0.85 }} />
+    )
+  }
+  if (desain === 'aurora') {
+    /* Tiga pendar berwarna gelap di atas dasar yang digelapkan: teks putih tetap terbaca. */
+    return (
+      <>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/45" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0"
+              style={{ background: 'radial-gradient(circle at 12% 15%, rgba(4,120,87,.75) 0, transparent 46%), radial-gradient(circle at 88% 25%, rgba(3,105,161,.75) 0, transparent 46%), radial-gradient(circle at 55% 105%, rgba(109,40,217,.7) 0, transparent 52%)' }} />
+      </>
+    )
+  }
+  if (desain === 'guilloche') {
+    const t = small ? 4 : 6
+    return (
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0"
+            style={{ background: `repeating-radial-gradient(circle at 18% 125%, transparent 0 ${t}px, rgba(255,255,255,.15) ${t}px ${t + 1}px), repeating-radial-gradient(circle at 82% -25%, transparent 0 ${t}px, rgba(255,255,255,.15) ${t}px ${t + 1}px)` }} />
+    )
+  }
+  if (desain === 'titik') {
+    const mask = 'linear-gradient(135deg, #000, transparent 70%)'
+    return (
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0"
+            style={{ backgroundImage: `radial-gradient(rgba(255,255,255,.28) ${small ? 1 : 1.5}px, transparent ${small ? 1.2 : 1.7}px)`, backgroundSize: small ? '9px 9px' : '14px 14px', WebkitMaskImage: mask, maskImage: mask }} />
+    )
+  }
+  if (desain === 'blok') {
+    /* Lingkaran kuning dan kotak putih miring di pojok kanan atas; baris nama diberi ruang di WalletCard. */
+    return (
+      <>
+        <span aria-hidden="true" className={'pointer-events-none absolute rounded-full bg-[#F4C430] ' + (small ? '-right-3 -top-3 h-14 w-14' : '-right-6 -top-6 h-[104px] w-[104px]')} />
+        <span aria-hidden="true" className={'pointer-events-none absolute rotate-[14deg] bg-white/90 ' + (small ? 'right-10 top-8 h-[22px] w-[22px] rounded-md' : 'right-[58px] top-[46px] h-11 w-11 rounded-[9px]')} />
+      </>
     )
   }
   if (desain === 'pita') {
