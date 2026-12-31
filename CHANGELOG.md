@@ -16,13 +16,21 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.3.6] — 2026-12-31
+
 ### Baru
-- Atur budget, foto tujuan, dan rincian pengeluaran perjalanan di menu Rencana.
+- Buat perjalanan dengan tujuan, tanggal, dan budget khusus.
+- Foto tujuan tampil otomatis jika tersedia.
+- Lihat pengeluaran perjalanan dan rincian biaya per kategori.
+- Pisahkan total biaya bersama dari pengeluaran yang menjadi tanggunganmu.
+- Selesaikan perjalanan dan buka kembali riwayatnya kapan saja.
 
 ## [6.3.5] — 2026-12-31
 
 ### Baru
-- Penyempurnaan dan perbaikan kecil.
+- Lihat perkiraan uang yang aman dibelanjakan setelah kebutuhan dan tagihan.
+- Pantau prediksi saldo hingga siklus gajian berikutnya.
+- Simulasikan dampak pembelian sebelum mengeluarkan uang.
 
 ## [6.3.4] — 2026-12-31
 
