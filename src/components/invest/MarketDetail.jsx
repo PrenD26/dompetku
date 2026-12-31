@@ -9,6 +9,7 @@ import { cryptoName, hargaKripto } from '../../lib/pasar/crypto'
 import { EMAS_BENTUK, INDEKS, canBuy, changeAt, extent, quoteOf, useQuote, valueOf } from '../../lib/pasar/pasar'
 import PriceLine, { RANGES, pill, sliceRows } from './PriceLine'
 import { Chg, Star, pct2, poin } from './MarketBits'
+import { AlarmHarga } from './AlarmHarga'
 
 /* Halaman detail satu pilihan dari Jelajahi: saham, merek emas, crypto, atau indeks.
 
@@ -66,7 +67,7 @@ const signedRp = (n) => (n > 0 ? '+ ' : n < 0 ? '- ' : '') + rupiah(Math.round(M
 
 export default function MarketDetail({
   kind, id, position = null, online = true, watched = false,
-  onToggleWatch, onBuy, onSell, onOpenPortfolio, flush = false,
+  onToggleWatch, onBuy, onSell, onOpenPortfolio, flush = false, alarms,
 }) {
   const [months, setMonths] = useState(3)
   const [pick, setPick] = useState(null)
@@ -213,6 +214,8 @@ export default function MarketDetail({
               )}
             </section>
           )}
+
+          {showBuy && now && <AlarmHarga key={kind + id} kind={kind} code={id} price={now.price} alarms={alarms} />}
 
           {position && (
             <section className={card + ' !py-4'}>

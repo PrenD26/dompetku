@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { daftarPos, kurangiTagihan } from '../src/lib/finance/posTahunan.js'
-import { hitungPorsi, totalPorsi } from '../src/lib/finance/porsi.js'
+import { hitungPorsi, saranBeli, totalPorsi } from '../src/lib/finance/porsi.js'
 import { uangAman } from '../src/lib/finance/uangAman.js'
+import { bersihkanAlarm, tercapai } from '../src/lib/pasar/alarm.js'
 
 const due = new Date()
 due.setDate(due.getDate() + 10)
@@ -40,4 +41,18 @@ assert.equal(total, 1000)
 assert.deepEqual(rows.map((r) => [r.k, r.status, r.diff]), [['saham', 'lebih', -250], ['emas', 'kurang', 250]])
 assert.equal(totalPorsi({ saham: '60', emas: '40', crypto: '' }), 100)
 
-console.log('pos tahunan dan target porsi: lolos')
+/* Saran beli: hanya ke jenis yang kurang, jumlahnya tepat. */
+assert.deepEqual(saranBeli(holdings, { saham: 50, emas: 50 }, 100), [{ k: 'emas', amount: 100 }])
+const bagi = saranBeli(holdings, { saham: 50, emas: 30, crypto: 20 }, 1000001)
+assert.equal(bagi.reduce((s, r) => s + r.amount, 0), 1000001)
+assert.deepEqual(saranBeli(holdings, { saham: 50 }, 100), [])
+assert.deepEqual(saranBeli(holdings, { saham: 50, emas: 50 }, ''), [])
+
+/* Alarm harga. */
+assert.equal(tercapai({ dir: 'bawah', price: 9000 }, 9000), true)
+assert.equal(tercapai({ dir: 'bawah', price: 9000 }, 9100), false)
+assert.equal(tercapai({ dir: 'atas', price: 9000 }, 9100), true)
+assert.equal(tercapai({ dir: 'bawah', price: 9000 }, undefined), false)
+assert.equal(bersihkanAlarm([{ id: 'a', kind: 'saham', code: 'BBCA', dir: 'bawah', price: 1 }, { id: 'b' }]).length, 1)
+
+console.log('pos, porsi, saran beli, alarm: lolos')

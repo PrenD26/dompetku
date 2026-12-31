@@ -24,6 +24,7 @@ import StockChart from '../components/invest/StockChart'
 import MarketTab from '../components/invest/MarketTab'
 import MarketDetail from '../components/invest/MarketDetail'
 import TargetPorsi from '../components/invest/TargetPorsi'
+import { DaftarAlarm } from '../components/invest/AlarmHarga'
 import { buyPreset, heldSets, positionOf } from '../lib/pasar/pasar'
 import { useWatchlist } from '../lib/pasar/pantauan'
 import { monthSeries, daySeries } from '../lib/pasar/chart'
@@ -96,7 +97,7 @@ function Spark({ values }) {
   )
 }
 
-export default function Investasi({ userId, holdings, wallets = [], snapshots = [], targetPorsi, online, reload }) {
+export default function Investasi({ userId, holdings, wallets = [], snapshots = [], targetPorsi, alarms, online, reload }) {
   const [panel, setPanel] = useState(null)
   /* `exp` = aset yang rinciannya dibuka (ketuk barisnya), `open` = aset yang
      riwayat transaksinya dibuka. */
@@ -639,7 +640,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     return (
       <div>
         <div className="mt-4"><BackButton onClick={() => navTransition('fade', () => setView('portfolio'))}>Pasar</BackButton></div>
-        <MarketDetail key={detail.kind + ':' + detail.id} kind={detail.kind} id={detail.id}
+        <MarketDetail key={detail.kind + ':' + detail.id} kind={detail.kind} id={detail.id} alarms={alarms}
                       position={positionOf(detail.kind, detail.id, holdings)}
                       online={online} watched={watch.includes(detail.id)} onToggleWatch={(code) => {
                         const on = watch.includes(code)
@@ -716,6 +717,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
         </div>
       ) : sub === 'pasar' ? (
         <div key="pasar" className="anim-pilih-in mt-3">
+          <DaftarAlarm alarms={alarms} onOpen={openMarket} />
           <MarketTab held={heldSets(holdings)} watch={watch} onOpen={openMarket}
                      text={marketText} onText={setMarketText}
                      filter={marketFilter} onFilter={setMarketFilter} />

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { JENIS_PORSI, bersihkanPorsi, hitungPorsi, totalPorsi } from '../../lib/finance/porsi'
+import { JENIS_PORSI, bersihkanPorsi, hitungPorsi, saranBeli, totalPorsi } from '../../lib/finance/porsi'
 import { TYPE_LABEL } from '../../lib/finance/investasi'
 import { simpanPrefAkun } from '../../lib/data/prefAkun'
 import { rupiah } from '../../lib/util/format'
@@ -9,6 +9,7 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { done } from '../../lib/view/toast'
 import { card, pillBtn } from '../../lib/view/ui'
 import Modal from '../ui/Modal'
+import MoneyInput from '../ui/MoneyInput'
 
 /* Kartu "Target porsi" di Portofolio: porsi sekarang dibanding target tiap jenis investasi. */
 
@@ -18,6 +19,7 @@ export default function TargetPorsi({ holdings, target, online }) {
   const [draft, setDraft] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [dana, setDana] = useState('')
   const held = useHeldPanel(draft)
   const close = () => { setDraft(null); setError('') }
   useViewLayer(!!draft, close, 'sheet')
@@ -25,6 +27,7 @@ export default function TargetPorsi({ holdings, target, online }) {
   const saved = bersihkanPorsi(target)
   const punya = Object.keys(saved).length > 0
   const { total, rows } = hitungPorsi(holdings, saved)
+  const saran = saranBeli(holdings, saved, dana)
 
   const buka = () => setDraft(Object.fromEntries(JENIS_PORSI.map((k) => [k, saved[k] ? String(saved[k]) : ''])))
 
@@ -71,6 +74,21 @@ export default function TargetPorsi({ holdings, target, online }) {
             </div>
           </div>
         ))}
+        {punya && totalPorsi(saved) === 100 && (
+          <div className="mt-4 border-t border-line pt-3">
+            <label htmlFor="dana-investasi" className="mb-1.5 block text-[12.5px] font-bold">Mau investasi berapa bulan ini?</label>
+            <MoneyInput id="dana-investasi" value={dana} onChange={setDana} placeholder="500.000" />
+            {saran.map((s) => (
+              <div key={s.k} className="mt-2 flex items-baseline justify-between gap-3 text-[13px]">
+                <span className="truncate">{TYPE_LABEL[s.k]}</span>
+                <b className="shrink-0 tabular-nums">{rupiah(s.amount)}</b>
+              </div>
+            ))}
+            {saran.some((s) => s.k === 'saham') && (
+              <p className="mb-0 mt-2 text-[11.5px] text-muted">Saham dibeli per lot, jadi sesuaikan nominalnya.</p>
+            )}
+          </div>
+        )}
       </section>
 
       {held.mounted && held.data && createPortal(

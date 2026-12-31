@@ -19,6 +19,22 @@ export function bersihkanPorsi(target) {
 
 export const totalPorsi = (target) => Object.values(bersihkanPorsi(target)).reduce((s, v) => s + v, 0)
 
+/* Bagi uang baru ke jenis yang masih di bawah target, sebanding kekurangannya. Tidak ada yang dijual.
+   Hanya berlaku bila target genap 100%. Hasil: [{ k, amount }], jumlahnya tepat `budget`. */
+export function saranBeli(holdings = [], target = {}, budget = 0) {
+  const uang = Math.floor(Number(budget) || 0)
+  if (uang <= 0 || totalPorsi(target) !== 100) return []
+  const { total, rows } = hitungPorsi(holdings, target)
+  const kurang = rows
+    .map((r) => ({ k: r.k, need: Math.max(0, (r.target / 100) * (total + uang) - r.value) }))
+    .filter((r) => r.need > 0)
+  const jumlah = kurang.reduce((s, r) => s + r.need, 0)
+  if (!(jumlah > 0)) return []
+  const out = kurang.map((r) => ({ k: r.k, amount: Math.floor((uang * r.need) / jumlah) })).sort((a, b) => b.amount - a.amount)
+  out[0].amount += uang - out.reduce((s, r) => s + r.amount, 0)
+  return out.filter((r) => r.amount > 0)
+}
+
 /* { total, rows: [{ k, value, target, actual, diff, status }] }. `diff` positif = perlu ditambah (rupiah)
    supaya pas pada total sekarang. */
 export function hitungPorsi(holdings = [], target = {}) {

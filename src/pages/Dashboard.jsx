@@ -19,6 +19,7 @@ import Rencana from './Rencana'
 import Kekayaan from './Kekayaan'
 import Riwayat from './Riwayat'
 import { toast, useToastFrom } from '../lib/view/toast'
+import { useCekAlarm } from '../lib/pasar/useCekAlarm'
 import { groupByDay } from '../lib/util/dates'
 import { cashAccounts } from '../lib/finance/paylater'
 import { isAllocGoal } from '../lib/finance/goals'
@@ -190,6 +191,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
   }, [voiceAnswer])
   const [loaded, setLoaded] = useState(false)
   const [online, setOnline] = useState(navigator.onLine)
+  useCekAlarm(session.user.user_metadata?.avara_alarm, online)
   const [cachedAt, setCachedAt] = useState(null)
   const [error, setError] = useState('')
   /* Sembunyikan angka — hanya kartu Total Kekayaan di halaman ini plus
@@ -840,7 +842,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
 
         {mounted.includes('investasi') && (
           <div hidden={tab !== 'investasi'} className={tab === 'investasi' ? (tabAnim ? tabAnim + ' ' : '') + 'rise-stagger' : undefined}>
-            <Investasi userId={userId} holdings={holdings} wallets={cashAccounts(accounts)} snapshots={base.snapshots} targetPorsi={session.user.user_metadata?.avara_porsi} online={online} reload={load} />
+            <Investasi userId={userId} holdings={holdings} wallets={cashAccounts(accounts)} snapshots={base.snapshots} targetPorsi={session.user.user_metadata?.avara_porsi} alarms={session.user.user_metadata?.avara_alarm} online={online} reload={load} />
           </div>
         )}
 

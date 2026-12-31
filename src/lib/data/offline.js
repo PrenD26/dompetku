@@ -415,6 +415,7 @@ export const rememberUser = (u) =>
       avatar_url: u.user_metadata?.avatar_url,
       avara_pos: u.user_metadata?.avara_pos,
       avara_porsi: u.user_metadata?.avara_porsi,
+      avara_alarm: u.user_metadata?.avara_alarm,
     },
   })
 export const readLastUser = () => read(LAST, null)

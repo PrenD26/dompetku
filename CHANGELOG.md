@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.4.0] — 2026-12-31
+
+### Baru
+- Isi dana bulanan, Avara membaginya sesuai target porsi.
+- Pasang alarm harga saham, emas, dan crypto di Pasar.
+- Alarm dicek setiap kali Avara dibuka.
+
 ## [6.3.9] — 2026-12-31
 
 ### Baru
