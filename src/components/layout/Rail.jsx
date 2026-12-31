@@ -2,7 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import Icon from '../ui/Icon'
 import Logo from '../ui/Logo'
 import { RAIL_GROUPS } from './items'
-import { jelly } from '../../lib/view/jelly'
+
+const URUT_RAIL = RAIL_GROUPS.flatMap((g) => g.items.map((it) => it.key))
+import { jelly, diTepi } from '../../lib/view/jelly'
 
 /* Sidebar desktop (lg ke atas): kartu putih membulat yang melayang, logo di atas, menu berkelompok
    (`RAIL_GROUPS`: Ringkasan, Riwayat, lalu Rencana, Kekayaan, Kelola), profil di dasar.
@@ -14,12 +16,18 @@ export default function Rail({ active: current, onGo, name, avatar, onSettings, 
   const pillRef = useRef(null)
   const prevKey = useRef(current)
   const [pill, setPill] = useState(null)
+  const [siap, setSiap] = useState(false)
   /* Pindah menu: pil penanda meluncur tegak sambil memantul kenyal (sumbu Y karena
      daftar menu rail tegak). Pilihan pertama tidak dianimasikan. */
   useLayoutEffect(() => {
     if (prevKey.current === current) return
+    const dari = URUT_RAIL.indexOf(prevKey.current)
+    const ke = URUT_RAIL.indexOf(current)
     prevKey.current = current
-    jelly(pillRef.current, 'y')
+    jelly(pillRef.current, 'y', {
+      dir: dari < 0 || ke >= dari ? 1 : -1,
+      tepi: diTepi(ke, URUT_RAIL.length),
+    })
   }, [current])
 
   /* Sama seperti di Dock: pil diukur dari baris aktif, hanya transform yang
@@ -35,6 +43,14 @@ export default function Rail({ active: current, onGo, name, avatar, onSettings, 
   }, [])
 
   useLayoutEffect(() => { measure() }, [measure, current])
+
+  /* Transisi pil baru dinyalakan setelah frame pertama: pil yang baru terukur
+     langsung tampil di baris aktif, tidak meluncur dari pojok kiri atas daftar. */
+  useEffect(() => {
+    if (!pill || siap) return undefined
+    const id = requestAnimationFrame(() => setSiap(true))
+    return () => cancelAnimationFrame(id)
+  }, [pill, siap])
 
   useEffect(() => {
     const list = listRef.current
@@ -55,10 +71,15 @@ export default function Rail({ active: current, onGo, name, avatar, onSettings, 
       </div>
 
       <div ref={listRef} className="relative flex min-h-0 flex-col gap-1 overflow-y-auto">
-        <span ref={pillRef} aria-hidden="true" className="dock-indicator dock-indicator-rail left-0 top-0"
-              style={pill
-                ? { width: pill.w, height: pill.h, transform: `translate3d(0, ${pill.y}px, 0)`, opacity: 1 }
-                : { width: 0, height: 0, opacity: 0 }} />
+        {pill && (
+          <span ref={pillRef} aria-hidden="true" className="dock-indicator dock-indicator-rail left-0 top-0"
+                style={{
+                  width: pill.w, height: pill.h,
+                  transform: `translate3d(0, ${pill.y}px, 0)`,
+                  opacity: 1,
+                  ...(siap ? null : { transition: 'none' }),
+                }} />
+        )}
         {RAIL_GROUPS.map((g) => (
           <div key={g.title ?? 'utama'} role="group" aria-label={g.title ? 'Bagian ' + g.title : undefined}
                className="flex shrink-0 flex-col gap-0.5">

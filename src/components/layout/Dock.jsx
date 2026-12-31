@@ -147,13 +147,18 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   const pillRef = useRef(null)
   const prevTab = useRef(tab)
   const [pill, setPill] = useState(null)
+  const [siap, setSiap] = useState(false)
   const tabIdx = items.findIndex(([key]) => key === tab)
   /* Pindah menu: pil penanda meluncur sambil memantul kenyal (jelly), serentak dengan
      animasi ikonnya (`NavIcon`). Pilihan pertama tidak dianimasikan. */
   useLayoutEffect(() => {
     if (prevTab.current === tab) return
+    const dari = items.findIndex(([key]) => key === prevTab.current)
     prevTab.current = tab
-    jellyGeser(pillRef.current, { tepi: diTepi(tabIdx, items.length) })
+    jellyGeser(pillRef.current, {
+      dir: dari < 0 || tabIdx >= dari ? 1 : -1,
+      tepi: diTepi(tabIdx, items.length),
+    })
   }, [tab, tabIdx, items])
   /* Getar ringan saat ketukan selesai (klik). */
   const ketukTab = (key) => { haptik(); onTab(key) }
@@ -169,6 +174,13 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
     setPill({ x: ab.left - nb.left, y: ab.top - nb.top, w: ab.width, h: ab.height })
   }, [])
   useLayoutEffect(() => { measure() }, [measure, tab, variant, items])
+  /* Transisi pil baru dinyalakan setelah frame pertama: pil yang baru terukur
+     langsung tampil di tempatnya, tidak meluncur dari pojok kiri atas bilah. */
+  useEffect(() => {
+    if (!pill || siap) return undefined
+    const id = requestAnimationFrame(() => setSiap(true))
+    return () => cancelAnimationFrame(id)
+  }, [pill, siap])
   useEffect(() => {
     const nav = navRef.current
     if (!nav || typeof ResizeObserver === 'undefined') return undefined
@@ -355,8 +367,13 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   }
 
   const pillStyle = pill
-    ? { width: pill.w, height: pill.h, transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`, opacity: 1 }
-    : { width: 0, height: 0, opacity: 0 }
+    ? {
+        width: pill.w, height: pill.h,
+        transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`,
+        opacity: 1,
+        ...(siap ? null : { transition: 'none' }),
+      }
+    : null
 
   return (
     <div className={'pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-end lg:hidden' + (enter ? ' app-rise app-rise-dock' : '')}>
@@ -418,7 +435,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
         <nav ref={navRef} aria-label="Menu utama"
              className={'nav-float pointer-events-auto relative z-30 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex w-[calc(100%-1.5rem)] items-center self-center px-2'
                + (glass ? ' dock-glass' : '')}>
-          <span ref={pillRef} aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-cap" style={pillStyle} />
+          {pill && <span ref={pillRef} aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-cap" style={pillStyle} />}
           {items.map(([key, label, icon]) => (
             <NavCap key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => ketukTab(key)} />
           ))}
@@ -426,7 +443,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
       ) : (
         <nav ref={navRef} aria-label="Menu utama"
              className="nav-bar pointer-events-auto relative z-30 flex w-full px-2 pb-[calc(max(1rem,env(safe-area-inset-bottom))+0.5rem)] pt-4">
-          <span ref={pillRef} aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-pill" style={pillStyle} />
+          {pill && <span ref={pillRef} aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-pill" style={pillStyle} />}
           {items.map(([key, label, icon]) => (
             <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => ketukTab(key)} />
           ))}

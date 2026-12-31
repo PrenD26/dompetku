@@ -25,6 +25,7 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
   const pillRef = useRef(null)
   const prevValue = useRef(value)
   const [pill, setPill] = useState(null)
+  const [siap, setSiap] = useState(false)
   /* Tab paling kiri/kanan: pil tidak boleh menembus jalur (lihat `diTepi` di jelly.js). */
   const idx = items.findIndex((it) => it.key === value)
   /* Setiap pilihan berganti, pil penanda memantul kenyal (efek jelly) sambil meluncur.
@@ -33,8 +34,12 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
      transisi gesernya. Pilihan pertama tidak dianimasikan. */
   useLayoutEffect(() => {
     if (prevValue.current === value) return
+    const dari = items.findIndex((it) => it.key === prevValue.current)
     prevValue.current = value
-    jellyGeser(pillRef.current, { tepi: diTepi(idx, items.length) })
+    jellyGeser(pillRef.current, {
+      dir: dari < 0 || idx >= dari ? 1 : -1,
+      tepi: diTepi(idx, items.length),
+    })
   }, [value, idx, items])
 
   const measure = useCallback(() => {
@@ -53,6 +58,14 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
 
   /* useLayoutEffect: pil sudah di posisi benar sebelum frame pertama dilukis. */
   useLayoutEffect(() => { measure() }, [measure, value, items])
+
+  /* Transisi baru dinyalakan setelah frame pertama selesai. Tanpa jeda ini,
+     pil yang baru terukur bisa meluncur dari pojok kiri atas wadahnya. */
+  useEffect(() => {
+    if (!pill || siap) return undefined
+    const id = requestAnimationFrame(() => setSiap(true))
+    return () => cancelAnimationFrame(id)
+  }, [pill, siap])
 
   useEffect(() => {
     const box = boxRef.current
@@ -76,10 +89,15 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
   return (
     <div ref={boxRef} role={role} aria-label={label}
          className={'dock-seg relative flex p-1 ' + (fill ? '' : 'justify-between ') + className}>
-      <span ref={pillRef} aria-hidden="true" className="dock-indicator dock-indicator-seg left-0"
-            style={pill
-              ? { width: pill.w, height: pill.h, transform: `translate3d(${pill.x}px, 0, 0)`, opacity: 1 }
-              : { width: 0, opacity: 0 }} />
+      {pill && (
+        <span ref={pillRef} aria-hidden="true" className="dock-indicator dock-indicator-seg left-0"
+              style={{
+                width: pill.w, height: pill.h,
+                transform: `translate3d(${pill.x}px, 0, 0)`,
+                opacity: 1,
+                ...(siap ? null : { transition: 'none' }),
+              }} />
+      )}
       {items.map((it) => {
         const on = value === it.key
         const aria = role === 'tablist'

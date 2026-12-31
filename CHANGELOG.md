@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.4.7] — 2026-12-31
+
+### Diperbaiki
+- Animasi pil menu dan tab kini memulur jelas ke arah tujuan.
+- Pil menu dan tab langsung muncul di posisinya saat pertama dibuka.
+
 ## [6.4.6] — 2026-12-31
 
 ### Diperbaiki

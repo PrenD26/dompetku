@@ -1,14 +1,16 @@
 /* Efek jelly (kenyal) untuk pil penanda tab saat pilihan berganti. Dipakai
    bersama SegTabs, Dock, dan Rail.
 
-   Satu tempo untuk semua: pil digeser CSS (`.dock-indicator`) dan denyut
-   bentuknya lewat WAAPI pada properti `scale` (terpisah dari `transform`).
-   Durasinya HARUS sama dengan transisi CSS supaya gerak geser dan denyut
-   selesai bersamaan; lihat `GESER_MS` dan `styles/amoled.css`.
+   Satu tempo untuk semua: pil digeser CSS (`.dock-indicator`) dan bentuknya
+   memulur lewat WAAPI pada properti `scale` (terpisah dari `transform`).
+   Durasinya HARUS sama dengan transisi CSS supaya gerak geser dan mulur selesai
+   bersamaan; lihat `GESER_MS` dan `styles/amoled.css`.
 
-   Denyutnya sengaja kecil (maks ±3,5%), tanpa lonjakan besar atau titik tumpu
-   di tepi, jadi terasa kenyal tetapi tidak memusingkan. Saat gerak Mati
-   (`reduced()`), CSS langsung pindah dan WAAPI tidak dijalankan. */
+   Bentuknya melar ke arah tujuan: titik tumpu di sisi belakang gerakan, jadi
+   sisi depan memanjang dulu lalu menyusut sedikit dan mengendap. Untuk tab
+   paling tepi titik tumpunya di sisi tepi tab itu sendiri supaya mulurnya
+   selalu ke dalam dan tidak menembus jalur. Saat gerak Mati (`reduced()`),
+   CSS langsung pindah dan WAAPI tidak dijalankan. */
 
 import { gerakMs, reduced } from './gerak.js'
 
@@ -17,24 +19,47 @@ export const EASE_GESER = 'cubic-bezier(.2, .8, .25, 1)'
 export const JELLY_MS = GESER_MS
 
 /* `idx` = urutan tab tujuan, `n` = jumlah tab. Tab paling kiri/kanan memakai
-   denyut lebih kecil supaya pil tidak terlihat menembus jalur. */
+   mulur lebih kecil supaya pil tidak terlihat menembus jalur. */
 export const diTepi = (idx, n) => n > 1 && (idx === 0 || idx === n - 1)
 
-const POLA = [
-  { scale: '1 1', offset: 0 },
-  { scale: '1.035 .972', offset: 0.24 },
-  { scale: '.988 1.01', offset: 0.56 },
-  { scale: '1.006 .996', offset: 0.8 },
-  { scale: '1 1', offset: 1 },
-]
+/* Amplitudo sepanjang sumbu gerak (`along`) dan sumbu silang (`cross`).
+   Rail (sumbu Y) lebih kecil karena pilnya lebar: memendek sedikit saja sudah
+   terlihat. */
+const AMP = {
+  x: { along: 0.12, cross: 0.065 },
+  y: { along: 0.10, cross: 0.04 },
+}
 
-/* `axis` = 'x' (Dock, SegTabs) atau 'y' (Rail): sumbu gerak yang melebar,
-   sumbu lainnya menyusut sedikit. `tepi` meredam denyutnya. */
-const polaPil = (axis, tepi) => {
-  const k = tepi ? 0.72 : 1
-  return POLA.map((f) => {
-    const [x, y] = f.scale.split(' ').map((v) => 1 + (Number(v) - 1) * k)
-    return { scale: axis === 'y' ? `${y} ${x}` : `${x} ${y}`, offset: f.offset }
+const bulat = (v) => Math.round(v * 1e4) / 1e4
+
+/* Titik tumpu skala mengikuti arah gerak: bergerak maju (ke kanan/bawah) →
+   menempel di sisi belakang (kiri/atas) agar memulur ke depan. Di tab tepi,
+   titik tumpu pindah ke sisi tepi tujuan supaya memulur ke dalam wadah. */
+function originPil(axis, { tepi, dir }) {
+  const maju = dir >= 0
+  if (axis === 'y') {
+    if (tepi) return maju ? 'center bottom' : 'center top'
+    return maju ? 'center top' : 'center bottom'
+  }
+  if (tepi) return maju ? 'right center' : 'left center'
+  return maju ? 'left center' : 'right center'
+}
+
+function polaPil(axis, { tepi }) {
+  const { along, cross } = AMP[axis] || AMP.x
+  const k = tepi ? 0.82 : 1
+  const a = along * k
+  const c = cross * k
+  const langkah = [
+    { offset: 0, along: 1, cross: 1 },
+    { offset: 0.22, along: 1 + a, cross: 1 - c },
+    { offset: 0.54, along: 1 - a * 0.3, cross: 1 + c * 0.35 },
+    { offset: 0.82, along: 1 + a * 0.16, cross: 1 - c * 0.15 },
+    { offset: 1, along: 1, cross: 1 },
+  ]
+  return langkah.map((f) => {
+    const [sx, sy] = axis === 'y' ? [f.cross, f.along] : [f.along, f.cross]
+    return { scale: `${bulat(sx)} ${bulat(sy)}`, offset: f.offset }
   })
 }
 
@@ -52,40 +77,46 @@ function skalaSekarang(el) {
   } catch { return null }
 }
 
-function denyut(el, axis, tepi, ms) {
+function bersihkan(el, rec) {
+  if (aktif.get(el) === rec) aktif.delete(el)
+  if (el.style.transformOrigin === rec.origin) el.style.transformOrigin = ''
+}
+
+function denyut(el, axis, { ms, dir = 1, tepi = false }) {
   if (!el) return null
   const lama = aktif.get(el)
   if (typeof el.animate !== 'function' || reduced()) {
-    lama?.cancel()
-    aktif.delete(el)
+    if (lama) { lama.anim.cancel(); bersihkan(el, lama) }
     return null
   }
   const duration = gerakMs(ms)
   if (!(duration > 0)) {
-    lama?.cancel()
-    aktif.delete(el)
+    if (lama) { lama.anim.cancel(); bersihkan(el, lama) }
     return null
   }
-  const frames = polaPil(axis, tepi)
+  const frames = polaPil(axis, { tepi })
   if (lama) {
     const cur = skalaSekarang(el)
-    lama.cancel()
-    if (cur) frames[0] = { scale: `${cur[0]} ${cur[1]}`, offset: 0 }
+    lama.anim.cancel()
+    if (cur) frames[0] = { ...frames[0], scale: `${cur[0]} ${cur[1]}` }
   }
-  const anim = el.animate(frames, { duration, easing: EASE_GESER })
-  aktif.set(el, anim)
-  const lepas = () => { if (aktif.get(el) === anim) aktif.delete(el) }
+  const origin = originPil(axis, { tepi, dir })
+  el.style.transformOrigin = origin
+  const anim = el.animate(frames, { duration, easing: 'linear' })
+  const rec = { anim, origin }
+  aktif.set(el, rec)
+  const lepas = () => bersihkan(el, rec)
   anim.onfinish = lepas
   anim.oncancel = lepas
   return anim
 }
 
-export function jelly(el, axis = 'x', ms = JELLY_MS) {
-  return denyut(el, axis, false, ms)
+export function jelly(el, axis = 'x', { ms = JELLY_MS, dir = 1, tepi = false } = {}) {
+  return denyut(el, axis, { ms, dir, tepi })
 }
 
-export function jellyGeser(el, { tepi = false, ms = GESER_MS } = {}) {
-  return denyut(el, 'x', tepi, ms)
+export function jellyGeser(el, { ms = GESER_MS, dir = 1, tepi = false } = {}) {
+  return denyut(el, 'x', { ms, dir, tepi })
 }
 
 /* Pantulan ringan untuk kartu wallet setelah mendarat / kembali ke tempatnya.
