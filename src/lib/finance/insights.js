@@ -18,6 +18,7 @@ import { merchantKey } from './rules.js'
 import { goalSaved } from './goals.js'
 import { cadenceLabel, cadenceOf, hargaNaik } from './recurring.js'
 import { detectJadwal, detectSalary } from './gaji.js'
+import { lonjakanPengeluaran, transaksiMiripHariIni } from './janggal.js'
 
 const DAY = 86400000
 const ymd = (d) => d.toLocaleDateString('en-CA')
@@ -162,6 +163,40 @@ export function buildInsights(input = {}, now = new Date(), opts = {}) {
         action: { kind: 'search', query: catName[top.catId] ?? '', label: 'Lihat' },
       })
     }
+  }
+
+  /* 3b. Pengeluaran janggal: satu transaksi dalam sepekan terakhir jauh di atas
+     kebiasaan kelompoknya (minimal 2x median dan selisih Rp50rb). */
+  const sistem = new Set(categories.filter((c) => c.sistem).map((c) => String(c.id)))
+  const lonjak = lonjakanPengeluaran(txs, { categories, today, skip: sistem })
+  if (lonjak) {
+    const kali = Math.round(lonjak.ratio * 10) / 10
+    push({
+      id: `janggal-lonjakan:${lonjak.tx.id ?? `${lonjak.tx.occurred_on}:${lonjak.amount}:${lonjak.key}`}`,
+      tone: 'warn',
+      title: `${clamp(lonjak.label, 24)} ${String(kali).replace('.', ',')}× biasanya`,
+      body: `${fmt(lonjak.amount)} — biasanya ${fmt(lonjak.base)}`,
+      amount: lonjak.amount - lonjak.base,
+      priority: 62,
+      action: { kind: 'search', query: lonjak.label, label: 'Lihat' },
+    })
+  }
+
+  /* 3c. Dua pengeluaran mirip di hari yang sama (nominal, kategori, waktu berdekatan). */
+  const mirip = transaksiMiripHariIni(txs, today, now instanceof Date ? now.getTime() : now)[0]
+  if (mirip) {
+    const first = mirip[0]
+    const label = first.note ? clamp(first.note, 28) : (catName[first.category_id] ?? 'Pengeluaran')
+    const jumlah = mirip.reduce((s, t) => s + num(t.amount), 0)
+    push({
+      id: `janggal-mirip:${today}:${mirip.map((t) => t.id ?? `${t.occurred_time ?? ''}:${t.amount}`).join(':')}`,
+      tone: 'urgent',
+      title: `Ada ${mirip.length} transaksi mirip hari ini`,
+      body: `${label} ${fmt(first.amount)} × ${mirip.length}`,
+      amount: jumlah,
+      priority: 82,
+      action: { kind: 'search', query: first.note || catName[first.category_id] || '', label: 'Periksa' },
+    })
   }
 
   /* 4. Tagihan berulang yang jatuh tempo dalam 3 hari. Melewati tanggal jatuh

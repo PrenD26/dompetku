@@ -21,6 +21,8 @@ const LOOK = {
   'aman-minus': ['chart', 'blue'],
   'laju-belanja': ['trend', 'slate'],
   'kategori-melonjak': ['trend', 'slate'],
+  'janggal-lonjakan': ['alert', 'amber'],
+  'janggal-mirip': ['copy', 'red'],
   'tagihan-dekat': ['av-repeat', 'purple'],
   'langganan-mirip': ['av-repeat', 'purple'],
   'langganan-naik': ['av-repeat', 'purple'],

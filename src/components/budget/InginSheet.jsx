@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
 import { simpanPrefAkun } from '../../lib/data/prefAkun'
 import { HARI_TUNGGU, bersihkanIngin, hariIni, umur } from '../../lib/finance/ingin'
+import { statusIngin } from '../../lib/finance/inginAman'
 import { DEFAULT_LOOK } from '../../lib/finance/goalLook'
 import { maskedRupiah, useMasked } from '../../lib/util/format'
 import { done } from '../../lib/view/toast'
@@ -10,6 +11,11 @@ import { KCARD } from '../layout/KelolaHead'
 import Icon from '../ui/Icon'
 
 const PIL = 'min-h-10 cursor-pointer rounded-full px-3.5 text-[13px] font-bold disabled:opacity-60 '
+const STATUS_STYLE = {
+  aman: { chip: 'bg-[var(--ok-bg)] text-pos', icon: 'check' },
+  'tunggu-gajian': { chip: 'bg-[color-mix(in_srgb,var(--amber)_14%,transparent)] text-[var(--amber)]', icon: 'clock' },
+  'geser-bulan-depan': { chip: 'bg-[var(--alert-bg)] text-neg', icon: 'alert' },
+}
 
 export default function InginSheet({ d, onClose, onCek }) {
   useMasked()
@@ -65,6 +71,8 @@ export default function InginSheet({ d, onClose, onCek }) {
       {list.map((x) => {
         const hari = umur(x)
         const tanya = hari >= HARI_TUNGGU
+        const st = statusIngin(x, d)
+        const gaya = st ? STATUS_STYLE[st.status] : null
         return (
           <div key={x.id} className={KCARD + ' p-4'}>
             <div className="flex items-baseline justify-between gap-3">
@@ -74,6 +82,15 @@ export default function InginSheet({ d, onClose, onCek }) {
             <p className={'m-0 mt-0.5 text-[12.5px] ' + (tanya ? 'font-bold text-[var(--amber)]' : 'text-muted')}>
               {tanya ? 'Masih mau?' : `Ditanya lagi ${HARI_TUNGGU - hari} hari lagi`}
             </p>
+            {st && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className={'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold ' + gaya.chip}>
+                  <Icon name={gaya.icon} size={12} />
+                  {st.label}
+                </span>
+                <span className="text-[12px] text-muted">{st.note}</span>
+              </div>
+            )}
             <div className="mt-2.5 flex flex-wrap gap-2">
               <button type="button" disabled={busy} onClick={() => onCek(x)} className={PIL + 'bg-brand-100 text-brand-600'}>Aman gak?</button>
               <button type="button" disabled={busy} onClick={() => jadiTujuan(x)} className={PIL + 'bg-brand-100 text-brand-600'}>Jadi tujuan</button>

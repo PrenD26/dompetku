@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.5.3",
+  "version": "6.5.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -137,6 +137,8 @@
     "test:cocok-saldo": "node tests/test-cocok-saldo.mjs",
     "test:pos": "node tests/test-pos-porsi.mjs",
     "test:ganda": "node tests/test-ganda-ingin.mjs",
+    "test:ingin-aman": "node tests/test-ingin-aman.mjs",
+    "test:janggal": "node tests/test-janggal.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

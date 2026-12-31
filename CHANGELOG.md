@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.5.4] — 2026-12-31
+
+### Baru
+- Daftar keinginan menunjukkan status aman, tunggu gajian, atau geser bulan depan.
+- Status memakai perkiraan saldo dan uang aman yang sudah ada.
+- Pengeluaran yang jauh di atas kebiasaan muncul sebagai peringatan di Saran.
+- Dua transaksi mirip di hari yang sama diingatkan agar bisa diperiksa.
+
 ## [6.5.3] — 2026-12-31
 
 ### Baru
