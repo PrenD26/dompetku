@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.5.0] — 2026-12-31
+
+### Baru
+- Patungan: bagi satu pengeluaran dengan teman, rata atau per barang.
+- Bagian teman otomatis menjadi piutang, anggaran hanya menghitung bagianmu.
+- Kirim tagihan ke teman lewat WhatsApp.
+
 ## [6.4.9] — 2026-12-31
 
 ### Baru

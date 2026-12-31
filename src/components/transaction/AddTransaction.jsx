@@ -23,6 +23,7 @@ import { jumlahBarang, jumlahPcs, rapikanIsi, totalIsi } from '../../lib/scan/is
 import { ask } from '../../lib/view/confirm'
 import { useViewLayer } from '../../lib/view/history'
 import RincianBarang from '../harga/RincianBarang'
+import PatunganSheet from './PatunganSheet'
 import { daftarBarang, kunciNama } from '../../lib/finance/hargaBarang'
 import { useAliasBarang } from '../../lib/data/useAliasBarang'
 import { pickerRows, walletLabel } from '../../lib/finance/walletInduk'
@@ -167,6 +168,17 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   }, [picked])
 
   const nominal = valueOf(pad)
+  /* Patungan hanya untuk pengeluaran rupiah yang sudah tersimpan di server. Setelah piutang dibuat, nominal
+     di form sudah basi, jadi menutup lembar harus menutup panel supaya tidak tertimpa saat Simpan. */
+  const patungan = tx?.patungan ?? null
+  const bisaPatungan = edit && tx.kind === 'pengeluaran' && !tx.pending && !tx.group_id && !tx.fee_of && !tx.fx_currency
+  const patunganJadi = useRef(false)
+  const bukaPatungan = () => {
+    const berubah = nominal !== Number(tx.amount) || accountId !== tx.account_id || date !== tx.occurred_on
+      || note.trim() !== (tx.note ?? '') || JSON.stringify(isi ?? null) !== JSON.stringify(tx.isi_struk ?? null)
+    if (berubah && !patungan) return setError('Simpan perubahan dulu, lalu buka lagi')
+    setView('patungan')
+  }
   const showOps = ops || Boolean(pad.pending)
   const balanceOf = (id) => Number(accounts.find((a) => a.id === id)?.balance ?? 0)
   /* Saat MENGUBAH transaksi, saldo wallet masih memuat transaksi lama. Tanpa
@@ -551,7 +563,9 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     <Sheet float title="Isi struk" onClose={backToForm} exitRef={sheetExit}>
       {(close) => {
         const daftar = isi ?? []
-        const selisih = nominal - totalIsi(daftar)
+        /* Transaksi patungan menyimpan bagian sendiri; struknya tetap dibandingkan dengan total bayar. */
+        const dibayar = nominal + (patungan?.bagian ?? []).reduce((s, b) => s + Number(b.jumlah), 0)
+        const selisih = dibayar - totalIsi(daftar)
         return (
           <>
             <p className="m-0 mt-1 text-[13px] text-muted">{jumlahBarang(daftar)} barang · {jumlahPcs(daftar)} pcs</p>
@@ -584,7 +598,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                   <dd className="m-0 text-right tabular-nums">{selisih < 0 ? '- ' : '+ '}{rupiah(Math.abs(selisih))}</dd>
                 </>
               )}
-              <dt className="font-bold">Total</dt><dd className="m-0 text-right font-bold tabular-nums">{rupiah(nominal)}</dd>
+              <dt className="font-bold">Total</dt><dd className="m-0 text-right font-bold tabular-nums">{rupiah(dibayar)}</dd>
             </dl>
             <p className="mb-0 mt-2 text-[11.5px] leading-snug text-muted">Mengubah isi struk tidak mengubah nominal transaksi.</p>
             <div className="mt-4 flex gap-3">
@@ -926,6 +940,18 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             <Icon name="av-pencil" size={20} className="shrink-0 text-muted" />
             <span className={'min-w-0 flex-1 truncate ' + (note.trim() ? 'font-semibold' : 'text-muted')}>{note.trim() || 'Tambah catatan'}</span>
           </button>
+          {bisaPatungan && (
+            <>
+              <div aria-hidden="true" className="mx-5 h-px bg-line" />
+              <button type="button" onClick={bukaPatungan}
+                      className="flex min-h-[54px] w-full cursor-pointer items-center gap-3.5 px-5 text-left text-[15px]">
+                <Icon name="users" size={20} className="shrink-0 text-muted" />
+                <span className="flex-1">Patungan</span>
+                <span className={patungan ? 'font-semibold' : 'text-muted'}>{patungan ? `${patungan.bagian.length} teman` : 'Bagi tagihan'}</span>
+                <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
+              </button>
+            </>
+          )}
           {isi?.length > 0 && (
             <>
               <div aria-hidden="true" className="mx-5 h-px bg-line" />
@@ -953,6 +979,10 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
 
       {view === 'note' && noteSheet}
       {view === 'struk' && strukSheet}
+      {view === 'patungan' && (
+        <PatunganSheet tx={tx} exitRef={sheetExit} onDone={() => { patunganJadi.current = true }}
+                       onClose={() => (patunganJadi.current ? onSaved('edited') : backToForm())} />
+      )}
       {view === 'harga' && hargaSheet}
       {view === 'fee' && feeSheet}
       {view === 'fx' && fxSheet}

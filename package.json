@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.4.9",
+  "version": "6.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
     "versi": "node scripts/bump-version.mjs",
     "test:uang-aman": "node tests/test-uang-aman.mjs",
     "test:harga": "node tests/test-harga-barang.mjs",
+    "test:patungan": "node tests/test-patungan.mjs",
     "test:version": "node tests/test-version.mjs",
     "test:changelog": "node tests/test-changelog.mjs",
     "test:update": "node tests/test-update.mjs",
