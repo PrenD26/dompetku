@@ -22,6 +22,9 @@ import { cariGanda } from '../../lib/finance/ganda'
 import { jumlahBarang, jumlahPcs, rapikanIsi, totalIsi } from '../../lib/scan/isiStruk'
 import { ask } from '../../lib/view/confirm'
 import { useViewLayer } from '../../lib/view/history'
+import RincianBarang from '../harga/RincianBarang'
+import { daftarBarang, kunciNama } from '../../lib/finance/hargaBarang'
+import { useAliasBarang } from '../../lib/data/useAliasBarang'
 import { pickerRows, walletLabel } from '../../lib/finance/walletInduk'
 import { amountLabel, isBayarTagihan, isPaylater, shownAmount } from '../../lib/finance/paylater'
 import { EMPTY, press, valueOf } from '../../lib/util/kalkulator'
@@ -73,6 +76,9 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
   const [note, setNote] = useState(tx?.note ?? prefill?.note ?? '')
   /* Isi struk (hasil Pindai Struk): daftar barang, satu transaksi tetap satu kategori. */
   const [isi, setIsi] = useState(() => tx?.isi_struk ?? prefill?.isiStruk ?? null)
+  const aliasBarang = useAliasBarang()
+  /* Nama struk yang riwayat harganya sedang dibuka dari lembar Isi struk. */
+  const [hargaNama, setHargaNama] = useState('')
   /* Biaya admin transfer (opsional, hanya transfer baru): dicatat sebagai pengeluaran "Biaya admin" dari wallet asal. */
   const [fee, setFee] = useState('')
   /* Kurs asing (fase 7): nominal asli + kurs dicatat bersama transaksi; `amount` tetap rupiah. */
@@ -137,7 +143,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      Tambah wallet/kategori adalah lapisan KEDUA di atas pemilih wallet/daftar
      kategori, jadi punya entri riwayat sendiri (`sheet`): setelah back menutupnya,
      back berikutnya masih menutup pemilih di bawahnya. */
-  const nestedSheet = view === 'walletNew' || view === 'category'
+  const nestedSheet = view === 'walletNew' || view === 'category' || view === 'harga'
   useViewLayer(view !== 'form', () => (sheetExit.current ? sheetExit.current() : backToForm()))
   useViewLayer(nestedSheet, () => {
     if (view === 'category') setView('categories')
@@ -532,6 +538,15 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      kategori tetap apa adanya saat kembali. Ini juga yang membuat back
      perangkat cukup menutup lembar (useViewLayer), bukan panel. */
   const sheetBtn = 'inline-flex h-12 min-w-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-[15px] disabled:opacity-60 '
+  /* Barang (setelah gabungan nama) yang memuat nama struk ini, dari transaksi tersimpan. */
+  const semuaBarang = view === 'struk' || view === 'harga' ? daftarBarang(txs, aliasBarang) : []
+  const barangDari = (nama) => semuaBarang.find((b) => b.asal.some((a) => a.kunci === kunciNama(nama))) ?? null
+  const barangHarga = view === 'harga' ? barangDari(hargaNama) : null
+  const hargaSheet = barangHarga && (
+    <Sheet float title={barangHarga.nama} onClose={() => setView('struk')} exitRef={sheetExit}>
+      {() => <div className="mt-3 max-h-[62vh] overflow-y-auto"><RincianBarang barang={barangHarga} /></div>}
+    </Sheet>
+  )
   const strukSheet = (
     <Sheet float title="Isi struk" onClose={backToForm} exitRef={sheetExit}>
       {(close) => {
@@ -548,6 +563,10 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
                            onChange={(e) => setIsi(daftar.map((x, j) => (j === i ? { ...x, nama: e.target.value } : x)))}
                            className="w-full min-w-0 bg-transparent text-[15px] text-ink outline-none" />
                     <div className="text-xs text-muted">{it.qty} × {it.harga != null ? rupiah(it.harga) : '-'}</div>
+                    {barangDari(it.nama) && (
+                      <button type="button" onClick={() => { setHargaNama(it.nama); setView('harga') }}
+                              className="min-h-8 cursor-pointer text-[12px] font-bold text-brand-600">Riwayat harga</button>
+                    )}
                   </div>
                   <b className="whitespace-nowrap text-sm tabular-nums">{rupiah(it.jumlah)}</b>
                   <button type="button" aria-label={`Hapus ${it.nama}`} onClick={() => setIsi(daftar.filter((_, j) => j !== i))}
@@ -934,6 +953,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
 
       {view === 'note' && noteSheet}
       {view === 'struk' && strukSheet}
+      {view === 'harga' && hargaSheet}
       {view === 'fee' && feeSheet}
       {view === 'fx' && fxSheet}
       {view === 'heard' && heardSheet}

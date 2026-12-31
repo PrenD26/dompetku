@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.4.9] — 2026-12-31
+
+### Baru
+- Menu Harga barang melacak harga belanjaan dari struk yang dipindai.
+- Lihat toko termurah dan riwayat harga tiap barang.
+- Nama barang yang beda di tiap toko bisa digabungkan.
+
 ## [6.4.8] — 2026-12-31
 
 ### Diperbaiki

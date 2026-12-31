@@ -21,6 +21,7 @@ import { cashAccounts } from '../lib/finance/paylater'
 import Bersama from './Bersama'
 import FiturRows from '../components/budget/FiturRows'
 import TripPanel from '../components/perjalanan/TripPanel'
+import HargaBarang from '../components/harga/HargaBarang'
 import { BeliSheet, RekapSheet } from '../components/budget/FiturSheets'
 import { DESK_COL, DESK_MAIN, DESK_SEG, DESK_SPLIT } from '../components/layout/Desktop'
 
@@ -36,6 +37,7 @@ const VIEW_TITLES = {
   tujuan: 'Semua tujuan',
   'arus-kas': 'Arus ke depan',
   perjalanan: 'Perjalanan',
+  'harga-barang': 'Harga barang',
 }
 
 /* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
@@ -131,7 +133,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
       <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []}
                      onOpen={() => setModal({ type: 'recur', start: 'list' })} />
       <NaikHarga items={naik} onOpen={(id) => setModal({ type: 'recur', start: id })} />
-      <FiturRows onIngin={() => setModal({ type: 'ingin' })} onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} onTrip={() => go('perjalanan')} />
+      <FiturRows onIngin={() => setModal({ type: 'ingin' })} onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} onTrip={() => go('perjalanan')} onHarga={() => go('harga-barang')} />
     </>
   )
   const catatBeli = (item) => {
@@ -164,6 +166,8 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
   let body
   if (view === 'perjalanan') {
     body = <div className={DESK_MAIN}><TripPanel userId={d.userId} txs={d.txs ?? []} /></div>
+  } else if (view === 'harga-barang') {
+    body = <div className={DESK_MAIN}><HargaBarang txs={d.txs ?? []} onClose={back} /></div>
   } else if (view === 'tujuan') {
     body = (
       <SavingsGoals userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
