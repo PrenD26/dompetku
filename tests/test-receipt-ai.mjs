@@ -76,7 +76,7 @@ check(local.amount === 30250, 'parser lokal membaca total', local.amount)
   check(r?.merchant === 'Indomaret', 'pedagang dirapikan', r?.merchant)
   check(r?.categoryId === 'c-makan', 'kategori valid dipakai', r?.categoryId)
   check(r?.payment === 'tunai' && r.accountId === 'w-tunai', 'bayar tunai → wallet Tunai', [r?.payment, r?.accountId])
-  check(r?.note === 'Indomaret — Indomie Goreng ×2, Aqua 600ml, Roti Tawar', 'catatan dari pedagang + item', r?.note)
+  check(r?.note === 'Indomaret · 3 barang' && r.noteLama === 'Indomaret — Indomie Goreng ×2, Aqua 600ml, Roti Tawar', 'catatan pendek + versi lama', [r?.note, r?.noteLama])
   check(r?.extras.tax === 2750 && r.extras.subtotal === 27500, 'pajak dan subtotal tercetak dipakai', r?.extras)
 }
 
@@ -227,7 +227,7 @@ const VGOOD = { ...GOOD, time: '14:01', receipt_no: 'INV-2026-0042', address: 'J
   check(r?.date === '2026-11-12' && r.time === '14:01' && r.receiptNo === 'INV-2026-0042', 'tanggal, jam, nomor struk', [r?.date, r?.time, r?.receiptNo])
   check(r?.categoryId === 'c-makan' && r.payment === 'tunai' && r.accountId === 'w-tunai', 'kategori valid dan wallet tunai', [r?.categoryId, r?.accountId])
   check(r?.ai?.status === 'ok' && r.ai.mode === 'vision', 'ditandai jalur foto', r?.ai)
-  check(r?.note === 'Indomaret — Indomie Goreng ×2, Aqua 600ml, Roti Tawar', 'catatan dari pedagang + item', r?.note)
+  check(r?.note === 'Indomaret · 3 barang' && r.noteLama === 'Indomaret — Indomie Goreng ×2, Aqua 600ml, Roti Tawar', 'catatan pendek + versi lama', [r?.note, r?.noteLama])
 }
 {
   const r = validateVisionReceipt({ ...VGOOD, total: 30000 }, CTX, TODAY)

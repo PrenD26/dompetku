@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.4.1",
+  "version": "6.4.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -114,6 +114,7 @@
     "test:huruf": "node tests/test-typo.mjs",
     "test:sfx": "node tests/test-sfx.mjs",
     "test:struk": "node tests/test-receipt-ai.mjs",
+    "test:isi-struk": "node tests/test-isi-struk.mjs",
     "test:motion": "node tests/test-motion.mjs",
     "test:gerak": "node tests/test-gerak.mjs",
     "test:masuk": "node tests/test-masuk.mjs",

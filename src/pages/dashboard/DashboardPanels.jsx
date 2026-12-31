@@ -25,6 +25,7 @@ import WealthSources from '../../components/wallet/WealthSources'
 import DebtReceivable from '../../components/debt/DebtReceivable'
 import WalletDetail from '../../components/wallet/WalletDetail'
 import { navTransition } from '../../lib/view/vt'
+import { rapikanIsi } from '../../lib/scan/isiStruk'
 import { KELOLA_FULL, PANEL_LABEL } from './panelMeta'
 
 export default function DashboardPanels({
@@ -139,6 +140,8 @@ export default function DashboardPanels({
               date: r.date || '',
               time: r.time || '',
               note: r.note || r.merchant || '',
+              noteLama: r.noteLama || '',
+              isiStruk: rapikanIsi(r.items),
               categoryId: r.categoryId || guess?.id || '',
               ...(r.accountId ? { accountId: r.accountId } : {}),
               hint: r.ai?.status === 'ok'

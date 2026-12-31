@@ -26,9 +26,10 @@
 import { allNumbers } from './ocr.js'
 import { fixLetters } from './letters.js'
 import { kategoriPilihan } from '../finance/kategoriSistem.js'
+import { MAKS_BARANG, ringkasNote } from './isiStruk.js'
 
 const MAX_TEXT = 3000
-const MAX_ITEMS = 40
+const MAX_ITEMS = MAKS_BARANG
 const MAX_NAME = 40
 const MAX_NOTE = 120
 const TIMEOUT_MS = 15_000
@@ -229,7 +230,8 @@ export function validateReceipt(out, local = {}, ctx = {}, today = '', text = ''
     categoryId: category?.id ?? '',
     accountId: cash?.id ?? '',
     check,
-    note: buildNote(merchant, items),
+    note: ringkasNote(merchant, items),
+    noteLama: buildNote(merchant, items),
   }
 }
 
@@ -261,7 +263,8 @@ export async function enrichReceipt(local, { text = '', marked = '', enabled = t
     items: localItems,
     extras: {},
     check,
-    note: localItems.length ? buildNote(local.merchant, localItems) : local.note,
+    note: localItems.length ? ringkasNote(local.merchant, localItems) : local.note,
+    noteLama: localItems.length ? buildNote(local.merchant, localItems) : local.note,
   }
   if (!enabled) return { ...base, ai: { status: 'off' } }
   if (String(text).replace(/\s/g, '').length < 20) return { ...base, ai: { status: 'skip' } }
@@ -352,7 +355,8 @@ export function validateVisionReceipt(out, ctx = {}, today = '') {
     categoryId: category?.id ?? '',
     accountId: cash?.id ?? '',
     check,
-    note: buildNote(merchant, items),
+    note: ringkasNote(merchant, items),
+    noteLama: buildNote(merchant, items),
     ai: { status: 'ok', mode: 'vision' },
   }
 }

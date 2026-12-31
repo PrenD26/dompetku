@@ -6,6 +6,7 @@ import { parseDateQuery } from './cariTanggal.js'
 import { parseAmountRange } from './cariNominal.js'
 import { norm, words, similarWord } from './cari.js'
 import { TYPE_LABEL } from './investasi.js'
+import { namaBarang } from '../scan/isiStruk.js'
 
 const MONTHS = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember']
 
@@ -33,7 +34,7 @@ export function searchTxs(q, { txs = [], trades = [], inv = {}, accName = {}, ca
     if (x.type === 'investasi') {
       const i = inv[x.investment_id]
       parts.push('investasi', i?.name, i?.venue, i?.provider, TYPE_LABEL[i?.type])
-    } else parts.push(x.note, catName[x.category_id])
+    } else parts.push(x.note, catName[x.category_id], namaBarang(x.isi_struk))
     return norm(parts.join(' '))
   }
   const byDate = (a, b) => b.occurred_on.localeCompare(a.occurred_on) || String(b.created_at).localeCompare(String(a.created_at))

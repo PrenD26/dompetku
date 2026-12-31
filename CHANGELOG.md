@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.4.2] — 2026-12-31
+
+### Baru
+- Struk yang dipindai kini menyimpan daftar barangnya, bukan sekadar satu kalimat keterangan.
+- Isi struk bisa dilihat dan diubah dari layar ubah transaksi.
+- Transaksi dari struk punya tanda jumlah barang di Riwayat.
+- Pencarian bisa menemukan transaksi lewat nama barang di struknya.
+
+### Diperbaiki
+- Keterangan struk kini singkat dan rapi, tidak terpotong lagi pada belanja besar.
+
 ## [6.4.1] — 2026-12-31
 
 ### Baru

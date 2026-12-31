@@ -3,6 +3,7 @@ import { rupiah } from '../../lib/util/format'
 import { timeLabel } from '../../lib/util/dates'
 import { CatTile } from '../layout/KelolaHead'
 import { isPindahKantong } from '../../lib/finance/walletInduk'
+import { cariBarang, jumlahBarang } from '../../lib/scan/isiStruk'
 
 /* Warna ikon mengikuti arah, bukan kategori: masuk hijau, keluar merah,
    transfer/tabungan bersama biru, investasi abu-biru. */
@@ -32,6 +33,8 @@ function Hl({ text, q }) {
 export default function TxRow({ x, accName, catName, catIcon = {}, invName = {}, onOpen, select = null, card = false, kelompok = null, round = false, mark = '' }) {
   const trade = x.type === 'investasi'
   let title, sub, amount, tone = '', icon, tint
+  const nBarang = x.kind === 'transfer' ? 0 : jumlahBarang(x.isi_struk)
+  const hit = mark && nBarang ? cariBarang(x.isi_struk, mark) : null
   if (trade) {
     const buy = x.kind === 'beli'
     title = `${buy ? 'Beli' : x.kind === 'dividen' ? 'Dividen' : 'Jual'} ${invName[x.investment_id] ?? 'investasi'}`
@@ -84,7 +87,20 @@ export default function TxRow({ x, accName, catName, catIcon = {}, invName = {},
         <CatTile icon={icon} tint={tint} size={38} />
         <div className="min-w-0">
           <div className="truncate text-sm font-bold">{mark ? <Hl text={title} q={mark} /> : title}</div>
-          <div className="truncate text-xs text-muted">{sub}</div>
+          <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+            <span className="truncate">{sub}</span>
+            {nBarang > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--chip)] px-2 py-px text-[11px] font-bold text-brand-600">
+                <Icon name="av-receipt" size={11} />{nBarang} barang
+              </span>
+            )}
+          </div>
+          {hit && (
+            <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-ink">
+              <Icon name="av-receipt" size={12} className="shrink-0 text-muted" />
+              <span className="truncate"><Hl text={`${hit.nama} × ${hit.qty}`} q={mark} /></span>
+            </div>
+          )}
         </div>
       </div>
       <b className={'whitespace-nowrap text-sm ' + tone}>{amount}</b>

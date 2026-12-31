@@ -19,6 +19,7 @@ import SegTabs from '../ui/SegTabs'
 import MoneyInput from '../ui/MoneyInput'
 import { editTransaction, saveTransaction, saveTransfer } from '../../lib/data/offline'
 import { cariGanda } from '../../lib/finance/ganda'
+import { jumlahBarang, jumlahPcs, rapikanIsi, totalIsi } from '../../lib/scan/isiStruk'
 import { ask } from '../../lib/view/confirm'
 import { useViewLayer } from '../../lib/view/history'
 import { pickerRows, walletLabel } from '../../lib/finance/walletInduk'
@@ -70,6 +71,8 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     return amount ? { entry: String(amount), pending: null, fresh: true } : EMPTY
   })
   const [note, setNote] = useState(tx?.note ?? prefill?.note ?? '')
+  /* Isi struk (hasil Pindai Struk): daftar barang, satu transaksi tetap satu kategori. */
+  const [isi, setIsi] = useState(() => tx?.isi_struk ?? prefill?.isiStruk ?? null)
   /* Biaya admin transfer (opsional, hanya transfer baru): dicatat sebagai pengeluaran "Biaya admin" dari wallet asal. */
   const [fee, setFee] = useState('')
   /* Kurs asing (fase 7): nominal asli + kurs dicatat bersama transaksi; `amount` tetap rupiah. */
@@ -271,6 +274,10 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     }
     if (fxOn) Object.assign(payload, { fx_currency: fx.cur.trim().toUpperCase(), fx_amount: fxNum(fx.amt), fx_rate: fxNum(fx.rate) })
     else if (edit && tx.fx_currency) Object.assign(payload, { fx_currency: null, fx_amount: null, fx_rate: null })
+    /* Kolom isi_struk hanya dikirim bila perlu, jadi transaksi biasa tak butuh migrasinya. */
+    const isiBersih = kind === 'transfer' ? null : rapikanIsi(isi)
+    if (isiBersih) payload.isi_struk = isiBersih
+    else if (edit && tx.isi_struk) payload.isi_struk = null
     const ganda = edit ? null : cariGanda(txs, payload)
     if (ganda) {
       menanya.current = true
@@ -281,11 +288,20 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       menanya.current = false
       if (!lanjut) { setBusy(false); setBusyKind(null); return }
     }
-    const res = edit
-      ? await editTransaction(userId, tx, payload)
+    const kirim = (p) => (edit
+      ? editTransaction(userId, tx, p)
       : feeAmt > 0
-        ? await saveTransfer(userId, payload, feeAmt)
-        : await saveTransaction(userId, payload)
+        ? saveTransfer(userId, p, feeAmt)
+        : saveTransaction(userId, p))
+    let res = await kirim(payload)
+    /* Migrasi isi struk belum dijalankan: simpan tanpa kolom itu, rincian barang kembali ke keterangan seperti dulu. */
+    if (res.error && payload.isi_struk && /isi_struk/.test(res.error.message)) {
+      const lama = { ...payload }
+      delete lama.isi_struk
+      if (prefill?.noteLama && note.trim() === prefill.note) lama.note = prefill.noteLama
+      res = await kirim(lama)
+      if (!res.error) toast.warn('Rincian barang masuk ke keterangan. Jalankan migrasi terbaru agar tersimpan terpisah.', { id: 'isi-struk-migrasi', duration: 6000 })
+    }
     if (res.error) {
       setBusy(false); setBusyKind(null)
       return setError(/fx_(currency|amount|rate)/.test(res.error.message) ? 'Jalankan migrasi terbaru dulu' : res.error.message)
@@ -516,6 +532,53 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
      kategori tetap apa adanya saat kembali. Ini juga yang membuat back
      perangkat cukup menutup lembar (useViewLayer), bukan panel. */
   const sheetBtn = 'inline-flex h-12 min-w-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-[15px] disabled:opacity-60 '
+  const strukSheet = (
+    <Sheet float title="Isi struk" onClose={backToForm} exitRef={sheetExit}>
+      {(close) => {
+        const daftar = isi ?? []
+        const selisih = nominal - totalIsi(daftar)
+        return (
+          <>
+            <p className="m-0 mt-1 text-[13px] text-muted">{jumlahBarang(daftar)} barang · {jumlahPcs(daftar)} pcs</p>
+            <ul className="m-0 mt-3 max-h-[46vh] list-none overflow-y-auto rounded-2xl bg-[var(--surface)] p-0">
+              {daftar.map((it, i) => (
+                <li key={i} className="flex items-center gap-2 px-4 py-2 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-line">
+                  <div className="min-w-0 flex-1">
+                    <input value={it.nama} maxLength={60} aria-label={`Nama barang ${i + 1}`}
+                           onChange={(e) => setIsi(daftar.map((x, j) => (j === i ? { ...x, nama: e.target.value } : x)))}
+                           className="w-full min-w-0 bg-transparent text-[15px] text-ink outline-none" />
+                    <div className="text-xs text-muted">{it.qty} × {it.harga != null ? rupiah(it.harga) : '-'}</div>
+                  </div>
+                  <b className="whitespace-nowrap text-sm tabular-nums">{rupiah(it.jumlah)}</b>
+                  <button type="button" aria-label={`Hapus ${it.nama}`} onClick={() => setIsi(daftar.filter((_, j) => j !== i))}
+                          className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted">
+                    <Icon name="x" size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <dl className="m-0 mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[14px]">
+              <dt className="text-muted">Subtotal barang</dt><dd className="m-0 text-right tabular-nums">{rupiah(totalIsi(daftar))}</dd>
+              {selisih !== 0 && (
+                <>
+                  <dt className="text-muted">{selisih < 0 ? 'Diskon' : 'Pajak dan biaya lain'}</dt>
+                  <dd className="m-0 text-right tabular-nums">{selisih < 0 ? '- ' : '+ '}{rupiah(Math.abs(selisih))}</dd>
+                </>
+              )}
+              <dt className="font-bold">Total</dt><dd className="m-0 text-right font-bold tabular-nums">{rupiah(nominal)}</dd>
+            </dl>
+            <p className="mb-0 mt-2 text-[11.5px] leading-snug text-muted">Mengubah isi struk tidak mengubah nominal transaksi.</p>
+            <div className="mt-4 flex gap-3">
+              <button type="button" onClick={() => { setIsi(null); close() }}
+                      className="min-h-12 flex-1 cursor-pointer rounded-full bg-[var(--surface)] text-sm font-bold text-neg">Hapus isi struk</button>
+              <button type="button" onClick={close}
+                      className="min-h-12 flex-1 cursor-pointer rounded-full bg-brand-500 text-sm font-extrabold text-white">Selesai</button>
+            </div>
+          </>
+        )
+      }}
+    </Sheet>
+  )
   const noteSheet = (
     <Sheet float title="Catatan" onClose={backToForm} exitRef={sheetExit}>
       {(close) => (
@@ -844,6 +907,18 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
             <Icon name="av-pencil" size={20} className="shrink-0 text-muted" />
             <span className={'min-w-0 flex-1 truncate ' + (note.trim() ? 'font-semibold' : 'text-muted')}>{note.trim() || 'Tambah catatan'}</span>
           </button>
+          {isi?.length > 0 && (
+            <>
+              <div aria-hidden="true" className="mx-5 h-px bg-line" />
+              <button type="button" onClick={() => setView('struk')} aria-label={`Isi struk: ${jumlahBarang(isi)} barang`}
+                      className="flex min-h-[54px] w-full cursor-pointer items-center gap-3.5 px-5 text-left text-[15px]">
+                <Icon name="av-receipt" size={20} className="shrink-0 text-muted" />
+                <span className="flex-1">Isi struk</span>
+                <span className="font-semibold">{jumlahBarang(isi)} barang</span>
+                <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
+              </button>
+            </>
+          )}
         </div>
         </div>
 
@@ -858,6 +933,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       </form>
 
       {view === 'note' && noteSheet}
+      {view === 'struk' && strukSheet}
       {view === 'fee' && feeSheet}
       {view === 'fx' && fxSheet}
       {view === 'heard' && heardSheet}
