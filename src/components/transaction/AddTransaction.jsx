@@ -18,6 +18,8 @@ import WalletMark from '../wallet/WalletMark'
 import SegTabs from '../ui/SegTabs'
 import MoneyInput from '../ui/MoneyInput'
 import { editTransaction, saveTransaction, saveTransfer } from '../../lib/data/offline'
+import { cariGanda } from '../../lib/finance/ganda'
+import { ask } from '../../lib/view/confirm'
 import { useViewLayer } from '../../lib/view/history'
 import { pickerRows, walletLabel } from '../../lib/finance/walletInduk'
 import { amountLabel, isBayarTagihan, isPaylater, shownAmount } from '../../lib/finance/paylater'
@@ -242,8 +244,11 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     if (next) changeKind(next.key)
   }
 
+  /* Menahan ketukan kedua selagi dialog catatan ganda terbuka. */
+  const menanya = useRef(false)
+
   const save = async (stay) => {
-    if (busy) return
+    if (busy || menanya.current) return
     if (!nominal) return setError('Nominal harus lebih dari 0')
     if (short) return setError('Saldo tidak mencukupi')
     if (kind === 'transfer' && (!toId || toId === accountId))
@@ -266,6 +271,16 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
     }
     if (fxOn) Object.assign(payload, { fx_currency: fx.cur.trim().toUpperCase(), fx_amount: fxNum(fx.amt), fx_rate: fxNum(fx.rate) })
     else if (edit && tx.fx_currency) Object.assign(payload, { fx_currency: null, fx_amount: null, fx_rate: null })
+    const ganda = edit ? null : cariGanda(txs, payload)
+    if (ganda) {
+      menanya.current = true
+      const lanjut = await ask(
+        `Sudah ada catatan ${rupiah(ganda.amount)}${ganda.note ? ` (${ganda.note})` : ''}${ganda.occurred_time ? ` jam ${String(ganda.occurred_time).slice(0, 5)}` : ''}. Tetap simpan lagi?`,
+        { title: 'Catatan ganda?', confirm: 'Tetap simpan', danger: false },
+      )
+      menanya.current = false
+      if (!lanjut) { setBusy(false); setBusyKind(null); return }
+    }
     const res = edit
       ? await editTransaction(userId, tx, payload)
       : feeAmt > 0

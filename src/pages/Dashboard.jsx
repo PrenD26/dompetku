@@ -20,6 +20,7 @@ import Kekayaan from './Kekayaan'
 import Riwayat from './Riwayat'
 import { toast, useToastFrom } from '../lib/view/toast'
 import { useCekAlarm } from '../lib/pasar/useCekAlarm'
+import { useIngatIngin } from '../lib/data/useIngatIngin'
 import { groupByDay } from '../lib/util/dates'
 import { cashAccounts } from '../lib/finance/paylater'
 import { isAllocGoal } from '../lib/finance/goals'
@@ -192,6 +193,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
   const [loaded, setLoaded] = useState(false)
   const [online, setOnline] = useState(navigator.onLine)
   useCekAlarm(session.user.user_metadata?.avara_alarm, online)
+  useIngatIngin(userId, session.user.user_metadata?.avara_ingin)
   const [cachedAt, setCachedAt] = useState(null)
   const [error, setError] = useState('')
   /* Sembunyikan angka — hanya kartu Total Kekayaan di halaman ini plus
@@ -850,7 +852,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
           <div className={(tabAnim ? tabAnim + ' ' : '') + 'rise-stagger'}>
             <HeaderTitleContext.Provider value={headerTitle}>
               <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle} req={rencanaReq} onReqDone={() => setRencanaReq(null)}
-                       d={{ userId, posLinks: session.user.user_metadata?.avara_pos, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
+                       d={{ userId, posLinks: session.user.user_metadata?.avara_pos, ingin: session.user.user_metadata?.avara_ingin, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
                            catatBeli: (b) => { setScanPrefill({ kind: 'pengeluaran', amount: b.amount, note: b.name }); setPanel('transaksi') } }} />
             </HeaderTitleContext.Provider>
           </div>

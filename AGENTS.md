@@ -221,3 +221,5 @@ v6.2.9: menu **Kekayaan** jadi **Keuangan** dan **Investasi** jadi **Aset** (key
 v6.3.9: Pos tahunan (Tabungan) dan Target porsi (Aset), tanpa migrasi; kaitan dan target di metadata akun. **Menunggu uji di HP.**
 
 v6.4.0: Saran beli bulanan (Target porsi) dan alarm harga di Pasar, dicek hanya saat aplikasi dibuka. **Menunggu uji di HP.**
+
+v6.4.1: peringatan catatan ganda di form Catat dan Daftar keinginan (metadata akun). **Menunggu uji di HP.**

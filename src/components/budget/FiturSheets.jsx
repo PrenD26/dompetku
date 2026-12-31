@@ -6,6 +6,8 @@ import { maskedRupiah, useMasked } from '../../lib/util/format'
 import { rekap } from '../../lib/finance/rekap'
 import { parseBelanja, simulasi } from '../../lib/finance/simulasi'
 import { idSistem } from '../../lib/finance/kategoriSistem'
+import { MAKS_INGIN, bersihkanIngin, hariIni } from '../../lib/finance/ingin'
+import { simpanPrefAkun } from '../../lib/data/prefAkun'
 import { bagikanRekap } from '../../lib/view/rekapGambar'
 import { toast } from '../../lib/view/toast'
 
@@ -91,10 +93,28 @@ export function RekapSheet({ d, onClose }) {
 
 const TONE = { aman: 'text-pos', ketat: 'text-[var(--amber)]', tunda: 'text-neg', kurang: 'text-neg' }
 
-export function BeliSheet({ d, onClose, onCatat }) {
+export function BeliSheet({ d, onClose, onCatat, awal = '', onSimpan }) {
   useMasked()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(awal)
+  const [busy, setBusy] = useState(false)
   const item = parseBelanja(text)
+  const tersimpan = item && bersihkanIngin(d.ingin).some((x) => x.name.toLowerCase() === String(item.name).toLowerCase())
+
+  const simpan = async () => {
+    setBusy(true)
+    try {
+      if (bersihkanIngin(d.ingin).length >= MAKS_INGIN) throw new Error(`Daftar keinginan penuh (${MAKS_INGIN}).`)
+      await simpanPrefAkun('avara_ingin', (lama) => [
+        { id: Date.now().toString(36), name: String(item.name || 'Barang').slice(0, 60), price: item.amount, since: hariIni() },
+        ...bersihkanIngin(lama),
+      ])
+      toast.success('Disimpan ke Daftar keinginan')
+      onSimpan?.()
+    } catch (e) {
+      toast.error(e.message || 'Gagal menyimpan')
+    }
+    setBusy(false)
+  }
   const s = item && simulasi({ amount: item.amount, total: d.total, safe: d.safe, cashflow: d.cashflow })
   return (
     <div className="flex flex-col gap-3">
@@ -115,6 +135,10 @@ export function BeliSheet({ d, onClose, onCatat }) {
             ? <Box label="Perkiraan saldo akhir siklus" value={maskedRupiah(s.akhir.after)} tone={s.akhir.after < 0 ? 'text-neg' : ''} note={`Sebelumnya ${maskedRupiah(s.akhir.before)}`} />
             : <Box label="Saldo setelah beli" value={maskedRupiah(s.sisaSaldo)} tone={s.sisaSaldo < 0 ? 'text-neg' : ''} />}
           <button type="button" className={pillBtn + ' w-full'} onClick={() => onCatat(item)}>Catat pembelian</button>
+          <button type="button" disabled={busy || tersimpan} onClick={simpan}
+                  className="min-h-11 w-full cursor-pointer rounded-full bg-brand-100 text-[14.5px] font-bold text-brand-600 disabled:opacity-60">
+            {tersimpan ? 'Sudah ada di Daftar keinginan' : 'Simpan dulu ke Daftar keinginan'}
+          </button>
         </>
       )}
     </div>

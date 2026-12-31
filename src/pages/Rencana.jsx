@@ -7,6 +7,7 @@ import CashflowPanel from '../components/budget/CashflowPanel'
 import Insights from '../components/budget/Insights'
 import SavingsGoals from '../components/budget/SavingsGoals'
 import PosTahunan from '../components/budget/PosTahunan'
+import InginSheet from '../components/budget/InginSheet'
 import RecurringPeek from '../components/budget/RecurringPeek'
 import NaikHarga from '../components/budget/NaikHarga'
 import RecurringList from '../components/transaction/RecurringList'
@@ -130,7 +131,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
       <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []}
                      onOpen={() => setModal({ type: 'recur', start: 'list' })} />
       <NaikHarga items={naik} onOpen={(id) => setModal({ type: 'recur', start: id })} />
-      <FiturRows onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} onTrip={() => go('perjalanan')} />
+      <FiturRows onIngin={() => setModal({ type: 'ingin' })} onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} onTrip={() => go('perjalanan')} />
     </>
   )
   const catatBeli = (item) => {
@@ -254,7 +255,13 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
           </Modal>
         ) : modalHeld.data.type === 'beli' ? (
           <Modal closing={modalHeld.closing} label="Aman gak kalau beli ini" onClose={closeModal} smooth>
-            <BeliSheet d={d} onClose={closeModal} onCatat={catatBeli} />
+            <BeliSheet key={modalHeld.data.n ?? 0} d={d} onClose={closeModal} onCatat={catatBeli} awal={modalHeld.data.awal}
+                       onSimpan={() => setModal({ type: 'ingin' })} />
+          </Modal>
+        ) : modalHeld.data.type === 'ingin' ? (
+          <Modal closing={modalHeld.closing} label="Daftar keinginan" onClose={closeModal} smooth>
+            <InginSheet d={d} onClose={closeModal}
+                        onCek={(x) => setModal({ type: 'beli', n: Date.now(), awal: x ? `beli ${x.name} ${x.price}` : '' })} />
           </Modal>
         ) : modalHeld.data.type === 'rekap' ? (
           <Modal closing={modalHeld.closing} label="Rekap siklus lalu" onClose={closeModal} smooth>

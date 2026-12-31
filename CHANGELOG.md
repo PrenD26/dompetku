@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.4.1] — 2026-12-31
+
+### Baru
+- Avara bertanya dulu bila catatan yang sama baru saja disimpan.
+- Simpan barang incaran di Daftar keinginan.
+- Setelah 7 hari Avara bertanya apakah masih mau.
+- Barang incaran bisa dijadikan tujuan tabungan.
+
 ## [6.4.0] — 2026-12-31
 
 ### Baru
