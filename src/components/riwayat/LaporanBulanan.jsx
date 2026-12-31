@@ -3,7 +3,7 @@ import { rupiah } from '../../lib/util/format'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { toast } from '../../lib/view/toast'
 import { useViewLayer } from '../../lib/view/history'
-import { laporanBulanan, laporanTahunan, geserBulan } from '../../lib/finance/laporan'
+import { awalMinggu, geserBulan, geserMinggu, laporanBulanan, laporanMingguan, laporanTahunan } from '../../lib/finance/laporan'
 import { bagikanLaporan } from '../../lib/view/rekapGambar'
 import { LINE_REST, LINE_STYLES } from '../budget/CategoryLines'
 import Icon from '../ui/Icon'
@@ -75,6 +75,15 @@ function Porsi({ rows, semua, onSemua, ariaLabel }) {
   )
 }
 
+const labelMinggu = (w) => {
+  const [y, m, d] = w.split('-').map(Number)
+  const a = new Date(y, m - 1, d)
+  const b = new Date(y, m - 1, d + 6)
+  const beda = a.getFullYear() !== b.getFullYear()
+  const f = (x, yr) => x.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', ...(yr ? { year: 'numeric' } : {}) })
+  return `${f(a, beda)} – ${f(b, true)}`
+}
+
 function Pilihan({ title, sub, onClick, disabled = false }) {
   return (
     <button type="button" disabled={disabled} onClick={onClick}
@@ -86,7 +95,7 @@ function Pilihan({ title, sub, onClick, disabled = false }) {
 }
 
 export default function LaporanBulanan({
-  month, current, onMonth, onClose,
+  month, current, today = new Date().toLocaleDateString('en-CA'), onMonth, onClose,
   txs, trades, categories, grupGroups, grupMap,
   budgets, spent, goals, goalEntries, paydayDay,
   onPdf, onCsv, pdfBusy = false,
@@ -94,6 +103,7 @@ export default function LaporanBulanan({
   const [shareBusy, setShareBusy] = useState(false)
   const [mode, setMode] = useState('bulan')
   const [year, setYear] = useState(Number(month.slice(0, 4)))
+  const [week, setWeek] = useState(() => awalMinggu(today))
   const [per, setPer] = useState('kategori')
   const [semua, setSemua] = useState(false)
   const [unduh, setUnduh] = useState(false)
@@ -101,6 +111,7 @@ export default function LaporanBulanan({
   /* Tombol back menutup lembar Unduh dulu, baru halaman Laporan. */
   useViewLayer(unduh, () => (unduhExit.current ? unduhExit.current() : setUnduh(false)), 'sheet')
   const nowYear = Number(current.slice(0, 4))
+  const nowWeek = awalMinggu(today)
   const r = useMemo(() => laporanBulanan({
     txs, trades, categories, grupGroups, grupMap,
     budgets, spent, goals, goalEntries, month, paydayDay,
@@ -108,15 +119,20 @@ export default function LaporanBulanan({
   const rt = useMemo(() => laporanTahunan({
     txs, trades, categories, grupGroups, grupMap, year,
   }), [txs, trades, categories, grupGroups, grupMap, year])
+  const rw = useMemo(() => laporanMingguan({
+    txs, trades, categories, grupGroups, grupMap, week,
+  }), [txs, trades, categories, grupGroups, grupMap, week])
   const tahun = mode === 'tahun'
-  const d = tahun ? rt : r
-  const periode = tahun ? `Tahun ${rt.year}` : label(r.month)
-  const satuan = tahun ? 'tahun ini' : 'bulan ini'
-  const prev = tahun ? String(rt.prevYear) : label(r.prevMonth, { month: 'short' })
+  const minggu = mode === 'minggu'
+  const d = tahun ? rt : minggu ? rw : r
+  const periode = tahun ? `Tahun ${rt.year}` : minggu ? labelMinggu(rw.week) : label(r.month)
+  const satuan = tahun ? 'tahun ini' : minggu ? 'minggu ini' : 'bulan ini'
+  const prev = tahun ? String(rt.prevYear) : minggu ? 'minggu lalu' : label(r.prevMonth, { month: 'short' })
   const perGrup = per === 'grup' && d.kelompok.pakaiGrup
   const rows = perGrup ? d.kelompok.rows : d.katKeluar
   const csv = () => (tahun
     ? onCsv(`${rt.year}-01-01`, `${rt.year + 1}-01-01`, `laporan-${rt.year}.csv`)
+    : minggu ? onCsv(rw.week, rw.end, `laporan-minggu-${rw.week}.csv`)
     : onCsv(month))
   const unduhLalu = (close, fn) => close(() => { setUnduh(false); fn() })
 
@@ -127,8 +143,8 @@ export default function LaporanBulanan({
       const arah = banding?.type === 'up' ? `naik ${banding.pct}%`
         : banding?.type === 'down' ? `turun ${banding.pct}%` : banding ? 'sama' : ''
       await bagikanLaporan({
-        period: tahun ? `Tahun ${rt.year}` : label(r.month),
-        name: tahun ? `laporan-${rt.year}.png` : `laporan-${r.month.slice(0, 7)}.png`,
+        period: tahun ? `Tahun ${rt.year}` : minggu ? labelMinggu(rw.week) : label(r.month),
+        name: tahun ? `laporan-${rt.year}.png` : minggu ? `laporan-minggu-${rw.week}.png` : `laporan-${r.month.slice(0, 7)}.png`,
         netLabel: `Ditabung ${satuan}`,
         net: signed(d.net),
         netNegatif: d.net < 0,
@@ -155,18 +171,22 @@ export default function LaporanBulanan({
 
       <div className="px-4">
         <SegTabs role="tablist" label="Jangka laporan" value={mode}
-                 onChange={(k) => { if (k === 'tahun') setYear(Number(month.slice(0, 4))); setSemua(false); setMode(k) }}
-                 items={[{ key: 'bulan', label: 'Bulanan' }, { key: 'tahun', label: 'Tahunan' }]} />
+                 onChange={(k) => {
+                   if (k === 'tahun') setYear(Number(month.slice(0, 4)))
+                   if (k === 'minggu') setWeek(nowWeek)
+                   setSemua(false); setMode(k)
+                 }}
+                 items={[{ key: 'bulan', label: 'Bulanan' }, { key: 'minggu', label: 'Mingguan' }, { key: 'tahun', label: 'Tahunan' }]} />
 
         <div className="mt-4 flex items-center justify-center gap-1">
-          <button type="button" className={ARROW} aria-label={tahun ? 'Tahun sebelumnya' : 'Bulan sebelumnya'}
-                  onClick={() => (tahun ? setYear(rt.year - 1) : onMonth(geserBulan(month, -1)))}>
+          <button type="button" className={ARROW} aria-label={tahun ? 'Tahun sebelumnya' : minggu ? 'Minggu sebelumnya' : 'Bulan sebelumnya'}
+                  onClick={() => (tahun ? setYear(rt.year - 1) : minggu ? setWeek(geserMinggu(week, -1)) : onMonth(geserBulan(month, -1)))}>
             <Icon name="chevron-left" size={20} />
           </button>
           <div className="w-44 truncate text-center text-[15px] font-bold">{periode}</div>
-          <button type="button" className={ARROW} aria-label={tahun ? 'Tahun berikutnya' : 'Bulan berikutnya'}
-                  disabled={tahun ? rt.year >= nowYear : month >= current}
-                  onClick={() => (tahun ? setYear(rt.year + 1) : onMonth(geserBulan(month, 1)))}>
+          <button type="button" className={ARROW} aria-label={tahun ? 'Tahun berikutnya' : minggu ? 'Minggu berikutnya' : 'Bulan berikutnya'}
+                  disabled={tahun ? rt.year >= nowYear : minggu ? week >= nowWeek : month >= current}
+                  onClick={() => (tahun ? setYear(rt.year + 1) : minggu ? setWeek(geserMinggu(week, 1)) : onMonth(geserBulan(month, 1)))}>
             <Icon name="chevron-right" size={20} />
           </button>
         </div>
@@ -286,12 +306,16 @@ export default function LaporanBulanan({
           {(close) => (
             <div>
               <p className="m-0 text-[13px] text-muted">{periode}</p>
-              {!tahun && (
+              {mode === 'bulan' && (
                 <Pilihan title="PDF bulan ini" sub="Laporan bulan yang dipilih" onClick={() => unduhLalu(close, () => onPdf(false))} />
               )}
-              <Pilihan title={tahun ? 'CSV tahun ini' : 'CSV bulan ini'} sub="Untuk dibuka di Excel atau Sheets"
+              {minggu && (
+                <Pilihan title="PDF minggu ini" sub="Laporan minggu yang dipilih"
+                         onClick={() => unduhLalu(close, () => onPdf(false, { week: rw.week, end: rw.end, label: `Minggu ${periode}` }))} />
+              )}
+              <Pilihan title={tahun ? 'CSV tahun ini' : minggu ? 'CSV minggu ini' : 'CSV bulan ini'} sub="Untuk dibuka di Excel atau Sheets"
                        onClick={() => unduhLalu(close, csv)} />
-              {!tahun && (
+              {mode === 'bulan' && (
                 <Pilihan title="PDF semua transaksi" sub="Seluruh riwayat, bukan hanya bulan ini" onClick={() => unduhLalu(close, () => onPdf(true))} />
               )}
             </div>

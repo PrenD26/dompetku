@@ -335,7 +335,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     budgets, budgetMap, budgetLimit, budgetUsed, budgetPct, safe,
     due, todayKey, debtDue, debtTile,
     accName, kelompok, catName, catIcon, invName, balances, goals, rules,
-    insights, status, cashflow, arusDepan, cycleDays, cycleTotals, cycleNext,
+    insights, status, cashflow, spendingPlan, arusDepan, cycleDays, cycleTotals, cycleNext,
     tagihan, kategoriTop, bulanIni, mingguIni, rajin, investTren,
     jatah, cepat, rasio, langganan, boros,
     urgentInsights, cycleInsights, hasCycle, hasSaran,
@@ -871,7 +871,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
               online, syncQueue, userId, load, retryItem, removeItem, setConfirmItem, setPanel, catIcon,
               needOnline, skipDue, setFocusDebt, lay, renderItem, renderWidget, selected, setSelId, hideWidget,
               moveWidget, moveTo, movable, rows,
-              txs: view.txs, categories: base.categories, snapshots: base.snapshots, wealthTotal, groupNow,
+              txs: view.txs, categories: base.categories, snapshots: base.snapshots, wealthTotal, groupNow, spendingPlan, masked, loaded,
             }} />
           </div>
         )}

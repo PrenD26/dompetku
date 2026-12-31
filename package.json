@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.3.4",
+  "version": "6.3.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "prepare": "node scripts/setup-hooks.mjs",
     "versi": "node scripts/bump-version.mjs",
+    "test:uang-aman": "node tests/test-uang-aman.mjs",
     "test:version": "node tests/test-version.mjs",
     "test:changelog": "node tests/test-changelog.mjs",
     "test:update": "node tests/test-update.mjs",

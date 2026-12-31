@@ -16,6 +16,11 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.3.5] — 2026-12-31
+
+### Baru
+- Penyempurnaan dan perbaikan kecil.
+
 ## [6.3.4] — 2026-12-31
 
 ### Baru

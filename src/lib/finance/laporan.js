@@ -24,12 +24,50 @@ const namaKategori = (id, catName) => {
   return catName[String(id)] ?? 'Tanpa kategori'
 }
 const totalOf = (cats, kind) => cats.filter((c) => c.kind === kind).reduce((s, c) => s + num(c.total), 0)
+const addDays = (date, n) => {
+  const [y, m, d] = String(date ?? '').split('-').map(Number)
+  return ymd(new Date(y, (m || 1) - 1, (d || 1) + n))
+}
 
 /** Geser bulan sejauh `n` dari `month` (YYYY-MM-01 atau YYYY-MM). Hasil YYYY-MM-01. */
 export function geserBulan(month, n) {
   const [y, m] = monthStart(month).split('-').map(Number)
   const d = new Date(y, m - 1 + n, 1)
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`
+}
+
+/** Tanggal Senin dari minggu yang memuat `date` (YYYY-MM-DD). Minggu = Senin–Minggu. */
+export function awalMinggu(date) {
+  const [y, m, d] = String(date ?? '').split('-').map(Number)
+  const dt = new Date(y, (m || 1) - 1, d || 1)
+  return addDays(ymd(dt), -((dt.getDay() + 6) % 7))
+}
+
+/** Geser minggu sejauh `n` dari `week` (tanggal apa pun di minggu itu). Hasil YYYY-MM-DD (Senin). */
+export function geserMinggu(week, n) {
+  return addDays(awalMinggu(week), n * 7)
+}
+
+/* Ringkasan kategori untuk rentang tanggal [from, to) — minggu bisa melintasi dua bulan. */
+function katRentang(txs, trades, from, to, includeInv) {
+  const map = {}
+  for (const t of txs) {
+    if (!t.occurred_on || t.occurred_on < from || t.occurred_on >= to) continue
+    if (t.kind !== 'pemasukan' && t.kind !== 'pengeluaran') continue
+    const k = `${t.kind}|${t.category_id ?? ''}`
+    map[k] ??= { category_id: t.category_id ?? null, kind: t.kind, total: 0 }
+    map[k].total += num(t.amount)
+  }
+  if (includeInv) {
+    for (const t of trades) {
+      if (!t.account_id || !t.occurred_on || t.occurred_on < from || t.occurred_on >= to) continue
+      const buy = t.kind === 'beli'
+      const key = buy ? '__inv_beli' : '__inv_jual'
+      map[key] ??= { category_id: key, kind: buy ? 'pengeluaran' : 'pemasukan', total: 0 }
+      map[key].total += buy ? num(t.amount) + num(t.fee) : num(t.amount) - num(t.fee)
+    }
+  }
+  return Object.values(map)
 }
 
 function rincian(cats, kind, prevCats, catName) {
@@ -248,6 +286,103 @@ function sorotanTahunan({ months, katKeluar, year }) {
     })
   }
   return out.slice(0, 3)
+}
+
+const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+
+function sorotanMingguan({ txs, from, to, katKeluar }) {
+  const out = []
+  const top = katKeluar[0]
+  if (top) {
+    out.push({
+      id: 'terbesar', tone: 'info', icon: 'report',
+      title: `Pengeluaran terbesar: ${top.name}`,
+      body: `${rp(top.total)}, ${top.pct}% dari pengeluaran`,
+    })
+  }
+  const naik = katKeluar
+    .filter((r) => r.change?.type === 'up' && r.change.diff > 0)
+    .sort((a, b) => b.change.diff - a.change.diff)[0]
+  if (naik) {
+    const prev = naik.total - naik.change.diff
+    out.push({
+      id: `naik:${naik.key}`, tone: 'warn', icon: 'trend-up',
+      title: `${naik.name} naik ${naik.change.pct}% dari minggu lalu`,
+      body: `${rp(prev)} menjadi ${rp(naik.total)}`,
+    })
+  }
+  const perDay = new Map()
+  for (const t of txs) {
+    if (t.kind !== 'pengeluaran') continue
+    const d = String(t.occurred_on ?? '').slice(0, 10)
+    if (!d || d < from || d >= to) continue
+    perDay.set(d, (perDay.get(d) ?? 0) + num(t.amount))
+  }
+  const boros = [...perDay.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0]
+  if (boros) {
+    const [y, m, d] = boros[0].split('-').map(Number)
+    const dt = new Date(y, m - 1, d)
+    out.push({
+      id: `hari:${boros[0]}`, tone: 'warn', icon: 'report',
+      title: `Hari paling boros: ${NAMA_HARI[dt.getDay()]}, ${d} ${NAMA_BULAN[m - 1]}`,
+      body: `${rp(boros[1])} keluar di hari itu`,
+    })
+  }
+  return out.slice(0, 3)
+}
+
+/** Laporan satu minggu (Senin–Minggu), dibanding minggu sebelumnya. `week` = tanggal
+    apa pun di minggu itu; `now` membatasi minggu berjalan (minggu depan tidak dihitung). */
+export function laporanMingguan({
+  txs = [], trades = [], categories = [], grupGroups = [], grupMap = [],
+  week, now = new Date(), includeInv = false,
+} = {}) {
+  const nowWeek = awalMinggu(ymd(now))
+  const diminta = awalMinggu(week ?? ymd(now))
+  const w = diminta > nowWeek ? nowWeek : diminta
+  const end = addDays(w, 7)
+  const prev = addDays(w, -7)
+  const catName = Object.fromEntries((categories ?? []).map((c) => [String(c.id), c.name]))
+
+  const curCats = katRentang(txs, trades, w, end, includeInv)
+  const prevCats = katRentang(txs, trades, prev, w, includeInv)
+  const income = totalOf(curCats, 'pemasukan')
+  const expense = totalOf(curCats, 'pengeluaran')
+  const prevIncome = totalOf(prevCats, 'pemasukan')
+  const prevExpense = totalOf(prevCats, 'pengeluaran')
+  const net = income - expense
+  const empty = income === 0 && expense === 0
+
+  const katKeluar = rincian(curCats, 'pengeluaran', prevCats, catName)
+  const katMasuk = rincian(curCats, 'pemasukan', prevCats, catName)
+  const grupKeluar = rincianGrup(curCats, 'pengeluaran', grupGroups, grupMap)
+  const pakaiGrup = grupKeluar != null
+  const kelompok = {
+    pakaiGrup,
+    total: expense,
+    rows: segments(pakaiGrup ? grupKeluar : katKeluar, expense),
+  }
+
+  return {
+    week: w,
+    end,
+    prevWeek: prev,
+    empty,
+    income,
+    expense,
+    net,
+    prevIncome,
+    prevExpense,
+    prevNet: prevIncome - prevExpense,
+    savingPct: income > 0 ? Math.round((net / income) * 100) : null,
+    bandingKeluar: banding(expense, prevExpense),
+    bandingMasuk: banding(income, prevIncome),
+    katKeluar,
+    katMasuk,
+    kelompok,
+    teratas: katKeluar.slice(0, 3),
+    sorotan: empty ? [] : sorotanMingguan({ txs, from: w, to: end, katKeluar }),
+  }
 }
 
 /** Laporan satu tahun kalender, dibanding tahun sebelumnya. Bulan setelah

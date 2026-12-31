@@ -9,7 +9,7 @@
 export const NAV_ITEMS = [
   ['ringkasan', 'Ringkasan', 'home'],
   ['riwayat', 'Riwayat', 'receipt'],
-  ['investasi', 'Aset', 'invest'],
+  ['investasi', 'Aset', 'aset'],
 ]
 
 /* Menu utama HP, sama untuk kedua gaya bilah (Preferensi → Tampilan → Navigasi: Dock One UI atau
@@ -21,8 +21,8 @@ export const NAV_ITEMS_MOBILE = [
   ['ringkasan', 'Ringkasan', 'home'],
   ['riwayat', 'Riwayat', 'receipt'],
   ['rencana', 'Rencana', 'plan'],
-  ['kekayaan', 'Keuangan', 'wallet'],
-  ['investasi', 'Aset', 'invest'],
+  ['kekayaan', 'Keuangan', 'keuangan'],
+  ['investasi', 'Aset', 'aset'],
 ]
 
 /* Sidebar laptop: isi Rencana dan Keuangan jadi menu langsung, dikelompokkan. Tab-nya tetap sama dengan HP;
@@ -43,7 +43,7 @@ export const RAIL_GROUPS = [
     { key: 'hutang', label: 'Hutang & piutang', icon: 'av-loan', tab: 'kekayaan', sub: 'hutang' },
   ] },
   { title: 'Aset', items: [
-    { key: 'investasi', label: 'Aset', icon: 'invest', tab: 'investasi' },
+    { key: 'investasi', label: 'Aset', icon: 'aset', tab: 'investasi' },
   ] },
   { title: 'Kelola', items: [
     { key: 'kategori', label: 'Kategori', icon: 'av-shapes', tab: 'kekayaan', sub: 'kategori' },

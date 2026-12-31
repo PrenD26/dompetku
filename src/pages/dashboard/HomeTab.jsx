@@ -10,6 +10,7 @@ import { EditCanvas, EditEntry, HoldToEdit } from '../../components/budget/Ringk
 import { useState } from 'react'
 import { done } from '../../lib/view/toast'
 import AvaraWrappedModal from '../../components/ringkasan/AvaraWrappedModal'
+import UangAmanCard from '../../components/ringkasan/UangAmanCard'
 
 export default function HomeTab({ d }) {
   const {
@@ -53,6 +54,7 @@ export default function HomeTab({ d }) {
         wealthNow={d.wealthTotal}
         groupNow={d.groupNow}
       />
+      {!editing && d.loaded && <UangAmanCard plan={d.spendingPlan} masked={d.masked} cycle={d.cycle} />}
       {!editing && (queue.length > 0 || due.length > 0 || debtDue.length > 0 || urgentInsights.length > 0) && (
         <section aria-label="Hari ini" className="rise-stagger mt-4 flex flex-col gap-2 [&>*]:!mt-0">
           {urgentInsights.map((item) => (

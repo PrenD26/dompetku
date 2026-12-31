@@ -32,6 +32,16 @@ const NAV = {
       </>
     ),
   },
+  keuangan: {
+    shape: <rect data-a="sway" x="2.5" y="6.5" width="19" height="11" rx="3.5" />,
+    line: 'M12 9.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2M5.5 12h.01M18.5 12h.01',
+    cut: <g data-a="sway"><circle cx="12" cy="12" r="2.6" /><path d="M5.5 12h.1M18.5 12h.1" /></g>,
+  },
+  aset: {
+    shape: <path data-a="spark" d="M7.2 4h9.6l4 5.2L12 20.5 3.2 9.2Z" />,
+    line: 'M3.2 9.2h17.6M9 4 7.5 9.2 12 20.5l4.5-11.3L15 4',
+    cut: <g data-a="spark"><path d="M3.2 9.2h17.6M9 4 7.5 9.2 12 20.5l4.5-11.3L15 4" /></g>,
+  },
 }
 
 const line = (d, w = 1.9) => <path d={d} strokeWidth={w} />
@@ -394,7 +404,7 @@ export default function CustomIcon({ name, size = 22, className = '', outline = 
     <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
          strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
          aria-hidden="true" focusable="false" className={className}
-         style={{ verticalAlign: 'baseline' }}>
+         style={{ overflow: 'visible', verticalAlign: 'baseline' }}>
       {!icon && action && !action.solid && action}
       {!icon && action?.solid && (outline && action.off ? action.off : <Solid mask={mask} {...action} />)}
       {icon && !solid && <>{icon.shape}{icon.line && <path d={icon.line} />}</>}

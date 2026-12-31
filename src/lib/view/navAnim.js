@@ -27,4 +27,7 @@ export const NAV_FRAMES = {
   b1: (t) => grow(t, 0, 5.3),
   b2: (t) => grow(t, 0.18, 12),
   b3: (t) => grow(t, 0.36, 18.7),
+  /* Keuangan: uang bergoyang. Aset: permata meletup. */
+  sway: (t) => `rotate(${5 * wave(t)} 12 12)`,
+  spark: (t) => { const s = 1 + 0.2 * Math.sin(Math.PI * t); return scale(s, s, 12, 12) },
 }

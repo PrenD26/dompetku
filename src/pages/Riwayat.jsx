@@ -270,12 +270,16 @@ const [pdfBusy, setPdfBusy] = useState(false)
   const catCount = {}
   if (whichFilter === 'kat') for (const x of applyFilters(pool, { ...filters, catFilter: '' })) catCount[x.category_id] = (catCount[x.category_id] ?? 0) + 1
 
-   const exportPdf = async (all, m = reportMonth) => {
+   const exportPdf = async (all, range = null) => {
      setPdfBusy(true)
      try {
        const { buildStatement } = await import('../lib/impor/statement')
+       const week = range?.week
        await buildStatement({
-         includeInvest: countInv, liveGroup, all, month: m, userName, userEmail, txs, trades, investments, wallets, openings, categories, liveSaldo, liveInvest,
+         includeInvest: countInv, liveGroup, all,
+         month: week ? undefined : reportMonth,
+         ...(week ? { from: week, to: range.end, label: range.label, file: `avara-laporan-minggu-${week}.pdf` } : {}),
+         userName, userEmail, txs, trades, investments, wallets, openings, categories, liveSaldo, liveInvest,
        })
        toast.success('Laporan PDF diunduh', { id: 'pdf', duration: 2500 })
      } catch (e) {
@@ -606,10 +610,10 @@ const [pdfBusy, setPdfBusy] = useState(false)
       {sheet.data?.type === 'report' && (
         <Modal full closing={sheet.closing} label="Laporan" onClose={closeOverlay}>
           <LaporanBulanan
-            month={reportMonth} current={current} onMonth={setReportMonth} onClose={() => setReportOpen(false)}
+            month={reportMonth} current={current} today={todayYmd} onMonth={setReportMonth} onClose={() => setReportOpen(false)}
             txs={txs} trades={trades} categories={categories} grupGroups={grupGroups} grupMap={grupMap}
             budgets={budgets} spent={spent} goals={goals} goalEntries={goalEntries} paydayDay={paydayDay}
-            onPdf={(all) => exportPdf(all, reportMonth)} onCsv={(m, end, name) => exportCsv(m, end, name)} pdfBusy={pdfBusy} />
+            onPdf={(all, range) => exportPdf(all, range)} onCsv={(m, end, name) => exportCsv(m, end, name)} pdfBusy={pdfBusy} />
         </Modal>
       )}
       {sheet.data?.type === 'cat' && (

@@ -3,7 +3,8 @@ const rp = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(Numbe
 const fmt = (d) => { const [y, m, x] = d.split('-'); return `${Number(x)} ${MONTHS[Number(m) - 1].slice(0, 3)} ${y}` }
 
 export async function buildStatement({
-  all, month,liveGroup, userName, userEmail, txs, trades, includeInvest, investments, wallets, openings, categories, liveSaldo, liveInvest,
+  all, month, from: fromIn, to: toIn, label: periodLabel, file: fileName,
+  liveGroup, userName, userEmail, txs, trades, includeInvest, investments, wallets, openings, categories, liveSaldo, liveInvest,
 }) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
 
@@ -43,8 +44,8 @@ export async function buildStatement({
   }
   ev.sort((x, y) => x.date.localeCompare(y.date) || x.at.localeCompare(y.at))
 
-  const from = all ? '0000-00-00' : month
-  const to = all ? '9999-99-99' : (() => { const [y, m] = month.split('-').map(Number); return new Date(y, m, 1).toLocaleDateString('en-CA') })()
+  const from = all ? '0000-00-00' : (fromIn ?? month)
+  const to = all ? '9999-99-99' : (toIn ?? (() => { const [y, m] = month.split('-').map(Number); return new Date(y, m, 1).toLocaleDateString('en-CA') })())
   const before = ev.filter((e) => e.date < from)
   const inP = ev.filter((e) => e.date >= from && e.date < to)
 
@@ -65,8 +66,8 @@ export async function buildStatement({
   const endTotal = startTotal + sum('pemasukan') + sum('pengeluaran') + sum('tabungan') + invest
 
   const todayStr = new Date().toLocaleDateString('en-CA')
-  const [py, pm] = month.split('-').map(Number)
-  const period = all ? `Semua periode (s.d. ${fmt(todayStr)})` : `${MONTHS[pm - 1]} ${py}`
+  const [py, pm] = (month ?? from).split('-').map(Number)
+  const period = all ? `Semua periode (s.d. ${fmt(todayStr)})` : (periodLabel ?? `${MONTHS[pm - 1]} ${py}`)
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const W = doc.internal.pageSize.getWidth()
@@ -217,5 +218,5 @@ export async function buildStatement({
     doc.text('Dibuat otomatis oleh Avara. Angka berasal dari catatan pengguna.', M, H - 8)
     doc.text(`Halaman ${i} dari ${pages}`, W - M, H - 8, { align: 'right' })
   }
-  doc.save(all ? 'avara-laporan-semua.pdf' : `avara-laporan-${month.slice(0, 7)}.pdf`)
+  doc.save(all ? 'avara-laporan-semua.pdf' : (fileName ?? `avara-laporan-${month.slice(0, 7)}.pdf`))
 }

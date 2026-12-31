@@ -24,6 +24,7 @@ import { buildInsights, buildStatus, urgentToday } from '../../lib/finance/insig
 import { askSaran } from '../../lib/finance/statusAi'
 import { withGoalProgress } from '../../lib/finance/goals'
 import { forecast } from '../../lib/finance/cashflow'
+import { uangAman } from '../../lib/finance/uangAman'
 import { spendByDay, cycleFlow, nextCycleStart } from '../../lib/finance/harian'
 import {
   dailyAllowance, investTrend, monthSpend, noteStreak, quickEntries,
@@ -254,6 +255,15 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [total, base.recurring, view.debts, budgets, spent, view.txs, cycle.start, cycle.end, todayKey, paylaterTagihan])
 
+  /* Uang aman memakai saldo wallet aktif, alokasi tabungan, dan prakiraan
+     yang sama dengan Arus ke depan. Tidak menyentuh saldo atau database. */
+  const spendingPlan = useMemo(() => uangAman({
+    accounts, goals: base.goals, goalEntries: base.goalEntries,
+    recurring: base.recurring, debts: view.debts || [], budgets, spent,
+    txs: view.txs, cycle, paydayDay: base.profile?.payday_day ?? null, paylater: paylaterTagihan,
+  }, new Date()), [accounts, base.goals, base.goalEntries, base.recurring, base.profile?.payday_day,
+    view.debts, view.txs, budgets, spent, cycle.start, cycle.end, todayKey, paylaterTagihan])
+
   /* Layar "Arus ke depan": perkiraan yang sama, dipanjangkan minimal 30 hari dan sampai seminggu
      sesudah siklus berganti. Kartu dan widget tetap memakai `cashflow` sampai akhir siklus. */
   const arusDepan = useMemo(() => {
@@ -387,7 +397,7 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
     budgets, budgetMap, budgetLimit, budgetUsed, budgetPct, safe,
     today, todayKey, due, debtDue, debtTile,
     accName, kelompok, catName, catIcon, invName, balances, goals, rules,
-    insights, status, cashflow, arusDepan, cycleDays, cycleTotals, cycleNext,
+    insights, status, cashflow, spendingPlan, arusDepan, cycleDays, cycleTotals, cycleNext,
     tagihan, kategoriTop, bulanIni, mingguIni, rajin, investTren,
     jatah, cepat, rasio, langganan, boros,
     urgentInsights, cycleInsights, hasCycle, hasSaran,
