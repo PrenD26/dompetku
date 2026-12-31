@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.3.8] — 2026-12-31
+
+### Baru
+- Menu Perjalanan tampil baru dengan kartu besar untuk perjalanan yang sedang berjalan.
+- Rincian perjalanan punya cincin budget dan kategori berikon.
+- Memilih transaksi perjalanan kini dikelompokkan per hari.
+
 ## [6.3.7] — 2026-12-31
 
 ### Baru
