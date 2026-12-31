@@ -50,8 +50,7 @@
 .nav-pill > * { position: relative; }
 /* Penanda aktif kedua varian Dock: SATU pil absolut di dalam bilah, diukur dari
    item aktif oleh Dock.jsx lalu digeser lewat transform. Rupa dan durasinya
-   warisan `.dock-indicator` (.32 s dengan sedikit lonjakan), jadi tidak ada
-   animasi kedua yang harus dijaga. Rail dan SegTabs memakai mekanisme sama. */
+   warisan `.dock-indicator` (.38 s, sama untuk Dock, SegTabs, dan Rail). */
 .nav-indicator { left: 0; top: 0; z-index: 0; border-radius: 24px; }
 /* Varian klasik: pil 64 x 32 di tengah ikon, sudut mengikuti pil lama. */
 .nav-indicator-pill { border-radius: 16px; }
@@ -235,12 +234,13 @@ button:is([aria-label^="Tutup"], [aria-label^="Kembali"], [aria-label="Sebelumny
   outline: none;
 }
 
-/* Garis bawah UnderlineTabs: hanya sumbu X (transform/width) yang bergerak, tidak pernah Y. */
+/* Garis bawah UnderlineTabs: hanya sumbu X (transform/width) yang bergerak, tidak pernah Y.
+   Tempo dan kurvanya sama dengan pil `.dock-indicator` (.38 s). */
 .tab-indicator {
   will-change: transform;
   transition:
-    transform .32s cubic-bezier(.22, .9, .24, 1.02),
-    width .32s cubic-bezier(.22, .9, .24, 1.02),
+    transform .38s cubic-bezier(.2, .8, .25, 1),
+    width .38s cubic-bezier(.2, .8, .25, 1),
     opacity .18s ease;
 }
 
@@ -282,18 +282,4 @@ html.native [data-panel-full] [data-flat] {
   padding-bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 3.25rem);
 }
 
-/* Cahaya di titik ketukan menu dan segmen (`cahayaKetuk` di lib/view/ketuk.js). Lingkaran
-   lembut berwarna aksen (putih di mode gelap) yang tumbuh sebentar lalu padam. Z 5: di atas pil
-   penanda (0) dan di bawah ikon/label (10). Tidak menangkap sentuhan. */
-.tap-glow {
-  position: absolute;
-  z-index: 5;
-  pointer-events: none;
-  border-radius: 9999px;
-  opacity: 0;
-  will-change: transform, opacity;
-  background: radial-gradient(circle, color-mix(in srgb, var(--a500) 44%, transparent) 0%, color-mix(in srgb, var(--a500) 16%, transparent) 42%, transparent 72%);
-}
-.dark .tap-glow {
-  background: radial-gradient(circle, rgba(255, 255, 255, .36) 0%, rgba(255, 255, 255, .12) 42%, transparent 72%);
-}
+

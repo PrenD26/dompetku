@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.4.6] — 2026-12-31
+
+### Diperbaiki
+- Animasi pil menu dan tab kini lebih halus dan seragam.
+
+### Dihapus
+- Cahaya di titik ketuk menu dan tab.
+
 ## [6.4.5] — 2026-12-31
 
 ### Baru

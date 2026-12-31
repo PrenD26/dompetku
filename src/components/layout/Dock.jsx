@@ -7,8 +7,8 @@ import { SCROLL_UNLOCKED, isScrollLocked, lockScroll, unlockScroll } from '../..
 import { reduced } from '../../lib/view/smooth'
 import { gerakMs } from '../../lib/view/gerak'
 import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
-import { jellyGeser, diTepi, EASE_TEPI } from '../../lib/view/jelly'
-import { cahayaKetuk, haptik } from '../../lib/view/ketuk'
+import { jellyGeser, diTepi } from '../../lib/view/jelly'
+import { haptik } from '../../lib/view/ketuk'
 import { NAV_ANIM_MS, NAV_FRAMES } from '../../lib/view/navAnim'
 import { useDockGlass } from '../../lib/view/navStyle'
 import { NAV_ITEMS } from './items'
@@ -105,11 +105,11 @@ function NavIcon({ icon, active }) {
 
 /* Label tombol hanya untuk pembaca layar: bilah kini ikon saja, tanpa teks di
    bawahnya. */
-function NavButton({ icon, label, active = false, onClick, onDown, itemKey }) {
+function NavButton({ icon, label, active = false, onClick, itemKey }) {
   return (
-    <button type="button" onClick={onClick} onPointerDown={onDown} data-nav-item={itemKey}
+    <button type="button" onClick={onClick} data-nav-item={itemKey}
             aria-label={label} aria-current={active ? 'page' : undefined}
-            className="relative z-10 flex min-w-0 flex-1 cursor-pointer items-center justify-center">
+            className="relative z-10 flex min-w-0 flex-1 cursor-pointer items-center justify-center transition-colors">
       <span className={'nav-pill' + (active ? ' is-on' : '')}><NavIcon icon={icon} active={active} /></span>
     </button>
   )
@@ -117,9 +117,9 @@ function NavButton({ icon, label, active = false, onClick, onDown, itemKey }) {
 
 /* Varian Dock: tab aktif ditandai kapsul tonal selebar satu item (`--chip`),
    digambar oleh satu pil `.nav-indicator` di bilah, bukan latar per tombol. */
-function NavCap({ icon, label, active = false, onClick, onDown, itemKey }) {
+function NavCap({ icon, label, active = false, onClick, itemKey }) {
   return (
-    <button type="button" onClick={onClick} onPointerDown={onDown} data-nav-item={itemKey}
+    <button type="button" onClick={onClick} data-nav-item={itemKey}
             aria-label={label} aria-current={active ? 'page' : undefined}
             className={'nav-cap relative z-10 flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center '
               + (active ? 'is-on text-brand-600' : 'text-muted')}>
@@ -150,21 +150,12 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   const tabIdx = items.findIndex(([key]) => key === tab)
   /* Pindah menu: pil penanda meluncur sambil memantul kenyal (jelly), serentak dengan
      animasi ikonnya (`NavIcon`). Pilihan pertama tidak dianimasikan. */
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (prevTab.current === tab) return
-    const dari = items.findIndex(([key]) => key === prevTab.current)
     prevTab.current = tab
-    jellyGeser(pillRef.current, {
-      dir: dari < 0 || tabIdx >= dari ? 1 : -1,
-      langkah: dari < 0 ? 1 : Math.abs(tabIdx - dari),
-      tepi: diTepi(tabIdx, items.length),
-    })
+    jellyGeser(pillRef.current, { tepi: diTepi(tabIdx, items.length) })
   }, [tab, tabIdx, items])
-  /* Cahaya di titik jari saat tombol menu ditekan; getar ringan saat ketukan selesai (klik). */
-  const cahayaNav = (e) => {
-    if (e.button != null && e.button !== 0) return
-    cahayaKetuk(e, navRef.current, { ukuran: 72 })
-  }
+  /* Getar ringan saat ketukan selesai (klik). */
   const ketukTab = (key) => { haptik(); onTab(key) }
   const measure = useCallback(() => {
     const nav = navRef.current
@@ -364,7 +355,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   }
 
   const pillStyle = pill
-    ? { width: pill.w, height: pill.h, transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`, opacity: 1, ...(diTepi(tabIdx, items.length) ? { transitionTimingFunction: EASE_TEPI } : {}) }
+    ? { width: pill.w, height: pill.h, transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`, opacity: 1 }
     : { width: 0, height: 0, opacity: 0 }
 
   return (
@@ -429,7 +420,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
                + (glass ? ' dock-glass' : '')}>
           <span ref={pillRef} aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-cap" style={pillStyle} />
           {items.map(([key, label, icon]) => (
-            <NavCap key={key} itemKey={key} icon={icon} label={label} active={tab === key} onDown={cahayaNav} onClick={() => ketukTab(key)} />
+            <NavCap key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => ketukTab(key)} />
           ))}
         </nav>
       ) : (
@@ -437,7 +428,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
              className="nav-bar pointer-events-auto relative z-30 flex w-full px-2 pb-[calc(max(1rem,env(safe-area-inset-bottom))+0.5rem)] pt-4">
           <span ref={pillRef} aria-hidden="true" className="dock-indicator nav-indicator nav-indicator-pill" style={pillStyle} />
           {items.map(([key, label, icon]) => (
-            <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onDown={cahayaNav} onClick={() => ketukTab(key)} />
+            <NavButton key={key} itemKey={key} icon={icon} label={label} active={tab === key} onClick={() => ketukTab(key)} />
           ))}
         </nav>
       )}

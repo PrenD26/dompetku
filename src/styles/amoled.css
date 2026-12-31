@@ -41,9 +41,13 @@
   border-radius: 999px;
   background-color: var(--dock-pill);
   box-shadow: inset 0 1px 0 var(--dock-lit);
+  /* Sama dengan GESER_MS/EASE_GESER di lib/view/jelly.js. Jangan beri tempo
+     khusus per komponen (SegTabs, Dock, Rail): beda tempo membuat gerak terasa
+     tidak konsisten. */
   transition:
-    transform .32s cubic-bezier(.22, .9, .24, 1.02),
-    width .32s cubic-bezier(.22, .9, .24, 1.02),
+    transform .38s cubic-bezier(.2, .8, .25, 1),
+    width .38s cubic-bezier(.2, .8, .25, 1),
+    height .38s cubic-bezier(.2, .8, .25, 1),
     opacity .18s ease;
 }
 /* Varian rail: pilnya selebar baris menu, sudut mengikuti radius baris */

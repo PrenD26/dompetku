@@ -453,11 +453,11 @@ check('Rincian wallet berganti dengan animasi searah kartu yang datang', () => {
   assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.wf-swap > \* \{ animation: none; \}/, 'wf-swap harus mati saat gerak dikurangi')
 })
 
-check('Pil SegTabs, Dock, dan Rail memantul kenyal (jelly) saat pilihan berganti', () => {
+check('Pil SegTabs, Dock, dan Rail memantul kenyal (jelly) dengan satu tempo', () => {
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
   const jelly = read('src/lib/view/jelly.js')
   assert.ok(jelly.includes('export function jelly') && jelly.includes("scale:") && jelly.includes('gerakMs(') && jelly.includes('reduced()'), 'jelly harus lewat WAAPI skala, ikut tingkat gerak, dan mati saat Mati')
-  assert.ok(jelly.includes("axis === 'y'") && jelly.includes('el.animate('), 'jelly butuh sumbu X/Y dan WAAPI')
+  assert.ok(jelly.includes("axis === 'y'") && jelly.includes('el.animate(') && jelly.includes('WeakMap'), 'jelly butuh sumbu X/Y, WAAPI, dan satu animasi aktif per pil')
   for (const p of ['src/components/ui/SegTabs.jsx', 'src/components/layout/Dock.jsx', 'src/components/layout/Rail.jsx']) {
     const src = read(p)
     assert.ok(src.includes("from '../../lib/view/jelly'"), p + ' belum memakai jelly')
@@ -467,14 +467,23 @@ check('Pil SegTabs, Dock, dan Rail memantul kenyal (jelly) saat pilihan berganti
   }
   const seg = read('src/components/ui/SegTabs.jsx')
   assert.ok(seg.includes('jellyGeser(pillRef.current') && seg.includes('diTepi('), 'SegTabs memakai jelly geser dan menjaga pil di tepi')
-  assert.ok(jelly.includes('export function jellyGeser') && jelly.includes('transformOrigin') && jelly.includes('tepi'), 'jelly geser melar ke arah tujuan dan aman di tepi')
+  assert.ok(jelly.includes('export function jellyGeser') && jelly.includes('tepi') && jelly.includes('getComputedStyle(el).scale'), 'jelly geser lembut di tepi dan melanjutkan skala saat klik cepat')
+  assert.ok(jelly.includes('GESER_MS = 380') && jelly.includes('EASE_GESER'), 'jelly memakai satu durasi dan kurva')
+  const amoled = read('src/styles/amoled.css')
+  assert.ok(amoled.includes('transform .38s cubic-bezier(.2, .8, .25, 1)') && amoled.includes('width .38s cubic-bezier(.2, .8, .25, 1)'), 'transisi pil .38s sama dengan jelly')
+  const css = readCss()
+  assert.ok(!css.includes('cubic-bezier(.22, 1.4, .36, 1)'), 'tidak boleh ada tempo khusus SegTabs yang beda')
+  assert.ok(!read('src/styles/amoled.css').includes('.32s') && !read('src/styles/navigasi.css').includes('.32s'), 'tidak boleh ada tempo lama pil/garis tab yang beda')
+  assert.ok(css.includes('.tab-indicator') && /\.tab-indicator\s*\{[^}]*transform \.38s cubic-bezier\(\.2, \.8, \.25, 1\)/.test(css), 'garis tab memakai tempo yang sama dengan pil')
+  assert.ok(!css.includes('.tap-glow'), 'cahaya titik ketuk sudah dihapus dari CSS')
   const ketuk = read('src/lib/view/ketuk.js')
-  assert.ok(ketuk.includes('@capacitor/haptics') && ketuk.includes('export function cahayaKetuk') && ketuk.includes('reduced()'), 'ketukan: getar + cahaya, cahaya mati saat Mati')
+  assert.ok(ketuk.includes('@capacitor/haptics') && ketuk.includes('export function haptik') && !ketuk.includes('cahayaKetuk'), 'ketukan: hanya getar, cahaya dihapus')
   for (const p of ['src/components/ui/SegTabs.jsx', 'src/components/layout/Dock.jsx']) {
     const src = read(p)
-    assert.ok(src.includes('haptik()') && src.includes('cahayaKetuk('), p + ' belum memberi getar dan cahaya saat diketuk')
+    assert.ok(src.includes('haptik()') && !src.includes('cahayaKetuk'), p + ' hanya memberi getar saat diketuk')
   }
   assert.ok(read('src/components/layout/Rail.jsx').includes("jelly(pillRef.current, 'y')"), 'Rail memakai sumbu Y')
+  assert.ok(read('src/lib/view/navAnim.js').includes('NAV_ANIM_MS = 380'), 'ikon navigasi mendarat bersamaan dengan pil')
   assert.ok(jelly.includes('export function jellyCard') && jelly.includes('CARD_JELLY') && jelly.includes('reduced()'), 'kartu wallet butuh pantulan jelly yang ikut tingkat gerak')
   const stack = read('src/components/wallet/WalletStack.jsx')
   assert.ok(stack.includes("from '../../lib/view/jelly'") && stack.includes('jellyCard('), 'WalletStack harus memakai jelly kartu')

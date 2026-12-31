@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { jellyGeser, diTepi, EASE_TEPI } from '../../lib/view/jelly'
-import { cahayaKetuk, haptik } from '../../lib/view/ketuk'
+import { jellyGeser, diTepi } from '../../lib/view/jelly'
+import { haptik } from '../../lib/view/ketuk'
 
 /* Segmen pilihan bergaya dock: pil aktif adalah SATU elemen absolut yang
    diukur dari tombol aktif (bukan latar per tombol), lalu digeser dengan
@@ -24,22 +24,17 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
   const boxRef = useRef(null)
   const pillRef = useRef(null)
   const prevValue = useRef(value)
-  const glow = useRef(null)
   const [pill, setPill] = useState(null)
   /* Tab paling kiri/kanan: pil tidak boleh menembus jalur (lihat `diTepi` di jelly.js). */
   const idx = items.findIndex((it) => it.key === value)
   /* Setiap pilihan berganti, pil penanda memantul kenyal (efek jelly) sambil meluncur.
-     Dipasang lewat effect, bukan di `onChange`, supaya tetap jalan saat pilihan diganti
-     dari luar (mis. tombol panah atau urungkan). Pilihan pertama tidak dianimasikan. */
-  useEffect(() => {
+     Dipasang lewat layout effect, bukan di `onChange`, supaya tetap jalan saat pilihan
+     diganti dari luar (mis. tombol panah atau urungkan) dan mulai di frame yang sama dengan
+     transisi gesernya. Pilihan pertama tidak dianimasikan. */
+  useLayoutEffect(() => {
     if (prevValue.current === value) return
-    const dari = items.findIndex((it) => it.key === prevValue.current)
     prevValue.current = value
-    jellyGeser(pillRef.current, {
-      dir: dari < 0 || idx >= dari ? 1 : -1,
-      langkah: dari < 0 ? 1 : Math.abs(idx - dari),
-      tepi: diTepi(idx, items.length),
-    })
+    jellyGeser(pillRef.current, { tepi: diTepi(idx, items.length) })
   }, [value, idx, items])
 
   const measure = useCallback(() => {
@@ -83,7 +78,7 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
          className={'dock-seg relative flex p-1 ' + (fill ? '' : 'justify-between ') + className}>
       <span ref={pillRef} aria-hidden="true" className="dock-indicator dock-indicator-seg left-0"
             style={pill
-              ? { width: pill.w, height: pill.h, transform: `translate3d(${pill.x}px, 0, 0)`, opacity: 1, ...(diTepi(idx, items.length) ? { transitionTimingFunction: EASE_TEPI } : {}) }
+              ? { width: pill.w, height: pill.h, transform: `translate3d(${pill.x}px, 0, 0)`, opacity: 1 }
               : { width: 0, opacity: 0 }} />
       {items.map((it) => {
         const on = value === it.key
@@ -92,12 +87,10 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
           : { 'aria-pressed': on }
         return (
           <button key={it.key} type="button" data-seg-item data-seg={it.key}
-                  onPointerDown={(e) => { if (e.button != null && e.button !== 0) return; glow.current = cahayaKetuk(e, boxRef.current, { ukuran: 48 }) }}
-                  onPointerCancel={() => glow.current?.batal()}
                   onClick={() => { haptik(); onChange(it.key) }}
                   {...aria}
                   aria-current={on ? 'true' : undefined}
-                  className={'relative z-10 cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-full pb-[9px] pt-[7px] text-center font-bold ' + slot + ' '
+                  className={'relative z-10 cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-full pb-[9px] pt-[7px] text-center font-bold transition-colors ' + slot + ' '
                     + (on ? 'text-brand-600' : 'text-muted') + ' ' + itemClass}>
             {it.label}
           </button>

@@ -16,7 +16,7 @@ export default function Rail({ active: current, onGo, name, avatar, onSettings, 
   const [pill, setPill] = useState(null)
   /* Pindah menu: pil penanda meluncur tegak sambil memantul kenyal (sumbu Y karena
      daftar menu rail tegak). Pilihan pertama tidak dianimasikan. */
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (prevKey.current === current) return
     prevKey.current = current
     jelly(pillRef.current, 'y')
