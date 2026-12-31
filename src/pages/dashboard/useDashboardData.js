@@ -36,7 +36,7 @@ import { writeSaranAi } from './data'
 import { payloadWidgets } from '../../lib/view/widgetPayload'
 import { sinkronWidget } from '../../lib/view/widgetAndroid'
 
-export function useDashboardData({ userId, base, loaded, masked, hiddenInsights, saranAi, setSaranAi }) {
+export function useDashboardData({ userId, base, loaded, masked, hiddenInsights, saranAi, setSaranAi, posLinks }) {
   /* Antrean catatan yang belum terkirim ikut dihitung sebagai data. */
   const queue = usePending(userId)
   /* Dinaikkan saat tema berganti supaya widget beranda ikut terang/gelap tanpa menunggu data berubah. */
@@ -258,10 +258,10 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   /* Uang aman memakai saldo wallet aktif, alokasi tabungan, dan prakiraan
      yang sama dengan Arus ke depan. Tidak menyentuh saldo atau database. */
   const spendingPlan = useMemo(() => uangAman({
-    accounts, goals: base.goals, goalEntries: base.goalEntries,
+    accounts, goals: base.goals, goalEntries: base.goalEntries, posLinks,
     recurring: base.recurring, debts: view.debts || [], budgets, spent,
     txs: view.txs, cycle, paydayDay: base.profile?.payday_day ?? null, paylater: paylaterTagihan,
-  }, new Date()), [accounts, base.goals, base.goalEntries, base.recurring, base.profile?.payday_day,
+  }, new Date()), [accounts, base.goals, base.goalEntries, posLinks, base.recurring, base.profile?.payday_day,
     view.debts, view.txs, budgets, spent, cycle.start, cycle.end, todayKey, paylaterTagihan])
 
   /* Layar "Arus ke depan": perkiraan yang sama, dipanjangkan minimal 30 hari dan sampai seminggu

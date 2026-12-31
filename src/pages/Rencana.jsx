@@ -6,6 +6,7 @@ import BudgetForm, { BudgetAll } from '../components/budget/BudgetForm'
 import CashflowPanel from '../components/budget/CashflowPanel'
 import Insights from '../components/budget/Insights'
 import SavingsGoals from '../components/budget/SavingsGoals'
+import PosTahunan from '../components/budget/PosTahunan'
 import RecurringPeek from '../components/budget/RecurringPeek'
 import NaikHarga from '../components/budget/NaikHarga'
 import RecurringList from '../components/transaction/RecurringList'
@@ -221,6 +222,11 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
                       sharedCount={d.online && !isDesktop ? groupCount : 0}
                       onAddShared={d.online && !isDesktop ? (type) => setRequest({ type, n: Date.now() }) : undefined}
                       onSeeAll={() => go('tujuan')} onChanged={d.load} />
+        {!bersamaDetail && (
+          <PosTahunan userId={d.userId} recurring={d.base.recurring ?? []} goals={d.goals} categories={d.base.categories ?? []}
+                      links={d.posLinks} onFund={(goal) => setFocusGoalId(goal.id)} onChanged={d.load}
+                      onAddSchedule={() => setModal({ type: 'recur', start: 'new', n: Date.now() })} />
+        )}
       </>
     )
   }

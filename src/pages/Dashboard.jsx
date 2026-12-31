@@ -340,7 +340,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     jatah, cepat, rasio, langganan, boros,
     urgentInsights, cycleInsights, hasCycle, hasSaran,
     saranNarasi, profileSummary,
-  } = useDashboardData({ userId, base, loaded, masked, hiddenInsights, saranAi, setSaranAi })
+  } = useDashboardData({ userId, base, loaded, masked, hiddenInsights, saranAi, setSaranAi, posLinks: session.user.user_metadata?.avara_pos })
 
   /* Tutup form Catat: dari hasil pencarian kembali ke pencarian; selain itu
      menutup panel seperti biasa. */
@@ -840,7 +840,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
 
         {mounted.includes('investasi') && (
           <div hidden={tab !== 'investasi'} className={tab === 'investasi' ? (tabAnim ? tabAnim + ' ' : '') + 'rise-stagger' : undefined}>
-            <Investasi userId={userId} holdings={holdings} wallets={cashAccounts(accounts)} snapshots={base.snapshots} online={online} reload={load} />
+            <Investasi userId={userId} holdings={holdings} wallets={cashAccounts(accounts)} snapshots={base.snapshots} targetPorsi={session.user.user_metadata?.avara_porsi} online={online} reload={load} />
           </div>
         )}
 
@@ -848,7 +848,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
           <div className={(tabAnim ? tabAnim + ' ' : '') + 'rise-stagger'}>
             <HeaderTitleContext.Provider value={headerTitle}>
               <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle} req={rencanaReq} onReqDone={() => setRencanaReq(null)}
-                       d={{ userId, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
+                       d={{ userId, posLinks: session.user.user_metadata?.avara_pos, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
                            catatBeli: (b) => { setScanPrefill({ kind: 'pengeluaran', amount: b.amount, note: b.name }); setPanel('transaksi') } }} />
             </HeaderTitleContext.Provider>
           </div>

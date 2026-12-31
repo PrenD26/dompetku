@@ -23,6 +23,7 @@ import GoldChart from '../components/invest/GoldChart'
 import StockChart from '../components/invest/StockChart'
 import MarketTab from '../components/invest/MarketTab'
 import MarketDetail from '../components/invest/MarketDetail'
+import TargetPorsi from '../components/invest/TargetPorsi'
 import { buyPreset, heldSets, positionOf } from '../lib/pasar/pasar'
 import { useWatchlist } from '../lib/pasar/pantauan'
 import { monthSeries, daySeries } from '../lib/pasar/chart'
@@ -95,7 +96,7 @@ function Spark({ values }) {
   )
 }
 
-export default function Investasi({ userId, holdings, wallets = [], snapshots = [], online, reload }) {
+export default function Investasi({ userId, holdings, wallets = [], snapshots = [], targetPorsi, online, reload }) {
   const [panel, setPanel] = useState(null)
   /* `exp` = aset yang rinciannya dibuka (ketuk barisnya), `open` = aset yang
      riwayat transaksinya dibuka. */
@@ -800,6 +801,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
                 <span className="ml-auto truncate font-semibold">{attention[0].name}</span>
               </button>
             )}
+            {!kelas && <TargetPorsi holdings={holdings} target={targetPorsi} online={online} />}
             {chart && <div className="mt-3 hidden lg:block">{chart}</div>}
           </div>
 

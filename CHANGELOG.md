@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.3.9] — 2026-12-31
+
+### Baru
+- Tagihan tahunan bisa dicicil lewat Pos tahunan di Tabungan.
+- Uang aman tidak lagi mengurangi dana pos tahunan dua kali.
+- Pasang target porsi investasi di menu Aset.
+- Terlihat jenis aset mana yang kurang atau lebih dari target.
+
 ## [6.3.8] — 2026-12-31
 
 ### Baru

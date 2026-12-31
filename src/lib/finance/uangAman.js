@@ -2,16 +2,18 @@
    dialokasikan, dibatasi titik terendah proyeksi hingga akhir siklus. */
 import { allocatedByWallet } from './goals.js'
 import { forecast } from './cashflow.js'
+import { kurangiTagihan } from './posTahunan.js'
 
 const num = (v) => Number(v) || 0
 
-export function uangAman({ accounts = [], goals = [], goalEntries = [], ...input }, now = new Date()) {
+export function uangAman({ accounts = [], goals = [], goalEntries = [], posLinks = {}, ...input }, now = new Date()) {
   const wallets = accounts.filter((a) => a.kind !== 'paylater' && !a.archived_at)
   const allocated = allocatedByWallet(goalEntries)
   const legacy = new Set(goals.filter((g) => g.account_id).map((g) => g.account_id))
   const cash = wallets.reduce((s, a) => s + num(a.balance), 0)
   const free = wallets.reduce((s, a) => s + (legacy.has(a.id) ? Math.min(0, num(a.balance)) : num(a.balance) - Math.max(0, num(allocated[a.id]))), 0)
-  const projection = forecast({ ...input, balance: free }, now)
+  const recurring = kurangiTagihan(input.recurring, { goals, goalEntries, links: posLinks, walletIds: new Set(wallets.map((a) => a.id)) })
+  const projection = forecast({ ...input, recurring, balance: free }, now)
   const low = projection.series.length ? projection.lowCycle : free
   const safe = Math.max(0, Math.floor(Math.min(free, low)))
   const days = Math.max(1, Number(input.cycle?.daysLeft) || 1)

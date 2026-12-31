@@ -410,7 +410,12 @@ export const rememberUser = (u) =>
     id: u.id,
     email: u.email,
     is_anonymous: u.is_anonymous === true,
-    user_metadata: { full_name: u.user_metadata?.full_name, avatar_url: u.user_metadata?.avatar_url },
+    user_metadata: {
+      full_name: u.user_metadata?.full_name,
+      avatar_url: u.user_metadata?.avatar_url,
+      avara_pos: u.user_metadata?.avara_pos,
+      avara_porsi: u.user_metadata?.avara_porsi,
+    },
   })
 export const readLastUser = () => read(LAST, null)
 export const forgetUser = () => {
