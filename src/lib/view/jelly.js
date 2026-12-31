@@ -59,3 +59,40 @@ export function jellyCard(el, ms = CARD_JELLY_MS) {
   if (!(duration > 0)) return null
   return el.animate(CARD_JELLY, { duration, easing: 'ease-out' })
 }
+
+/* Jelly geser (pil penanda Dock dan SegTabs): pil MELAR ke arah tujuan dengan sisi belakangnya
+   tertahan (titik tumpu di sisi belakang), jadi tepi depannya mendahului lalu badannya menyusul,
+   mendarat dengan pantulan kecil, lalu meredam. Hanya properti `scale`, terpisah dari `transform`
+   yang menggeser pil.
+
+   - `dir`: 1 = ke kanan, -1 = ke kiri.
+   - `langkah`: jumlah tab yang dilompati (makin jauh makin melar).
+   - `tepi`: tujuannya tab paling kiri/kanan. Melarnya dikecilkan dan pantulan mendarat hanya
+     menyusut (tidak pernah > 1), supaya tepi depan pil tidak menembus bilah. */
+export const GESER_MS = 600
+
+export function jellyGeser(el, { dir = 1, langkah = 1, tepi = false, ms = GESER_MS } = {}) {
+  if (!el || typeof el.animate !== 'function' || reduced()) return null
+  const duration = gerakMs(ms)
+  if (!(duration > 0)) return null
+  const k = Math.min(0.85, 0.36 + 0.2 * (Math.max(1, langkah) - 1)) * (tepi ? 0.45 : 1)
+  el.style.transformOrigin = dir >= 0 ? '0% 50%' : '100% 50%'
+  const bingkai = tepi
+    ? [
+      { scale: '1 1', offset: 0 },
+      { scale: `${1 + k} ${1 - k * 0.3}`, offset: 0.22 },
+      { scale: '1 1', offset: 0.46 },
+      { scale: '.95 1.05', offset: 0.64 },
+      { scale: '.99 1.01', offset: 0.82 },
+      { scale: '1 1', offset: 1 },
+    ]
+    : [
+      { scale: '1 1', offset: 0 },
+      { scale: `${1 + k} ${1 - k * 0.32}`, offset: 0.26 },
+      { scale: `${1 + k * 0.4} ${1 - k * 0.12}`, offset: 0.52 },
+      { scale: '1.08 .94', offset: 0.7 },
+      { scale: '.98 1.02', offset: 0.86 },
+      { scale: '1 1', offset: 1 },
+    ]
+  return el.animate(bingkai, { duration, easing: 'ease-out' })
+}

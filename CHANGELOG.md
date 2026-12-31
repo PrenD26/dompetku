@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.4.4] — 2026-12-31
+
+### Baru
+- Menu bawah dan tab kini melar kenyal ke arah tujuan saat diketuk.
+- Titik yang diketuk di menu dan tab bercahaya sebentar.
+- Mengetuk menu dan tab memberi getar halus.
+- Ikon menu Keuangan kini berupa dompet.
+
+### Dihapus
+- Subjudul di bawah menu utama Pengaturan.
+
 ## [6.4.3] — 2026-12-31
 
 ### Diperbaiki

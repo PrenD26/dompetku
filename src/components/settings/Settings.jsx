@@ -533,19 +533,18 @@ export default function Settings({ user, name, avatar, online, summary, onChange
           )}
 
           <Section label="Asisten">
-            <Row icon={<LogoMark size={20} className="avara-mark-mono" />} tint="blue" title="Avara AI"
-                 desc="Suara dan memori" onClick={() => go('avara')} />
+            <Row icon={<LogoMark size={20} className="avara-mark-mono" />} tint="blue" title="Avara AI" onClick={() => go('avara')} />
             {notifTersedia() && (
-              <Row icon="av-receipt" tint="amber" title="Catat otomatis" desc="Dari notifikasi bank dan e-wallet" onClick={() => go('notif')} />
+              <Row icon="av-receipt" tint="amber" title="Catat otomatis" onClick={() => go('notif')} />
             )}
           </Section>
 
           <Section label="Aplikasi">
-            <Row {...MENU.prefs} desc="Tema, warna, font, navigasi, suara" onClick={() => go('prefs')} />
-            <Row {...MENU.data} desc="Impor, cadangan, pulihkan" onClick={() => go('data')} />
-            <Row {...MENU.lock} desc="Kunci aplikasi, privasi" onClick={() => go('lock')} />
+            <Row {...MENU.prefs} onClick={() => go('prefs')} />
+            <Row {...MENU.data} onClick={() => go('data')} />
+            <Row {...MENU.lock} onClick={() => go('lock')} />
             {notifTersedia() && (
-              <Row {...MENU.notifs} desc="Izin, pengingat, pembaruan, catat cepat" onClick={() => go('notifs')} />
+              <Row {...MENU.notifs} onClick={() => go('notifs')} />
             )}
           </Section>
 

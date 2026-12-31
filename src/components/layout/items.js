@@ -21,7 +21,7 @@ export const NAV_ITEMS_MOBILE = [
   ['ringkasan', 'Ringkasan', 'home'],
   ['riwayat', 'Riwayat', 'receipt'],
   ['rencana', 'Rencana', 'plan'],
-  ['kekayaan', 'Keuangan', 'keuangan'],
+  ['kekayaan', 'Keuangan', 'wallet'],
   ['investasi', 'Aset', 'aset'],
 ]
 

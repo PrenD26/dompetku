@@ -281,3 +281,19 @@ html.native.kb-open [data-panel-full]::after { display: none; }
 html.native [data-panel-full] [data-flat] {
   padding-bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 3.25rem);
 }
+
+/* Cahaya di titik ketukan menu dan segmen (`cahayaKetuk` di lib/view/ketuk.js). Lingkaran
+   lembut berwarna aksen (putih di mode gelap) yang tumbuh sebentar lalu padam. Z 5: di atas pil
+   penanda (0) dan di bawah ikon/label (10). Tidak menangkap sentuhan. */
+.tap-glow {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  border-radius: 9999px;
+  opacity: 0;
+  will-change: transform, opacity;
+  background: radial-gradient(circle, color-mix(in srgb, var(--a500) 44%, transparent) 0%, color-mix(in srgb, var(--a500) 16%, transparent) 42%, transparent 72%);
+}
+.dark .tap-glow {
+  background: radial-gradient(circle, rgba(255, 255, 255, .36) 0%, rgba(255, 255, 255, .12) 42%, transparent 72%);
+}

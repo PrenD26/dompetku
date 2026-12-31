@@ -461,12 +461,19 @@ check('Pil SegTabs, Dock, dan Rail memantul kenyal (jelly) saat pilihan berganti
   for (const p of ['src/components/ui/SegTabs.jsx', 'src/components/layout/Dock.jsx', 'src/components/layout/Rail.jsx']) {
     const src = read(p)
     assert.ok(src.includes("from '../../lib/view/jelly'"), p + ' belum memakai jelly')
-    assert.ok(src.includes('jelly(pillRef.current'), p + ' belum memicu jelly pada pil penanda')
+    assert.ok(src.includes('jelly(pillRef.current') || src.includes('jellyGeser(pillRef.current'), p + ' belum memicu jelly pada pil penanda')
     assert.ok(/prev\w*\.current === \w+/.test(src), p + ' tidak boleh beranimasi saat pertama dipasang')
     assert.ok(src.includes('ref={pillRef}'), p + ' pil penanda belum diberi ref')
   }
   const seg = read('src/components/ui/SegTabs.jsx')
-  assert.ok(seg.includes("jelly(pillRef.current, 'x',") && seg.includes('diTepi('), 'SegTabs memakai sumbu X dan menjaga pil di tepi')
+  assert.ok(seg.includes('jellyGeser(pillRef.current') && seg.includes('diTepi('), 'SegTabs memakai jelly geser dan menjaga pil di tepi')
+  assert.ok(jelly.includes('export function jellyGeser') && jelly.includes('transformOrigin') && jelly.includes('tepi'), 'jelly geser melar ke arah tujuan dan aman di tepi')
+  const ketuk = read('src/lib/view/ketuk.js')
+  assert.ok(ketuk.includes('@capacitor/haptics') && ketuk.includes('export function cahayaKetuk') && ketuk.includes('reduced()'), 'ketukan: getar + cahaya, cahaya mati saat Mati')
+  for (const p of ['src/components/ui/SegTabs.jsx', 'src/components/layout/Dock.jsx']) {
+    const src = read(p)
+    assert.ok(src.includes('haptik()') && src.includes('cahayaKetuk('), p + ' belum memberi getar dan cahaya saat diketuk')
+  }
   assert.ok(read('src/components/layout/Rail.jsx').includes("jelly(pillRef.current, 'y')"), 'Rail memakai sumbu Y')
   assert.ok(jelly.includes('export function jellyCard') && jelly.includes('CARD_JELLY') && jelly.includes('reduced()'), 'kartu wallet butuh pantulan jelly yang ikut tingkat gerak')
   const stack = read('src/components/wallet/WalletStack.jsx')

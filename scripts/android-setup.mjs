@@ -14,6 +14,8 @@ const add = [
   /* Notifikasi tetap "Catat cepat" (Android 13+ meminta izin) dan memunculkannya lagi setelah HP restart. */
   '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
   '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
+  /* Getar halus saat mengetuk menu dan segmen (@capacitor/haptics). */
+  '<uses-permission android:name="android.permission.VIBRATE" />',
 ]
 let xml = readFileSync(file, 'utf8')
 if (!xml.includes('</manifest>')) throw new Error('AndroidManifest.xml tidak dikenali')

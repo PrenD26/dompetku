@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { jelly, diTepi, titikTumpu, EASE_TEPI } from '../../lib/view/jelly'
+import { jellyGeser, diTepi, EASE_TEPI } from '../../lib/view/jelly'
+import { cahayaKetuk, haptik } from '../../lib/view/ketuk'
 
 /* Segmen pilihan bergaya dock: pil aktif adalah SATU elemen absolut yang
    diukur dari tombol aktif (bukan latar per tombol), lalu digeser dengan
@@ -23,6 +24,7 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
   const boxRef = useRef(null)
   const pillRef = useRef(null)
   const prevValue = useRef(value)
+  const glow = useRef(null)
   const [pill, setPill] = useState(null)
   /* Tab paling kiri/kanan: pil tidak boleh menembus jalur (lihat `diTepi` di jelly.js). */
   const idx = items.findIndex((it) => it.key === value)
@@ -31,9 +33,14 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
      dari luar (mis. tombol panah atau urungkan). Pilihan pertama tidak dianimasikan. */
   useEffect(() => {
     if (prevValue.current === value) return
+    const dari = items.findIndex((it) => it.key === prevValue.current)
     prevValue.current = value
-    jelly(pillRef.current, 'x', undefined, titikTumpu(idx, items.length))
-  }, [value, idx, items.length])
+    jellyGeser(pillRef.current, {
+      dir: dari < 0 || idx >= dari ? 1 : -1,
+      langkah: dari < 0 ? 1 : Math.abs(idx - dari),
+      tepi: diTepi(idx, items.length),
+    })
+  }, [value, idx, items])
 
   const measure = useCallback(() => {
     const box = boxRef.current
@@ -84,7 +91,10 @@ export default function SegTabs({ items, value, onChange, role = 'group', label,
           ? { role: 'tab', 'aria-selected': on }
           : { 'aria-pressed': on }
         return (
-          <button key={it.key} type="button" data-seg-item data-seg={it.key} onClick={() => { onChange(it.key) }}
+          <button key={it.key} type="button" data-seg-item data-seg={it.key}
+                  onPointerDown={(e) => { if (e.button != null && e.button !== 0) return; glow.current = cahayaKetuk(e, boxRef.current, { ukuran: 48 }) }}
+                  onPointerCancel={() => glow.current?.batal()}
+                  onClick={() => { haptik(); onChange(it.key) }}
                   {...aria}
                   aria-current={on ? 'true' : undefined}
                   className={'relative z-10 cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap rounded-full pb-[9px] pt-[7px] text-center font-bold ' + slot + ' '
