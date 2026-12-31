@@ -99,8 +99,7 @@ export function WhenNote({ date, onDate, time, onTime, note, onNote }) {
 
 export function SubmitBar({ disabled, children }) {
   return (
-    <div data-sheet-foot="" className="sticky bottom-0 -mx-5 mt-4 px-5 pb-1 pt-3"
-         style={{ background: 'linear-gradient(to top, var(--surface) 70%, transparent)' }}>
+    <div data-sheet-foot="" className="sticky -bottom-5 z-10 -mx-5 -mb-5 mt-4 border-t border-line bg-[var(--surface)] px-5 pb-5 pt-3">
       <button type="submit" className={pillBtn + ' !min-h-14 w-full !text-base'} disabled={disabled}>{children}</button>
     </div>
   )

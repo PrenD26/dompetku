@@ -26,8 +26,16 @@ const JELLY_Y = JELLY_X.map((f) => {
   return { ...f, scale: `${y} ${x}` }
 })
 
-export function jelly(el, axis = 'x', ms = JELLY_MS) {
+/* Pil yang tujuannya tab paling kiri/kanan: gerak lonjakan (overshoot) dimatikan dan skala melebar ke
+   arah dalam (titik tumpu di tepi tabnya), jadi pil tidak pernah menembus jalur/bilahnya.
+   `idx` = urutan tab tujuan, `n` = jumlah tab. */
+export const EASE_TEPI = 'cubic-bezier(.22, 1, .36, 1)'
+export const diTepi = (idx, n) => n > 1 && (idx === 0 || idx === n - 1)
+export const titikTumpu = (idx, n) => (n > 1 && idx === 0 ? 'left center' : n > 1 && idx === n - 1 ? 'right center' : 'center')
+
+export function jelly(el, axis = 'x', ms = JELLY_MS, origin = '') {
   if (!el || typeof el.animate !== 'function' || reduced()) return null
+  if (origin) el.style.transformOrigin = origin
   const duration = gerakMs(ms)
   if (!(duration > 0)) return null
   return el.animate(axis === 'y' ? JELLY_Y : JELLY_X, { duration, easing: 'ease-out' })

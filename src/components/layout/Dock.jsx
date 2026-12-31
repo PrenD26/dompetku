@@ -7,7 +7,7 @@ import { SCROLL_UNLOCKED, isScrollLocked, lockScroll, unlockScroll } from '../..
 import { reduced } from '../../lib/view/smooth'
 import { gerakMs } from '../../lib/view/gerak'
 import { VOICE_HOLD_MS } from '../../lib/view/voicePill'
-import { jelly } from '../../lib/view/jelly'
+import { jelly, diTepi, titikTumpu, EASE_TEPI } from '../../lib/view/jelly'
 import { NAV_ANIM_MS, NAV_FRAMES } from '../../lib/view/navAnim'
 import { useDockGlass } from '../../lib/view/navStyle'
 import { NAV_ITEMS } from './items'
@@ -146,13 +146,14 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   const pillRef = useRef(null)
   const prevTab = useRef(tab)
   const [pill, setPill] = useState(null)
+  const tabIdx = items.findIndex(([key]) => key === tab)
   /* Pindah menu: pil penanda meluncur sambil memantul kenyal (jelly), serentak dengan
      animasi ikonnya (`NavIcon`). Pilihan pertama tidak dianimasikan. */
   useEffect(() => {
     if (prevTab.current === tab) return
     prevTab.current = tab
-    jelly(pillRef.current, 'x')
-  }, [tab])
+    jelly(pillRef.current, 'x', undefined, titikTumpu(tabIdx, items.length))
+  }, [tab, tabIdx, items.length])
   const measure = useCallback(() => {
     const nav = navRef.current
     if (!nav) return
@@ -351,7 +352,7 @@ export default function Dock({ tab, onTab, onAdd, onQuick, hintReady = false, on
   }
 
   const pillStyle = pill
-    ? { width: pill.w, height: pill.h, transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`, opacity: 1 }
+    ? { width: pill.w, height: pill.h, transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`, opacity: 1, ...(diTepi(tabIdx, items.length) ? { transitionTimingFunction: EASE_TEPI } : {}) }
     : { width: 0, height: 0, opacity: 0 }
 
   return (

@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.4.3] — 2026-12-31
+
+### Diperbaiki
+- Pil tab dan menu paling kanan tidak lagi keluar dari batasnya saat berpindah.
+- Tombol di lembar Tambah dana, Tujuan, dan Tabungan bersama menempel rata di dasar tanpa daftar tembus di baliknya.
+
 ## [6.4.2] — 2026-12-31
 
 ### Baru

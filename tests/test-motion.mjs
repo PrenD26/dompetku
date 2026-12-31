@@ -466,7 +466,7 @@ check('Pil SegTabs, Dock, dan Rail memantul kenyal (jelly) saat pilihan berganti
     assert.ok(src.includes('ref={pillRef}'), p + ' pil penanda belum diberi ref')
   }
   const seg = read('src/components/ui/SegTabs.jsx')
-  assert.ok(seg.includes("jelly(pillRef.current, 'x')"), 'SegTabs memakai sumbu X')
+  assert.ok(seg.includes("jelly(pillRef.current, 'x',") && seg.includes('diTepi('), 'SegTabs memakai sumbu X dan menjaga pil di tepi')
   assert.ok(read('src/components/layout/Rail.jsx').includes("jelly(pillRef.current, 'y')"), 'Rail memakai sumbu Y')
   assert.ok(jelly.includes('export function jellyCard') && jelly.includes('CARD_JELLY') && jelly.includes('reduced()'), 'kartu wallet butuh pantulan jelly yang ikut tingkat gerak')
   const stack = read('src/components/wallet/WalletStack.jsx')
