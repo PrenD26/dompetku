@@ -53,7 +53,7 @@ const KINDS = [
 
 const readPadBottom = (el) => getComputedStyle(el).paddingBottom
 
-export default function AddTransaction({ userId, accounts, categories, txs = [], rules = null, prefill = null, tx = null, reload, onSaved, onClose, onDelete, onLearn }) {
+export default function AddTransaction({ userId, accounts, categories, txs = [], debts = [], rules = null, prefill = null, tx = null, reload, onSaved, onClose, onDelete, onLearn }) {
   const edit = Boolean(tx)
   const [view, setView] = useState('form')
   /* Arah masuk panel yang baru dipasang: 1 = dari kanan (buka kategori / jenis
@@ -980,7 +980,7 @@ export default function AddTransaction({ userId, accounts, categories, txs = [],
       {view === 'note' && noteSheet}
       {view === 'struk' && strukSheet}
       {view === 'patungan' && (
-        <PatunganSheet tx={tx} exitRef={sheetExit} onDone={() => { patunganJadi.current = true }}
+        <PatunganSheet tx={tx} debts={debts} exitRef={sheetExit} onDone={() => { patunganJadi.current = true }}
                        onClose={() => (patunganJadi.current ? onSaved('edited') : backToForm())} />
       )}
       {view === 'harga' && hargaSheet}

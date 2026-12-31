@@ -3,6 +3,8 @@ import { rupiah } from '../../lib/util/format'
 import { pillBtn, pillBtn2 } from '../../lib/view/ui'
 import { cashWalletIds, dueLabel, installmentOn, interestOf, isOverdue, isUncollectible, owed, rateOf, statusChip, typeText } from '../../lib/finance/debts'
 import Icon from '../ui/Icon'
+import { teksGabungan } from '../../lib/finance/patungan'
+import { kirimWa } from '../../lib/view/wa'
 import KelolaHead, { KCARD, KLABEL } from '../layout/KelolaHead'
 import ProgressBar from '../ui/ProgressBar'
 import { walletLabel } from '../../lib/finance/walletInduk'
@@ -25,7 +27,7 @@ function InfoRow({ label, value, tone = '' }) {
 
 /* Halaman rincian satu hutang/piutang. `payments` = { rows, loading } dimuat
    induk (dialog Hapus butuh data yang sama). Tombol kembali mundur ke daftar. */
-export default function DebtDetail({ debt, accounts, payments, onBack, onPay, onEdit, onDelete, onToggleUncollectible }) {
+export default function DebtDetail({ debt, accounts, payments, tagihan, onBack, onPay, onEdit, onDelete, onToggleUncollectible }) {
   const chip = statusChip(debt)
   const piutang = debt.type === 'piutang'
   const cicil = installmentOn(debt)
@@ -102,6 +104,19 @@ export default function DebtDetail({ debt, accounts, payments, onBack, onPay, on
           </>
         )}
       </div>
+
+      {piutang && open && !dead && tagihan && (
+        <button type="button" onClick={() => kirimWa(teksGabungan(tagihan))}
+                className={KCARD + ' mt-3 flex min-h-[72px] w-full cursor-pointer items-center gap-4 px-5 py-3 text-left'}>
+          <Icon name="users" size={20} className="w-6 shrink-0 text-muted" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-bold leading-tight">Kirim tagihan</span>
+            <span className="block text-[14px] text-muted">
+              Lewat WhatsApp{tagihan.rincian.length > 1 ? ` · ${tagihan.rincian.length} catatan, ${rupiah(tagihan.total)}` : ''}
+            </span>
+          </span>
+        </button>
+      )}
 
       {piutang && open && (
         <button type="button" onClick={onToggleUncollectible}

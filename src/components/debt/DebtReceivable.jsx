@@ -19,6 +19,8 @@ import { DebtForm, DebtEdit } from './DebtForm'
 import DebtDetail from './DebtDetail'
 import DebtSimulation from './DebtSimulation'
 import { DeleteDebt, PaymentSheet } from './DebtSheets'
+import { tagihanPerOrang, teksGabungan } from '../../lib/finance/patungan'
+import { kirimWa } from '../../lib/view/wa'
 
 /* Kelola → Hutang & Piutang (gaya One UI, sama dengan Wallet dan Kategori).
 
@@ -285,7 +287,8 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
   if (screen?.type === 'detail' && current) {
     body = (
       <div className={DESK_MAIN}>
-        <DebtDetail debt={current} accounts={accounts} payments={pays} onBack={leave}
+        <DebtDetail debt={current} accounts={accounts}
+                    tagihan={tagihanPerOrang(items).find((o) => o.nama.toLowerCase() === String(current.contact_name ?? '').trim().toLowerCase())} payments={pays} onBack={leave}
                     onPay={() => openSub({ type: 'pay' })} onEdit={() => openSub({ type: 'edit' })}
                     onDelete={() => openSub({ type: 'delete' })} onToggleUncollectible={() => toggleUncollectible(current)} />
       </div>
@@ -371,6 +374,28 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
       )
     })
 
+    /* Orang dengan dua piutang atau lebih bisa ditagih sekaligus dalam satu pesan. */
+    const gabungan = tagihanPerOrang(items).filter((o) => o.rincian.length > 1)
+    const billNode = gabungan.length > 0 && (
+      <section>
+        <h2 className={KLABEL}>Tagihan gabungan</h2>
+        <div className={KCARD}>
+          {gabungan.map((o) => (
+            <div key={o.nama} className={'relative flex min-h-16 items-center gap-3 px-4 py-3 ' + SEP}>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[16px] font-bold">{o.nama}</span>
+                <span className="block text-[13.5px] tabular-nums text-muted">{o.rincian.length} catatan · {rupiah(o.total)}</span>
+              </span>
+              <button type="button" onClick={() => kirimWa(teksGabungan(o))}
+                      className="min-h-10 shrink-0 cursor-pointer rounded-full bg-[var(--chip)] px-4 text-[13px] font-bold text-brand-600">
+                Kirim tagihan
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+
     const emptyNode = !loading && active.length === 0 && (
       <EmptyState art="hutang" title="Tidak ada hutang piutang" hint="Catat pinjaman supaya tidak terlupa."
                   className="mt-5 rounded-card border border-line bg-white" />
@@ -448,6 +473,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
               {loadingNode}
               {emptyNode}
               {lists}
+              {billNode}
             </div>
             <div className={DESK_COL}>
               {soon.length > 0 && (
@@ -483,6 +509,7 @@ export default function DebtReceivable({ accounts = [], debts: propDebts, userId
           {addButton}
           {loadingNode}
           {lists}
+          {billNode}
           {emptyNode}
           {paidNode}
         </div>

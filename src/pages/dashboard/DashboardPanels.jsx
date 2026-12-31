@@ -63,7 +63,7 @@ export default function DashboardPanels({
       )}
                         {panel === 'edit' && editTx && (
         <AddTransaction userId={userId} accounts={accounts} categories={base.categories} rules={rules}
-                        budgets={budgetMap} txs={sortedTxs} tx={editTx} reload={load} onSaved={saved} onClose={goBack}
+                        budgets={budgetMap} txs={sortedTxs} debts={view.debts || []} tx={editTx} reload={load} onSaved={saved} onClose={goBack}
                         onDelete={() => remove(editTx)} />
       )}
                 {panel === 'kekayaan' && (

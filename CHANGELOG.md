@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.5.1] — 2026-12-31
+
+### Baru
+- Patungan bisa dibatalkan selama belum ada teman yang membayar.
+- Nama teman yang pernah dipakai tinggal dipilih saat patungan.
+- Semua piutang satu orang bisa ditagih dalam satu pesan WhatsApp.
+
 ## [6.5.0] — 2026-12-31
 
 ### Baru
