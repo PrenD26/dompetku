@@ -6,7 +6,7 @@ import { maskedRupiah } from '../../lib/util/format'
 
 /* Menyusun ulang jadwal pengingat tiap data berubah, dan membuka layar yang tepat saat "Sudah bayar" diketuk.
    Tidak pernah mencatat pembayaran sendiri. */
-export function usePengingat({ userId, loaded, recurring, debts, accounts, txs, catName, todayKey, masked, open }) {
+export function usePengingat({ userId, loaded, recurring, debts, investments = [], accounts, txs, catName, todayKey, masked, open }) {
   const [tick, setTick] = useState(0)
   useEffect(() => {
     const bump = () => setTick((n) => n + 1)
@@ -16,10 +16,10 @@ export function usePengingat({ userId, loaded, recurring, debts, accounts, txs, 
   useEffect(() => {
     if (!loaded || !pengingatTersedia() || !pengingatAktif(userId)) return
     jadwalkan(jadwalPengingat({
-      recurring, debts: debts || [], paylater: paylaterDue(accounts, txs, todayKey),
+      recurring, debts: debts || [], investments: investments || [], paylater: paylaterDue(accounts, txs, todayKey),
       catName, fmt: maskedRupiah, snooze: snoozeList(),
     }))
-  }, [tick, loaded, userId, recurring, debts, txs, todayKey, masked]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tick, loaded, userId, recurring, debts, investments, txs, todayKey, masked]) // eslint-disable-line react-hooks/exhaustive-deps
   /* Keluar akun: jadwal milik akun itu dibatalkan. */
   useEffect(() => () => { batalkan().catch(() => {}) }, [userId])
 

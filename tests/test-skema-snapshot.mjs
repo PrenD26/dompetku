@@ -44,11 +44,14 @@ ok(rlsStatus.length >= 27, 'status RLS terbaca')
 for (const r of rlsStatus) ok(r.relrowsecurity === true, `RLS menyala di ${r.relname}`)
 for (const t of new Set(policies.map((p) => p.tablename))) ok(rlsStatus.some((r) => r.relname === t), `tabel ${t} ada di status RLS`)
 
-/* Bucket avatar: tiap kebijakan terikat ke folder milik pengguna. */
-ok(storage.length === 4, 'empat kebijakan avatar (lihat, unggah, ganti, hapus)')
+/* Bucket Storage (avatar dan foto aset fisik): tiap kebijakan terikat ke folder milik pengguna. */
+ok(storage.length === 8, 'delapan kebijakan storage (avatars + aset-fisik)')
+for (const b of ['avatars', 'aset-fisik']) {
+  ok(storage.filter((p) => `${p.qual ?? ''} ${p.with_check ?? ''}`.includes(`bucket_id = '${b}'`)).length === 4, `empat kebijakan ${b} (lihat, unggah, ganti, hapus)`)
+}
 for (const p of storage) {
   const teks = `${p.qual ?? ''} ${p.with_check ?? ''}`
-  ok(/bucket_id = 'avatars'/.test(teks) && /foldername\(name\)\)\[1\] = /.test(teks) && /auth\.uid\(\)/.test(teks), `${p.policyname}: terikat ke folder pengguna`)
+  ok(/bucket_id = '(avatars|aset-fisik)'/.test(teks) && /foldername\(name\)\)\[1\] = /.test(teks) && /auth\.uid\(\)/.test(teks), `${p.policyname}: terikat ke folder pengguna`)
 }
 
 /* 2. Kebijakan terbuka hanya yang disengaja; sisanya terikat ke pemilik atau anggota grup. */

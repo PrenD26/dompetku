@@ -22,5 +22,29 @@
     "cmd": "DELETE",
     "qual": "((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
     "with_check": null
+  },
+  {
+    "policyname": "aset fisik: lihat sendiri",
+    "cmd": "SELECT",
+    "qual": "((bucket_id = 'aset-fisik'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
+    "with_check": null
+  },
+  {
+    "policyname": "aset fisik: unggah sendiri",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((bucket_id = 'aset-fisik'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))"
+  },
+  {
+    "policyname": "aset fisik: ganti sendiri",
+    "cmd": "UPDATE",
+    "qual": "((bucket_id = 'aset-fisik'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
+    "with_check": "((bucket_id = 'aset-fisik'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))"
+  },
+  {
+    "policyname": "aset fisik: hapus sendiri",
+    "cmd": "DELETE",
+    "qual": "((bucket_id = 'aset-fisik'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))",
+    "with_check": null
   }
 ]

@@ -176,6 +176,8 @@ export default function Dashboard({ session, onReady, booted = false }) {
   const [shared, setShared] = useState(null)
   const [saldoWallet, setSaldoWallet] = useState(null)
   const [focusDebt, setFocusDebt] = useState(null)
+  /* Aset yang dibuka dari ketukan pengingat pajak: { id, token }. */
+  const [focusAsset, setFocusAsset] = useState(null)
   /* Perintah suara hutang/piutang: { action:'add', prefill } atau { action:'pay', debtId, amount, walletId }. */
   const [debtVoice, setDebtVoice] = useState(null)
   /* Konteks percakapan bertahan walau kartu ditutup oleh tahan/ketuk tombol AI. */
@@ -448,7 +450,8 @@ export default function Dashboard({ session, onReady, booted = false }) {
   /* Widget Catat cepat: form Catat terisi nominal, catatan, kategori, dan wallet kebiasaan. Tidak pernah
      langsung menyimpan: pengguna memeriksa lalu menyimpan sendiri. Kategori/wallet yang sudah dihapus dilewati. */
   usePengingat({
-    userId, loaded, recurring: base.recurring, debts: view.debts, accounts, txs: view.txs, catName, todayKey, masked,
+    userId, loaded, recurring: base.recurring, debts: view.debts, investments: view.investments,
+    accounts, txs: view.txs, catName, todayKey, masked,
     open: (req) => {
       if (req.type === 'berulang') {
         const item = base.recurring.find((r) => String(r.id) === String(req.ref))
@@ -456,6 +459,10 @@ export default function Dashboard({ session, onReady, booted = false }) {
       } else if (req.type === 'hutang') {
         const debt = view.debts?.find((x) => String(x.id) === String(req.ref))
         if (debt) { setFocusDebt(debt); setPanel('hutang') }
+      } else if (req.type === 'pajak') {
+        if (panelNow) close()
+        setFocusAsset({ id: String(req.ref), token: Date.now() })
+        changeTab('investasi')
       } else changeTab('kekayaan')
     },
   })
@@ -844,7 +851,8 @@ export default function Dashboard({ session, onReady, booted = false }) {
 
         {mounted.includes('investasi') && (
           <div hidden={tab !== 'investasi'} className={tab === 'investasi' ? (tabAnim ? tabAnim + ' ' : '') + 'rise-stagger' : undefined}>
-            <Investasi userId={userId} holdings={holdings} wallets={cashAccounts(accounts)} snapshots={base.snapshots} targetPorsi={session.user.user_metadata?.avara_porsi} alarms={session.user.user_metadata?.avara_alarm} online={online} reload={load} />
+            <Investasi userId={userId} holdings={holdings} wallets={cashAccounts(accounts)} debts={view.debts || []}
+                       focusAsset={focusAsset} snapshots={base.snapshots} targetPorsi={session.user.user_metadata?.avara_porsi} alarms={session.user.user_metadata?.avara_alarm} online={online} reload={load} />
           </div>
         )}
 

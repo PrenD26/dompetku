@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.4.5] — 2026-12-31
+
+### Baru
+- Aset fisik bisa menyimpan foto dan nomor dokumen penting.
+- Tanggal pajak kendaraan dan PBB diingatkan lewat notifikasi tahunan.
+- Aset bisa ditautkan ke catatan hutang untuk melihat sisa cicilan dan nilai bersihnya.
+
 ## [6.4.4] — 2026-12-31
 
 ### Baru

@@ -4,6 +4,10 @@ import Collapse from '../ui/Collapse'
 import { SaveBar } from '../ui/AmountPad'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/data/supabase'
+import { kompresFoto, unggahFotoAset, hapusFotoAset, fotoAsetUrl } from '../../lib/data/fotoAset'
+import { labelDokumen, labelPajak, punyaPajak } from '../../lib/finance/asetFisik'
+import { outstanding } from '../../lib/finance/networth'
+import { toast } from '../../lib/view/toast'
 import { rupiah, walletMono } from '../../lib/util/format'
 import { TYPE_LABEL, SUBTYPE_LABEL, LOT, today, investKey, qtyText, depositPreview, hasQty, toCoinQty, ASET_FISIK } from '../../lib/finance/investasi'
 import { goldDayLabel, useGoldLatest } from '../../lib/pasar/gold'
@@ -125,7 +129,7 @@ function Chip({ label, on, onClick, className = '' }) {
    Tanpa `preset` form berperilaku seperti biasa.
    `startType` = jenis yang sudah dipilih dari halaman jenis aset / pilihan tombol
    "+ Tambah": pemilih jenis disembunyikan, isian menyesuaikan jenisnya. */
-export default function InvestmentForm({ holding = null, preset = null, startType = null, holdings = [], wallets = [], onSaved, onClose, onDelete }) {
+export default function InvestmentForm({ holding = null, preset = null, startType = null, holdings = [], wallets = [], debts = [], userId = '', onSaved, onClose, onDelete }) {
   const edit = !!holding
   const [view, setView] = useState('form')
   const [type, setType] = useState(holding?.type ?? preset?.type ?? startType ?? 'emas')
@@ -148,6 +152,15 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
     holding ? !!(holding.tenor_months && !TENORS.includes(Number(holding.tenor_months))) : false,
   )
   const [venue, setVenue] = useState(holding?.venue ?? '')
+  /* Data penting aset fisik (foto, nomor dokumen, pajak tahunan, tautan hutang). */
+  const [plate, setPlate] = useState(holding?.asset_plate ?? '')
+  const [doc, setDoc] = useState(holding?.asset_doc ?? '')
+  const [taxDue, setTaxDue] = useState(holding?.asset_tax_due ?? '')
+  const [debtId, setDebtId] = useState(holding?.asset_debt_id ?? '')
+  const [fotoPath, setFotoPath] = useState(holding?.asset_photo ?? '')
+  const [fotoFile, setFotoFile] = useState(null)
+  const [fotoLocal, setFotoLocal] = useState('')
+  useEffect(() => () => { if (fotoLocal) URL.revokeObjectURL(fotoLocal) }, [fotoLocal])
   const [separate, setSeparate] = useState(false)
   const [walletId, setWalletId] = useState(wallets[0]?.id ?? 'none')
   const [date, setDate] = useState(today())
@@ -177,6 +190,13 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
   const isCrypto = type === 'crypto'
   const isFisik = ASET_FISIK.includes(type)
   const isPerhiasan = isEmas && subtype === 'perhiasan'
+  const pakaiDokumen = isFisik || isPerhiasan
+  const docLabel = pakaiDokumen ? labelDokumen({ type, subtype }) : ''
+  const taxLabel = punyaPajak({ type }) ? labelPajak({ type }) : ''
+  const debtTerpilih = debts.find((d) => d.id === debtId) ?? null
+  const fotoSekarang = fotoLocal || (fotoPath ? fotoAsetUrl(fotoPath) : '')
+  const sortedDebts = debts.filter((d) => d.type === 'hutang')
+    .sort((a, b) => (Number(a.status === 'paid') - Number(b.status === 'paid')) || (outstanding(b) - outstanding(a)))
   const qtyMode = hasQty(type)
 
   const amount = Number(amountStr) || 0
@@ -251,6 +271,8 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
     setError('')
     setName(''); setQty(''); setFee(''); setRate(''); setTenor(''); setVenue(''); setSeparate(false)
     setCustomTenor(false)
+    setPlate(''); setDoc(''); setTaxDue(''); setDebtId('')
+    setFotoPath(''); setFotoFile(null); setFotoLocal('')
     /* Total milik jenis sebelumnya tidak boleh ikut pindah: harganya berbeda
        dan isian otomatis harus boleh jalan lagi. */
     setAmountStr(''); setAmountTouched(false)
@@ -258,10 +280,25 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
     else { setSubtype(''); setProvider('') }
   }
   const changeName = (v) => setName(isSaham || isCrypto ? v.toUpperCase().replace(/[^A-Z0-9]/g, '') : v)
+  const pickFoto = (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    if (!/^image\//.test(f.type || '')) return setError('Pilih berkas gambar.')
+    setFotoFile(f)
+    setFotoLocal(URL.createObjectURL(f))
+    setError('')
+    return undefined
+  }
+  const buangFoto = () => { setFotoFile(null); setFotoLocal(''); setFotoPath('') }
   /* Simpan cepat: panel TETAP terbuka (Investasi yang memutuskan lewat flag
      'again'), jadi yang dikosongkan hanya nominal + isian per aset. Jenis,
      wallet, dan tanggal dipertahankan seperti panel Catat. */
-  const clearAsset = () => { setAmountStr(''); setName(''); setQty(''); setFee(''); setAmountTouched(false) }
+  const clearAsset = () => {
+    setAmountStr(''); setName(''); setQty(''); setFee(''); setAmountTouched(false)
+    setPlate(''); setDoc(''); setTaxDue(''); setDebtId('')
+    setFotoPath(''); setFotoFile(null); setFotoLocal('')
+  }
 
   const save = async (stay) => {
     if (!finalName) return setError(isSaham ? 'Kode saham wajib diisi' : isCrypto ? 'Pilih koinnya dulu' : isDeposito ? 'Pilih tenor deposito' : isEmas ? 'Pilih produk emas' : 'Nama wajib diisi')
@@ -275,21 +312,63 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       if (!(toNum(tax) >= 0 && toNum(tax) <= 100)) return setError('Pajak bunga antara 0 dan 100 persen')
     }
     /* Kolom baru hanya dikirim bila dipakai, supaya aset biasa tetap jalan tanpa migrasi fase 7. */
-    const extras = isDeposito && (accrue || toNum(tax) > 0 || holding?.accrue_interest || Number(holding?.interest_tax) > 0)
+    const depExtras = isDeposito && (accrue || toNum(tax) > 0 || holding?.accrue_interest || Number(holding?.interest_tax) > 0)
       ? { accrue_interest: accrue, interest_tax: toNum(tax) || 0 } : null
+    /* Data penting aset fisik hanya dikirim bila ada isinya (atau baris lama sudah
+       punya), supaya mengubah nama aset biasa tidak menuntut migrasi baru. */
+    const dataLama = !!holding && ['asset_photo', 'asset_plate', 'asset_doc', 'asset_tax_due', 'asset_debt_id'].some((k) => holding[k])
+    const pakaiKolomBaru = pakaiDokumen && (dataLama || !!(fotoFile || fotoPath || plate.trim() || doc.trim() || taxDue || debtTerpilih))
+    const dokExtras = () => {
+      const out = { asset_doc: doc.trim() || null, asset_debt_id: debtTerpilih ? debtTerpilih.id : null }
+      if (isFisik) out.asset_plate = type === 'kendaraan' ? (plate.trim() || null) : null
+      if (punyaPajak({ type })) out.asset_tax_due = taxDue || null
+      return out
+    }
+    const siapkanFoto = async () => {
+      if (!userId) throw new Error('Akun belum siap, muat ulang aplikasi.')
+      if (!navigator.onLine) throw new Error('Unggah foto butuh internet.')
+      const blob = await kompresFoto(fotoFile)
+      return unggahFotoAset(userId, blob)
+    }
+    const pesanFoto = (e2) => {
+      const m = String(e2?.message || '')
+      return /bucket|not found|row-level/i.test(m) ? 'Penyimpanan foto belum siap. Jalankan migrasi terbaru dulu.' : (m || 'Gagal mengunggah foto')
+    }
 
-    /* ---- Mode ubah: hanya identitas aset, tidak menyentuh angka pembelian ---- */
+    /* ---- Mode ubah: hanya identitas aset dan data pentingnya, tidak menyentuh angka pembelian ---- */
     if (edit) {
       if (clash) return setError(`Sudah ada aset lain dengan identitas yang sama (${clash.name}). Ubah nama atau sekuritasnya.`)
       const payload = { name: finalName }
       if (isEmas) Object.assign(payload, { subtype, provider: provider || null, venue: venueN || null })
       if (isSaham || isReksadana || isCrypto) payload.venue = venueN || null
-      if (isDeposito) Object.assign(payload, { rate_pa: toNum(rate), tenor_months: Number(tenor), ...(extras ? extras : {}) })
+      if (isDeposito) Object.assign(payload, { rate_pa: toNum(rate), tenor_months: Number(tenor), ...(depExtras ? depExtras : {}) })
+      if (pakaiKolomBaru) Object.assign(payload, dokExtras())
 
       setBusy(true)
+      let baruPath = null
+      if (pakaiDokumen) {
+        try {
+          if (fotoFile) {
+            baruPath = await siapkanFoto()
+            payload.asset_photo = baruPath
+          } else if (fotoPath !== (holding?.asset_photo ?? '')) {
+            payload.asset_photo = fotoPath || null
+          }
+        } catch (e2) {
+          setBusy(false)
+          return setError(pesanFoto(e2))
+        }
+      }
       const { error: err } = await supabase.from('investments').update(payload).eq('id', holding.id)
+      if (err) {
+        if (baruPath) hapusFotoAset(baruPath)
+        setBusy(false)
+        return setError(/asset_|accrue_interest|interest_tax/.test(err.message) ? 'Jalankan migrasi terbaru dulu' : err.message)
+      }
+      if ('asset_photo' in payload && holding?.asset_photo && payload.asset_photo !== holding.asset_photo) {
+        hapusFotoAset(holding.asset_photo)
+      }
       setBusy(false)
-      if (err) return setError(/accrue_interest|interest_tax/.test(err.message) ? 'Jalankan migrasi terbaru dulu' : err.message)
       return onSaved()
     }
 
@@ -306,7 +385,14 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
     if (short) return setError('Saldo wallet tidak mencukupi')
 
     setBusy(true)
-    const { error: err } = await supabase.rpc('add_investment', {
+    let baruPath = null
+    if (pakaiDokumen && fotoFile) {
+      try { baruPath = await siapkanFoto() } catch (e2) {
+        setBusy(false)
+        return setError(pesanFoto(e2))
+      }
+    }
+    const { data: invId, error: err } = await supabase.rpc('add_investment', {
       p_type: type,
       p_subtype: isEmas ? subtype : null,
       p_provider: isEmas && provider ? provider : null,
@@ -322,15 +408,34 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
       p_venue: venueN || null,
       p_separate: !!(existing && separate),
     })
-    if (!err && extras) {
-      /* RPC tidak mengembalikan id: ambil deposito terbaru dengan nama ini lalu isi pilihannya. */
-      const { data: row } = await supabase.from('investments').select('id').eq('type', 'deposito').eq('name', finalName)
-        .order('created_at', { ascending: false }).limit(1)
-      const { error: e2 } = row?.[0] ? await supabase.from('investments').update(extras).eq('id', row[0].id) : {}
-      if (e2) setError(/accrue_interest|interest_tax/.test(e2.message) ? 'Deposito tersimpan, tapi pilihan bunga berjalan butuh migrasi terbaru.' : e2.message)
+    if (err) {
+      if (baruPath) hapusFotoAset(baruPath)
+      setBusy(false)
+      return setError(err.message)
+    }
+    const docExtras = pakaiKolomBaru ? { ...dokExtras(), ...(baruPath ? { asset_photo: baruPath } : {}) } : null
+    const updates = { ...(docExtras || {}), ...(depExtras || {}) }
+    if (Object.keys(updates).length > 0) {
+      let id = typeof invId === 'string' ? invId : null
+      if (!id) {
+        const { data: row } = await supabase.from('investments').select('id').eq('type', type).eq('name', finalName)
+          .order('created_at', { ascending: false }).limit(1)
+        id = row?.[0]?.id ?? null
+      }
+      if (id) {
+        const { error: e2 } = await supabase.from('investments').update(updates).eq('id', id)
+        if (e2) {
+          if (baruPath) hapusFotoAset(baruPath)
+          if (docExtras) {
+            toast.warn(/asset_|accrue_interest|interest_tax/.test(e2.message)
+              ? 'Aset tersimpan, tapi data penting/foto butuh migrasi terbaru.' : e2.message)
+          } else {
+            setError(/accrue_interest|interest_tax/.test(e2.message) ? 'Deposito tersimpan, tapi pilihan bunga berjalan butuh migrasi terbaru.' : e2.message)
+          }
+        }
+      }
     }
     setBusy(false)
-    if (err) return setError(err.message)
     if (stay) { clearAsset(); onSaved('again'); return }
     onSaved()
   }
@@ -542,6 +647,56 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
         </div>
       )}
 
+      {pakaiDokumen && (
+        <div className={card}>
+          <div className="flex items-center gap-3 py-3">
+            <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-[18px] bg-brand-100 text-brand-600">
+              {fotoSekarang
+                ? <img src={fotoSekarang} alt={`Foto ${name || 'aset'}`} decoding="async" className="h-full w-full object-cover" />
+                : <Icon name="image" size={22} />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold">Foto aset</span>
+              <span className="block text-[12px] text-muted">Bukti dan pengingat asetmu.</span>
+              <span className="mt-2 flex flex-wrap gap-2">
+                <label className="inline-flex min-h-9 cursor-pointer items-center rounded-full bg-brand-100 px-3.5 text-[12.5px] font-bold text-brand-600">
+                  {fotoSekarang ? 'Ganti foto' : 'Pilih foto'}
+                  <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={pickFoto} />
+                </label>
+                {fotoSekarang && (
+                  <button type="button" onClick={buangFoto}
+                          className="inline-flex min-h-9 cursor-pointer items-center rounded-full bg-[var(--chip)] px-3.5 text-[12.5px] font-bold text-ink">
+                    Hapus foto
+                  </button>
+                )}
+              </span>
+            </span>
+          </div>
+          {type === 'kendaraan' && typed('inv-plate', 'Nomor polisi', plate,
+            (v) => { setPlate(v.toUpperCase().slice(0, 16)); setError('') }, { placeholder: 'B 1234 ABC' })}
+          {typed('inv-doc', docLabel, doc, (v) => { setDoc(v.slice(0, 60)); setError('') }, { placeholder: 'Opsional' })}
+          {taxLabel && (
+            <>
+              <PickRow label={`${taxLabel} berikutnya`} value={taxDue ? dateLabel(taxDue) : 'Belum diisi'}
+                       sub={taxDue ? 'Diingatkan setiap tahun lewat notifikasi' : ''}
+                       onClick={() => setView('tax')} />
+              {taxDue && (
+                <button type="button" onClick={() => { setTaxDue(''); setError('') }}
+                        className="min-h-11 w-full cursor-pointer px-4 text-left text-[12.5px] font-semibold text-muted">
+                  Kosongkan tanggal
+                </button>
+              )}
+            </>
+          )}
+          <PickRow label="Tautkan ke hutang"
+                   value={debtTerpilih
+                     ? `${debtTerpilih.contact_name || 'Hutang'} · sisa ${rupiah(outstanding(debtTerpilih))}`
+                     : 'Tidak ditautkan'}
+                   sub={debtTerpilih ? 'Sisa hutang dikurangkan di kekayaan bersih' : ''}
+                   onClick={() => setView('debt')} />
+        </div>
+      )}
+
       {!edit && (
         <div className={card}>
           <PickRow label="Dari wallet" value={wallet ? walletLabel(wallet, wallets) : 'Tanpa wallet'}
@@ -589,6 +744,44 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
                  onQuick={edit ? onDelete : () => save(true)} onSave={() => save(false)} />
       </SheetFoot>
 
+      {view === 'tax' && (
+        <DateSheet title={`${taxLabel} berikutnya`} value={taxDue || today()}
+                   onPick={(d) => { setTaxDue(d); setError('') }}
+                   onClose={() => setView('form')} exitRef={sheetExit} />
+      )}
+      {view === 'debt' && (
+        <Sheet float title="Tautkan ke hutang" onClose={() => setView('form')} exitRef={sheetExit}>
+          {(close) => (
+            <div className="-mx-1 max-h-[60vh] overflow-y-auto">
+              <button type="button" onClick={() => { setDebtId(''); setError(''); close() }}
+                      className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-left">
+                <span className="min-w-0 flex-1 text-[15px] font-semibold">Tidak ditautkan</span>
+                {!debtTerpilih && <Icon name="av-check-circle" size={18} className="shrink-0 text-brand-600" />}
+              </button>
+              {sortedDebts.map((d) => {
+                const on = debtTerpilih?.id === d.id
+                const paid = d.status === 'paid'
+                return (
+                  <button key={d.id} type="button" onClick={() => { setDebtId(d.id); setError(''); close() }}
+                          className={'flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-left ' + (on ? 'bg-brand-100' : '')}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold">{d.contact_name || 'Hutang'}</span>
+                      <span className="block text-[12px] text-muted">{paid ? 'Lunas' : `Sisa ${rupiah(outstanding(d))}`}</span>
+                    </span>
+                    {on && <Icon name="av-check-circle" size={18} className="shrink-0 text-brand-600" />}
+                  </button>
+                )
+              })}
+              {sortedDebts.length === 0 && (
+                <p className="m-0 px-3 py-4 text-[13px] text-muted">Belum ada hutang tercatat. Catat dulu di menu Keuangan → Hutang.</p>
+              )}
+              <p className="m-0 mt-2 px-3 text-[12px] leading-relaxed text-muted">
+                Tautan hanya untuk catatan. Sisa hutang tetap dikurangkan dari Total Kekayaan.
+              </p>
+            </div>
+          )}
+        </Sheet>
+      )}
       {view === 'jenis' && (
         <Sheet float title="Jenis aset" onClose={() => setView('form')} exitRef={sheetExit}>
           {(close) => (

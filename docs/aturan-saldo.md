@@ -10,7 +10,7 @@ Perbarui ketiga berkas itu setiap skema berubah.
 - **Daftar kolom** tiap tabel (tipe dan nilai bawaan), sehingga `schema.sql` utuh belum bisa dibuat.
 - ~~Definisi view `account_balances`~~ dan pemicu `accounts`/`transactions`: sudah ada di `supabase/snapshot/saldo-live.sql`.
 - ~~RLS menyala di setiap tabel dan kebijakan bucket Storage `avatars`~~: sudah terjawab, lihat `rls-status.json` (RLS menyala di
-  semua 27 tabel `public` saat itu) dan `kebijakan-storage.json` (empat kebijakan, semuanya terikat ke folder `auth.uid()`).
+  semua 27 tabel `public` saat itu) dan `kebijakan-storage.json` (delapan kebijakan untuk `avatars` dan `aset-fisik`, semuanya terikat ke folder `auth.uid()`).
   Tabel yang dibuat sesudahnya (mis. `watchlist_items`) diperiksa `test:skema` lewat migrasinya sendiri.
 - Daftar kolom hanya diterima untuk 100 baris pertama (sampai `group_transactions`); kolom `transactions`, `investment_trades`,
   `investments`, dan tabel sesudahnya belum diekspor, jadi `schema.sql` utuh belum bisa dibuat.

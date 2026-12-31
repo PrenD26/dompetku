@@ -83,7 +83,7 @@ export default function NotifSettings({ userId }) {
 
       <Section label="Fitur">
         <Row icon="bell" tint="pink" title="Pengingat jatuh tempo"
-             desc="Tagihan dan transaksi berulang yang jatuh tempo."
+             desc="Tagihan, transaksi berulang, dan pajak aset yang jatuh tempo."
              trailing={<Switch checked={izin && ingat} label="Pengingat jatuh tempo" disabled={mati} onChange={ubahPengingat} />} />
         <Row icon="set-update" tint="blue" title="Pembaruan aplikasi"
              desc="Beri tahu bila ada versi APK baru."

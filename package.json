@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.4.4",
+  "version": "6.4.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -125,6 +125,7 @@
     "test:dividen": "node tests/test-investasi-dividen.mjs",
     "test:guide": "node tests/test-guide.mjs",
     "test:aset": "node tests/test-aset-fisik.mjs",
+    "test:aset-dokumen": "node tests/test-aset-dokumen.mjs",
     "test:menu-setelan": "node tests/test-menu-setelan.mjs",
     "test:wrapped": "node tests/test-wrapped.mjs",
     "test:perjalanan-lihat": "node tests/test-perjalanan-lihat.mjs",

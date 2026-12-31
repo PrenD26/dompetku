@@ -1,6 +1,8 @@
 import EmptyState from '../components/ui/EmptyState'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/data/supabase'
+import { fotoAsetUrl, hapusFotoAset } from '../lib/data/fotoAset'
+import { infoPajak, hutangTerkait, sisaHutang, labelDokumen, teksHari } from '../lib/finance/asetFisik'
 import { rupiah, useMasked } from '../lib/util/format'
 import { btn, btn2, card } from '../lib/view/ui'
 import {
@@ -97,7 +99,7 @@ function Spark({ values }) {
   )
 }
 
-export default function Investasi({ userId, holdings, wallets = [], snapshots = [], targetPorsi, alarms, online, reload }) {
+export default function Investasi({ userId, holdings, wallets = [], debts = [], focusAsset = null, snapshots = [], targetPorsi, alarms, online, reload }) {
   const [panel, setPanel] = useState(null)
   /* `exp` = aset yang rinciannya dibuka (ketuk barisnya), `open` = aset yang
      riwayat transaksinya dibuka. */
@@ -127,6 +129,21 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
   const [salesFilter, setSalesFilter] = useState('semua')
   useToastFrom(error, setError)
   useToastFrom(info, setInfo, 'info')
+
+  /* Ketukan pengingat pajak: buka Portofolio, saring ke aset fisik, dan bentangkan asetnya. */
+  const focusSeen = useRef(null)
+  useEffect(() => {
+    if (!focusAsset?.id) return
+    const key = `${focusAsset.id}:${focusAsset.token ?? ''}`
+    if (focusSeen.current === key) return
+    const h = holdings.find((x) => String(x.id) === String(focusAsset.id))
+    if (!h) return
+    focusSeen.current = key
+    setSub('porto')
+    setView('portfolio')
+    setKelas(groupKeyOf(h))
+    setExp((e) => ({ ...e, [h.id]: true }))
+  }, [focusAsset, holdings])
 
   /* Lapisan: detail pasar, modal form, dan tab selain Portofolio. Kunci berbeda supaya back
      pertama menutup yang paling atas. */
@@ -309,6 +326,7 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     if (!await ask(`Hapus ${h.name} beserta seluruh riwayatnya?`)) return false
     const { error } = await supabase.from('investments').delete().eq('id', h.id)
     if (error) { setError(error.message); return false }
+    hapusFotoAset(h.asset_photo)
     setMissed((m) => m.filter((k) => k !== marketKey(h)))
     reload()
     done(`${h.name} dihapus`, { act: 'delete' })
@@ -427,6 +445,11 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     const showSell = sellValue > 0 && Math.abs(sellValue - h.value) / Math.max(h.value, 1) > 0.005
     const notFound = missed.includes(marketKey(h))
     const isOpen = !!exp[h.id]
+    const foto = h.asset_photo ? fotoAsetUrl(h.asset_photo) : ''
+    const pajak = fisik ? infoPajak(h) : null
+    const debt = fisik ? hutangTerkait(h, debts) : null
+    const sisa = debt ? sisaHutang(h, debts) : 0
+    const nilaiBersih = h.value - sisa
     const meta = [h.subtype && SUBTYPE_LABEL[h.subtype], h.venue, qtyText(h)].filter(Boolean).join(' · ')
       || (h.dep ? `${h.rate_pa}% p.a. · ${h.tenor_months} bulan` : fisik ? TYPE_LABEL[h.type] : '')
     return (
@@ -434,11 +457,13 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
         {/* Satu baris per aset; rincian, aksi, dan riwayat baru terbuka saat diketuk. */}
         <button type="button" aria-expanded={isOpen} onClick={() => setExp({ ...exp, [h.id]: !isOpen })}
                 className="flex w-full cursor-pointer items-center gap-3 py-3 text-left">
-          {logo && (
+          {logo && (foto ? (
+            <img src={foto} alt="" aria-hidden="true" decoding="async" className="h-10 w-10 shrink-0 rounded-[14px] border border-line object-cover" />
+          ) : (
             <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-brand-100 text-[10.5px] font-extrabold tracking-tight text-brand-600">
               {tileText(h)}
             </span>
-          )}
+          ))}
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <b className="truncate text-[14px]">{h.name}</b>
@@ -479,6 +504,58 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
                       sub={h.price_updated_at ? `${SRC[h.price_source] ?? 'manual'} · ${shortDate(h.price_updated_at)}` : 'dicatat saat beli'} />
               )}
             </div>
+            {foto && (
+              <button type="button" onClick={() => setPanel({ type: 'foto', h })} aria-label={`Lihat foto ${h.name}`}
+                      className="mt-3 block w-full cursor-pointer overflow-hidden rounded-2xl border border-line">
+                <img src={foto} alt={`Foto ${h.name}`} loading="lazy" decoding="async" className="h-40 w-full object-cover" />
+              </button>
+            )}
+            {(h.asset_plate || h.asset_doc || pajak || debt || (h.asset_debt_id && !debt)) && (
+              <div className="mt-3 divide-y divide-line overflow-hidden rounded-2xl bg-[var(--inset)] text-[13px]">
+                {h.asset_plate && (
+                  <div className="flex justify-between gap-3 px-3 py-2">
+                    <span className="shrink-0 text-muted">Nomor polisi</span>
+                    <b className="min-w-0 break-words text-right">{h.asset_plate}</b>
+                  </div>
+                )}
+                {h.asset_doc && (
+                  <div className="flex justify-between gap-3 px-3 py-2">
+                    <span className="shrink-0 text-muted">{labelDokumen(h)}</span>
+                    <b className="min-w-0 break-words text-right">{h.asset_doc}</b>
+                  </div>
+                )}
+                {pajak && (
+                  <div className="flex justify-between gap-3 px-3 py-2">
+                    <span className="shrink-0 text-muted">{pajak.label} berikutnya</span>
+                    <b className={'min-w-0 text-right ' + (pajak.dekat ? 'text-[#9A6700]' : '')}>
+                      {shortDate(pajak.due)} {pajak.due.slice(0, 4)}
+                      <span className="ml-1 font-medium text-muted">· {teksHari(pajak.days)}</span>
+                    </b>
+                  </div>
+                )}
+                {debt && (
+                  <>
+                    <div className="flex justify-between gap-3 px-3 py-2">
+                      <span className="shrink-0 text-muted">Hutang terkait</span>
+                      <b className="min-w-0 truncate text-right">{debt.contact_name || 'Hutang'}</b>
+                    </div>
+                    <div className="flex justify-between gap-3 px-3 py-2">
+                      <span className="shrink-0 text-muted">Sisa hutang</span>
+                      <b className="tabular-nums text-right">{rupiah(sisa)}</b>
+                    </div>
+                    <div className="flex justify-between gap-3 px-3 py-2">
+                      <span className="shrink-0 text-muted">Nilai bersih aset</span>
+                      <b className={'tabular-nums text-right ' + (nilaiBersih < 0 ? 'text-neg' : '')}>
+                        {nilaiBersih < 0 ? '- ' + rupiah(Math.abs(nilaiBersih)) : rupiah(nilaiBersih)}
+                      </b>
+                    </div>
+                  </>
+                )}
+                {h.asset_debt_id && !debt && (
+                  <div className="px-3 py-2 text-[12px] text-muted">Hutang yang ditautkan sudah dihapus.</div>
+                )}
+              </div>
+            )}
             {h.jewelry && <div className="mt-2 text-xs text-muted">Nilai dicatat sebesar harga beli</div>}
             {fisik && !h.jewelry && (
               <div className="mt-2 text-xs text-muted">Nilai aset dicatat manual. Perbarui lewat tombol putar di kartu atas.</div>
@@ -535,13 +612,13 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
     <Modal closing={sheet.closing} onClose={close} label="Form aset"
            penuh={['add', 'buy', 'asset'].includes(sheet.data.type)}>
       {sheet.data.type === 'add' && (
-        <InvestmentForm holdings={holdings} wallets={wallets} onSaved={saved} onClose={close} startType={sheet.data.startType} />
+        <InvestmentForm userId={userId} debts={debts} holdings={holdings} wallets={wallets} onSaved={saved} onClose={close} startType={sheet.data.startType} />
       )}
       {sheet.data.type === 'buy' && (
-        <InvestmentForm preset={sheet.data.preset} holdings={holdings} wallets={wallets} onSaved={saved} onClose={close} />
+        <InvestmentForm userId={userId} debts={debts} preset={sheet.data.preset} holdings={holdings} wallets={wallets} onSaved={saved} onClose={close} />
       )}
       {sheet.data.type === 'asset' && (
-        <InvestmentForm holding={sheet.data.h} holdings={holdings} wallets={wallets}
+        <InvestmentForm userId={userId} debts={debts} holding={sheet.data.h} holdings={holdings} wallets={wallets}
                         onSaved={saved} onClose={close}
                         onDelete={async () => { if (await removeInvestment(sheet.data.h)) close() }} />
       )}
@@ -586,6 +663,13 @@ export default function Investasi({ userId, holdings, wallets = [], snapshots = 
       {sheet.data.type === 'price' && (
         <PriceUpdate userId={userId} items={sheet.data.items} onSaved={saved} onClose={close}
                      onAuto={() => refresh('manual')} canAuto={hasAuto && online} refreshing={refreshing} />
+      )}
+      {sheet.data.type === 'foto' && (
+        <div>
+          <h2 className="m-0 text-[17px] font-extrabold">{sheet.data.h.name}</h2>
+          <img src={fotoAsetUrl(sheet.data.h.asset_photo)} alt={`Foto ${sheet.data.h.name}`} decoding="async"
+               className="mt-3 max-h-[70vh] w-full rounded-2xl object-contain" />
+        </div>
       )}
     </Modal>
   ))

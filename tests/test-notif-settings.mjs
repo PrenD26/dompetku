@@ -42,6 +42,7 @@ const ns = read('src/components/settings/NotifSettings.jsx')
 for (const t of ['Izin notifikasi', 'Pengingat jatuh tempo', 'Pembaruan aplikasi', 'Catat cepat', 'notifMintaIzin', 'notifBukaIzin', 'notifUpdate']) {
   check(ns.includes(t), `NotifSettings memuat ${t}`)
 }
+check(ns.includes('pajak aset'), 'saklar pengingat menyebut pajak aset')
 const notifPage = read('src/components/settings/NotifPage.jsx')
 check(notifPage.includes('Akses notifikasi'), 'akses ShopeePay tetap di halaman Catat otomatis')
 check(!notifPage.includes('notifCatatCepat') && !notifPage.includes('Catat cepat lewat notifikasi'), 'saklar Catat cepat pindah')
