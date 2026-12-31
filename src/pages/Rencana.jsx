@@ -18,6 +18,7 @@ import { gerakMs } from '../lib/view/gerak'
 import { cashAccounts } from '../lib/finance/paylater'
 import Bersama from './Bersama'
 import FiturRows from '../components/budget/FiturRows'
+import TripPanel from '../components/perjalanan/TripPanel'
 import { BeliSheet, RekapSheet } from '../components/budget/FiturSheets'
 import { DESK_COL, DESK_MAIN, DESK_SEG, DESK_SPLIT } from '../components/layout/Desktop'
 
@@ -32,6 +33,7 @@ const TOP = [
 const VIEW_TITLES = {
   tujuan: 'Semua tujuan',
   'arus-kas': 'Arus ke depan',
+  perjalanan: 'Perjalanan',
 }
 
 /* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
@@ -127,7 +129,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
       <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []}
                      onOpen={() => setModal({ type: 'recur', start: 'list' })} />
       <NaikHarga items={naik} onOpen={(id) => setModal({ type: 'recur', start: id })} />
-      <FiturRows onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} />
+      <FiturRows onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} onTrip={() => go('perjalanan')} />
     </>
   )
   const catatBeli = (item) => {
@@ -158,7 +160,9 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     : <OfflineNote />
 
   let body
-  if (view === 'tujuan') {
+  if (view === 'perjalanan') {
+    body = <div className={DESK_MAIN}><TripPanel userId={d.userId} txs={d.txs ?? []} /></div>
+  } else if (view === 'tujuan') {
     body = (
       <SavingsGoals userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
                     balances={d.balances} listTitle="Semua tujuan" focusGoalId={focusGoalId}

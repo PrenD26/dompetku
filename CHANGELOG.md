@@ -16,6 +16,9 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+### Baru
+- Atur budget, foto tujuan, dan rincian pengeluaran perjalanan di menu Rencana.
+
 ## [6.3.5] — 2026-12-31
 
 ### Baru
