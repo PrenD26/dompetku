@@ -34,6 +34,7 @@
   font-variant-numeric: tabular-nums; animation: wr-pop .7s .12s cubic-bezier(.2,1.5,.35,1) both; }
 .wr-big.is-long { font-size: 42px; }
 .wr-buka .wr-big { font-size: 104px; }
+.wr-tbuka .wr-big { font-size: 40px; }
 
 .wr-rank, .wr-rows { display: grid; flex-shrink: 0; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
 .wr-rank li, .wr-rows div { border-radius: 18px; background: rgba(255,255,255,.14); animation: wr-slide .55s cubic-bezier(.2,.9,.2,1) backwards; animation-delay: calc(.25s + var(--i) * .09s); }
@@ -44,8 +45,8 @@
 .wr-rows div { padding: 12px 16px; }
 .wr-rows dt { font-size: 12px; font-weight: 600; opacity: .82; }
 .wr-rows dd { margin: 2px 0 0; font-size: 21px; font-weight: 800; }
-.wr-rekap .wr-rows { grid-template-columns: 1fr 1fr; }
-.wr-rekap .wr-rows dd { font-size: 17px; }
+.wr-rekap .wr-rows, .wr-trekap .wr-rows { grid-template-columns: 1fr 1fr; }
+.wr-rekap .wr-rows dd, .wr-trekap .wr-rows dd { font-size: 17px; }
 
 .wr-chart { display: flex; flex-shrink: 0; align-items: stretch; gap: 6px; height: 130px; }
 .wr-chart div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; }
@@ -102,10 +103,16 @@
 @keyframes wr-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: .6; transform: translateY(100dvh) rotate(720deg); } }
 
 .wr-bar strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: 13px; }
-.wr-kategori { gap: 8px; padding-block: 8px; }
-.wr-kategori .wr-art { height: clamp(90px, 15dvh, 150px); }
-.wr-kategori .wr-rank { gap: 5px; }
-.wr-kategori .wr-rank li { padding: 8px 14px; font-size: 14px; }
+.wr-chart { justify-content: center; }
+.wr-chart div { max-width: 46px; }
+.wr-thari { gap: 8px; padding-block: 8px; }
+.wr-thari .wr-art { height: clamp(90px, 15dvh, 150px); }
+.wr-thari .wr-chart { height: 88px; }
+.wr-thari .wr-rows { gap: 5px; }
+.wr-kategori, .wr-tkategori { gap: 8px; padding-block: 8px; }
+.wr-kategori .wr-art, .wr-tkategori .wr-art { height: clamp(90px, 15dvh, 150px); }
+.wr-kategori .wr-rank, .wr-tkategori .wr-rank { gap: 5px; }
+.wr-kategori .wr-rank li, .wr-tkategori .wr-rank li { padding: 8px 14px; font-size: 14px; }
 
 /* Gerak dikurangi: kartu diam dan tidak berpindah sendiri. */
 @media (prefers-reduced-motion: reduce) { .wr * { animation: none !important; } }

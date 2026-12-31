@@ -147,4 +147,12 @@ export const TEMA = {
   royal: ['#2a1202', '#ff7a00', '#ffd000', '#ff2e63'],
   tumbuh: ['#02200f', '#19e66b', '#00c2b8', '#d8ff3e'],
   rekap: ['#14062e', '#ff2e93', '#6a3dff', '#00d4ff'],
+  /* Rekap perjalanan */
+  tbuka: ['#031a2e', '#00a8ff', '#2de2c6', '#ffb703'],
+  tbiaya: ['#03201f', '#00e0a4', '#0a84ff', '#b6ff3c'],
+  tkategori: ['#2b0613', '#ff3d5a', '#ff9f1c', '#c2189b'],
+  thari: ['#2a1202', '#ff7a00', '#ffd000', '#ff2e63'],
+  tbudget: ['#02200f', '#19e66b', '#00c2b8', '#d8ff3e'],
+  tlebih: ['#2e0508', '#ff2e43', '#ff8a00', '#8a1cff'],
+  trekap: ['#041a33', '#2f7bff', '#00d4ff', '#ffb703'],
 }

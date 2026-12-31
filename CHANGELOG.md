@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.3.7] — 2026-12-31
+
+### Baru
+- Selesaikan perjalanan untuk melihat rekap bergaya Wrapped.
+- Rekap memuat total biaya, hari paling boros, dan kategori terbesar.
+- Rekap juga menunjukkan selisih dari budget, dan bisa dibagikan sebagai gambar.
+
 ## [6.3.6] — 2026-12-31
 
 ### Baru

@@ -12,7 +12,7 @@ async function muatSeni(id) {
   return img
 }
 
-function gambar(slide, year, art) {
+function gambar(slide, judul, art) {
   const c = document.createElement('canvas')
   c.width = 1080
   c.height = 1920
@@ -45,7 +45,7 @@ function gambar(slide, year, art) {
     g.fill()
   }
 
-  text(`Avara Wrapped ${year}`, 84, 150, 42)
+  text(judul, 84, 150, 42)
   g.drawImage(art, 250, 175, 580, 416)
   text(slide.title, 84, 680, 56)
   text(slide.big, 84, 850, 150)
@@ -76,7 +76,8 @@ function gambar(slide, year, art) {
   return c
 }
 
-export async function bagikanWrapped(slide, year) {
+/* `judul` tampil di kepala gambar; `kode` menamai berkas (mis. `wrapped-2026`, `perjalanan`). */
+export async function bagikanWrapped(slide, judul, kode) {
   await document.fonts?.ready
-  return bagikanKanvas(gambar(slide, year, await muatSeni(slide.id)), `avara-wrapped-${year}-${slide.id}.png`)
+  return bagikanKanvas(gambar(slide, judul, await muatSeni(slide.id)), `avara-${kode}-${slide.id}.png`)
 }

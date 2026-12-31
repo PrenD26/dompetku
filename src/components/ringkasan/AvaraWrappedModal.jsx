@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { TEMA, computeWrappedStats, wrappedSlides } from '../../lib/finance/wrapped'
 import { seni } from '../../lib/view/wrappedSeni'
 import Logo, { LogoMark } from '../ui/Logo'
+import { rekapPerjalanan, slidePerjalanan } from '../../lib/finance/rekapPerjalanan'
 import { bagikanWrapped } from '../../lib/view/wrappedGambar'
 import { useViewLayer } from '../../lib/view/history'
 import { lockScroll, unlockScroll } from '../../lib/view/scrolllock'
@@ -40,9 +41,13 @@ function Cerita({ onClose, data }) {
   const [error, setError] = useState('')
   const globalMasked = useMasked()
   const [masked, setMasked] = useState(globalMasked)
-  const stats = useMemo(() => computeWrappedStats(data), [data])
-  const slides = useMemo(() => wrappedSlides(stats, { masked }), [stats, masked])
+  /* Satu penampil untuk dua cerita: Wrapped setahun dan rekap satu perjalanan. */
+  const trip = data.trip
+  const stats = useMemo(() => (trip ? rekapPerjalanan(trip, data.txs) : computeWrappedStats(data)), [data, trip])
+  const slides = useMemo(() => (trip ? slidePerjalanan(stats, { masked }) : wrappedSlides(stats, { masked })), [stats, masked, trip])
   const kosong = stats.totalTx === 0
+  const judul = trip ? 'Rekap perjalanan' : `Avara Wrapped ${stats.year}`
+  const kode = trip ? 'perjalanan' : `wrapped-${stats.year}`
   const at = Math.min(idx, slides.length - 1)
   const slide = slides[at]
   const [bg, a, b, c] = TEMA[slide.id]
@@ -77,7 +82,7 @@ function Cerita({ onClose, data }) {
     setSharing(true)
     setError('')
     try {
-      await bagikanWrapped(slide, stats.year)
+      await bagikanWrapped(slide, judul, kode)
     } catch (e) {
       if (e?.name !== 'AbortError' && !/cancel/i.test(e?.message ?? '')) setError('Gambar gagal dibagikan. Coba sekali lagi.')
     } finally {
@@ -86,7 +91,7 @@ function Cerita({ onClose, data }) {
   }
 
   return (
-    <div ref={ref} role="dialog" aria-modal="true" aria-label={`Avara Wrapped ${stats.year}`} className="wr">
+    <div ref={ref} role="dialog" aria-modal="true" aria-label={judul} className="wr">
       <div className={'wr-stage' + (paused || sharing ? ' is-paused' : '')} style={{ backgroundColor: bg, '--a': a, '--b': b, '--c': c }}>
         <div className="wr-glow" aria-hidden="true"><i /><i /><i /></div>
         <div className="wr-marks" aria-hidden="true">
@@ -94,7 +99,7 @@ function Cerita({ onClose, data }) {
         </div>
         {/* Sapuan chevron Avara tiap ganti kartu, dan konfeti di dua kartu puncak. */}
         <div key={'w' + slide.id} className="wr-wipe" aria-hidden="true"><i /><i /><i /></div>
-        {(slide.id === 'tumbuh' || slide.id === 'rekap') && (
+        {['tumbuh', 'rekap', 'tbudget', 'trekap'].includes(slide.id) && (
           <div key={'k' + slide.id} className="wr-confetti" aria-hidden="true">
             {Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--i': i, left: `${(i * 41) % 100}%`, background: ['#fff', '#ffd34d', a, c][i % 4] }} />)}
           </div>
@@ -112,7 +117,7 @@ function Cerita({ onClose, data }) {
           )}
           <div className="wr-bar">
             <Logo size={28} crop />
-            <strong>Avara Wrapped {stats.year}</strong>
+            <strong>{judul}</strong>
             <button type="button" onClick={() => setMasked((m) => !m)} aria-pressed={masked} className="wr-chip">
               {masked ? 'Tampilkan' : 'Samarkan'}
             </button>
@@ -122,8 +127,8 @@ function Cerita({ onClose, data }) {
 
         {kosong ? (
           <div className="wr-body">
-            <h2>Belum ada cerita di {stats.year}</h2>
-            <p>Catat pemasukan atau pengeluaran dulu, lalu buka lagi Wrapped-mu.</p>
+            <h2>{trip ? 'Belum ada pengeluaran terhubung' : `Belum ada cerita di ${stats.year}`}</h2>
+            <p>{trip ? 'Centang pengeluaran pada perjalanan ini, lalu buka lagi rekapnya.' : 'Catat pemasukan atau pengeluaran dulu, lalu buka lagi Wrapped-mu.'}</p>
           </div>
         ) : (
           <div key={slide.id} className={'wr-body wr-' + slide.id} aria-live="polite"
@@ -176,6 +181,13 @@ function Cerita({ onClose, data }) {
       </div>
     </div>
   )
+}
+
+/* Rekap satu perjalanan yang selesai. */
+export function RekapPerjalananModal({ open, onClose, trip, txs }) {
+  useViewLayer(open, onClose)
+  const stable = useMemo(() => ({ trip, txs }), [trip, txs])
+  return open ? createPortal(<Cerita onClose={onClose} data={stable} />, document.body) : null
 }
 
 export default function AvaraWrappedModal({ open, onClose, ...data }) {

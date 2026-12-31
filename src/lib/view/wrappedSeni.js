@@ -42,4 +42,18 @@ ${koin(46, 120, 16, 0)}${koin(196, 58, 20, 1)}${bintang(52, 40, 1.2, 1)}${bintan
 <path d="M110 114h20v24h-20Z" fill="#e8a915"/><rect x="88" y="136" width="64" height="20" rx="8" fill="#fff"/>${logo(100, 44, 40)}</g>${bintang(44, 110, 1.2, 0)}${bintang(198, 120, 1, 1)}${bintang(190, 24, 1.3, 2)}${bintang(52, 28, 0.8, 1)}`,
 }
 
+/* Rekap perjalanan: dua gambar baru, sisanya memakai ulang gambar Wrapped. */
+ISI.tbuka = () => `<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 10" opacity=".85"><path d="M22 150C62 152 76 124 104 120"/></g>
+<g fill="#fff" opacity=".9"><ellipse cx="58" cy="152" rx="30" ry="11"/><ellipse cx="80" cy="146" rx="22" ry="10"/><ellipse cx="196" cy="140" rx="26" ry="10"/></g>
+<g class="wa-bob"><path d="M96 112 206 46 168 132 138 110 118 140 112 106Z" fill="#fff"/><path d="M112 106 206 46 138 110Z" fill="#cfe3ff"/></g>
+${logo(18, 22, 46)}${koin(58, 96, 13, 1)}${bintang(190, 24, 1.2, 0)}${bintang(132, 36, 0.8, 1)}`
+ISI.trekap = () => `<g class="wa-bob"><path d="M96 46V34a8 8 0 0 1 8-8h32a8 8 0 0 1 8 8v12" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+<rect x="56" y="46" width="128" height="104" rx="22" fill="#ffd34d"/><rect x="56" y="46" width="128" height="104" rx="22" fill="none" stroke="#fff" stroke-width="4"/>
+<path d="M90 46v104M150 46v104" stroke="#e8a915" stroke-width="8"/>${logo(100, 72, 40)}</g>${bintang(34, 70, 1.2, 0)}${bintang(206, 100, 1, 1)}${bintang(196, 30, 1.3, 2)}${koin(34, 128, 13, 1)}`
+ISI.tbiaya = ISI.arus
+ISI.tkategori = ISI.kategori
+ISI.thari = ISI.royal
+ISI.tbudget = ISI.rekap
+ISI.tlebih = ISI.arus
+
 export const seni = (id) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 172" width="960" height="688">${ISI[id]()}</svg>`
