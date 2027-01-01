@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.5.7] — 2027-01-01
+
+### Diperbaiki
+- Animasi kenyal pil menu dan tab kini sama seperti Avara lama.
+- Teks tombol di jendela pembaruan tidak lagi keluar dari tombol.
+- Layar gelap tur panduan kini sampai ke status bar.
+
 ## [6.5.6] — 2027-01-01
 
 ### Baru

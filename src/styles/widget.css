@@ -229,6 +229,9 @@ html.native:has([data-boot]) body::before { display: none; }
 html.native:has(:is(.scrim, .scrim-sheet, .scrim-dialog, .sheet-blur)) body::before {
   display: none;
 }
+/* Tur Guide memakai layar gelapnya sendiri (tanpa kelas scrim): pitanya juga dilepas, supaya gelapnya
+   sampai ke status bar. */
+html.native.guide-on body::before { display: none; }
 
 /* APK: halaman Avara AI penuh di HP juga boleh mencapai status bar supaya latar dan gelombang
    atasnya tidak tertutup pita. Di layar lebar panelnya mengambang di kanan, jadi pita tetap ada. */

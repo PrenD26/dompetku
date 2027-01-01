@@ -175,11 +175,13 @@ export default function PwaUpdate() {
           Lihat semua perubahan
         </button>
 
+        {/* Jarak dalam dirapatkan dan teks boleh dua baris: di layar sempit atau font besar teksnya tidak
+            menembus kapsul. */}
         <div className="mt-1 grid grid-cols-2 gap-2">
-          <button type="button" className={pillBtn2 + ' w-full'} onClick={later} disabled={busy}>
+          <button type="button" className={pillBtn2 + ' w-full min-w-0 !whitespace-normal !px-2 text-center leading-tight'} onClick={later} disabled={busy}>
             Nanti saja
           </button>
-          <button type="button" className={pillBtn + ' w-full'} onClick={installUpdate} disabled={busy} aria-busy={busy}>
+          <button type="button" className={pillBtn + ' w-full min-w-0 !whitespace-normal !px-2 text-center leading-tight'} onClick={installUpdate} disabled={busy} aria-busy={busy}>
             {busy ? 'Memasang…' : 'Perbarui sekarang'}
           </button>
         </div>
