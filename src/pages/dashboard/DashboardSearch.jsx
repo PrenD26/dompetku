@@ -13,11 +13,22 @@ export function DashboardSearchIcon({ loaded, onOpen }) {
   )
 }
 
-/** Kolom "Cari transaksi" di fold header + tombol kamera scan. */
-export function DashboardSearchFold({ loaded, hidden, onOpenSearch, onOpenScan }) {
+/** Tombol kotak-kotak di baris aksi OneHeader (mode mini): membuka lembar Semua fitur. */
+export function DashboardFiturIcon({ loaded, onOpen }) {
+  return (
+    <button type="button" disabled={!loaded} onClick={onOpen} aria-label="Semua fitur"
+            className={ICON_BTN + ' hdr-pop'}>
+      <Icon name="av-apps" size={20} ui />
+    </button>
+  )
+}
+
+/** Kolom "Cari transaksi" di fold header + tombol kamera scan, dan di kanannya tombol Semua fitur. */
+export function DashboardSearchFold({ loaded, hidden, onOpenSearch, onOpenScan, onOpenFitur }) {
   return (
     <div className={hidden ? 'hidden' : undefined}>
-      <div className="voice-shell mb-3 h-14 rounded-full">
+      <div className="mb-3 flex items-center gap-2">
+      <div className="voice-shell h-14 min-w-0 flex-1 rounded-full">
         <div className="flex h-full items-center rounded-full bg-white pl-1 pr-1.5">
           <button type="button" disabled={!loaded} onClick={onOpenSearch} aria-label="Cari transaksi"
                   className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pl-4 text-left text-[16px] text-muted disabled:cursor-not-allowed disabled:opacity-60">
@@ -29,6 +40,13 @@ export function DashboardSearchFold({ loaded, hidden, onOpenSearch, onOpenScan }
             <Icon name="av-scan" size={22} ui />
           </button>
         </div>
+      </div>
+      {onOpenFitur && (
+        <button type="button" disabled={!loaded} onClick={onOpenFitur} aria-label="Semua fitur" data-guide="fitur-semua"
+                className="grid h-14 w-14 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+          <Icon name="av-apps" size={22} ui />
+        </button>
+      )}
       </div>
     </div>
   )

@@ -16,6 +16,19 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.5.9] — 2027-01-01
+
+### Baru
+- Tombol kotak-kotak di samping kolom Cari membuka Semua fitur.
+- Ringkasan punya kartu Pintasan berisi empat fitur favoritmu.
+- Rencana punya segmen Rutin untuk tagihan berulang dan arus ke depan.
+- Menu Keuangan kini bernama Aset, dan menu Aset lama jadi Investasi.
+- Sidebar laptop ikut punya Rutin dan Semua fitur.
+
+### Dihapus
+- Alat favorit dan Semua alat di halaman Anggaran.
+- Tombol Tabungan bersama di menu Wallet.
+
 ## [6.5.8] — 2027-01-01
 
 ### Baru

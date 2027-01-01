@@ -25,7 +25,7 @@ import { useIngatIngin } from '../lib/data/useIngatIngin'
 import { groupByDay } from '../lib/util/dates'
 import { cashAccounts } from '../lib/finance/paylater'
 import { isAllocGoal } from '../lib/finance/goals'
-import { afterBack, pushLayer, strayViews, useLayerBack, openLayers } from '../lib/view/history'
+import { afterBack, pushLayer, strayViews, useLayerBack, useViewLayer, openLayers } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { gerakMs, reduced } from '../lib/view/gerak'
 import { ENTER_TOTAL_MS, useEnterRise } from '../lib/view/enterRise'
@@ -48,7 +48,10 @@ import { useVoiceUi } from './dashboard/useVoiceUi'
 import { useDashboardTabs } from './dashboard/useDashboardTabs'
 import { desktopAvail } from '../lib/finance/ringkasan'
 import { useRingkasanLayout } from './dashboard/useRingkasanLayout'
-import { DashboardSearchFold, DashboardSearchIcon } from './dashboard/DashboardSearch'
+import { DashboardFiturIcon, DashboardSearchFold, DashboardSearchIcon } from './dashboard/DashboardSearch'
+import Modal from '../components/ui/Modal'
+import FiturSheet from '../components/fitur/FiturSheet'
+import { toolRequest } from '../components/fitur/fiturData'
 import { useDashboardLoad } from './dashboard/useDashboardLoad'
 import { createWidgetRenderer } from './dashboard/RingkasanWidgets'
 import HomeTab from './dashboard/HomeTab'
@@ -61,7 +64,7 @@ const NAVDEBUG = typeof location !== 'undefined' && new URLSearchParams(location
 /* Gestur geser tidak boleh berangkat dari kolom isian atau dari elemen yang
    menggulir sendiri — selektornya tinggal di `lib/swipe.js` (`attachSwipe`),
    satu tempat dengan logika gesturnya. */
-const TITLES = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', investasi: 'Aset', rencana: 'Rencana', kekayaan: 'Keuangan' }
+const TITLES = { ringkasan: 'Ringkasan', riwayat: 'Riwayat', investasi: 'Investasi', rencana: 'Rencana', kekayaan: 'Aset' }
 /* Judul pita di Ringkasan. Kecil dan redup supaya tidak bersaing dengan angka,
    tapi cukup tegas untuk memecah halaman jadi tiga bagian yang terbaca. */
 const greet = () => {
@@ -366,6 +369,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
   /* Sidebar laptop. Pindah tab cukup `changeTab`; di tab yang sama, layar kedua atau lembar yang terbuka
      ditutup dulu lewat riwayat, baru segmennya diganti. */
   const goRail = (item) => {
+    if (item.action === 'fitur') { openFitur(); return }
     const apply = () => {
       if (item.tab === 'rencana') setRencSub(item.sub)
       else if (item.tab === 'kekayaan') setKekSub(item.sub)
@@ -472,6 +476,25 @@ export default function Dashboard({ session, onReady, booted = false }) {
   })
   /* Seminggu sekali Dashboard menanyakan kesediaan mencocokkan saldo tiap wallet. */
   useCocokSaldo({ userId, loaded, accounts, todayKey, open: openCocokSaldo })
+
+  /* Semua fitur: lembar yang dibuka dari tombol kotak-kotak di kolom Cari, kartu Pintasan di Ringkasan, atau
+     sidebar laptop. `runFitur` menjalankan satu fitur: Kategori dan Cocokkan saldo membuka panelnya, sisanya
+     menjadi permintaan ke Rencana (layar kedua atau lembar). Dari lembar, lembarnya ditutup dulu lewat
+     riwayat, baru fiturnya dibuka (menghindari dua lapisan riwayat bertabrakan). */
+  const [fiturOpen, setFiturOpen] = useState(false)
+  const fiturHeld = useHeldPanel(fiturOpen || null)
+  const closeFitur = () => setFiturOpen(false)
+  useViewLayer(fiturOpen, closeFitur, 'sheet')
+  const openFitur = () => { if (loaded) setFiturOpen(true) }
+  const runFitur = (key) => {
+    if (key === 'kategori') openCategories()
+    else if (key === 'cocok') openCocokSaldo()
+    else openRencana(toolRequest(key))
+  }
+  const pickFitur = (key) => {
+    afterBack(() => runFitur(key))
+    closeFitur()
+  }
 
   const openQuickEntry = (q) => {
     if (!loaded) return
@@ -595,7 +618,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     if (!action) return
     if (action.kind === 'panel') {
       if (action.panel === 'anggaran') return openRencana({ sub: 'anggaran' })
-      if (action.panel === 'berulang') return openRencana({ sub: 'anggaran', modal: 'recur' })
+      if (action.panel === 'berulang') return openRencana({ sub: 'rutin', modal: 'recur' })
       if (action.panel === 'tujuan' || action.panel === 'bersama') return openRencana({ sub: 'tabungan', shared: action.panel === 'bersama' })
       if (action.panel === 'arus-kas') return openRencana({ view: 'arus-kas' })
       if (action.panel === 'saran') return openRencana({ modal: 'saran' })
@@ -796,6 +819,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
               </button>
             ) : (
               <>
+                <DashboardFiturIcon loaded={loaded} onOpen={openFitur} />
                 <DashboardSearchIcon loaded={loaded} onOpen={() => { if (voice.on) voice.cancel(); setPanel('cari') }} />
                 {hubNav && <ProfileButton avatar={avatar} name={name} disabled={!loaded} onOpen={openSettings} />}
               </>
@@ -806,6 +830,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
                 hidden={!!pil}
                 onOpenSearch={() => { if (voice.on) voice.cancel(); setPanel('cari') }}
                 onOpenScan={openScanCamera}
+                onOpenFitur={openFitur}
               />
             )}
           />
@@ -868,7 +893,6 @@ export default function Dashboard({ session, onReady, booted = false }) {
             <HeaderTitleContext.Provider value={headerTitle}>
               <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle} req={rencanaReq} onReqDone={() => setRencanaReq(null)}
                        d={{ userId, posLinks: session.user.user_metadata?.avara_pos, ingin: session.user.user_metadata?.avara_ingin, zakat: session.user.user_metadata?.avara_zakat, holdings, debts: view.debts || [], masukSiklus: cycleTotals?.masuk ?? 0, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, spendingPlan, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
-                           openCocokSaldo,
                            today: todayKey, tahun: tahunTarget(todayKey), kesehatan, bersih: wealthNet.net, targets: session.user.user_metadata?.avara_target,
                            catatBeli: (b) => { setScanPrefill({ kind: 'pengeluaran', amount: b.amount, note: b.name }); setPanel('transaksi') } }} />
             </HeaderTitleContext.Provider>
@@ -878,7 +902,6 @@ export default function Dashboard({ session, onReady, booted = false }) {
         {hubNav && mounted.includes('kekayaan') && (
           <div hidden={tab !== 'kekayaan'} className={tab === 'kekayaan' ? (tabAnim ? tabAnim + ' ' : '') + 'rise-stagger' : undefined}>
             <Kekayaan sub={kekSub} onSub={setKekSub} active={tab === 'kekayaan'} onOpen={openFromHub}
-                      onShared={() => openRencana({ sub: 'tabungan', shared: true })}
                       d={{ userId, base, accounts, archived, everyWallet, view, sortedTxs, online, load, wealthTotal, net: wealthNet.net, saldo: total, investTotal, groupNow, wealthSeries,
                            cardsCtx: { accName, kelompok, catName, catIcon, invName, onEditTx: onEdit, onCatat: openCatat },
                            onOpenTransactions: openCatTxs }} />
@@ -894,6 +917,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
               needOnline, skipDue, setFocusDebt, lay, renderItem, renderWidget, selected, setSelId, hideWidget,
               moveWidget, moveTo, movable, rows,
               txs: view.txs, categories: base.categories, snapshots: base.snapshots, wealthTotal, groupNow, spendingPlan, masked, loaded,
+              runFitur, openFitur, tahun: tahunTarget(todayKey),
             }} />
           </div>
         )}
@@ -968,6 +992,12 @@ export default function Dashboard({ session, onReady, booted = false }) {
           userId, view, walletPrefill, wealthNet, wealthTotal,
           bulkDelete, bulkCategory, duplicateFromSearch,
         }} />
+      )}
+
+      {fiturHeld.mounted && (
+        <Modal closing={fiturHeld.closing} label="Semua fitur" onClose={closeFitur} smooth>
+          <FiturSheet tahun={tahunTarget(todayKey)} onPick={pickFitur} onClose={closeFitur} />
+        </Modal>
       )}
 
       {pillScrim.mounted && (

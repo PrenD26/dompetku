@@ -83,27 +83,35 @@ check('gaya navigasi dan dock kaca tidak saling mengubah', () => {
   assert.equal(getNavStyle(), 'dock')
 })
 
-check('menu HP: lima tujuan (Keuangan, Aset), tanpa Pengaturan', () => {
+check('menu HP: lima tujuan (Aset, Investasi), tanpa Pengaturan', () => {
   assert.deepEqual(NAV_ITEMS_MOBILE.map(([k]) => k), ['ringkasan', 'riwayat', 'rencana', 'kekayaan', 'investasi'])
-  assert.deepEqual(NAV_ITEMS_MOBILE.map(([, label]) => label), ['Ringkasan', 'Riwayat', 'Rencana', 'Keuangan', 'Aset'])
+  assert.deepEqual(NAV_ITEMS_MOBILE.map(([, label]) => label), ['Ringkasan', 'Riwayat', 'Rencana', 'Aset', 'Investasi'])
   assert.equal(new Set(NAV_ITEMS_MOBILE.map(([, , icon]) => icon)).size, 5)
 })
 
-check('sidebar laptop: grup Keuangan dan Aset terpisah', () => {
-  assert.deepEqual(RAIL_GROUPS.map((g) => g.title ?? g.items[0].label), ['Ringkasan', 'Rencana', 'Keuangan', 'Aset', 'Kelola'])
-  const keuangan = RAIL_GROUPS.find((g) => g.title === 'Keuangan')
-  assert.deepEqual(keuangan.items.map((i) => i.key), ['wallet', 'hutang'])
+check('sidebar laptop: grup Aset dan Investasi terpisah', () => {
+  assert.deepEqual(RAIL_GROUPS.map((g) => g.title ?? g.items[0].label), ['Ringkasan', 'Rencana', 'Aset', 'Investasi', 'Kelola'])
   const aset = RAIL_GROUPS.find((g) => g.title === 'Aset')
-  assert.deepEqual(aset.items.map((i) => i.key), ['investasi'])
+  assert.deepEqual(aset.items.map((i) => i.key), ['wallet', 'hutang'])
+  const investasi = RAIL_GROUPS.find((g) => g.title === 'Investasi')
+  assert.deepEqual(investasi.items.map((i) => i.key), ['investasi'])
+})
+
+check('sidebar laptop: Rencana punya Rutin, Kelola membuka Semua fitur', () => {
+  const rencana = RAIL_GROUPS.find((g) => g.title === 'Rencana')
+  assert.deepEqual(rencana.items.map((i) => i.key), ['anggaran', 'tabungan', 'bersama', 'rutin'])
+  const kelola = RAIL_GROUPS.find((g) => g.title === 'Kelola')
+  assert.equal(kelola.items.find((i) => i.key === 'fitur').action, 'fitur')
+  assert.equal(kelola.items.find((i) => i.key === 'fitur').tab, undefined, 'Semua fitur bukan menu, tidak punya tab')
 })
 
 check('ikon Rencana terpasang di menu HP', () => {
   assert.ok(NAV_ITEMS_MOBILE.some(([k, , icon]) => k === 'rencana' && icon === 'plan'))
 })
 
-check('menu klasik: kunci tetap, label Aset', () => {
+check('menu klasik: kunci tetap, label Investasi', () => {
   assert.deepEqual(NAV_ITEMS.map(([k]) => k), ['ringkasan', 'riwayat', 'investasi'])
-  assert.equal(NAV_ITEMS.find(([k]) => k === 'investasi')[1], 'Aset')
+  assert.equal(NAV_ITEMS.find(([k]) => k === 'investasi')[1], 'Investasi')
 })
 
 check('lapisan riwayat di dalam halaman dihitung per kunci', () => {

@@ -353,6 +353,9 @@ const AV = {
   'av-shapes': {
     solid: <><rect x="3.5" y="3.5" width="7" height="7" rx="2.2" /><circle cx="17" cy="7" r="3.7" /><path d="M7 13.5 10.8 20H3.2Z" /><rect x="13.5" y="13.5" width="7" height="7" rx="3.5" /></>,
   },
+  'av-apps': {
+    solid: <><rect x="3.5" y="3.5" width="7" height="7" rx="2.2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2.2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2.2" /><rect x="13.5" y="13.5" width="7" height="7" rx="2.2" /></>,
+  },
   'av-pencil': {
     solid: <path d="M4 16 15.5 4.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L8 20l-4.5.8Z" />,
     cut: <path d="M13.5 6.5l4 4" />,

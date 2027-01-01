@@ -46,7 +46,7 @@ check(ns.includes('pajak aset'), 'saklar pengingat menyebut pajak aset')
 const notifPage = read('src/components/settings/NotifPage.jsx')
 check(notifPage.includes('Akses notifikasi'), 'akses ShopeePay tetap di halaman Catat otomatis')
 check(!notifPage.includes('notifCatatCepat') && !notifPage.includes('Catat cepat lewat notifikasi'), 'saklar Catat cepat pindah')
-check(!read('src/components/budget/FiturRows.jsx').includes('pengingat'), 'saklar Pengingat pindah dari Anggaran')
+check(!read('src/components/fitur/FiturSheet.jsx').includes('pengingat'), 'saklar Pengingat pindah dari Anggaran')
 
 /* worker latar belakang + izin plugin */
 const worker = read('scripts/android-native/AvaraUpdateWorker.java')

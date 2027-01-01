@@ -9,6 +9,7 @@ import DueCard from '../../components/budget/DueCard'
 import { EditCanvas, EditEntry, HoldToEdit } from '../../components/budget/RingkasanEditor'
 import { done } from '../../lib/view/toast'
 import UangAmanCard from '../../components/ringkasan/UangAmanCard'
+import Pintasan from '../../components/fitur/Pintasan'
 
 export default function HomeTab({ d }) {
   const {
@@ -27,6 +28,7 @@ export default function HomeTab({ d }) {
   const today = (
     <>
       {!editing && d.loaded && <UangAmanCard plan={d.spendingPlan} masked={d.masked} cycle={d.cycle} />}
+      {!editing && d.loaded && d.runFitur && <Pintasan onPick={d.runFitur} onAll={d.openFitur} tahun={d.tahun} />}
       {!editing && (queue.length > 0 || due.length > 0 || debtDue.length > 0 || urgentInsights.length > 0) && (
         <section aria-label="Hari ini" className="rise-stagger mt-4 flex flex-col gap-2 [&>*]:!mt-0">
           {urgentInsights.map((item) => (

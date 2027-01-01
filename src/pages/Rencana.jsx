@@ -10,17 +10,16 @@ import PosTahunan from '../components/budget/PosTahunan'
 import InginSheet from '../components/budget/InginSheet'
 import ProyeksiSheet from '../components/budget/ProyeksiSheet'
 import ZakatSheet from '../components/budget/ZakatSheet'
-import NaikHarga from '../components/budget/NaikHarga'
 import RecurringList from '../components/transaction/RecurringList'
 import { hargaNaik } from '../lib/finance/recurring'
 import Modal from '../components/ui/Modal'
-import { afterBack, useViewLayer } from '../lib/view/history'
+import { useViewLayer } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { navTransition } from '../lib/view/vt'
 import { gerakMs } from '../lib/view/gerak'
 import { cashAccounts } from '../lib/finance/paylater'
 import Bersama from './Bersama'
-import FiturRows, { SemuaAlat } from '../components/budget/FiturRows'
+import RutinPanel from '../components/budget/RutinPanel'
 import TripPanel from '../components/perjalanan/TripPanel'
 import HargaBarang from '../components/harga/HargaBarang'
 import LabelAcara from '../components/label/LabelAcara'
@@ -32,6 +31,7 @@ import { DESK_COL, DESK_MAIN, DESK_SEG, DESK_SPLIT } from '../components/layout/
 const TOP = [
   { key: 'anggaran', label: 'Anggaran' },
   { key: 'tabungan', label: 'Tabungan' },
+  { key: 'rutin', label: 'Rutin' },
 ]
 
 /* Judul header untuk layar kedua. Disamakan dengan judul yang dipasang halaman
@@ -48,9 +48,10 @@ const VIEW_TITLES = {
 }
 
 /* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
-   Segmen atas memilih Anggaran | Tabungan. Masing-masing berupa kartu: Anggaran = cincin sisa bulan ini, dua kotak
-   (terpakai, batas), tiga kategori yang perlu dilihat; Tabungan = total terkumpul dan tiga tujuan. Lalu bagian
-   "Lainnya" untuk yang jarang dibuka.
+   Segmen atas memilih Anggaran | Tabungan | Rutin. Masing-masing berupa kartu: Anggaran = cincin sisa bulan ini, dua kotak
+   (terpakai, batas), tiga kategori yang perlu dilihat; Tabungan = total terkumpul dan tiga tujuan; Rutin =
+   tagihan berulang terdekat dan pintu ke Arus ke depan (`RutinPanel`). Alat lain (Cek kesehatan, Aman beli
+   ini?, dan seterusnya) bukan milik halaman ini: ia dibuka dari Semua fitur di Dashboard lewat `req`.
    Semua yang lain membuka layar sendiri (`view`) dengan tombol kembali:
    - 'tujuan'   daftar lengkap tujuan tabungan (buat, ubah, tambah/tarik dana),
    - 'arus-kas'  halaman Kelola yang sama dengan panel di laptop.
@@ -134,26 +135,6 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     () => hargaNaik({ txs: d.txs ?? [], recurring: d.base.recurring ?? [], categories: d.base.categories ?? [] }),
     [d.txs, d.base.recurring, d.base.categories],
   )
-  /* Alat di halaman Anggaran. `runTool` menjalankan satu alat; dari lembar "Semua alat" lembarnya
-     ditutup dulu, baru alatnya dibuka (menghindari dua lapisan riwayat bertabrakan). */
-  const runTool = (key) => {
-    const views = { arus: 'arus-kas', sehat: 'kesehatan', harga: 'harga-barang', target: 'target-tahun', perjalanan: 'perjalanan', label: 'label-acara' }
-    if (views[key]) go(views[key])
-    else if (key === 'berulang') setModal({ type: 'recur', start: 'list' })
-    else if (key === 'kategori') d.openCategories()
-    else if (key === 'cocok') d.openCocokSaldo()
-    else setModal({ type: key })
-  }
-  const pickFromSheet = (key) => {
-    afterBack(() => runTool(key))
-    closeModal()
-  }
-  const budgetMore = (
-    <>
-      <NaikHarga items={naik} onOpen={(id) => setModal({ type: 'recur', start: id })} />
-      <FiturRows onPick={runTool} onAll={() => setModal({ type: 'alat' })} tahun={d.tahun} />
-    </>
-  )
   const catatBeli = (item) => {
     closeModal()
     setTimeout(() => d.catatBeli(item), gerakMs(320))
@@ -210,13 +191,23 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     )
   } else if (view === 'arus-kas') {
     body = <div className={DESK_MAIN}><CashflowPanel forecast={d.arusDepan} onClose={back} /></div>
+  } else if (seg === 'rutin') {
+    body = (
+      <div className={DESK_MAIN}>
+        <RutinPanel recurring={d.base.recurring ?? []} categories={d.base.categories ?? []} naik={naik}
+                    onOpenList={() => setModal({ type: 'recur', start: 'list' })}
+                    onOpenItem={(id) => setModal({ type: 'recur', start: id })}
+                    onAdd={() => setModal({ type: 'recur', start: 'new', n: Date.now() })}
+                    onArus={() => go('arus-kas')} />
+      </div>
+    )
   } else if (seg === 'anggaran') {
     body = (
       <BudgetForm userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
                   grupGroups={d.base.categoryGroups ?? []} grupMap={d.base.categoryGroupMap ?? []}
                   cycle={d.cycle} payday={d.base.profile?.payday_day ?? null}
                   voicePrefill={budgetPrefill} onPrefillUsed={() => setBudgetPrefill(null)}
-                  more={budgetMore} plan={plan} onSeeAll={() => setModal({ type: 'all' })}
+                  plan={plan} onSeeAll={() => setModal({ type: 'all' })}
                   onChanged={d.load} onOpenCategories={d.openCategories} />
     )
   } else if (seg === 'bersama') {
@@ -277,11 +268,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
         {body}
       </div>
       {modalHeld.mounted && modalHeld.data && (
-        modalHeld.data.type === 'alat' ? (
-          <Modal closing={modalHeld.closing} label="Semua alat" onClose={closeModal} smooth>
-            <SemuaAlat tahun={d.tahun} onPick={pickFromSheet} onClose={closeModal} />
-          </Modal>
-        ) : modalHeld.data.type === 'recur' ? (
+        modalHeld.data.type === 'recur' ? (
           <Modal closing={modalHeld.closing} label="Transaksi berulang" onClose={closeModal} smooth>
             <RecurringList key={modalHeld.data.n ?? modalHeld.data.start ?? 'recur'}
                            start={modalHeld.data.start ?? 'list'} draft={modalHeld.data.draft ?? null}

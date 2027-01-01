@@ -17,8 +17,8 @@ const norm = (s) => String(s ?? '')
   .replace(/\s+/g, ' ')
   .trim()
 
-/* Alias lama dipertahankan supaya ucapan "menu investasi" tetap membuka Aset. */
-const EXTRA_ALIAS = { investasi: ['investasi'] }
+/* Menu Investasi (dulu bernama Aset): "portofolio" ikut membukanya. */
+const EXTRA_ALIAS = { investasi: ['portofolio'] }
 
 const TARGETS = [
   ...NAV_ITEMS.map(([key, label]) => ({
@@ -26,9 +26,9 @@ const TARGETS = [
     tab: key,
     label,
   })),
-  /* Menu Keuangan (dulu Kekayaan di bilah bawah). Ucapan "kekayaan" tanpa "menu"
+  /* Menu Aset (dulu Keuangan, dan sebelumnya Kekayaan, di bilah bawah). Ucapan "kekayaan" tanpa "menu"
      tetap diarahkan ke rincian Total Kekayaan di bawah. */
-  { aliases: ['keuangan'], tab: 'kekayaan', label: 'Keuangan' },
+  { aliases: ['aset', 'keuangan'], tab: 'kekayaan', label: 'Aset' },
   /* Pengaturan (panel `menu`). */
   { aliases: ['pengaturan'], panel: 'menu', label: 'Pengaturan' },
   { aliases: ['profil'], panel: 'menu', page: 'profile', label: 'Profil' },
@@ -46,7 +46,7 @@ const TARGETS = [
   { aliases: ['tujuan tabungan', 'tujuan', 'tabungan'], tab: 'rencana', rencSub: 'tabungan', label: 'Tabungan' },
   { aliases: ['tabungan bersama', 'bersama'], tab: 'rencana', rencSub: 'tabungan', shared: true, label: 'Tabungan bersama' },
   { aliases: ['hutang piutang', 'hutang', 'utang', 'piutang', 'tagihan', 'tagihan jadwal', 'tagihan dan jadwal'], panel: 'hutang-piutang', label: 'Hutang & piutang' },
-  { aliases: ['transaksi berulang', 'berulang', 'langganan'], tab: 'rencana', rencSub: 'anggaran', modal: 'recur', label: 'Transaksi berulang' },
+  { aliases: ['transaksi berulang', 'berulang', 'langganan'], tab: 'rencana', rencSub: 'rutin', modal: 'recur', label: 'Transaksi berulang' },
   { aliases: ['impor transaksi', 'impor'], panel: 'impor', label: 'Impor transaksi' },
   { aliases: ['rincian kekayaan', 'kekayaan'], panel: 'kekayaan', label: 'Total Kekayaan' },
   { aliases: ['arus kas', 'arus ke depan'], tab: 'rencana', view: 'arus-kas', label: 'Arus ke depan' },

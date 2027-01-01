@@ -773,7 +773,7 @@ export default function InvestmentForm({ holding = null, preset = null, startTyp
                 )
               })}
               {sortedDebts.length === 0 && (
-                <p className="m-0 px-3 py-4 text-[13px] text-muted">Belum ada hutang tercatat. Catat dulu di menu Keuangan → Hutang.</p>
+                <p className="m-0 px-3 py-4 text-[13px] text-muted">Belum ada hutang tercatat. Catat dulu di menu Aset → Hutang.</p>
               )}
               <p className="m-0 mt-2 px-3 text-[12px] leading-relaxed text-muted">
                 Tautan hanya untuk catatan. Sisa hutang tetap dikurangkan dari Total Kekayaan.

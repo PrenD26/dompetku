@@ -26,7 +26,7 @@ export function useDashboardTabs({ desktopNow, blockSwipeRef }) {
   const hubNav = true
   const navItems = NAV_ITEMS_MOBILE
   /* Pilihan segmen di menu Rencana dan Kekayaan (HP), diangkat ke sini supaya bertahan saat pindah
-     menu. Rencana: `rencSub` anggaran|tabungan (layar kedua seperti tagihan berulang, arus kas, dan saran
+     menu. Rencana: `rencSub` anggaran|tabungan|rutin (layar kedua seperti tagihan berulang, arus kas, dan saran
      dipegang Rencana sendiri). Kekayaan: `kekSub` wallet|kategori. */
   const [rencSub, setRencSub] = useState('anggaran')
   /* Judul layar kedua Rencana (mis. "Arus kas"), dilaporkan Rencana sendiri.
