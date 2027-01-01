@@ -16,6 +16,17 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.5.5] — 2027-01-01
+
+### Baru
+- Zakat dan sedekah menghitung perkiraan zakat penghasilan dan zakat mal.
+- Harga emas untuk nisab diambil otomatis dan bisa diisi sendiri.
+- Pengingat haul tampil di Zakat dan sedekah dan berulang tiap tahun.
+- Total zakat dan sedekah yang sudah dicatat tahun ini ikut ditampilkan.
+- Simulasi jangka panjang menghitung nilai akhir tabungan dengan imbal hasil dan inflasi.
+- Simulasi juga bisa menghitung tabungan bulanan untuk sebuah target.
+- Target dari simulasi bisa langsung dibuat jadi tujuan tabungan.
+
 ## [6.5.4] — 2026-12-31
 
 ### Baru

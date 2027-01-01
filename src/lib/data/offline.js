@@ -417,6 +417,7 @@ export const rememberUser = (u) =>
       avara_porsi: u.user_metadata?.avara_porsi,
       avara_alarm: u.user_metadata?.avara_alarm,
       avara_ingin: u.user_metadata?.avara_ingin,
+      avara_zakat: u.user_metadata?.avara_zakat,
       avara_barang: u.user_metadata?.avara_barang,
     },
   })

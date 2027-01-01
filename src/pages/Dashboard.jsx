@@ -865,7 +865,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
           <div className={(tabAnim ? tabAnim + ' ' : '') + 'rise-stagger'}>
             <HeaderTitleContext.Provider value={headerTitle}>
               <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle} req={rencanaReq} onReqDone={() => setRencanaReq(null)}
-                       d={{ userId, posLinks: session.user.user_metadata?.avara_pos, ingin: session.user.user_metadata?.avara_ingin, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, spendingPlan, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
+                       d={{ userId, posLinks: session.user.user_metadata?.avara_pos, ingin: session.user.user_metadata?.avara_ingin, zakat: session.user.user_metadata?.avara_zakat, holdings, debts: view.debts || [], masukSiklus: cycleTotals?.masuk ?? 0, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, spendingPlan, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
                            openCocokSaldo,
                            catatBeli: (b) => { setScanPrefill({ kind: 'pengeluaran', amount: b.amount, note: b.name }); setPanel('transaksi') } }} />
             </HeaderTitleContext.Provider>

@@ -8,6 +8,8 @@ import Insights from '../components/budget/Insights'
 import SavingsGoals from '../components/budget/SavingsGoals'
 import PosTahunan from '../components/budget/PosTahunan'
 import InginSheet from '../components/budget/InginSheet'
+import ProyeksiSheet from '../components/budget/ProyeksiSheet'
+import ZakatSheet from '../components/budget/ZakatSheet'
 import RecurringPeek from '../components/budget/RecurringPeek'
 import NaikHarga from '../components/budget/NaikHarga'
 import RecurringList from '../components/transaction/RecurringList'
@@ -135,7 +137,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
       <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []}
                      onOpen={() => setModal({ type: 'recur', start: 'list' })} />
       <NaikHarga items={naik} onOpen={(id) => setModal({ type: 'recur', start: id })} />
-      <FiturRows onIngin={() => setModal({ type: 'ingin' })} onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} onTrip={() => go('perjalanan')} onHarga={() => go('harga-barang')} onLabel={() => go('label-acara')} onCocok={d.openCocokSaldo} />
+      <FiturRows onIngin={() => setModal({ type: 'ingin' })} onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} onTrip={() => go('perjalanan')} onHarga={() => go('harga-barang')} onLabel={() => go('label-acara')} onCocok={d.openCocokSaldo} onZakat={() => setModal({ type: 'zakat' })} onProyeksi={() => setModal({ type: 'proyeksi' })} />
     </>
   )
   const catatBeli = (item) => {
@@ -270,6 +272,14 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
           <Modal closing={modalHeld.closing} label="Daftar keinginan" onClose={closeModal} smooth>
             <InginSheet d={d} onClose={closeModal}
                         onCek={(x) => setModal({ type: 'beli', n: Date.now(), awal: x ? `beli ${x.name} ${x.price}` : '' })} />
+          </Modal>
+        ) : modalHeld.data.type === 'zakat' ? (
+          <Modal closing={modalHeld.closing} label="Zakat dan sedekah" onClose={closeModal} smooth>
+            <ZakatSheet d={d} onClose={closeModal} onCatat={catatBeli} />
+          </Modal>
+        ) : modalHeld.data.type === 'proyeksi' ? (
+          <Modal closing={modalHeld.closing} label="Simulasi jangka panjang" onClose={closeModal} smooth>
+            <ProyeksiSheet d={d} onClose={closeModal} />
           </Modal>
         ) : modalHeld.data.type === 'rekap' ? (
           <Modal closing={modalHeld.closing} label="Rekap siklus lalu" onClose={closeModal} smooth>

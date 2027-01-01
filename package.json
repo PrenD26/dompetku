@@ -1,7 +1,7 @@
 {
   "name": "avara",
   "private": true,
-  "version": "6.5.4",
+  "version": "6.5.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -139,6 +139,8 @@
     "test:ganda": "node tests/test-ganda-ingin.mjs",
     "test:ingin-aman": "node tests/test-ingin-aman.mjs",
     "test:janggal": "node tests/test-janggal.mjs",
+    "test:zakat": "node tests/test-zakat.mjs",
+    "test:proyeksi": "node tests/test-proyeksi.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

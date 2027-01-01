@@ -13,7 +13,7 @@ import { toast } from '../../lib/view/toast'
 
 const day = (s, opt = { day: 'numeric', month: 'short' }) => new Date(s + 'T00:00:00').toLocaleDateString('id-ID', opt)
 
-function Head({ title, sub, onClose }) {
+export function Head({ title, sub, onClose }) {
   return (
     <div className="flex items-start justify-between gap-3 px-1">
       <div className="min-w-0">
@@ -27,7 +27,7 @@ function Head({ title, sub, onClose }) {
   )
 }
 
-function Box({ label, value, note, tone = '' }) {
+export function Box({ label, value, note, tone = '' }) {
   return (
     <div className={KCARD + ' p-4'}>
       <p className="m-0 text-[13.5px] text-muted">{label}</p>
