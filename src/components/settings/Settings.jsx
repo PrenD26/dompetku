@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import AvaraWrappedModal from '../ringkasan/AvaraWrappedModal'
 import { flushSync } from 'react-dom'
 import { supabase } from '../../lib/data/supabase'
 import { useToastFrom } from '../../lib/view/toast'
@@ -137,7 +138,7 @@ const PAGE_ALIAS = { look: 'prefs', font: 'prefs', bantuan: 'main', gajian: 'mai
    satu lapisan riwayat berkunci `profil`. Baris Kelola membuka PANEL lain milik Dashboard lewat
    `onOpen`, jadi komponen ini terlepas saat itu dan kembali di halaman utama.
    Lingkaran avatar di kartu akun bertanda `data-profil-avatar`: sasaran animasi foto di Modal. */
-export default function Settings({ user, name, avatar, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, accounts = [], categories = [], rules, lastAccountId, closing, initialScroll = 0, initialPage = 'main' }) {
+export default function Settings({ user, name, avatar, online, summary, onChanged, onDataChanged, onSignOut, onClose, onOpen, accounts = [], categories = [], rules, lastAccountId, closing, initialScroll = 0, initialPage = 'main', wrapped }) {
   const [page, setPage] = useState(() => (TITLES[initialPage] ? initialPage : 'main'))
   const [newName, setNewName] = useState(name)
   const [busy, setBusy] = useState('')
@@ -147,6 +148,7 @@ export default function Settings({ user, name, avatar, online, summary, onChange
   const [cropFile, setCropFile] = useState(null)
   const [photoOpen, setPhotoOpen] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
+  const [wrappedOpen, setWrappedOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const heldEdit = useHeldPanel(editOpen || null)
   /* `|| null`: useHeldPanel menganggap nilai non-null (termasuk `false`) sebagai "ada panel". */
@@ -603,6 +605,22 @@ export default function Settings({ user, name, avatar, online, summary, onChange
                 </div>
               ))}
             </div>
+          )}
+
+          {/* Kilas balik setahun: dipindah dari Ringkasan ke Profil. */}
+          {wrapped && (
+            <>
+              <button type="button" onClick={() => setWrappedOpen(true)}
+                      className="mt-3 flex w-full cursor-pointer items-center justify-between rounded-[24px] px-4 py-3 text-left"
+                      style={{ background: 'linear-gradient(135deg, #5e1b8a 0%, #e04e79 100%)', color: '#fff' }}>
+                <span>
+                  <span className="block text-[15px] font-bold">Avara Wrapped {new Date().getFullYear()}</span>
+                  <span className="block text-[12px] opacity-90">Lihat kilas balik keuanganmu tahun ini</span>
+                </span>
+                <span aria-hidden="true" className="text-[18px]">→</span>
+              </button>
+              <AvaraWrappedModal open={wrappedOpen} onClose={() => setWrappedOpen(false)} {...wrapped} />
+            </>
           )}
 
           {!isDesktop && (

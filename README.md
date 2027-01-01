@@ -22,8 +22,8 @@ menu lain ikon bergaris.
 | --- | --- |
 | Ringkasan | Widget yang bisa diatur (lihat di bawah). |
 | Riwayat | Daftar transaksi per hari, filter, ringkasan, ekspor CSV. |
-| Rencana | Segmen **Anggaran \| Tabungan**, lalu bagian "Lainnya": tagihan berulang, arus kas, saran, tabungan bersama. |
-| Kekayaan | Segmen **Wallet \| Hutang \| Kategori**. Wallet = tumpukan kartu yang digeser atas-bawah; ketuk kartu untuk membalik dan melihat grafik saldo 30 hari. |
+| Rencana | Segmen **Anggaran \| Tabungan**. Di Anggaran ada **Alat favorit** (4) dan lembar **Semua alat** (termasuk Kategori). |
+| Kekayaan | Segmen **Wallet \| Hutang**. Wallet = tumpukan kartu yang digeser atas-bawah; ketuk kartu untuk membalik dan melihat grafik saldo 30 hari. |
 | Investasi | Segmen **Portofolio \| Pasar** (grafik harga, pantauan, saham, emas, kripto). |
 
 ### Gaya bilah (`lib/view/navStyle.js`, bawaan `dock`)

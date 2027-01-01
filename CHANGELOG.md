@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.5.8] — 2027-01-01
+
+### Baru
+- Alat di Rencana kini ringkas: empat favorit dan Semua alat.
+- Semua alat dikelompokkan, bisa dicari, dan favoritnya bisa diganti.
+- Avara Wrapped pindah dari Ringkasan ke halaman Profil.
+- Kategori pindah ke Rencana, di dalam Semua alat.
+
 ## [6.5.7] — 2027-01-01
 
 ### Diperbaiki
