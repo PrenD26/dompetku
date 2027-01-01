@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { tahunTarget } from '../lib/finance/kesehatan'
 import GuideHost from '../components/guide/GuideHost'
 import { maskedRupiah, rupiah, useMasked } from '../lib/util/format'
 import { backupNow, autoEnabled, isDue, silentAllowed, markSilentFail, canRemind } from '../lib/data/backup'
@@ -344,7 +345,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     accName, kelompok, catName, catIcon, invName, balances, goals, rules,
     insights, status, cashflow, spendingPlan, arusDepan, cycleDays, cycleTotals, cycleNext,
     tagihan, kategoriTop, bulanIni, mingguIni, rajin, investTren,
-    jatah, cepat, rasio, langganan, boros,
+    jatah, cepat, rasio, langganan, boros, kesehatan,
     urgentInsights, cycleInsights, hasCycle, hasSaran,
     saranNarasi, profileSummary,
   } = useDashboardData({ userId, base, loaded, masked, hiddenInsights, saranAi, setSaranAi, posLinks: session.user.user_metadata?.avara_pos })
@@ -726,6 +727,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     ...(jatah ? ['jatah'] : []),
     ...(cepat.length > 0 ? ['cepat'] : []),
     ...(rasio.pct != null ? ['rasio'] : []),
+    ...(kesehatan.jumlah > 0 ? ['kesehatan'] : []),
     ...(langganan.count > 0 ? ['langganan'] : []),
     ...(boros ? ['boros'] : []),
   ])
@@ -748,7 +750,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     wealthSeries, wealthTotal, wealthMonth, total, investTotal, groupNow, openPanelFrom,
     debtTile, goals, balances, layout, openGoalAlloc, groupParts, name, tagihan, openRencana,
     kategoriTop, changeTab, bulanIni, mingguIni, investTren, jatah, cepat, openQuickEntry,
-    rasio, langganan, boros, rajin, openAdd, recent, accounts,
+    rasio, langganan, boros, kesehatan, rajin, openAdd, recent, accounts,
     accName, kelompok, catName, catIcon, onEdit,
   })
 
@@ -867,6 +869,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
               <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle} req={rencanaReq} onReqDone={() => setRencanaReq(null)}
                        d={{ userId, posLinks: session.user.user_metadata?.avara_pos, ingin: session.user.user_metadata?.avara_ingin, zakat: session.user.user_metadata?.avara_zakat, holdings, debts: view.debts || [], masukSiklus: cycleTotals?.masuk ?? 0, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, spendingPlan, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
                            openCocokSaldo,
+                           today: todayKey, tahun: tahunTarget(todayKey), kesehatan, bersih: wealthNet.net, targets: session.user.user_metadata?.avara_target,
                            catatBeli: (b) => { setScanPrefill({ kind: 'pengeluaran', amount: b.amount, note: b.name }); setPanel('transaksi') } }} />
             </HeaderTitleContext.Provider>
           </div>

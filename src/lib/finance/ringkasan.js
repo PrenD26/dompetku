@@ -31,6 +31,7 @@ export const WIDGETS = {
      di bawah Siklus ini, bukan di ujung halaman. */
   anggaran: { label: 'Anggaran', desc: 'Cincin pemakaian anggaran', def: 'half', sizes: HALF_FULL, after: 'cepat' },
   kekayaan: { label: 'Total Kekayaan', desc: 'Saldo, investasi, dan kekayaan bersih', def: 'full', sizes: [['full', 'Grafik'], ['compact', 'Ringkas']] },
+  kesehatan: { label: 'Cek kesehatan', desc: 'Dana darurat, tabungan, cicilan, kekayaan', def: 'full', after: 'langganan' },
   hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', def: 'half', sizes: HALF_FULL },
   tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', def: 'half', sizes: HALF_FULL },
   bersama: { label: 'Tabungan bersama', desc: 'Bagianmu di tabungan bersama', def: 'half', sizes: HALF_FULL },
@@ -46,7 +47,7 @@ export const WIDGETS = {
   /* Tiga widget dari mockup "Ringkasan, widget usulan" (data di lib/finance/widgetData.js). */
   rasio: { label: 'Rasio menabung', desc: 'Persen pemasukan yang tersisa', def: 'half', sizes: HALF_FULL, after: 'portofolio' },
   langganan: { label: 'Langganan bulanan', desc: 'Total jadwal berulang bulanan', def: 'half', sizes: HALF_FULL, after: 'rasio' },
-  boros: { label: 'Hari paling boros', desc: 'Hari dengan pengeluaran tertinggi', def: 'full', after: 'langganan' },
+  boros: { label: 'Hari paling boros', desc: 'Hari dengan pengeluaran tertinggi', def: 'full', after: 'kesehatan' },
   catat: { label: 'Rajin mencatat', desc: 'Hari berturut-turut mencatat', def: 'full', after: 'boros' },
   terbaru: { label: 'Transaksi terbaru', desc: 'Catatan terakhir', def: '5', sizes: [['3', '3 baris'], ['5', '5 baris'], ['10', '10 baris']], solo: true },
 }
@@ -54,7 +55,7 @@ export const WIDGETS = {
 /* Urutan bawaan gaya widget One UI: Anggaran + Hutang sebaris, Total Kekayaan di tengah,
    Tujuan + Tabungan bersama sebaris. Tata letak tersimpan tidak berubah: `sanitize` menjaga
    urutan pengguna dan hanya menyisipkan widget baru; id asing dibuang, jadi tidak perlu migrasi. */
-export const DEFAULT_ORDER = ['siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'bersama', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'rasio', 'langganan', 'boros', 'catat', 'terbaru']
+export const DEFAULT_ORDER = ['siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'bersama', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'rasio', 'langganan', 'kesehatan', 'boros', 'catat', 'terbaru']
 
 export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stacks: [], tujuanId: null })
 

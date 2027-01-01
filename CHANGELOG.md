@@ -16,6 +16,13 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.5.6] — 2027-01-01
+
+### Baru
+- Cek kesehatan menilai dana darurat, rasio menabung, cicilan, dan kekayaan.
+- Skor kesehatan juga tampil sebagai kartu di Ringkasan.
+- Target tahunan untuk tabungan, batas pengeluaran, dan kekayaan bersih.
+
 ## [6.5.5] — 2027-01-01
 
 ### Baru

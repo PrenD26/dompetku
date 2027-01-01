@@ -1,6 +1,7 @@
 /* Kartu Ringkasan yang bisa diatur: `renderWidget` menggambar satu kartu, `renderItem`
    membungkusnya bila kartu itu tumpukan. Urutan, ukuran, dan tumpukannya diputuskan
    `plan()` di lib/ringkasan.js. Dipindah dari `Dashboard.jsx` tanpa mengubah perilaku. */
+import KesehatanTile from '../../components/ringkasan/KesehatanTile'
 import { dayLabel } from '../../lib/util/dates'
 import { card } from '../../lib/view/ui'
 import { WIDGETS, sizeOf } from '../../lib/finance/ringkasan'
@@ -26,7 +27,7 @@ export function createWidgetRenderer({
   wealthSeries, wealthTotal, wealthMonth, total, investTotal, groupNow, openPanelFrom,
   debtTile, goals, balances, layout, openGoalAlloc, groupParts, name, tagihan, openRencana,
   kategoriTop, changeTab, bulanIni, mingguIni, investTren, jatah, cepat, openQuickEntry,
-  rasio, langganan, boros, rajin, openAdd, recent, accounts,
+  rasio, langganan, boros, kesehatan, rajin, openAdd, recent, accounts,
   accName, kelompok, catName, catIcon, onEdit,
 }) {
   const draw = (id, size) => {
@@ -60,6 +61,8 @@ export function createWidgetRenderer({
                       saldo={total} investTotal={investTotal} groupNow={groupNow}
                       compact={size === 'compact'} onDetail={(e) => openPanelFrom(e.currentTarget, 'kekayaan')} />
         )
+      case 'kesehatan':
+        return <KesehatanTile data={kesehatan} onOpen={() => openRencana({ view: 'kesehatan' })} />
       case 'hutang':
         return <DebtTile split={debtTile} onOpen={() => setPanel('hutang-piutang')} />
       case 'tujuan':

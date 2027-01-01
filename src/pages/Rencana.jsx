@@ -25,6 +25,8 @@ import FiturRows from '../components/budget/FiturRows'
 import TripPanel from '../components/perjalanan/TripPanel'
 import HargaBarang from '../components/harga/HargaBarang'
 import LabelAcara from '../components/label/LabelAcara'
+import CekKesehatan from '../components/kesehatan/CekKesehatan'
+import TargetTahun from '../components/kesehatan/TargetTahun'
 import { BeliSheet, RekapSheet } from '../components/budget/FiturSheets'
 import { DESK_COL, DESK_MAIN, DESK_SEG, DESK_SPLIT } from '../components/layout/Desktop'
 
@@ -42,6 +44,8 @@ const VIEW_TITLES = {
   perjalanan: 'Perjalanan',
   'harga-barang': 'Harga barang',
   'label-acara': 'Label acara',
+  kesehatan: 'Cek kesehatan',
+  'target-tahun': 'Target tahunan',
 }
 
 /* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
@@ -137,7 +141,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
       <RecurringPeek items={d.base.recurring ?? []} categories={d.base.categories ?? []}
                      onOpen={() => setModal({ type: 'recur', start: 'list' })} />
       <NaikHarga items={naik} onOpen={(id) => setModal({ type: 'recur', start: id })} />
-      <FiturRows onIngin={() => setModal({ type: 'ingin' })} onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} onTrip={() => go('perjalanan')} onHarga={() => go('harga-barang')} onLabel={() => go('label-acara')} onCocok={d.openCocokSaldo} onZakat={() => setModal({ type: 'zakat' })} onProyeksi={() => setModal({ type: 'proyeksi' })} />
+      <FiturRows onIngin={() => setModal({ type: 'ingin' })} onBeli={() => setModal({ type: 'beli' })} onRekap={() => setModal({ type: 'rekap' })} onTrip={() => go('perjalanan')} onHarga={() => go('harga-barang')} onLabel={() => go('label-acara')} onCocok={d.openCocokSaldo} onZakat={() => setModal({ type: 'zakat' })} onProyeksi={() => setModal({ type: 'proyeksi' })} onSehat={() => go('kesehatan')} onTarget={() => go('target-tahun')} tahunTarget={d.tahun} />
     </>
   )
   const catatBeli = (item) => {
@@ -174,6 +178,20 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     body = <div className={DESK_MAIN}><HargaBarang txs={d.txs ?? []} onClose={back} /></div>
   } else if (view === 'label-acara') {
     body = <div className={DESK_MAIN}><LabelAcara txs={d.txs ?? []} categories={d.base.categories ?? []} wallets={d.everyWallet ?? []} onClose={back} /></div>
+  } else if (view === 'kesehatan') {
+    body = (
+      <div className={DESK_MAIN}>
+        <CekKesehatan data={d.kesehatan} goals={d.goals} userId={d.userId} onChanged={d.load} tahun={d.tahun}
+                      onTujuan={() => go('tujuan')} onTarget={() => go('target-tahun')} onClose={back} />
+      </div>
+    )
+  } else if (view === 'target-tahun') {
+    body = (
+      <div className={DESK_MAIN}>
+        <TargetTahun tahun={d.tahun} today={d.today} targets={d.targets} txs={d.txs ?? []} categories={d.base.categories ?? []}
+                     bersih={d.bersih} onClose={back} />
+      </div>
+    )
   } else if (view === 'tujuan') {
     body = (
       <SavingsGoals userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}

@@ -13,6 +13,7 @@ import { cycleFor, safeToSpend, withCarry } from '../../lib/finance/budget'
 import { keepCurrent, pendingAlerts } from '../../lib/finance/anggaranAlert'
 import { notifyAnggaran } from '../../lib/view/anggaranNotif'
 import { netWorth, monthChange } from '../../lib/finance/networth'
+import { cekKesehatan } from '../../lib/finance/kesehatan'
 import { cashTotal, paylaterBill, paylaterDue } from '../../lib/finance/paylater'
 import { learnRules } from '../../lib/finance/rules'
 import { gabungAturan } from '../../lib/finance/kategoriAturan'
@@ -319,6 +320,10 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
   const cepat = useMemo(() => quickEntries(txsHarian, todayKey, catName),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [txsHarian, base.categories, todayKey])
+  const kesehatan = useMemo(() => cekKesehatan({
+    txs: view.txs, categories: base.categories, saldo: total, debts: view.debts || [],
+    snapshots: base.snapshots || [], kekayaan: wealthTotal, groupNow, today: todayKey,
+  }), [view.txs, base.categories, total, view.debts, base.snapshots, wealthTotal, groupNow, todayKey])
   const rasio = useMemo(() => {
     const before = new Date(cycle.start + 'T00:00:00')
     before.setDate(before.getDate() - 1)
@@ -399,7 +404,7 @@ export function useDashboardData({ userId, base, loaded, masked, hiddenInsights,
     accName, kelompok, catName, catIcon, invName, balances, goals, rules,
     insights, status, cashflow, spendingPlan, arusDepan, cycleDays, cycleTotals, cycleNext,
     tagihan, kategoriTop, bulanIni, mingguIni, rajin, investTren,
-    jatah, cepat, rasio, langganan, boros,
+    jatah, cepat, rasio, langganan, boros, kesehatan,
     urgentInsights, cycleInsights, hasCycle, hasSaran,
     saranNarasi, profileSummary,
   }
