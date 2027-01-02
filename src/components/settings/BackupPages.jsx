@@ -52,9 +52,10 @@ async function pulihkan(user, payload, opt) {
       throw new Error('Salinan data saat ini gagal disimpan, jadi pemulihan dibatalkan. Matikan pilihan salinan bila tetap ingin memulihkan.')
     }
   }
-  const r = await restoreBackup(payload)
+  const r = await restoreBackup(payload, user.id)
   if (r?.gagal?.length) toast.error(`Data utama sudah pulih, tetapi ${r.gagal.join(' dan ')} belum berhasil dipulihkan.`)
   else toast.success('Data berhasil dipulihkan.')
+  if (r?.minus) toast.error(`${r.minus} wallet bersaldo minus setelah dipulihkan. Cocokkan saldonya.`)
 }
 
 /* Konfirmasi pemulihan (lembar bawah): sengaja harus mengetik, karena menimpa seluruh
@@ -168,6 +169,9 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
           Datamu sekarang: {n(now.tx)} transaksi, {n(now.ac)} wallet. Setelah dipulihkan: {n(kept)} transaksi, {n(wallets.length)} wallet.
         </p>
       )}
+      <p className="mb-0 mt-1.5 text-[12.5px] leading-relaxed text-muted">
+        Tabungan bersama tidak ikut dikembalikan. Catatan wallet yang terhubung mengikuti data sekarang.
+      </p>
       {now && cadanganJauhLebihSedikit(now.tx, kept) && (
         <p className="mb-0 mt-1.5 text-[12.5px] font-semibold leading-relaxed text-neg">
           Cadangan ini jauh lebih sedikit daripada datamu sekarang. Pastikan ini cadangan yang benar.

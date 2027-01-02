@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { fetchAllTransactions } from '../impor/csv'
 import { getToken, hasGrant, canGoSilent, ensureFolder, uploadBackup, pruneBackups } from './drive'
 import { tandaiCadangan, periksaCadangan, turunDrastis } from './cadanganAman'
+import { bacaPerjalanan, simpanPerjalanan } from '../finance/perjalanan'
 
 const lastKey = (uid) => `avara:backup:last:${uid}`
 const autoKey = (uid) => `avara:backup:auto:${uid}`
@@ -60,6 +61,16 @@ async function fetchAllOptional(table, key = 'id', filter = (q) => q) {
   }
 }
 
+/* Pengaturan yang disimpan di metadata akun (lihat `prefAkun.js`). */
+const KUNCI_AKUN = ['avara_barang', 'avara_target', 'avara_ingin', 'avara_zakat', 'avara_alarm', 'avara_porsi', 'avara_pos']
+
+async function ambilAkun() {
+  const { data, error } = await supabase.auth.getUser()
+  if (error) throw error
+  const meta = data.user?.user_metadata ?? {}
+  return Object.fromEntries(KUNCI_AKUN.filter((k) => meta[k] != null).map((k) => [k, meta[k]]))
+}
+
 async function buildBackup(user) {
   const transactions = await fetchAllTransactions()
   const own = (q) => q.eq('user_id', user.id)
@@ -87,6 +98,7 @@ async function buildBackup(user) {
     supabase.from('profiles').select('payday_day').eq('id', user.id).maybeSingle(),
   ])
   if (profile.error) throw profile.error
+  const akun = await ambilAkun()
   return tandaiCadangan({
     app: 'avara',
     version: 1,
@@ -112,6 +124,10 @@ async function buildBackup(user) {
       category_group_map: categoryGroupMap,
       watchlist_items: watchlist,
       profile: { payday_day: profile.data?.payday_day ?? null },
+      akun,
+      /* Perjalanan hanya tersimpan di perangkat. Sengaja tidak masuk `counts`, supaya aplikasi versi lama
+         tetap bisa membaca berkas ini. */
+      perjalanan: bacaPerjalanan(user.id),
     },
   })
 }
@@ -166,15 +182,38 @@ export async function parseBackup(text) {
 
 /* Seluruh pemulihan berjalan di satu RPC (satu transaksi database): gagal di tengah berarti tidak ada
    data yang berubah. */
-export async function restoreBackup(payload) {
-  const p = await restoreRpc(payload)
+export async function restoreBackup(payload, userId) {
+  const { p, minus } = await restoreRpc(payload)
   /* Bagian di luar RPC dipulihkan satu per satu; yang gagal dilaporkan ke pengguna, bukan dibuang diam-diam. */
   const gagal = []
   if (!(await restorePrefs(p.data?.category_prefs))) gagal.push('pengaturan kategori bawaan')
   if (!(await restoreRules(p.data?.category_rules))) gagal.push('aturan kategori')
   if (!(await restoreGrup(p.data?.category_groups, p.data?.category_group_map))) gagal.push('grup kategori')
   if (!(await restoreWatchlist(p.data?.watchlist_items))) gagal.push('daftar pantauan')
-  return { gagal }
+  if (!(await restoreAkun(p.data?.akun))) gagal.push('pengaturan akun')
+  if (!restorePerjalanan(userId, p.data?.perjalanan)) gagal.push('perjalanan')
+  return { gagal, minus }
+}
+
+/* Hanya kunci yang ada di berkas yang ditimpa; yang tidak ada dibiarkan. */
+async function restoreAkun(akun) {
+  const isi = Object.fromEntries(KUNCI_AKUN.filter((k) => akun?.[k] != null).map((k) => [k, akun[k]]))
+  if (!Object.keys(isi).length) return true
+  try {
+    const r = await supabase.auth.updateUser({ data: isi })
+    return !r.error
+  } catch { return false }
+}
+
+/* Digabung per id: perjalanan di cadangan menggantikan yang sama, yang dibuat sesudahnya tetap ada. */
+function restorePerjalanan(userId, rows) {
+  if (!userId || !Array.isArray(rows) || !rows.length) return true
+  try {
+    const dari = rows.filter((t) => t?.id)
+    const ids = new Set(dari.map((t) => t.id))
+    simpanPerjalanan(userId, [...dari, ...bacaPerjalanan(userId).filter((t) => !ids.has(t.id))])
+    return true
+  } catch { return false /* penyimpanan penuh */ }
 }
 
 /* Kategori bawaan yang disembunyikan/diganti ikonnya (`category_prefs`) tidak ikut RPC pemulihan. Dipulihkan
@@ -280,15 +319,11 @@ async function restoreRpc(payload) {
   const builtin = await supabase.from('categories').select('id,kind,name').is('user_id', null)
   if (builtin.error) throw builtin.error
   const p = { ...payload, data: mergeDuplicates(payload.data, builtin.data) }
-  const missing = (e) => e?.code === 'PGRST202' || e?.code === '42883'
-  const v3 = await supabase.rpc('restore_backup_v3', { p })
-  if (!v3.error) return p
-  /* Database belum menjalankan migrasi rekonsiliasi: pulihkan data lama dengan v2. */
-  if (missing(v3.error)) {
-    const v2 = await supabase.rpc('restore_backup_v2', { p })
-    if (!v2.error) return p
-    if (missing(v2.error)) throw new Error('Database belum diperbarui, jadi pemulihan dibatalkan. Data tidak berubah.')
-    throw v2.error
+  /* Tanpa jalur mundur ke v3/v2: keduanya memutar balik catatan wallet milik tabungan bersama. */
+  const r = await supabase.rpc('restore_backup_v4', { p })
+  if (!r.error) return { p, minus: r.data?.minus ?? 0 }
+  if (r.error.code === 'PGRST202' || r.error.code === '42883') {
+    throw new Error('Database belum diperbarui, jadi pemulihan dibatalkan. Data tidak berubah.')
   }
-  throw v3.error
+  throw r.error
 }

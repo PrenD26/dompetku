@@ -16,6 +16,14 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.6.5] — 2027-01-02
+
+### Baru
+- Perjalanan, alarm harga, target, dan keinginan kini ikut dicadangkan.
+
+### Diperbaiki
+- Pemulihan cadangan tidak lagi membuat saldo Tabungan bersama tidak cocok.
+
 ## [6.6.4] — 2027-01-02
 
 ### Diperbaiki
