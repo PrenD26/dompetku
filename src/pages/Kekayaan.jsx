@@ -1,15 +1,10 @@
-import SegTabs from '../components/ui/SegTabs'
+import UnderlineTabs from '../components/ui/UnderlineTabs'
+import TabMenempel from '../components/ui/TabMenempel'
 import { useIsDesktop } from '../components/layout/OneHeader'
 import { EmbedContext } from '../components/layout/KelolaHead'
 import Manage from '../components/settings/Manage'
 import DebtReceivable from '../components/debt/DebtReceivable'
 import { WealthMix } from '../components/wallet/WalletCards'
-import { DESK_SEG } from '../components/layout/Desktop'
-
-const SUBS = [
-  { key: 'wallet', label: 'Wallet' },
-  { key: 'hutang', label: 'Hutang' },
-]
 
 /* Menu Aset (HP): wallet dan hutang/piutang LANGSUNG di halamannya. Segmen: Wallet | Hutang.
    Wallet memuat tumpukan kartu wallet dengan rincian wallet yang di depan (total kekayaan hanya ada di
@@ -26,9 +21,15 @@ export default function Kekayaan({ sub: picked, onSub, active, onOpen, d }) {
   const isDesktop = useIsDesktop()
   /* Kategori di HP pindah ke Semua fitur; di laptop tetap menu sidebar. */
   const sub = !isDesktop && picked === 'kategori' ? 'wallet' : picked
+  const debtCount = (d.view?.debts ?? []).filter((x) => x.status !== 'paid').length
   return (
     <div data-flat="" className="rise-stagger">
-      {!isDesktop && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={SUBS} value={sub} onChange={onSub} role="tablist" label="Bagian Aset" />}
+      {!isDesktop && (
+        <TabMenempel>
+          <UnderlineTabs label="Bagian Aset" value={sub} onChange={onSub}
+                         items={[{ key: 'wallet', label: 'Wallet' }, { key: 'hutang', label: 'Hutang', count: debtCount }]} />
+        </TabMenempel>
+      )}
 
       {active && sub === 'hutang' && (
         <EmbedContext.Provider value>

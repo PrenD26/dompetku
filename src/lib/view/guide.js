@@ -36,8 +36,7 @@ const PLUS = '[aria-label="Catat transaksi"]'
 const AI = '.ai-fab'
 const PROFIL = 'button[aria-label="Pengaturan"]'
 const WIDGET = '.wgt'
-/* Tombol asli untuk membuka tiap form, dan segmen yang memuatnya (`data-seg` dipasang SegTabs). */
-const seg = (label, key) => `[aria-label="${label}"] [data-seg="${key}"]`
+/* Tombol asli untuk membuka tiap form, dan tab yang memuatnya (`data-tab-item` dipasang UnderlineTabs). */
 const tab = (label, key) => `[aria-label="${label}"] [data-tab-item="${key}"]`
 const ADD_WALLET = '[aria-label="Tambah wallet"]'
 const ADD_CAT = '[data-guide="kategori-tambah"]'
@@ -66,7 +65,7 @@ const S = {
   tSimpan: { target: '[data-guide="simpan"]', art: 'simpan', title: 'Simpan', text: 'Simpan menutup form. Simpan cepat menyimpan tanpa menutup form, jadi bisa lanjut mencatat.' },
   nKekayaan: { tab: 'kekayaan', target: nav('kekayaan'), art: 'kekayaan', title: 'Buka menu Aset', text: 'Wallet serta hutang dan piutang diatur dari menu ini.' },
   nRencana: { tab: 'rencana', target: nav('rencana'), art: 'rencana', title: 'Buka menu Rencana', text: 'Anggaran dan tujuan diatur dari menu ini.' },
-  wBuka: { tab: 'kekayaan', via: seg('Bagian Aset', 'wallet'), target: ADD_WALLET, art: 'walletbaru', title: 'Ketuk Tambah di segmen Wallet', text: 'Tombol + Tambah ada di atas tumpukan wallet. Avara mengetukkannya untukmu.' },
+  wBuka: { tab: 'kekayaan', via: tab('Bagian Aset', 'wallet'), target: ADD_WALLET, art: 'walletbaru', title: 'Ketuk Tambah di segmen Wallet', text: 'Tombol + Tambah ada di atas tumpukan wallet. Avara mengetukkannya untukmu.' },
   wNama: { via: ADD_WALLET, open: 'wallet', target: '[data-guide="wallet-nama"]', art: 'walletbaru', title: 'Tulis nama wallet', text: 'Misalnya BCA, OVO, atau Tunai. Mau banyak sekaligus? Pisahkan dengan koma.' },
   wPopuler: { target: '[aria-label="Wallet populer"]', art: 'walletbaru', title: 'Atau pilih dari saran', text: 'Geser daftarnya lalu ketuk bank atau e-wallet. Jenis dan logonya terisi otomatis.' },
   wSaldo: { target: '[data-guide="wallet-nama"]', art: 'saldo', title: 'Isi saldo awal', text: 'Setelah nama terisi, kolom saldo awal muncul. Isi sesuai saldo sekarang supaya angkanya cocok.' },
@@ -85,7 +84,7 @@ const S = {
   gIkon: { via: ADD_GOAL, open: 'tujuan', target: '[data-guide="tujuan-ikon"]', art: 'tabungan', title: 'Pilih ikon dan warna', text: 'Ketuk ikon di samping nama supaya tujuan ini mudah dikenali.' },
   gIsi: { target: '[data-guide="tujuan-isi"]', art: 'tabungan', title: 'Nama dan target', text: 'Tulis nama tujuan dan jumlah yang ingin dicapai. Tanggal target boleh diisi nanti.' },
   gSimpan: { target: '[data-guide="tujuan-simpan"]', art: 'simpan', title: 'Simpan tujuan', text: 'Setelah itu, isi dananya lewat tombol Tambah dana di kartu tujuan.' },
-  dBuka: { tab: 'kekayaan', via: seg('Bagian Aset', 'hutang'), target: ADD_DEBT, art: 'hutang', title: 'Ketuk Tambah di segmen Hutang', text: 'Hutang = uang yang kamu pinjam; piutang = uang yang kamu pinjamkan. Ketuk tombol tambah untuk mencatat.' },
+  dBuka: { tab: 'kekayaan', via: tab('Bagian Aset', 'hutang'), target: ADD_DEBT, art: 'hutang', title: 'Ketuk Tambah di segmen Hutang', text: 'Hutang = uang yang kamu pinjam; piutang = uang yang kamu pinjamkan. Ketuk tombol tambah untuk mencatat.' },
   dJenis: { via: ADD_DEBT, open: 'hutang-piutang', target: '[role="group"][aria-label="Jenis"]', art: 'hutang', title: 'Hutang atau piutang?', text: 'Pilih satu. Petunjuk di bawahnya menjelaskan artinya.' },
   dNama: { target: '#debt-name', art: 'hutang', title: 'Siapa orangnya?', text: 'Tulis nama peminjam atau pemberi pinjaman. Jatuh tempo dan cicilan bisa diatur di bawah.' },
   dSimpan: { target: '[data-guide="hutang-simpan"]', art: 'simpan', title: 'Simpan', text: 'Pelunasan bisa dicatat nanti dari rincian hutang itu.' },

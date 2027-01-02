@@ -88,7 +88,7 @@ function CashLine({ forecast, onOpen, bare = false }) {
       <IconTile soft tint={down ? 'pink' : thin ? 'orange' : 'green'} icon="trend" size={40} />
       <span className="min-w-0 flex-1">
         <span className="block text-[14px] text-muted">Perkiraan akhir siklus</span>
-        <span className={'block truncate text-[13.5px] font-semibold ' + tone}>{note}</span>
+        <span className={'block text-[13.5px] font-semibold leading-snug ' + tone}>{note}</span>
       </span>
       <b className={'shrink-0 text-[16px] tabular-nums' + (endTypical < 0 ? ' text-neg' : '')}>{maskedRupiah(endTypical)}</b>
       <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />

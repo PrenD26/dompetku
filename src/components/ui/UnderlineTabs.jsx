@@ -55,7 +55,7 @@ export default function UnderlineTabs({ items, value, onChange, label, className
                   className={'relative cursor-pointer py-3 text-[14.5px] font-bold ' + (on ? 'text-ink' : 'text-muted')}>
             {it.label}
             {it.count > 0 && (
-              <span className="ml-1.5 rounded-full bg-[var(--chip)] px-[7px] py-px text-[11px] font-extrabold text-brand-600">{it.count}</span>
+              <span className="ml-1.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[var(--chip)] px-1 align-middle text-[11px] font-extrabold leading-none tabular-nums text-brand-600">{it.count}</span>
             )}
           </button>
         )

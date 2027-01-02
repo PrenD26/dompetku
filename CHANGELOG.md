@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.6.3] — 2027-01-02
+
+### Baru
+- Tab Riwayat dan Wallet–Hutang seragam dengan menu lain; tab Hutang menghitung data belum lunas.
+- Keterangan perkiraan saldo di halaman Anggaran tidak lagi terpotong.
+
 ## [6.6.2] — 2027-01-02
 
 ### Baru

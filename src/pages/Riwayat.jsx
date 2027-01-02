@@ -21,7 +21,9 @@ import { BulkBar, BulkNote, BulkTop, useBulkSelect } from '../components/transac
 import Modal from '../components/ui/Modal'
 import CalendarPicker from '../components/ui/CalendarPicker'
 import DateField from '../components/ui/DateField'
-import SegTabs from '../components/ui/SegTabs'
+import UnderlineTabs from '../components/ui/UnderlineTabs'
+import TabMenempel from '../components/ui/TabMenempel'
+import { useIsDesktop } from '../components/layout/OneHeader'
 import { Switch } from '../components/ui/Controls'
 import Reveal from '../components/ui/Reveal'
 import { useViewLayer } from '../lib/view/history'
@@ -47,6 +49,7 @@ export default function Riwayat({
  budgets = [], spent = null, goals = [], goalEntries = [], paydayDay = null,
 }) {
   const current = monthOf(new Date())
+  const isDesktop = useIsDesktop()
   const [range, setRange] = useState('6')
   const [month, setMonth] = useState(current)
   const [kind, setKind] = useState('semua')
@@ -348,9 +351,12 @@ const [pdfBusy, setPdfBusy] = useState(false)
         </div>
       </div>
 
-      <SegTabs className={'mt-3 lg:hidden' + (bulk.selecting ? ' hidden' : '')} role="tablist" label="Bagian riwayat"
-               value={sec} onChange={setSec}
-               items={[['transaksi', 'Daftar'], ['analisis', 'Statistik']].map(([key, label]) => ({ key, label }))} />
+      {!isDesktop && !bulk.selecting && (
+        <TabMenempel>
+          <UnderlineTabs label="Bagian riwayat" value={sec} onChange={setSec}
+                         items={[{ key: 'transaksi', label: 'Daftar' }, { key: 'analisis', label: 'Statistik' }]} />
+        </TabMenempel>
+      )}
 
       {/* Mobile: satu bagian per tab. Desktop: daftar transaksi di kolom kiri,
           Analisis (masuk-keluar, kategori, kekayaan) di kolom kanan. `grid-cols-1` wajib: tanpa `minmax(0,1fr)` track
