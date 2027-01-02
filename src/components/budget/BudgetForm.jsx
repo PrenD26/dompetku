@@ -481,7 +481,7 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
    lembar ubah/tambah yang sama. `cycle` memberi sisa hari siklus, `more` = bagian "Lainnya",
    `plan` = perkiraan akhir siklus + saran teratas (lihat `BudgetHome`), `onSeeAll` membuka
    daftar lengkap (modal "Semua kategori" di Rencana). */
-export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, payday = null, cycle = null, more = null, plan = null, onSeeAll, onChanged, onOpenCategories, onPrefillUsed, grupGroups = [], grupMap = [] }) {
+export default function BudgetForm({ userId, categories, budgets, spent = {}, voicePrefill = null, payday = null, cycle = null, more = null, plan = null, onSeeAll, onChanged, onOpenCategories, onPrefillUsed, onSettings, grupGroups = [], grupMap = [] }) {
   const cats = kategoriPilihan(categories, 'pengeluaran')
   /* `budgets` membawa batas efektif (`amount`, termasuk sisa siklus lalu); lembar ubah batas memakai `base_amount`. */
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
@@ -556,7 +556,7 @@ export default function BudgetForm({ userId, categories, budgets, spent = {}, vo
   return (
     <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
       <BudgetHome rows={rows} sisa={sisaSiklus(totalLimit, totalUsed, cycle?.daysLeft)} groups={budgetPerGrup(rows, grupGroups, grupMap)}
-                  categoryCount={cats.length} monthly={!payday || payday === 1}
+                  categoryCount={cats.length} monthly={!payday || payday === 1} cycleLabel={cycle?.label ?? ''} onSettings={onSettings}
                   onEdit={(id) => setTarget({ mode: 'edit', id })}
                   onAdd={() => setTarget({ mode: 'add', id: null })}
                   onCategories={onOpenCategories} onSeeAll={onSeeAll} more={more} plan={plan} />

@@ -73,7 +73,7 @@ function Stat({ label, value }) {
 
 /* Satu baris perkiraan saldo akhir siklus (dari arus kas): angka, lalu status aman/menipis/minus.
    Ketuk membuka rinciannya. Ambangnya sama dengan pil status di kartu arus kas. */
-function CashLine({ forecast, onOpen }) {
+function CashLine({ forecast, onOpen, bare = false }) {
   useMasked()
   const { endTypical, low, lowDate, start } = forecast
   const down = low < 0
@@ -84,7 +84,7 @@ function CashLine({ forecast, onOpen }) {
     : thin ? `Menipis ke ${maskedRupiah(low)} pada ${shortDate(lowDate)}` : 'Aman sampai akhir siklus'
   return (
     <button type="button" onClick={onOpen}
-            className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-[18px] py-3 text-left'}>
+            className={(bare ? '' : KCARD + ' mt-3 ') + 'flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-[18px] py-3 text-left'}>
       <IconTile soft tint={down ? 'pink' : thin ? 'orange' : 'green'} icon="trend" size={40} />
       <span className="min-w-0 flex-1">
         <span className="block text-[14px] text-muted">Perkiraan akhir siklus</span>
@@ -100,9 +100,9 @@ const TONE_DOT = { urgent: 'bg-neg', warn: 'bg-[var(--amber)]', info: 'bg-brand-
 const TONE_TEXT = { urgent: 'text-neg', warn: 'text-[var(--amber)]', info: 'text-brand-600' }
 
 /* Satu saran teratas: ketuk menjalankan aksinya, x menyembunyikannya, "Lihat semua" bila ada lebih dari satu. */
-function InsightLine({ item, total, onRun, onDismiss, onSeeAll }) {
+function InsightLine({ item, total, onRun, onDismiss, onSeeAll, bare = false, divider = false }) {
   return (
-    <div className={KCARD}>
+    <div className={bare ? (divider ? 'border-t border-line' : '') : KCARD}>
       <div className={KROW + ' !items-start'}>
         <button type="button" onClick={() => onRun?.(item)} className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 py-1 text-left">
           <span aria-hidden="true" className={'mt-2 h-2.5 w-2.5 shrink-0 rounded-full ' + (TONE_DOT[item.tone] ?? TONE_DOT.info)} />
@@ -196,7 +196,7 @@ export function BudgetGroupCard({ groups = [] }) {
   )
 }
 
-export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAll, onAdd, onCategories, more, plan = null, groups = [] }) {
+export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAll, onAdd, onCategories, more, plan = null, groups = [], cycleLabel = '', onSettings }) {
   const isDesktop = useIsDesktop()
   const { shown, alarming } = topRows(rows)
 
@@ -234,7 +234,7 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
 
   const amount = rupiah(Math.abs(sisa.left))
   const pill = sisaPill(sisa, rupiah(sisa.perDay))
-  const ringCard = (
+  const ringDesk = (
     <div className={KCARD + ' flex items-center gap-5 p-5'}>
       <Ring pct={sisa.pct} size={112} caption="terpakai" className="max-[359px]:h-[92px] max-[359px]:w-[92px]" />
       <div className="min-w-0 flex-1">
@@ -243,6 +243,31 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
         <p className="m-0 mt-1 text-[14px] text-muted">{sisa.days} hari lagi</p>
         <span className={'plan-pill plan-pill-' + pill.tone + ' mt-2.5'}>{pill.text}</span>
       </div>
+    </div>
+  )
+  /* HP: cincin, sisa, dan Terpakai/Batas dalam satu kartu (dulu dua kotak terpisah). Baris kaki kartu memuat
+     rentang siklus dan sisa harinya; diketuk membuka pengaturan Rencana (tanggal gajian). */
+  const footText = (cycleLabel ? cycleLabel + ' · ' : '') + sisa.days + ' hari lagi'
+  const footCls = 'flex min-h-[48px] w-full items-center justify-between gap-3 border-t border-line px-5 py-3 text-left text-[14px] text-muted'
+  const ringPhone = (
+    <div className={KCARD}>
+      <div className="flex items-center gap-4 p-5">
+        <Ring pct={sisa.pct} size={92} caption="terpakai" className="max-[359px]:h-[80px] max-[359px]:w-[80px]" />
+        <div className="min-w-0 flex-1">
+          <p className="m-0 text-[14px] text-muted">{sisa.over ? 'Lewat batas' : monthly ? 'Sisa bulan ini' : 'Sisa siklus ini'}</p>
+          <div className={fitSize(amount, AMOUNT_RING) + ' mt-0.5 font-extrabold leading-tight tracking-tight tabular-nums' + (sisa.over ? ' text-neg' : '')}>{amount}</div>
+          <p className="m-0 mt-1 text-[13.5px] tabular-nums text-muted">Terpakai Rp&nbsp;{ringkas(sisa.used)} dari {ringkas(sisa.limit)}</p>
+          <span className={'plan-pill plan-pill-' + pill.tone + ' mt-2'}>{pill.text}</span>
+        </div>
+      </div>
+      {onSettings ? (
+        <button type="button" onClick={onSettings} aria-label={'Siklus ' + footText + '. Ubah tanggal gajian'} className={footCls + ' cursor-pointer'}>
+          <span className="min-w-0 truncate font-semibold">{footText}</span>
+          <Icon name="chevron-right" size={16} className="shrink-0" />
+        </button>
+      ) : (
+        <div className={footCls}><span className="min-w-0 truncate font-semibold">{footText}</span></div>
+      )}
     </div>
   )
   const stats = (
@@ -257,6 +282,15 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
       <Label>Saran</Label>
       <InsightLine item={plan.insight} total={plan.total} onRun={plan.onRun} onDismiss={plan.onDismiss} onSeeAll={plan.onSeeAll} />
     </>
+  ) : null
+  /* HP: perkiraan akhir siklus dan saran teratas satu kartu (dulu dua kartu dengan label sendiri). */
+  const planCard = plan?.cash || plan?.insight ? (
+    <div className={KCARD + ' mt-3'}>
+      {plan.cash && <CashLine bare forecast={plan.cash} onOpen={plan.onCash} />}
+      {plan.insight && (
+        <InsightLine bare divider={!!plan.cash} item={plan.insight} total={plan.total} onRun={plan.onRun} onDismiss={plan.onDismiss} onSeeAll={plan.onSeeAll} />
+      )}
+    </div>
   ) : null
   const categories = (
     <>
@@ -277,7 +311,7 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
     return (
       <div className={DESK_SPLIT + ' mt-4'}>
         <div className={DESK_COL}>
-          {ringCard}
+          {ringDesk}
           {stats}
           {categories}
         </div>
@@ -295,10 +329,8 @@ export function BudgetHome({ rows, sisa, categoryCount, monthly, onEdit, onSeeAl
   return (
     <div>
       <div className="mt-4">
-        {ringCard}
-        {stats}
-        {cashNode}
-        {insightNode}
+        {ringPhone}
+        {planCard}
         {categories}
       </div>
       {more}
@@ -334,7 +366,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
         </div>
       ) : (
         <div className={DESK_COL + ' mt-4'}>
-          {!focusMore && <LabelAction actionLabel="Tabungan baru" onAction={onAdd}>Tujuan</LabelAction>}
+          {!focusMore && <LabelAction actionLabel="Tujuan baru" onAction={onAdd}>Tujuan</LabelAction>}
           {more}
         </div>
       )
@@ -343,7 +375,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
       <div>
         {emptyNode && <div className={focusMore ? 'hidden' : 'mt-4'}>{emptyNode}</div>}
         {/* Belum ada tujuan tapi sudah ada tabungan bersama: pintas tambah tetap harus ada. */}
-        {!emptyNode && !focusMore && <LabelAction actionLabel="Tabungan baru" onAction={onAdd}>Tujuan</LabelAction>}
+        {!emptyNode && !focusMore && <LabelAction actionLabel="Tujuan baru" onAction={onAdd}>Tujuan</LabelAction>}
         {more}
       </div>
     )
@@ -364,7 +396,7 @@ export function SavingsHome({ goals, total, perMonth, warning, lookOf = (g) => g
   const warningNode = warning ? <p role="status" className="mb-0 mt-4 px-2 text-[13.5px] font-semibold leading-relaxed text-neg">{warning}</p> : null
   const goalsBlock = (
     <>
-      <LabelAction actionLabel="Tabungan baru" onAction={onAdd}>Tujuan</LabelAction>
+      <LabelAction actionLabel="Tujuan baru" onAction={onAdd}>Tujuan</LabelAction>
       <div className={KCARD}>
         {shown.map((g) => {
           const target = Number(g.target_amount) || 0

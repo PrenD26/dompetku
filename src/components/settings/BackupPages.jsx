@@ -253,7 +253,7 @@ function RestoreSheet({ payload, busy, onConfirm, onCancel }) {
 
           {goals.length > 0 && (
             <div className={'px-3.5 py-3' + (wallets.length > 0 || txs.length > 0 ? ' border-t border-line' : '')}>
-              <div className="text-[11px] font-bold uppercase tracking-wide text-muted">Tujuan tabungan</div>
+              <div className="text-[11px] font-bold uppercase tracking-wide text-muted">Tujuan</div>
               <div className="mt-1 truncate text-[13px] font-semibold">
                 {goals.slice(0, 3).map((g) => g.name).filter(Boolean).join(' · ')}
                 {goals.length > 3 ? ` · +${goals.length - 3}` : ''}

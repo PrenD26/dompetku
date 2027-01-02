@@ -46,7 +46,7 @@ const today = () => new Date().toLocaleDateString('en-CA')
    daftar lengkap berkartu (layar "Lihat semua"). `more` = bagian "Lainnya", `onSeeAll` membuka daftar lengkap. */
 export default function SavingsGoals({
   userId, goals = [], entries = [], wallets = [], balances = {},
-  focusGoalId = null, home = false, more = null, listTitle = 'Tabungan', onSeeAll, onFocusHandled, onChanged, onClose,
+  focusGoalId = null, home = false, more = null, listTitle = 'Tujuan', onSeeAll, onFocusHandled, onChanged, onClose,
   focusMore = false, sharedCount = 0, onAddShared,
 }) {
   const [editing, setEditing] = useState(null)
@@ -416,8 +416,8 @@ export default function SavingsGoals({
       )}
 
       {choose.mounted && (
-        <Modal closing={choose.closing} label="Tabungan baru" onClose={closeChoose}>
-          <h2 className="m-0 text-[20px] font-bold">Tabungan baru</h2>
+        <Modal closing={choose.closing} label="Tujuan baru" onClose={closeChoose}>
+          <h2 className="m-0 text-[20px] font-bold">Tujuan baru</h2>
           <div className="mt-4">
             <SavingsOptions onPersonal={() => pick(startCreate)}
                             onShared={onAddShared && (() => pick(() => onAddShared('create')))} />

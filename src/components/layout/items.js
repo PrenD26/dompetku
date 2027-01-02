@@ -35,7 +35,7 @@ export const RAIL_GROUPS = [
   ] },
   { title: 'Rencana', tab: 'rencana', items: [
     { key: 'anggaran', label: 'Anggaran', icon: 'plan', tab: 'rencana', sub: 'anggaran' },
-    { key: 'tabungan', label: 'Tabungan', icon: 'av-piggy', tab: 'rencana', sub: 'tabungan' },
+    { key: 'tabungan', label: 'Tujuan', icon: 'av-piggy', tab: 'rencana', sub: 'tabungan' },
     { key: 'bersama', label: 'Tabungan bersama', icon: 'users', tab: 'rencana', sub: 'bersama' },
     { key: 'rutin', label: 'Rutin', icon: 'av-calendar', tab: 'rencana', sub: 'rutin' },
   ] },

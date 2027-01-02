@@ -52,6 +52,19 @@ check('tab Rencana dan Investasi memakai TabMenempel (latar penutup saat menempe
   assert.ok(tm.includes('bg-[var(--base)]'))
 })
 
+check('Anggaran HP: satu kartu siklus dan satu kartu perkiraan+saran', () => {
+  const ph = read('src/components/budget/PlanHome.jsx')
+  assert.ok(ph.includes('{ringPhone}') && ph.includes('{planCard}'))
+  assert.ok(!/\{ringPhone\}\s*\{stats\}/.test(ph))
+  assert.ok(rencana.includes("setModal({ type: 'pengaturan' })"))
+})
+
+check('istilah: tujuan pribadi disebut Tujuan, bukan Tabungan baru', () => {
+  assert.ok(!read('src/components/budget/PlanHome.jsx').includes('Tabungan baru'))
+  assert.ok(!read('src/components/budget/SavingsGoals.jsx').includes('Tabungan baru'))
+  assert.ok(read('src/components/layout/items.js').includes("label: 'Tujuan', icon: 'av-piggy'"))
+})
+
 check('laptop: sidebar tetap punya Rutin', () => {
   assert.ok(read('src/components/layout/items.js').includes("key: 'rutin'"))
 })

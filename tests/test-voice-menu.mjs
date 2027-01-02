@@ -34,7 +34,7 @@ ok('buka menu hutang piutang', panel('hutang-piutang', { label: 'Hutang & piutan
 ok('buka menu saran', { kind: 'menu', tab: 'rencana', modal: 'saran', label: 'Saran' }, 'saran')
 ok('buka menu anggaran', { kind: 'menu', tab: 'rencana', rencSub: 'anggaran', label: 'Anggaran' }, 'anggaran')
 ok('buka menu tabungan bersama', { kind: 'menu', tab: 'rencana', rencSub: 'tabungan', label: 'Tabungan bersama' }, 'tabungan bersama')
-ok('buka menu tujuan tabungan', { kind: 'menu', tab: 'rencana', rencSub: 'tabungan', label: 'Tabungan' }, 'tujuan tabungan')
+ok('buka menu tujuan tabungan', { kind: 'menu', tab: 'rencana', rencSub: 'tabungan', label: 'Tujuan' }, 'tujuan tabungan')
 ok('buka impor transaksi', panel('impor', { label: 'Impor transaksi' }), 'impor')
 ok('buka menu transaksi berulang', { kind: 'menu', tab: 'rencana', rencSub: 'rutin', modal: 'recur', label: 'Transaksi berulang' }, 'berulang')
 ok('buka menu arus kas', { kind: 'menu', tab: 'rencana', view: 'arus-kas', label: 'Arus ke depan' }, 'arus kas')

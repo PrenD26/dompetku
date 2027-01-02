@@ -44,10 +44,10 @@ export default function GoalCard({ goals = [], balances = {}, tujuanId = null, s
   if (wide) {
     return (
       <section className="wgt wgt-wide wgt-pos relative min-h-[172px] w-full min-w-0 text-left">
-        {cover('Buka tujuan tabungan')}
+        {cover('Buka tujuan')}
         <div className="pointer-events-none relative">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-muted"><WidgetBadge name="bersama" />Tujuan tabungan</span>
+            <span className="text-[13px] font-semibold text-muted"><WidgetBadge name="bersama" />Tujuan</span>
             {goals.length > rows.length && (
               <span className="text-[12px] font-bold text-muted">{goals.length} tujuan</span>
             )}
@@ -75,9 +75,9 @@ export default function GoalCard({ goals = [], balances = {}, tujuanId = null, s
   const { goal, saved, target, pct, done } = rows[0]
   return (
     <section className="wgt wgt-pos @container relative flex h-[184px] w-full min-w-0 flex-col text-left">
-      {cover(`Tujuan ${goal.name}, ${Math.round(pct)} persen, ${maskedRupiah(saved)} dari ${maskedRupiah(target)}. Buka tujuan tabungan`)}
+      {cover(`Tujuan ${goal.name}, ${Math.round(pct)} persen, ${maskedRupiah(saved)} dari ${maskedRupiah(target)}. Buka tujuan`)}
       <div className="pointer-events-none relative flex min-h-0 flex-1 flex-col">
-        <span className="truncate pr-9 text-[13px] font-semibold text-muted">Tujuan tabungan</span>
+        <span className="truncate pr-9 text-[13px] font-semibold text-muted">Tujuan</span>
         <div className="mt-2 flex min-h-0 flex-1 flex-col @min-[17rem]:flex-row @min-[17rem]:items-center @min-[17rem]:gap-5">
           <svg viewBox="0 0 120 70" role="img" aria-label={`${goal.name} ${Math.round(pct)} persen`}
                className="h-[70px] w-full shrink-0 @min-[17rem]:w-[150px]">

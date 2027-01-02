@@ -68,7 +68,7 @@ const ILLU = [
   [/\bPIN\b|kunci/i, 'lock'],
   [/gajian|tanggal/i, 'av-calendar'],
   [/tertaut|akun google/i, 'av-verified'],
-  [/tabungan|bergabung/i, 'av-piggy'],
+  [/tabungan|tujuan|bergabung/i, 'av-piggy'],
   [/disesuaikan/i, 'av-wallet'],
   [/lunas|pelunasan|penarikan|saldo|tagihan/i, 'av-coins'],
   [/avara ai/i, 'ai'],

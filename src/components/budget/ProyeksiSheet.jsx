@@ -66,7 +66,7 @@ export default function ProyeksiSheet({ d, onClose }) {
       })
       if (error) throw error
       await d.load()
-      toast.success('Jadi tujuan tabungan')
+      toast.success('Tujuan dibuat')
     } catch (e) {
       toast.error(e.message || 'Gagal menyimpan')
     }
@@ -86,7 +86,7 @@ export default function ProyeksiSheet({ d, onClose }) {
 
       {mode === 'target' && (
         <>
-          <Isian label="Nama tujuan (untuk tujuan tabungan)">
+          <Isian label="Nama tujuan">
             <input value={nama} onChange={(e) => setNama(e.target.value)} maxLength={60} placeholder="Dana pendidikan" enterKeyHint="done" className={KOLOM} />
           </Isian>
           <Isian label="Target (uang hari ini)"><MoneyInput bare large value={target} onChange={setTarget} /></Isian>
@@ -134,7 +134,7 @@ export default function ProyeksiSheet({ d, onClose }) {
           {sesuai && asumsi.inflasi > 0 && (
             <Box label={`Target jadi ${maskedRupiah(perlu.targetNominal)}`} value={maskedRupiah(Number(target))} note={`Karena inflasi, uang sebanyak ini hari ini setara ${maskedRupiah(perlu.targetNominal)} di tahun ke-${lama}.`} tone="text-muted" />
           )}
-          <button type="button" className={pillBtn + ' w-full'} disabled={busy} onClick={buatTujuan}>Buat tujuan tabungan</button>
+          <button type="button" className={pillBtn + ' w-full'} disabled={busy} onClick={buatTujuan}>Buat tujuan</button>
         </>
       )}
       {!akhir && !perlu && <p className={KCARD + ' m-0 p-5 text-center text-[14px] text-muted'}>{mode === 'nilai' ? 'Isi tabungan per bulan dan lamanya.' : 'Isi target dan lamanya.'}</p>}

@@ -93,8 +93,8 @@ export default function CekKesehatan({ data, goals = [], userId, onChanged, onTu
             </p>
             {!darurat.sehat && (
               sudahAda
-                ? <button type="button" className={pillBtn2 + ' mt-3'} onClick={onTujuan}>Lihat tujuan tabungan</button>
-                : <button type="button" className={pillBtn2 + ' mt-3'} disabled={busy} onClick={buatTujuan}>Buat tujuan tabungan</button>
+                ? <button type="button" className={pillBtn2 + ' mt-3'} onClick={onTujuan}>Lihat tujuan</button>
+                : <button type="button" className={pillBtn2 + ' mt-3'} disabled={busy} onClick={buatTujuan}>Buat tujuan</button>
             )}
           </div>
         )}

@@ -52,7 +52,7 @@ export default function InginSheet({ d, onClose, onCek }) {
       throw e
     }
     await d.load()
-  }, 'Jadi tujuan tabungan')
+  }, 'Tujuan dibuat')
 
   return (
     <div className="flex flex-col gap-3">

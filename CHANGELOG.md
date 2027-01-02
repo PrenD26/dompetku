@@ -16,6 +16,16 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.6.2] — 2027-01-02
+
+### Baru
+- Halaman Anggaran lebih ringkas: cincin, terpakai, dan batas jadi satu kartu.
+- Rentang siklus dan sisa hari tampil di kartu itu; ketuk untuk ubah tanggal gajian.
+- Perkiraan akhir siklus dan saran kini satu kartu.
+
+### Diperbaiki
+- Istilah diseragamkan: tujuan pribadi kini disebut Tujuan di semua tempat, bukan Tabungan.
+
 ## [6.6.1] — 2027-01-02
 
 ### Baru

@@ -33,7 +33,7 @@ export const WIDGETS = {
   kekayaan: { label: 'Total Kekayaan', desc: 'Saldo, investasi, dan kekayaan bersih', def: 'full', sizes: [['full', 'Grafik'], ['compact', 'Ringkas']] },
   kesehatan: { label: 'Cek kesehatan', desc: 'Dana darurat, tabungan, cicilan, kekayaan', def: 'full', after: 'langganan' },
   hutang: { label: 'Hutang & piutang', desc: 'Piutang dan hutang berjalan', def: 'half', sizes: HALF_FULL },
-  tujuan: { label: 'Tujuan tabungan', desc: 'Progres target tabungan', def: 'half', sizes: HALF_FULL },
+  tujuan: { label: 'Tujuan', desc: 'Progres target tabungan', def: 'half', sizes: HALF_FULL },
   bersama: { label: 'Tabungan bersama', desc: 'Bagianmu di tabungan bersama', def: 'half', sizes: HALF_FULL },
   /* Enam widget One UI tambahan (data di lib/finance/widgetData.js).
      Hanya yang berpasangan di mockup yang punya pilihan ukuran; yang selebar baris (Pengeluaran bulan

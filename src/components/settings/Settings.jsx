@@ -66,7 +66,7 @@ const WIDGET_HOME = [
   { key: 'ringkasan', label: 'Ringkasan', desc: 'Total Kekayaan, sisa anggaran, tombol Catat & AI', ukuran: '4×2' },
   { key: 'kekayaan', label: 'Total Kekayaan', desc: 'Nilai bersih dan perubahan bulan ini', ukuran: '2×2' },
   { key: 'anggaran', label: 'Anggaran', desc: 'Cincin pemakaian, sisa anggaran, jatah harian', ukuran: '4×2' },
-  { key: 'tujuan', label: 'Tujuan', desc: 'Progres tujuan tabungan terdekat', ukuran: '4×2' },
+  { key: 'tujuan', label: 'Tujuan', desc: 'Progres tujuan terdekat', ukuran: '4×2' },
   { key: 'bulan', label: 'Bulan ini', desc: 'Pengeluaran bulan ini vs bulan lalu', ukuran: '2×2' },
   { key: 'cepat', label: 'Catat cepat', desc: 'Catat keluar, masuk, tanya AI, buka aplikasi', ukuran: '4×1' },
 ]
@@ -114,7 +114,7 @@ const TITLES = {
 const KELOLA = [
   [
     ['anggaran', 'chart', 'blue', 'Anggaran'],
-    ['tujuan', 'av-piggy', 'green', 'Tabungan'],
+    ['tujuan', 'av-piggy', 'green', 'Tujuan'],
   ],
   [
     ['kelola', 'av-wallet', 'slate', 'Wallet dan kategori'],

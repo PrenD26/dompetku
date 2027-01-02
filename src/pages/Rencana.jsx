@@ -252,6 +252,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
                   cycle={d.cycle} payday={d.base.profile?.payday_day ?? null}
                   voicePrefill={budgetPrefill} onPrefillUsed={() => setBudgetPrefill(null)}
                   more={isDesktop ? null : akanDatang} plan={plan} onSeeAll={() => setModal({ type: 'all' })}
+                  onSettings={isDesktop ? undefined : () => setModal({ type: 'pengaturan' })}
                   onChanged={d.load} onOpenCategories={d.openCategories} />
     )
   } else if (seg === 'bersama') {
