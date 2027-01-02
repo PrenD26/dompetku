@@ -871,10 +871,10 @@ export default function Investasi({ userId, holdings, wallets = [], debts = [], 
             </section>
 
             <div role="group" aria-label="Jenis aset" data-no-swipe=""
-                 className="mt-3 flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-wrap">
+                 className="mt-3 flex flex-wrap gap-1.5">
               {[null, ...types].map((k) => (
                 <button key={k ?? 'semua'} type="button" aria-pressed={kelas === k} onClick={() => pickKelas(k)}
-                        className={'h-10 grow cursor-pointer whitespace-nowrap rounded-full px-3 text-[12.5px] font-bold '
+                        className={'h-10 cursor-pointer whitespace-nowrap rounded-full px-4 text-[12.5px] font-bold '
                           + (kelas === k ? 'bg-ink text-[var(--surface)]' : 'bg-white text-ink')}>
                   {k ? groupLabel(k) : 'Semua'}
                 </button>

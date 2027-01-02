@@ -1,6 +1,6 @@
-/* Semua fitur: katalog, favorit, dan rute ke Rencana (npm run test:fitur-menu). */
+/* Semua fitur: katalog, favorit, dan lembar alat (npm run test:fitur-menu). */
 import assert from 'node:assert/strict'
-import { ALL, DEFAULT_FAV, GROUPS, MAX_FAV, cleanFav, labelOf, toolRequest } from '../src/components/fitur/fiturData.js'
+import { ALL, DEFAULT_FAV, GROUPS, MAX_FAV, alatDari, cleanFav, labelOf } from '../src/components/fitur/fiturData.js'
 
 let n = 0
 const check = (name, fn) => { fn(); n += 1; console.log('ok  ' + name) }
@@ -29,13 +29,16 @@ check('favorit lama: kunci yang pindah dibuang, semua hilang kembali ke bawaan, 
   assert.equal(cleanFav(['sehat', 'beli', 'proyeksi', 'cocok', 'zakat']).length, MAX_FAV)
 })
 
-check('rute: layar kedua untuk lima fitur, lembar untuk sisanya', () => {
-  assert.deepEqual(toolRequest('sehat'), { view: 'kesehatan' })
-  assert.deepEqual(toolRequest('harga'), { view: 'harga-barang' })
-  assert.deepEqual(toolRequest('target'), { view: 'target-tahun' })
-  assert.deepEqual(toolRequest('perjalanan'), { view: 'perjalanan' })
-  assert.deepEqual(toolRequest('label'), { view: 'label-acara' })
-  for (const k of ['rekap', 'ingin', 'beli', 'proyeksi', 'zakat']) assert.deepEqual(toolRequest(k), { modal: k })
+check('lembar: permintaan alat tidak pindah ke Rencana, sisanya tetap', () => {
+  assert.equal(alatDari({ view: 'kesehatan' }), 'sehat')
+  assert.equal(alatDari({ view: 'harga-barang' }), 'harga')
+  assert.equal(alatDari({ view: 'target-tahun' }), 'target')
+  assert.equal(alatDari({ view: 'perjalanan' }), 'perjalanan')
+  assert.equal(alatDari({ view: 'label-acara' }), 'label')
+  for (const k of ['rekap', 'ingin', 'beli', 'proyeksi', 'zakat']) assert.equal(alatDari({ modal: k }), k)
+  for (const req of [{ sub: 'anggaran' }, { view: 'arus-kas' }, { view: 'tujuan' }, { modal: 'recur' }, { modal: 'saran' }]) {
+    assert.equal(alatDari(req), null)
+  }
 })
 
 check('label Target memuat tahun', () => {

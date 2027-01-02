@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.6.4] — 2027-01-02
+
+### Diperbaiki
+- Fitur dari Semua fitur dan Pintasan kini terbuka sebagai lembar.
+- Halaman di belakang lembar tidak lagi pindah ke Rencana.
+
 ## [6.6.3] — 2027-01-02
 
 ### Baru

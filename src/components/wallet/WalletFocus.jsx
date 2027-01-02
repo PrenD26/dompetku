@@ -47,36 +47,36 @@ export default function WalletFocus({ entry, dir = 0, txs, ctx, onOpen, onAdjust
 
   return (
     <div key={key} data-dir={dir < 0 ? 'next' : dir > 0 ? 'prev' : 'none'} className="wf-swap mt-4">
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         {actions.map(([icon, label]) => (
           <button key={label} type="button" onClick={run[label]}
-                  className="flex min-h-[64px] flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-box bg-[var(--chip)] text-[12px] font-semibold text-ink">
+                  className="flex min-h-[56px] flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-box bg-[var(--chip)] text-[12px] font-semibold text-ink">
             <Icon name={icon} size={18} />
             {label}
           </button>
         ))}
       </div>
 
-      <div className="mt-3 flex gap-2">
-        <div className={KCARD + ' min-w-0 flex-1 px-4 py-3'}>
-          <div className="text-[12px] text-muted">Masuk bulan ini</div>
+      <div className="mt-2.5 flex gap-2">
+        <div className={KCARD + ' min-w-0 flex-1 px-3.5 py-2.5'}>
+          <div className="text-[11.5px] text-muted">Masuk bulan ini</div>
           <div className="truncate text-[15px] font-extrabold tabular-nums text-pos">+ {rupiah(flow.inn)}</div>
         </div>
-        <div className={KCARD + ' min-w-0 flex-1 px-4 py-3'}>
-          <div className="text-[12px] text-muted">Keluar bulan ini</div>
+        <div className={KCARD + ' min-w-0 flex-1 px-3.5 py-2.5'}>
+          <div className="text-[11.5px] text-muted">Keluar bulan ini</div>
           <div className="truncate text-[15px] font-extrabold tabular-nums text-neg">- {rupiah(flow.out)}</div>
         </div>
       </div>
 
       {entry.type === 'induk' && (
         <>
-          <h3 className={KLABEL + ' m-0 mb-2 mt-5'}>Kantong</h3>
+          <h3 className={KLABEL + ' m-0 mb-2 mt-4'}>Kantong</h3>
           <section className={KCARD}>
             {entry.items.map((a) => (
               <button key={a.id} type="button" onClick={() => onOpen(a)}
                       aria-label={`Opsi ${a.name}, saldo ${rupiah(a.balance)}`}
-                      className="relative flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line">
-                <WalletMark name={a.name} kind={a.kind} size={40} />
+                      className="relative flex min-h-[56px] w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left [&:not(:first-child)]:before:absolute [&:not(:first-child)]:before:left-4 [&:not(:first-child)]:before:right-4 [&:not(:first-child)]:before:top-0 [&:not(:first-child)]:before:h-px [&:not(:first-child)]:before:bg-line">
+                <WalletMark name={a.name} kind={a.kind} size={36} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-bold leading-tight">{kantongName(a, entry.name)}</span>
                   <span className="block text-[12.5px] text-muted">{entry.main?.id === a.id ? 'Utama' : 'Kantong'}</span>
@@ -88,10 +88,10 @@ export default function WalletFocus({ entry, dir = 0, txs, ctx, onOpen, onAdjust
         </>
       )}
 
-      <h3 className={KLABEL + ' m-0 mb-2 mt-5'}>Transaksi terakhir</h3>
+      <h3 className={KLABEL + ' m-0 mb-2 mt-4'}>Transaksi terakhir</h3>
       <section className={KCARD}>
         {recent.length === 0 && (
-          <p className="m-0 px-4 py-5 text-center text-[13px] text-muted">Belum ada transaksi di {entry.type === 'induk' ? entry.name : main.name}.</p>
+          <p className="m-0 px-4 py-4 text-center text-[13px] text-muted">Belum ada transaksi di {entry.type === 'induk' ? entry.name : main.name}.</p>
         )}
         {recent.map((x) => (
           <TxRow key={x.id} x={x} card accName={ctx.accName} catName={ctx.catName} catIcon={ctx.catIcon}

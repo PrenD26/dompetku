@@ -16,7 +16,7 @@ import WalletGrid from './WalletGrid'
 import { BottomSheet } from './WalletSheets'
 import WalletTrend from './WalletTrend'
 import WalletFocus from './WalletFocus'
-import { KCARD, KLABEL } from '../layout/KelolaHead'
+import { KCARD } from '../layout/KelolaHead'
 import { useIsDesktop } from '../layout/OneHeader'
 import { DESK_COL, DESK_MAIN, DESK_SPLIT } from '../layout/Desktop'
 
@@ -88,11 +88,11 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
 
   const archivedButton = archived.length > 0 && (
     <button type="button" onClick={onOpenArchived}
-            className={KCARD + ' mt-3 flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
-      <IconTile icon="archive" tint="slate" size={44} />
+            className={KCARD + ' mt-3 flex min-h-[60px] w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left'}>
+      <IconTile icon="archive" tint="slate" size={40} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[17px] font-bold leading-tight">Diarsipkan</span>
-        <span className="block text-[13.5px] text-muted">{archived.length} wallet {'\u00B7'} bisa dipulihkan</span>
+        <span className="block text-[16px] font-bold leading-tight">Diarsipkan</span>
+        <span className="block text-[13px] text-muted">{archived.length} wallet {'\u00B7'} bisa dipulihkan</span>
       </span>
       <Icon name="chevron-right" size={16} className="shrink-0 text-muted opacity-70" />
     </button>
@@ -160,7 +160,7 @@ export default function WalletCards({ accounts, archived, txs = [], ctx = {}, on
     <div>
       {entries.length > 0 && (
         <>
-          <div className={KLABEL + ' flex items-center'}>
+          <div className="mb-2 mt-4 flex items-center px-2 text-[13px] font-semibold text-muted">
             <h2 className="m-0 text-[13px] font-semibold">Wallet saya</h2>
             <span className="ml-2 text-[13px] font-normal">{entries.length} wallet</span>
             {onAdd && (
@@ -212,13 +212,13 @@ export function WealthMix({ saldo = 0, investTotal = 0, groupNow = 0, onDetail }
   const sum = list.reduce((s, p) => s + p.value, 0)
   if (list.length === 0) return null
   return (
-    <section aria-label="Komposisi kekayaan" className={KCARD + ' mt-4 px-5 pb-2 pt-4'}>
+    <section aria-label="Komposisi kekayaan" className={KCARD + ' mt-3 px-4 pb-1.5 pt-3.5'}>
       <ShareBar parts={parts} legend={false} className="mt-0" />
       <ul className="m-0 mt-1 list-none p-0">
         {list.map((p, k) => (
           <li key={p.key}>
             <button type="button" onClick={onDetail}
-                    className="flex min-h-12 w-full cursor-pointer items-center gap-2.5 text-left">
+                    className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 text-left">
               <span aria-hidden="true" className={'h-2 w-2 shrink-0 rounded-full ' + (masked ? 'bg-[var(--chip)]' : SHARE_TONES[k % SHARE_TONES.length])} />
               <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
                 {p.label}

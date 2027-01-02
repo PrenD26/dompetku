@@ -309,7 +309,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
      sebab tanpa latar ia terbaca sebagai teks biasa dan tidak terlihat bisa
      ditekan. Latar aktif `--chip` sama dengan pil indikator segmen. */
   /* Tombol baris kontrol di atas daftar (filter dan Pilih). */
-  const chipTop = (on) => 'inline-flex h-10 min-w-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold '
+  const chipTop = (on) => 'inline-flex h-10 min-w-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 text-[12.5px] font-bold '
     + (on ? 'bg-[var(--chip)] text-brand-600' : 'bg-[var(--chip2)] text-muted')
   const chipSheet = (on) => 'shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold '
     + (on ? 'bg-[var(--chip)] text-brand-600' : 'bg-[var(--chip2)] text-muted')
@@ -421,8 +421,8 @@ const [pdfBusy, setPdfBusy] = useState(false)
             {/* Satu baris kontrol. Tiap tombol filter membuka lembarnya sendiri; cari teks ada di Cari global
                 (ikon di header), bukan di sini. */}
             <BulkTop bulk={bulk} total={signed(totalsOf(bulk.rows, countInv).net)} totalTone={tone(totalsOf(bulk.rows, countInv).net)} />
-            <div className="flex items-center gap-2 lg:items-start">
-              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-wrap lg:overflow-visible" data-filter-chips data-no-swipe="">
+            <div className="flex items-start gap-2">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" data-filter-chips data-no-swipe="">
                 {bulk.selecting && (
                   <button type="button" aria-haspopup="dialog" onClick={() => setCalOpen(true)} className={chipTop(false) + ' shrink-0'}>
                     {monthTitle}
@@ -445,7 +445,7 @@ const [pdfBusy, setPdfBusy] = useState(false)
             <BulkNote bulk={bulk} />
             {/* Ringkasan daftar yang tampil: jumlah + total masuk/keluar; saat disaring menambah "dari N" dan Atur ulang. */}
             {!bulk.selecting && (
-            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 text-[13px]" data-filter-summary>
+            <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 text-[13px]" data-filter-summary>
               <span className="text-muted">
                 <b className="text-ink">{shown.count}</b>{hasFilter ? ` dari ${pool.length}` : ''} transaksi{wide ? ' · lintas bulan' : ''}
               </span>

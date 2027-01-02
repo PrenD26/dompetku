@@ -8,9 +8,6 @@ import BudgetForm, { BudgetAll } from '../components/budget/BudgetForm'
 import CashflowPanel from '../components/budget/CashflowPanel'
 import Insights from '../components/budget/Insights'
 import SavingsGoals from '../components/budget/SavingsGoals'
-import InginSheet from '../components/budget/InginSheet'
-import ProyeksiSheet from '../components/budget/ProyeksiSheet'
-import ZakatSheet from '../components/budget/ZakatSheet'
 import RecurringList from '../components/transaction/RecurringList'
 import { hargaNaik } from '../lib/finance/recurring'
 import Modal from '../components/ui/Modal'
@@ -22,12 +19,6 @@ import { cashAccounts } from '../lib/finance/paylater'
 import Bersama from './Bersama'
 import RutinPanel from '../components/budget/RutinPanel'
 import PengaturanRencana from '../components/budget/PengaturanRencana'
-import TripPanel from '../components/perjalanan/TripPanel'
-import HargaBarang from '../components/harga/HargaBarang'
-import LabelAcara from '../components/label/LabelAcara'
-import CekKesehatan from '../components/kesehatan/CekKesehatan'
-import TargetTahun from '../components/kesehatan/TargetTahun'
-import { BeliSheet, RekapSheet } from '../components/budget/FiturSheets'
 import { DESK_COL, DESK_MAIN, DESK_SPLIT } from '../components/layout/Desktop'
 
 const TOP = [
@@ -41,11 +32,6 @@ const TOP = [
 const VIEW_TITLES = {
   tujuan: 'Semua tujuan',
   'arus-kas': 'Arus ke depan',
-  perjalanan: 'Perjalanan',
-  'harga-barang': 'Harga barang',
-  'label-acara': 'Label acara',
-  kesehatan: 'Cek kesehatan',
-  'target-tahun': 'Target tahunan',
 }
 
 /* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
@@ -54,7 +40,7 @@ const VIEW_TITLES = {
    pribadi dan tabungan bersama dalam satu daftar (tanpa chip, tanpa Pos tahunan). Tab HP hanya dua (`UnderlineTabs`), pengaturan siklus lewat ikon gir. Laptop
    tetap punya Anggaran, Tabungan, Tabungan bersama, dan Rutin sebagai menu sidebar; Rutin = tagihan berulang
    terdekat dan pintu ke Arus ke depan (`RutinPanel`). Alat lain (Cek kesehatan, Aman beli
-   ini?, dan seterusnya) bukan milik halaman ini: ia dibuka dari Semua fitur di Dashboard lewat `req`.
+   ini?, dan seterusnya) bukan milik halaman ini: Dashboard membukanya sebagai lembar (`AlatSheet`).
    Semua yang lain membuka layar sendiri (`view`) dengan tombol kembali:
    - 'tujuan'   daftar lengkap tujuan tabungan (buat, ubah, tambah/tarik dana),
    - 'arus-kas'  halaman Kelola yang sama dengan panel di laptop.
@@ -138,10 +124,6 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     () => hargaNaik({ txs: d.txs ?? [], recurring: d.base.recurring ?? [], categories: d.base.categories ?? [] }),
     [d.txs, d.base.recurring, d.base.categories],
   )
-  const catatBeli = (item) => {
-    closeModal()
-    setTimeout(() => d.catatBeli(item), gerakMs(320))
-  }
   /* Aksi saran dari dalam modal: tutup modal dulu, baru jalankan aksinya (menghindari dua lapisan riwayat). */
   const runInsight = (item) => {
     if (!modal) { d.runInsight(item); return }
@@ -211,27 +193,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
   }
 
   let body
-  if (view === 'perjalanan') {
-    body = <div className={DESK_MAIN}><TripPanel userId={d.userId} txs={d.txs ?? []} /></div>
-  } else if (view === 'harga-barang') {
-    body = <div className={DESK_MAIN}><HargaBarang txs={d.txs ?? []} onClose={back} /></div>
-  } else if (view === 'label-acara') {
-    body = <div className={DESK_MAIN}><LabelAcara txs={d.txs ?? []} categories={d.base.categories ?? []} wallets={d.everyWallet ?? []} onClose={back} /></div>
-  } else if (view === 'kesehatan') {
-    body = (
-      <div className={DESK_MAIN}>
-        <CekKesehatan data={d.kesehatan} goals={d.goals} userId={d.userId} onChanged={d.load} tahun={d.tahun}
-                      onTujuan={() => go('tujuan')} onTarget={() => go('target-tahun')} onClose={back} />
-      </div>
-    )
-  } else if (view === 'target-tahun') {
-    body = (
-      <div className={DESK_MAIN}>
-        <TargetTahun tahun={d.tahun} today={d.today} targets={d.targets} txs={d.txs ?? []} categories={d.base.categories ?? []}
-                     bersih={d.bersih} onClose={back} />
-      </div>
-    )
-  } else if (view === 'tujuan') {
+  if (view === 'tujuan') {
     body = (
       <SavingsGoals userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
                     balances={d.balances} listTitle="Semua tujuan" focusGoalId={focusGoalId}
@@ -306,28 +268,6 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
                        grupGroups={d.base.categoryGroups ?? []} grupMap={d.base.categoryGroupMap ?? []}
                        payday={d.base.profile?.payday_day ?? null} online={d.online}
                        showSettings={isDesktop} onChanged={d.load} onOpenCategories={d.openCategories} onClose={closeModal} />
-          </Modal>
-        ) : modalHeld.data.type === 'beli' ? (
-          <Modal closing={modalHeld.closing} label="Aman gak kalau beli ini" onClose={closeModal} smooth>
-            <BeliSheet key={modalHeld.data.n ?? 0} d={d} onClose={closeModal} onCatat={catatBeli} awal={modalHeld.data.awal}
-                       onSimpan={() => setModal({ type: 'ingin' })} />
-          </Modal>
-        ) : modalHeld.data.type === 'ingin' ? (
-          <Modal closing={modalHeld.closing} label="Daftar keinginan" onClose={closeModal} smooth>
-            <InginSheet d={d} onClose={closeModal}
-                        onCek={(x) => setModal({ type: 'beli', n: Date.now(), awal: x ? `beli ${x.name} ${x.price}` : '' })} />
-          </Modal>
-        ) : modalHeld.data.type === 'zakat' ? (
-          <Modal closing={modalHeld.closing} label="Zakat dan sedekah" onClose={closeModal} smooth>
-            <ZakatSheet d={d} onClose={closeModal} onCatat={catatBeli} />
-          </Modal>
-        ) : modalHeld.data.type === 'proyeksi' ? (
-          <Modal closing={modalHeld.closing} label="Simulasi jangka panjang" onClose={closeModal} smooth>
-            <ProyeksiSheet d={d} onClose={closeModal} />
-          </Modal>
-        ) : modalHeld.data.type === 'rekap' ? (
-          <Modal closing={modalHeld.closing} label="Rekap siklus lalu" onClose={closeModal} smooth>
-            <RekapSheet d={d} onClose={closeModal} />
           </Modal>
         ) : (
           <Modal closing={modalHeld.closing} label="Saran" onClose={closeModal}>

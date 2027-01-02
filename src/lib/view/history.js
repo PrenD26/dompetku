@@ -99,7 +99,7 @@ export function openLayers() {
    berkunci sama tidak akan pernah bisa ditutup (dulu: panel Investasi `view`
    + lembar wallet/kalender di dalamnya `view`). */
 export const LAYER_KEYS = [
-  'panel', 'profil', 'photo', 'sub', 'view', 'sheet', 'grup', 'inv', 'kelas', 'cal', 'fab', 'pilih',
+  'panel', 'profil', 'photo', 'alat', 'sub', 'view', 'sheet', 'grup', 'inv', 'kelas', 'cal', 'fab', 'pilih',
   'ai', 'aipage', 'upd', 'updcl', 'guide', 'welcome', 'changelog', 'font', 'choice', 'payday', 'baris', 'wal', 'restore',
 ]
 

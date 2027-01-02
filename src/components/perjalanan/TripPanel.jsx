@@ -7,7 +7,7 @@ import { TripDetail, TripForm, TripList, TripPicker } from './TripViews'
 const today = () => new Date().toLocaleDateString('en-CA')
 const blank = () => ({ name: '', destination: '', start: today(), end: today(), budget: '', status: 'active', links: {}, photo: null })
 
-export default function TripPanel({ userId, txs = [] }) {
+export default function TripPanel({ userId, txs = [], onClose }) {
   const [trips, setTrips] = useState([])
   const [selected, setSelected] = useState(null)
   const [picking, setPicking] = useState(false)
@@ -72,7 +72,7 @@ export default function TripPanel({ userId, txs = [] }) {
 
   if (form) return <TripForm form={form} setForm={setForm} onSubmit={submit} onCancel={() => { setForm(null); setMsg('') }} msg={msg} />
   if (!trip) {
-    return <TripList trips={trips} bagian={bagian} today={hari} hitung={(t) => ringkas(t, txs)} msg={msg}
+    return <TripList trips={trips} bagian={bagian} today={hari} hitung={(t) => ringkas(t, txs)} msg={msg} onBack={onClose}
                      onOpen={(id) => { setSelected(id); setMsg('') }} onNew={() => setForm(blank())} />
   }
   if (picking) {

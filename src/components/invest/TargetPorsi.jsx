@@ -9,6 +9,7 @@ import { useHeldPanel } from '../../lib/view/panel'
 import { done } from '../../lib/view/toast'
 import { card, pillBtn } from '../../lib/view/ui'
 import Modal from '../ui/Modal'
+import Icon from '../ui/Icon'
 import MoneyInput from '../ui/MoneyInput'
 
 /* Kartu "Target porsi" di Portofolio: porsi sekarang dibanding target tiap jenis investasi. */
@@ -20,6 +21,7 @@ export default function TargetPorsi({ holdings, target, online }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [dana, setDana] = useState('')
+  const [saranOpen, setSaranOpen] = useState(false)
   const held = useHeldPanel(draft)
   const close = () => { setDraft(null); setError('') }
   useViewLayer(!!draft, close, 'sheet')
@@ -60,32 +62,43 @@ export default function TargetPorsi({ holdings, target, online }) {
         {!punya && <p className="mb-0 mt-1.5 text-[12.5px] leading-relaxed text-muted">Tentukan porsi tiap jenis, lalu lihat mana yang kurang atau lebih.</p>}
         {punya && total === 0 && <p className="mb-0 mt-1.5 text-[12.5px] text-muted">Belum ada aset investasi untuk dibandingkan.</p>}
         {punya && total > 0 && rows.map((r) => (
-          <div key={r.k} className="mt-3">
+          <div key={r.k} className="mt-2.5">
             <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
-              <span className="truncate font-bold">{TYPE_LABEL[r.k]}</span>
-              <span className="shrink-0 tabular-nums text-muted">{pct(r.actual)} dari target {pct(r.target)}</span>
+              <span className="min-w-0 truncate">
+                <b className="font-bold">{TYPE_LABEL[r.k]}</b>
+                <span className={'ml-1.5 text-[11.5px] font-semibold tabular-nums ' + (r.status === 'pas' ? 'text-pos' : 'text-muted')}>
+                  {r.status === 'pas' ? 'sudah pas' : `${r.status === 'kurang' ? 'kurang' : 'lebih'} ${rupiah(Math.abs(r.diff))}`}
+                </span>
+              </span>
+              <span className="shrink-0 tabular-nums text-muted">{pct(r.actual)} dari {pct(r.target)}</span>
             </div>
-            <div className="relative mt-1.5 h-2 rounded-full bg-[var(--chip)]" aria-hidden="true">
+            <div className="relative mt-1 h-2 rounded-full bg-[var(--chip)]" aria-hidden="true">
               <i className="block h-full rounded-full" style={{ width: Math.min(100, r.actual) + '%', background: 'var(--wgt-bar-on)' }} />
               <i className="absolute -top-0.5 h-3 w-[2px] rounded-full bg-ink" style={{ left: `calc(${r.target}% - 1px)` }} />
-            </div>
-            <div className={'mt-1 text-[11.5px] font-semibold tabular-nums ' + (r.status === 'pas' ? 'text-pos' : 'text-muted')}>
-              {r.status === 'pas' ? 'Sudah pas' : `${r.status === 'kurang' ? 'Kurang' : 'Lebih'} ${rupiah(Math.abs(r.diff))}`}
             </div>
           </div>
         ))}
         {punya && totalPorsi(saved) === 100 && (
-          <div className="mt-4 border-t border-line pt-3">
-            <label htmlFor="dana-investasi" className="mb-1.5 block text-[12.5px] font-bold">Mau investasi berapa bulan ini?</label>
-            <MoneyInput id="dana-investasi" value={dana} onChange={setDana} placeholder="500.000" />
-            {saran.map((s) => (
-              <div key={s.k} className="mt-2 flex items-baseline justify-between gap-3 text-[13px]">
-                <span className="truncate">{TYPE_LABEL[s.k]}</span>
-                <b className="shrink-0 tabular-nums">{rupiah(s.amount)}</b>
+          <div className="mt-3 border-t border-line pt-1">
+            <button type="button" aria-expanded={saranOpen} onClick={() => setSaranOpen((v) => !v)}
+                    className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 text-left text-[12.5px] font-bold">
+              Saran beli bulan ini
+              <Icon name="chevron-down" size={16} className={'text-muted transition-transform ' + (saranOpen ? 'rotate-180' : '')} />
+            </button>
+            {saranOpen && (
+              <div className="pb-1">
+                <label htmlFor="dana-investasi" className="mb-1.5 block text-[12.5px] text-muted">Mau investasi berapa bulan ini?</label>
+                <MoneyInput id="dana-investasi" value={dana} onChange={setDana} placeholder="500.000" />
+                {saran.map((s) => (
+                  <div key={s.k} className="mt-2 flex items-baseline justify-between gap-3 text-[13px]">
+                    <span className="truncate">{TYPE_LABEL[s.k]}</span>
+                    <b className="shrink-0 tabular-nums">{rupiah(s.amount)}</b>
+                  </div>
+                ))}
+                {saran.some((s) => s.k === 'saham') && (
+                  <p className="mb-0 mt-2 text-[11.5px] text-muted">Saham dibeli per lot, jadi sesuaikan nominalnya.</p>
+                )}
               </div>
-            ))}
-            {saran.some((s) => s.k === 'saham') && (
-              <p className="mb-0 mt-2 text-[11.5px] text-muted">Saham dibeli per lot, jadi sesuaikan nominalnya.</p>
             )}
           </div>
         )}

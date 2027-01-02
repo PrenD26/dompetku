@@ -44,7 +44,7 @@ function Bar({ pct, lebih }) {
   )
 }
 
-export function TripList({ trips, bagian, hitung, today, onOpen, onNew, msg }) {
+export function TripList({ trips, bagian, hitung, today, onOpen, onNew, onBack, msg }) {
   const { utama, lainnya, riwayat } = bagian
   const baris = (t, i) => {
     const total = hitung(t).total
@@ -62,7 +62,8 @@ export function TripList({ trips, bagian, hitung, today, onOpen, onNew, msg }) {
   if (!trips.length) {
     return (
       <section className="mt-5">
-        <div className={card + ' text-center'}>
+        {onBack && <KelolaHead title="Perjalanan" onBack={onBack} />}
+        <div className={card + ' text-center' + (onBack ? ' mt-4' : '')}>
           <IconTile icon="plane" tint="accent" size={64} className="mx-auto" />
           <h2 className="m-0 mt-4 text-[20px] font-extrabold">Belum ada perjalanan</h2>
           <p className="mb-0 mt-1.5 text-[14px] text-muted">Atur budget liburan dan kelompokkan pengeluarannya tanpa mengubah catatan utama.</p>
@@ -76,6 +77,7 @@ export function TripList({ trips, bagian, hitung, today, onOpen, onNew, msg }) {
   const c = utama && cincin(s.total, utama.budget)
   return (
     <section className="mt-4">
+      {onBack && <KelolaHead title="Perjalanan" onBack={onBack} />}
       {utama && (
         <button type="button" onClick={() => onOpen(utama.id)} className="block w-full cursor-pointer text-left" aria-label={`Buka ${utama.name}`}>
           <Banner trip={utama} className="h-[270px]">

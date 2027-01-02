@@ -1,7 +1,7 @@
 /* Katalog "Semua fitur": alat yang dipakai sesekali dan hasilnya berupa jawaban. Daftar hidup yang dilihat
    rutin (Tagihan berulang, Arus ke depan) ada di Rencana → Rutin, bukan di sini.
    Bentuk item: [kunci, label, ikon, warna]. Kunci dijalankan `Dashboard.runFitur`: `kategori` dan `cocok`
-   membuka panelnya sendiri, sisanya lewat `toolRequest` menjadi permintaan ke Rencana (layar kedua atau lembar). */
+   membuka panelnya sendiri, sisanya tampil sebagai lembar di halaman yang sedang dibuka. */
 export const GROUPS = [
   ['Pantau', [
     ['sehat', 'Cek kesehatan', 'av-check-circle', 'green'],
@@ -39,7 +39,11 @@ export function cleanFav(saved) {
   return kept.length === 0 && saved.length > 0 ? DEFAULT_FAV : kept
 }
 
-const VIEWS = { sehat: 'kesehatan', harga: 'harga-barang', target: 'target-tahun', perjalanan: 'perjalanan', label: 'label-acara' }
+/* Fitur yang tampil sebagai lembar di atas halaman yang sedang dibuka (`AlatSheet`). Kategori dan
+   Cocokkan saldo punya panel sendiri. */
+const VIEWS = { kesehatan: 'sehat', 'harga-barang': 'harga', 'target-tahun': 'target', perjalanan: 'perjalanan', 'label-acara': 'label' }
+const MODALS = ['rekap', 'ingin', 'beli', 'proyeksi', 'zakat']
 
-/* Permintaan untuk `openRencana`: layar kedua (`view`) atau lembar (`modal`) milik Rencana. */
-export const toolRequest = (key) => (VIEWS[key] ? { view: VIEWS[key] } : { modal: key })
+/* Kunci lembar untuk sebuah permintaan `openRencana` (widget, suara, Pengaturan), atau null bila permintaan
+   itu memang milik halaman Rencana. */
+export const alatDari = (req = {}) => VIEWS[req.view] ?? (MODALS.includes(req.modal) ? req.modal : null)

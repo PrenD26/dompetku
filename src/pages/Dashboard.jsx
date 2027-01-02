@@ -25,7 +25,7 @@ import { useIngatIngin } from '../lib/data/useIngatIngin'
 import { groupByDay } from '../lib/util/dates'
 import { cashAccounts } from '../lib/finance/paylater'
 import { isAllocGoal } from '../lib/finance/goals'
-import { afterBack, pushLayer, strayViews, useLayerBack, useViewLayer, openLayers } from '../lib/view/history'
+import { afterBack, pushLayer, strayViews, useLayerBack, useViewLayer, openLayers, LAYER_KEYS } from '../lib/view/history'
 import { useHeldPanel } from '../lib/view/panel'
 import { gerakMs, reduced } from '../lib/view/gerak'
 import { ENTER_TOTAL_MS, useEnterRise } from '../lib/view/enterRise'
@@ -51,7 +51,8 @@ import { useRingkasanLayout } from './dashboard/useRingkasanLayout'
 import { DashboardFiturIcon, DashboardSearchFold, DashboardSearchIcon } from './dashboard/DashboardSearch'
 import Modal from '../components/ui/Modal'
 import FiturSheet from '../components/fitur/FiturSheet'
-import { toolRequest } from '../components/fitur/fiturData'
+import { alatDari } from '../components/fitur/fiturData'
+import AlatSheet from '../components/fitur/AlatSheet'
 import { useDashboardLoad } from './dashboard/useDashboardLoad'
 import { createWidgetRenderer } from './dashboard/RingkasanWidgets'
 import HomeTab from './dashboard/HomeTab'
@@ -362,6 +363,9 @@ export default function Dashboard({ session, onReady, booted = false }) {
   const openRencana = (req = {}) => {
     if (!loaded) return
     if (panelNow) close()
+    /* Alat (Cek kesehatan, Rekap siklus, dst.) tidak pindah tab: lembarnya dibuka di sini. */
+    const alat = alatDari(req)
+    if (alat) { openAlat({ type: alat }); return }
     /* Di laptop Tabungan bersama punya halaman sendiri. */
     setRencanaReq({ ...req, sub: req.shared && isDesktop ? 'bersama' : req.sub, n: ++rencanaSeq.current })
     changeTab('rencana')
@@ -486,10 +490,28 @@ export default function Dashboard({ session, onReady, booted = false }) {
   const closeFitur = () => setFiturOpen(false)
   useViewLayer(fiturOpen, closeFitur, 'sheet')
   const openFitur = () => { if (loaded) setFiturOpen(true) }
+  /* Lembar alat. `alatBase` = isi riwayat sebelum lembar dibuka, untuk menghitung lapisan di dalamnya. */
+  const [alat, setAlat] = useState(null)
+  const alatHeld = useHeldPanel(alat)
+  const alatBase = useRef({})
+  useViewLayer(!!alat, () => setAlat(null), 'alat')
+  const openAlat = (next) => {
+    alatBase.current = history.state ?? {}
+    setAlat(next)
+  }
+  /* Lembar bisa ditutup (geser, ketuk latar) selagi detail di dalamnya terbuka: buang semua lapisannya
+     sekaligus, kalau tidak entri sisanya membuat tombol back berikutnya seolah tidak bekerja. */
+  const closeAlat = () => {
+    const st = history.state ?? {}
+    const n = LAYER_KEYS.filter((k) => st[k] && st[k] !== alatBase.current[k]).length
+    if (st.alat && n > 1) history.go(-n)
+    else setAlat(null)
+  }
   const runFitur = (key) => {
+    if (!loaded) return
     if (key === 'kategori') openCategories()
     else if (key === 'cocok') openCocokSaldo()
-    else openRencana(toolRequest(key))
+    else openAlat({ type: key })
   }
   const pickFitur = (key) => {
     afterBack(() => runFitur(key))
@@ -785,6 +807,11 @@ export default function Dashboard({ session, onReady, booted = false }) {
   const railItem = railActive(tab, rencSub, kekSub)
   const headerTitle = tab === 'rencana' && rencTitle ? rencTitle : ((isDesktop ? railItem?.label : TITLES[tab]) ?? '')
 
+  /* Data dan fungsi yang dipakai halaman Rencana dan lembar alat. */
+  const rencanaData = { userId, posLinks: session.user.user_metadata?.avara_pos, ingin: session.user.user_metadata?.avara_ingin, zakat: session.user.user_metadata?.avara_zakat, holdings, debts: view.debts || [], masukSiklus: cycleTotals?.masuk ?? 0, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, spendingPlan, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
+    today: todayKey, tahun: tahunTarget(todayKey), kesehatan, bersih: wealthNet.net, targets: session.user.user_metadata?.avara_target,
+    catatBeli: (b) => { setScanPrefill({ kind: 'pengeluaran', amount: b.amount, note: b.name }); setPanel('transaksi') } }
+
   return (
     <div ref={rootRef}>
       <Rail active={railItem?.key} onGo={goRail} name={name} avatar={avatar} onSettings={openSettings} enter={enter} />
@@ -892,9 +919,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
           <div className={(tabAnim ? tabAnim + ' ' : '') + 'rise-stagger'}>
             <HeaderTitleContext.Provider value={headerTitle}>
               <Rencana sub={rencSub} onSub={setRencSub} onTitle={setRencTitle} req={rencanaReq} onReqDone={() => setRencanaReq(null)}
-                       d={{ userId, posLinks: session.user.user_metadata?.avara_pos, ingin: session.user.user_metadata?.avara_ingin, zakat: session.user.user_metadata?.avara_zakat, holdings, debts: view.debts || [], masukSiklus: cycleTotals?.masuk ?? 0, base, budgets, accounts, everyWallet, balances, goals, spent, online, load, insights, status, saranNarasi, safe, cycle, cashflow, spendingPlan, arusDepan, runInsight, dismissInsight, openCategories, OfflineNote, total, txs: view.txs,
-                           today: todayKey, tahun: tahunTarget(todayKey), kesehatan, bersih: wealthNet.net, targets: session.user.user_metadata?.avara_target,
-                           catatBeli: (b) => { setScanPrefill({ kind: 'pengeluaran', amount: b.amount, note: b.name }); setPanel('transaksi') } }} />
+                       d={rencanaData} />
             </HeaderTitleContext.Provider>
           </div>
         )}
@@ -998,6 +1023,11 @@ export default function Dashboard({ session, onReady, booted = false }) {
         <Modal closing={fiturHeld.closing} label="Semua fitur" onClose={closeFitur} smooth>
           <FiturSheet tahun={tahunTarget(todayKey)} onPick={pickFitur} onClose={closeFitur} />
         </Modal>
+      )}
+      {alatHeld.mounted && (
+        <AlatSheet alat={alatHeld.data} closing={alatHeld.closing} d={rencanaData} onClose={closeAlat} onSwitch={setAlat}
+                   onTujuan={() => { afterBack(() => openRencana({ sub: 'tabungan', view: 'tujuan' })); closeAlat() }}
+                   onCatat={(b) => { afterBack(() => rencanaData.catatBeli(b)); closeAlat() }} />
       )}
 
       {pillScrim.mounted && (

@@ -308,7 +308,7 @@ export default function WalletStack({ cards, onTop, jumpTo = null, onJumped, lab
           )
         })}
       </div>
-      {n > 1 && <p className="m-0 mt-3 text-center text-[12px] text-muted">Geser kartu ke kiri atau kanan untuk ganti wallet</p>}
+      {n > 1 && <p className="m-0 mt-2.5 text-center text-[11.5px] text-muted">Geser kartu ke kiri atau kanan untuk ganti wallet</p>}
     </div>
   )
 }
