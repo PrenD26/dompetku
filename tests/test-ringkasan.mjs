@@ -17,7 +17,7 @@ const memStore = () => {
 
 check('bawaan gaya widget: Anggaran + Hutang sebaris, Kekayaan di tengah, tanpa tumpukan', () => {
   const p = plan(defaultLayout(), all)
-  assert.deepEqual(ids(p), ['siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'rasio', 'langganan', 'kesehatan', 'boros', 'catat', 'terbaru'])
+  assert.deepEqual(ids(p), ['aman', 'prediksi', 'siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'rasio', 'langganan', 'kesehatan', 'boros', 'catat', 'terbaru'])
   assert.deepEqual(p.hidden, [])
   assert.ok(isDefault(defaultLayout()))
 })
@@ -34,7 +34,7 @@ check('kartu Tabungan bersama: di antara Tujuan dan Tagihan, hanya bila ada data
   const hid = plan(toggleHidden(defaultLayout(), 'bersama'), withGroup)
   assert.ok(!ids(hid).includes('bersama'))
   assert.deepEqual(hid.hidden, ['bersama'])
-  assert.deepEqual(sanitize({ order: ['terbaru', 'tujuan'] }).order.slice(0, 2), ['terbaru', 'tujuan'])
+  assert.deepEqual(sanitize({ order: ['terbaru', 'tujuan'] }).order.slice(0, 4), ['aman', 'prediksi', 'terbaru', 'tujuan'])
   assert.equal(sanitize({ order: ['terbaru', 'tujuan'] }).order.at(-1), 'catat')
 })
 
@@ -56,14 +56,14 @@ check('sembunyikan lalu tampilkan lagi', () => {
 
 check('geser naik/turun menukar dua posisi saja', () => {
   const l = moveWidget(defaultLayout(), 'tujuan', -1, all)
-  assert.deepEqual(l.order, ['siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'hutang', 'tujuan', 'kekayaan', 'bersama', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'rasio', 'langganan', 'kesehatan', 'boros', 'catat', 'terbaru'])
+  assert.deepEqual(l.order, ['aman', 'prediksi', 'siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'hutang', 'tujuan', 'kekayaan', 'bersama', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'rasio', 'langganan', 'kesehatan', 'boros', 'catat', 'terbaru'])
 })
 
 check('geser melewati widget yang tidak ada datanya', () => {
   const avail = new Set(DEFAULT_ORDER.filter((id) => id !== 'hutang'))
   const l = moveWidget(defaultLayout(), 'tujuan', -1, avail)
   const shown = ids(plan(l, avail))
-  assert.deepEqual(shown.slice(0, 6), ['siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'tujuan'])
+  assert.deepEqual(shown.slice(0, 6), ['aman', 'prediksi', 'siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'tujuan'])
   assert.equal(l.order.indexOf('hutang'), defaultLayout().order.indexOf('hutang'), 'widget tanpa data tetap di posisinya')
 })
 
@@ -233,7 +233,7 @@ check('sanitize: data rusak, id asing, duplikat, widget baru', () => {
   assert.deepEqual(sanitize(null), defaultLayout())
   assert.deepEqual(sanitize('x'), defaultLayout())
   const l = sanitize({ order: ['terbaru', 'x', 'terbaru', 'tujuan'], hidden: ['x', 'tujuan', 'tujuan'], sizes: { kekayaan: 'raksasa', terbaru: '3', siklus: 'full' }, stack: 'ya' })
-  assert.deepEqual(l.order.slice(0, 2), ['terbaru', 'tujuan'])
+  assert.deepEqual(l.order.slice(0, 4), ['aman', 'prediksi', 'terbaru', 'tujuan'])
   assert.equal(new Set(l.order).size, DEFAULT_ORDER.length)
   assert.deepEqual(l.hidden, ['tujuan'])
   assert.deepEqual(l.sizes, { terbaru: '3' })

@@ -14,6 +14,7 @@ import DebtTile from '../../components/debt/DebtTile'
 import GoalCard from '../../components/budget/GoalCard'
 import BersamaTile from '../../components/group/BersamaTile'
 import { BorosTile, BulanTile, CatatTile, CepatTile, InvestasiTile, JatahTile, KategoriTile, LanggananTile, MingguTile, RasioTile, TagihanTile } from '../../components/ringkasan/Tiles'
+import { PrediksiTile, UangAmanTile } from '../../components/ringkasan/UangAmanCard'
 import SceneTile from '../../components/ringkasan/SceneTile'
 import WidgetBadge from '../../components/ringkasan/WidgetBadge'
 import DashWallets from '../../components/wallet/DashWallets'
@@ -28,10 +29,14 @@ export function createWidgetRenderer({
   debtTile, goals, balances, layout, openGoalAlloc, groupParts, name, tagihan, openRencana,
   kategoriTop, changeTab, bulanIni, mingguIni, investTren, jatah, cepat, openQuickEntry,
   rasio, langganan, boros, kesehatan, rajin, openAdd, recent, accounts,
-  accName, kelompok, catName, catIcon, onEdit,
+  accName, kelompok, catName, catIcon, onEdit, spendingPlan,
 }) {
   const draw = (id, size) => {
     switch (id) {
+      case 'aman':
+        return <UangAmanTile plan={spendingPlan} />
+      case 'prediksi':
+        return <PrediksiTile plan={spendingPlan} />
       case 'siklus':
         /* Tanpa judul zona: judulnya membuat kartu ini lebih rendah dari kartu lain
            di tumpukan. Kartunya langsung (bukan dibungkus <section>) supaya `mt-3`

@@ -758,6 +758,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
   const hasDebtCard = debtTile.piutangPct !== null
   const avail = new Set([
     'kekayaan', 'terbaru',
+    ...(loaded ? ['aman', 'prediksi'] : []),
     ...(hasCycle ? ['siklus'] : []),
     ...(hasSaran ? ['saran'] : []),
     ...(budgetLimit > 0 ? ['anggaran'] : []),
@@ -795,7 +796,7 @@ export default function Dashboard({ session, onReady, booted = false }) {
     wealthSeries, wealthTotal, wealthMonth, total, investTotal, groupNow, openPanelFrom,
     debtTile, goals, balances, layout, openGoalAlloc, groupParts, name, tagihan, openRencana,
     kategoriTop, changeTab, bulanIni, mingguIni, investTren, jatah, cepat, openQuickEntry,
-    rasio, langganan, boros, kesehatan, rajin, openAdd, recent, accounts,
+    rasio, langganan, boros, kesehatan, rajin, openAdd, recent, accounts, spendingPlan,
     accName, kelompok, catName, catIcon, onEdit,
   })
 

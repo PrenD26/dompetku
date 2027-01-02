@@ -18,6 +18,9 @@
 const HALF_FULL = [['half', 'Kecil'], ['full', 'Lebar']]
 
 export const WIDGETS = {
+  /* Uang aman dan prediksi saldo: dua kotak sebaris di paling atas. `first` = pengguna lama juga melihatnya di atas. */
+  aman: { label: 'Uang aman', desc: 'Uang aman dibelanjakan', def: 'half', sizes: HALF_FULL, first: true },
+  prediksi: { label: 'Sampai gajian', desc: 'Prediksi saldo hingga gajian', def: 'half', sizes: HALF_FULL, after: 'aman' },
   siklus: { label: 'Siklus ini', desc: 'Sisa siklus dan arus kas' },
   /* Jatah harian: sisa anggaran dibagi hari sampai gajian. Selebar baris, tepat di bawah Siklus ini. */
   jatah: { label: 'Jatah harian', desc: 'Batas aman belanja per hari', def: 'full', after: 'siklus' },
@@ -55,7 +58,7 @@ export const WIDGETS = {
 /* Urutan bawaan gaya widget One UI: Anggaran + Hutang sebaris, Total Kekayaan di tengah,
    Tujuan + Tabungan bersama sebaris. Tata letak tersimpan tidak berubah: `sanitize` menjaga
    urutan pengguna dan hanya menyisipkan widget baru; id asing dibuang, jadi tidak perlu migrasi. */
-export const DEFAULT_ORDER = ['siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'bersama', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'rasio', 'langganan', 'kesehatan', 'boros', 'catat', 'terbaru']
+export const DEFAULT_ORDER = ['aman', 'prediksi', 'siklus', 'jatah', 'saran', 'cepat', 'anggaran', 'hutang', 'kekayaan', 'tujuan', 'bersama', 'tagihan', 'kategori', 'bulanan', 'minggu', 'portofolio', 'rasio', 'langganan', 'kesehatan', 'boros', 'catat', 'terbaru']
 
 export const defaultLayout = () => ({ order: [...DEFAULT_ORDER], hidden: [], sizes: {}, stacks: [], tujuanId: null })
 
@@ -144,6 +147,7 @@ export function sanitize(raw) {
     if (order.includes(id)) continue
     const at = order.indexOf(WIDGETS[id].after)
     if (at >= 0) order.splice(at + 1, 0, id)
+    else if (WIDGETS[id].first) order.unshift(id)
     else order.push(id)
   }
   out.order = order

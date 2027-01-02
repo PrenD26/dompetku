@@ -16,6 +16,12 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.6.6] — 2027-01-02
+
+### Baru
+- Uang aman dan prediksi saldo kini dua widget yang bisa diatur.
+- Ketuk widgetnya untuk rincian, grafik, dan simulasi beli.
+
 ## [6.6.5] — 2027-01-02
 
 ### Baru
