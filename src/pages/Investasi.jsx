@@ -37,6 +37,7 @@ import { syncReksadanaPrices } from '../lib/pasar/reksadanaSync'
 import ProgressBar from '../components/ui/ProgressBar'
 import SegTabs from '../components/ui/SegTabs'
 import UnderlineTabs from '../components/ui/UnderlineTabs'
+import TabMenempel from '../components/ui/TabMenempel'
 import { ask } from '../lib/view/confirm'
 import { useViewLayer } from '../lib/view/history'
 import { navTransition } from '../lib/view/vt'
@@ -784,9 +785,10 @@ export default function Investasi({ userId, holdings, wallets = [], debts = [], 
 
   return (
     <div>
-      <UnderlineTabs label="Bagian Investasi" value={sub} onChange={pickSub}
-                     items={[{ key: 'porto', label: 'Portofolio' }, { key: 'pasar', label: 'Pasar' }, { key: 'riwayat', label: 'Riwayat' }]}
-                     className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-10 mt-3 lg:top-0" />
+      <TabMenempel>
+        <UnderlineTabs label="Bagian Investasi" value={sub} onChange={pickSub}
+                       items={[{ key: 'porto', label: 'Portofolio' }, { key: 'pasar', label: 'Pasar' }, { key: 'riwayat', label: 'Riwayat' }]} />
+      </TabMenempel>
 
       {sub === 'riwayat' ? (
         <div key="riwayat" className={'anim-pilih-in mt-3 ' + DESK_MAIN}>

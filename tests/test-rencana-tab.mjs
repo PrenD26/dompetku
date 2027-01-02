@@ -1,4 +1,4 @@
-/* Menu Rencana (HP): dua tab, chip Tujuan, ikon gir (npm run test:rencana-tab). */
+/* Menu Rencana (HP): dua tab, Tujuan satu daftar, ikon gir (npm run test:rencana-tab). */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
@@ -35,6 +35,21 @@ check('Guide memakai selektor tab garis bawah untuk Bagian Rencana', () => {
 check('label tablist Investasi tidak sama dengan menu Aset', () => {
   assert.ok(read('src/pages/Investasi.jsx').includes('<UnderlineTabs label="Bagian Investasi"'))
   assert.ok(read('src/pages/Kekayaan.jsx').includes('label="Bagian Aset"'))
+})
+
+check('Tujuan di HP satu daftar: tanpa chip Pribadi/Bersama/Tahunan dan tanpa Pos tahunan', () => {
+  assert.ok(!rencana.includes('TujuanChips'))
+  assert.ok(!rencana.includes('PosTahunan'))
+  assert.ok(!rencana.includes('setChip'))
+  assert.ok(rencana.includes('more={isDesktop ? null : savingsMore}'))
+})
+
+check('tab Rencana dan Investasi memakai TabMenempel (latar penutup saat menempel)', () => {
+  assert.ok(rencana.includes('<TabMenempel>'))
+  assert.ok(read('src/pages/Investasi.jsx').includes('<TabMenempel>'))
+  const tm = read('src/components/ui/TabMenempel.jsx')
+  assert.ok(tm.includes('IntersectionObserver'))
+  assert.ok(tm.includes('bg-[var(--base)]'))
 })
 
 check('laptop: sidebar tetap punya Rutin', () => {

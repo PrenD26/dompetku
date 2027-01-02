@@ -16,6 +16,18 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.6.1] — 2027-01-02
+
+### Baru
+- Tujuan kini satu daftar: tujuan pribadi dan tabungan bersama tampil bersama.
+
+### Diperbaiki
+- Isi halaman tidak lagi terlihat menembus di atas tab, ikon gir, dan judul saat digulir.
+- Tab Portofolio, Pasar, dan Riwayat di Investasi juga tidak lagi tembus teks saat digulir.
+
+### Dihapus
+- Pos tahunan di Tujuan, karena sudah tercakup di Transaksi berulang.
+
 ## [6.6.0] — 2027-01-02
 
 ### Baru

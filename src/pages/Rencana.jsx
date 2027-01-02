@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import UnderlineTabs from '../components/ui/UnderlineTabs'
+import TabMenempel from '../components/ui/TabMenempel'
 import Icon from '../components/ui/Icon'
 import { useIsDesktop } from '../components/layout/OneHeader'
 import KelolaHead, { EmbedContext } from '../components/layout/KelolaHead'
@@ -7,7 +8,6 @@ import BudgetForm, { BudgetAll } from '../components/budget/BudgetForm'
 import CashflowPanel from '../components/budget/CashflowPanel'
 import Insights from '../components/budget/Insights'
 import SavingsGoals from '../components/budget/SavingsGoals'
-import PosTahunan from '../components/budget/PosTahunan'
 import InginSheet from '../components/budget/InginSheet'
 import ProyeksiSheet from '../components/budget/ProyeksiSheet'
 import ZakatSheet from '../components/budget/ZakatSheet'
@@ -21,7 +21,6 @@ import { gerakMs } from '../lib/view/gerak'
 import { cashAccounts } from '../lib/finance/paylater'
 import Bersama from './Bersama'
 import RutinPanel from '../components/budget/RutinPanel'
-import TujuanChips from '../components/budget/TujuanChips'
 import PengaturanRencana from '../components/budget/PengaturanRencana'
 import TripPanel from '../components/perjalanan/TripPanel'
 import HargaBarang from '../components/harga/HargaBarang'
@@ -51,8 +50,8 @@ const VIEW_TITLES = {
 
 /* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
    Segmen atas memilih Anggaran | Tabungan | Rutin. Masing-masing berupa kartu: Anggaran = cincin sisa bulan ini, dua kotak
-   (terpakai, batas), lima kategori yang perlu dilihat + kartu Akan datang (`RutinPanel compact`); Tujuan = chip
-   Pribadi | Bersama | Tahunan. Tab HP hanya dua (`UnderlineTabs`), pengaturan siklus lewat ikon gir. Laptop
+   (terpakai, batas), lima kategori yang perlu dilihat + kartu Akan datang (`RutinPanel compact`); Tujuan = tujuan
+   pribadi dan tabungan bersama dalam satu daftar (tanpa chip, tanpa Pos tahunan). Tab HP hanya dua (`UnderlineTabs`), pengaturan siklus lewat ikon gir. Laptop
    tetap punya Anggaran, Tabungan, Tabungan bersama, dan Rutin sebagai menu sidebar; Rutin = tagihan berulang
    terdekat dan pintu ke Arus ke depan (`RutinPanel`). Alat lain (Cek kesehatan, Aman beli
    ini?, dan seterusnya) bukan milik halaman ini: ia dibuka dari Semua fitur di Dashboard lewat `req`.
@@ -90,8 +89,6 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
   /* Prefill ucapan "tambah anggaran …" dan tujuan yang langsung dibuka ke form Tambah dana. */
   const [budgetPrefill, setBudgetPrefill] = useState(null)
   const [focusGoalId, setFocusGoalId] = useState(null)
-  /* Jenis tujuan yang tampil di tab Tujuan (HP): pribadi | bersama | tahunan. */
-  const [chip, setChip] = useState('pribadi')
   /* Detail satu tabungan bersama yang sedang terbuka: `{ name, back }` atau `false` (dilaporkan Bersama). */
   const [bersamaDetail, setBersamaDetail] = useState(false)
   /* Permintaan buka lembar Buat/Gabung di Tabungan bersama (dari tombol + halaman Tabungan). */
@@ -104,8 +101,6 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     if (!req || req.n === reqSeen.current) return
     reqSeen.current = req.n
     if (req.sub) onSub?.(req.sub)
-    if (req.sub === 'bersama') setChip('bersama')
-    else if (req.sub === 'tabungan' || req.goalId) setChip('pribadi')
     if (req.sub === 'tabungan' && !req.view && bersamaDetail?.back) bersamaDetail.back()
     if (req.view) {
       setView(req.view)
@@ -170,7 +165,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
                onDetail={setBersamaDetail} onCount={setGroupCount} />
     : <OfflineNote />
 
-  /* Isi Tabungan bersama: menu sidebar di laptop, chip Bersama di tab Tujuan (HP). */
+  /* Isi Tabungan bersama: menu sidebar di laptop (di HP ikut halaman Tujuan). */
   const rutinOn = {
     onOpenList: () => setModal({ type: 'recur', start: 'list' }),
     onOpenItem: (id) => setModal({ type: 'recur', start: id }),
@@ -261,7 +256,9 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     )
   } else if (seg === 'bersama') {
     body = bersamaBlock()
-  } else if (isDesktop) {
+  } else {
+    /* Tujuan: tujuan pribadi dan tabungan bersama dalam satu halaman (di laptop tabungan bersama punya menu
+       sendiri di sidebar, jadi `more` kosong). */
     body = (
       <>
         {bersamaDetail && <KelolaHead title={bersamaDetail.name} onBack={bersamaDetail.back} />}
@@ -271,29 +268,6 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
                       sharedCount={d.online && !isDesktop ? groupCount : 0}
                       onAddShared={d.online && !isDesktop ? (type) => setRequest({ type, n: Date.now() }) : undefined}
                       onSeeAll={() => go('tujuan')} onChanged={d.load} />
-        {!bersamaDetail && (
-          <PosTahunan userId={d.userId} recurring={d.base.recurring ?? []} goals={d.goals} categories={d.base.categories ?? []}
-                      links={d.posLinks} onFund={(goal) => setFocusGoalId(goal.id)} onChanged={d.load}
-                      onAddSchedule={() => setModal({ type: 'recur', start: 'new', n: Date.now() })} />
-        )}
-      </>
-    )
-  } else {
-    /* HP: satu jenis tujuan sekali tampil lewat chip (Pribadi, Bersama, Tahunan). */
-    body = (
-      <>
-        {!bersamaDetail && <TujuanChips value={chip} onChange={setChip} />}
-        {chip === 'pribadi' && (
-          <SavingsGoals home userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
-                        balances={d.balances} focusGoalId={focusGoalId} onFocusHandled={() => setFocusGoalId(null)}
-                        onSeeAll={() => go('tujuan')} onChanged={d.load} />
-        )}
-        {chip === 'bersama' && bersamaBlock()}
-        {chip === 'tahunan' && (
-          <PosTahunan userId={d.userId} recurring={d.base.recurring ?? []} goals={d.goals} categories={d.base.categories ?? []}
-                      links={d.posLinks} onFund={(goal) => { setChip('pribadi'); setFocusGoalId(goal.id) }} onChanged={d.load}
-                      onAddSchedule={() => setModal({ type: 'recur', start: 'new', n: Date.now() })} />
-        )}
       </>
     )
   }
@@ -302,14 +276,13 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     <EmbedContext.Provider value>
       <div data-flat="">
         {!isDesktop && !view && !bersamaDetail && (
-          <div className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-10 mt-3">
-            <UnderlineTabs label="Bagian Rencana" value={seg} items={TOP} className="pr-12"
-                           onChange={(k) => { if (k === 'tabungan' && seg !== 'tabungan') setChip('pribadi'); onSub(k) }} />
+          <TabMenempel>
+            <UnderlineTabs label="Bagian Rencana" value={seg} items={TOP} className="pr-12" onChange={onSub} />
             <button type="button" aria-label="Pengaturan Rencana" onClick={() => setModal({ type: 'pengaturan' })}
                     className="absolute right-0 top-0 grid h-11 w-12 cursor-pointer place-items-center text-muted">
               <Icon name="av-tune" size={20} ui />
             </button>
-          </div>
+          </TabMenempel>
         )}
         {body}
       </div>
