@@ -16,6 +16,21 @@ Cara kerjanya:
 
 ## [Belum dirilis]
 
+## [6.6.0] — 2027-01-02
+
+### Baru
+- Rencana di HP kini dua tab, Anggaran dan Tujuan, bergaya garis bawah.
+- Kartu Akan datang di bawah Anggaran menampilkan tagihan berulang terdekat.
+- Tab Tujuan dipilah lewat chip Pribadi, Bersama, dan Tahunan.
+- Ikon gir di Rencana membuka tanggal gajian dan pengingat anggaran.
+- Perlu dilihat di Anggaran menampilkan lima kategori, bukan tiga.
+
+### Diperbaiki
+- Tab menu Investasi tidak lagi bernama sama dengan menu Aset.
+
+### Dihapus
+- Tab Rutin di Rencana versi HP, isinya pindah ke kartu Akan datang.
+
 ## [6.5.9] — 2027-01-01
 
 ### Baru

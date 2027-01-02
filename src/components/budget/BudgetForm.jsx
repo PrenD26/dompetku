@@ -296,7 +296,7 @@ function BudgetSheet({ mode, id, cats, limitOf, budgetOf = {}, cycleStart = null
 
 /* Notifikasi sistem untuk peringatan 80% dan 100%: izin hanya diminta dari tombol ini. Peringatan di dalam aplikasi
    (toast) tetap muncul tanpa izin. Kartu hilang setelah izin diberikan atau ditolak. */
-function AlertCard() {
+export function AlertCard() {
   const [state, setState] = useState(notifState)
   if (state !== 'default') return null
   return (
@@ -316,11 +316,12 @@ function AlertCard() {
    jendela di atas halaman Anggaran, tanpa tombol "+" karena "Tambah" sudah ada di halamannya (chip
    "Belum dibatasi" tetap jalan pintas). Ketuk baris atau chip membuka lembar ubah/tambah di jendela yang
    sama (tombol kembali, bukan lembar bertumpuk), dengan entri riwayat sendiri: back kembali ke daftar.
-   Kolom cari muncul bila kategorinya banyak. */
+   Kolom cari muncul bila kategorinya banyak. `showSettings` = kartu tanggal gajian dan pengingat di bawahnya
+   (HP: pindah ke ikon gir di tab Rencana, jadi dimatikan). */
 const BTN_ROUND = 'grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-[var(--surface)] text-ink'
 const SEARCH_AT = 8
 
-export function BudgetAll({ userId, categories, budgets, spent = {}, payday = null, online = true, onChanged, onOpenCategories, onClose, grupGroups = [], grupMap = [] }) {
+export function BudgetAll({ userId, categories, budgets, spent = {}, payday = null, online = true, onChanged, onOpenCategories, onClose, grupGroups = [], grupMap = [], showSettings = true }) {
   const cats = kategoriPilihan(categories, 'pengeluaran')
   /* `budgets` membawa batas efektif (`amount`, termasuk sisa siklus lalu); lembar ubah batas memakai `base_amount`. */
   const limitOf = Object.fromEntries(budgets.map((b) => [b.category_id, Number(b.amount)]))
@@ -464,15 +465,19 @@ export function BudgetAll({ userId, categories, budgets, spent = {}, payday = nu
         <p className="m-0 py-6 text-center text-sm text-muted">Tidak ada kategori yang cocok.</p>
       )}
 
-      <AlertCard />
+      {showSettings && (
+        <>
+          <AlertCard />
 
-      <PaydayCard userId={userId} payday={payday} online={online} onChanged={onChanged} />
+          <PaydayCard userId={userId} payday={payday} online={online} onChanged={onChanged} />
+        </>
+      )}
     </div>
     </div>
   )
 }
 
-/* Halaman utama menu Rencana (HP): angka sisa + tiga kategori teratas (`BudgetHome`), dengan
+/* Halaman utama menu Rencana (HP): angka sisa + lima kategori teratas (`BudgetHome`), dengan
    lembar ubah/tambah yang sama. `cycle` memberi sisa hari siklus, `more` = bagian "Lainnya",
    `plan` = perkiraan akhir siklus + saran teratas (lihat `BudgetHome`), `onSeeAll` membuka
    daftar lengkap (modal "Semua kategori" di Rencana). */

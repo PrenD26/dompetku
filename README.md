@@ -22,7 +22,7 @@ menu lain ikon bergaris.
 | --- | --- |
 | Ringkasan | Widget yang bisa diatur (lihat di bawah). |
 | Riwayat | Daftar transaksi per hari, filter, ringkasan, ekspor CSV. |
-| Rencana | Segmen **Anggaran \| Tabungan \| Rutin**. Rutin = tagihan berulang dan Arus ke depan. Fitur lain (Cek kesehatan, Aman beli ini?, Kategori, dan seterusnya) ada di lembar **Semua fitur**, dibuka dari tombol kotak-kotak di kolom Cari; empat favoritnya tampil sebagai kartu **Pintasan** di Ringkasan. |
+| Rencana | HP: dua tab **Anggaran \| Tujuan** (garis bawah) dan ikon gir untuk tanggal gajian dan pengingat. Anggaran memuat kartu **Akan datang** (tagihan berulang); Tujuan dipilah chip Pribadi, Bersama, Tahunan. Laptop: Anggaran, Tabungan, Tabungan bersama, dan Rutin tetap menu sidebar. Fitur lain (Cek kesehatan, Aman beli ini?, Kategori, dan seterusnya) ada di lembar **Semua fitur**, dibuka dari tombol kotak-kotak di kolom Cari; empat favoritnya tampil sebagai kartu **Pintasan** di Ringkasan. |
 | Aset | Segmen **Wallet \| Hutang** (kunci tab `kekayaan`). Wallet = tumpukan kartu yang digeser atas-bawah; ketuk kartu untuk membalik dan melihat grafik saldo 30 hari. |
 | Investasi | Segmen **Portofolio \| Pasar** (grafik harga, pantauan, saham, emas, kripto). |
 

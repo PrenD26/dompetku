@@ -5,11 +5,15 @@ import { cadenceLabel, daysLeft, dueBlock, whenLabel } from '../../lib/finance/r
 import NaikHarga from './NaikHarga'
 
 const MAX = 5
+const MAX_COMPACT = 3
 
 /* Segmen Rutin di Rencana: daftar hidup yang dilihat rutin. Tagihan berulang (lima jadwal terdekat; daftar
    lengkap, tambah, dan ubah ada di lembar Transaksi berulang) dan pintu ke Arus ke depan. Langganan yang
-   tagihannya naik tampil di atas. Semua aksi dijalankan Rencana lewat properti `on…`. */
-export default function RutinPanel({ recurring = [], categories = [], naik = [], onOpenList, onOpenItem, onAdd, onArus }) {
+   tagihannya naik tampil di atas. Semua aksi dijalankan Rencana lewat properti `on…`.
+   `compact` (HP, di bawah Anggaran): kartu "Akan datang" berisi tiga jadwal terdekat, tanpa pintu Arus ke
+   depan karena Anggaran sudah punya kartu Perkiraan akhir siklus yang membukanya. */
+export default function RutinPanel({ recurring = [], categories = [], naik = [], compact = false, onOpenList, onOpenItem, onAdd, onArus }) {
+  const max = compact ? MAX_COMPACT : MAX
   const catName = Object.fromEntries(categories.map((c) => [c.id, c.name]))
   const title = (r) => r.note || catName[r.category_id] || (r.kind === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran')
   const active = recurring.filter((r) => r.active)
@@ -18,9 +22,9 @@ export default function RutinPanel({ recurring = [], categories = [], naik = [],
     <div className="mt-4 flex flex-col gap-3">
       <NaikHarga items={naik} onOpen={onOpenItem} />
 
-      <section aria-label="Tagihan berulang" className={KCARD + ' overflow-hidden'}>
+      <section aria-label={compact ? 'Akan datang' : 'Tagihan berulang'} className={KCARD + ' overflow-hidden'}>
         <div className="flex items-center justify-between gap-3 px-4 pt-3">
-          <h2 className="m-0 text-[16px] font-extrabold">Tagihan berulang</h2>
+          <h2 className="m-0 text-[16px] font-extrabold">{compact ? 'Akan datang' : 'Tagihan berulang'}</h2>
           <button type="button" onClick={onOpenList} className="min-h-11 cursor-pointer px-1 text-[14px] font-bold text-brand-600">Kelola</button>
         </div>
         {active.length === 0 ? (
@@ -33,7 +37,7 @@ export default function RutinPanel({ recurring = [], categories = [], naik = [],
           </div>
         ) : (
           <div className="pb-1">
-            {active.slice(0, MAX).map((r) => {
+            {active.slice(0, max).map((r) => {
               const income = r.kind === 'pemasukan'
               const n = r.next_due ? daysLeft(r.next_due) : null
               const soon = n != null && n <= 1
@@ -58,7 +62,7 @@ export default function RutinPanel({ recurring = [], categories = [], naik = [],
                 </button>
               )
             })}
-            {active.length > MAX && (
+            {active.length > max && (
               <button type="button" onClick={onOpenList}
                       className="flex min-h-12 w-full cursor-pointer items-center justify-center text-[14px] font-bold text-brand-600">
                 Lihat semua ({active.length})
@@ -68,6 +72,7 @@ export default function RutinPanel({ recurring = [], categories = [], naik = [],
         )}
       </section>
 
+      {!compact && (
       <button type="button" onClick={onArus}
               className={KCARD + ' flex min-h-[68px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left'}>
         <span className="min-w-0 flex-1">
@@ -76,6 +81,7 @@ export default function RutinPanel({ recurring = [], categories = [], naik = [],
         </span>
         <Icon name="chevron-right" size={14} className="shrink-0 text-muted" />
       </button>
+      )}
     </div>
   )
 }

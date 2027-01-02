@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import SegTabs from '../components/ui/SegTabs'
+import UnderlineTabs from '../components/ui/UnderlineTabs'
+import Icon from '../components/ui/Icon'
 import { useIsDesktop } from '../components/layout/OneHeader'
 import KelolaHead, { EmbedContext } from '../components/layout/KelolaHead'
 import BudgetForm, { BudgetAll } from '../components/budget/BudgetForm'
@@ -20,18 +21,19 @@ import { gerakMs } from '../lib/view/gerak'
 import { cashAccounts } from '../lib/finance/paylater'
 import Bersama from './Bersama'
 import RutinPanel from '../components/budget/RutinPanel'
+import TujuanChips from '../components/budget/TujuanChips'
+import PengaturanRencana from '../components/budget/PengaturanRencana'
 import TripPanel from '../components/perjalanan/TripPanel'
 import HargaBarang from '../components/harga/HargaBarang'
 import LabelAcara from '../components/label/LabelAcara'
 import CekKesehatan from '../components/kesehatan/CekKesehatan'
 import TargetTahun from '../components/kesehatan/TargetTahun'
 import { BeliSheet, RekapSheet } from '../components/budget/FiturSheets'
-import { DESK_COL, DESK_MAIN, DESK_SEG, DESK_SPLIT } from '../components/layout/Desktop'
+import { DESK_COL, DESK_MAIN, DESK_SPLIT } from '../components/layout/Desktop'
 
 const TOP = [
   { key: 'anggaran', label: 'Anggaran' },
-  { key: 'tabungan', label: 'Tabungan' },
-  { key: 'rutin', label: 'Rutin' },
+  { key: 'tabungan', label: 'Tujuan' },
 ]
 
 /* Judul header untuk layar kedua. Disamakan dengan judul yang dipasang halaman
@@ -49,8 +51,10 @@ const VIEW_TITLES = {
 
 /* Menu Rencana (HP): halaman utama yang ringkas, bukan tumpukan tab.
    Segmen atas memilih Anggaran | Tabungan | Rutin. Masing-masing berupa kartu: Anggaran = cincin sisa bulan ini, dua kotak
-   (terpakai, batas), tiga kategori yang perlu dilihat; Tabungan = total terkumpul dan tiga tujuan; Rutin =
-   tagihan berulang terdekat dan pintu ke Arus ke depan (`RutinPanel`). Alat lain (Cek kesehatan, Aman beli
+   (terpakai, batas), lima kategori yang perlu dilihat + kartu Akan datang (`RutinPanel compact`); Tujuan = chip
+   Pribadi | Bersama | Tahunan. Tab HP hanya dua (`UnderlineTabs`), pengaturan siklus lewat ikon gir. Laptop
+   tetap punya Anggaran, Tabungan, Tabungan bersama, dan Rutin sebagai menu sidebar; Rutin = tagihan berulang
+   terdekat dan pintu ke Arus ke depan (`RutinPanel`). Alat lain (Cek kesehatan, Aman beli
    ini?, dan seterusnya) bukan milik halaman ini: ia dibuka dari Semua fitur di Dashboard lewat `req`.
    Semua yang lain membuka layar sendiri (`view`) dengan tombol kembali:
    - 'tujuan'   daftar lengkap tujuan tabungan (buat, ubah, tambah/tarik dana),
@@ -75,7 +79,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
   /* Laptop: Anggaran, Tabungan, dan Tabungan bersama adalah menu sidebar. Di HP Tabungan bersama ikut
      halaman Tabungan, jadi `bersama` (tersisa saat jendela dikecilkan) dibaca sebagai `tabungan`. */
   const isDesktop = useIsDesktop()
-  const seg = !isDesktop && sub === 'bersama' ? 'tabungan' : sub
+  const seg = !isDesktop && sub === 'bersama' ? 'tabungan' : !isDesktop && sub === 'rutin' ? 'anggaran' : sub
   const [view, setView] = useState(null)
   /* `{ type: 'recur' | 'all' | 'saran', start?, draft?, n? }` atau null. `|| null`: useHeldPanel
      menganggap `false` sebagai "ada panel" (jendela muncul sendiri dan tak bisa ditutup). */
@@ -86,6 +90,8 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
   /* Prefill ucapan "tambah anggaran …" dan tujuan yang langsung dibuka ke form Tambah dana. */
   const [budgetPrefill, setBudgetPrefill] = useState(null)
   const [focusGoalId, setFocusGoalId] = useState(null)
+  /* Jenis tujuan yang tampil di tab Tujuan (HP): pribadi | bersama | tahunan. */
+  const [chip, setChip] = useState('pribadi')
   /* Detail satu tabungan bersama yang sedang terbuka: `{ name, back }` atau `false` (dilaporkan Bersama). */
   const [bersamaDetail, setBersamaDetail] = useState(false)
   /* Permintaan buka lembar Buat/Gabung di Tabungan bersama (dari tombol + halaman Tabungan). */
@@ -98,6 +104,8 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
     if (!req || req.n === reqSeen.current) return
     reqSeen.current = req.n
     if (req.sub) onSub?.(req.sub)
+    if (req.sub === 'bersama') setChip('bersama')
+    else if (req.sub === 'tabungan' || req.goalId) setChip('pribadi')
     if (req.sub === 'tabungan' && !req.view && bersamaDetail?.back) bersamaDetail.back()
     if (req.view) {
       setView(req.view)
@@ -162,6 +170,51 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
                onDetail={setBersamaDetail} onCount={setGroupCount} />
     : <OfflineNote />
 
+  /* Isi Tabungan bersama: menu sidebar di laptop, chip Bersama di tab Tujuan (HP). */
+  const rutinOn = {
+    onOpenList: () => setModal({ type: 'recur', start: 'list' }),
+    onOpenItem: (id) => setModal({ type: 'recur', start: id }),
+    onAdd: () => setModal({ type: 'recur', start: 'new', n: Date.now() }),
+    onArus: () => go('arus-kas'),
+  }
+  /* HP: Rutin bukan tab lagi; tiga jadwal terdekat tampil sebagai kartu "Akan datang" di bawah Anggaran. */
+  const akanDatang = (
+    <RutinPanel compact recurring={d.base.recurring ?? []} categories={d.base.categories ?? []} naik={naik} {...rutinOn} />
+  )
+  const bersamaBlock = () => {
+    const buka = (type) => setRequest({ type, n: Date.now() })
+    /* Daftar di kolom utama, tombol di kolom kanan. Detail grup membagi kolomnya sendiri. Bungkusnya tetap
+       sama di kedua keadaan supaya `Bersama` tidak dipasang ulang saat grup dibuka. */
+    const split = isDesktop && !bersamaDetail
+    return (
+      <>
+        {bersamaDetail && <KelolaHead title={bersamaDetail.name} onBack={bersamaDetail.back} />}
+        <div className={split ? DESK_SPLIT + ' mt-4' : undefined}>
+        {!bersamaDetail && d.online && (
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-2 lg:col-start-2 lg:row-start-1 lg:mt-0">
+            <button type="button" onClick={() => buka('join')}
+                    className="h-11 cursor-pointer rounded-full border border-line bg-[var(--surface)] px-5 text-[14px] font-bold text-ink">
+              Gabung pakai kode
+            </button>
+            <button type="button" onClick={() => buka('create')}
+                    className="h-11 cursor-pointer rounded-full bg-[var(--chip)] px-5 text-[14px] font-extrabold text-brand-600">
+              + Buat tabungan
+            </button>
+          </div>
+        )}
+        <div className={split ? DESK_COL + ' lg:col-start-1 lg:row-start-1' : undefined}>
+          {savingsMore}
+          {d.online && groupCount === 0 && (
+            <p className="mt-4 rounded-card border border-line bg-white p-6 text-center text-sm text-muted">
+              Belum ada tabungan bersama. Buat baru atau gabung pakai kode.
+            </p>
+          )}
+        </div>
+        </div>
+      </>
+    )
+  }
+
   let body
   if (view === 'perjalanan') {
     body = <div className={DESK_MAIN}><TripPanel userId={d.userId} txs={d.txs ?? []} /></div>
@@ -194,11 +247,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
   } else if (seg === 'rutin') {
     body = (
       <div className={DESK_MAIN}>
-        <RutinPanel recurring={d.base.recurring ?? []} categories={d.base.categories ?? []} naik={naik}
-                    onOpenList={() => setModal({ type: 'recur', start: 'list' })}
-                    onOpenItem={(id) => setModal({ type: 'recur', start: id })}
-                    onAdd={() => setModal({ type: 'recur', start: 'new', n: Date.now() })}
-                    onArus={() => go('arus-kas')} />
+        <RutinPanel recurring={d.base.recurring ?? []} categories={d.base.categories ?? []} naik={naik} {...rutinOn} />
       </div>
     )
   } else if (seg === 'anggaran') {
@@ -207,42 +256,12 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
                   grupGroups={d.base.categoryGroups ?? []} grupMap={d.base.categoryGroupMap ?? []}
                   cycle={d.cycle} payday={d.base.profile?.payday_day ?? null}
                   voicePrefill={budgetPrefill} onPrefillUsed={() => setBudgetPrefill(null)}
-                  plan={plan} onSeeAll={() => setModal({ type: 'all' })}
+                  more={isDesktop ? null : akanDatang} plan={plan} onSeeAll={() => setModal({ type: 'all' })}
                   onChanged={d.load} onOpenCategories={d.openCategories} />
     )
   } else if (seg === 'bersama') {
-    const buka = (type) => setRequest({ type, n: Date.now() })
-    /* Daftar di kolom utama, tombol di kolom kanan. Detail grup membagi kolomnya sendiri. Bungkusnya tetap
-       sama di kedua keadaan supaya `Bersama` tidak dipasang ulang saat grup dibuka. */
-    const split = isDesktop && !bersamaDetail
-    body = (
-      <>
-        {bersamaDetail && <KelolaHead title={bersamaDetail.name} onBack={bersamaDetail.back} />}
-        <div className={split ? DESK_SPLIT + ' mt-4' : undefined}>
-        {!bersamaDetail && d.online && (
-          <div className="mt-4 flex flex-wrap items-center justify-end gap-2 lg:col-start-2 lg:row-start-1 lg:mt-0">
-            <button type="button" onClick={() => buka('join')}
-                    className="h-11 cursor-pointer rounded-full border border-line bg-[var(--surface)] px-5 text-[14px] font-bold text-ink">
-              Gabung pakai kode
-            </button>
-            <button type="button" onClick={() => buka('create')}
-                    className="h-11 cursor-pointer rounded-full bg-[var(--chip)] px-5 text-[14px] font-extrabold text-brand-600">
-              + Buat tabungan
-            </button>
-          </div>
-        )}
-        <div className={split ? DESK_COL + ' lg:col-start-1 lg:row-start-1' : undefined}>
-          {savingsMore}
-          {d.online && groupCount === 0 && (
-            <p className="mt-4 rounded-card border border-line bg-white p-6 text-center text-sm text-muted">
-              Belum ada tabungan bersama. Buat baru atau gabung pakai kode.
-            </p>
-          )}
-        </div>
-        </div>
-      </>
-    )
-  } else {
+    body = bersamaBlock()
+  } else if (isDesktop) {
     body = (
       <>
         {bersamaDetail && <KelolaHead title={bersamaDetail.name} onBack={bersamaDetail.back} />}
@@ -259,16 +278,48 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
         )}
       </>
     )
+  } else {
+    /* HP: satu jenis tujuan sekali tampil lewat chip (Pribadi, Bersama, Tahunan). */
+    body = (
+      <>
+        {!bersamaDetail && <TujuanChips value={chip} onChange={setChip} />}
+        {chip === 'pribadi' && (
+          <SavingsGoals home userId={d.userId} goals={d.goals} entries={d.base.goalEntries ?? []} wallets={d.accounts}
+                        balances={d.balances} focusGoalId={focusGoalId} onFocusHandled={() => setFocusGoalId(null)}
+                        onSeeAll={() => go('tujuan')} onChanged={d.load} />
+        )}
+        {chip === 'bersama' && bersamaBlock()}
+        {chip === 'tahunan' && (
+          <PosTahunan userId={d.userId} recurring={d.base.recurring ?? []} goals={d.goals} categories={d.base.categories ?? []}
+                      links={d.posLinks} onFund={(goal) => { setChip('pribadi'); setFocusGoalId(goal.id) }} onChanged={d.load}
+                      onAddSchedule={() => setModal({ type: 'recur', start: 'new', n: Date.now() })} />
+        )}
+      </>
+    )
   }
 
   return (
     <EmbedContext.Provider value>
       <div data-flat="">
-        {!isDesktop && !view && !bersamaDetail && <SegTabs className={'mt-6 lg:mt-4 ' + DESK_SEG} items={TOP} value={seg} onChange={onSub} role="tablist" label="Bagian Rencana" />}
+        {!isDesktop && !view && !bersamaDetail && (
+          <div className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-10 mt-3">
+            <UnderlineTabs label="Bagian Rencana" value={seg} items={TOP} className="pr-12"
+                           onChange={(k) => { if (k === 'tabungan' && seg !== 'tabungan') setChip('pribadi'); onSub(k) }} />
+            <button type="button" aria-label="Pengaturan Rencana" onClick={() => setModal({ type: 'pengaturan' })}
+                    className="absolute right-0 top-0 grid h-11 w-12 cursor-pointer place-items-center text-muted">
+              <Icon name="av-tune" size={20} ui />
+            </button>
+          </div>
+        )}
         {body}
       </div>
       {modalHeld.mounted && modalHeld.data && (
-        modalHeld.data.type === 'recur' ? (
+        modalHeld.data.type === 'pengaturan' ? (
+          <Modal closing={modalHeld.closing} label="Pengaturan Rencana" onClose={closeModal} smooth>
+            <PengaturanRencana userId={d.userId} payday={d.base.profile?.payday_day ?? null} online={d.online}
+                               onChanged={d.load} onClose={closeModal} />
+          </Modal>
+        ) : modalHeld.data.type === 'recur' ? (
           <Modal closing={modalHeld.closing} label="Transaksi berulang" onClose={closeModal} smooth>
             <RecurringList key={modalHeld.data.n ?? modalHeld.data.start ?? 'recur'}
                            start={modalHeld.data.start ?? 'list'} draft={modalHeld.data.draft ?? null}
@@ -280,7 +331,7 @@ export default function Rencana({ sub, onSub, onTitle, d, req = null, onReqDone 
             <BudgetAll userId={d.userId} categories={d.base.categories} budgets={d.budgets} spent={d.spent}
                        grupGroups={d.base.categoryGroups ?? []} grupMap={d.base.categoryGroupMap ?? []}
                        payday={d.base.profile?.payday_day ?? null} online={d.online}
-                       onChanged={d.load} onOpenCategories={d.openCategories} onClose={closeModal} />
+                       showSettings={isDesktop} onChanged={d.load} onOpenCategories={d.openCategories} onClose={closeModal} />
           </Modal>
         ) : modalHeld.data.type === 'beli' ? (
           <Modal closing={modalHeld.closing} label="Aman gak kalau beli ini" onClose={closeModal} smooth>

@@ -19,9 +19,9 @@ export function ringkas(n) {
 /* Penanda baris anggaran: 'bad' (sudah lewat batas), 'warn' (80% atau lebih), selain itu null. */
 export const statusOf = (pct) => (pct >= 100 ? 'bad' : pct >= 80 ? 'warn' : null)
 
-/* Kategori yang tampil di halaman utama: `rows` sudah terurut dari yang paling dekat/melewati batas,
+/* Lima kategori yang tampil di halaman utama ("Perlu dilihat"): `rows` sudah terurut dari yang paling dekat/melewati batas,
    jadi cukup `limit` pertama. `alarming` = ada yang perlu perhatian (80% ke atas), menentukan judul bagian. */
-export function topRows(rows = [], limit = 3) {
+export function topRows(rows = [], limit = 5) {
   return {
     shown: rows.slice(0, limit),
     alarming: rows.some((r) => r.pct >= 80),

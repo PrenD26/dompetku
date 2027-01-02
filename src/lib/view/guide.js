@@ -38,6 +38,7 @@ const PROFIL = 'button[aria-label="Pengaturan"]'
 const WIDGET = '.wgt'
 /* Tombol asli untuk membuka tiap form, dan segmen yang memuatnya (`data-seg` dipasang SegTabs). */
 const seg = (label, key) => `[aria-label="${label}"] [data-seg="${key}"]`
+const tab = (label, key) => `[aria-label="${label}"] [data-tab-item="${key}"]`
 const ADD_WALLET = '[aria-label="Tambah wallet"]'
 const ADD_CAT = '[data-guide="kategori-tambah"]'
 const ADD_BUDGET = '[aria-label="Tambah anggaran"], [data-guide="anggaran-tambah"]'
@@ -51,7 +52,7 @@ const S = {
   ringkasan: { tab: 'ringkasan', target: WIDGET, art: 'ringkasan', title: 'Ringkasan: uangmu sekilas', text: 'Sisa uang siklus ini, anggaran, hutang, dan tujuan tabungan tampil sebagai widget.' },
   profil: { tab: 'ringkasan', target: PROFIL, art: 'profil', title: 'Foto profil membuka Pengaturan', text: 'Di sana ada akun, tampilan, keamanan, cadangan data, dan Guide ini.' },
   rencana: { tab: 'rencana', target: nav('rencana'), art: 'rencana', title: 'Rencana: atur jatah belanja', text: 'Buat anggaran per kategori supaya belanja tidak lewat batas. Avara memberi tahu saat hampir habis.' },
-  tabungan: { tab: 'rencana', via: seg('Bagian Rencana', 'tabungan'), target: seg('Bagian Rencana', 'tabungan'), art: 'tabungan', title: 'Tabungan untuk tujuanmu', text: 'Pindah ke segmen Tabungan untuk membuat tujuan, menambah dana, dan melihat kemajuannya.' },
+  tabungan: { tab: 'rencana', via: tab('Bagian Rencana', 'tabungan'), target: tab('Bagian Rencana', 'tabungan'), art: 'tabungan', title: 'Tabungan untuk tujuanmu', text: 'Pindah ke tab Tujuan untuk membuat tujuan, menambah dana, dan melihat kemajuannya.' },
   kekayaan: { tab: 'kekayaan', target: nav('kekayaan'), art: 'kekayaan', title: 'Aset: semua uangmu', text: 'Wallet dan hutang-piutang ada di sini.' },
   investasi: { tab: 'investasi', target: nav('investasi'), art: 'investasi', title: 'Investasi: pantau nilainya', text: 'Portofolio menunjukkan nilai, imbal hasil, dan aset fisik. Segmen Pasar menampilkan harga saham, emas, dan kripto.' },
   aiPil: { tab: 'ringkasan', target: AI, art: 'suara', title: 'Avara AI di tombol bintang', text: 'Ketuk untuk mengetik, tahan untuk bicara. Cocok buat catat cepat.' },
@@ -76,11 +77,11 @@ const S = {
   kNama: { via: ADD_CAT, open: 'kategori', target: '[data-guide="kategori-nama"]', art: 'ikon', title: 'Beri nama', text: 'Pakai nama yang mudah dikenali, misalnya Hobi atau Langganan.' },
   kIkon: { target: '[aria-label="Ikon kategori"]', art: 'ikon', title: 'Pilih ikon', text: 'Ikon membuat kategori mudah dicari saat mencatat. Ketuk Lainnya untuk ikon lain.' },
   kSimpan: { target: '[data-guide="kategori-simpan"]', art: 'simpan', title: 'Simpan kategori', text: 'Setelah disimpan, kategori langsung muncul di form Catat dan bisa diberi anggaran.' },
-  aBuka: { tab: 'rencana', via: seg('Bagian Rencana', 'anggaran'), target: ADD_BUDGET, art: 'rencana', title: 'Ketuk Tambah anggaran', text: 'Anggaran adalah batas belanja per kategori per siklus gajian. Tombolnya ada di segmen Anggaran.' },
+  aBuka: { tab: 'rencana', via: tab('Bagian Rencana', 'anggaran'), target: ADD_BUDGET, art: 'rencana', title: 'Ketuk Tambah anggaran', text: 'Anggaran adalah batas belanja per kategori per siklus gajian. Tombolnya ada di tab Anggaran.' },
   aKategori: { via: ADD_BUDGET, open: 'anggaran', target: '[role="group"][aria-label="Kategori"]', art: 'kategori', title: 'Pilih kategorinya', text: 'Pilih kategori yang mau dibatasi, misalnya Makan atau Transport.' },
   aBatas: { target: '[data-guide="anggaran-batas"]', art: 'rencana', title: 'Tentukan batasnya', text: 'Isi jumlah maksimal per siklus. Tombol cepat di bawahnya membantu menaikkan batas; Avara memberi tahu saat hampir habis.' },
   aSimpan: { target: '[data-guide="anggaran-simpan"]', art: 'simpan', title: 'Simpan anggaran', text: 'Sisa anggaran bisa dipantau di Ringkasan dan menu Rencana.' },
-  gBuka: { tab: 'rencana', via: seg('Bagian Rencana', 'tabungan'), target: ADD_GOAL, art: 'tabungan', title: 'Ketuk Buat tujuan', text: 'Tujuan memisahkan uang untuk sesuatu yang kamu inginkan. Sudah punya tujuan? Ketuk Tambah di atas daftar tujuan.' },
+  gBuka: { tab: 'rencana', via: tab('Bagian Rencana', 'tabungan'), target: ADD_GOAL, art: 'tabungan', title: 'Ketuk Buat tujuan', text: 'Tujuan memisahkan uang untuk sesuatu yang kamu inginkan. Sudah punya tujuan? Ketuk Tambah di atas daftar tujuan.' },
   gIkon: { via: ADD_GOAL, open: 'tujuan', target: '[data-guide="tujuan-ikon"]', art: 'tabungan', title: 'Pilih ikon dan warna', text: 'Ketuk ikon di samping nama supaya tujuan ini mudah dikenali.' },
   gIsi: { target: '[data-guide="tujuan-isi"]', art: 'tabungan', title: 'Nama dan target', text: 'Tulis nama tujuan dan jumlah yang ingin dicapai. Tanggal target boleh diisi nanti.' },
   gSimpan: { target: '[data-guide="tujuan-simpan"]', art: 'simpan', title: 'Simpan tujuan', text: 'Setelah itu, isi dananya lewat tombol Tambah dana di kartu tujuan.' },

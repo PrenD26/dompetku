@@ -35,10 +35,11 @@ check('status baris anggaran', () => {
   assert.equal(statusOf(0), null)
 })
 
-check('tiga kategori teratas dan penanda perlu perhatian', () => {
+check('lima kategori teratas dan penanda perlu perhatian', () => {
   const rows = [{ pct: 121 }, { pct: 80 }, { pct: 56 }, { pct: 20 }, { pct: 5 }]
   const out = topRows(rows)
-  assert.equal(out.shown.length, 3)
+  assert.equal(out.shown.length, 5)
+  assert.equal(topRows([...rows, { pct: 1 }]).shown.length, 5)
   assert.equal(out.alarming, true)
   assert.equal(topRows([{ pct: 50 }, { pct: 10 }]).alarming, false)
   assert.deepEqual(topRows([]), { shown: [], alarming: false })

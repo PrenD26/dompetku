@@ -784,7 +784,7 @@ export default function Investasi({ userId, holdings, wallets = [], debts = [], 
 
   return (
     <div>
-      <UnderlineTabs label="Bagian Aset" value={sub} onChange={pickSub}
+      <UnderlineTabs label="Bagian Investasi" value={sub} onChange={pickSub}
                      items={[{ key: 'porto', label: 'Portofolio' }, { key: 'pasar', label: 'Pasar' }, { key: 'riwayat', label: 'Riwayat' }]}
                      className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-10 mt-3 lg:top-0" />
 

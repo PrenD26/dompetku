@@ -18,7 +18,7 @@ import { DESK_COL, DESK_SPLIT } from '../layout/Desktop'
 
 /* Halaman utama menu Rencana (HP), berkartu seperti mockup.
    Anggaran: kartu cincin (sisa bulan ini, hari lagi, pil aman per hari), dua kotak (terpakai, batas), kartu
-   "Perlu perhatian dulu" berisi tiga kategori berikon dengan keterangan sisanya. Tabungan: kartu total
+   "Perlu perhatian dulu" berisi lima kategori berikon dengan keterangan sisanya. Tabungan: kartu total
    terkumpul dan tiga tujuan berikon dengan progres. Sisanya (tagihan berulang, arus kas, saran, tabungan
    bersama) ada di bagian "Lainnya"; semuanya membuka layar sendiri dengan tombol kembali. Layar penuh yang
    lama (semua kategori, semua tujuan) tetap ada lewat "Lihat semua", yang selalu tampil: di sanalah tanggal
